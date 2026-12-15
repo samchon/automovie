@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionPortLoop } from "@automovie/interface";
 
-import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../../generation/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
+import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../native-body/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
 import { buildHumanBreastProjectionWindow } from "../../trunk-connections/breast-projection/buildHumanBreastProjectionWindow";
 
 /** Delegate F1 breast radial fade window to `buildHumanBreastProjectionWindow`. */

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /**
  * A travel part's contacts refer to the authored phases. When a whole action

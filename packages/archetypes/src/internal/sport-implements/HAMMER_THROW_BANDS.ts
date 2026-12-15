@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeHammerThrow } from "../../sport/AutoMovieArchetypeHammerThrow";
+import type { AutoMovieArchetypeHammerThrow } from "../../sport/equipment/AutoMovieArchetypeHammerThrow";
 import { HAMMER_THROW_RULE_SOURCE } from "./HAMMER_THROW_RULE_SOURCE";
 
 /** The band of each free hammer dimension, by category. */

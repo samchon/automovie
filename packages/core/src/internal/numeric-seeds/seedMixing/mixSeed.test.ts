@@ -3,6 +3,11 @@ import { describe, test } from "vitest";
 import { mixSeed } from "./mixSeed";
 
 describe("mixSeed", () => {
+  test("keeps the published mix of seed 12345 with salt 7", () => {
+    // A pinned value: any change to the mix reseeds every seeded draw.
+    assert.equal(mixSeed(12_345, 7), 2_856_422_185);
+  });
+
   test("returns an unsigned 32-bit integer that depends on seed and salt", () => {
     const value: number = mixSeed(12345, 7);
     assert.ok(Number.isInteger(value) && value >= 0 && value < 2 ** 32);

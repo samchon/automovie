@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS } from "./PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS";
 import { PHYSICAL_CAPTURE_REGION_REACHABLE_REGION_CUTOFF_ANGLE } from "./PHYSICAL_CAPTURE_REGION_REACHABLE_REGION_CUTOFF_ANGLE";

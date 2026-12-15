@@ -75,12 +75,6 @@ describe("validateSkeletonHelpers with drivers and twist-swing helpers", (): voi
     assert.deepEqual(driverPaths((s) => s), []);
   });
 
-  /**
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The zero direction cannot define a split. A valid direction can still collapse the examples. Compare both failures with scaled nonzero directions preserving the rank.
-   * @evidence contracts/development/testing.md#behavioral-verification Validate the direction before factoring the kernel and distinguish a valid axis that collapses two examples.
-   * @evidence contracts/development/testing.md#independent-expectations Default flexion and abduction are about X and Z respectively. Removing swing's X twist identifies the flexion example with rest. Neither example turns about Y.
-   */
   test("checks the driver axis and projects its examples on that axis", (): void => {
     for (const value of [Number.MAX_VALUE, Number.MIN_VALUE])
       assert.deepEqual(

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMeasurePhysicalMotionConstraint } from "./IAutoMovieMeasurePhysicalMotionConstraint";
 import type { IAutoMovieMotionAuditGeometryBody } from "./IAutoMovieMotionAuditGeometryBody";
 import type { IAutoMovieMotionAuditProfileBody } from "./IAutoMovieMotionAuditProfileBody";

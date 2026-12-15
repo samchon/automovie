@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanSkinDatum } from "../../../generation/AutoMovieHumanSkinDatum";
+import type { AutoMovieHumanSkinDatum } from "../../../generation/body/surface/AutoMovieHumanSkinDatum";
 import { mapHumanSkinOrBoneDatum } from "../datum-transport/mapHumanSkinOrBoneDatum";
 import { HUMAN_F1_DATUMS_SKIN } from "./HUMAN_F1_DATUMS_SKIN";
 

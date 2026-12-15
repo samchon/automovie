@@ -1,4 +1,4 @@
-import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
+import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/body/surface/AutoMovieHumanBodySurfacePoles";
 
 /**
  * Normals with the domes' own in place of the faceted mesh's, facing the same

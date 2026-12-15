@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
+import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEars";
 import { EQUINE_EAR_PROFILES_MULES } from "./EQUINE_EAR_PROFILES_MULES";
 import { profileEquineEarProfiles } from "./profileEquineEarProfiles";
 

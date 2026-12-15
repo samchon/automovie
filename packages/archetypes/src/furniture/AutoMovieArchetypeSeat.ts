@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CREATE_SEAT_KINDS } from "../internal/seat-geometry/CREATE_SEAT_KINDS";
 import { CREATE_SEAT_UNITS } from "../internal/seat-geometry/CREATE_SEAT_UNITS";
 import { SEAT_BANDS } from "../internal/seat-geometry/SEAT_BANDS";
@@ -139,7 +140,9 @@ export namespace AutoMovieArchetypeSeat {
   }
 
   /** The applicable dimension bands and sources for each kind. */
-  export const BANDS: typeof SEAT_BANDS = SEAT_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = SEAT_BANDS;
 
   /**
    * The parameters every seat shares: its kind, id and place count, and an

@@ -3,6 +3,28 @@ import { describe, test } from "vitest";
 import { prepareNearestAngleAlias } from "./prepareNearestAngleAlias";
 
 describe("prepareNearestAngleAlias", () => {
+  test("takes the inside alias nearest the angle in a range wider than a turn", () => {
+    const broad = prepareNearestAngleAlias({ min: -400, max: 400 });
+    assert.equal(broad(10), 10);
+    // 500 lies outside; of its inside aliases 140 and -220, 140 is one turn away.
+    assert.equal(broad(500), 140);
+    assert.equal(prepareNearestAngleAlias({ min: -90, max: 90 })(300), -60);
+  });
+
+  test("breaks a tie between outside aliases toward the one below", () => {
+    const positive = prepareNearestAngleAlias({ min: 10, max: 20 });
+    assert.equal(positive(200), -160);
+    // -165 and 195 lie 175 below and above [10, 20].
+    assert.equal(positive(195), -165);
+    assert.equal(positive(-190), 170);
+  });
+
+  test("wraps against the zero range and keeps a negative zero", () => {
+    const unbounded = prepareNearestAngleAlias(null);
+    assert.equal(unbounded(359), -1);
+    assert.ok(Object.is(unbounded(-0), -0));
+  });
+
   test("keeps an angle inside the range", () => {
     assert.equal(prepareNearestAngleAlias({ min: -90, max: 90 })(45), 45);
   });

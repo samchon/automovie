@@ -23,8 +23,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";

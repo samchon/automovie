@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/AutoMovieCorePhysicalAngularMomentumIntegrator";
+import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 
 /** Create an integrator, not stuck and with a zero integral (l.35-48). */
 export function createAngularMomentumIntegrator(): AutoMovieCorePhysicalAngularMomentumIntegrator.IState {

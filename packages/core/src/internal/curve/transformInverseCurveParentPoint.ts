@@ -3,7 +3,7 @@ import type {
   IAutoMovieCurveHierarchyFrame64,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreCurveParentContext } from "../../geometry/AutoMovieCoreCurveParentContext";
+import type { AutoMovieCoreCurveParentContext } from "../../geometry/curve/AutoMovieCoreCurveParentContext";
 
 /**
  * Carry a world point into a bone's frame.

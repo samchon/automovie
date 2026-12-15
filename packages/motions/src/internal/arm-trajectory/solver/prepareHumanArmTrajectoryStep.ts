@@ -11,7 +11,8 @@ import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-
  * Parameter c: The context.
  * Parameter pinned: Exact positions of the solved hold poses.
  * Returns: The reader of the new iterate, at each arm's coordinates at each
- * waypoint and the subproblem's solution, by waypoint and then arm.
+ * waypoint and the subproblem's solution, by waypoint and then arm. Each
+ * waypoint has one block, or three when rates follow the positions.
  */
 export function prepareHumanArmTrajectoryStep(
   c: StepContext,
@@ -19,6 +20,7 @@ export function prepareHumanArmTrajectoryStep(
 ): (
   x: readonly (readonly number[])[][],
   step: Float64Array,
+  blocks?: 1 | 3,
 ) => number[][][] {
   const inner: (k: number) => boolean = humanArmTrajectoryModelPrepareInner(c);
   const ranged: readonly ((v: readonly number[]) => number[])[] = c.free.map(
@@ -35,19 +37,22 @@ export function prepareHumanArmTrajectoryStep(
   return (
     x: readonly (readonly number[])[][],
     step: Float64Array,
-  ): number[][][] =>
-    x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
+    blocks: 1 | 3 = 1,
+  ): number[][][] => {
+    const stride: number = blocks * c.width;
+    return x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
       arm.map((v: readonly number[], k: number): number[] => {
         if (!inner(k)) return [...v];
         const still: readonly number[] | undefined = held[a]![k];
         if (still !== undefined) return [...still];
         const out: number[] = [...v];
         c.free[a]!.forEach((d: number, f: number): void => {
-          out[d] = out[d]! + step[(k - 1) * c.width + c.offset[a]! + f]!;
+          out[d] = out[d]! + step[(k - 1) * stride + c.offset[a]! + f]!;
         });
         return ranged[a]!(out);
       }),
     );
+  };
 }
 
 /**

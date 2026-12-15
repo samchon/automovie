@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
+import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { prepareThroughRoot } from "./prepareThroughRoot";
 
 /**

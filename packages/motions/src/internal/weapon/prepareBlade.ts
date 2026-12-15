@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

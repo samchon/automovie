@@ -11,10 +11,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { SupportWalkInstant } from "./SupportWalkInstant";
 import { prepareSupportWalk } from "./prepareSupportWalk";

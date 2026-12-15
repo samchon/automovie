@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Data and callback contracts shared by the RigidTransformVelocity operations. */
 export namespace IAutoMovieRigidTransformVelocity {

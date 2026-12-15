@@ -11,8 +11,8 @@ import type {
 
 import { bearingBear } from "./bearingBear";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";

@@ -32,11 +32,6 @@ function mesh(method: "linear" | "dual-quaternion"): IAutoMovieMesh {
 }
 
 describe("prepareSkinMesh", () => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A projection requests the outer vertices in reverse order.
-   * @evidence contracts/development/testing.md#behavioral-verification Apply a sparse morph and a translation with each skin method.
-   * @evidence contracts/development/testing.md#independent-expectations The selected corners move one metre up and the last moves a further metre right. The intervening buffer entries must retain their sentinel.
-   */
   for (const method of ["linear", "dual-quaternion"] as const)
     test(`writes only the requested original offsets for ${method}`, (): void => {
       const source: IAutoMovieMesh = mesh(method);

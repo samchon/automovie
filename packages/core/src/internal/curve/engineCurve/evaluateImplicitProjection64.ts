@@ -3,7 +3,7 @@ import {
   type IAutoMovieEvaluateImplicitProjection64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { add as add64 } from "../engineCurveMath64/add";
 import { clone as clone64 } from "../engineCurveMath64/clone";

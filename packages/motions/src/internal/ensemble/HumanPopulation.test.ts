@@ -44,10 +44,6 @@ const ROUNDING: number = 1e-12;
  * 3. Use left heel strikes at 0.2 and 1.2 s for a one-second, one-metre cycle.
  *    Remove progression from each sampled pose and refuse a window without a
  *    whole stride.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases specify which settled endpoint and repeated foot strike qualify and how normalized poses read.
- * @evidence contracts/development/testing.md#behavioral-verification The public templates consume a typed schedule with deterministic displayed poses and explicit phase and support controls.
- * @evidence contracts/development/testing.md#independent-expectations The event times and the prescribed one-metre-per-second +X route give the stride, period and normalized root analytically.
  */
 describe("HumanPopulation", () => {
   test("samples normalized standing and cycling templates from a performed track", async () => {

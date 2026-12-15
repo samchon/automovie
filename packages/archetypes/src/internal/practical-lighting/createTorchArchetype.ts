@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeTorch } from "../../props/AutoMovieArchetypeTorch";
+import type { AutoMovieArchetypeTorch } from "../../props/equipment/AutoMovieArchetypeTorch";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { ITorchModel } from "./ITorchModel";
 import { TORCH_HEAD } from "./TORCH_HEAD";

@@ -7,10 +7,13 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreAxisDirection } from "../../../geometry/AutoMovieCoreAxisDirection";
-import { AutoMovieCoreNaturalSpline } from "../../../geometry/AutoMovieCoreNaturalSpline";
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreViewAxisJet } from "../../../geometry/AutoMovieCoreViewAxisJet";
+import { AutoMovieCoreAxisDirection } from "../../../geometry/primitive/AutoMovieCoreAxisDirection";
+import { AutoMovieCoreNaturalSpline } from "../../../geometry/curve/AutoMovieCoreNaturalSpline";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
+import { locateNaturalSplineSpan } from "../../curve-interpolation/locateNaturalSplineSpan";
+import { readNaturalSplineDerivative } from "../../curve-interpolation/readNaturalSplineDerivative";
+import { readNaturalSplineValue } from "../../curve-interpolation/readNaturalSplineValue";
 import { projectUnitDirection } from "./projectUnitDirection";
 
 /**
@@ -35,43 +38,53 @@ export function minimal(
   const stations: number[] = knots.map(
     (k: IAutoMovieViewAxis.IAxisKnot): number => k.station,
   );
-  const splines: IAutoMovieNaturalCubicSpline[] = [0, 1, 2].map(
-    (c: number): IAutoMovieNaturalCubicSpline =>
-      AutoMovieCoreNaturalSpline.create(
-        stations,
-        knots.map((k: IAutoMovieViewAxis.IAxisKnot): number => k.point[c]!),
-      ),
+  const sx: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+    stations,
+    knots.map((k: IAutoMovieViewAxis.IAxisKnot): number => k.point[0]),
   );
-  function point(s: number): AutoMovieVector3Tuple {
-    return splines.map((p: IAutoMovieNaturalCubicSpline): number =>
-      AutoMovieCoreNaturalSpline.evaluate(p, s),
-    ) as AutoMovieVector3Tuple;
+  const sy: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+    stations,
+    knots.map((k: IAutoMovieViewAxis.IAxisKnot): number => k.point[1]),
+  );
+  const sz: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+    stations,
+    knots.map((k: IAutoMovieViewAxis.IAxisKnot): number => k.point[2]),
+  );
+
+  /** Evaluate the 3D spline point sharing one located span across X/Y/Z. */
+  function pointAtSpan(s: number, k: number): AutoMovieVector3Tuple {
+    return [
+      readNaturalSplineValue(sx, s, k),
+      readNaturalSplineValue(sy, s, k),
+      readNaturalSplineValue(sz, s, k),
+    ];
   }
-  function tangent(s: number): AutoMovieVector3Tuple {
-    return AutoMovieCoreAxisDirection.unit(
-      splines.map(
-        (p: IAutoMovieNaturalCubicSpline): number =>
-          AutoMovieCoreNaturalSpline.derivative(p, s)[0],
-      ) as AutoMovieVector3Tuple,
-    );
+
+  /** Evaluate the unit spline tangent sharing one located span across X/Y/Z. */
+  function tangentAtSpan(s: number, k: number): AutoMovieVector3Tuple {
+    return AutoMovieCoreAxisDirection.unit([
+      readNaturalSplineDerivative(sx, s, k)[0],
+      readNaturalSplineDerivative(sy, s, k)[0],
+      readNaturalSplineDerivative(sz, s, k)[0],
+    ]);
   }
 
   // The frame at the first knot: u square to the tangent there.
   const s0: number = stations[0]!;
-  const t0: AutoMovieVector3Tuple = tangent(s0);
+  const k0: number = locateNaturalSplineSpan(stations, s0);
+  const x0First: AutoMovieVector3Tuple = pointAtSpan(s0, k0);
+  const t0: AutoMovieVector3Tuple = tangentAtSpan(s0, k0);
   const u0: AutoMovieVector3Tuple = projectUnitDirection(u, t0);
 
-  // Double reflection from (s, r) to s + h: reflect by the chord, then by
-  // the difference of the reflected tangent and the new one.
-  function reflect(
-    s: number,
+  // Double reflection from (x0, t, r) to (x1, t1): reflect by the chord, then
+  // by the difference of the reflected tangent and the new one.
+  function reflectPoints(
+    x0: AutoMovieVector3Tuple,
+    t: AutoMovieVector3Tuple,
+    x1: AutoMovieVector3Tuple,
+    t1: AutoMovieVector3Tuple,
     r: AutoMovieVector3Tuple,
-    h: number,
   ): AutoMovieVector3Tuple {
-    const x0: AutoMovieVector3Tuple = point(s);
-    const x1: AutoMovieVector3Tuple = point(s + h);
-    const t: AutoMovieVector3Tuple = tangent(s);
-    const t1: AutoMovieVector3Tuple = tangent(s + h);
     const v1: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(x1, x0);
     const c1: number = AutoMovieCoreSolidVector.dot(v1, v1);
     if (c1 === 0 && v1.every((value: number): boolean => value === 0)) return r;
@@ -90,50 +103,119 @@ export function minimal(
     return AutoMovieCoreAxisDirection.reflect(rL, v2, c2);
   }
 
-  // Carry through the finite spline once. Its straight extensions keep the
-  // endpoint frames, even when the last station lies between whole steps.
+  // Carry through the finite spline once, retaining each transport node's
+  // point and unit tangent so later queries never re-evaluate the start node.
   const end: number = stations.at(-1)!;
   const count: number = Math.floor((end - s0) / step);
   const nodes: AutoMovieVector3Tuple[] = [u0];
-  for (let i: number = 0; i < count; ++i)
-    nodes.push(reflect(s0 + i * step, nodes[i]!, step));
+  const nodePoints: AutoMovieVector3Tuple[] = [x0First];
+  const nodeTangents: AutoMovieVector3Tuple[] = [t0];
+  for (let i: number = 0; i < count; ++i) {
+    const start: number = s0 + i * step;
+    const sNext: number = start + step;
+    const kNext: number = locateNaturalSplineSpan(stations, sNext);
+    const x1: AutoMovieVector3Tuple = pointAtSpan(sNext, kNext);
+    const t1: AutoMovieVector3Tuple = tangentAtSpan(sNext, kNext);
+    nodes.push(reflectPoints(nodePoints[i]!, nodeTangents[i]!, x1, t1, nodes[i]!));
+    const nextNodeStation: number = s0 + (i + 1) * step;
+    if (Object.is(nextNodeStation, sNext)) {
+      nodePoints.push(x1);
+      nodeTangents.push(t1);
+    } else {
+      const kNode: number = locateNaturalSplineSpan(stations, nextNodeStation);
+      nodePoints.push(pointAtSpan(nextNodeStation, kNode));
+      nodeTangents.push(tangentAtSpan(nextNodeStation, kNode));
+    }
+  }
 
-  function inside(station: number): AutoMovieVector3Tuple {
+  function insideWithSample(
+    station: number,
+    xAtStation: AutoMovieVector3Tuple,
+    tAtStation: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple {
     const k: number = Math.floor((station - s0) / step);
     const start: number = s0 + k * step;
-    return station === start
-      ? nodes[k]!
-      : reflect(start, nodes[k]!, station - start);
+    if (station === start) return nodes[k]!;
+    const target: number = start + (station - start);
+    if (Object.is(target, station))
+      return reflectPoints(
+        nodePoints[k]!,
+        nodeTangents[k]!,
+        xAtStation,
+        tAtStation,
+        nodes[k]!,
+      );
+    const kt: number = locateNaturalSplineSpan(stations, target);
+    return reflectPoints(
+      nodePoints[k]!,
+      nodeTangents[k]!,
+      pointAtSpan(target, kt),
+      tangentAtSpan(target, kt),
+      nodes[k]!,
+    );
   }
-  const last: AutoMovieVector3Tuple = inside(end);
+  const kEnd: number = locateNaturalSplineSpan(stations, end);
+  const last: AutoMovieVector3Tuple = insideWithSample(
+    end,
+    pointAtSpan(end, kEnd),
+    tangentAtSpan(end, kEnd),
+  );
 
-  function at(station: number): IAutoMovieLoftSectionFrame {
+  function frameWithSample(
+    station: number,
+    origin: AutoMovieVector3Tuple,
+    t: AutoMovieVector3Tuple,
+  ): IAutoMovieLoftSectionFrame {
     const r: AutoMovieVector3Tuple =
-      station <= s0 ? u0 : station >= end ? last : inside(station);
-    const t: AutoMovieVector3Tuple = tangent(station);
+      station <= s0
+        ? u0
+        : station >= end
+          ? last
+          : insideWithSample(station, origin, t);
     const ru: AutoMovieVector3Tuple = projectUnitDirection(r, t);
     return {
-      origin: point(station),
+      origin,
       u: ru,
       v: AutoMovieCoreSolidVector.cross(ru, t),
     };
+  }
+
+  function at(station: number): IAutoMovieLoftSectionFrame {
+    const k: number = locateNaturalSplineSpan(stations, station);
+    return frameWithSample(
+      station,
+      pointAtSpan(station, k),
+      tangentAtSpan(station, k),
+    );
   }
 
   function jet(
     station: number,
     parameter?: IAutoMovieConstructionOutlineParameter,
   ): IAutoMovieViewAxisJet.IJet | null {
-    const value: IAutoMovieLoftSectionFrame = at(station);
-    const reads: [number, number, number][] = splines.map(
-      (p: IAutoMovieNaturalCubicSpline): [number, number, number] =>
-        AutoMovieCoreNaturalSpline.read(p, station),
+    const k: number = locateNaturalSplineSpan(stations, station);
+    const origin: AutoMovieVector3Tuple = pointAtSpan(station, k);
+    const dx: [number, number] = readNaturalSplineDerivative(sx, station, k);
+    const dy: [number, number] = readNaturalSplineDerivative(sy, station, k);
+    const dz: [number, number] = readNaturalSplineDerivative(sz, station, k);
+    const a: AutoMovieVector3Tuple = [dx[0], dy[0], dz[0]];
+    const b: AutoMovieVector3Tuple = [dx[1], dy[1], dz[1]];
+    const unitTangent: AutoMovieVector3Tuple =
+      AutoMovieCoreAxisDirection.unit(a);
+    const value: IAutoMovieLoftSectionFrame = frameWithSample(
+      station,
+      origin,
+      unitTangent,
     );
-    const a: AutoMovieVector3Tuple = [reads[0]![1], reads[1]![1], reads[2]![1]];
-    const b: AutoMovieVector3Tuple = [reads[0]![2], reads[1]![2], reads[2]![2]];
-    const c: AutoMovieVector3Tuple = splines.map(
-      (p: IAutoMovieNaturalCubicSpline): number =>
-        AutoMovieCoreNaturalSpline.jerk(p, station),
-    ) as AutoMovieVector3Tuple;
+    const insideRange: boolean = station >= s0 && station <= end;
+    const spanH: number = stations[k + 1]! - stations[k]!;
+    const c: AutoMovieVector3Tuple = insideRange
+      ? [
+          (sx.curvatures[k + 1]! - sx.curvatures[k]!) / spanH,
+          (sy.curvatures[k + 1]! - sy.curvatures[k]!) / spanH,
+          (sz.curvatures[k + 1]! - sz.curvatures[k]!) / spanH,
+        ]
+      : [0, 0, 0];
     const speed: number = AutoMovieCoreSolidVector.norm(a);
     if (!(speed > 0) || speed === Infinity) return null;
     const { scale, sub, add, dot, cross } = AutoMovieCoreSolidVector;
@@ -144,17 +226,17 @@ export function minimal(
       sub(sub(c, scale(t, dot(c, t) + dot(b, t1))), scale(t1, 2 * bt)),
       1 / speed,
     );
-    const u: AutoMovieVector3Tuple = value.u as AutoMovieVector3Tuple;
-    const ut1: number = dot(u, t1);
-    const ut2: number = dot(u, t2);
+    const uAxis: AutoMovieVector3Tuple = value.u as AutoMovieVector3Tuple;
+    const ut1: number = dot(uAxis, t1);
+    const ut2: number = dot(uAxis, t2);
     return AutoMovieCoreViewAxisJet.parameter(
       {
         value,
-        first: { origin: a, u: scale(t, -ut1), v: cross(u, t1) },
+        first: { origin: a, u: scale(t, -ut1), v: cross(uAxis, t1) },
         second: {
           origin: b,
           u: sub(scale(t, -ut2), scale(t1, ut1)),
-          v: add(scale(cross(t, t1), -ut1), cross(u, t2)),
+          v: add(scale(cross(t, t1), -ut1), cross(uAxis, t2)),
         },
       },
       parameter,

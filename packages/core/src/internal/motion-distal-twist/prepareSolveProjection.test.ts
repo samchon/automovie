@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieJointAxes, IAutoMovieSkeleton } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
 
 import { multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { distalTwistPrepareSolve } from "./distalTwistPrepareSolve";
@@ -45,6 +50,63 @@ describe("prepareSolveProjection", (): void => {
     effectorFrame: undefined,
     skeleton: SKELETON,
   };
+
+  test("a zero-miss lower bound rules out the equally distant upper bound", (): void => {
+    // A wrist held at +80 degrees requires the lower joint at -80 degrees
+    // to show identity. The initial pose and the minimum are sufficient.
+    const demands: number[] = [];
+    const solve: ReturnType<typeof prepareSolveProjection> = prepareSolveProjection({
+      ...body,
+      projectEffector(local: IAutoMovieQuaternion): IAutoMovieJointPose {
+        demands.push(local.z);
+        return { bone: "leftHand", flexion: 0, abduction: 0, twist: 80 };
+      },
+    }, true);
+    const result: ReturnType<typeof solve> = solve({
+      joint: { bone: "leftLowerArm", flexion: 0, abduction: 0, twist: 0 },
+      effector: { bone: "leftHand", flexion: 0, abduction: 0, twist: 0 },
+      above: IDENTITY,
+      rotation: IDENTITY,
+    });
+    assert.equal(result.joint.twist, -80);
+    assert.equal(demands.length, 2);
+    assert.ok(Math.abs(demands[0]!) < 1e-12);
+    assert.ok(Math.abs(demands[1]! - Math.sin(40 * Math.PI / 180)) < 1e-12);
+  });
+
+  test("a locked lower twist needs no basin search even on a wrist miss", (): void => {
+    const locked: IAutoMovieSkeleton = {
+      ...SKELETON,
+      bones: [
+        {
+          ...SKELETON.bones[0]!,
+          constraint: {
+            flexion: { min: 0, max: 145 }, abduction: null, twist: null,
+          },
+        },
+        SKELETON.bones[1]!,
+      ],
+    };
+    const solve: ReturnType<typeof prepareSolveProjection> =
+      prepareSolveProjection({ ...body, skeleton: locked }, true);
+    let reads: number = 0;
+    for (const reference of [undefined, 45, -45]) {
+      const result: ReturnType<typeof solve> = solve({
+        joint: { bone: "leftLowerArm", flexion: 0, abduction: 0, twist: 0 },
+        effector: { bone: "leftHand", flexion: 0, abduction: 0, twist: 0 },
+        above: IDENTITY,
+        rotation: ABOUT_X(85),
+        reference,
+        readUntwisted(): IAutoMovieQuaternion {
+          ++reads;
+          return IDENTITY;
+        },
+      });
+      assert.equal(result.joint.twist, 0);
+      assert.ok(Math.abs(result.projection!.joint.flexion! - 60) <= 1e-6);
+    }
+    assert.equal(reads, 0);
+  });
 
   test("absorbs axial wrist twist into the forearm within its box limits while wrist flexion takes the swing", (): void => {
     // Demand = 35° forearm twist about +Z composed with 25° wrist flexion about +X.

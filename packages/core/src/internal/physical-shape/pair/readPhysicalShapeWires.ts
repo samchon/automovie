@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicsPairDistanceTypes } from "../../../physics/AutoMovieCorePhysicsPairDistanceTypes";
+import type { AutoMovieCorePhysicsPairDistanceTypes } from "../../../physics/collision/AutoMovieCorePhysicsPairDistanceTypes";
 import { physicalHullEdges } from "../../convex-hull/physical-hull/physicalHullEdges";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { physicalBoxEdges } from "./physicalBoxEdges";

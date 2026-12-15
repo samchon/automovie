@@ -3,12 +3,12 @@ import { qclose, vclose } from "@automovie/config";
 import { test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
-import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { alongRideArchetype } from "./alongRideArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

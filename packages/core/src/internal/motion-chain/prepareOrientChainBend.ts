@@ -5,7 +5,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
 
@@ -32,6 +32,7 @@ export function prepareOrientChainBend(
     capture?: AutoMovieCoreMotionKinematics.IChainEffectorReading,
   ): IAutoMovieSeededChainFit => {
     const pose: IAutoMoviePose = chain.orient(bend.pose, near, capture);
+    if (bend.seed === null) return pose === bend.pose ? bend : { ...bend, pose };
     return {
       pose,
       seed: seedTwist(bend.seed, pose),

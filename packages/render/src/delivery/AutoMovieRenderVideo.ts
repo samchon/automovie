@@ -1,11 +1,21 @@
 import type {
+  IAutoMovieDrawnVideoResult,
+  IAutoMovieInspectionViewError,
   IAutoMoviePlanAlphaWrapProps,
   IAutoMoviePlanVideoEncodingProps,
   IAutoMovieProductionFrameRate,
+  IAutoMovieRenderAdapters,
+  IAutoMovieRenderAndSeeRequest,
+  IAutoMovieRenderAndSeeResult,
+  IAutoMovieRenderResult,
+  IAutoMovieRenderSpec,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
+
+import type { IAutoMovieRenderDrawnVideoProps } from "../draw/IAutoMovieRenderDrawnVideoProps";
+import type { IAutoMovieRenderPreviewProps } from "../draw/IAutoMovieRenderPreviewProps";
 
 import { planVideoAlphaWrap } from "../internal/video-rendering/planVideoAlphaWrap";
 import { planVideoEncoding as planVideoEncodingInternal } from "../internal/video-rendering/planVideoEncoding";
@@ -23,7 +33,17 @@ export namespace AutoMovieRenderVideo {
    * host I/O; its value is the metadata contract that lets an agent inspect
    * what was captured without guessing paths or sample times.
    */
-  export const renderAndSee: typeof renderAndSeeInternal = renderAndSeeInternal;
+  export function renderAndSee(
+    request: IAutoMovieRenderAndSeeRequest,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieRenderAndSeeResult,
+      IAutoMovieVideoEncodingError,
+      IAutoMovieRenderResult.ICapture | null
+    >
+  > {
+    return renderAndSeeInternal(request);
+  }
 
   /**
    * Render a clip of `durationSeconds` into a video, deterministically: compute
@@ -34,7 +54,21 @@ export namespace AutoMovieRenderVideo {
    * depend on the supplied host. The host also owns file and task cleanup when
    * capture or encoding fails.
    */
-  export const render: typeof renderInternal = renderInternal;
+  export function render(
+    spec: IAutoMovieRenderSpec,
+    durationSeconds: number,
+    dir: string,
+    outputPath: string,
+    adapters: IAutoMovieRenderAdapters,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieRenderResult,
+      IAutoMovieVideoEncodingError,
+      IAutoMovieRenderResult.ICapture | null
+    >
+  > {
+    return renderInternal(spec, durationSeconds, dir, outputPath, adapters);
+  }
 
   /** Return FFmpeg's exact rational presentation rate for a numeric frame rate. */
   export function frameRate(
@@ -51,7 +85,17 @@ export namespace AutoMovieRenderVideo {
    * drawing. A partial audit counts only observations on the output grid it
    * actually visited. File retention belongs to the host.
    */
-  export const renderDrawnVideo: typeof renderDrawnVideoInternal = renderDrawnVideoInternal;
+  export function renderDrawnVideo(
+    props: IAutoMovieRenderDrawnVideoProps,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieDrawnVideoResult,
+      IAutoMovieVideoEncodingError,
+      IAutoMovieDrawnVideoResult | null
+    >
+  > {
+    return renderDrawnVideoInternal(props);
+  }
 
   /**
    * Stream a silent diagnostic clip over the selected source interval.
@@ -64,7 +108,17 @@ export namespace AutoMovieRenderVideo {
    * Give each overlapping preview its own draw session so that the framing
    * prepared over one preview's interval stays available through its last sample.
    */
-  export const renderPreview: typeof renderPreviewInternal = renderPreviewInternal;
+  export function renderPreview(
+    props: IAutoMovieRenderPreviewProps,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieDrawnVideoResult,
+      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+      null
+    >
+  > {
+    return renderPreviewInternal(props);
+  }
   /** Plan a lossless, silent QuickTime wrapper for transparent PNG frames. */
   export function planAlphaWrap(
     props: IAutoMoviePlanAlphaWrapProps,

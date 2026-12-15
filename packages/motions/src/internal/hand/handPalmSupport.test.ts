@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieRigidTransform, IAutoMovieVec
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { drivenCarrierFixture } from "../test/motions/authoring/drivenCarrierFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";

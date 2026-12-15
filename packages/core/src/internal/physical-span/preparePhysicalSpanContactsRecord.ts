@@ -3,9 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalSpanContacts } from "../../physics/AutoMovieCorePhysicalSpanContacts";
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSpanContacts";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { prepareRecordPhysicalContact } from "../physical-contact-recording/prepareRecordPhysicalContact";
 import { add, cross, scale, subtract } from "../vectors/vector3";
 import type { IPhysicalSpanContactsPlayedBody } from "./IPhysicalSpanContactsPlayedBody";

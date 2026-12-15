@@ -1,4 +1,4 @@
-import type { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import type { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 
 /**
  * Prepare the search for the lower index of the segment around a time on an

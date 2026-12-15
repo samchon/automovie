@@ -27,7 +27,6 @@ describe("createExerciseBikeArchetype", (): void => {
     near(archetypeExtent(bike, "x", ["saddle"]).size, 0.16, "saddle width");
     const saddle = bike.affordance("saddle");
     near(saddle.frame.translation.y, 0.9, "seat on the saddle top");
-    assert.equal(saddle.astride, true);
     assert.deepEqual(saddle.footrests, { left: "leftPedal", right: "rightPedal" });
   });
 

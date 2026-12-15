@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboard";
+import { AutoMovieArchetypeKeyboard } from "../../props/instrument/AutoMovieArchetypeKeyboard";
 import { createDesktopKeyboardArchetype } from "../handheld-electronics/createDesktopKeyboardArchetype";
 import { createLaptop } from "../handheld-electronics/createLaptop";
 import { refuseArchetypeVariant } from "./refuseArchetypeVariant";

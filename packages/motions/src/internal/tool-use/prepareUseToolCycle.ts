@@ -31,7 +31,7 @@ export function prepareUseToolCycle(
     case "hammer":
       // The head rises about the wrist and comes down on the work.
       return (ratio: number, amplitude: number = 1): IToolGripPose =>
-        turn!(-TOOL_RAISE * amplitude * (0.5 - 0.5 * Math.cos(CYCLE * ratio)));
+        turn!(-TOOL_RAISE * amplitude * (0.5 - 0.5 * Math.cos(CYCLE * Math.min(ratio, 1 - ratio))));
     case "saw": {
       // The teeth run a quarter of the forearm either way of the work
       // point, a stroke of half the forearm, about the 14.0 cm median

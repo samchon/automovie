@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import type { AutoMovieMotionHumanUtensilTasks } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";

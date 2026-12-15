@@ -4,6 +4,7 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+import { prepareBuiltSpaceContainment } from "../built-space-volume/prepareBuiltSpaceContainment";
 import { observationEye } from "./observationEye";
 
 /** A room four metres across on both plan axes and three metres high. */
@@ -25,8 +26,9 @@ const room: IAutoMovieBuiltSpace = {
 };
 
 /** A level walk from the west wall toward the room centre. */
-const walk: Pick<Parameters<typeof observationEye>[0], "space" | "from" | "to"> = {
+const walk: Pick<Parameters<typeof observationEye>[0], "space" | "contains" | "from" | "to"> = {
   space: room,
+  contains: prepareBuiltSpaceContainment(room),
   from: { x: 0, y: 1, z: 2 },
   to: { x: 2, y: 1, z: 2 },
 };
@@ -53,7 +55,7 @@ void test("walks thirty centimetres beyond an obstacle at the eye height", () =>
 
 void test("ignores a box below the stationary eye and includes its top at eye height", () => {
   const position = { x: 1, y: 1, z: 2 };
-  const probe = { space: room, from: position, to: position, reach: 0 };
+  const probe: Parameters<typeof observationEye>[0] = { ...walk, from: position, to: position, reach: 0 };
   const box: IAutoMovieSubjectBox = {
     min: { x: 0.8, y: 0, z: 1.8 },
     max: { x: 1.2, y: 0.9, z: 2.2 },

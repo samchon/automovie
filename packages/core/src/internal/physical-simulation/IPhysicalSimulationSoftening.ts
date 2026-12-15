@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 
 /** Native segments and matching compliance duration after contact. */
 export interface IPhysicalSimulationSoftening {

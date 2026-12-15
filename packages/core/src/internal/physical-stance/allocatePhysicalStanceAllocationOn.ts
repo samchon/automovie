@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalStanceAllocation } from "../../physics/AutoMovieCorePhysicalStanceAllocation";
+import type { AutoMovieCorePhysicalStanceAllocation } from "../../physics/solver/AutoMovieCorePhysicalStanceAllocation";
 import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 import { add, scale, subtract } from "../vectors/vector3";
 import type { IPhysicalStanceAllocationAllocateResultShape } from "./IPhysicalStanceAllocationAllocateResultShape";

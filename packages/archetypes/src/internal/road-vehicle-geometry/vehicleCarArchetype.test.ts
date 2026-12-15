@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { vehicleCarArchetype } from "./vehicleCarArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

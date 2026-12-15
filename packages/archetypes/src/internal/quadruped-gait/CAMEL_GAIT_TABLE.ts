@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { CAMEL_COHORTS_DEFAULT } from "../quadruped-anatomy/CAMEL_COHORTS_DEFAULT";

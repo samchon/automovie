@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionCamera } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 /** Use the applied camera matrices so window offsets and zoom survive the summary. */
 export function observedProjection(

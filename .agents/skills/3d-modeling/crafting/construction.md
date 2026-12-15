@@ -2,17 +2,37 @@
 
 ## Representation
 
-Pick the representation by the form, then optimize the form within it:
+Choose a representation for each part by the dimensions, motion and silhouette it must preserve. Optimize each part within that representation.
 
 | Representation | The form |
 | --- | --- |
 | Code CAD | Made of dimensions, such as furniture or a building |
 | Lofted sections | Section changes along an axis, as in a limb or bottle |
 | Procedural grammar or scattering | Repeats such as fences or foliage |
-| Implicit surfaces | Blended masses that never deform |
+| Implicit surfaces such as [metaballs](#metaballs) | Rounded masses that blend into one rigid part |
 | Formula fields, such as displacement | Fine detail over any of these |
 
+Combine methods at shared connections. For a car door, dimension the opening, hinge axis and latch from the body frame. Loft the outer panel to the door rim and attach the trim in the door frame.
+
+Identify which geometry supplies mass, collision and contact sites. Count each part's mass once. Bind the trim to the moving door and check that the hand still meets the handle and the panel and trim clear the body throughout the door's travel.
+
+Compare placement bounds and support surfaces with detail off and on. Even a decorative mesh without mass can extend a desk's bounds. Check that objects still rest on the intended tabletop and that the desk fits its space.
+
 Build code CAD from dimensioned primitives with extrusion, revolution, sweeps and Boolean operations. Use installed operations or an established kernel for Booleans and offsets. Generate vertices and faces from dimensioned formulas, and draw the construction beside the result to trace defects to their inputs.
+
+## Metaballs
+
+<!-- @reference AutoMovieCoreMetaball.prepare returns the field for AutoMovieCoreMetaball.IPrepared.extract. [Blender's compact cubic kernel](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L401) gives the radial falloff. -->
+
+Choose metaballs when moving a rounded mass should reshape its neighbours. Loft the part when a section or guide must keep its profile. Keep a fixed mesh when deformation needs stable vertex identities.
+
+Group only masses that may fuse in one field. Give a removable cap its own field. Use metres for local centres, support radii and grid spacing. For an isolated ball of strength 8, set the support radius to `Math.SQRT2 * surfaceRadius`.
+
+Call `AutoMovieCoreMetaball.prepare({ version: 1, balls })` after each edit. Overlapping supports add density. Check the intended boundary points with `sample(point)` on the prepared field. The surface lies where density equals one.
+
+Call `extract({ spacing })` on the same prepared field for each resolution. Check `success` before using the indexed mesh. On failure, report `errors` and keep any returned mesh for diagnosis only. For an unresolved gap or branch, try finer spacing within the work budget. If the budget cannot resolve it, report the feature as unresolved.
+
+Check for missing branches and unintended bridges at each delivery resolution. Compare the mesh with the field at the narrowest gaps. Apply [form inspection](../inspection.md#measures) to the assembled parts.
 
 ## Definition and dimensions
 
@@ -50,17 +70,19 @@ Plan each part in one of three form tiers, together with the closest distance a 
 
 Tertiary features leave each part's overall shape intact.
 
-Build a tier only where its smallest feature and the gap to its neighbor together span at least two pixels at that distance. A feature and its gap make one period of the pattern. A period sampled fewer than two times cannot be resolved ([Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969)).
+Keep independently moving parts, pivots, supports, contact surfaces and required clearances at any projected size. A drawer needs its grip and running clearance even when the camera cannot resolve the gap.
+
+For optional visual detail, build a tier only where its smallest feature and the gap to its neighbor together span at least two pixels at that distance. A feature and its gap make one period of the pattern. A period sampled fewer than two times cannot be resolved ([Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969)).
 
 Let `d` be distance in meters, `θ` vertical field of view and `H` image height in pixels. At that distance, one meter covers `p = H / (2 d tan(θ / 2))` pixels.
 
 ### Segment budget
 
-Give a curved section of radius `r` the fewest segments `n` whose chords stray from the arc by at most one pixel footprint. With that footprint `e = 1 / p` meters, `n = ceil(π / acos(1 - e / r))`. Hold the chords along a profile to the same tolerance `e`.
+For a circle of radius `r > 0`, use the smaller of one pixel footprint `1 / p` meters and any required contact or clearance tolerance as the positive chord error budget `e`. A full circle needs at least `n = ceil(π / (2 asin(sqrt(min(e / r, 0.5) / 2))))` equal segments. The cap keeps at least three sides even at a distance. Respect the builder's minimum and retain required contact points. For partial arcs, keep both endpoints and apply the same error budget to each chord.
 
 For example, with `H` 1080, `θ` 50 degrees and `r` 0.25 m, the budget is 17 segments at 5 m and 9 at 20 m.
 
-Apply this budget before measuring cost, and reduce further only when measurements justify it.
+Measure cost at this resolution. Preserve the error budget and functional constraints when simplifying.
 
 ## Evaluation
 

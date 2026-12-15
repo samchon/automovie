@@ -6,13 +6,14 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import { normal } from "../../surface-frame/engineLoftFrame/normal";
 import { place } from "../../surface-frame/engineLoftFrame/place";
 import { phase as capPhase } from "../engineLoftCapRead/phase";
-import { phase as reliefPhase } from "../engineLoftReliefCompose/phase";
+import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
 import { phase as sectionPhase } from "../engineLoftSection/phase";
 import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
+import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
@@ -52,17 +53,20 @@ export function phaseSampler(
     s,
   );
   if (!admitted.success) return admitted;
+  const bracket = locateLayerBracket(chain.layers, s);
   const source: ReturnType<typeof sectionPhase> =
-    sectionPhase(chain, s);
+    sectionPhase(chain, s, bracket);
   if (!source.success) return source;
   const c: number[] | null =
-    source.value === null ? readLoftChainCoefficients(chain, s) : null;
-  const frame = readLoftChainFrame(chain, s);
+    source.value === null ? readLoftChainCoefficients(chain, s, bracket) : null;
+  const frame = readLoftChainFrame(chain, s, bracket);
   if (!frame.success) return frame;
   const f = frame.value;
   const n: [number, number, number] = normal(f);
-  const l: number[] | null = readLoftChainLift(chain, s);
+  const l: number[] | null = readLoftChainLift(chain, s, bracket);
   const lifted: number[] | null = l === null ? null : [...l, ...l];
+  const applyRelief: ReturnType<typeof prepareReliefPhaseStation> =
+    prepareReliefPhaseStation(chain.reliefs ?? [], s);
   return { ...source, value(t: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
     const at = source.value?.(t);
     if (at?.success === false) return at;
@@ -83,7 +87,8 @@ export function phaseSampler(
         dt[k]! += h[2] * n[k]!;
       }
     }
-    const relieved: ReturnType<typeof reliefPhase> = reliefPhase({ p, t: dt }, chain.reliefs ?? [], s, t);
+    if (applyRelief === null) return { success: true, value: { p, t: dt } };
+    const relieved: ReturnType<NonNullable<typeof applyRelief>> = applyRelief({ p, t: dt }, t);
     return relieved.success ? { ...relieved, value: { p, t: dt } } : relieved;
   } };
 }

@@ -1,8 +1,8 @@
-/* The landing page's second half: the evidence graph's dark band, the
+/* The landing page's second half: the scene graph's dark band, the
    bench of takes, the library and how to start. DESIGN.md states the
    layout in words. */
 
-/* The screening room: the evidence graph */
+/* The screening room: the scene graph */
 .am-room {
   padding-block: clamp(4rem, 9vw, 7rem);
   background: var(--am-room);
@@ -120,8 +120,8 @@
   font-size: 0.8125rem;
 }
 
-/* The statement behind the node pointed at, the graph's reason for being */
-.am-graph-statement {
+/* The passage associated with the selected node */
+.am-graph-passage {
   min-height: 4.5em;
   margin: 0;
   padding: 0.75rem 1rem;

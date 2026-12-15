@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderViewerSubject } from "../../scene/IAutoMovieRenderViewerSubject";
+import type { IAutoMovieRenderViewerSubject } from "../../scene/viewer/IAutoMovieRenderViewerSubject";
 
 /**
  * Format a caller-supplied subject as kind:id or kind:id@revision without

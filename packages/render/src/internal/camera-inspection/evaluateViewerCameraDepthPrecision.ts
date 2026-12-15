@@ -1,6 +1,6 @@
-import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/IAutoMovieRenderViewerCameraDepthPrecisionReport";
+import type { AutoMovieRenderViewerCameraDepthPrecision } from "../../scene/camera/AutoMovieRenderViewerCameraDepthPrecision";
+import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/camera/IAutoMovieRenderViewerCameraDepthPrecisionReport";
 import type { IEvaluateViewerCameraDepthPrecisionBase } from "./IEvaluateViewerCameraDepthPrecisionBase";
-import type { IEvaluateViewerCameraDepthPrecisionProps } from "./IEvaluateViewerCameraDepthPrecisionProps";
 
 /**
  * Observe the bound draw framebuffer and compare its depth capability with a
@@ -9,7 +9,7 @@ import type { IEvaluateViewerCameraDepthPrecisionProps } from "./IEvaluateViewer
  * bits; it does not inspect matrix contents, shader writes or rendered error.
  */
 export function evaluateViewerCameraDepthPrecision(
-  props: IEvaluateViewerCameraDepthPrecisionProps,
+  props: AutoMovieRenderViewerCameraDepthPrecision.IProps,
 ): IAutoMovieRenderViewerCameraDepthPrecisionReport {
   const logarithmic: boolean =
     props.renderer.capabilities.logarithmicDepthBuffer;

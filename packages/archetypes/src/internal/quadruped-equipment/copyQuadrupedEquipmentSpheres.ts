@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 
 /** Copy valid body spheres and identify each unusable radius at its authored index. */

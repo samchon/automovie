@@ -4,7 +4,7 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineDraftPlan } from "../../animals/AutoMovieArchetypeEquineDraftPlan";
+import type { AutoMovieArchetypeEquineDraftPlan } from "../../animals/equine/AutoMovieArchetypeEquineDraftPlan";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 
 /**

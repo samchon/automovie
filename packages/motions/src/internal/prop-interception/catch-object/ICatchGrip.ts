@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareHumanHandTarget } from "../../hand-kinematics/prepareHumanHandTarget";
 
 /**
@@ -16,6 +15,6 @@ export interface ICatchGrip {
   outward: IAutoMovieVector3;
   reach: number;
   prepared: ReturnType<typeof prepareHumanHandTarget>;
-  corrected: ReturnType<typeof prepareHumanArmTargetTarget> | undefined;
+  pocketOffset: IAutoMovieVector3 | undefined;
   meeting0: IAutoMovieQuaternion;
 }

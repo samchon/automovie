@@ -1,6 +1,6 @@
 import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 
 /** A fixed shape and its optionally bound native geometry. */
 export interface IPreparedPhysicalGeometryShape {

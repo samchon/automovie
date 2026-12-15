@@ -9,8 +9,8 @@ import {
   type IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/AutoMovieCoreBernsteinAlgebra64";
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieCoreBernsteinAlgebra64";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";
 import type { IBicubicAtlasVertex64Owner } from "./IBicubicAtlasVertex64Owner";

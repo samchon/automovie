@@ -7,7 +7,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 
 /*
  * The traced curve's geodesic curvature in one side's surface, signed
@@ -41,12 +43,30 @@ export function createConstructionWidthsToward(
   side: "part" | "host",
 ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
   const face: IAutoMovieSolidSurface = curve.host.faces[p.face]!;
-  const part = curve.part.jet(p.s, p.phi);
+  const readPartJet1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(curve.part);
+  const readHostJet1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(face);
+  const part: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
+    readPartJet1 !== undefined
+      ? readPartJet1(p.s, p.phi)
+      : curve.part.jet(p.s, p.phi);
   if (!part.success) return part;
-  const host = face.jet(p.y, p.theta);
+  const host: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
+    readHostJet1 !== undefined
+      ? readHostJet1(p.y, p.theta)
+      : face.jet(p.y, p.theta);
   if (!host.success) return host;
-  const a = part.value;
-  const b = host.value;
+  const a: ISolidSurfaceJet1 = part.value;
+  const b: ISolidSurfaceJet1 = host.value;
   const speed: number = AutoMovieCoreSolidVector.dot(p.tangent, p.tangent);
   if (speed <= 0) return { success: true, value: 0 };
 
@@ -62,7 +82,7 @@ export function createConstructionWidthsToward(
   );
 
   // The side's square direction and the normal the rail turns toward (`AutoMovieCoreSolidRail.at`).
-  const own: IAutoMovieSolidSurface.IJet = side === "part" ? a : b;
+  const own: ISolidSurfaceJet1 = side === "part" ? a : b;
   const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(own.u, own.v);
   const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(n, p.tangent);
   const length: number = AutoMovieCoreSolidVector.norm(d);

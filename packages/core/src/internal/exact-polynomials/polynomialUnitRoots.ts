@@ -29,6 +29,12 @@ export function polynomialUnitRoots(input: readonly number[]): number[] {
     scale = Math.max(scale, Math.abs(input[i]!));
   const coefficients: number[] = new Array<number>(degree + 1);
   for (let i: number = 0; i <= degree; i++) coefficients[i] = input[i]! / scale;
+  // The right endpoint is always a cut. If its sign already forces exact
+  // isolation, no stationary points from the derivative will be consumed.
+  const signError: number =
+    (4 * degree + 2) * (degree + 1) * Number.EPSILON;
+  const end: number = horner(coefficients, degree, 1);
+  if (Math.abs(end) <= signError) return exactRoots();
   const derivative: number[] = new Array<number>(degree);
   for (let i: number = 0; i < degree; i++)
     derivative[i] = (i + 1) * coefficients[i + 1]!;
@@ -41,17 +47,20 @@ export function polynomialUnitRoots(input: readonly number[]): number[] {
   // On [0, 1], each scaled coefficient has magnitude at most one.
   // Allow for coefficient division and the two rounded operations per term
   // in Horner's rule. At zero the original constant gives the exact sign.
-  const signError: number =
-    (4 * degree + 2) * (degree + 1) * Number.EPSILON;
-  const boundary: number[] = cuts.map((cut: number): number =>
-    cut === 0 ? Math.sign(input[0]!) : horner(coefficients, degree, cut),
-  );
-  if (
-    cuts.some(
-      (cut: number, i: number): boolean =>
-        cut !== 0 && Math.abs(boundary[i]!) <= signError,
-    )
-  ) {
+  const boundary: number[] = new Array<number>(cuts.length);
+  boundary[0] = Math.sign(input[0]!);
+  for (let i: number = 1; i < cuts.length - 1; ++i) {
+    const cut: number = cuts[i]!;
+    if (cut === 0) boundary[i] = boundary[0]!;
+    else if (cut === 1) boundary[i] = end;
+    else {
+      const value: number = horner(coefficients, degree, cut);
+      if (Math.abs(value) <= signError) return exactRoots();
+      boundary[i] = value;
+    }
+  }
+  boundary[cuts.length - 1] = end;
+  function exactRoots(): number[] {
     const exact: IGridRoots = encloseUnitPolynomialRoots(
       input.slice(0, degree + 1).map(toMotionKeyFraction),
       0,

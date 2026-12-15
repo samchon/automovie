@@ -12,8 +12,8 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
   AutoMovieMotionHumanRepeat,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanPlay } from "../../play/AutoMovieMotionHumanPlay";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanPlay } from "../../templates/performance/play/AutoMovieMotionHumanPlay";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";

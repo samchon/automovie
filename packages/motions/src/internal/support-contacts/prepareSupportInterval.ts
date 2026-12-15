@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBone,
@@ -18,6 +19,7 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
@@ -33,7 +35,6 @@ import { prepareSupportKeyBlended } from "../locomotion/prepareSupportKeyBlended
 import { prepareSupportLiftTrajectory } from "../locomotion/prepareSupportLiftTrajectory";
 import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import type { prepareSupportStationInterval } from "../stationing/prepareSupportStationInterval";
-import { prepareStrikingTrunkBones } from "../striking-body/prepareStrikingTrunkBones";
 import type { Floor } from "./Floor";
 import type { IKey } from "./IKey";
 import type { IPinned } from "./IPinned";
@@ -47,6 +48,7 @@ import { observedPoint } from "./observedPoint";
 import { prepareCachedHeldFrames } from "./prepareCachedHeldFrames";
 import { preparePinned } from "./preparePinned";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
 import { resting } from "./resting";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
 
@@ -72,6 +74,7 @@ export function prepareSupportInterval(
   floor: Floor = prepareHumanFloorRestHeight(body),
   station?: ReturnType<typeof prepareSupportStationInterval>,
   keys?: readonly IKey[],
+  floorShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(body),
 ): (a: IKey, b: IKey, place: SupportContactPlace) => IAutoMovieResult<ISupportInterval, IAutoMovieMotionError, null> {
   const demand: Set<AutoMovieHumanLimb> = new Set<AutoMovieHumanLimb>();
   // The plan fixes the chain sets up front. A standalone interval can
@@ -114,29 +117,31 @@ export function prepareSupportInterval(
       if (limb.limb === "leftLeg") mask |= 1;
       else if (limb.limb === "rightLeg") mask |= 2;
     if (mask === 0) return null;
-    return keys === undefined
-      ? prepareSupportHeldLegs(body, frames)
-      : readers[mask]!;
+    readers[mask] ??= prepareSupportHeldLegs(body, frames);
+    return readers[mask];
   }
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
   const form: SupportContactForm = prepareSupportContactForm(body, false);
-  const floorShapes: ReturnType<typeof prepareBodyFloorShapes> =
-    prepareBodyFloorShapes(body);
   const segBoneIndices: readonly number[] = floorShapes.segments.map(
     ({ bone }): number => AutoMovieCoreBoneIndex[bone],
   );
-  function segmentMinY(segIdx: number, bones: IAutoMovieResolvedBones): number {
+  function segmentMinY(segIdx: number, bones: IAutoMovieResolvedBones, limit: number): number {
     const bone: IAutoMovieResolvedBone | undefined = bones[segBoneIndices[segIdx]!];
     if (bone === undefined) return Infinity;
     const py: number = bone.worldPosition.y;
+    // A rigid turn preserves the furthest point's distance to the bone.
+    // Keep the exact test at the boundary, including its rounding reserve.
+    const segment = floorShapes.segments[segIdx]!;
+    if (py - segment.extent > limit + AutoMovieCoreFilmTolerance.REFINEMENT)
+      return Infinity;
     const { x: rx, y: ry, z: rz, w: rw } = bone.worldRotation;
     const rm10: number = 2 * (rx * ry + rw * rz);
     const rm11: number = 1 - 2 * (rx * rx + rz * rz);
     const rm12: number = 2 * (ry * rz - rw * rx);
     let minY: number = Infinity;
-    const shapes = floorShapes.segments[segIdx]!.shapes;
+    const shapes = segment.shapes;
     for (let s: number = 0; s < shapes.length; ++s) {
       const shape = shapes[s]!;
       const coords: Float64Array | undefined = shape.hullCoords;
@@ -160,64 +165,84 @@ export function prepareSupportInterval(
           bone.worldPosition,
           AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, t),
         );
-        const rotation = AutoMovieCoreQuaternion.multiply(
-          bone.worldRotation,
-          sr,
-        );
-        const y: number = shape.bounds(centre, rotation).min.y;
+        const y: number = shape.radius === undefined
+          ? shape.bounds(centre, AutoMovieCoreQuaternion.multiply(bone.worldRotation, sr)).min.y
+          : centre.y - shape.radius;
         if (y < minY) minY = y;
       }
     }
     return minY;
   }
-  const minima = (bones: IAutoMovieResolvedBones): number[] => {
-    let minY: number = Infinity;
-    for (let i: number = 0; i < segBoneIndices.length; ++i) {
-      const y: number = segmentMinY(i, bones);
-      if (y < minY) minY = y;
+  // As in ozz-animation 744eb9d99f LocalToModelJob::Run, restrict direct
+  // assembly to the requested hierarchy. Digit goals can cross branches
+  // and retain the complete fit. Held limb goals are applied after the pin.
+  const readersByDemand: Map<string, ReturnType<typeof prepareDirectPostureBones>> =
+    new Map();
+  function framesFor(
+    bones: Iterable<AutoMovieHumanoidBone>,
+  ): ReturnType<typeof prepareDirectPostureBones> {
+    const requested: AutoMovieHumanoidBone[] = [...bones].sort(
+      (a, b): number => AutoMovieCoreBoneIndex[a] - AutoMovieCoreBoneIndex[b],
+    );
+    const signature: string = requested.join(",");
+    const known: ReturnType<typeof prepareDirectPostureBones> | undefined =
+      readersByDemand.get(signature);
+    if (known !== undefined) return known;
+    const direct: ReturnType<typeof prepareDirectPostureBones> =
+      prepareDirectPostureBones(body, requested);
+    function read(posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
+      const cleared: IAutoMovieMotionHumanPosture = { ...posture, limbs: {} };
+      return posture.digits === undefined
+        ? direct(cleared)
+        : floorShapes.posing(floorShapes.resolve(cleared).pose);
     }
-    return [minY];
-  };
-  const allColliderBones: readonly AutoMovieHumanoidBone[] = body.colliders.bones;
-  const allBonesReader = prepareStrikingTrunkBones(body, allColliderBones);
+    readersByDemand.set(signature, read);
+    return read;
+  }
+  const allBonesReader: ReturnType<typeof framesFor> = framesFor(
+    body.colliders.bones,
+  );
   const lowSegsByPosture: Map<IAutoMovieMotionHumanPosture, readonly number[]> = new Map();
   function lowSegsOf(posture: IAutoMovieMotionHumanPosture): readonly number[] {
     let cached: readonly number[] | undefined = lowSegsByPosture.get(posture);
     if (cached !== undefined) return cached;
-    const bones: IAutoMovieResolvedBones = allBonesReader(posture, project);
+    const bones: IAutoMovieResolvedBones = allBonesReader(posture);
     const low: number[] = [];
     for (let i: number = 0; i < segBoneIndices.length; ++i)
-      if (segmentMinY(i, bones) < 0.3) low.push(i);
+      if (segmentMinY(i, bones, 0.3) < 0.3) low.push(i);
     cached = low;
     lowSegsByPosture.set(posture, cached);
     return cached;
   }
-  function intervalMinima(
+  const allSegments: readonly number[] = segBoneIndices.map(
+    (_: number, index: number): number => index,
+  );
+  function intervalPin(
     aPosture: IAutoMovieMotionHumanPosture,
     bPosture: IAutoMovieMotionHumanPosture,
-  ): (bones: IAutoMovieResolvedBones) => number[] {
-    const set: Set<number> = new Set<number>();
-    for (const idx of lowSegsOf(aPosture)) set.add(idx);
-    for (const idx of lowSegsOf(bPosture)) set.add(idx);
-    if (set.size === 0 || set.size >= segBoneIndices.length) return minima;
-    const ordered: number[] = [...set];
-    return (bones: IAutoMovieResolvedBones): number[] => {
+    target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
+    material: boolean,
+  ): ReturnType<typeof prepareSupportPinFloor> {
+    let ordered: readonly number[] = allSegments;
+    if (!material) {
+      const set: Set<number> = new Set(lowSegsOf(aPosture));
+      for (const idx of lowSegsOf(bPosture)) set.add(idx);
+      if (set.size > 0 && set.size < segBoneIndices.length) ordered = [...set];
+    }
+    const demand: Set<AutoMovieHumanoidBone> = new Set([target.bone]);
+    for (const index of ordered) demand.add(floorShapes.segments[index]!.bone);
+    const read: ReturnType<typeof framesFor> = framesFor(demand);
+    function minimum(bones: IAutoMovieResolvedBones): number {
       let minY: number = Infinity;
       for (let i: number = 0; i < ordered.length; ++i) {
-        const y: number = segmentMinY(ordered[i]!, bones);
+        const y: number = segmentMinY(ordered[i]!, bones, minY);
         if (y < minY) minY = y;
       }
-      return [minY];
-    };
+      return minY;
+    }
+    return prepareSupportPinFloor(target, read, minimum);
   }
-  const posedByBone: Map<
-    AutoMovieHumanoidBone,
-    (
-      posture: IAutoMovieMotionHumanPosture,
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ) => IAutoMovieResolvedBones
-  > = new Map();
-  const hipBones = prepareStrikingTrunkBones(body, [
+  const hipBones: ReturnType<typeof framesFor> = framesFor([
     "leftUpperLeg",
     "rightUpperLeg",
   ]);
@@ -427,9 +452,12 @@ export function prepareSupportInterval(
         bind,
         framesOf,
         legsOf,
-        form,
-        minima: hasMaterial ? minima : intervalMinima(a.posture, b.posture),
-        posedByBone,
+        pinFloor: intervalPin(
+          a.posture,
+          b.posture,
+          form(pin)(aimed).target,
+          hasMaterial,
+        ),
         hipBones,
         pinFloorCache,
         legLowest,

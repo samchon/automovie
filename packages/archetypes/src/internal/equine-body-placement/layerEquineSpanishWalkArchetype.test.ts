@@ -4,11 +4,11 @@ import { qclose, vclose } from "@automovie/config";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { layerEquineSpanishWalkArchetype } from "./layerEquineSpanishWalkArchetype";
 import { startEquineBar } from "./startEquineBar";

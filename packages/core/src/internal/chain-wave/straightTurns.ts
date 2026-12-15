@@ -1,4 +1,4 @@
-import type { IAutoMovieCoreMotionChainWave } from "../../motion/IAutoMovieCoreMotionChainWave";
+import type { IAutoMovieCoreMotionChainWave } from "../../motion/evaluation/IAutoMovieCoreMotionChainWave";
 
 /** The turns of a chain that bends nothing: zero at each of its joints. */
 export function straightTurns(

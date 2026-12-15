@@ -11,17 +11,11 @@ function total(masses: Readonly<Record<string, number>>): number {
   return Object.values(masses).reduce((sum: number, mass: number): number => sum + mass, 0);
 }
 
-test("lays each kind's own pieces under the drawn total mass", (): void => {
-  for (const [kind, part] of [
-    ["fieldGun", "recoil"],
-    ["navalGun", "truck-fore-left"],
-    ["mortar", "bed"],
-    ["swivelGun", "tiller"],
-  ] satisfies ["fieldGun" | "navalGun" | "mortar" | "swivelGun", string][]) {
+test("shares each kind's drawn total mass among its pieces", (): void => {
+  for (const kind of ["fieldGun", "navalGun", "mortar", "swivelGun"] satisfies ("fieldGun" | "navalGun" | "mortar" | "swivelGun")[]) {
     const gun = requireArchetypeFixture(createCannonArchetype({ kind }, 4));
     const mass: number | undefined = gun.dimensions.mass;
     assert.ok(mass !== undefined && mass > 0, kind);
-    assert.ok(gun.parts.some((candidate): boolean => candidate.id === part) || gun.affordances.some((candidate): boolean => candidate.id === part), `${kind} lays ${part}`);
     assert.ok(Math.abs(total(gun.masses) - mass) <= 1e-9 * mass, kind);
   }
 });

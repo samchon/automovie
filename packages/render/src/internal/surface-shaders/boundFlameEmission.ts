@@ -6,7 +6,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/IAutoMovieRenderPrepareFlamesProps";
+import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/lighting/IAutoMovieRenderPrepareFlamesProps";
 import type { IFlameEmission } from "./IFlameEmission";
 
 /**

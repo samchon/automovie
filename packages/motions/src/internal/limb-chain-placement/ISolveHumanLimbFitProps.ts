@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
+import type { IHumanLimbTrials } from "./IHumanLimbTrials";
 
 /**
  * One limb fit's inputs (`prepareSolveHumanLimbFit`).
@@ -72,4 +73,7 @@ export interface ISolveHumanLimbFitProps {
    * It never changes the answer.
    */
   incumbent?: IAutoMovieSwivelSeed | undefined;
+
+  /** Source geometry for alternatives within this one world-space fit. */
+  trials?: IHumanLimbTrials | undefined;
 }

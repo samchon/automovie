@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { fitCartModels } from "./fitCartModels";
 
 describe("fitCartModels", (): void => {

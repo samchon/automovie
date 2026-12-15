@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/AutoMovieArchetypeEquineTeamPlan";
+import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/equine/AutoMovieArchetypeEquineTeamPlan";
 import { EquineTeamTrajectory } from "./EquineTeamTrajectory";
 
 describe("EquineTeamTrajectory", (): void => {

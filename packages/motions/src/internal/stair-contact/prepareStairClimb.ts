@@ -10,10 +10,10 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../authoring/AutoMovieMotionHumanDefaults";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../authoring/AutoMovieMotionHumanVariation";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";

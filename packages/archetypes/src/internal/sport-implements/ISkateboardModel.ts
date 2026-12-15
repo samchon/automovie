@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSkateboard } from "../../sport/AutoMovieArchetypeSkateboard";
+import type { AutoMovieArchetypeSkateboard } from "../../sport/equipment/AutoMovieArchetypeSkateboard";
 
 export interface ISkateboardModel {
   name: AutoMovieArchetypeSkateboard.Model;

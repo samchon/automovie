@@ -3,7 +3,7 @@ import type {
   IAutoMovieResolveContactEvents,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBound } from "../../geometry/AutoMovieCoreMotionBound";
+import type { AutoMovieCoreMotionBound } from "../../geometry/intersection/AutoMovieCoreMotionBound";
 import type { IContinuousContactActiveWindow } from "./IContinuousContactActiveWindow";
 import { unresolvedContinuousContact } from "./unresolvedContinuousContact";
 

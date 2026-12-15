@@ -44,4 +44,34 @@ describe("solidMeshLoopPrepare", (): void => {
     for (const [u, v] of [[1.5, 1.5], [3, 3], [2.05, 1.5]] as [number, number][])
       assert.equal(classify(u, v, jet(0), 0.1), solidMeshLoopKeeps(HOLE, u, v, jet(0), 0.1, 0));
   });
+
+  test("hoists loop state preparation out of the returned classifier with zero input chart reads per query", (): void => {
+    const rawChart: [number, number][] = [
+      [1, 1],
+      [2, 1],
+      [2, 2],
+      [1, 2],
+    ];
+    let chartReads: number = 0;
+    const countedChart: [number, number][] = new Proxy<[number, number][]>(
+      rawChart,
+      {
+        get(target: [number, number][], prop: string | symbol): unknown {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) chartReads += 1;
+          return Reflect.get(target, prop);
+        },
+      },
+    );
+    const classify: IAutoMovieSolidMeshLoop.Classifier = solidMeshLoopPrepare(
+      [{ kind: "hole", vertices: [0, 1, 2, 3], chart: countedChart }],
+      6,
+    );
+    assert.ok(chartReads > 0);
+    chartReads = 0;
+    const sampleJet: IAutoMovieSolidSurface.IJet = jet(0.25);
+    for (let i: number = 0; i < 50; ++i) {
+      classify(0.5 + 0.08 * i, 0.25 + 0.06 * i, sampleJet, 0.1);
+    }
+    assert.equal(chartReads, 0);
+  });
 });

@@ -1,7 +1,7 @@
 import type { IAutoMovieVehicleDifferential } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
 
 /**
  * The chair's running gear as a vehicle law reads it

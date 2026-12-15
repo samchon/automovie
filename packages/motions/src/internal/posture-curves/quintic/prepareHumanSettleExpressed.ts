@@ -3,35 +3,38 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
+import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
+import { IDENTITY } from "../../reference-frames/IDENTITY";
+import { ZERO } from "../../reference-frames/ZERO";
 
 /**
- * Prepare a posture given in a frame, placed in the world: its root carried by
- * the frame, and its heading composed after the frame's rotation in the
- * posture's own yaw-pitch-roll convention (`humanPostureHeading`). Joints
- * and limb goals are body-relative and pass through unchanged.
+ * Carry the root and unattached limb goals between two frames.
+ *
+ * A bearer can pitch and roll. Compose the full heading after the frame
+ * rotation, keeping bone-local goals in their original bone coordinates.
  */
 export function prepareHumanSettleExpressed(
   posture: IAutoMovieMotionHumanPosture,
+  origin: IAutoMovieRigidTransform = { position: ZERO, rotation: IDENTITY },
 ): (frame: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
-  const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
-  const { root } = posture;
+  const placed: ReturnType<typeof turnHumanPosture> = turnHumanPosture(posture);
+  const { rotation: _turn, ...base } = posture;
+  const carry = prepareCarryHumanPosture(origin)({
+    ...base,
+    root: placed.position,
+    limbs: placed.limbs,
+  });
+  const heading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+    AutoMovieCoreQuaternion.inverse(origin.rotation),
+    placed.rotation,
+  );
   return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanPosture => {
-    const turned: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-      frame.rotation,
-      root,
-    );
     return {
-      ...posture,
-      root: {
-        x: frame.position.x + turned.x,
-        y: frame.position.y + turned.y,
-        z: frame.position.z + turned.z,
-      },
+      ...carry(frame),
       ...humanPostureHeadingAngles(
         AutoMovieCoreQuaternion.multiply(frame.rotation, heading),
       ),

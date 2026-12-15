@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanThrowing";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanThrowing } from "../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { THROW_CASE_BALL } from "./THROW_CASE_BALL";
@@ -139,7 +139,7 @@ function build(
     AutoMovieCoreAir.prepareProjectile({
       origin: point,
       velocity,
-      gravity: AutoMovieCoreGravity.DOWN,
+      gravity: AutoMovieCoreGravity.down(),
     });
   const planned: number = AutoMovieCoreVector3.length(
     flight.published.velocity,

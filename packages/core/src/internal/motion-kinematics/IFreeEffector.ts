@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 
 /**
  * The end joint's angles and both their Euler charts.

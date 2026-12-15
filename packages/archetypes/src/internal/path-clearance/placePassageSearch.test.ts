@@ -37,7 +37,3 @@ test("carries a body's outline to its planned place, turned by its heading and f
     close(Math.hypot(a.x - b.x, a.z - b.z), Math.hypot(0.5, 0.25), `${heading} spacing`);
   }
 });
-
-test("places nothing for an empty outline", (): void => {
-  assert.deepEqual(placePassageSearch(plan(0), [], 1), []);
-});

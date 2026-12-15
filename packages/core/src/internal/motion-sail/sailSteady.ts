@@ -1,6 +1,6 @@
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionSail } from "../../motion/AutoMovieCoreMotionSail";
+import type { AutoMovieCoreMotionSail } from "../../motion/evaluation/AutoMovieCoreMotionSail";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
 import { refused } from "./refused";

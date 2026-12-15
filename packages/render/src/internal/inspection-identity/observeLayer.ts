@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION_BOUND_BUDGET_REASON";
 import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
 import type { CollisionSolidResult } from "../collision-inspection/CollisionSolidResult";
@@ -36,6 +36,7 @@ export function observeLayer(
   collect: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts,
   onSettled?: (settled: IObserveLayerSettled) => void,
   pairCache?: Map<string, IRigidPairCacheEntry>,
+  stalePairs?: Set<string>,
 ): void {
   const required: boolean = layer.required ?? false;
   const shotPath: string | undefined =
@@ -169,10 +170,13 @@ export function observeLayer(
   }
   const usePairCache: boolean =
     pairCache !== undefined &&
-    allowances.length === 0 &&
     budget.comparisons > 1e12 &&
     budget.surfaceTriangles > 1e12 &&
     budget.posedVertices > 1e12;
+  const namedPairs: Set<string> = new Set();
+  if (usePairCache)
+    for (const entry of allowances)
+      namedPairs.add(pairKey(entry.first, entry.second));
   for (const hit of result.findings) {
     const paths = [hit.first, hit.second];
     const identity: string = key("frame", ...paths);
@@ -182,8 +186,9 @@ export function observeLayer(
       hit.first,
       hit.second,
     );
-    const cacheKey: string | undefined = usePairCache
-      ? `${layer.id}\u0000${pairKey(hit.first, hit.second)}`
+    const pair: string | undefined = usePairCache ? pairKey(hit.first, hit.second) : undefined;
+    const cacheKey: string | undefined = pair !== undefined && !namedPairs.has(pair)
+      ? `${layer.id}\u0000${pair}`
       : undefined;
     const firstSurf:
       | AutoMovieRenderInspectionGeometry.IPartSurface
@@ -218,9 +223,10 @@ export function observeLayer(
       cached.separation === hit.separation &&
       sameMatrix16(cached.worldA, snapA!.world.elements) &&
       sameMatrix16(cached.worldB, snapB!.world.elements)
-    )
+    ) {
       outcome = cached.outcome;
-    else {
+      stalePairs?.delete(cacheKey!);
+    } else {
       outcome = resolveCollisionHit({
         hit,
         surfaces: collected.surfaces,
@@ -235,7 +241,8 @@ export function observeLayer(
         snapA !== undefined &&
         snapB !== undefined &&
         (outcome.success || outcome.type !== "budget")
-      )
+      ) {
+        stalePairs?.delete(cacheKey);
         pairCache!.set(cacheKey, {
           topologyA: snapA.topology,
           topologyB: snapB.topology,
@@ -247,6 +254,7 @@ export function observeLayer(
           separation: hit.separation,
           outcome,
         });
+      }
     }
     if (outcome.success && outcome.type === "permitted") {
       report(

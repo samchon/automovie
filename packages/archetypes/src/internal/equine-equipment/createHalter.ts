@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHalter } from "../../animals/AutoMovieArchetypeHalter";
+import type { AutoMovieArchetypeHalter } from "../../animals/equine/AutoMovieArchetypeHalter";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";

@@ -19,10 +19,9 @@ import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human
 import { prepareHumanArmSiteStepFeasible } from "../../kinematics/prepareHumanArmSiteStepFeasible";
 import { prepareHumanArmTrajectoryEvaluate } from "../../solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryQuadratic } from "../../solver/prepareHumanArmTrajectoryQuadratic";
-import { prepareHumanArmTrajectoryRateProjection } from "../../solver/prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectorySmooth } from "../../solver/prepareHumanArmTrajectorySmooth";
+import { readHumanArmTrajectoryChanges } from "../../solver/readHumanArmTrajectoryChanges";
 import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
-import { prepareHumanArmKnotRates } from "../prepareHumanArmKnotRates";
 import type { IIterate as IHumanArmOptimiserIterate } from "./IIterate";
 import type { IKnots as IHumanArmOptimiserKnots } from "./IKnots";
 import type { ILinearisation as IHumanArmOptimiserLinearisation } from "./ILinearisation";
@@ -35,7 +34,6 @@ import type { ITrustBound as IHumanArmOptimiserTrustBound } from "./ITrustBound"
 import { TRAJECTORY } from "./TRAJECTORY";
 import { prepareClosest as humanArmOptimiserPrepareClosest } from "./prepareClosest";
 import { prepareKnots as humanArmOptimiserPrepareKnots } from "./prepareKnots";
-import { prepareLimited as humanArmOptimiserPrepareLimited } from "./prepareLimited";
 import { prepareRangesOf } from "./prepareRangesOf";
 import { prepareStepped as humanArmOptimiserPrepareStepped } from "./prepareStepped";
 
@@ -68,6 +66,7 @@ import { prepareStepped as humanArmOptimiserPrepareStepped } from "./prepareStep
  * @param pinned The hold poses whose positions stay fixed.
  * @param fixSite The hold's hard contact equality, at its projection or a
  *   point selected within an inscribed region.
+ * @param localEvaluate The full local grid reader used to rank clearance arcs.
  * @returns The reader of the last iterate at the waypoints, its evaluation
  *   and the merit coefficient it was reached at, from each arm's coordinates
  *   at each waypoint, the first and the last waypoint staying; the merit
@@ -83,10 +82,12 @@ export function prepareOptimise(
   fine?: IHumanArmTrajectoryModelContext,
   pinned?: IHumanArmSeedHolds,
   fixSite: boolean | "region" = false,
+  localEvaluate?: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>,
 ): (
   start: readonly (readonly (readonly number[])[])[],
   from?: number,
   rates?: IHumanArmTrajectoryKnotRates,
+  initial?: IHumanArmTrajectoryModelEvaluation,
 ) => IHumanArmOptimiserOptimised {
   // With a frame grid finer than the waypoints, the waypoints are knots:
   // the model is read and linearised at every grid instant on their
@@ -105,8 +106,9 @@ export function prepareOptimise(
   // intervals between them, every motion term on every frame
   // (`HumanArmTrajectoryEvaluate`), trajopt's timesteps and the casts
   // between them.
+  const local: boolean = grid === undefined && !context.still && localEvaluate !== undefined;
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-    prepareHumanArmTrajectoryEvaluate(read, knots?.contact);
+    local ? localEvaluate! : prepareHumanArmTrajectoryEvaluate(read, knots?.contact);
 
   // The objective's exact quadratic terms, the same at every iterate.
   const convexify: ReturnType<
@@ -118,12 +120,6 @@ export function prepareOptimise(
   );
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(read);
-  const limited: ReturnType<typeof humanArmOptimiserPrepareLimited> = humanArmOptimiserPrepareLimited(
-    context,
-  );
-  const projected: ReturnType<
-    typeof prepareHumanArmTrajectoryRateProjection
-  > = prepareHumanArmTrajectoryRateProjection(context);
   // A still solve's immovable endpoints are placed in their own frames,
   // each frame's stage prepared once here.
   const places: readonly (readonly (
@@ -156,22 +152,21 @@ export function prepareOptimise(
   );
   const rangesOf: ReturnType<typeof prepareRangesOf> = prepareRangesOf(
     context,
-    grid !== undefined,
+    knots,
     pinned,
   );
   const stepped: ReturnType<typeof humanArmOptimiserPrepareStepped> = humanArmOptimiserPrepareStepped(
     context,
-    grid !== undefined,
+    knots,
     pinned,
   );
   const feasible: ReturnType<typeof prepareHumanArmSiteStepFeasible> =
     prepareHumanArmSiteStepFeasible(HUMAN_ARM_TRAJECTORY_TOLERANCE);
-  const startRates: ReturnType<typeof prepareHumanArmKnotRates> =
-    prepareHumanArmKnotRates(context.times);
   return (
     start: readonly (readonly (readonly number[])[])[],
     from?: number,
     rates?: IHumanArmTrajectoryKnotRates,
+    initial?: IHumanArmTrajectoryModelEvaluation,
   ): IHumanArmOptimiserOptimised => {
     let quadratic: IAutoMovieMotionError.IQuadraticTermination | undefined;
     // Place a still solve's immovable endpoint coordinates once before the
@@ -194,20 +189,29 @@ export function prepareOptimise(
     >[0] = {
       closest: (it: IHumanArmOptimiserIterate): IHumanArmOptimiserIterate => ({
         x: it.x,
-        ...(it.rates === undefined
+        ...(knots === undefined || it.rates === undefined
           ? {}
           : {
-              rates: projected(it.x, limited(it.rates)),
+              rates: knots.project(it.x, knots.limited(it.rates)),
             }),
       }),
       evaluate: (x: IHumanArmOptimiserIterate): IHumanArmOptimiserReading => {
         const coordinates: number[][][] =
           knots === undefined ? x.x : knots.read(x.x, x.rates);
-        const evaluation: IHumanArmTrajectoryModelEvaluation = evaluate(
-          coordinates,
-          undefined,
-          fixed,
-        );
+        // Compare a trust-region trial with the accepted point. Rejected
+        // trials never replace this reference. Always evaluate the new merit
+        // and any native encounters on the complete interpolated path.
+        let kept: Parameters<typeof evaluate>[1];
+        if (!read.still && linearisation !== undefined) {
+          const reading: IHumanArmOptimiserReading = linearisation.reading;
+          const laid: boolean[] | undefined =
+            readHumanArmTrajectoryChanges(reading.coordinates, coordinates);
+          if (laid !== undefined) kept = { reading, laid };
+        }
+        const evaluation: IHumanArmTrajectoryModelEvaluation =
+          coordinates === first && reusable !== undefined
+            ? reusable
+            : evaluate(coordinates, kept, fixed);
         return { ...evaluation, greatest: evaluation.worst.value, coordinates };
       },
       convexify: (
@@ -228,6 +232,7 @@ export function prepareOptimise(
           );
           linearisation = {
             point: x,
+            reading: evaluation,
             solve: shell(
               knots === undefined ? built : knots.reduce(built),
               x,
@@ -325,6 +330,11 @@ export function prepareOptimise(
     }
 
     const first: number[][][] = closest(start);
+    // Clipping a single joint invalidates the arc's original geometry.
+    const reusable: IHumanArmTrajectoryModelEvaluation | undefined =
+      local && initial !== undefined && first.every((arm, a) =>
+        arm.every((q, k) => q.every((v, j) => Object.is(v, start[a]![k]![j]))),
+      ) ? initial : undefined;
     const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
       IHumanArmOptimiserIterate,
       IHumanArmOptimiserReading
@@ -334,7 +344,7 @@ export function prepareOptimise(
       ...(from === undefined ? {} : { meritErrorCoeff: from }),
     })({
       x: first,
-      ...(grid === undefined ? {} : { rates: rates ?? startRates(first) }),
+      ...(knots === undefined ? {} : { rates: rates ?? knots.startRates(first) }),
     });
     const { coordinates: _coordinates, ...evaluation } = solved.evaluation;
     return {

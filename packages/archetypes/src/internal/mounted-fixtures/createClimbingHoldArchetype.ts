@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClimbingHold } from "../../architecture/AutoMovieArchetypeClimbingHold";
+import type { AutoMovieArchetypeClimbingHold } from "../../architecture/structure/AutoMovieArchetypeClimbingHold";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";

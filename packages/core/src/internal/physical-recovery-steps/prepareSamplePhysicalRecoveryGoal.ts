@@ -5,7 +5,7 @@ import type {
 
 import type {
   AutoMovieCoreStepPlanner,
-} from "../../physics/AutoMovieCoreStepPlanner";
+} from "../../physics/solver/AutoMovieCoreStepPlanner";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { prepareStepPlannerSwing } from "../step-planner/prepareStepPlannerSwing";
 

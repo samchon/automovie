@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeCat } from "../../animals/AutoMovieArchetypeCat";
-import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeCat } from "../../animals/domestic/AutoMovieArchetypeCat";
+import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";

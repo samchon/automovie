@@ -19,9 +19,9 @@ import { planarCross } from "../internal/planar-intersection/planarCross";
 import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";
 import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
-import { AutoMovieCoreMath } from "../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../math/AutoMovieCoreVector3";
+import { AutoMovieCoreMath } from "../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../math/algebra/AutoMovieCoreVector3";
 import { AutoMovieCoreFootprintEpsilon } from "./AutoMovieCoreFootprintEpsilon";
 
 /** Canonical operations over authored space footprints. */
@@ -219,7 +219,8 @@ export namespace AutoMovieCoreSpace {
   export function affordanceSupportContacts(
     props: IAutoMovieAffordanceSupportContacts.IProps,
   ): IAutoMovieVector3[] {
-    const { affordance, parentWorld }: typeof props = props;
+    const { affordance, parentWorld }: IAutoMovieAffordanceSupportContacts.IProps =
+      props;
     if (affordance.kind !== "stack-top")
       throw new Error(
         `affordanceSupportContacts: "${affordance.id}" is a "${affordance.kind}", not a "stack-top"`,

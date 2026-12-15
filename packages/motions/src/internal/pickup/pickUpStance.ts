@@ -10,13 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { NEARER } from "../whole-body-reach/human-reach-stance/NEARER";
 import { choose as humanReachStanceChoose } from "../whole-body-reach/human-reach-stance/choose";
 import { entered as humanReachStanceEntered } from "../whole-body-reach/human-reach-stance/entered";
 import { ARM as PICK_UP_LIFT_ARM } from "./pick-up-lift/ARM";
 import type { IRaise as IPickUpLiftRaise } from "./pick-up-lift/IRaise";
 import { raise as pickUpLiftRaise } from "./pick-up-lift/raise";
 import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
-import { prepareReaches as pickUpPosturePrepareReaches } from "./pick-up-posture/prepareReaches";
 import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
 import type { IChosen as IPickUpStanceChosen } from "./pick-up-stance/IChosen";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
@@ -60,12 +60,6 @@ export function pickUpStance(
       ? { success: true, value }
       : { success: true, value, warnings };
   }
-  const reachesFrom: ReturnType<typeof pickUpPosturePrepareReaches> =
-    pickUpPosturePrepareReaches(context, side);
-  function missed(found: IPickUpSearchSearched): boolean {
-    return !reachesFrom(found.stance.posture)(found.chosen.wrist);
-  }
-
   // The grasp chosen from the body the one chooser gives
   // (`humanReachStance.choose`): the entry's where its arm reaches the
   // grasp found from it, else the entry lowered toward the grip by the
@@ -82,10 +76,15 @@ export function pickUpStance(
     {
       lower: authored.point,
       nearer: [undefined],
+      get wristReaches(): readonly number[] | undefined {
+        if (!standing || closure !== undefined) return undefined;
+        const arm: number = context.body.measure.upperArm + context.body.measure.forearm;
+        return NEARER.map((ratio: number): number => ratio * arm);
+      },
       entry: { stance: entry, result: entered },
       probe: seek,
       toward: (found): IAutoMovieVector3 => found.chosen.wrist.point,
-      reaches: (found): boolean => !missed(found),
+      reaches: (found: IPickUpSearchSearched): boolean => found.withinReach,
     },
   );
   warnings.push(...(prepared.warnings ?? []));

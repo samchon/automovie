@@ -18,7 +18,7 @@ describe("preparePinnedElasticaParameter", () => {
   });
 
   test("refuses a share no shape below the highest parameter reaches", () => {
-    assert.throws(() => parameter(pinnedElasticaChord(PINNED_ELASTICA_HIGHEST)));
+    assert.throws(() => parameter(pinnedElasticaChord(PINNED_ELASTICA_HIGHEST)), /shortens to/);
     assert.throws(() => parameter(-1));
   });
 });

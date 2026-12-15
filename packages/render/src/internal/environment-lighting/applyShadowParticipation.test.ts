@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { AutoMovieRenderSpaceGroupName } from "../../scene/buildSpace";
+import { AutoMovieRenderSpaceGroupName } from "../../scene/geometry/buildSpace";
 import { applyShadowParticipation } from "./applyShadowParticipation";
 
 const opaque = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial();

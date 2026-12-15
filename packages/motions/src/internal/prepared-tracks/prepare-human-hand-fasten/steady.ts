@@ -12,7 +12,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { fastenAffordance } from "../../fastening/prepare-human-fasten-geometry/fastenAffordance";
 import { fastenSite as prepareHumanFastenGeometryFastenSite } from "../../fastening/prepare-human-fasten-geometry/fastenSite";
 import { fixedFastenProp } from "../../fastening/prepare-human-fasten-geometry/fixedFastenProp";

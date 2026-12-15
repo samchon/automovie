@@ -29,6 +29,7 @@ import { placeHumanRebound } from "../placeHumanRebound";
 import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
 import type { Handover } from "./Handover";
 import type { ILaunched } from "./ILaunched";
+import { levelRollSupport } from "./levelRollSupport";
 
 /**
  * Fly one launch to its first contact and on, by the outcome its body's data
@@ -161,13 +162,16 @@ export function fly(
     base: number,
     leave?: string,
     departing?: string,
+    supporting?: ReadonlySet<string>,
+    until: number = through,
   ): IHumanPropSweepResult {
     const result: IHumanPropSweepResult = sweep(
       time + base,
       p,
-      through - base,
+      Math.min(through, until) - base,
       leave,
       departing,
+      supporting,
     );
     return supersededAt !== undefined &&
       result.meeting !== null &&
@@ -208,6 +212,15 @@ export function fly(
   warnings.push(...(decided.warnings ?? []));
   if (!decided.success)
     return { ...decided, value: drawable({ ...flight, end }, false), ...notices() };
+  const resistance: number | undefined = outcomeProp.body?.contact?.rolling;
+  const support: ReturnType<typeof levelRollSupport> =
+    decided.value === undefined && launch.sphere !== undefined && resistance !== undefined
+      ? levelRollSupport(self, first, projectile, launch.sphere.radius, resistance)
+      : undefined;
+  const outcome: IAutoMovieProjectileContinue.IOutcome | undefined =
+    support === undefined
+      ? decided.value
+      : { kind: "roll", resistance: support.resistance };
   const legs: ReturnType<typeof humanPropOutcomeLegs> = humanPropOutcomeLegs(
     {
       prop: outcomeProp,
@@ -216,7 +229,8 @@ export function fly(
         : { sphereRadius: launch.sphere.radius }),
       projectile,
       meeting: first,
-      firstOutcome: decided.value,
+      firstOutcome: outcome,
+      support,
       launchTime: time,
       horizon: through,
       meet,
@@ -227,7 +241,7 @@ export function fly(
   const landed: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame"> = {
     ...flight,
     end,
-    contact: settle(first, projectile, 0, decided.value),
+    contact: settle(first, projectile, 0, outcome),
     ...(legs.value.length === 0 ? {} : { legs: legs.value }),
   };
   return { ...legs, value: drawable(landed, legs.success), ...notices() };

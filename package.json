@@ -37,6 +37,7 @@
     "url": "https://github.com/samchon/automovie"
   },
   "devDependencies": {
+    "@automovie/host": "workspace:^",
     "@types/node": "catalog:utils",
     "bumpp": "catalog:utils",
     "ttsc": "catalog:samchon"

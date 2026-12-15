@@ -1,4 +1,4 @@
-import type { AutoMovieMotionFish } from "../../../entity/AutoMovieMotionFish";
+import type { AutoMovieMotionFish } from "../../../primitives/entity/aquatic/AutoMovieMotionFish";
 import { prepareChainWavePose } from "../prepareChainWavePose";
 
 /**

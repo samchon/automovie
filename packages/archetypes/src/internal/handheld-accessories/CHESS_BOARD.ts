@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChessBoard } from "../../props/AutoMovieArchetypeChessBoard";
+import type { AutoMovieArchetypeChessBoard } from "../../props/equipment/AutoMovieArchetypeChessBoard";
 
 /**
  * FIDE's Standards of Chess Equipment, section 3.3: "The side of the square

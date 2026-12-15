@@ -188,10 +188,6 @@ namespace part_operate_state {
  * 2. Drive a staff 0.2 m in one stroke or 0.6 m with a paired regrip, and return
  *    it when withdrawal is requested. Refuse depth beyond the available handle
  *    and shoulders outside reach.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases distinguish operated-part movement, reach and successive hand transfers.
- * @evidence contracts/development/testing.md#behavioral-verification Typed part and bore fixtures exercise the operation-specific reads and inspect the planned segment sequence.
- * @evidence contracts/development/testing.md#independent-expectations Expected positions follow midpoint progress, rotation by half the authored hinge angle, and the given reach chord and bore clearance.
  */
 describe("operateLongInsertTrajectory", () => {
   test("reads an operated part's contact back and lays a long insertion's trajectory", async () => {

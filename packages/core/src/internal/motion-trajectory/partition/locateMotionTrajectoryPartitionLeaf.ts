@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionTrajectoryPartition } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 
 /**
  * Where an interval with the start stands, or would be inserted.

@@ -13,7 +13,7 @@ import type {
   IAutoMovieHumanWebResult,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanWebSurface } from "../../../generation/AutoMovieHumanWebSurface";
+import type { AutoMovieHumanWebSurface } from "../../../generation/digit/AutoMovieHumanWebSurface";
 import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshGroup";
 import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";
 

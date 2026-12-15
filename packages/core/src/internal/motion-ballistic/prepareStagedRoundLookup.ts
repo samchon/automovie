@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import type { IStagedRoundLookup } from "./IStagedRoundLookup";
 import { prepareUniqueRoundLookup } from "./prepareUniqueRoundLookup";
 

@@ -3,7 +3,7 @@ import {
   AutoMovieCoreQuaternion,
 } from "@automovie/core";
 
-import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
+import type { AutoMovieMotionRotorcraft } from "../../../primitives/entity/aircraft/AutoMovieMotionRotorcraft";
 import { holdEntityPlan } from "../holdEntityPlan";
 import { bind } from "./bind";
 

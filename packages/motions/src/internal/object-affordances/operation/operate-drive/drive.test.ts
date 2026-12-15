@@ -92,6 +92,26 @@ function nested(): void {
       "knob",
     ));
   if (part === undefined) throw new Error("Expected nested latch");
+  const rounded: IAutoMovieMotionHumanPropReader = {
+    ...reader,
+    prop: {
+      ...reader.prop,
+      affordances: [hinge, latch, { ...grip, symmetry: "round" }, unrelated],
+    },
+  };
+  const swinging = requireMotionValue(operateDrivePreparePart(
+    { offset: 0, prop: (): IAutoMovieMotionHumanPropReader => rounded },
+    { kind: "prop", subject: "door", point: grip.id },
+    90,
+    "hinge",
+  ));
+  assert.ok(swinging?.around !== undefined);
+  const turned: IAutoMovieMotionHumanOperateDrive.IPart = swinging.around(90);
+  for (const ratio of [1, 0, 1]) {
+    const actual = requireMotionValue(turned.place(ratio, 0));
+    assert.ok(vclose(actual.point, requireMotionValue(swinging.place(ratio, 0)).point, ROUNDING));
+    assert.ok(vclose(actual.normal, { x: ratio, y: 0, z: 1 - ratio }, ROUNDING));
+  }
   const jam: IAutoMovieArchetypeError = {
     domain: "archetype", archetype: "door", kind: "articulation", severity: "error",
     axis: "hinge", path: "door.hinge", value: 90, feasible: null,
@@ -167,10 +187,6 @@ function nested(): void {
  *    kind of joint through the same chain.
  * 3. Read a latch grip below a hinged ancestor at the current second, even after
  *    the latch reaches its own final travel.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases specify the joint, stroke values and film-time ownership of carried contact.
- * @evidence contracts/development/testing.md#behavioral-verification The real operated-part and drive readers consume typed articulated hierarchies with exact joint and frame callbacks.
- * @evidence contracts/development/testing.md#independent-expectations The slide uses the specified fraction of 0.5 m. The nested expected point follows the authored ancestor transform independently.
  */
 describe("drive", (): void => {
   test("drives both displayed contact and authored motion from the operated joint coordinate", (): void => {

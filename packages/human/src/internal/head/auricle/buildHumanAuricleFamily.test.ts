@@ -7,9 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanConicLoft } from "../../../generation/AutoMovieHumanConicLoft";
-import { AutoMovieHumanF1Placement } from "../../../generation/AutoMovieHumanF1Placement";
-import { HUMAN_F1_AURICLE } from "../HUMAN_F1_AURICLE";
+import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
 import type { IHumanAuricleParams } from "./IHumanAuricleParams";
 import { buildHumanAuricleFamily } from "./buildHumanAuricleFamily";
 import { sampleHumanAuricleRelief } from "./sampleHumanAuricleRelief";
@@ -483,12 +481,4 @@ describe("buildHumanAuricleFamily", () => {
     );
   });
 
-  test("reposes shipped HUMAN_F1_AURICLE through AutoMovieHumanF1Placement with zero missing directions", () => {
-    const reposed = AutoMovieHumanF1Placement.repose(
-      HUMAN_F1_AURICLE,
-      AutoMovieHumanF1Placement.REFERENCE,
-    );
-    assert.strictEqual(reposed.family.reliefs?.length, 4);
-    assert.strictEqual(reposed.family.reliefs![3]!.name, "auricle.tilt");
-  });
 });

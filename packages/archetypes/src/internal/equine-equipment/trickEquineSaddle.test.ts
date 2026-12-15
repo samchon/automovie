@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import { EQUINE_SADDLE_TRICK } from "./EQUINE_SADDLE_TRICK";

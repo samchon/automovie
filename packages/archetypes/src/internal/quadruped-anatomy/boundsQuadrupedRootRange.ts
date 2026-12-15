@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedPelvisHip } from "./IQuadrupedPelvisHip";
 import type { IQuadrupedRootRangeBound } from "./IQuadrupedRootRangeBound";
 import type { IQuadrupedRootRangeConstraint } from "./IQuadrupedRootRangeConstraint";

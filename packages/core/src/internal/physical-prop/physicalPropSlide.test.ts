@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalProp } from "../../physics/AutoMovieCorePhysicalProp";
+import type { AutoMovieCorePhysicalProp } from "../../physics/dynamics/AutoMovieCorePhysicalProp";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { preparePhysicalPropSlide } from "./preparePhysicalPropSlide";

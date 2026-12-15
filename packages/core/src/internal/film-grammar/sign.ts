@@ -1,4 +1,4 @@
-import { AutoMovieCoreGrammarEpsilon } from "../../film/AutoMovieCoreGrammarEpsilon";
+import { AutoMovieCoreGrammarEpsilon } from "../../film/grammar/AutoMovieCoreGrammarEpsilon";
 import type { ScreenSign } from "./ScreenSign";
 
 /**

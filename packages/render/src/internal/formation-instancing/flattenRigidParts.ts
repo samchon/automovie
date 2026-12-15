@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
@@ -49,7 +50,12 @@ export function flattenRigidParts(
     if (isSkinnedMesh(mesh))
       refusal(`${part}.skin`, mesh.name, `${owner} has a skinned source mesh.`,
         "Choose a fixed-pose rigid model for this instanced tier.");
-    if (Object.values(mesh.geometry.morphAttributes).some((attributes): boolean => attributes.length > 0))
+    if (
+      Object.values(mesh.geometry.morphAttributes).some(
+        (attributes): boolean => attributes.length > 0,
+      ) ||
+      readSparseMorphLayout(mesh.geometry) !== undefined
+    )
       refusal(`${part}.geometry.morphAttributes`, mesh.name, `${owner} has morph-target source geometry.`,
         "Bake the mesh shape before using it as a rigid instance.");
     if (!isMaterial(mesh.material))

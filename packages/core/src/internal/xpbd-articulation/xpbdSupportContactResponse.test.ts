@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { it } from "vitest";
 import type { IAutoMoviePhysicalShapeSphere, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { combineXpbdArticulationContactResponse } from "./combineXpbdArticulationContactResponse";
 import { commitXpbdArticulationSupport } from "./commitXpbdArticulationSupport";

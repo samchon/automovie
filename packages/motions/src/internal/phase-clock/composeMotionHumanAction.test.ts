@@ -29,6 +29,79 @@ function admittedPlan(props: Parameters<typeof composeMotionHumanAction>[0]): IA
 }
 
 describe("composeMotionHumanAction", () => {
+  test.each(["left", "right"] as const)("retains the %s lead once and places both arms in channel order", (side) => {
+    const other = side === "left" ? "right" : "left";
+    const held = `${side}LowerArm` as const;
+    const free = `${other}LowerArm` as const;
+    const base = syntheticHumanPlan({ duration: 1 });
+    const clock = linearMotionClock(1, []);
+    const calls: string[] = [];
+    const lead: IAutoMovieMotionHumanPrimitive = {
+      start: 0, end: 1, channels: [`${side}Arm`],
+      prepare: () => {
+        calls.push("plan lead");
+        return lead;
+      },
+      ready: (before) => {
+        calls.push("place lead");
+        if (side === "right") assert.equal(before(0.5).joints[free]?.[0], 5);
+        return { success: true, value: lead };
+      },
+      write: (posture, t) => ({
+        ...posture,
+        joints: { ...posture.joints, [held]: [20 * t, 0, 0] },
+      }),
+    };
+    const retained: IAutoMovieMotionHumanPrimitive[] = [];
+    const leading = requireMotionValue(composeMotionHumanAction(
+      { base, clock, primitives: [lead] },
+      (writers) => { retained.push(...writers); },
+    ));
+    const support: IAutoMovieMotionHumanPrimitive = {
+      start: 0, end: 1, channels: [`${other}Arm`],
+      ready: (before) => {
+        calls.push("place support");
+        if (side === "left") assert.equal(before(0.5).joints[held]?.[0], 10);
+        return { success: true, value: support };
+      },
+      write: (posture, t) => ({
+        ...posture,
+        joints: { ...posture.joints, [free]: [10 * t, 0, 0] },
+      }),
+    };
+    const combined = admittedPlan({ base, clock, primitives: [...retained, support] });
+    const placed = requireMotionValue(combined.prepare!());
+    for (const t of [0.75, 0.25, 0.75]) {
+      const joints = placed.posture(t).joints;
+      assert.deepEqual(joints[held], leading.posture(t).joints[held]);
+      assert.equal(joints[held]?.[0], 20 * t);
+      assert.equal(joints[free]?.[0], 10 * t);
+    }
+    assert.deepEqual(calls, side === "left"
+      ? ["plan lead", "place lead", "place support"]
+      : ["plan lead", "place support", "place lead"]);
+    const conflict = toHumanMotionError({
+      kind: "rule", axis: "clearance", value: -0.01,
+      reason: "the arms intersect", fix: "change the grip",
+    });
+    const blocked = admittedPlan({
+      base, clock,
+      primitives: [...retained, {
+        ...support,
+        ready: () => ({ success: false, value: null, errors: [conflict] }),
+      }],
+    }).prepare!();
+    assert.ok(!blocked.success);
+    assert.deepEqual(blocked.errors, [conflict]);
+    const overlap = composeMotionHumanAction(
+      { base, clock, primitives: [...retained, lead] },
+      () => assert.fail("a refused composition cannot supply bound writers"),
+    );
+    assert.equal(overlap.success, false);
+    admittedPlan({ base, clock, primitives: [lead] });
+    assert.equal(calls.at(-1), "plan lead");
+  });
+
   test("keeps placement warnings and drops unplayed events when a writer refuses", () => {
     const error: IAutoMovieMotionError = toHumanMotionError({
       kind: "parameter", axis: "reach", value: 2,

@@ -11,8 +11,8 @@ import {
   AutoMovieCoreMath,
   AutoMovieCoreVector3,
 } from "../../math/index";
-import { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
-import type { AutoMovieCoreMotionJet } from "../../motion/AutoMovieCoreMotionJet";
+import { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
+import type { AutoMovieCoreMotionJet } from "../../motion/evaluation/AutoMovieCoreMotionJet";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IAxialMotion } from "./IAxialMotion";

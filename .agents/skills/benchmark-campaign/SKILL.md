@@ -36,7 +36,7 @@ To add a production, follow the workspace README.
 
 ## Director process
 
-- Start one [director](../../../packages/template/scaffold/instructions/.agents/skills/production/director.md) per production, from its directory.
+- Start one [director](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md) per production, from its directory.
 - Films under one brief share that director.
 - Send it the commission, user decisions and worker requirements.
 - Use a runtime that can dispatch the required workers.
@@ -57,7 +57,7 @@ $brief | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --
 
 ## Monitoring and resumption
 
-Record the session ID and observed runtime settings in the [run record](../../../packages/template/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user and return each answer to the same session. Monitor the run through handoff.
+Record the session ID and observed runtime settings in the [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user and return each answer to the same session. Monitor the run through handoff.
 
 ```powershell
 # Codex

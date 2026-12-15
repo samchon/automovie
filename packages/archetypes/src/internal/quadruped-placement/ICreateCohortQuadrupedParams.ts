@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLead";
 
 /**
  * Authored construction choices, independent of the reference cohort's

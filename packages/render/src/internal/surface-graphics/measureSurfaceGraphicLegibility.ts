@@ -1,7 +1,7 @@
 import { AutoMovieCoreRenderNode } from "@automovie/core";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderSurfaceGraphicLegibility } from "../../scene/IAutoMovieRenderSurfaceGraphicLegibility";
+import type { IAutoMovieRenderSurfaceGraphicLegibility } from "../../scene/material/IAutoMovieRenderSurfaceGraphicLegibility";
 
 /**
  * Read how a mounted graphic shows through a delivery camera at the current

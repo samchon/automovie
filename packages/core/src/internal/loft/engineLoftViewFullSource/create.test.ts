@@ -3,7 +3,17 @@ import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefu
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieLoftSurfaceJet, IAutoMovieLoftViewFullSource, IAutoMovieSolidSurface, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieLoftRelief,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftSurfaceJet,
+  IAutoMovieLoftViewFullSource,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { create } from "./create";
@@ -114,5 +124,155 @@ describe("create", () => {
       }
     }
     assert.equal(axisCalls, 1);
+  });
+
+  test("caches station preparation across repeated point(s, phi), jet(s, phi), and relief queries at one station", (): void => {
+    let axisAtCalls: number = 0;
+    let axisJetCalls: number = 0;
+    let reliefStationReads: number = 0;
+    const rawRelief: IAutoMovieLoftRelief = {
+      name: "bump",
+      stations: { start: 0.1, end: 0.9 },
+      phases: { start: 0, end: 1 },
+      axis: [1, 0, 0],
+      turn: [0, 0, 1],
+      rows: 7,
+      columns: 7,
+      heights: Array.from({ length: 49 }, (_: unknown, index: number): number =>
+        index === 24 ? 0.5 : 0,
+      ),
+    };
+    const trackedRelief: IAutoMovieLoftRelief = {
+      ...rawRelief,
+      get stations(): IAutoMovieLoftRelief["stations"] {
+        ++reliefStationReads;
+        return rawRelief.stations;
+      },
+    };
+    const rawAxisJet: NonNullable<IAutoMovieViewPart["axis"]["jet"]> =
+      part.axis.jet!;
+    const reader: IAutoMovieLoftViewFullSource.IReader = requireGeometryValue(
+      create({
+        ...part,
+        reliefs: [trackedRelief],
+        axis: {
+          ...part.axis,
+          at: (s: number) => {
+            ++axisAtCalls;
+            return part.axis.at(s);
+          },
+          jet: (s: number, parameter?: Parameters<typeof rawAxisJet>[1]) => {
+            ++axisJetCalls;
+            return rawAxisJet.call(part.axis, s, parameter);
+          },
+        },
+      }),
+    );
+
+    const ring: ReturnType<typeof reader.pointAt> = reader.pointAt(0.5);
+    assert.equal(axisAtCalls, 1);
+    const preparedReliefReadsAfterPointAt: number = reliefStationReads;
+    for (let k: number = 0; k < 20; ++k) {
+      const phi: number = (2 * Math.PI * k) / 20;
+      const fromRing: AutoMovieVector3Tuple = requireLoftSample(ring, phi);
+      const fromPoint: AutoMovieVector3Tuple = requireGeometryValue(
+        reader.point(0.5, phi),
+      );
+      for (let c: number = 0; c < 3; ++c)
+        assert.ok(Object.is(fromPoint[c], fromRing[c]));
+    }
+    // pointAt(0.5) + first point(0.5, phi) each prepare station 0.5 once; 19 remaining phases hit cache.
+    assert.equal(axisAtCalls, 2);
+    assert.equal(reliefStationReads, preparedReliefReadsAfterPointAt + 1);
+
+    const beforeJetReliefReads: number = reliefStationReads;
+    for (let k: number = 0; k < 20; ++k) {
+      const phi: number = (2 * Math.PI * k) / 20;
+      const j: IAutoMovieSolidSurface.IJet = requireGeometryValue(
+        reader.jet(0.5, phi),
+      );
+      assert.ok(Number.isFinite(j.p[0]));
+    }
+    assert.equal(axisJetCalls, 1);
+    assert.equal(reliefStationReads, beforeJetReliefReads + 1);
+  });
+
+  test("snapshots axis.at frames and isolates failure objects without evicting valid LRU stations", (): void => {
+    const scratchOrigin: AutoMovieVector3Tuple = [0, 0, 0];
+    const scratchU: AutoMovieVector3Tuple = [1, 0, 0];
+    const scratchV: AutoMovieVector3Tuple = [0, 0, 1];
+    const scratchFrame: IAutoMovieLoftSectionFrame = {
+      origin: scratchOrigin,
+      u: scratchU,
+      v: scratchV,
+    };
+    let axisAtCalls: number = 0;
+    const reader: IAutoMovieLoftViewFullSource.IReader = requireGeometryValue(
+      create({
+        ...part,
+        axis: {
+          ...part.axis,
+          at: (s: number): IAutoMovieLoftSectionFrame => {
+            ++axisAtCalls;
+            const real: IAutoMovieLoftSectionFrame = part.axis.at(s);
+            scratchOrigin[0] = real.origin[0];
+            scratchOrigin[1] = real.origin[1];
+            scratchOrigin[2] = real.origin[2];
+            scratchU[0] = real.u[0];
+            scratchU[1] = real.u[1];
+            scratchU[2] = real.u[2];
+            scratchV[0] = real.v[0];
+            scratchV[1] = real.v[1];
+            scratchV[2] = real.v[2];
+            return scratchFrame;
+          },
+        },
+      }),
+    );
+
+    // Held pointAt(0.5) and cached point(0.5, phi) must not see mutated scratch after other stations.
+    const held: ReturnType<typeof reader.pointAt> = reader.pointAt(0.5);
+    const pAtHalf: AutoMovieVector3Tuple = requireGeometryValue(
+      reader.point(0.5, 0.77),
+    );
+    requireGeometryValue(reader.point(0.125, 0.77));
+    requireGeometryValue(reader.point(0.9, 0.77));
+    const heldAfter: AutoMovieVector3Tuple = requireLoftSample(held, 0.77);
+    const cachedAfter: AutoMovieVector3Tuple = requireGeometryValue(
+      reader.point(0.5, 0.77),
+    );
+    assert.deepEqual(heldAfter, pAtHalf);
+    assert.deepEqual(cachedAfter, pAtHalf);
+    assert.ok(near(cachedAfter, Made.oracle(0.5, 0.77, 1).p));
+
+    // Repeated out-of-domain failures must not evict cached station 0.5 or share failure objects.
+    const beforeOutCalls: number = axisAtCalls;
+    const firstFail: IAutoMovieResult<
+      AutoMovieVector3Tuple,
+      IAutoMovieGeometryError,
+      null
+    > = reader.point(-0.5, 0);
+    assert.equal(firstFail.success, false);
+    for (let i: number = 0; i < 12; ++i) {
+      const fail: IAutoMovieResult<
+        AutoMovieVector3Tuple,
+        IAutoMovieGeometryError,
+        null
+      > = reader.point(-0.5 - i * 0.1, 0);
+      assert.equal(fail.success, false);
+      assert.notEqual(fail, firstFail);
+    }
+    const repeatFail: IAutoMovieResult<
+      AutoMovieVector3Tuple,
+      IAutoMovieGeometryError,
+      null
+    > = reader.point(-0.5, 0);
+    assert.equal(repeatFail.success, false);
+    assert.notEqual(repeatFail, firstFail);
+    const afterOut: AutoMovieVector3Tuple = requireGeometryValue(
+      reader.point(0.5, 0.77),
+    );
+    assert.deepEqual(afterOut, pAtHalf);
+    assert.equal(axisAtCalls, beforeOutCalls);
   });
 });

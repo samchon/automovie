@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanMeasure } from "../../body/AutoMovieMotionHumanMeasure";
+import { AutoMovieMotionHumanMeasure } from "../../primitives/human/body/AutoMovieMotionHumanMeasure";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
@@ -190,6 +190,7 @@ export function measureCustodyPush(
     value: {
       reader,
       entry,
+      height,
       effort: {
         newtons,
         lean: props.direction === "pull" ? -tilt : tilt,

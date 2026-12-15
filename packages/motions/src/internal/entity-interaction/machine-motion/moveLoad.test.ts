@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieEntity, IAutoMovieTransform } from "@automovie/interface";
 
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
-import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
+import type { AutoMovieMotionMachine } from "../../../primitives/entity/machine/AutoMovieMotionMachine";
 import { moveLoad } from "./moveLoad";
 
 describe("moveLoad", () => {

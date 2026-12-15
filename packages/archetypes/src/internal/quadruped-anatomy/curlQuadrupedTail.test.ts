@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { curlQuadrupedTail } from "./curlQuadrupedTail";
 

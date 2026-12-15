@@ -70,10 +70,6 @@ function x(distance: number): IAutoMovieVector3 {
  * supplies local geometry only without an external pose; a rigid model uses its
  * declared rest geometry. A named world site uses the same posed payload when
  * no explicit world point owns it, including a site that the payload removes.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names carrier time, external geometry precedence, absent colliders, driven and rigid fallbacks, and world site ownership.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the snapshot and site owners with literal carrier, posed model and articulation callbacks, recording which reader runs and at what seconds. It checks geometry, removes the external site's payload, and tests the explicit world point without a model read.
- * @evidence contracts/development/testing.md#independent-expectations At 2 s the carrier X is 18 and the posed seat offset is 1/4, so its named world X is 18.25. The collider is another 1/4 m away. At 3 s the model omits its collider. The state reader gives a slide of t/4, so the external pose receives 1/2 at 2 s and 3/4 at 3 s. An explicit world site at X = 32 + t returns 35 at 3 s.
  */
 describe("prepareHumanPerformancePropSnapshot", () => {
   test("supplies each prop model's snapshot at the displayed second by its posing", () => {

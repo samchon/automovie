@@ -1,4 +1,4 @@
-import type { IAutoMovieEffectRecipe } from "../production/IAutoMovieEffectRecipe";
+import type { IAutoMovieEffectRecipe } from "../production/scene/IAutoMovieEffectRecipe";
 import type { IAutoMovieContactReceipt } from "./IAutoMovieContactReceipt";
 
 /** Compile contact-driven spray through the existing effect stream and sampler. */

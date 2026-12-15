@@ -4,6 +4,7 @@ import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createKendoArmourArchetype } from "./createKendoArmourArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -27,13 +28,17 @@ function normal(armour: Armour, id: Parameters<Armour["affordance"]>[0]): IAutoM
   return AutoMovieCoreQuaternion.rotateVector(armour.affordance(id).frame.rotation, AutoMovieCoreVector3.create(0, 1, 0));
 }
 
+const drawKendo: (kind: keyof typeof BANDS, seed: number) => Armour = archetypeDrawOnce(
+  (kind: keyof typeof BANDS, seed: number): Armour => requireArchetypeFixture(createKendoArmourArchetype({ kind }, seed)),
+);
+
 function sweep(kind: keyof typeof BANDS, axis: "x" | "y" | "z", dimension: "width" | "height" | "depth", measure: (armour: Armour) => number) {
   return {
     name: `kendo ${kind} ${dimension}`,
     minimum: BANDS[kind][dimension][0],
     maximum: BANDS[kind][dimension][1],
     source: `provisional (${axis})`,
-    measure: (s: number): number => measure(requireArchetypeFixture(createKendoArmourArchetype({ kind }, s))),
+    measure: (s: number): number => measure(drawKendo(kind, s)),
   };
 }
 
@@ -57,7 +62,6 @@ describe("createKendoArmourArchetype", (): void => {
 
   test("builds the men round the head: the grille before the face, the flaps below, the throat flap under the grille", (): void => {
     const men: Armour = requireArchetypeFixture(createKendoArmourArchetype({ kind: "men", width: 0.26, height: 0.32, depth: 0.28 }, 1));
-    assert.equal(men.name, "kendo men");
     near(archetypeExtent(men, "y", ["shell"]).high, 0.32, "crown");
     near(archetypeExtent(men, "z", ["grille"]).high, 0.14, "grille's face");
     assert(archetypeExtent(men, "y", ["throatFlap"]).high > archetypeExtent(men, "y", ["grille"]).low, "the throat flap meets the grille");

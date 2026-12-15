@@ -1,0 +1,20 @@
+/**
+ * Compact wire encodings that unpack into an archive field's runtime array.
+ *
+ * - `"u16-norm"`: largest-remainder normalized `U16` skin weights summing to
+ *   `65535` per vertex row, unpacked into `Float32Array` values in `[0, 1]`.
+ * - `"u8-norm"`: normalized `U8` RGB channels in `[0, 255]`, unpacked into
+ *   binary32 values in `[0, 1]`.
+ * - `"sparse-u8-rgb"`: packed 8-byte entries (`u32le` vertex index, `u8` RGB,
+ *   zero pad byte) for vertices whose colour differs from `[1, 1, 1]`.
+ * - `"oct16"`: Cigolle et al. (2014) octahedral `I16` unit normals, two signed
+ *   16-bit components per vertex.
+ * - `"snorm16-2"`: signed 16-bit morph normal deltas spanning `[-2, 2]` at
+ *   step `2 / 32767`, unpacked into `Float32Array`.
+ */
+export type IHumanSkinTensorEncoding =
+  | "u16-norm"
+  | "u8-norm"
+  | "sparse-u8-rgb"
+  | "oct16"
+  | "snorm16-2";

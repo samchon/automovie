@@ -15,7 +15,7 @@ import {
 } from "../../index";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { bakeHumanPlayback } from "./bakeHumanPlayback";
 import { prepareHumanPlaybackState } from "./prepareHumanPlaybackState";

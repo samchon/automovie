@@ -39,14 +39,19 @@ export function prepareHumanLegChange(
           ];
     },
   );
-  return goaled.length === 0
-    ? []
-    : [
-        prepareHumanLegTrack(context, {
-          side,
-          keys: goaled,
-          start,
-          end,
-        }),
-      ];
+  if (goaled.length === 0) return [];
+  const retained: boolean = keys.every(({ beneath, changed }: IHumanChangeKey): boolean => {
+    const prior: IAutoMovieHumanLimbGoal | undefined = beneath.limbs[limb];
+    const next: IAutoMovieHumanLimbGoal | undefined = changed.limbs[limb];
+    if (prior === undefined || next === undefined || prior.on !== next.on) return false;
+    const a: IAutoMovieQuaternion = prior.rotation ?? entered;
+    const b: IAutoMovieQuaternion = next.rotation ?? entered;
+    return prior.point.x === next.point.x && prior.point.y === next.point.y &&
+      prior.point.z === next.point.z &&
+      a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w;
+  });
+  return [{
+    ...prepareHumanLegTrack(context, { side, keys: goaled, start, end }),
+    ...(retained ? { retainsSupport: true } : {}),
+  }];
 }

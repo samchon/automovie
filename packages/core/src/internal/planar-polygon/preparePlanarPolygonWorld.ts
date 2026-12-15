@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 
 /** Bind a floor frame for a frame point's world x and z, the local inverse. */
 export function preparePlanarPolygonWorld(

@@ -20,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -538,7 +538,9 @@ export function recourse(
       const sampleTimes: readonly number[] =
         goal.track === "live" && leaveTime > reachTime
           ? [reachTime, (reachTime + leaveTime) / 2, leaveTime]
-          : [reachTime];
+          : fixedWrist && goal.effector.type === "held" && leaveTime > reachTime
+            ? [reachTime, leaveTime]
+            : [reachTime];
       const goalMisses: {
         time: number;
         baseTime: number;
@@ -608,7 +610,12 @@ export function recourse(
         if (distance <= reach) {
           if (fixed === undefined) continue;
           const tested: ReturnType<NonNullable<typeof fixedFit>> = fixedFit!(
-            assemble!(posture).pose, fixed, [], context.offset + sampleTime,
+            so.fixedLower === undefined && !context.beneath?.length
+              ? context.entry.pose
+              : assemble!(posture).pose,
+            fixed,
+            trajectory.placedAt?.(baseTime) ?? [],
+            context.offset + sampleTime,
           );
           if (!tested.success) return tested;
           warnings.push(...(tested.warnings ?? []));
@@ -651,6 +658,7 @@ export function recourse(
               worst.gap.reach,
               trajectory.read,
               own ? undefined : worst.fixed.point,
+              trajectory.placedAt?.(worst.baseTime) ?? [],
             );
             if (!part.success) return part;
             warnings.push(...(part.warnings ?? []));

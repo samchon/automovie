@@ -9,14 +9,16 @@ import type { HumanMutualPairRole } from "./HumanMutualPairRole";
  * one start; the pump's period is the `shakeFist` law's (provisional, missing
  * a source); settling a choice between two people.
  */
-export const humanSocialRockPaperScissors: IAutoMovieMotionHumanMutual<
+export function humanSocialRockPaperScissors(): IAutoMovieMotionHumanMutual<
   object,
   HumanMutualPairRole
-> = {
-  name: "rockPaperScissors",
-  roles: ["one", "other"],
-  act: (): IAutoMovieMotionHumanMutual.IAct => ({
-    name: "shakeFist",
-    params: { count: 3 },
-  }),
-};
+> {
+  return {
+    name: "rockPaperScissors",
+    roles: ["one", "other"],
+    act: (): IAutoMovieMotionHumanMutual.IAct => ({
+      name: "shakeFist",
+      params: { count: 3 },
+    }),
+  };
+}

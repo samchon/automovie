@@ -162,4 +162,46 @@ describe("solveHumanVisemeTongues", (): void => {
       assert.ok(Number.isFinite(value) && Math.abs(value!) <= 1);
     assert.ok(far.reached[1] * 1000 > tipY + 1);
   });
+
+  test("work-count guard: exact sign-box budget, deterministic LM counts, and invariance to unrelated jaws", (): void => {
+    const baseCounts: {
+      signBoxes: number;
+      lmIterations: number;
+      reachCalls: number;
+    } = { signBoxes: 0, lmIterations: 0, reachCalls: 0 };
+    const first: IHumanVisemeTongue[] = solveHumanVisemeTongues({
+      rig,
+      tongue: TONGUE,
+      mouth: mouth(5),
+      jaw: JAW,
+      jaws: [opening("DD", 6)],
+      counts: baseCounts,
+    });
+    // 6 tip visemes (2^4 = 16 sign boxes each) + 1 dorsum viseme (2^2 = 4) = 100 boxes.
+    assert.equal(baseCounts.signBoxes, 100);
+    assert.ok(baseCounts.lmIterations > 0 && baseCounts.lmIterations <= 100 * 64);
+    assert.ok(baseCounts.reachCalls > 0 && baseCounts.reachCalls <= 100 * 64 * 10);
+
+    // Passing unrelated non-contact vowel jaws must leave exact work counts and poses invariant.
+    const extraCounts: {
+      signBoxes: number;
+      lmIterations: number;
+      reachCalls: number;
+    } = { signBoxes: 0, lmIterations: 0, reachCalls: 0 };
+    const second: IHumanVisemeTongue[] = solveHumanVisemeTongues({
+      rig,
+      tongue: TONGUE,
+      mouth: mouth(5),
+      jaw: JAW,
+      jaws: [
+        opening("DD", 6),
+        opening("aa", 12),
+        opening("E", 8),
+        opening("O", 10),
+      ],
+      counts: extraCounts,
+    });
+    assert.deepEqual(extraCounts, baseCounts);
+    assert.deepEqual(second, first);
+  });
 });

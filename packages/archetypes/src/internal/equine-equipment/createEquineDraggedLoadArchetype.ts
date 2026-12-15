@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/AutoMovieArchetypeEquineDraggedLoad";
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/equine/AutoMovieArchetypeEquineDraggedLoad";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
+import type { AutoMovieArchetypeDragged } from "../../vehicles/land/AutoMovieArchetypeDragged";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
 import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";

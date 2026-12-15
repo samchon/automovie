@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreEntity, type AutoMovieCoreGroundImprint } from "@automovie/core";
 import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
+import type { AutoMovieMotionVehicle } from "../../../primitives/entity/vehicle/AutoMovieMotionVehicle";
 import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { drive as vehicleDrive } from "./drive";
 import { imprint as vehicleImprint } from "./imprint";
@@ -28,10 +28,6 @@ function equals<T>(title: string, actual: T, expected: T): void {
  *    Rigid road keeps its original height and records no press.
  * 3. Refuse a non-wheel link, a patch under the opposite wheel, a road below
  *    the tread, and a section outside the drive window.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the placed tyres, film timing, material response and contact refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Drives the car and reads its placed wheel frames and the public imprint history.
- * @evidence contracts/development/testing.md#independent-expectations Uses the authored axle, one second of constant acceleration, and normal load divided by rectangle area for the expected marks.
  */
 describe("entity vehicle wheel tracks", () => {
   test("a placed car presses two successive pairs of tyre-track sections", () => {

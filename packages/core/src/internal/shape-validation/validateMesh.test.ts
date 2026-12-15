@@ -43,9 +43,12 @@ describe("validateMesh", (): void => {
   test("a part skin is packed as a skin is, and a mesh binds through one skin only", (): void => {
     const rest = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
     const partSkin = { joints: ["thigh", "shin"], binds: [rest, rest], boneIndices: [0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0], weights: [0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.5, 0.25, 0, 0] };
+    // The weight-sum evidence records the violating window's total: the
+    // validator reads typed or plain slots by index, and the sum is what the
+    // range rule checks.
     assert.deepEqual(check({ partSkin }), [
       ["range", "$m.partSkin.boneIndices[5]", 2],
-      ["range", "$m.partSkin.weights[8]", [0.5, 0.25, 0, 0]],
+      ["range", "$m.partSkin.weights[8]", 0.75],
     ]);
     const skin = { joints: ["hips"], boneIndices: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] };
     const both = { ...partSkin, boneIndices: skin.boneIndices, weights: skin.weights };

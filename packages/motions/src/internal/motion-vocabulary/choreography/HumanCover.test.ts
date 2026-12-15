@@ -31,10 +31,6 @@ describe("cover travel", () => {
    * 2. A window passage takes the path's heading and closes both floor plants.
    * 3. A stop beyond the wall and a sill lower than the deepest crouch refuse on
    *    `along` and `window`, respectively.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the wall lanes, terminal heading and supports, and geometry refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Plays the existing cover template against a fixed wall and reads the displayed posture and placed contacts.
-   * @evidence contracts/development/testing.md#independent-expectations The wall axes, requested metre mark and default gap determine the endpoints. The wall half-width and unreachable sill select distinct refusals.
    */
   test("A fixed wall's own axes determine the sidle and window lanes", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

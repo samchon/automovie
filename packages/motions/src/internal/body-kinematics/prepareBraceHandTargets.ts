@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type {

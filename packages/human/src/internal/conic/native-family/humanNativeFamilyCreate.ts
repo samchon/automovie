@@ -11,8 +11,8 @@ import type {
   IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeFamily } from "../../../generation/AutoMovieHumanNativeFamily";
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
+import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surface/AutoMovieHumanNativeFamily";
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import { humanNativeControlLawOutline } from "../../calibration/native-control-law/humanNativeControlLawOutline";
 import { humanNativeControlLawSection } from "../../calibration/native-control-law/humanNativeControlLawSection";
 import { humanResultReason } from "../../result/humanResultReason";
@@ -39,14 +39,6 @@ import { humanNativeSourceLawCreate } from "../native-source-law/humanNativeSour
 
 /**
  * Generate complete planar controls, independent fixed-direction features and native source functions together.
- *
- * @evidence contracts/development/implementation.md#principled-implementation Affine invariance carries all planar conic controls; unchanged shares/layout retain their role. Actual derived native outlines own the new interpolants, with original protected scalar2 reproduced by shared-jet quintics and native parameter conversion. A jet-carrying station-varying scale is applied to the source function by the product rule (NativeSourceLaw), so a site junction binds a value the source already holds: to the stored original when the request keeps the generated caps, and to the original controls under the requested caps when it changes them (production drops each limb's distal cap). A plain varying scale keeps the knot-sampled controls, and a junction it disagrees with is refused by the control law under the family's and outline's names.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One family owns its axis, source and reflection callbacks; every existing ConicLoft consumer reaches those same definitions before lofting.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Uses no completed child loft to generate a parent boundary and does not replace source leaves after construction. Feature amplitude/window is evaluated once at its site with a fixed invocation axis/turn; it is not ambient-field transport.
- * @evidence contracts/development/common.md#meaningful-documentation Names original/native ownership, material-map limits, fixed feature direction and protected actual scalar derivatives.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear control and net passes precede the existing part generation; each protected scalar needs its bounded union/native preparation. No whole skin is built.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Actual accepted source controls/clocks are shared by every native consumer in the invocation; identical directional controls keep their exact scalar owners.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned family retains one spec and its borrowed immutable original bank for reader lifetime, with no global cache or process.
  */
 export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.IFamily {
   const prior: IAutoMovieHumanConicLoft.IFamily = spec.original;

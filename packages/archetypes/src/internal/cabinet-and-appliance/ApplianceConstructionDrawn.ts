@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
 
 /**
  * The drawn dimensions of one kind.

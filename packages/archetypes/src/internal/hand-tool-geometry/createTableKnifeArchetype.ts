@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeTableKnife } from "../../props/AutoMovieArchetypeTableKnife";
+import { AutoMovieArchetypeTableKnife } from "../../props/tool/AutoMovieArchetypeTableKnife";
 import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
 import { handleHandToolDraw } from "./handleHandToolDraw";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";

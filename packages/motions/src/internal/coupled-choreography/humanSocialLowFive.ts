@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
+import { AutoMovieMotionHumanTouch } from "../../templates/interaction/touch/AutoMovieMotionHumanTouch";
 
 /**
  * A low five, one role of it. The hands stay together 0.1 s, then return in

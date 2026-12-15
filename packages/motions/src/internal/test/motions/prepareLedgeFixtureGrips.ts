@@ -7,7 +7,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
+import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
 
 /** Place the fixture rim under the displayed grip sites and their normals. */
 export function prepareLedgeFixtureGrips(

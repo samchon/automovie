@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import type { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import { prepareWorkoutApparatusHang } from "../suspension-exercise/prepareWorkoutApparatusHang";
 
 /**

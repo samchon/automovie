@@ -1,12 +1,8 @@
 import type {
-  IAutoMovieBuiltSpace,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  builtSpaceContainsPoint,
-} from "../built-space-volume/builtSpaceContainsPoint";
 import { EYE_HEIGHT_METERS } from "./EYE_HEIGHT_METERS";
 
 /**
@@ -17,7 +13,7 @@ import { EYE_HEIGHT_METERS } from "./EYE_HEIGHT_METERS";
  * so the interior point it was derived from is kept as the fallback.
  */
 export function readingAnchor(
-  space: IAutoMovieBuiltSpace,
+  contains: (point: IAutoMovieVector3) => boolean,
   bounds: IAutoMovieSubjectBox,
   interior: IAutoMovieVector3,
 ): IAutoMovieVector3 {
@@ -30,5 +26,5 @@ export function readingAnchor(
         (bounds.max.y - bounds.min.y) / 2,
       ),
   };
-  return builtSpaceContainsPoint(space, eye) ? eye : interior;
+  return contains(eye) ? eye : interior;
 }

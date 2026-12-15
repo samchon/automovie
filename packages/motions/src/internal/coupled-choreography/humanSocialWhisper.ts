@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
+import { AutoMovieMotionHumanTouch } from "../../templates/interaction/touch/AutoMovieMotionHumanTouch";
 
 /*
  * Things two people do together or to each other in company, as rows of shipped

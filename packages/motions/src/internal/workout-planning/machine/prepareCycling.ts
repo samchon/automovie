@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareMachineRide } from "./prepareMachineRide";

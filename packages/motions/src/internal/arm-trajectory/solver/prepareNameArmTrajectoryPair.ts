@@ -30,21 +30,28 @@ export function prepareNameArmTrajectoryPair(
             : "hand";
     // A probe on a digit names the digit's own bone (`rightThumbDistal`).
     const bone: string | undefined = site?.bone;
+    // Held corners ride the hand, but their collider follows the body's
+    // parts and all external obstacles in prepareHumanArmFrame.
     const segment: string =
-      bone !== undefined && DIGIT.test(bone)
-        ? bone
-        : owner === "upper"
-          ? "upper arm"
-          : owner === "lower"
-            ? "forearm"
-            : owner;
+      site !== undefined && site.segment >= c.setups[a]!.body.tangle.parts.length
+        ? "held object"
+        : bone !== undefined && DIGIT.test(bone)
+          ? bone
+          : owner === "upper"
+            ? "upper arm"
+            : owner === "lower"
+              ? "forearm"
+              : owner;
     const target: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       frame.shapes[shape];
     // A collider probe off a digit names the bone it rides too, so the words
     // tell a palm's probe from an arm's.
     const on: string =
       bone === undefined || bone === segment ? "" : ` (on ${bone})`;
-    return `the ${segment}'s probe ${probe}${on} inside ${target === undefined ? `shape ${shape}` : `the obstacle ${target.bone} (shape ${shape}, collider part ${target.part})`}`;
+    const source: string = target === undefined
+      ? `shape ${shape}`
+      : `the ${target.part < c.setups[a]!.body.tangle.parts.length ? "performer's" : "external"} obstacle ${target.bone} (shape ${shape}, collider part ${target.part})`;
+    return `the ${segment}'s probe ${probe}${on} inside ${source}`;
   };
 }
 

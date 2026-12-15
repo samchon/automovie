@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../../kinematics/AutoMovieCoreBoneIndex";
-import type { AutoMovieCoreKinematics } from "../../../kinematics/AutoMovieCoreKinematics";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
+import type { AutoMovieCoreKinematics } from "../../../kinematics/forward/AutoMovieCoreKinematics";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import type { IAirborneNativeHistory } from "../IAirborneNativeHistory";
 import type { IAirborneOwnedInstant } from "../IAirborneOwnedInstant";
 import type { IRates as IAirborneShapeReductionRates } from "../airborne-shape-reduction/IRates";

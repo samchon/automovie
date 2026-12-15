@@ -22,7 +22,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";

@@ -1,4 +1,4 @@
-import type { IAutoMovieCoreMotionChainWave } from "../../motion/IAutoMovieCoreMotionChainWave";
+import type { IAutoMovieCoreMotionChainWave } from "../../motion/evaluation/IAutoMovieCoreMotionChainWave";
 import type { ITransverseChord } from "./ITransverseChord";
 import type { ITransversePoint } from "./ITransversePoint";
 import type { IWaveClock } from "./IWaveClock";

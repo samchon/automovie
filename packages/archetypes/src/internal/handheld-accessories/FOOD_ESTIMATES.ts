@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
 
 /**
  * A drumstick's length and its meat's diameter, metres: provisional estimates

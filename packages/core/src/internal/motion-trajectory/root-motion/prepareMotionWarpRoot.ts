@@ -5,7 +5,7 @@ import type {
   IAutoMovieWarpRoot,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMotionWarp } from "../../../motion/AutoMovieCoreMotionWarp";
+import { AutoMovieCoreMotionWarp } from "../../../motion/interpolation/AutoMovieCoreMotionWarp";
 
 /** Bind the root warp's window, translation and rotation readers. */
 export function prepareMotionWarpRoot(

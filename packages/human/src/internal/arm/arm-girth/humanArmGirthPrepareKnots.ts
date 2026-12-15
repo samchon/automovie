@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanArmPiece,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanArmGirth } from "../../../generation/AutoMovieHumanArmGirth";
+import type { AutoMovieHumanArmGirth } from "../../../generation/body/measurement/AutoMovieHumanArmGirth";
 
 /**
  * The spans' knots in walk order, a shared boundary knot once.

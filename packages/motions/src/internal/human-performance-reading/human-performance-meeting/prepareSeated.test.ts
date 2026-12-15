@@ -23,10 +23,6 @@ import { prepareSeated as humanPerformanceMeetingPrepareSeated } from "./prepare
  *    releases at 4.2 s. At 4.5 s the entered action is past that window.
  * 4. After every end the last action's share is clamped to its end.
  * 5. Without actions nobody is seated.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes a released interior endpoint from a retained terminal seat, active unseated actions and the last placed segment read in a gap.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the bound seated reader on three typed placed segments and a no-action control.
- * @evidence contracts/development/testing.md#independent-expectations The first 2 s action bears at shares [0.25, 0.75), or film seconds [0.5, 1.5). In the gap, the final segment's first seat releases at 4 + 2 × 0.1 s. At 9 s the reader holds the terminal seat from 6 s.
  */
 describe("prepareSeated", () => {
   test("reads whether a seat bears the performer from the active or last action within its bounds", async () => {

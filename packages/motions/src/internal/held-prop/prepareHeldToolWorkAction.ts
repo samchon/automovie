@@ -11,8 +11,8 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
-import type { AutoMovieMotionHumanHeldTool } from "../../handling/AutoMovieMotionHumanHeldTool";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanHeldTool } from "../../templates/interaction/handling/AutoMovieMotionHumanHeldTool";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const MOBILITY_AID_UNITS: Readonly<

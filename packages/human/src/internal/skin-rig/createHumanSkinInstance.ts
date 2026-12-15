@@ -40,6 +40,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../result/humanResultFailure";
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
+import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
@@ -159,7 +161,8 @@ export function createHumanSkinInstance(
         (bone: IAutoMovieResolvedBone): boolean => bone.bone === eye.bone,
       )!;
       const inverse: IAutoMovieQuaternion = invQuat(rest.worldRotation);
-      const local: readonly number[] = eye.mesh.positions;
+      const local: ArrayLike<number> =
+        readPreparedMeshBuffers(eye.mesh)?.positions ?? eye.mesh.positions;
       return {
         revision: -1,
         buffer: new Float64Array(local.length),
@@ -168,15 +171,23 @@ export function createHumanSkinInstance(
           // frame to its posed frame about the rest origin.
           const posed: IAutoMovieResolvedBone = cachedBones[index]!;
           const turn: IAutoMovieQuaternion = mulQuat(posed.worldRotation, inverse);
+          const qx: number = turn.x;
+          const qy: number = turn.y;
+          const qz: number = turn.z;
+          const qw: number = turn.w;
+          const wx: number = posed.worldPosition.x;
+          const wy: number = posed.worldPosition.y;
+          const wz: number = posed.worldPosition.z;
           for (let v: number = 0; v < local.length; v += 3) {
-            const p: IAutoMovieVector3 = rotatePoint(turn, {
-              x: local[v]!,
-              y: local[v + 1]!,
-              z: local[v + 2]!,
-            });
-            out[v] = posed.worldPosition.x + p.x;
-            out[v + 1] = posed.worldPosition.y + p.y;
-            out[v + 2] = posed.worldPosition.z + p.z;
+            const px: number = local[v]!;
+            const py: number = local[v + 1]!;
+            const pz: number = local[v + 2]!;
+            const tx: number = 2 * (qy * pz - qz * py);
+            const ty: number = 2 * (qz * px - qx * pz);
+            const tz: number = 2 * (qx * py - qy * px);
+            out[v] = wx + (px + qw * tx + (qy * tz - qz * ty));
+            out[v + 1] = wy + (py + qw * ty + (qz * tx - qx * tz));
+            out[v + 2] = wz + (pz + qw * tz + (qx * ty - qy * tx));
           }
         },
       };
@@ -197,7 +208,7 @@ export function createHumanSkinInstance(
       placement
         ? undefined
         : AutoMovieCoreSkinning.prepareSkinMeshInto(
-            mesh,
+            viewPreparedMesh(mesh),
             prepared.restBones,
             helpers,
             prepared.jointAxes,
@@ -208,7 +219,9 @@ export function createHumanSkinInstance(
       AutoMovieCoreSkinning.prepareMorphTargetWeights(partTargets);
     return {
       revision: -1,
-      buffer: new Float64Array(mesh.positions.length),
+      buffer: new Float64Array(
+        (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length,
+      ),
       pose: (out: Float64Array): void => {
         const driven: (number | undefined)[] = readPartMorphs(cachedPlaced);
         let morphs: (number | undefined)[] = driven;
@@ -292,7 +305,12 @@ export function createHumanSkinInstance(
   function bodyPositions(): Float64Array {
     ensureMorphs();
     if (bodyRevision === poseRevision) return positionBuffer!;
-    positionBuffer ??= new Float64Array(prepared.bodyMesh.positions.length);
+    positionBuffer ??= new Float64Array(
+      (
+        readPreparedMeshBuffers(prepared.bodyMesh)?.positions ??
+        prepared.bodyMesh.positions
+      ).length,
+    );
     if (body) {
       contact ??= body();
       contact.project(
@@ -304,7 +322,10 @@ export function createHumanSkinInstance(
       );
     } else {
       skinInto ??= AutoMovieCoreSkinning.prepareSkinMeshInto(
-        prepared.bodyMesh, prepared.restBones, helpers, prepared.jointAxes,
+        viewPreparedMesh(prepared.bodyMesh),
+        prepared.restBones,
+        helpers,
+        prepared.jointAxes,
       );
       skinInto(cachedBones, positionBuffer, cachedMorphs, cachedPlaced.helpers);
     }
@@ -656,17 +677,6 @@ function validatePoseAdmission(
     }
   }
   return null;
-}
-
-function rotatePoint(q: IAutoMovieQuaternion, p: IAutoMovieVector3): IAutoMovieVector3 {
-  const tx: number = 2 * (q.y * p.z - q.z * p.y);
-  const ty: number = 2 * (q.z * p.x - q.x * p.z);
-  const tz: number = 2 * (q.x * p.y - q.y * p.x);
-  return {
-    x: p.x + q.w * tx + (q.y * tz - q.z * ty),
-    y: p.y + q.w * ty + (q.z * tx - q.x * tz),
-    z: p.z + q.w * tz + (q.x * ty - q.y * tx),
-  };
 }
 
 function mulQuat(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): IAutoMovieQuaternion {

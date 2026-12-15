@@ -11,7 +11,7 @@ import type {
 
 import { prepareHumanBowHair } from "./prepareHumanBowHair";
 
-import type { AutoMovieMotionHumanInstrumentStroke } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
+import type { AutoMovieMotionHumanInstrumentStroke } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { testAffordance } from "../test/motions/testAffordance";
 import { motionActionContext } from "../test/motions/motionActionContext";

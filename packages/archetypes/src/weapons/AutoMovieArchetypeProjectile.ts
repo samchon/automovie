@@ -73,25 +73,67 @@ export namespace AutoMovieArchetypeProjectile {
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
-    get ball(): typeof AutoMovieArchetypeStageBallProp.create {
+    get ball(): (
+      params?: AutoMovieArchetypeStageBallProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageBallProp.Affordance,
+      AutoMovieArchetypeStageBallProp.Dimension
+    > {
       return AutoMovieArchetypeStageBallProp.create;
     },
-    get arrow(): typeof AutoMovieArchetypeStageShaftToken.create {
+    get arrow(): (
+      params: AutoMovieArchetypeStageShaftToken.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageShaftToken.Affordance,
+      AutoMovieArchetypeStageShaftToken.Dimension
+    > {
       return AutoMovieArchetypeStageShaftToken.create;
     },
-    get bolt(): typeof AutoMovieArchetypeStageShaftToken.create {
+    get bolt(): (
+      params: AutoMovieArchetypeStageShaftToken.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageShaftToken.Affordance,
+      AutoMovieArchetypeStageShaftToken.Dimension
+    > {
       return AutoMovieArchetypeStageShaftToken.create;
     },
-    get roundShot(): typeof AutoMovieArchetypeStageRoundProp.create {
+    get roundShot(): (
+      params?: AutoMovieArchetypeStageRoundProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageRoundProp.Affordance,
+      AutoMovieArchetypeStageRoundProp.Dimension
+    > {
       return AutoMovieArchetypeStageRoundProp.create;
     },
-    get grenade(): typeof AutoMovieArchetypeStageGrenadeProp.create {
+    get grenade(): (
+      params?: AutoMovieArchetypeStageGrenadeProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageGrenadeProp.Affordance,
+      AutoMovieArchetypeStageGrenadeProp.Dimension
+    > {
       return AutoMovieArchetypeStageGrenadeProp.create;
     },
-    get cartridge(): typeof AutoMovieArchetypeStageCartridgeProp.create {
+    get cartridge(): (
+      params?: AutoMovieArchetypeStageCartridgeProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageCartridgeProp.Affordance,
+      AutoMovieArchetypeStageCartridgeProp.Dimension
+    > {
       return AutoMovieArchetypeStageCartridgeProp.create;
     },
-    get stone(): typeof AutoMovieArchetypeStageStoneProp.create {
+    get stone(): (
+      params?: AutoMovieArchetypeStageStoneProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageStoneProp.Affordance,
+      AutoMovieArchetypeStageStoneProp.Dimension
+    > {
       return AutoMovieArchetypeStageStoneProp.create;
     },
   } satisfies Readonly<Record<Kind, unknown>>;

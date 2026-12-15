@@ -34,13 +34,6 @@ import { HUMAN_HEAD_EAR_PARTS_INSET } from "./HUMAN_HEAD_EAR_PARTS_INSET";
  * @param ears The two auricles' inputs, world mm.
  * @param tops Each auricle's top height, calibration mm, from its published
  *   place over the tragion.
- * @evidence contracts/common.md#principled-implementation Uses the source plate's c-j/p2/sa-sba frame for each own-side ear. The helix offset uses its existing circular section radius and an engine natural-source height bound; the conchal rim projects its long direction into its own plane.
- * @evidence contracts/common.md#clear-and-simple-design Keeps plate placement, four ridge paths and one conchal cut together while returning their original views and explicit parents for the tree.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Adds no anatomical radius, reference displacement, endpoint clamp, private spline or post-join relocation. Failed source preparation remains an error.
- * @evidence contracts/common.md#meaningful-documentation Documents units, own-side inputs, original plate/relief roles, source-envelope scope and unresolved joins; helper prose explains the offset without claiming final attachment.
- * @evidence contracts/performance.md#efficient-algorithms Per side, head/plate readers retain original knot-admission/query costs and ridges prepare linear path sources. Up to sixty-four helix-control bisections invoke scalar extrema queries; concha adds parent admission, O(n log n) site ordering and bounded native contact/plane inverses.
- * @evidence contracts/performance.md#reuse-equivalent-work One frame/plate and prepared guide serve every relief on that side. The helix solve uses the same cumulative-chord/natural-source convention as the emitted ridge axis.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Returned feature sources belong to the caller. Only their small path/source records survive; temporary preparations and callbacks have no global owner or cache.
  */
 export function humanHeadEarPartsOf(
   plan: IAutoMovieHumanHeadLayout,

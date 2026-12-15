@@ -58,6 +58,9 @@ export function prepareFitDigitToTarget(
     throw new Error("A digit fit needs the digit's joints");
   if (input.rate !== undefined && input.rate <= 0)
     throw new Error("A digit fit's rate must be positive");
+  const pointTolerance: number | undefined = input.pointTolerance;
+  if (pointTolerance !== undefined && pointTolerance <= 0)
+    throw new Error("A point tolerance must be positive");
   const { skeleton, rig, rate } = input;
   const effector: IAutoMovieFitDigitToTarget.IInputEffector = {
     bone: input.effector.bone,
@@ -275,7 +278,7 @@ export function prepareFitDigitToTarget(
 
   // The effector's motion for one resolution step of every joint: the
   // nearest the point can be put, so the primary counts as met within it.
-  const tolerance: IAutoMovieFitDigitDescent.IProps["tolerance"] = (
+  const resolution: IAutoMovieFitDigitDescent.IProps["tolerance"] = (
     _x: readonly number[],
     J1: readonly (readonly number[])[],
   ): number => {
@@ -512,11 +515,24 @@ export function prepareFitDigitToTarget(
     const seed: number[] = variables.map(
       (v: IDigitVariable): number => first[v.index]?.[v.axis] ?? 0,
     );
+    const precision: number | undefined =
+      normal === undefined && coupling === null ? pointTolerance : undefined;
+    const tolerance: IAutoMovieFitDigitDescent.IProps["tolerance"] =
+      precision === undefined ? resolution : (): number => precision;
+    // The sum of column lengths bounds point motion per degree of maximum
+    // joint change. Keep the original ROM probe when that motion is zero.
+    function convergenceStep(jacobian: readonly (readonly number[])[]): number {
+      const distance: number = resolution(seed, jacobian);
+      return precision !== undefined && distance > precision
+        ? ROM_TOLERANCE * (precision / distance)
+        : ROM_TOLERANCE;
+    }
     function descend(start: readonly number[]): IDigitTaskDescentResult {
       return descendFrom({
         start,
         read,
         tolerance,
+        ...(precision === undefined ? {} : { convergenceStep, stopAtTolerance: true }),
         secondaryAfterPrimary: face !== undefined,
         ...(axesOf === undefined ? {} : { projectCoordinate }),
       });

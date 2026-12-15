@@ -1,5 +1,5 @@
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
-import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/IAutoMovieRenderSelectPlacedChecksProps";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
 
 /** Support and grip declarations available to the collision subdivision reader. */
 export const PLACED_CONTACT_ROLES: WeakMap<

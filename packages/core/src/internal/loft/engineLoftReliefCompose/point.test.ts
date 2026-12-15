@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { point } from "./point";
+import { prepareReliefPointStation } from "./prepareReliefPointStation";
 
 const bump: IAutoMovieLoftRelief = {
   name: "bump",
@@ -62,4 +63,47 @@ test("a refused direction leaves the caller's original point intact", (): void =
   assert.ok(target[0] > original[0]);
   assert.equal(target[1], original[1]);
   assert.equal(target[2], original[2]);
+});
+
+test("prepareReliefPointStation skips inactive stations and matches point bit-identically", (): void => {
+  const shifted: IAutoMovieLoftRelief = {
+    ...bump,
+    name: "shifted",
+    axis: [0, 1, 0],
+    shift: Array.from({ length: 49 }, (_: unknown, index: number): number =>
+      index === 24 ? 1.5 : 0,
+    ),
+  };
+  const turned: IAutoMovieLoftRelief = {
+    ...bump,
+    name: "turned",
+    stations: { start: 15, end: 35 },
+    turn: [0, 0, 1],
+  };
+  const reliefs: readonly IAutoMovieLoftRelief[] = [bump, shifted, turned];
+
+  assert.equal(prepareReliefPointStation([], 20), null);
+  assert.equal(prepareReliefPointStation(reliefs, 10), null);
+  assert.equal(prepareReliefPointStation(reliefs, 35), null);
+  assert.equal(prepareReliefPointStation(reliefs, 50), null);
+
+  for (const station of [12, 20, 27.5, 32]) {
+    const apply = prepareReliefPointStation(reliefs, station);
+    assert.ok(apply !== null);
+    for (const phase of [-0.5, 0.0, 0.25, 0.5, 0.75, 1.5]) {
+      const preparedPoint: AutoMovieVector3Tuple = [1.25, -2.5, 3.75];
+      const directPoint: AutoMovieVector3Tuple = [1.25, -2.5, 3.75];
+      const preparedResult = apply(preparedPoint, phase);
+      const directResult = point(directPoint, reliefs, station, phase);
+      assert.equal(preparedResult.success, directResult.success);
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(Object.is(preparedPoint[k], directPoint[k]), `coord ${k}`);
+    }
+  }
+
+  const collapsedApply = prepareReliefPointStation([bump], 20, true);
+  assert.ok(collapsedApply !== null);
+  const poleResult = collapsedApply([0, 0, 0], 0.5);
+  assert.ok(!poleResult.success);
+  assert.match(poleResult.errors[0]!.reason, /deformed pole/);
 });

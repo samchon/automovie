@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import type { AutoMovieArchetypeLongTool } from "../../props/tool/AutoMovieArchetypeLongTool";
 
 /**
  * Registers the two-hand bar a field implement is held by, along `+Y`.

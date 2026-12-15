@@ -23,7 +23,7 @@ describe("beginObstacleDraw", (): void => {
     assert.ok(Math.abs((d.length ?? NaN) - 9 * FOOT) <= 1e-12);
   });
 
-  test("draws the same free mass for the same seed and names the builder's model", (): void => {
+  test("draws the same free mass for the same seed and builds at it", (): void => {
     const first = requireArchetypeFixture(beginObstacleDraw<"top">("ropeAndPosts", "rope and posts", "composite", { id: "posts" }, 7, "metal"));
     const second = requireArchetypeFixture(beginObstacleDraw<"top">("ropeAndPosts", "rope and posts", "composite", { id: "posts" }, 7, "metal"));
     assert.equal(first.d.mass, second.d.mass);
@@ -31,8 +31,6 @@ describe("beginObstacleDraw", (): void => {
     assert.ok(mass >= 15 && mass <= 25);
     first.builder.box("block", AutoMovieCoreVector3.create(1, 1, 1), AutoMovieCoreVector3.create(0, 0.5, 0));
     const built = first.builder.build(mass);
-    assert.equal(built.id, "posts");
-    assert.equal(built.name, "rope and posts");
     assert.equal(built.properties.mass, mass);
   });
 });

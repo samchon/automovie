@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { ICartFigures } from "./ICartFigures";
 
 /** The read model a cart's construction draws first, with its recorded figures. */

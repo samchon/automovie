@@ -11,7 +11,7 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanInstrumentStroke,
   AutoMovieMotionHumanTrace,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareCustodyCarry } from "../custody/prepareCustodyCarry";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";

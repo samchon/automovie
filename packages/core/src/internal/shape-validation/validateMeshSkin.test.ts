@@ -23,11 +23,6 @@ function check(skin: object, vertexCount: number = 1): unknown[][] {
 }
 
 describe("validateMeshSkin", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A two-joint skin has a material length and a stretch target.
-   * @evidence contracts/development/testing.md#behavioral-verification Check all three invalid field paths, then admit the boundary values.
-   * @evidence contracts/development/testing.md#independent-expectations Rest has stretch one and a fixed joint has zero radius. Every joint needs a finite nonnegative length.
-   */
   test("requires a nonnegative radius per joint and a feasible rest ratio", (): void => {
     const skin: IAutoMovieMeshSkin = {
       joints: ["hips", "spine"],

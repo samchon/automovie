@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderShadowTextureHost } from "../../scene/IAutoMovieRenderShadowTextureHost";
+import type { IAutoMovieRenderShadowTextureHost } from "../../scene/lighting/IAutoMovieRenderShadowTextureHost";
 import { readSceneRenderTarget } from "../material-textures/readSceneRenderTarget";
 import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
 import { isPointLight } from "../three-kinds/isPointLight";

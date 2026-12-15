@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-import { AutoMovieCoreHarmonicCurve } from "../../../geometry/AutoMovieCoreHarmonicCurve";
+import { AutoMovieCoreHarmonicCurve } from "../../../geometry/curve/AutoMovieCoreHarmonicCurve";
 
 /**
  * Read the in-plane centre of a section from its coefficients.

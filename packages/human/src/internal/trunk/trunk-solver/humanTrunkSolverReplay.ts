@@ -13,7 +13,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanShoulderDatum } from "../../../generation/AutoMovieHumanShoulderDatum";
+import { AutoMovieHumanShoulderDatum } from "../../../generation/arm/shoulder/AutoMovieHumanShoulderDatum";
 import { humanShoulderCapCreate } from "../../arm/shoulder-cap/humanShoulderCapCreate";
 import { humanShoulderDatumCreate } from "../../arm/shoulder-datum/humanShoulderDatumCreate";
 import { humanShoulderLineCreate } from "../../arm/shoulder-line/humanShoulderLineCreate";

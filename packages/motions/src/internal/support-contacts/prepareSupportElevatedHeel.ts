@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";

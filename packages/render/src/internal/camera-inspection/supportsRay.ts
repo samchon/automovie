@@ -1,5 +1,6 @@
 import type { Material, Mesh } from "three";
 
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { isMaterial } from "../three-kinds/isMaterial";
 import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
@@ -20,7 +21,7 @@ export function supportsRay(
       mesh.onBeforeRender === Object3D.prototype.onBeforeRender &&
       mesh.onAfterRender === Object3D.prototype.onAfterRender,
     ) ||
-    mesh.geometry.morphAttributes.position?.length ||
+    hasGeometryMorphTargets(mesh.geometry) ||
     mesh.geometry.getAttribute("position") === undefined
   )
     return false;

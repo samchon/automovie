@@ -11,14 +11,17 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftFrame } from "../../../geometry/AutoMovieCoreLoftFrame";
-import { AutoMovieCoreLoftReliefCompose } from "../../../geometry/AutoMovieCoreLoftReliefCompose";
+import { AutoMovieCoreLoftFrame } from "../../../geometry/loft/AutoMovieCoreLoftFrame";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { prepareOriginalViewJet } from "../../solid-construction/prepareOriginalViewJet";
+import { prepareReliefJetStation } from "../engineLoftReliefCompose/prepareReliefJetStation";
+import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
 import { point } from "../engineLoftSectionNative/point";
 import { values as readValues } from "../engineLoftViewRead/values";
 import { create as createViewSource } from "../engineLoftViewSource/create";
 import { withSectionReading } from "../withSectionReading";
+
+const STATION_CACHE_LIMIT: number = 8;
 
 export function create(
   input: IAutoMovieLoftViewFullSource.IInput,
@@ -38,6 +41,54 @@ export function create(
     [...(input.reliefs ?? [])];
   const worldJet: ReturnType<typeof prepareOriginalViewJet> =
     prepareOriginalViewJet(source, axis);
+
+  const pointStations: number[] = [];
+  const pointReaders: IAutoMovieResult<
+    IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+    IAutoMovieGeometryError,
+    null
+  >[] = [];
+  const reliefJetStations: number[] = [];
+  const reliefJetAppliers: ReturnType<typeof prepareReliefJetStation>[] = [];
+
+  function lookupCache<T>(
+    stations: number[],
+    entries: T[],
+    s: number,
+    build: (station: number) => T,
+    shouldCache: (entry: T) => boolean = (): boolean => true,
+  ): T {
+    const count: number = stations.length;
+    if (count > 0 && Object.is(s, stations[count - 1]))
+      return entries[count - 1]!;
+    for (let i: number = count - 2; i >= 0; --i) {
+      if (Object.is(s, stations[i])) {
+        const hitStation: number = stations[i]!;
+        const hitEntry: T = entries[i]!;
+        for (let j: number = i; j < count - 1; ++j) {
+          stations[j] = stations[j + 1]!;
+          entries[j] = entries[j + 1]!;
+        }
+        stations[count - 1] = hitStation;
+        entries[count - 1] = hitEntry;
+        return hitEntry;
+      }
+    }
+    const created: T = build(s);
+    if (!shouldCache(created)) return created;
+    if (count < STATION_CACHE_LIMIT) {
+      stations.push(s);
+      entries.push(created);
+    } else {
+      for (let j: number = 0; j < STATION_CACHE_LIMIT - 1; ++j) {
+        stations[j] = stations[j + 1]!;
+        entries[j] = entries[j + 1]!;
+      }
+      stations[STATION_CACHE_LIMIT - 1] = s;
+      entries[STATION_CACHE_LIMIT - 1] = created;
+    }
+    return created;
+  }
 
   /**
    * Each capability admits the actual owned physical domain before reading.
@@ -61,7 +112,12 @@ export function create(
     const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> =
       readValues(source, s);
     if (!reading.success) return reading;
-    const frame: IAutoMovieLoftSectionFrame = axis.at(s);
+    const rawFrame: IAutoMovieLoftSectionFrame = axis.at(s);
+    const frame: IAutoMovieLoftSectionFrame = {
+      origin: [rawFrame.origin[0], rawFrame.origin[1], rawFrame.origin[2]],
+      u: [rawFrame.u[0], rawFrame.u[1], rawFrame.u[2]],
+      v: [rawFrame.v[0], rawFrame.v[1], rawFrame.v[2]],
+    };
     const values: IAutoMovieLoftViewRead.IValues = reading.value;
     const pole: boolean = source.caps.some(
       (cap: IAutoMovieLoftViewSource.ISource["caps"][number]): boolean =>
@@ -78,6 +134,8 @@ export function create(
       );
     const read: ReturnType<typeof point> | null = pole ? null : point(values);
     if (read?.success === false) return read;
+    const applyRelief: ReturnType<typeof prepareReliefPointStation> =
+      prepareReliefPointStation(reliefs, s, read === null);
     return {
       ...reading,
       value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
@@ -88,8 +146,9 @@ export function create(
           local === null
             ? [...frame.origin]
             : AutoMovieCoreLoftFrame.place(frame, local.value[0], local.value[1]);
-        const relieved: ReturnType<typeof AutoMovieCoreLoftReliefCompose.point> =
-          AutoMovieCoreLoftReliefCompose.point(p, reliefs, s, t, read === null);
+        if (applyRelief === null) return { success: true, value: p };
+        const relieved: ReturnType<NonNullable<typeof applyRelief>> =
+          applyRelief(p, t);
         return relieved.success ? { ...relieved, value: p } : relieved;
       },
     };
@@ -99,7 +158,22 @@ export function create(
     domain,
     pointAt,
     point: (s: number, t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> =>
-      withSectionReading(pointAt(s), (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) => read(t)),
+      withSectionReading(
+        lookupCache(
+          pointStations,
+          pointReaders,
+          s,
+          pointAt,
+          (
+            entry: IAutoMovieResult<
+              IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+              IAutoMovieGeometryError,
+              null
+            >,
+          ): boolean => entry.success,
+        ),
+        (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) => read(t),
+      ),
     jet: (s: number, t: number): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> => {
       const admitted: ReturnType<typeof admit> = admit(s);
       if (!admitted.success) return admitted;
@@ -118,6 +192,16 @@ export function create(
         worldJet(s, t);
       if (!original.success) return original;
       const bare: IAutoMovieSolidSurface.IJet = original.value;
+      if (reliefs.length === 0) return original;
+      const applyRelief: ReturnType<typeof prepareReliefJetStation> =
+        lookupCache(
+          reliefJetStations,
+          reliefJetAppliers,
+          s,
+          (station: number): ReturnType<typeof prepareReliefJetStation> =>
+            prepareReliefJetStation(reliefs, station),
+        );
+      if (applyRelief === null) return original;
       const full: IAutoMovieLoftSurfaceJet = {
         p: bare.p,
         s: bare.u,
@@ -126,8 +210,8 @@ export function create(
         st: bare.uv,
         tt: bare.vv,
       };
-      const relieved: ReturnType<typeof AutoMovieCoreLoftReliefCompose.jet> =
-        AutoMovieCoreLoftReliefCompose.jet(full, reliefs, s, t);
+      const relieved: ReturnType<NonNullable<typeof applyRelief>> =
+        applyRelief(full, t);
       if (!relieved.success) return relieved;
       return { ...original, value: {
         p: full.p,

@@ -49,10 +49,6 @@ import { sdkBody } from "./internal/sdkBody";
  *    Its template reports kind `parameter` on axis
  *    `hold`, the value, the accepted range and the fix, located on performer
  *    `a`'s first `pressBell`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the custom template, world target, played event, and independently refused inputs.
- * @evidence contracts/development/testing.md#behavioral-verification Package entry points alone prepare the template, place its explicit playings, and read the displayed fingertip and typed refusals.
- * @evidence contracts/development/testing.md#independent-expectations The bell's world position comes from the prescribed stance and offset and the displayed fingertip must be within 4 cm of it. The hold bound and unique-anchor rule set the refusal expectations.
  */
 export function test_sdk_motion_author(): void {
   function pressBell(

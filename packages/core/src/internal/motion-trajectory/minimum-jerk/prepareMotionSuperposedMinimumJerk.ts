@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMotionSampling } from "../../../motion/AutoMovieCoreMotionSampling";
+import { AutoMovieCoreMotionSampling } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 import type { IPreparedUnit } from "./IPreparedUnit";
 import { prepareMotionUnitRatio } from "./prepareMotionUnitRatio";
 

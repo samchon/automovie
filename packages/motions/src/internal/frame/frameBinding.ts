@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanFrame,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 
 /** Read the board's displayed sole frames at one action-local second. */
 export function frameBinding(

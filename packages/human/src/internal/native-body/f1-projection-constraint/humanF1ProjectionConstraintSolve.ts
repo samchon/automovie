@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1ProjectionConstraint } from "../../../generation/AutoMovieHumanF1ProjectionConstraint";
+import type { AutoMovieHumanF1ProjectionConstraint } from "../f1/AutoMovieHumanF1ProjectionConstraint";
 import { HUMAN_F1_PROJECTION_CONSTRAINT_PARAMS } from "../f1/HUMAN_F1_PROJECTION_CONSTRAINT_PARAMS";
 import type { IHumanProjectionConstraintParams } from "../projection-constraint/IHumanProjectionConstraintParams";
 import { solveHumanProjectionConstraint } from "../projection-constraint/solveHumanProjectionConstraint";

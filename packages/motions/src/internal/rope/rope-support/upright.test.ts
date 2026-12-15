@@ -6,9 +6,9 @@ import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp, IAutoMovieResolve
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { upright } from "./upright";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 

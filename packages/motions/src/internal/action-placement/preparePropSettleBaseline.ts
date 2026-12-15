@@ -8,6 +8,7 @@ import type { IPropRead } from "../human-performance-aim/prepare-human-context/I
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IPropSettleBaseline } from "./IPropSettleBaseline";
 import { findHumanProp } from "./index";
+import { visitPropInteractions } from "./visitPropInteractions";
 
 /**
  * Snapshot the placement-time prop interactions and carrying-person prefixes
@@ -25,9 +26,10 @@ export function preparePropSettleBaseline(
   if (reads.length === 0)
     return { staticOnly: true, sharedCarryCounts: [], interactors: [], people: [] };
   const sharedCarryCounts: number[] = [];
-  const interactors: IPropSettleBaseline["interactors"][number][] = [];
-  const trackedPeople: Map<IAutoMovieMotionHumanSegment.IPerson, number> = new Map();
-  let allStatic: boolean = true;
+  type Interactor = IPropSettleBaseline["interactors"][number];
+  const interactors: (Omit<Interactor, "segments"> & {
+    segments: Interactor["segments"][number][];
+  })[] = [];
 
   for (const read of reads) {
     if (read.dynamic) return undefined;
@@ -42,7 +44,7 @@ export function preparePropSettleBaseline(
       prop.mounted !== undefined ||
       (prop.tethers !== undefined && prop.tethers.length !== 0) ||
       tethered.length !== 0 ||
-      (driven !== undefined && driven.spans().length !== 0) ||
+      driven?.at(maxTime) !== undefined ||
       flying !== undefined
     )
       return undefined;
@@ -62,56 +64,45 @@ export function preparePropSettleBaseline(
     }
     if (prop.motion !== undefined || prop.poseAt !== undefined)
       return undefined;
-    allStatic = false;
     sharedCarryCounts.push(sharedCarry.length);
-    if (hasOwnConflictingInteraction(ownOffset, ownMotion, read))
-      return undefined;
 
-    const matched: {
-      readonly segment: IAutoMovieMotionHumanSegment;
-      readonly motion: IAutoMovieMotionHumanPrepared;
-      readonly offset: number;
-      readonly end: number;
-    }[] = [];
-    let ownPersonInteracts: boolean = false;
-    for (const person of self.people) {
-      let personInteracts: boolean = false;
-      for (const list of [person.segments, person.overlays]) {
-        for (const segment of list) {
-          const kind: "none" | "grip" | "opaque" = classifyInteraction(
-            segment,
-            read,
-          );
-          if (kind === "opaque") return undefined;
-          if (kind === "grip") {
-            matched.push({
-              segment,
-              motion: segment.motion,
-              offset: segment.offset,
-              end: segment.end,
-            });
-            personInteracts = true;
-          }
-        }
-      }
-      if (personInteracts) {
-        if (person === ownPerson) ownPersonInteracts = true;
-        const prior: number | undefined = trackedPeople.get(person);
-        if (prior === undefined || maxTime > prior)
-          trackedPeople.set(person, maxTime);
-      }
-    }
-    // If this performer already held the prop and read its frame strictly after
-    // entry, settlement could observe the action's own hand motion.
-    if (ownPersonInteracts && read.maxFrameTime > ownEntryTime)
-      return undefined;
     interactors.push({
       subject: read.subject,
       maxFrameTime: read.maxFrameTime,
       maxStateTime: read.maxStateTime,
-      segments: matched,
+      segments: [],
     });
   }
+
+  if (interactors.length === 0)
+    return { staticOnly: true, sharedCarryCounts, interactors, people: [] };
+  const trackedPeople: Map<IAutoMovieMotionHumanSegment.IPerson, number> = new Map();
+  const eligible: boolean = visitPropInteractions(
+    self.people,
+    interactors,
+    undefined,
+    (
+      i: number,
+      person: IAutoMovieMotionHumanSegment.IPerson,
+      segment: IAutoMovieMotionHumanSegment,
+    ): boolean => {
+      const read: (typeof interactors)[number] = interactors[i]!;
+      // After entry this performer's hand can move the prop it already held.
+      if (person === ownPerson && read.maxFrameTime > ownEntryTime) return false;
+      read.segments.push({
+        segment,
+        motion: segment.motion,
+        offset: segment.offset,
+        end: segment.end,
+      });
+      const maxTime: number = Math.max(read.maxFrameTime, read.maxStateTime);
+      const prior: number | undefined = trackedPeople.get(person);
+      if (prior === undefined || maxTime > prior) trackedPeople.set(person, maxTime);
+      return true;
+    },
+    { entryTime: ownEntryTime, offset: ownOffset, motion: ownMotion },
+  );
+  if (!eligible) return undefined;
 
   const people: IPropSettleBaseline["people"][number][] = [];
   for (const [person, maxTime] of trackedPeople) {
@@ -157,70 +148,5 @@ export function preparePropSettleBaseline(
     });
   }
 
-  return { staticOnly: allStatic, sharedCarryCounts, interactors, people };
-}
-
-function hasOwnConflictingInteraction(
-  offset: number,
-  motion: IAutoMovieMotionHumanPrepared,
-  read: IPropRead,
-): boolean {
-  const subject: string = read.subject;
-  for (const launch of motion.launches)
-    if (launch.prop === subject) return true;
-  for (const track of motion.tracks)
-    if (track.type === "prop" && track.prop === subject) return true;
-  for (const drive of motion.drives) if (drive.prop === subject) return true;
-  for (const mount of motion.mounts)
-    if (mount.prop === subject || mount.onto === subject) return true;
-  for (const wear of motion.wears) if (wear.prop === subject) return true;
-  for (const contact of motion.contacts) {
-    if (
-      contact.kind !== "grip" ||
-      contact.support.kind !== "prop" ||
-      contact.support.subject !== subject
-    )
-      continue;
-    if (offset + contact.start < read.maxFrameTime) return true;
-  }
-  for (const hold of motion.holds) {
-    if (hold.prop !== subject) continue;
-    if (offset + hold.start < read.maxFrameTime) return true;
-  }
-  return false;
-}
-
-function classifyInteraction(
-  segment: IAutoMovieMotionHumanSegment,
-  read: IPropRead,
-): "none" | "grip" | "opaque" {
-  const subject: string = read.subject;
-  const maxFrame: number = read.maxFrameTime;
-  const maxState: number = read.maxStateTime;
-  const { offset, motion } = segment;
-  for (const launch of motion.launches)
-    if (launch.prop === subject) return "opaque";
-  for (const track of motion.tracks)
-    if (track.type === "prop" && track.prop === subject) return "opaque";
-  for (const drive of motion.drives)
-    if (drive.prop === subject) return "opaque";
-  for (const mount of motion.mounts)
-    if (mount.prop === subject || mount.onto === subject) return "opaque";
-  for (const wear of motion.wears) if (wear.prop === subject) return "opaque";
-  for (const contact of motion.contacts) {
-    if (
-      contact.kind !== "grip" ||
-      contact.support.kind !== "prop" ||
-      contact.support.subject !== subject
-    )
-      continue;
-    const closeTime: number = offset + contact.start;
-    if (closeTime < maxFrame || closeTime <= maxState) return "grip";
-  }
-  for (const hold of motion.holds) {
-    if (hold.prop !== subject) continue;
-    const closeTime: number = offset + hold.start;
-    if (closeTime < maxFrame || closeTime <= maxState) return "grip";
-  }
-  return "none";
+  return { staticOnly: false, sharedCarryCounts, interactors, people };
 }

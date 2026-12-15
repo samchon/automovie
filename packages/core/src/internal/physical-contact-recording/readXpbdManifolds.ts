@@ -1,6 +1,6 @@
 import type {
   AutoMovieCoreXpbdWorld,
-} from "../../physics/AutoMovieCoreXpbdWorld";
+} from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { rotateVector } from "../rotation/quaternion";
 import { add, scale } from "../vectors/vector3";
 

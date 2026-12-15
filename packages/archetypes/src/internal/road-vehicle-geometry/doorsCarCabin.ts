@@ -2,9 +2,12 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { UP } from "../world-axes/UP";
 import { CAR_DOOR_PAINT } from "./CAR_DOOR_PAINT";
+import { CAR_RECIPE_HUB_PROJECTION } from "./CAR_RECIPE_HUB_PROJECTION";
+import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
+import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { addCarCabinDoor } from "./addCarCabinDoor";
 import { bulkheadCarBody } from "./bulkheadCarBody";
@@ -25,11 +28,14 @@ export function doorsCarCabin(
   >,
   l: ICarBodyLayout,
 ): void {
-  addCarCabinDoor(builder, l, "driver", l.side, l.door, l.pillar, true);
-  addCarCabinDoor(builder, l, "passenger", -l.side, l.door, l.pillar, true);
+  // The cab partition itself is the rear jamb of the last row.
+  const frontEnd: number = l.kind === "van" ? l.pillar + CAR_RECIPE_PARTITION : l.pillar;
+  addCarCabinDoor(builder, l, "driver", l.side, l.door, frontEnd, l.kind !== "van");
+  addCarCabinDoor(builder, l, "passenger", -l.side, l.door, frontEnd, l.kind !== "van");
   if (l.kind !== "van") {
-    addCarCabinDoor(builder, l, "rearLeft", 1, l.pillar, l.back, false);
-    addCarCabinDoor(builder, l, "rearRight", -1, l.pillar, l.back, false);
+    const rearEnd: number = l.kind === "pickup" ? l.back + CAR_RECIPE_PARTITION : l.back;
+    addCarCabinDoor(builder, l, "rearLeft", 1, l.pillar, rearEnd, false);
+    addCarCabinDoor(builder, l, "rearRight", -1, l.pillar, rearEnd, false);
     return;
   }
   const kerb: number = -l.side;
@@ -37,10 +43,51 @@ export function doorsCarCabin(
   const height: number = l.d.sideDoorHeight!;
   const start: number = bulkheadCarBody(l);
   const middle: number = start - width / 2;
-  const x: number = kerb * l.half;
+  // A straight exterior track leaves an estimated 10 mm running clearance
+  // past the rear hub. Its lower face carries the leaf over the full stroke.
+  const panel: number = 0.04;
+  const offset: number = CAR_RECIPE_HUB_PROJECTION + 0.01;
+  const x: number = kerb * (l.half + offset + panel / 2);
+  const head: number = l.floor + height;
+  // The fixed returns reach the inner plane of the leaf. A straight slide
+  // runs along the rear return without crossing it. Keep that return thin
+  // enough to stay ahead of the rear tyre on the short-wheelbase body.
+  const trim: number = 0.01;
+  for (const [name, station] of [
+    ["sliding-jamb-front", start + trim / 2],
+    ["sliding-jamb-rear", start - width - trim / 2],
+  ] as const)
+    builder.box(
+      name,
+      AutoMovieCoreVector3.create(offset, height, trim),
+      AutoMovieCoreVector3.create(kerb * (l.half + offset / 2), l.floor + height / 2, station),
+      { color: CAR_DOOR_PAINT },
+    );
+  builder.box(
+    "sliding-sill",
+    AutoMovieCoreVector3.create(offset, panel, width),
+    AutoMovieCoreVector3.create(kerb * (l.half + offset / 2), l.floor - panel / 2, middle),
+    { color: CAR_DOOR_PAINT },
+  );
+  builder.box(
+    "sliding-header",
+    AutoMovieCoreVector3.create(CAR_RECIPE_VAN_WALL, l.top - head, width),
+    AutoMovieCoreVector3.create(kerb * (l.half - CAR_RECIPE_VAN_WALL / 2), (l.top + head) / 2, middle),
+    { color: CAR_DOOR_PAINT },
+  );
+  builder.box(
+    "sliding-track",
+    AutoMovieCoreVector3.create(offset + panel, panel, 2 * width),
+    AutoMovieCoreVector3.create(
+      kerb * (l.half + (offset + panel) / 2),
+      head + panel / 2,
+      start - width,
+    ),
+    { color: CAR_DOOR_PAINT },
+  );
   builder.box(
     "door-sliding",
-    AutoMovieCoreVector3.create(0.04, height, width),
+    AutoMovieCoreVector3.create(panel, height, width),
     AutoMovieCoreVector3.create(x, l.floor + height / 2, middle),
     {
       color: CAR_DOOR_PAINT,
@@ -63,7 +110,7 @@ export function doorsCarCabin(
     id: "slidingAperture",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(x, l.floor, middle),
+      AutoMovieCoreVector3.create(kerb * l.half, l.floor, middle),
       UP,
       AutoMovieCoreVector3.create(0, 0, -kerb),
     ),

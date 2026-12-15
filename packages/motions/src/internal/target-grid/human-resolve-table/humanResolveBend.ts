@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanResolveBendPreset,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { HUMAN_BEND_ARM_SHARES } from "../../bend/HUMAN_BEND_ARM_SHARES";
 import { readBendPreset } from "./readBendPreset";
 
 /**
@@ -24,7 +24,7 @@ export function humanResolveBend(
     readBendPreset(preset);
   const base: IAutoMovieMotionHumanBend.IShares =
     choice.type === "preset"
-      ? AutoMovieMotionHumanBend.ARM[choice.name]
+      ? HUMAN_BEND_ARM_SHARES[choice.name]
       : choice.shares;
   const shares: IAutoMovieMotionHumanBend.IShares = {
     ...base,

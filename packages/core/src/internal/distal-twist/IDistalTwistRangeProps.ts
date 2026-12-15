@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionDistalTwist } from "../../motion/AutoMovieCoreMotionDistalTwist";
+import type { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 
 /** A prepared chain's distal-twist range inputs. */
 export interface IDistalTwistRangeProps {

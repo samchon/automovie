@@ -10,8 +10,8 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
-import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";

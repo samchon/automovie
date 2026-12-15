@@ -1,6 +1,6 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";

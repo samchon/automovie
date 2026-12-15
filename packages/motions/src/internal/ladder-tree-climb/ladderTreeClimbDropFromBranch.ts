@@ -7,8 +7,8 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanLadderTreeClimb } from "../../climbing/AutoMovieMotionHumanLadderTreeClimb";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanLadderTreeClimb } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLadderTreeClimb";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";

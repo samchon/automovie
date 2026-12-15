@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
+import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/domestic/AutoMovieArchetypeQuadrupedRestPlan";
 
 /**
  * Copy both distal bar directions as radians in a single-turn chart.

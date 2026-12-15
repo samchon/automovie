@@ -5,5 +5,5 @@ export function isBlockingInspectionFinding(
   finding: IAutoMovieInspectionDiagnostics.IFinding,
 ): boolean {
   return finding.confidence === "confirmed" && finding.category === "error" &&
-    finding.check !== "motion-refusal" && finding.check !== "acting-rhythm";
+    finding.check !== "acting-rhythm";
 }

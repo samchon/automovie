@@ -1,4 +1,4 @@
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type { ICoupledTargetStepMember } from "./ICoupledTargetStepMember";
 import type { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
 

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { readHumanFrameBar } from "./readHumanFrameBar";
 
 const target: IAutoMovieMotionFrameTargetSite = {

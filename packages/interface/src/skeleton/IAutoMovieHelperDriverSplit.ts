@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
  * Measure a driver's swing or twist about its own axis.

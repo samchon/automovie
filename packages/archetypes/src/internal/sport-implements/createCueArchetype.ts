@@ -5,7 +5,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeCue } from "../../sport/AutoMovieArchetypeCue";
+import type { AutoMovieArchetypeCue } from "../../sport/equipment/AutoMovieArchetypeCue";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CUE_BANDS } from "./CUE_BANDS";
 import { CUE_BUTTS } from "./CUE_BUTTS";

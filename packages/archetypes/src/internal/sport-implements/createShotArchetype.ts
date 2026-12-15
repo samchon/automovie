@@ -8,7 +8,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeShot } from "../../sport/AutoMovieArchetypeShot";
+import type { AutoMovieArchetypeShot } from "../../sport/equipment/AutoMovieArchetypeShot";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SHOT_BANDS } from "./SHOT_BANDS";

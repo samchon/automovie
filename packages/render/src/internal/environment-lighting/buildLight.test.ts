@@ -4,6 +4,7 @@ import type { IAutoMovieLightBase, IAutoMovieLightShadow } from "@automovie/inte
 import * as THREE from "three";
 
 import { buildLight } from "./buildLight";
+import { applySceneLightState } from "./applySceneLightState";
 
 const base: IAutoMovieLightBase = {
   id: "key",
@@ -20,6 +21,34 @@ const base: IAutoMovieLightBase = {
 const shadow: IAutoMovieLightShadow = { mapSize: 1024, bias: -0.0005, normalBias: 0.02, near: 0.2, far: 25 };
 
 describe("buildLight", (): void => {
+  test("fixes an asymmetric camera in world space while preserving the parent's aim and reset", (): void => {
+    const directional: IAutoMovieLightShadow.IDirectional = {
+      anchor: { x: 8, y: 2, z: 0 }, left: -2, right: 3, bottom: -1, top: 4,
+    };
+    const lamp = { ...base, type: "directional" as const, castShadow: true, shadow: { ...shadow, directional } };
+    const sun: THREE.Light = buildLight(lamp);
+    assert.ok(sun instanceof THREE.DirectionalLight);
+    const parent: THREE.Group = new THREE.Group();
+    parent.add(sun);
+    const expected: THREE.OrthographicCamera = new THREE.OrthographicCamera(-2, 3, 4, -1, 0.2, 25);
+    for (const turn of [0, Math.PI / 2, -0.7]) {
+      parent.rotation.z = turn;
+      parent.position.set(7, 9, turn);
+      applySceneLightState(sun, lamp);
+      parent.updateMatrixWorld(true);
+      const start: THREE.Vector3 = sun.getWorldPosition(new THREE.Vector3());
+      const aim: THREE.Vector3 = sun.target.getWorldPosition(new THREE.Vector3()).sub(start);
+      assert.ok(start.distanceTo(new THREE.Vector3(8, 2, 0)) < 1e-12);
+      assert.ok(aim.distanceTo(new THREE.Vector3(Math.sin(turn), -Math.cos(turn), 0)) < 1e-12);
+      assert.ok(sun.shadow.camera.projectionMatrix.equals(expected.projectionMatrix));
+    }
+    applySceneLightState(sun, { ...lamp, shadow });
+    parent.updateMatrixWorld(true);
+    assert.deepEqual(sun.position.toArray(), [0, 3, 0]);
+    assert.deepEqual([sun.shadow.camera.left, sun.shadow.camera.right], [-5, 5]);
+    sun.dispose();
+  });
+
   test("aims a directional or spot light along its own local -Z through a child target", (): void => {
     for (const built of [buildLight({ ...base, type: "directional" }), buildLight({ ...base, type: "spot", range: 9, coneAngle: 40 })]) {
       assert.ok(built instanceof THREE.DirectionalLight || built instanceof THREE.SpotLight);

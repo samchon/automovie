@@ -18,6 +18,7 @@ import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
 import { prepareHumanKeptReach } from "../reach-placement/prepareHumanKeptReach";
+import type { prepareHumanReachPartnerClearance } from "../reach-placement/prepareHumanReachPartnerClearance";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import type { IReachObservation } from "./IReachObservation";
 import type { ITrajectory } from "./ITrajectory";
@@ -36,14 +37,22 @@ import { withParts } from "./withParts";
 export function reachPrepareArm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<Instant>,
+  bindPartner?: typeof prepareHumanReachPartnerClearance,
 ): IAutoMovieResult<IAutoMovieMotionHumanReach.IPreparedArm, IAutoMovieMotionError, null> {
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
   const limb: IAutoMovieMotionHumanReach.Limb =
     props.side === "left" ? "leftArm" : "rightArm";
   const entry: IHumanLimbKey["goal"] = goalAtEntry(context, limb, props.side);
+  // A world target stays still when the supplied base moves the shoulder.
+  // Bind the same base before freezing targets, recourse and key fitting.
+  const beneath: IAutoMovieMotionHumanPreparedPart | undefined = props.beneath;
+  const staged: IAutoMovieMotionHumanActionContext =
+    beneath === undefined || context.beneath?.includes(beneath) === true
+      ? context
+      : withParts(context, [beneath]);
   const observed: ReturnType<typeof prepareReachObservation> = prepareReachObservation(
-    context,
+    staged,
     props,
   );
   if (observed?.success === false) return observed;
@@ -69,14 +78,6 @@ export function reachPrepareArm<Instant extends string>(
         );
       },
     );
-  const beneath: IAutoMovieMotionHumanPreparedPart | undefined =
-    movingSite === undefined && props.keep === undefined && !onRoot
-      ? undefined
-      : props.beneath;
-  const staged: IAutoMovieMotionHumanActionContext =
-    beneath === undefined || context.beneath?.includes(beneath) === true
-      ? context
-      : withParts(context, [beneath]);
   const nominal: IAutoMovieMotionHumanActionContext =
     observation?.nominal ?? staged;
   const frozen: ReturnType<typeof freezeHumanReachTargets<Instant>> =
@@ -149,8 +150,9 @@ export function reachPrepareArm<Instant extends string>(
     props.shape === undefined
       ? []
       : shaped(props.side, props.shape, trajectory, props.phases.end);
-  const shapedPlan: boolean =
-    props.keep?.onPartner !== undefined && fingers.length > 0;
+  const shapedPlan: boolean = fingers.length > 0 && props.keep !== undefined &&
+    (props.keep.onPartner !== undefined ||
+      props.keep.subjects.some((subject) => subject.type === "performer"));
   // A single-stage hand target whose frame is stationary (authored world target
   // or a frozen target on an unrecruited static base) has only one goal reading
   // if neither a timed touch, a changing pole nor an approach leg modifies it.
@@ -208,6 +210,7 @@ export function reachPrepareArm<Instant extends string>(
               knots: trajectory.keys.map((key): number => key.time),
             },
           },
+          bindPartner,
         );
   const findings: readonly IAutoMovieMotionError[] = [
     ...warnings,

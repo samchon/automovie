@@ -24,7 +24,7 @@ import { humanStrokeDecisive } from "./humanStrokeDecisive";
 import { humanStrokeSide } from "./humanStrokeSide";
 import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
-import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
+import { AutoMovieMotionHumanRepeat } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
 describe("humanStrokeArm", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -108,10 +108,6 @@ describe("humanStrokeArm", () => {
  *    forward on `until`, and a slide with no point on `effector`.
  * 8. A foot strokes between two goals on its own side, and a pivot by a foot
  *    is refused on `effector`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the clock, the swing, the scatter, the envelope, the paths, the events, order independence and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares strokes through the generator on performers' contexts and reads their clocks, reads and events.
- * @evidence contracts/development/testing.md#independent-expectations Expected shares are the minimum-jerk polynomial and sin², the expected wrist the targets blended by hand, the bounds the truncated coefficients of variation.
  */
 describe("repeated between stroke", () => {
   /** The window: four cycles from 0.5 s to 2.5 s. */
@@ -373,10 +369,6 @@ describe("repeated between stroke", () => {
  *    fits (a window that long is not refused).
  * 5. A window too short for the path's timing is refused on `until`.
  * 6. A stroke prepared again and read in reverse order reads the same.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the rest at the bounds, the shape, the frame, the length and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares trace strokes through the generator and the public Repeat members on a performer's context.
- * @evidence contracts/development/testing.md#independent-expectations The expected start is composed by hand, the perimeter is the square's, the turned offset is the rotation applied by hand, and rest is a finite difference.
  */
 describe("repeated trace stroke", () => {
   /** The window: three cycles from 0.5 s to 6.5 s. */

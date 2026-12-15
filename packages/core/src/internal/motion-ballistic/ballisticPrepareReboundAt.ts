@@ -3,7 +3,7 @@ import type {
   IAutoMovieProjectileState,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import { SCENE_REBOUND } from "./SCENE_REBOUND";
 
 /**

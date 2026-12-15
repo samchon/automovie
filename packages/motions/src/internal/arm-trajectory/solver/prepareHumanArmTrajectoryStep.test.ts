@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IHolds } from "../clearance/human-arm-seed/IHolds";
@@ -7,6 +8,23 @@ import { prepareHumanArmTrajectoryStep } from "./prepareHumanArmTrajectoryStep";
 type Context = Parameters<typeof prepareHumanArmTrajectoryStep>[0];
 
 const ZERO: number[] = [0, 0, 0];
+
+/** Exact copies and integer steps allow no rounding or change of zero sign. */
+function assertCoordinates(actual: number[], expected: number[]): void {
+  assert.equal(actual.length, expected.length);
+  for (const [d, value] of expected.entries()) {
+    assert.ok(nclose(actual[d]!, value, 0));
+    if (value === 0) assert.ok(Object.is(actual[d], value));
+  }
+}
+
+function assertArms(actual: number[][][], expected: number[][][]): void {
+  assert.equal(actual.length, expected.length);
+  for (const [a, knots] of expected.entries()) {
+    assert.equal(actual[a]!.length, knots.length);
+    for (const [k, row] of knots.entries()) assertCoordinates(actual[a]![k]!, row);
+  }
+}
 
 /**
  * Two arms of three coordinates over four closed knots, so knots 1 and 2 are
@@ -55,11 +73,22 @@ describe("prepareHumanArmTrajectoryStep", () => {
       still(),
       Float64Array.of(1, 4, -3, 2, 9, 9, 4, -1),
     );
-    assert.deepEqual(stepped, [
+    assertArms(stepped, [
       // Knot 1 moves, its second coordinate capped at 5; knot 2 is the held pose.
       [ZERO, [1, 4, 0], hold, ZERO],
       // No site holds the second arm: both inner knots move, the first
       // coordinate capped at its lower bound.
+      [ZERO, [0, 0, 2], [4, 0, -1], ZERO],
+    ]);
+  });
+
+  test("reads position blocks directly between rate blocks of a knotted solve", (): void => {
+    const step: Float64Array = new Float64Array(24).fill(99);
+    step.set([1, 4, -3, 2], 0);
+    step.set([9, 9, 4, -1], 12);
+    const moved: number[][][] = prepareHumanArmTrajectoryStep(CONTEXT, pinned)(still(), step, 3);
+    assertArms(moved, [
+      [ZERO, [1, 4, 0], hold, ZERO],
       [ZERO, [0, 0, 2], [4, 0, -1], ZERO],
     ]);
   });
@@ -69,7 +98,7 @@ describe("prepareHumanArmTrajectoryStep", () => {
       still(),
       Float64Array.of(0, 0, 0, 0, 1, -7, 0, 0),
     );
-    assert.deepEqual(stepped[0]![2], [1, -5, 0]);
+    assertCoordinates(stepped[0]![2]!, [1, -5, 0]);
   });
 
   test("draws a swing beyond the chart's disc back onto it", () => {
@@ -78,12 +107,12 @@ describe("prepareHumanArmTrajectoryStep", () => {
       { ...CONTEXT, bounds: [[null, null, null], [null, null, null]] },
       pinned,
     )(still(), Float64Array.of(far, 0, 0, 0, 0, 0, 0, 0));
-    assert.deepEqual(stepped[0]![1], [HUMAN_ARM_CHART_SCALE, 0, 0]);
+    assertCoordinates(stepped[0]![1]!, [HUMAN_ARM_CHART_SCALE, 0, 0]);
   });
 
   test("leaves the iterate it steps from as it was", () => {
     const from: number[][][] = still();
     prepareHumanArmTrajectoryStep(CONTEXT, pinned)(from, Float64Array.of(1, 1, 1, 1, 1, 1, 1, 1));
-    assert.deepEqual(from, still());
+    assertArms(from, still());
   });
 });

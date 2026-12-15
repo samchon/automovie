@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanProp,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,5 +31,9 @@ export interface IPlaceRideFeetRideFoot {
   /**
    * Read the support point and its outward normal in world coordinates.
    */
-  at(t: number): IAutoMovieMotionHumanProp.IPlacedPoint;
+  at(
+    t: number,
+    frame?: IAutoMovieRigidTransform,
+    state?: () => Readonly<Record<string, number>>,
+  ): IAutoMovieMotionHumanProp.IPlacedPoint;
 }

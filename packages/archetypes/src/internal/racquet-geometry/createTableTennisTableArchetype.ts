@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeTableTennisTable } from "../../sport/AutoMovieArchetypeTableTennisTable";
+import type { AutoMovieArchetypeTableTennisTable } from "../../sport/court/AutoMovieArchetypeTableTennisTable";
 import { TABLE_TENNIS_TABLE_HEIGHT } from "./TABLE_TENNIS_TABLE_HEIGHT";
 import { TABLE_TENNIS_TABLE_LENGTH } from "./TABLE_TENNIS_TABLE_LENGTH";
 import { TABLE_TENNIS_TABLE_NET } from "./TABLE_TENNIS_TABLE_NET";

@@ -81,14 +81,22 @@ export namespace checkSceneTakes {
     }
   }
 
-  /** A named check's reading of some played takes of one scene. */
-  export interface IReader {
+  /** The takes of one scene a named check reads. */
+  interface ISelection {
     /** The scene's id. */
     scene: string;
 
     /** The places of the takes it reads among the scene's takes. */
     takes: readonly number[];
+  }
 
+  /** A check on the baked track, including scenes with no human performer. */
+  export interface ITrackReader extends ISelection {
+    readTrack: (played: Omit<IPlayed, "performance">) => void;
+  }
+
+  /** A check that requires a prepared human performance. */
+  export interface IReader extends ISelection {
     /**
      * Assert on one played take.
      *

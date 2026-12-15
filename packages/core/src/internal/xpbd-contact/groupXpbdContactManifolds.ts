@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 
 /** Group responding points in canonical pair order, preserving point identity. */
 export function groupXpbdContactManifolds(

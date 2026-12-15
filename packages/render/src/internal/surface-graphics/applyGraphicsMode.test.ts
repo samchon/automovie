@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { applyGraphicsMode } from "./applyGraphicsMode";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 

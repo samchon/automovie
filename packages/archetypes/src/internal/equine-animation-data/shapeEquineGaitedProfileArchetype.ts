@@ -1,5 +1,5 @@
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeEquineGaitedProfile } from "../../animals/AutoMovieArchetypeEquineGaitedProfile";
+import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquineGaitedProfile } from "../../animals/equine/AutoMovieArchetypeEquineGaitedProfile";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { tableEquineGaitedProfileArchetype } from "./tableEquineGaitedProfileArchetype";
 

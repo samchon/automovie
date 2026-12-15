@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeScenicShip } from "../../vehicles/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../vehicles/water/AutoMovieArchetypeScenicShip";
 
 /**
  * SI units for the recorded staging dimensions.

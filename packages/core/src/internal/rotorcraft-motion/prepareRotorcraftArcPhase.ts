@@ -1,6 +1,6 @@
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import type { IRotorcraftArcPhaseSpan } from "./IRotorcraftArcPhaseSpan";
 import { ROTORCRAFT_PHASE_MAX_DEPTH } from "./ROTORCRAFT_PHASE_MAX_DEPTH";

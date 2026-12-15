@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
  * Joint diagnostics read by markRomOvershoot without retaining or modifying the

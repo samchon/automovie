@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanGaze,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 
 /**

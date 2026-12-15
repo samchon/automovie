@@ -1,5 +1,5 @@
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
 import type { IAutoMoviePhysicalJointAxis } from "./IAutoMoviePhysicalJointAxis";
 import type { IAutoMoviePhysicalProfile } from "./IAutoMoviePhysicalProfile";

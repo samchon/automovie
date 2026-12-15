@@ -14,7 +14,10 @@ import { validateBufferLength } from "./validateBufferLength";
  * weights are short is diagnosed by length and left out of the sum check.
  */
 export function validateSkinInfluences(
-  influences: { boneIndices: number[]; weights: number[] },
+  influences: {
+    boneIndices: number[] | Uint16Array;
+    weights: number[] | Float32Array;
+  },
   jointCount: number,
   vertexCount: number,
   path: string,
@@ -62,22 +65,17 @@ export function validateSkinInfluences(
 
   for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
     const offset: number = vertex * slotCount;
-    const weights: number[] = influences.weights.slice(
-      offset,
-      offset + slotCount,
-    );
-    if (weights.length === slotCount) {
-      const sum: number = weights.reduce(
-        (a: number, b: number): number => a + b,
-        0,
+    // A vertex whose weights are short is diagnosed by length, not here.
+    if (offset + slotCount > influences.weights.length) continue;
+    let sum: number = 0;
+    for (let k: number = 0; k < slotCount; ++k)
+      sum += influences.weights[offset + k]!;
+    if (Math.abs(sum - 1) > 1e-6)
+      collector.push(
+        "range",
+        `${path}.weights[${offset}]`,
+        `vertex ${vertex} skin weights must sum to 1, but summed to ${sum}`,
+        sum,
       );
-      if (Math.abs(sum - 1) > 1e-6)
-        collector.push(
-          "range",
-          `${path}.weights[${offset}]`,
-          `vertex ${vertex} skin weights must sum to 1, but summed to ${sum}`,
-          weights,
-        );
-    }
   }
 }

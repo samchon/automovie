@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
 import { formationCyclePosition } from "../formation-instancing/formationCyclePosition";
 import { sampleFormationCycleMatrix } from "../formation-instancing/sampleFormationCycleMatrix";
 import type { ICollisionTopology } from "./ICollisionTopology";

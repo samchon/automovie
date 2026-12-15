@@ -9,8 +9,8 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewSectionField } from "../../../geometry/AutoMovieCoreViewSectionField";
-import { AutoMovieCoreViewSectionReading } from "../../../geometry/AutoMovieCoreViewSectionReading";
+import { AutoMovieCoreViewSectionField } from "../../../geometry/surface/AutoMovieCoreViewSectionField";
+import { AutoMovieCoreViewSectionReading } from "../../../geometry/surface/AutoMovieCoreViewSectionReading";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Direction } from "./Direction";

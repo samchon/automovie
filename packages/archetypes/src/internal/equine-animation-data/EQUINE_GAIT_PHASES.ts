@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeEquineGait } from "../../animals/equine/AutoMovieArchetypeEquineGait";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 
 /**
  * When each hoof lands, as a fraction of the stride from the left fore's

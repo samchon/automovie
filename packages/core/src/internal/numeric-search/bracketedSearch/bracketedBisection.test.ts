@@ -3,6 +3,17 @@ import { describe, test } from "vitest";
 import { bracketedBisection } from "./bracketedBisection";
 
 describe("bracketedBisection", () => {
+  test("reads ceil(log2(width / tolerance)) interior points and none in a bracket already narrow", () => {
+    const visited: number[] = [];
+    const found: number = bracketedBisection((x: number): boolean => (visited.push(x), x * x < 2), 0, 2, 1e-12);
+    assert.ok(found >= Math.SQRT2 && found - Math.SQRT2 <= 1e-12);
+    assert.equal(visited.length, Math.ceil(Math.log2(2 / 1e-12)));
+    const reverse: number = bracketedBisection((x: number): boolean => x * x < 2, 0, -2, 1e-12);
+    assert.ok(reverse <= -Math.SQRT2 && -Math.SQRT2 - reverse <= 1e-12);
+    const high: number = 1 + 1e-10;
+    assert.equal(bracketedBisection(() => assert.fail("read an endpoint"), 1, high, 1e-9), high);
+  });
+
   test("closes onto the boundary of x² < 2 from either named end", () => {
     const holds = (x: number): boolean => x * x < 2;
     const upper: number = bracketedBisection(holds, 0, 2, 1e-12);

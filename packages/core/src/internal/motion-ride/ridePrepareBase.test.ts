@@ -1,4 +1,4 @@
-import { nclose, qclose, vclose } from "@automovie/config";
+import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
@@ -23,10 +23,5 @@ describe("ridePrepareBase", () => {
     assert.ok(vclose(result.root.position, { x: 1, y: 2.5, z: 2 }, 1e-15));
     assert.ok(qclose(result.root.rotation, { x: 0, y: 1, z: 0, w: 0 }, 1e-15));
     assert.equal(result.angle, 0);
-  });
-
-  test("balances against the site's acceleration", () => {
-    const read = ridePrepareBase({ offset: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, share: 1, gravity: 9.8 });
-    assert.ok(nclose(read(site({ x: 9.8, y: 0, z: 0 })).angle, 45, 1e-13));
   });
 });

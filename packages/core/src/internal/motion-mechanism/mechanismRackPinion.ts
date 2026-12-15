@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionMechanism } from "../../motion/AutoMovieCoreMotionMechanism";
+import type { AutoMovieCoreMotionMechanism } from "../../motion/evaluation/AutoMovieCoreMotionMechanism";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 

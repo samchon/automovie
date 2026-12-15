@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieArchetypeError, IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { towedCartArchetype } from "./towedCartArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

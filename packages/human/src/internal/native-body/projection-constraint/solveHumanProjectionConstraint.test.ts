@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { AutoMovieHumanF1ProjectionConstraint } from "../../../generation/AutoMovieHumanF1ProjectionConstraint";
+import type { AutoMovieHumanF1ProjectionConstraint } from "../f1/AutoMovieHumanF1ProjectionConstraint";
 import type { IHumanProjectionConstraintParams } from "./IHumanProjectionConstraintParams";
 import { solveHumanProjectionConstraint } from "./solveHumanProjectionConstraint";
 

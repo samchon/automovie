@@ -40,12 +40,12 @@ export function prepareHumanArmTrajectoryMaterialSweep(
   a: number,
   k: number,
   n: number,
-): (
+): ((
   from: IAutoMovieMotionHumanArmGeometry.IPlaced,
   to: IAutoMovieMotionHumanArmGeometry.IPlaced,
   contacts: IHumanArmTrajectoryModelEvaluation["pairs"][number],
-  readCurve: () => ReturnType<typeof prepareHumanArmHermite>,
-) => IHumanArmTrajectorySweepSwept[] {
+  readCurve: () => ReturnType<ReturnType<typeof prepareHumanArmHermite>>,
+) => IHumanArmTrajectorySweepSwept[]) | undefined {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
   const material: IHumanArmTrajectoryModelMaterial | undefined = c.material;
   const support: number = material?.parts[a] ?? -1;
@@ -55,11 +55,9 @@ export function prepareHumanArmTrajectoryMaterialSweep(
     c.sites[a]![k] !== undefined ||
     c.sites[a]![n] !== undefined
   )
-    return (): IHumanArmTrajectorySweepSwept[] => [];
+    return undefined;
   const start: number = c.times[k]!;
   const end: number = c.times[n]!;
-  const resolve: ReturnType<typeof prepareResolveHumanArmChain> =
-    prepareResolveHumanArmChain(c.setups[a]!);
   const resting: boolean =
     frame.resting.some((part: number): boolean => part === support) &&
     c.frames[a]![n]!.resting.some((part: number): boolean => part === support);
@@ -67,23 +65,21 @@ export function prepareHumanArmTrajectoryMaterialSweep(
   // The support's own shapes as a chord reads them, at their places in the
   // frame; none for any other shape, or where the support is a declared rest
   // at both ends.
-  const obstacles: readonly (IObstacle | undefined)[] = frame.shapes.map(
-    (
-      shape: IAutoMovieMotionHumanArmGeometry.IShape,
-      s: number,
-    ): IObstacle | undefined =>
-      shape.part !== support || resting
-        ? undefined
-        : {
-            shape,
-            gap: c.gap(shape),
-            nearest: AutoMovieCorePhysics.preparePhysicalShapeNearest(
-              shape.shape,
-            ),
-            box: prepareHumanArmShapeBoxDistance(shape),
-            carry: prepareHumanArmSweepHalfStepCarry(c, a, k, n, s),
-          },
-  );
+  if (resting) return undefined;
+  const obstacles: IObstacle[] = [];
+  for (const [s, shape] of frame.shapes.entries()) {
+    if (shape.part !== support) continue;
+    obstacles[s] = {
+      shape,
+      gap: c.gap(shape),
+      nearest: AutoMovieCorePhysics.preparePhysicalShapeNearest(shape.shape),
+      box: prepareHumanArmShapeBoxDistance(shape),
+      carry: prepareHumanArmSweepHalfStepCarry(c, a, k, n, s),
+    };
+  }
+  if (!obstacles.length) return undefined;
+  const resolve: ReturnType<typeof prepareResolveHumanArmChain> =
+    prepareResolveHumanArmChain(c.setups[a]!);
   // HumanArmFrame appends all material corners of each collider together: the
   // first corner of each corner's part.
   const firsts: number[] = [];
@@ -106,18 +102,17 @@ export function prepareHumanArmTrajectoryMaterialSweep(
     from: IAutoMovieMotionHumanArmGeometry.IPlaced,
     to: IAutoMovieMotionHumanArmGeometry.IPlaced,
     contacts: IHumanArmTrajectoryModelEvaluation["pairs"][number],
-    readCurve: () => ReturnType<typeof prepareHumanArmHermite>,
+    readCurve: () => ReturnType<ReturnType<typeof prepareHumanArmHermite>>,
   ): IHumanArmTrajectorySweepSwept[] => {
-    // Each waypoint's first pair of a part and a shape, at their place.
+    // A missing endpoint has an infinite clearance and can never qualify.
+    const head: IHumanArmTrajectoryPairsPair[] | undefined = contacts[k]?.deepest;
+    const tail: IHumanArmTrajectoryPairsPair[] | undefined = contacts[n]?.deepest;
+    if (!head?.length || !tail?.length) return [];
+    // Each waypoint's first pair of a part and a support shape, at their place.
     const starts: (IHumanArmTrajectoryPairsPair | undefined)[] = [];
-    for (const pair of contacts[k]?.deepest ?? [])
-      starts[placeOf(pair)] = starts[placeOf(pair)] ?? pair;
     const ends: (IHumanArmTrajectoryPairsPair | undefined)[] = [];
-    for (const pair of contacts[n]?.deepest ?? [])
-      ends[placeOf(pair)] = ends[placeOf(pair)] ?? pair;
     function read(pair: IHumanArmTrajectoryPairsPair): boolean {
       return (
-        obstacles[pair.shape] !== undefined &&
         !(pair.short < -HUMAN_ARM_TRAJECTORY_CHECK) &&
         frame.surface[pair.probe - HUMAN_ARM_SURFACE_PROBE]?.owner === "hand"
       );
@@ -125,18 +120,25 @@ export function prepareHumanArmTrajectoryMaterialSweep(
     const active: IHumanArmTrajectoryPairsPair[] = [];
     // Where the first active pair of a part and a shape lies among them.
     const places: (number | undefined)[] = [];
-    for (const pair of contacts[k]?.deepest ?? []) {
+    for (const pair of head) {
+      if (obstacles[pair.shape] === undefined) continue;
+      const place: number = placeOf(pair);
+      starts[place] ??= pair;
       if (!read(pair)) continue;
-      places[placeOf(pair)] = places[placeOf(pair)] ?? active.length;
+      places[place] ??= active.length;
       active.push(pair);
     }
-    for (const pair of contacts[n]?.deepest ?? []) {
+    for (const pair of tail) {
+      if (obstacles[pair.shape] === undefined) continue;
+      const place: number = placeOf(pair);
+      if (starts[place] === undefined) continue;
+      ends[place] ??= pair;
       if (!read(pair)) continue;
       // A pair of both waypoints is read by its probe at the last.
       const before: number | undefined =
-        ends[placeOf(pair)] === pair ? places[placeOf(pair)] : undefined;
+        ends[place] === pair ? places[place] : undefined;
       if (before === undefined) {
-        places[placeOf(pair)] = places[placeOf(pair)] ?? active.length;
+        places[place] ??= active.length;
         active.push(pair);
       } else active[before] = pair;
     }
@@ -230,7 +232,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
       });
     }
     if (encounters.length === 0) return [];
-    const curve: ReturnType<typeof prepareHumanArmHermite> = readCurve();
+    const curve: ReturnType<ReturnType<typeof prepareHumanArmHermite>> = readCurve();
     return encounters.flatMap(
       ({
         sweep,

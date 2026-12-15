@@ -8,10 +8,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../authoring/AutoMovieMotionHumanVariation";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { readHumanGuardStance } from "./readHumanGuardStance";
 

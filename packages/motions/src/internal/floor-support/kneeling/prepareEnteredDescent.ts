@@ -20,7 +20,7 @@ import type {
 
 import {
   AutoMovieMotionHumanPosture,
-} from "../../../posture/AutoMovieMotionHumanPosture";
+} from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";

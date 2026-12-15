@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionSampling } from "@automovie/core";
 
-import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/AutoMovieArchetypeQuadrupedMotion";
+import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedMotion";
 
 /** Prepare a foot's normalized progress between lift-off and landing. */
 export function prepareSwingQuadrupedMotionArchetype(): (u: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult {

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 
 export interface IDrinkwareModel {
   name: AutoMovieArchetypeDrinkware.Model | undefined;

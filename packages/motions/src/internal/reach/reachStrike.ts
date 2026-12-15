@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -14,29 +15,38 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
+  IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import { observeHumanReach } from "../reach-placement/observeHumanReach";
+import { prepareAutomaticLegBase } from "../reach-placement/prepareAutomaticLegBase";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
+import { readHumanLimbPoint } from "../reach-placement/readHumanLimbPoint";
+import { SHIN } from "../reach-placement/prepare-human-reach-trajectory-leg/SHIN";
+import { soleSocket } from "../reach-placement/prepare-human-reach-trajectory-leg/soleSocket";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
+import { prepareHumanShin } from "../reach-placement/prepareHumanShin";
 import { readHumanReachMiddleBone as middleBone } from "../reach-placement/readHumanReachMiddleBone";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
@@ -104,11 +114,27 @@ export function reachStrike<Instant extends string>(
   const left: boolean = props.side === "left";
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
+  const effector: typeof props.goal.effector = props.goal.effector;
+  const share: number = effector.type === "shin" ? effector.at ?? SHIN : 0;
+  const shin: ReturnType<typeof prepareHumanShin> | undefined =
+    share > 0 ? prepareHumanShin(context, share, props.side) : undefined;
+  const automaticKnee: boolean = shin !== undefined && props.bend === undefined;
   const prepare: typeof prepareHumanReachTrajectoryArmResult | typeof prepareHumanReachTrajectoryLeg =
     arm ? prepareHumanReachTrajectoryArmResult : prepareHumanReachTrajectoryLeg;
+  // The ball of the foot presses the target plane. A turn about the
+  // sole normal keeps that material point fixed and the sole facing it.
+  const turnSole: boolean = effector.type === "foot" && effector.point === "ball" &&
+    props.goal.align === "contact" && props.goal.freedom === undefined;
   const goal: ReturnType<typeof prepare> = prepare(context, {
     side: props.side,
-    goal: props.goal,
+    ...(shin === undefined ? {} : { driveShin: true }),
+    goal: turnSole ? {
+      ...props.goal,
+      freedom: {
+        type: "slab",
+        normal: soleSocket(context, props.side, "ball").normal,
+      },
+    } : props.goal,
     shape: "relaxed",
     opening: time,
     contact: time,
@@ -157,6 +183,7 @@ export function reachStrike<Instant extends string>(
       ? undefined
       : prepare(context, {
           side: props.side,
+          ...(shin === undefined ? {} : { driveShin: true }),
           goal: props.goal,
           shape: "relaxed",
           opening: time,
@@ -235,11 +262,10 @@ export function reachStrike<Instant extends string>(
   // authored chamber against that same carried frame at the wind-up second.
   const check: ReturnType<typeof prepareCheckHumanReach> =
     prepareCheckHumanReach(context.body, props.limb);
-  const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
+  let beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
   const touching: ReturnType<typeof beneath> = beneath(time);
   if (!touching.success) return withContactWarnings(touching, driven, goal, measure, coordination, preparation, driving);
-  const contactRoot: IAutoMovieVector3 = check(touching.value, ZERO).root;
   function ride(posture: IAutoMovieMotionHumanPosture, point: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieCoreVector3.subtract(
       check(posture, point).root,
@@ -257,6 +283,31 @@ export function reachStrike<Instant extends string>(
     : beneath(windup);
   if (winding?.success === false) return withContactWarnings(winding, driven, goal, measure, coordination, preparation, driving, touching, aim);
   type IGoalResult = ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>>;
+  const landing: IGoalResult | undefined = shin === undefined
+    ? undefined : observeHumanReach(read, touching.value, time);
+  if (landing?.success === false)
+    return withContactWarnings(landing, driven, goal, measure, coordination, preparation, driving, touching, aim, winding);
+  // Reserve enough travel for the adjacent velocity observations while
+  // retaining the authored chamber and recovery on the original base.
+  const placement: ReturnType<typeof prepareAutomaticLegBase> =
+    automaticKnee && landing !== undefined
+      ? prepareAutomaticLegBase(
+          context, props.side, touching.value,
+          AutoMovieCoreVector3.add(landing.value.point, adjustment(time) ?? ZERO),
+          share, speed * HUMAN_PATH_FINEST + AutoMovieCoreFilmTolerance.REFINEMENT,
+          windup, time, end,
+        )
+      : undefined;
+  const based: IAutoMovieMotionHumanActionContext = placement === undefined
+    ? context
+    : { ...context, beneath: [...(context.beneath ?? []), placement.part] };
+  if (placement !== undefined) beneath = placement.observe;
+  const contactPose: IAutoMovieMotionHumanPosture = placement?.posture ?? touching.value;
+  const { root: contactRoot, length }: IAutoMovieMotionHumanReach.ICheck = check(contactPose, ZERO);
+  // Carry the chamber and follow-through with the hip, but let the
+  // material point cross the contact at the authored world velocity.
+  const approach = shin === undefined ? undefined : prepareStaged(windup, time, 1);
+  const exit = shin === undefined ? undefined : prepareStaged(time, through, 1);
   const wound: IGoalResult | undefined = winding === undefined
     ? undefined
     : observeHumanReach(read, winding.value, windup);
@@ -297,22 +348,45 @@ export function reachStrike<Instant extends string>(
     t: number,
     goal: IAutoMovieHumanLimbGoal,
     initial: IAutoMovieHumanLimbGoal | undefined,
-  ): IAutoMovieHumanLimbGoal {
+  ): IGoalResult {
     const drive: IAutoMovieVector3 = chamber !== undefined && t <= time
       ? chamber(t)
       : AutoMovieCoreVector3.scale(direction, profile.along(t - time));
     const offset: IAutoMovieVector3 | undefined = adjustment(t);
     const shift: IAutoMovieVector3 =
       offset === undefined ? drive : AutoMovieCoreVector3.add(drive, offset);
-    // The middle joint swivels from its wind-up bend toward the
-    // contact's by its channel's share, a hint the fit bends toward.
-    const bend: IAutoMovieVector3 =
-      initial === undefined
-        ? goal.bend
-        : AutoMovieCoreVector3.prepareLerp(
-            initial.bend,
-            goal.bend,
-          )(swivelled(t));
+    // An authored pole retains the original world-space interpolation.
+    // The implicit plane depends on the final, carried material point.
+    const progress: number = initial === undefined ? 1 : swivelled(t);
+    const bend: IAutoMovieVector3 = initial === undefined
+      ? goal.bend
+      : automaticKnee
+        ? initial.bend
+        : readHumanLimbPoint(initial.bend, goal.bend, progress);
+    if (shin !== undefined) {
+      const hip: IAutoMovieVector3 = check(posture, goal.point).root;
+      // The partner frame switches from the delayed read to the actual
+      // contact at acquisition. Carry both the hip and the observed target
+      // continuously into that exact key, with zero relative endpoint rate.
+      const carry: number = t <= time ? 1 - approach!(t) : exit!(t);
+      const target: IAutoMovieVector3 = !landing?.success || t === time || carry === 1
+        ? goal.point
+        : readHumanLimbPoint(landing.value.point, goal.point, carry);
+      const mark: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+        AutoMovieCoreVector3.add(target, shift),
+        AutoMovieCoreVector3.subtract(hip, contactRoot),
+        carry,
+      );
+      return shin(
+        hip,
+        mark,
+        automaticKnee
+          ? { yaw: posture.yaw, origin: bend, progress }
+          : AutoMovieCoreVector3.subtract(bend, hip),
+        t,
+        t === time || (t === windup && aim !== undefined),
+      );
+    }
     // The end turns from its wind-up attitude toward the contact's by its
     // channel's share, the effector point kept on the path, so the
     // contact's place and speed hold.
@@ -334,15 +408,32 @@ export function reachStrike<Instant extends string>(
           );
     const { elbow: _rule, ...hinted } = goal;
     const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(wrist, shift);
-    const carried: IAutoMovieVector3 = ride(posture, point);
+    let carried: IAutoMovieVector3 = ride(posture, point);
+    // The carried root translation cancels in the reach vector. Generated
+    // approach keys can leave the sphere even with reachable endpoints.
+    // Leave an authored chamber and the impact itself unchanged.
+    // prepareStrikePosition adds each displacement with zero end velocity.
+    if (t !== time && (t !== windup || aim === undefined)) {
+      const radial: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, contactRoot);
+      const distance: number = AutoMovieCoreVector3.length(radial);
+      const limit: number = length - AutoMovieCoreFilmTolerance.REFINEMENT;
+      if (distance > limit)
+        carried = AutoMovieCoreVector3.add(
+          carried,
+          AutoMovieCoreVector3.scale(radial, (limit - distance) / distance),
+        );
+    }
     return {
-      ...(initial === undefined ? goal : hinted),
-      point: AutoMovieCoreVector3.add(point, carried),
-      bend: AutoMovieCoreVector3.add(
-        AutoMovieCoreVector3.add(bend, shift),
-        carried,
-      ),
-      ...(rotation === undefined ? {} : { rotation }),
+      success: true,
+      value: {
+        ...(initial === undefined ? goal : hinted),
+        point: AutoMovieCoreVector3.add(point, carried),
+        bend: AutoMovieCoreVector3.add(
+          AutoMovieCoreVector3.add(bend, shift),
+          carried,
+        ),
+        ...(rotation === undefined ? {} : { rotation }),
+      },
     };
   }
   const rawEntry: IHumanLimbKey["goal"] = goalAtEntry(
@@ -382,7 +473,7 @@ export function reachStrike<Instant extends string>(
     );
     const turn: number = posture.yaw - entryYaw;
     const delta: IAutoMovieQuaternion =
-      turn === 0 ? { x: 0, y: 0, z: 0, w: 1 } : yawAxis((turn * Math.PI) / 180);
+      turn === 0 ? { x: 0, y: 0, z: 0, w: 1 } : yawAxis(turn);
     const move = (p: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieCoreVector3.add(
         now.worldPosition,
@@ -438,26 +529,41 @@ export function reachStrike<Instant extends string>(
     // The chamber already admitted this key and carries its warnings.
     const placed: IGoalResult = t === windup && wound?.success === true
       ? { success: true, value: wound.value }
-      : observeHumanReach(read, posture, t);
+      : t === time && landing?.success === true
+        ? { success: true, value: landing.value }
+        : observeHumanReach(read, posture, t);
     if (!placed.success) return placed;
     const initial: IGoalResult | undefined = windupRead === undefined
       ? undefined
       : observeHumanReach(windupRead, posture, t);
     if (initial?.success === false) return withContactWarnings(initial, placed);
-    const value: IAutoMovieHumanLimbGoal = laid(
+    const result: IGoalResult = laid(
       posture,
       t,
       placed.value,
       initial?.value,
     );
-    return initial === undefined
-      ? { ...placed, value }
-      : withContactWarnings({ ...initial, value }, placed);
+    return withContactWarnings(result, placed, initial);
   }
   function sample(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
     if (carryEntry && t >= end) return entryAt(posture);
-    return laid(posture, t, read(posture, t), windupRead?.(posture, t));
+    const result: IGoalResult = laid(posture, t, read(posture, t), windupRead?.(posture, t));
+    if (!result.success) throw new Error("Playback requested an inadmissible strike key.");
+    return result.value;
   }
+  // Keep the same off-axis contact fit at the fine approach keys as at
+  // impact. Otherwise a free foot turn would be lost just before contact.
+  const driveKeys: ITrajectoryKey[] = [
+    { time: windup, type: "stop" },
+    ...[2, 1]
+      .map((steps: number): number => time - steps * HUMAN_PATH_FINEST)
+      .filter((t: number): boolean => t > windup)
+      .map((t: number): ITrajectoryKey => ({ time: t, type: "pass" })),
+    { time, type: "pass" },
+    ...(shin !== undefined && time + HUMAN_PATH_FINEST < through
+      ? [{ time: time + HUMAN_PATH_FINEST, type: "pass" as const }] : []),
+    { time: through, type: "stop" },
+  ];
   const trajectory: ITrajectory = {
     read: Object.assign(sample, { observe }),
     // The path's onset in the chain, within the first half of its way to
@@ -465,20 +571,21 @@ export function reachStrike<Instant extends string>(
     start: trajectoryStart,
     ready: windup,
     relax: through,
+    ...(turnSole || (effector.type === "hand" && props.goal.align === "contact")
+      ? { contactKeys: new Set(driveKeys.map((key: ITrajectoryKey): number => key.time)) }
+      : {}),
+    // A rigidly aimed face needs the wrist attitude as well as its point.
+    // Keep the velocity key and both sides of the drive free to move.
+    ...(arm && props.goal.effector.type === "held" &&
+        props.goal.effector.axis === undefined && props.goal.align === "frame" &&
+        props.goal.freedom?.type === "fixed"
+      ? { fixedWristKeys: new Set([time]) }
+      : {}),
     ...(carryEntry ? {} : { end }),
     // The drive's last stretch is keyed at the finest step a recording
     // resolves, so the displayed effector meets the contact at the drive's
     // rate and along its line rather than at a joint interpolation's.
-    keys: [
-      { time: windup, type: "stop" },
-      ...[2, 1]
-        .map((steps: number): number => time - steps * HUMAN_PATH_FINEST)
-        .filter((t: number): boolean => t > windup)
-        .map((t: ITrajectoryKey["time"]): ITrajectoryKey => ({ time: t, type: "pass" })),
-      { time, type: "pass" },
-      { time: through, type: "stop" },
-      ...(carryEntry ? [{ time: end, type: "stop" as const }] : []),
-    ],
+    keys: carryEntry ? [...driveKeys, { time: end, type: "stop" }] : driveKeys,
   };
   const position: IStrikePosition = {
     windup,
@@ -486,12 +593,14 @@ export function reachStrike<Instant extends string>(
     through,
     direction,
     profile,
+    ...(shin === undefined ? {} : { shin: { share, speed } }),
     ...(chamber === undefined ? {} : { chamber }),
   };
-  const fitted: ReturnType<typeof keyedLimb> = keyedLimb(context, {
+  const fitted: ReturnType<typeof keyedLimb> = keyedLimb(based, {
     limb: props.limb,
     side: props.side,
     trajectory,
+    ...(automaticKnee && share < 1 ? { shinShare: share, shinTime: time } : {}),
     entry: startEntry,
     end: carryEntry ? end : props.phases.end,
     command: "AutoMovieMotionHumanReach.strike",
@@ -510,7 +619,7 @@ export function reachStrike<Instant extends string>(
       return correction.add(prepareStrikePosition(committed, position));
     },
   });
-  const warnings: readonly IAutoMovieMotionError[] = [
+  const warnings: IAutoMovieMotionError[] = [
     ...(driven.warnings ?? []),
     ...(goal.warnings ?? []),
     ...(measure.warnings ?? []),
@@ -518,6 +627,7 @@ export function reachStrike<Instant extends string>(
     ...(preparation?.warnings ?? []),
     ...(driving.warnings ?? []),
     ...(touching.warnings ?? []),
+    ...(landing?.warnings ?? []),
     ...(aim?.warnings ?? []),
     ...(winding?.warnings ?? []),
     ...(wound?.warnings ?? []),
@@ -528,13 +638,60 @@ export function reachStrike<Instant extends string>(
     ? {}
     : { warnings };
   if (!fitted.success) return { ...fitted, ...notes };
+  if (landing !== undefined) {
+    const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(context.body, fitted.value.track);
+    const { lower, effector: ankle }: IAutoMoviePlantChain = context.body.chains[props.limb]!.chain;
+    const resolve: ReturnType<typeof prepareDirectPostureBones> = prepareDirectPostureBones(context.body, [lower, ankle]);
+    function displayed(t: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+      const bones: IAutoMovieResolvedBones = resolve(lay(t, [], posture));
+      return readHumanLimbPoint(
+        bones[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
+        bones[AutoMovieCoreBoneIndex[ankle]]!.worldPosition,
+        share,
+      );
+    }
+    const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      landing.value.point, adjustment(time) ?? ZERO,
+    );
+    const gap: number = AutoMovieCoreVector3.distance(displayed(time, contactPose), expected);
+    if (gap > AutoMovieCoreFilmTolerance.SITE)
+      return withContactWarnings(refuseHumanMotion({
+        performer: context.subject, kind: "reach", axis: "goal.effector.shin",
+        value: gap,
+        feasible: { kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
+        reason: `the displayed shin misses the contact by ${gap} m after joint projection`,
+        fix: "move the target or choose a knee pole within the hip's range",
+      }, context.offset + time), notes);
+    // Compare travel over the two neighbouring capture intervals. This
+    // uses the same spatial resolution as the position curve refinement.
+    const h: number = Math.min(HUMAN_PATH_FINEST, time - windup, through - time);
+    const before: ReturnType<typeof beneath> = beneath(time - h);
+    if (!before.success) return withContactWarnings(before, notes);
+    const after: ReturnType<typeof beneath> = beneath(time + h);
+    if (!after.success) return withContactWarnings(after, notes, before);
+    const travel: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      displayed(time + h, after.value), displayed(time - h, before.value),
+    );
+    const error: number = AutoMovieCoreVector3.distance(
+      travel, AutoMovieCoreVector3.scale(direction, 2 * h * speed),
+    );
+    const angle: number = AutoMovieCoreVector3.angleBetween(travel, direction) * 180 / Math.PI;
+    if (error > AutoMovieCoreFilmTolerance.REFINEMENT || angle > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
+      return withContactWarnings(refuseHumanMotion({
+        performer: context.subject, kind: "reach", axis: "drive.speed",
+        value: AutoMovieCoreVector3.length(travel) / (2 * h),
+        reason: `the displayed shin differs from the requested ${speed} m/s drive by ${error / (2 * h)} m/s at ${angle} degrees`,
+        fix: "adjust the contact direction, speed or knee pole",
+      }, context.offset + time), notes, before, after);
+    warnings.push(...(before.warnings ?? []), ...(after.warnings ?? []));
+  }
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-    tracks: [fitted.value.track],
+    tracks: [...(placement?.part.tracks ?? []), fitted.value.track],
     events: [{ name: "contact", time }],
     defaults: uses,
     variations,
   });
-  return { success: true, value, ...notes };
+  return warnings.length === 0 ? { success: true, value } : { success: true, value, warnings };
 
   function surfaceOf(goal: IAutoMovieHumanLimbGoal): IAutoMovieVector3 {
     return goal.rotation === undefined || goal.contact === undefined

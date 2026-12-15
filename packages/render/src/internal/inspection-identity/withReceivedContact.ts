@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
 
 /**
  * The witness with the rule's received evidence at this clock: a zero contact

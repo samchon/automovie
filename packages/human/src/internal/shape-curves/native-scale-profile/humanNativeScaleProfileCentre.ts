@@ -1,7 +1,7 @@
 import { AutoMovieCoreNaturalSpline } from "@automovie/core";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 
 /**
  * The natural cubic through a centre line's knot samples, continued past its first and last knot along its end tangent.
@@ -9,14 +9,6 @@ import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoM
  * @param knots Material stations in mm, strictly increasing, at least two.
  * @param u The centre's chart u at each knot, mm.
  * @param v The centre's chart v at each knot, mm.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The natural cubic spline is twice continuously differentiable with zero second derivative at both ends, so its tangent continuation keeps the line C2 over a cap; value and both derivatives are the spline's own polynomial reads.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure Two engine splines and one read per direction; the knots are the breaks.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses unordered or mismatched samples; no finite difference and no clamped end.
- * @evidence contracts/development/common.md#meaningful-documentation States the interpolant, its continuity and its continuation.
- * @evidence contracts/development/implementation.md#efficient-algorithms One O(n) tridiagonal preparation per direction and an O(log n) read per station.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Both splines are prepared once and shared by every read; the engine's natural spline is reused, not rewritten.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains two knot-sized splines for the caller's lifetime.
  */
 export function humanNativeScaleProfileCentre(
   knots: readonly number[],

@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
 
 /**

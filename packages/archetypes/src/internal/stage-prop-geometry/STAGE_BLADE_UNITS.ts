@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageBladeProp } from "../../props/AutoMovieArchetypeStageBladeProp";
+import type { AutoMovieArchetypeStageBladeProp } from "../../props/equipment/AutoMovieArchetypeStageBladeProp";
 
 /**
  * Overall display length is measured along the prop's long axis.

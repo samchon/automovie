@@ -47,6 +47,37 @@ const FAR: IAutoMovieVector3 = { x: 0, y: 3, z: 0 };
 describe("prepareEquineHeadClearance", (): void => {
   const check = prepareEquineHeadClearance({ archetype: "horse", parts: horse(null) });
 
+  // Work-count guard: the bars' slots are found in the source once, so a
+  // check reads one slot per bar, the head, eight forelimb bars and the neck
+  // for the forelimbs that do not bear the target, however many other parts
+  // the pose carries. A reordered pose, whose slots no longer match, must
+  // search instead.
+  test("reads one slot per bar per check regardless of the pose's other parts, and searches only a reordered pose", (): void => {
+    const extra: IAutoMovieModelPart[] = Array.from({ length: 200 }, (_unused: unknown, k: number): IAutoMovieModelPart =>
+      bar(`mane${k}`, 0.01, 0.1, { x: 5, y: 1, z: k }, UPRIGHT));
+    const sourced = prepareEquineHeadClearance({ archetype: "horse", parts: [...horse(null), ...extra] });
+    function counted(parts: IAutoMovieModelPart[]): { parts: IAutoMovieModelPart[]; reads: () => number } {
+      let reads: number = 0;
+      const view: IAutoMovieModelPart[] = new Proxy(parts, {
+        get(target: IAutoMovieModelPart[], prop: string | symbol, receiver: unknown): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      return { parts: view, reads: () => reads };
+    }
+    for (const [cannon, refused] of [[null, false], [1.9, true], [null, false], [1.9, true]] as const) {
+      const pose = counted([...horse(cannon), ...extra]);
+      const errors = sourced({ parts: pose.parts }, FAR);
+      assert.equal(errors.length !== 0, refused, `${cannon}`);
+      // No forelimb bears the far target, so the neck is read too.
+      assert.equal(pose.reads(), 10, `${cannon}`);
+    }
+    const reordered = counted([...extra, ...horse(null)]);
+    assert.deepEqual(sourced({ parts: reordered.parts }, FAR), []);
+    assert.ok(reordered.reads() > 200, String(reordered.reads()));
+  });
+
   test("admits a reach clear of the forelimbs", (): void => {
     assert.deepEqual(check({ parts: horse(null) }, FAR), []);
   });

@@ -1,6 +1,6 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 

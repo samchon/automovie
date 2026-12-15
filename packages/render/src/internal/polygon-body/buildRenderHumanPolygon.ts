@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanSkeleton } from "@automovie/interface";
 
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 
 /**

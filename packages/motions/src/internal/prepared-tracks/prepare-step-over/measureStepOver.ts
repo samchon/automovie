@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { IClock as IStepOverPathClock } from "../../foot-support/step-over-path/IClock";
 import { measure as stepOverPathMeasure } from "../../foot-support/step-over-path/measure";
 import { measureStart } from "../../foot-support/step-over-path/measureStart";

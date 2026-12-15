@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBowl } from "../../props/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeBowl } from "../../props/container/AutoMovieArchetypeBowl";
 import { bowlVesselConstruction } from "./bowlVesselConstruction";
 
 /** Build an open ceramic bowl resting on its floor at model Y zero. */

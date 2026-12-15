@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/IAutoMovieRenderBuildInstancedInstanceSetProps";
-import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/IAutoMovieRenderInstanceSetViewerObject";
-import type { IAutoMovieRenderInstanceSetViewerStats } from "../../scene/IAutoMovieRenderInstanceSetViewerStats";
+import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedInstanceSetProps";
+import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/formation/IAutoMovieRenderInstanceSetViewerObject";
+import type { IAutoMovieRenderInstanceSetViewerStats } from "../../scene/formation/IAutoMovieRenderInstanceSetViewerStats";
 import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";

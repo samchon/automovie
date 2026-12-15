@@ -1,4 +1,4 @@
-import type { IAutoMoviePoses } from "../geometry/IAutoMoviePoses";
+import type { IAutoMoviePoses } from "../geometry/primitive/IAutoMoviePoses";
 
 /** One residual group and its call-local witness model. */
 export namespace IAutoMovieLinearizePhysicalTargetRows {

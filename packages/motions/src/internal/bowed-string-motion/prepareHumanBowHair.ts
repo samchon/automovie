@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import type {
   AutoMovieMotionHumanInstrumentStroke,
-} from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
-import { AutoMovieMotionHumanObject } from "../../perform";
+} from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

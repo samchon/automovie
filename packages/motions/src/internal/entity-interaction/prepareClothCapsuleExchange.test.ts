@@ -22,10 +22,6 @@ function predicate(title: string, condition: boolean): void {
  *    held samples and end poses through the public cloth and prop readers.
  * 4. Admit exact entry tangency. Refuse entry and prescribed-pin overlap,
  *    repeated pins, and masses, offsets or clocks that prevent a finite read.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies the contact, moving pin, held samples and located refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the physical exchange at the public Motions entry and measures the cloth vertices, displayed entity root and prop velocity at authored seconds.
- * @evidence contracts/development/testing.md#independent-expectations The mounted capsule travels 3/16 m to x = -3/16, leaving its surface at x = 1/16. The free two-kilogram vertex gains 1/2 N s, so the two-kilogram prop loses 1/4 m/s and travels only 1/8 m on the next step.
  */
 describe("entity cloth capsule exchange", () => {
   type IExchange = ClothCapsuleExchangeFixture.IExchange;
@@ -147,10 +143,6 @@ describe("entity cloth capsule exchange", () => {
  *    A rounded film span advances the prepared phase by its solver fraction.
  * 3. Clear keys alone cannot admit a sweep through the held cloth. Requesting
  *    fixed-axis playback without a rotation also gives a located refusal.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the film grid, off-center pivot, rounded step, held keys and playback refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the placed entity link, mounted capsule frame and poles at real film frame times, together with their cloth samples, through the public motion and Engine readers.
- * @evidence contracts/development/testing.md#independent-expectations At frame 67 on a 16 fps film, one quarter of the -2 pi step turns -90 degrees about +Y. Pole offsets -5/8 and 3/8 m in Z from the moving center become 5/8 and -3/8 m in X. The second rounded interval's fraction is one third of a quarter turn added to its stored quarter turn. The refused sweep puts a pole 1/8 m from the held triangle's free vertex with a 1/4 m radius.
  */
 describe("entity cloth capsule exchange clear fixed axis", () => {
   type IExchange = ClothCapsuleExchangeFixture.IExchange;
@@ -312,10 +304,6 @@ describe("entity cloth capsule exchange clear fixed axis", () => {
  * 2. A rounded film span reads the corresponding fraction of its solver step.
  * 3. Rotation and a projected contact each refuse clear translation playback.
  * 4. An opening tangent and a sweep through a triangle placed by its initial pins both refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the placed sweep, its clock, the paired held case and the unsupported cases.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the exchange and the actual mounted capsule through the public entry points at authored and off-grid film times, then exercises located playback refusals.
- * @evidence contracts/development/testing.md#independent-expectations At three quarters of a metre per second the root moves 3/32 m in an eighth of a second. The mounted poles add 1/4 m in X and extend to plus and minus 1/2 m in Z. The crossing capsule travels from y = -1 to y = 1. At the midpoint its axis crosses the triangle with pins placed at x = 2, while the rest triangle is entirely at x <= 0.
  */
 describe("entity cloth capsule exchange clear translation", () => {
   type IExchange = ClothCapsuleExchangeFixture.IExchange;
@@ -452,10 +440,6 @@ describe("entity cloth capsule exchange clear translation", () => {
  *    an authored center aligned with the impulse, or no contact yields no turn.
  *    A partly offset center halves the moment and determines the rotation pivot.
  * 3. An invalid axis, inertia, or angular step causes a located refusal.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies the turn, the displayed poles, the pin intersection, the zero moments and the refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the coupled cloth and the posed capsule entity at its public film keys, then admits a pin against the original placement and refuses it against the rotated placement.
- * @evidence contracts/development/testing.md#independent-expectations A -1/2 N s impulse acts at z = 1/4 m, giving -1/8 N m s about +Y. Inertia 1/(16 pi) kg m² and a 1/4 s step give the next placement a -pi/2 turn. Shifting the pivot by 1/8 m toward the contact halves this angle.
  */
 describe("entity cloth capsule exchange fixed axis", () => {
   type IExchange = ClothCapsuleExchangeFixture.IExchange;
@@ -579,10 +563,6 @@ describe("entity cloth capsule exchange fixed axis", () => {
  *    rate turns the posed capsule on later keys around its authored center.
  * 2. The prop and cloth hold between keys and after the closing key.
  * 3. The release step refuses overflow, and clear translation refuses rotation.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies the world axis, authored pivot, held reads and located refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Authors the signed rate through capsuleExchange and reads the mounted poles through the public entity pose at release, later keys and off-grid seconds.
- * @evidence contracts/development/testing.md#independent-expectations At -2 pi radians per second a quarter-second step turns -90 degrees about world Y. The two opening poles are -5/8 and 3/8 m in Z relative to the authored center. They become those offsets along negative X after the first step, and along negative Z after the second. The center advances 3/16 m in X on each key.
  */
 describe("entity cloth capsule exchange release spin clear", () => {
   type IExchange = ClothCapsuleExchangeFixture.IExchange;
@@ -691,10 +671,6 @@ describe("entity cloth capsule exchange release spin clear", () => {
  * 1. The first quarter turn brings the capsule surface into the free vertex.
  * 2. The resulting axial impulse adds to the release rate. The displayed
  *    capsule turns a further half revolution at the next fixed key.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the first turn, its projection and the impulse-driven next turn.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the cloth projection, prop center velocity and mounted poles at both steps through the public exchange and entity pose.
- * @evidence contracts/development/testing.md#independent-expectations At the first turned key the segment points along X at z = -3/16 m, so its 1/4 m radius moves the 2 kg particle by 1/16 m in Z. Over 1/4 s the opposite impulse is -1/2 N s, acting at x = 3/8 m relative to the center. This gives 3/16 N m s about +Y. Inertia 3/(32 pi) kg m² raises the rate by 2 pi rad/s, giving 4 pi rad/s and a further pi radians on the next step.
  */
 describe("entity cloth capsule exchange release spin reaction", () => {
   type IExchange = ClothCapsuleExchangeFixture.IExchange;

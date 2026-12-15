@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
-import type { AutoMovieMotionHumanCannon } from "../../cannon/AutoMovieMotionHumanCannon";
+import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/AutoMovieMotionHumanAffordance";
+import type { AutoMovieMotionHumanCannon } from "../../templates/cannon/AutoMovieMotionHumanCannon";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { CANNON_FRICTION_PRIMER_WIRE_TRAVEL } from "./CANNON_FRICTION_PRIMER_WIRE_TRAVEL";

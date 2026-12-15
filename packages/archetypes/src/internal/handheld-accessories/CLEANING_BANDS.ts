@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeCleaning } from "../../props/AutoMovieArchetypeCleaning";
+import type { AutoMovieArchetypeCleaning } from "../../props/household/AutoMovieArchetypeCleaning";
 import { CLEANING_CLOTH_SOURCE } from "./CLEANING_CLOTH_SOURCE";
 import { CLEANING_SPONGE_SOURCE } from "./CLEANING_SPONGE_SOURCE";
 

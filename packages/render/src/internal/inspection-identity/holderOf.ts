@@ -1,6 +1,6 @@
 import type { Object3D } from "three";
 
-import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../scene/IAutoMovieRenderSelectPlacedChecksCustody";
+import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksCustody";
 
 /**
  * The nearest declared holder carrying the prop, null when the prop hangs from

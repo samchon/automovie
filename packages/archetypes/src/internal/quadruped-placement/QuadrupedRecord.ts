@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 import { admitQuadrupedRecord } from "./admitQuadrupedRecord";
 

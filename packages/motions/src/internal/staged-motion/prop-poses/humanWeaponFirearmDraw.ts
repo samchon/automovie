@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHandling } from "../../../handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { HUMAN_FIREARM_DRAW } from "./presets/HUMAN_FIREARM_DRAW";
 
 /**

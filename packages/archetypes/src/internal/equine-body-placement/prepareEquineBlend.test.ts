@@ -4,8 +4,9 @@ import { vclose } from "@automovie/config";
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { EQUINE_BREATHING_RIBCAGE } from "../quadruped-anatomy/EQUINE_BREATHING_RIBCAGE";
+import { preparePoseQuadrupedRestFloor } from "../quadruped-footing/preparePoseQuadrupedRestFloor";
 import { prepareEquineBlend } from "./prepareEquineBlend";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
@@ -99,6 +100,35 @@ describe("prepareEquineBlend", (): void => {
       const rest: IAutoMovieVector3 | undefined = restPlaces[index];
       assert.ok(rest !== undefined && AutoMovieCoreVector3.distance(place, AutoMovieCoreVector3.add(rest, { x: 1, y: 0, z: 0 })) <= 1e-9, `part ${index}`);
     }
+  });
+
+  // Work-count guard on the shared floor readers: preparation reads no floor,
+  // and each sample reads each tracked rigid part's floor exactly once and the
+  // skin's never, in repeated, reversed and interleaved shares of two blends.
+  test("reads each tracked part's floor once per sample and none while preparing", (): void => {
+    const shared = preparePoseQuadrupedRestFloor(horse);
+    const reads: number[] = shared.map((): number => 0);
+    const floors: typeof shared = shared.map((floor, index): (typeof shared)[number] => (current, transform) => {
+      reads[index] = (reads[index] ?? 0) + 1;
+      return floor(current, transform);
+    });
+    const tracked: number[] = horse.parts.flatMap((part: IAutoMovieModelPart, index: number): number[] =>
+      part.transform === null || (part.geometry.type === "mesh" && part.geometry.mesh.partSkin !== undefined) ? [] : [index]);
+    const across = prepareEquineBlend(horse, horse, moved(2, 0), upright, floors);
+    const back = prepareEquineBlend(horse, horse, moved(-2, 0), upright, floors);
+    assert.ok(reads.every((count: number): boolean => count === 0));
+    const shares: readonly number[] = [0.5, 0, 0.25, 1, 0.75, 0.5];
+    let samples: number = 0;
+    for (const u of [...shares, ...[...shares].reverse()])
+      for (const [dx, read] of [[2, across], [-2, back]] as const) {
+        ++samples;
+        for (const [index, place] of places(read(u)).entries()) {
+          const rest: IAutoMovieVector3 = restPlaces[index]!;
+          assert.ok(AutoMovieCoreVector3.distance(place, AutoMovieCoreVector3.add(rest, { x: dx * (1 - u), y: 0, z: 0 })) <= 1e-9, `${dx} ${u} part ${index}`);
+        }
+      }
+    for (const [index, count] of reads.entries())
+      assert.equal(count, tracked.includes(index) ? samples : 0, `part ${index}`);
   });
 
   test("raises a body that would pass under the floor by one rigid lift", (): void => {

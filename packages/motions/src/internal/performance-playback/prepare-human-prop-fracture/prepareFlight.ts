@@ -40,7 +40,7 @@ export function prepareFlight(
   const projectile: IAutoMovieProjectile = {
     origin: frame.position,
     velocity,
-    gravity: AutoMovieCoreGravity.DOWN,
+    gravity: AutoMovieCoreGravity.down(),
   };
 
   // The positive root of h + vy*t - g*t²/2. Rationalize the descending

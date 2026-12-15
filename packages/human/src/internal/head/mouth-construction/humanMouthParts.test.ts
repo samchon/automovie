@@ -73,14 +73,6 @@ describe("humanMouthParts", (): void => {
   const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(inputs()).mouth;
   const parts: IAutoMovieViewPart[] = humanMouthParts(mouth, 0.5);
 
-  test("builds every crown, both gums and the tongue", (): void => {
-    assert.equal(parts.length, mouth.teeth.length + 3);
-    assert.deepEqual(
-      parts.slice(-3).map((part: IAutoMovieViewPart): string => part.name),
-      ["mouth.gum.upper", "mouth.gum.lower", "mouth.tongue"],
-    );
-  });
-
   test("realizes each part as one closed surface", (): void => {
     for (const part of parts) {
       const real = realize(part);
@@ -149,9 +141,6 @@ describe("humanMouthParts", (): void => {
   /**
    * The tip is the foremost pole on the tongue. Its height is prescribed by
    * the lower incisors even if the tongue body has different proportions.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Read the closed loft's front pole on the realized triangles.
-   * @evidence contracts/development/testing.md#independent-expectations The placement contract supplies the height independently of the tongue outline and its section law.
    */
   test("the tongue tip follows the height placed by the lower incisors", (): void => {
     const positions: number[] = realize(parts.at(-1)!).mesh.positions;

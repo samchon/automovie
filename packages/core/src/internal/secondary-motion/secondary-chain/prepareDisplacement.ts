@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import type { IState as IDampedOscillatorState } from "../damped-oscillator/IState";
 import { prepareDampedOscillator } from "../damped-oscillator/prepareDampedOscillator";

@@ -18,8 +18,8 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrace,
-} from "../../authoring";
-import { AutoMovieMotionHumanObject } from "../../perform";
+} from "../../primitives/human/authoring";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";

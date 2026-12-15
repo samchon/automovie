@@ -9,8 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
 import { prepareBindPhysicalKinematicFrame } from "../physical-kinematic-frame/prepareBindPhysicalKinematicFrame";
 import { prepareCreatePhysicalKinematicFrame } from "../physical-kinematic-frame/prepareCreatePhysicalKinematicFrame";

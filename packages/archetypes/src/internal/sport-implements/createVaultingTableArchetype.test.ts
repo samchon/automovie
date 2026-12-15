@@ -14,31 +14,32 @@ const KINDS = ["men", "women"] satisfies ("men" | "women")[];
 
 describe("createVaultingTableArchetype", (): void => {
   test("draws each table's height, length and width across the norms' bands", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createVaultingTableArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep(
-        KINDS.flatMap((kind) => [
+      KINDS.flatMap((kind) =>
+        archetypeBandSweep.measure([
           {
             name: `${kind}'s table height`,
             minimum: HEIGHT[kind][0],
             maximum: HEIGHT[kind][1],
             source: "FIG apparatus norms",
-            measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createVaultingTableArchetype({ kind }, s)), "y").high,
+            measure: (sample: Sample): number => archetypeExtent(sample, "y").high,
           },
           {
             name: `${kind}'s table length`,
             minimum: LENGTH[0],
             maximum: LENGTH[1],
             source: "FIG apparatus norms",
-            measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createVaultingTableArchetype({ kind }, s)), "z", ["top"]).size,
+            measure: (sample: Sample): number => archetypeExtent(sample, "z", ["top"]).size,
           },
           {
             name: `${kind}'s table width`,
             minimum: WIDTH[0],
             maximum: WIDTH[1],
             source: "FIG apparatus norms",
-            measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createVaultingTableArchetype({ kind }, s)), "x", ["top"]).size,
+            measure: (sample: Sample): number => archetypeExtent(sample, "x", ["top"]).size,
           },
-        ]),
+        ], (seed: number): Sample => requireArchetypeFixture(createVaultingTableArchetype({ kind }, seed))),
       ),
       [],
     );

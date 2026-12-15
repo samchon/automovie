@@ -15,7 +15,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { preparePose } from "../../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";

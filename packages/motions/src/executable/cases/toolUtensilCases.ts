@@ -17,13 +17,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanFace } from "../../everyday/AutoMovieMotionHumanFace";
-import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanFace } from "../../templates/everyday/tasks/AutoMovieMotionHumanFace";
+import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanUtensilTasks } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";

@@ -5,7 +5,7 @@ import {
   type IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneNames } from "../../kinematics/AutoMovieCoreBoneNames";
+import { AutoMovieCoreBoneNames } from "../../kinematics/skeleton/AutoMovieCoreBoneNames";
 import { AutoMovieCoreText } from "../../text/AutoMovieCoreText";
 
 export function collectRequiredBones(

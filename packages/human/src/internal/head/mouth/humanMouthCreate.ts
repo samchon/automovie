@@ -37,10 +37,34 @@ import { HUMAN_MOUTH_PITCH } from "./HUMAN_MOUTH_PITCH";
 import { HUMAN_MOUTH_SAMPLES } from "./HUMAN_MOUTH_SAMPLES";
 import { humanMouthContactAt } from "./humanMouthContactAt";
 
-/** Place the mouth from the head. */
+/** Place the mouth from the head, eagerly computing both oral anatomy and fissure aperture. */
 export function humanMouthCreate(
   inputs: IAutoMovieHumanMouthConstruction.IInputs,
-): IAutoMovieHumanMouthConstruction.IOutput {
+): IAutoMovieHumanMouthConstruction.IOutput;
+
+/**
+ * Internal demand-only path for callers that consume only the oral anatomy
+ * (`mouth`) and never read the 512-sample Fourier slit `aperture`.
+ */
+export function humanMouthCreate(
+  inputs: IAutoMovieHumanMouthConstruction.IInputs,
+  options: { readonly aperture: false },
+): { readonly mouth: IAutoMovieHumanOralAnatomy };
+
+/** Place the mouth from the head, skipping the Fourier aperture only when explicitly disabled. */
+export function humanMouthCreate(
+  inputs: IAutoMovieHumanMouthConstruction.IInputs,
+  options?: { readonly aperture?: boolean },
+):
+  | IAutoMovieHumanMouthConstruction.IOutput
+  | { readonly mouth: IAutoMovieHumanOralAnatomy };
+
+export function humanMouthCreate(
+  inputs: IAutoMovieHumanMouthConstruction.IInputs,
+  options?: { readonly aperture?: boolean },
+):
+  | IAutoMovieHumanMouthConstruction.IOutput
+  | { readonly mouth: IAutoMovieHumanOralAnatomy } {
   const contact: number[] = Array.from(
     { length: HUMAN_MOUTH_SAMPLES + 1 },
     (_: unknown, i: number): number => inputs.contact(i / HUMAN_MOUTH_SAMPLES),
@@ -343,6 +367,7 @@ export function humanMouthCreate(
     palate: [vault.x, vault.y + vault.up],
     tongue,
   };
+  if (options?.aperture === false) return { mouth };
   return { mouth, aperture: aperture(mouth, inputs) };
 }
 

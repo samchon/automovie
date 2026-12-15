@@ -13,20 +13,22 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import type { IHumanSelfContact } from "../self-contact/IHumanSelfContact";
+import { prepareHumanSelfContact } from "../self-contact/prepareHumanSelfContact";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
+import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { restoreHumanSkin } from "./restoreHumanSkin";
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
+import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The test distinguishes per-part reads from the first request for the posed body in each revision.
- * @evidence contracts/development/testing.md#behavioral-verification Count body projection requests across independent readers of two pose revisions.
- * @evidence contracts/development/testing.md#independent-expectations The lower teeth ride the jaw. Neither they nor the joint and weight readers consume the projected body. Only the first body read in each revision needs a solve.
- */
-test("reading a mouth part does not project the whole body", (): void => {
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+let jawSkin: IAutoMovieHumanPreparedSkin | undefined;
+function prepareJawSkin(): IAutoMovieHumanPreparedSkin {
+  return jawSkin ??= prepareHumanSkin(
     createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
       ...createHumanSkinTubeFace(),
       mouthPieces: [{
@@ -35,6 +37,52 @@ test("reading a mouth part does not project the whole body", (): void => {
       }],
     },
   );
+}
+
+const teethPositions: number[] = [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0];
+let faceSkin: IAutoMovieHumanPreparedSkin | undefined;
+function prepareFaceSkin(): IAutoMovieHumanPreparedSkin {
+  return faceSkin ??= prepareHumanSkin(
+    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
+      ...createHumanSkinTubeFace(),
+      contact: false,
+      eyePieces: [{
+        name: "eye.globe", indices: [0, 1, 2],
+        positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
+      }],
+      mouthPieces: [{ name: "mouth.teeth.lower", indices: [0, 1, 2], positions: teethPositions.slice() }],
+    },
+  );
+}
+
+test("self-contact appends eye and tooth triangles in the same order at rest and in motion", (): void => {
+  const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
+  const contact: IHumanSelfContact = prepareHumanSelfContact(prepared);
+  assert.deepEqual(contact.parts, ["eye.globe", "mouth.teeth.lower"]);
+  const offset: number = prepared.bodyMesh.positions.length;
+  const start: number = offset / 3;
+  assert.deepEqual([...contact.indices.slice(-6)], [start, start + 1, start + 2, start + 3, start + 4, start + 5]);
+  assert.deepEqual(
+    [...contact.triangleRegions.slice(-2)].map((index: number): string => contact.regions[index]!),
+    ["eye.globe", "mouth.teeth.lower"],
+  );
+  const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+  try {
+    const rest: Float64Array = contact.place(instance);
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+    const posed: Float64Array = contact.place(instance);
+    assert.equal(posed.length, offset + 18);
+    assert.deepEqual(posed.subarray(0, offset), instance.positions());
+    assert.deepEqual(posed.subarray(offset, offset + 9), instance.partPositions("eye.globe"));
+    assert.deepEqual(posed.subarray(offset + 9), instance.partPositions("mouth.teeth.lower"));
+    assert.notDeepEqual(posed.subarray(offset + 9), rest.subarray(offset + 9));
+  } finally {
+    instance.dispose();
+  }
+});
+
+test("reading a mouth part does not project the whole body", (): void => {
+  const prepared: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   let calls: number = 0;
   let workspaces: number = 0;
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
@@ -64,24 +112,9 @@ test("reading a mouth part does not project the whole body", (): void => {
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Reading the globe leaves the teeth untouched. Reading the teeth binds them once across jaw poses.
- * @evidence contracts/development/testing.md#behavioral-verification Observe reads of two meshes through the prepared shape, including repeated queries and a pose update.
- * @evidence contracts/development/testing.md#independent-expectations Resolving bones and placing a globe do not use the lower teeth. The unposed lower teeth lie at the input points and retain their own buffer after jaw motion.
- */
 test("binds each independent part only when first read", (): void => {
-  const positions: number[] = [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0];
-  const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(),
-      contact: false,
-      eyePieces: [{
-        name: "eye.globe", indices: [0, 1, 2],
-        positions: [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032],
-      }],
-      mouthPieces: [{ name: "mouth.teeth.lower", indices: [0, 1, 2], positions }],
-    },
-  );
+  const positions: number[] = teethPositions;
+  const prepared: IAutoMovieHumanPreparedSkin = prepareFaceSkin();
   let reads: number = 0;
   const teeth: IAutoMovieHumanPreparedSkinMouthPart = prepared.mouthMeshes[0]!;
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance({
@@ -103,7 +136,10 @@ test("binds each independent part only when first read", (): void => {
     const first: number = reads;
     assert.ok(first > 0);
     for (let i: number = 0; i < positions.length; ++i)
-      assert.ok(Math.abs(rest[i]! - positions[i]!) < 1e-12);
+      // Preparation quantizes base attributes to single precision for the
+      // compact archive: a metre-scale coordinate moves by at most half a
+      // binary32 ulp, about 1.2e-7 m, far below any micrometre clearance.
+      assert.ok(Math.abs(rest[i]! - positions[i]!) < 2e-7);
     assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
     assert.equal(instance.partPositions(teeth.name), rest);
     assert.ok(Math.abs(rest[1]! - positions[1]!) > 1e-12);
@@ -113,21 +149,14 @@ test("binds each independent part only when first read", (): void => {
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A morph moves the skin under contact even while the carrier angles stay fixed.
- * @evidence contracts/development/testing.md#behavioral-verification Adduct both legs on a prepared tube. Move one thigh by an expression and the other by a speech shape, then restore the same fold without the shapes.
- * @evidence contracts/development/testing.md#independent-expectations Project the actual shaped points directly against the two fields. The two double precision routes must agree to one nanometre at every point.
- */
 test("contact follows the expressed surface through speech and restore", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), createHumanSkinTubeFace(),
-  );
+  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkinTube(true).skin;
   const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
   const left: number = fields.carriers.indexOf("leftUpperLeg");
   const right: number = fields.carriers.indexOf("rightUpperLeg");
   const contact: IAutoMovieMeshContact = { ...fields, pairs: [[left, right]] };
   function shape(name: string, region: number, distance: number): IAutoMovieMeshMorphTarget {
-    const indices: number[] = contact.vertexRegions.flatMap(
+    const indices: number[] = Array.from(contact.vertexRegions).flatMap(
       (r: number, i: number): number[] => r === region ? [i] : [],
     );
     assert.ok(indices.length > 0);
@@ -197,21 +226,8 @@ test("contact follows the expressed surface through speech and restore", (): voi
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A viewer can draw a restored model without ever asking Human for body points.
- * @evidence contracts/development/testing.md#behavioral-verification Observe the contact carriers through two independently posed instances. Read the jaw and its teeth before requesting either body.
- * @evidence contracts/development/testing.md#independent-expectations The carrier table is a setup input. It must remain untouched through the independent oral queries, then be consumed by one shared preparation for both poses.
- */
 test("body contact is prepared on the first body query across instances", (): void => {
-  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
-      ...createHumanSkinTubeFace(),
-      mouthPieces: [{
-        name: "mouth.teeth.lower", indices: [0, 1, 2],
-        positions: [0.08, 1.5, 0, 0.09, 1.5, 0, 0.08, 1.51, 0],
-      }],
-    },
-  );
+  const base: IAutoMovieHumanPreparedSkin = prepareJawSkin();
   const fields: IAutoMovieMeshContact = base.bodyMesh.contact!;
   let reads: number = 0;
   const contact: IAutoMovieMeshContact = {
@@ -244,11 +260,6 @@ test("body contact is prepared on the first body query across instances", (): vo
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A CPU client needs one full expression table even when the same pose also requires strain.
- * @evidence contracts/development/testing.md#behavioral-verification Translate a smooth tube after reconstruction at full, zero and half weight. Count sparse-table preparations through the source deltas.
- * @evidence contracts/development/testing.md#independent-expectations A rigid post-strain translation of 20 mm moves every measured depth by exactly its weight times 20 mm. One change of pose cannot require the immutable source a second time. One nanometre covers double-precision roundoff.
- */
 test("one expression table serves reconstruction and the final posed body", (): void => {
   const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
     createHumanSkinTubeMesh(), createHumanSkinTubeFrames(), {
@@ -288,6 +299,184 @@ test("one expression table serves reconstruction and the final posed body", (): 
         assert.ok(Math.abs(placed[i]! - neutral[i]! - 0.02 * weight) <= 1e-9);
     }
     assert.equal(reads, 1);
+  } finally {
+    instance.dispose();
+  }
+});
+
+test("reuses a prebuilt tongue strain operator with live reassigned targets and zero boxing", (): void => {
+  const face: ReturnType<typeof createHumanSkinTubeFace> =
+    createHumanSkinTubeFace();
+  const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue =
+    face.mouth.tongue;
+  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+    createHumanSkinTubeMesh(),
+    createHumanSkinTubeFrames(),
+    {
+      ...face,
+      contact: false,
+      correctives: false,
+      mouthPieces: [
+        {
+          name: "mouth.tongue",
+          positions: [
+            tip / 1000, tipTop / 1000, 0,
+            molars / 1000, dorsum / 1000, -0.002,
+            molars / 1000, dorsum / 1000, 0.002,
+          ],
+          indices: [0, 1, 2],
+        },
+      ],
+    },
+  );
+  const tonguePart: IAutoMovieHumanPreparedSkinMouthPart = base.mouthMeshes.find(
+    (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
+      part.name === "mouth.tongue",
+  )!;
+  const tongue: IAutoMovieMesh = tonguePart.mesh;
+  const originalStrain: NonNullable<IAutoMovieMesh["skin"]>["strain"] =
+    tongue.skin!.strain;
+  let strainReads: number = 0;
+  tongue.skin = {
+    ...tongue.skin!,
+    get strain(): NonNullable<IAutoMovieMesh["skin"]>["strain"] {
+      ++strainReads;
+      return originalStrain;
+    },
+  };
+  const prebuilt: AutoMovieCoreImplicitSkinning.IMeshContact =
+    AutoMovieCoreImplicitSkinning.prepareMeshContact(
+      viewPreparedMesh(tongue),
+      base.restBones,
+      base.skeleton.helpers,
+      base.jointAxes,
+    );
+  assert.ok(strainReads > 0);
+  // Reassign targets after prepareMeshContact, as cold consonant baking does.
+  const vertexCount: number =
+    readPreparedMeshBuffers(tongue)!.positions!.length / 3;
+  tongue.targets = [
+    ...(tongue.targets ?? []),
+    {
+      name: "cheekPuff",
+      positions: Array.from(
+        { length: 3 * vertexCount },
+        (_: unknown, k: number): number => (k % 3 === 1 ? 0.004 : 0),
+      ),
+      normals: null,
+    },
+  ];
+  compactHumanSkinTargets(tongue.targets);
+  const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin(base, prebuilt);
+  const readsAfterRestore: number = strainReads;
+  const first: IAutoMovieHumanSkinInstance = skin.instantiate();
+  const second: IAutoMovieHumanSkinInstance = skin.instantiate();
+  try {
+    const neutral: Float64Array = first.partPositions("mouth.tongue").slice();
+    for (const weight of [1, 0, 0.5, 1]) {
+      assert.ok(first.patch({ expressionWeights: { cheekPuff: weight } }).success);
+      assert.ok(second.patch({ expressionWeights: { cheekPuff: 1 - weight } }).success);
+      const placedFirst: Float64Array = first.partPositions("mouth.tongue");
+      const placedSecond: Float64Array = second.partPositions("mouth.tongue");
+      for (let i: number = 1; i < placedFirst.length; i += 3) {
+        assert.ok(
+          Math.abs(placedFirst[i]! - neutral[i]! - 0.004 * weight) <= 1e-6,
+        );
+        assert.ok(
+          Math.abs(placedSecond[i]! - neutral[i]! - 0.004 * (1 - weight)) <= 1e-6,
+        );
+      }
+    }
+    assert.equal(strainReads, readsAfterRestore);
+    assert.ok(readPreparedMeshBuffers(tongue)?.positions instanceof Float32Array);
+    assert.equal(
+      typeof Object.getOwnPropertyDescriptor(tongue, "positions")?.get,
+      "function",
+    );
+  } finally {
+    first.dispose();
+    second.dispose();
+  }
+});
+
+test("work-count guard: repeated positions() queries at constant poseRevision reuse cached skin buffers and update on changed patch", (): void => {
+  const skin: IAutoMovieHumanPreparedSkin = prepareJawSkin();
+  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+  try {
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.4 } }).success);
+    const rev1: number = instance.poseRevision;
+    const p1: Float64Array = instance.positions();
+    const p2: Float64Array = instance.positions();
+    const p3: Float64Array = instance.positions();
+    // Repeated reads at the same poseRevision return the exact cached buffer.
+    assert.equal(p2, p1);
+    assert.equal(p3, p1);
+    assert.equal(instance.poseRevision, rev1);
+    const snap1: Float64Array = p1.slice();
+
+    // Changing a pose input advances poseRevision and updates positions cleanly.
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.9 } }).success);
+    assert.ok(instance.poseRevision > rev1);
+    const p4: Float64Array = instance.positions();
+    const p5: Float64Array = instance.positions();
+    assert.equal(p5, p4);
+    let maxDiff: number = 0;
+    for (let i: number = 0; i < p4.length; ++i)
+      maxDiff = Math.max(maxDiff, Math.abs(p4[i]! - snap1[i]!));
+    assert.ok(maxDiff > 1e-5, `expected jawOpen update, maxDiff=${maxDiff}`);
+
+    // Reverting jawOpen back to 0.4 must restore snap1 to <= 1e-12 and re-cache.
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.4 } }).success);
+    const p6: Float64Array = instance.positions();
+    const p7: Float64Array = instance.positions();
+    assert.equal(p7, p6);
+    for (let i: number = 0; i < p6.length; ++i)
+      assert.ok(Math.abs(p6[i]! - snap1[i]!) <= 1e-12);
+  } finally {
+    instance.dispose();
+  }
+});
+
+test("closure-prepare guard: prepareHumanSelfContact.place() reads zero part-mesh fields after preparation", (): void => {
+  const base: IAutoMovieHumanPreparedSkin = prepareJawSkin();
+  let mouthPartMeshReads: number = 0;
+  const wrappedMouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] =
+    base.mouthMeshes.map(
+      (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieHumanPreparedSkinMouthPart => {
+        const rawMesh: IAutoMovieMesh = part.mesh;
+        return {
+          name: part.name,
+          bone: part.bone,
+          material: part.material,
+          get mesh(): IAutoMovieMesh {
+            ++mouthPartMeshReads;
+            return rawMesh;
+          },
+        };
+      },
+    );
+  const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
+    ...base,
+    mouthMeshes: wrappedMouthMeshes,
+  });
+  const contact: IHumanSelfContact = prepareHumanSelfContact(skin);
+  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+  const readsAfterPrepare: number = mouthPartMeshReads;
+  assert.ok(readsAfterPrepare > 0);
+  try {
+    // First place() lazily binds each mouth part once on the new instance.
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0 } }).success);
+    assert.ok(contact.place(instance).length > 0);
+    const readsAfterFirstPlace: number = mouthPartMeshReads;
+    for (let k: number = 1; k <= 5; ++k) {
+      assert.ok(
+        instance.patch({ expressionWeights: { jawOpen: k * 0.2 } }).success,
+      );
+      const placed: Float64Array = contact.place(instance);
+      assert.ok(placed.length > 0);
+    }
+    // Repeated `place(instance)` calls must use precomputed partNames/partLengths with zero part.mesh reads.
+    assert.equal(mouthPartMeshReads, readsAfterFirstPlace);
   } finally {
     instance.dispose();
   }

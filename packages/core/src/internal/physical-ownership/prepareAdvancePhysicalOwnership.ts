@@ -9,13 +9,13 @@ import type {
 
 import type {
   AutoMovieCorePhysics,
-} from "../../physics/AutoMovieCorePhysics";
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import type {
   AutoMovieCoreXpbdBody,
-} from "../../physics/AutoMovieCoreXpbdBody";
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { rotationVectorDerivative } from "../physical-rotation-vector/rotationVectorDerivative";
 import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";

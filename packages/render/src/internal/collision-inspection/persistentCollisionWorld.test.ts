@@ -1,13 +1,20 @@
 import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
 import { stockOpaqueDepthMaterial } from "../camera-inspection/stockOpaqueDepthMaterial";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
+import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
+import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
+import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
+import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
+import type { IRigidPairCacheEntry } from "./IRigidPairCacheEntry";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
 import { bindCollisionIntangible } from "./bindCollisionIntangible";
 import { createPersistentCollisionWorld } from "./createPersistentCollisionWorld";
@@ -16,6 +23,138 @@ import { observePersistentLayerCollisions } from "./observePersistentLayerCollis
 import { syncPersistentCollisionWorld } from "./syncPersistentCollisionWorld";
 
 describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
+  test("a cached batch blocker keeps live collection and retains only current rigid hits", async (): Promise<void> => {
+    const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
+      await AutoMovieCorePhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const batch: THREE.InstancedMesh = new THREE.InstancedMesh(box, material, 1);
+    const first: THREE.Mesh = new THREE.Mesh(box, material);
+    const second: THREE.Mesh = new THREE.Mesh(box, material);
+    batch.name = "batch";
+    first.name = "first";
+    second.name = "second";
+    second.position.x = 0.8;
+    batch.setMatrixAt(0, new THREE.Matrix4().makeTranslation(8, 0, 0));
+    scene.add(batch, first, second);
+    const production: IAutoMovieRenderFilmProduction<unknown> = {
+      scene, camera, seek: (): void => {}, dispose: (): void => {},
+    };
+    function read(name: string): IFilmProductionCollisionCache {
+      scene.updateMatrixWorld(true);
+      function inspect(source: IAutoMovieRenderFilmProduction<unknown>): IAutoMovieInspectionDiagnostics {
+        return inspectFilmProduction({
+          name, production: source, geometry,
+          sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery" },
+        });
+      }
+      assert.deepEqual(inspect(production), inspect({ ...production }));
+      return FILM_COLLISION_CACHES.get(production)!;
+    }
+    try {
+      const cache: IFilmProductionCollisionCache = read("set");
+      const blocked: IPersistentCollisionWorld = cache.worlds.get("set")!;
+      assert.ok(blocked.unsupportedForPersistent);
+      assert.equal(cache.pairCache.size, 1);
+      const pair: IRigidPairCacheEntry = [...cache.pairCache.values()][0]!;
+      batch.setMatrixAt(0, new THREE.Matrix4().makeTranslation(-0.8, 0, 0));
+      read("set");
+      assert.equal(cache.worlds.get("set"), blocked);
+      assert.equal([...cache.pairCache.values()][0], pair);
+      second.position.x = 4;
+      read("set");
+      assert.equal(cache.pairCache.size, 0);
+      second.position.x = 0.8;
+      read("set");
+      assert.equal(cache.pairCache.size, 1);
+      read("other");
+      assert.equal(cache.worlds.has("set"), false);
+      assert.equal(cache.pairCache.size, 1);
+      batch.visible = false;
+      read("other");
+      assert.equal(cache.worlds.get("other")?.unsupportedForPersistent, false);
+      assert.equal(cache.pairCache.size, 0);
+      batch.visible = true;
+      read("other");
+      assert.ok(cache.worlds.get("other")?.unsupportedForPersistent);
+      scene.remove(batch);
+      read("other");
+      assert.equal(cache.worlds.get("other")?.unsupportedForPersistent, false);
+    } finally {
+      batch.dispose();
+      box.dispose();
+      material.dispose();
+    }
+  });
+
+  test("reuses a fixed contact across authored layers and regrades film-clock windows on seeks", async (): Promise<void> => {
+    const native: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
+      await AutoMovieCorePhysicalGeometry.prepare();
+    let contacts: number = 0;
+    const geometry: Pick<typeof native, "contact"> = {
+      contact: (...args: Parameters<typeof native.contact>): ReturnType<typeof native.contact> => {
+        ++contacts;
+        return native.contact(...args);
+      },
+    };
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const first: THREE.Mesh = new THREE.Mesh(box, material);
+    const second: THREE.Mesh = new THREE.Mesh(box, material);
+    const card: THREE.Mesh = new THREE.Mesh(plane, material);
+    first.name = "first";
+    second.name = "second";
+    second.position.y = 0.99;
+    card.name = "card";
+    scene.add(first, second, card);
+    scene.updateMatrixWorld(true);
+    const opaque: Map<THREE.Object3D, readonly never[]> = new Map([[card, []]]);
+    function layerAt(t: number): AutoMovieRenderInspection.IPlacedSceneCollisionLayer {
+      return {
+        id: "set", root: scene, localSeconds: t + 5, required: true, opaque,
+        filmContactAllowances: [{
+          first: "second", second: "first", startSeconds: 1, endSeconds: 2, maxPenetration: 0.02,
+        }],
+      };
+    }
+    const production: IAutoMovieRenderFilmProduction<unknown> = {
+      scene, camera,
+      seek: (): void => {},
+      dispose: (): void => {},
+      inspectionLayers: ({ time }: { time: IAutoMovieInspectionDiagnostics.ITime }):
+        AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] => [layerAt(time.filmTime)],
+    };
+    function read(filmTime: number): void {
+      const time: IAutoMovieInspectionDiagnostics.ITime = { filmTime };
+      const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
+        name: "set", production, geometry,
+        sample: { scene, camera, time, width: 320, height: 320, mode: "delivery" },
+      });
+      const cold: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observePlacedSceneCollisions({
+        time, layers: [layerAt(filmTime)], geometry: native, limits: SETTLED_COLLISION_LIMITS,
+      });
+      assert.deepEqual(packet.findings.filter(({ check }: IAutoMovieInspectionDiagnostics.IFinding): boolean => check === "collision"), cold.findings);
+      assert.deepEqual(packet.coverage.filter(({ check }: IAutoMovieInspectionDiagnostics.ICoverage): boolean => check === "collision"), cold.coverage);
+    }
+    try {
+      for (const t of [0, 0.5, 1, 1.5, 2, 1]) read(t);
+      assert.equal(contacts, 1);
+      opaque.clear();
+      read(3);
+      opaque.set(card, []);
+      read(4);
+    } finally {
+      box.dispose();
+      plane.dispose();
+      material.dispose();
+    }
+  });
+
   test("promotes static bodies to FIXED_SET, skips static-vs-static work, detects late moves and matches cold collision output", async (): Promise<void> => {
     const geometry = await AutoMovieCorePhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
@@ -287,9 +426,6 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
 
   /**
    * Verify the authored shell through both collision readers and the depth mask.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Mounts a closed translucent cylinder and an intersecting box, then checks both inspection paths before and after the material is withdrawn.
-   * @evidence contracts/development/testing.md#independent-expectations The box's lower vertices lie inside the cylinder and the upper ones above it. The blend and zero-opacity endpoints have known depth and visibility outcomes.
    */
   test("reads an authored translucent shell as a solid without making it an opaque blocker", async (): Promise<void> => {
     const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =

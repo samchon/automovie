@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanConicLoft,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanEmptyProbes } from "../../../generation/AutoMovieHumanEmptyProbes";
+import type { AutoMovieHumanEmptyProbes } from "../../../generation/anatomy/AutoMovieHumanEmptyProbes";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanEmptyProbesRound } from "./humanEmptyProbesRound";
 

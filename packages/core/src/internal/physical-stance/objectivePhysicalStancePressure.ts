@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalStancePressure } from "../../physics/AutoMovieCorePhysicalStancePressure";
+import type { AutoMovieCorePhysicalStancePressure } from "../../physics/contact/AutoMovieCorePhysicalStancePressure";
 import { PHYSICAL_STANCE_PRESSURE_BIPED_MOMENTUM_WEIGHT } from "./PHYSICAL_STANCE_PRESSURE_BIPED_MOMENTUM_WEIGHT";
 import { PHYSICAL_STANCE_PRESSURE_BIPED_YAW_WEIGHT } from "./PHYSICAL_STANCE_PRESSURE_BIPED_YAW_WEIGHT";
 import { pressurePhysicalStancePressureCommand } from "./pressurePhysicalStancePressureCommand";

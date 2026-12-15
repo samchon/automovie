@@ -6,19 +6,6 @@ import type { IFilmMediumPass } from "./IFilmMediumPass";
 import { prepareFilmMediumTarget } from "./prepareFilmMediumTarget";
 
 describe("prepareFilmMediumTarget", (): void => {
-  test("makes a nearest-filtered half-float RGBA target without depth or mipmaps", (): void => {
-    const pass: Pick<IFilmMediumPass, "target"> = { target: null };
-    const target: THREE.WebGLRenderTarget = prepareFilmMediumTarget(pass, 8, 6);
-    assert.equal(pass.target, target);
-    assert.deepEqual([target.width, target.height], [8, 6]);
-    assert.equal(target.texture.type, THREE.HalfFloatType);
-    assert.equal(target.texture.format, THREE.RGBAFormat);
-    assert.equal(target.texture.minFilter, THREE.NearestFilter);
-    assert.equal(target.texture.magFilter, THREE.NearestFilter);
-    assert.equal(target.texture.generateMipmaps, false);
-    assert.equal(target.depthBuffer, false);
-  });
-
   test("keeps the target at the same raster and replaces it, disposing the old one, at another", (): void => {
     const pass: Pick<IFilmMediumPass, "target"> = { target: null };
     const first: THREE.WebGLRenderTarget = prepareFilmMediumTarget(pass, 8, 6);

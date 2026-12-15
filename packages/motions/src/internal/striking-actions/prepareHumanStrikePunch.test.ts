@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionTargetPerson,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
+import { AutoMovieMotionHumanStrike } from "../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";

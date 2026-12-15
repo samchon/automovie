@@ -4,8 +4,8 @@ import type {
   IAutoMovieContourLoftCurves64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/AutoMovieCoreBernsteinSubdivision64";
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieCoreBernsteinSubdivision64";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { closest } from "../engineContourSlit64/closest";
 import { controls } from "./controls";

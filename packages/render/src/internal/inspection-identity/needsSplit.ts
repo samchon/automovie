@@ -1,6 +1,6 @@
 import { AutoMovieCoreGeometry } from "@automovie/core";
 
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import { RIGID_SURFACE_SNAPSHOTS } from "../collision-inspection/RIGID_SURFACE_SNAPSHOTS";
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieAxisDirection,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { AXIS_DIRECTION_MINIMUM_NORMAL } from "./AXIS_DIRECTION_MINIMUM_NORMAL";
 
 /**

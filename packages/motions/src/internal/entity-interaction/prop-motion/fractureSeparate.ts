@@ -1,6 +1,6 @@
 import type { AutoMovieCoreMotionBallistic } from "@automovie/core";
 
-import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
 import { ZERO } from "../../reference-frames/ZERO";
 import type { IFractureCapture } from "./IFractureCapture";
 import type { IFractureSupport } from "./IFractureSupport";

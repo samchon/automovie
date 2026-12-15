@@ -4,7 +4,7 @@
 
 ## What the site says
 
-Lead with the screenplay, its staged performance and deterministic frame generation. Describe Evidence as linking selected requirements to their answers. Show motions, archetypes and scene studies as typed actions composing into a take.
+Lead with the screenplay, its staged performance and deterministic frame generation. Show motions, archetypes and scene studies as typed actions composing into a take.
 
 State only what the repository does. Take each command, file path, option, diagnostic and number from the source or a run. Show real output, or mark an excerpt as abridged and say whose numbers it shows. Leave out what a release does not ship, and show people only as the polygon man.
 

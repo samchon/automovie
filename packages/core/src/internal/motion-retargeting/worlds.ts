@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
-import { AutoMovieCoreRigidTransform as R } from "../../math/AutoMovieCoreRigidTransform";
+import { AutoMovieCoreRigidTransform as R } from "../../math/algebra/AutoMovieCoreRigidTransform";
 
 export function worlds(local: readonly Frame[], parents: number[]): Frame[] {
   const result: Frame[] = [];

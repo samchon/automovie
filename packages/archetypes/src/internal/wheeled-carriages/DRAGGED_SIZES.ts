@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
+import type { AutoMovieArchetypeDragged } from "../../vehicles/land/AutoMovieArchetypeDragged";
 
 /**
  * Construction estimates per kind, none read from a maker: a walking plough

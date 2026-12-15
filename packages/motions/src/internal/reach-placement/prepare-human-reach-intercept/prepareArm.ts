@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareCheckHumanReach } from "../prepareCheckHumanReach";
 import type { IArm } from "./IArm";

@@ -4,14 +4,14 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrace } from "../../../authoring/AutoMovieMotionHumanTrace";
-import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 import type { IHumanTraceSize } from "../../trace-placement/IHumanTraceSize";
+import { HUMAN_TRACE_AMPLITUDE } from "../HUMAN_TRACE_AMPLITUDE";
 
 /**
- * The pass's size: a draw of `AMPLITUDE`, its spread shrunk until the largest
+ * The pass's size: a draw of `HUMAN_TRACE_AMPLITUDE`, its spread shrunk until the largest
  * scale the truncated draw can give fits the window. A path scaled by `s`
  * keeps the window's stretched timing within the rate limits while
  * `s <= room`, since each coordinate's rate scales by `s` and its acceleration
@@ -24,10 +24,7 @@ export function sized(
 ): IHumanTraceSize {
   if (path.type === "circle" && typeof path.radius !== "number")
     return { scale: 1, extremes: [1] };
-  // Read when a pass is sized, never at module load: the owner's module imports
-  // this one, so its constant exists only once both have loaded.
-  const range: IAutoMovieMotionHumanVariation.IRange =
-    AutoMovieMotionHumanTrace.AMPLITUDE;
+  const range: IAutoMovieMotionHumanVariation.IRange = HUMAN_TRACE_AMPLITUDE;
   const [novice, elite] = range.scatter ?? [0, 0];
   const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
   const envelope: number =

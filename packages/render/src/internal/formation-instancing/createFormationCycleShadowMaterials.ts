@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { AutoMovieRenderFormationCycle } from "../../scene/formation/AutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";

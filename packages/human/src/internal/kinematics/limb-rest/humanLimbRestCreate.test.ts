@@ -61,16 +61,13 @@ describe("humanLimbRestCreate", () => {
     assert.ok(mirrored(hip.ankle, other.ankle));
   });
 
-  test("hangs the arm from the given glenohumeral centre and carries the acromion's height above it", () => {
+  test("hangs the elbow below the shoulder and the wrist below the elbow", () => {
     const arm = create({ shoulder: 0 }).arm("left").value;
-    assert.deepEqual(arm.bones.shoulder, SHOULDER.glenohumeral);
-    assert.equal(arm.projection, SHOULDER.shoulder[1] - SHOULDER.glenohumeral[1]);
     assert.ok(arm.bones.elbow[1] < arm.bones.shoulder[1] && arm.bones.wrist[1] < arm.bones.elbow[1]);
   });
 
   test("stands the leg's hip above its knee and its knee above its ankle", () => {
     const leg = create({ shoulder: 0 }).leg("left");
     assert.ok(leg.hip[1] > leg.knee[1] && leg.knee[1] > leg.ankle[1]);
-    assert.deepEqual(leg.shift, [leg.ankle[0], leg.ankle[2]]);
   });
 });

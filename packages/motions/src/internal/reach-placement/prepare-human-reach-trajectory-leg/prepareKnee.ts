@@ -2,10 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { IHumanReachSample } from "../IHumanReachSample";
 import { prepareHumanReachPole } from "../prepareHumanReachPole";
 
@@ -18,7 +19,10 @@ export function prepareKnee(
   side: AutoMovieHumanSide,
   pole: IAutoMovieMotionFrameTarget | undefined,
 ): IHumanReachSample<IAutoMovieVector3> {
-  if (pole === undefined)
-    return AutoMovieMotionHumanBend.prepareKnee(context.body, side);
-  return prepareHumanReachPole(context, pole);
+  if (pole !== undefined) return prepareHumanReachPole(context, pole);
+  const knee: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
+    AutoMovieMotionHumanBend.prepareKnee(context.body, side);
+  // A timed hint's second argument is seconds. The bend reader's optional
+  // second argument is a heading in degrees, so leave it absent.
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => knee(posture);
 }

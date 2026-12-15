@@ -41,9 +41,6 @@ function pitchOf(
 describe("prepareWalkFootStance", () => {
   /**
    * A forefoot arrival keeps its contact point and does not flatten the foot.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the ordinary stance primitive at opening, push-off and arrival keys.
-   * @evidence contracts/development/testing.md#independent-expectations Counter-rotation keeps the toe pad at its flat-foot world position while the heel lifts. The already raised entry and the prescribed arrival pitch are retained at their seams.
    */
   test("keeps a walking arrival on its forefoot and preserves the pad while the toes articulate", async () => {
     const offsets: IHumanFootOffsetBody = await body();

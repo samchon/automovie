@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCookingPot } from "../../props/AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetypeCookingPot } from "../../props/household/AutoMovieArchetypeCookingPot";
 import { cookingPotVesselConstruction } from "./cookingPotVesselConstruction";
 
 /** Build a floor-supported steel cooking vessel with an open top. */

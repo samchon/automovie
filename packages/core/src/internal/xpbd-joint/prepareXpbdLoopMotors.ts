@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { applyXpbdAngularVelocityPair } from "../xpbd-dynamics/applyXpbdAngularVelocityPair";

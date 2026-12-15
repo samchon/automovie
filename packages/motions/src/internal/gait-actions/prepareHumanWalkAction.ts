@@ -8,8 +8,8 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 import { walkCuts } from "../locomotion/walkCuts";

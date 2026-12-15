@@ -16,7 +16,7 @@ const COLUMNS: readonly {
       { label: "Introduction", href: `${SITE_BASE}/docs/` },
       { label: "Setup", href: `${SITE_BASE}/docs/setup/` },
       { label: "How it works", href: `${SITE_BASE}/docs/how-it-works/` },
-      { label: "Evidence", href: `${SITE_BASE}/docs/screenplay/evidence/` },
+      { label: "Independent review", href: `${SITE_BASE}/docs/screenplay/review/` },
       { label: "API", href: `${SITE_BASE}/api/` },
     ],
   },

@@ -1,4 +1,3 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -35,6 +34,7 @@ import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { retimeToolTransport } from "./retimeToolTransport";
 import type { IPrepareToolPlaybackProps } from "./IPrepareToolPlaybackProps";
 import type { IWaypoint } from "./IWaypoint";
 import { prepareArmGoal } from "./prepareArmGoal";
@@ -123,14 +123,19 @@ export function prepareTrajectory(
         ? undefined
         : {
             ...target,
+            // The requested roll is the tool's stroke. A soft rotation
+            // objective can place the tip while leaving the socket behind.
+            ...(work?.grip === undefined ? {} : { freedom: { type: "fixed" as const } }),
             limits: [
               ...(target.limits ?? []),
-              // The tool face stays on its work within how far a held contact
-              // site may lie from it on film
-              // (`AutoMovieCoreFilmTolerance.SITE`, 5 mm).
+              ...(work?.grip === undefined ? [] : [{
+                contact: work.grip,
+                bound: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
+              }]),
+              // Use the same bound at the knots as the continuous face check.
               {
                 contact: target.contact,
-                bound: AutoMovieCoreFilmTolerance.SITE,
+                bound: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
               },
             ],
           };
@@ -163,7 +168,7 @@ export function prepareTrajectory(
       ),
       ratio: (t) => reaching(t) - recovering(t),
     };
-    const laid: IAdmittedHumanArmTrajectory = prepareAdmittedHumanArmTrajectory(
+    const initial: IAdmittedHumanArmTrajectory = prepareAdmittedHumanArmTrajectory(
       problem,
       [
         knots.map(({ pose, site }) =>
@@ -171,6 +176,9 @@ export function prepareTrajectory(
         ),
       ],
     );
+    const laid: IAdmittedHumanArmTrajectory = initial.admitted
+      ? initial
+      : retimeToolTransport(initial, work?.grip !== undefined);
     if (!laid.admitted) {
       const worst: IWorst = laid.read.evaluation!.worst;
       const refusal: IAutoMovieMotionError = toHumanMotionError({

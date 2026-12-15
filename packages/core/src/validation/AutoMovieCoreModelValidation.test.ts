@@ -525,10 +525,6 @@ describe("AutoMovieCoreModelValidation material extensions", (): void => {
    * 4. `isMaterialExtension` reads the identity's own segments: material,
    *    materials, texture and textures (case-folded) are material extensions;
    *    draco, lights and a mere substring (`immaterialism`) are not.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers the supported extension list, filtering and stable deduplication by extension name segments.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the material extension classifier and unsupported-extension collector on typed names, with repeated, unrelated and mixed-case examples.
-   * @evidence contracts/development/testing.md#independent-expectations The authored supported list contains four specified capabilities. Case-folded material and texture segments identify the domain, while a substring in another word does not. Repeats must yield one sorted entry.
    */
   test("an imported glTF material extension is claimed as parity only where IAutoMovieMaterial can say the same thing", (): void => {
     // 1.
@@ -684,10 +680,6 @@ describe("AutoMovieCoreModelValidation overlay textures", (): void => {
    * 3. A negative colorFactor channel is refused at its path.
    * 4. A finite nonnegative RGB factor, including zero and a value above one,
    *    remains admitted by the factor contract.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers overlay image closure, normalized versus source-coordinate scale and color factor admission.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateTextureAssets, validateTextureScale and validateModel on the same typed overlay fixture with separately exchanged image, UV intent or factor.
-   * @evidence contracts/development/testing.md#independent-expectations The registered id is available and the alternate id is absent. A nine-by-four measured normalized span exceeds one; source UV makes no such claim. The factor range includes finite zero and values above one but excludes negatives.
    */
   test("exercise overlay image closure, UV-coordinate scale meaning and overlay factor ranges through the owning validators", (): void => {
     function closure(assets: IAutoMovieAssetProvenance[]): IAutoMovieConstraintValidation {
@@ -812,10 +804,6 @@ describe("AutoMovieCoreModelValidation model images", (): void => {
    *    interlacing, a zero edge and an edge one past 8192 are each refused at the
    *    image's path, while greyscale, greyscale-alpha and RGB images and an
    *    8192-pixel edge are admitted.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers carried PNG admission, ledger closure, decoder bounds and conflicting reading spaces.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateModel and validateTextureAssets on models with authored carried image bytes, bound slots and missing or conflicting declarations.
-   * @evidence contracts/development/testing.md#independent-expectations The carried id supplies its binding without the external ledger. One image cannot serve incompatible color and normal decoding. Header literals fix known valid color types, bit depth and the inclusive 8192 edge boundary.
    */
   test("model admission of carried images and their place in the texture closure: the PNG header subset the viewer decodes is required, and a binding that names a carried image needs no ledger record", (): void => {
     /** Greyscale, RGB and greyscale-alpha: the PNG colour types besides RGBA. */
@@ -1037,10 +1025,6 @@ describe("AutoMovieCoreModelValidation.validateProfileCapabilities", (): void =>
    * 4. Impact hardness and penetrability above one are rejected. Profile admission
    *    uses (0,1], a stricter lower bound than resolveImpact's [0,1] physical
    *    coefficient domain.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers profile admission from the direct and model gates, identity and trait uniqueness, and the destructible scalar ranges.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateProfileCapabilities and validateModel on the authored profile and mutates the specific names, kinds or numeric parameters being checked.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture sets known destructible limits with valid values. Blank or repeated identities violate uniqueness independently. Hardness and penetrability above one exceed the profile domain irrespective of other impact fields.
    */
   test("typed capability data is one engine contract for direct and production consumers", (): void => {
     const valid: IAutoMovieProfile = profile();
@@ -1246,10 +1230,6 @@ describe("AutoMovieCoreModelValidation.validateTextureAssets", (): void => {
    *    at both consumers, the same sky beside a base-color binding of that asset
    *    is clean, and a Radiance sky beside a separate normal-map asset is
    *    accepted.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers production texture authorization, path-located ledger and media findings, reading-space conflicts and the no-image case.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateTextureAssets with authored models, scenes, declared uses and explicit image facts, then varies the missing, conflicting or compatible consumer.
-   * @evidence contracts/development/testing.md#independent-expectations The ledger ids and typed uses independently establish which consumer is authorized. The portable edge limit is an exact boundary. PNG sky and color slots agree in sRGB, while using that same asset for a linear map contradicts the reading intent.
    */
   test("A compiled production may sample only images its asset ledger authorizes", (): void => {
     assert.deepEqual(closure({}).success, true, "an authorized floor and environment close cleanly");
@@ -1750,10 +1730,6 @@ describe("AutoMovieCoreModelValidation.validateTextureScale", (): void => {
    *    axis, a missing or unusable transform scale, a primitive part, a mesh with
    *    no or degenerate texture coordinates, an unbound part, and a part naming a
    *    material the model does not define.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers normalized UV span, measured tile size, axis sign and texture bindings with no measurable claim.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateTextureScale on typed material and mesh variations with measured normalized or surface-metre coordinates and multiple texture bindings.
-   * @evidence contracts/development/testing.md#independent-expectations A normalized span of exactly one is the boundary. A one-metre tile is larger than a 0.1-metre post, while equal or smaller tiles fit. Tile magnitude ignores axis sign, and unmeasurable geometry supplies no size oracle.
    */
   test("A surface and the material bound to it are measured against each other", (): void => {
     //----
@@ -2021,10 +1997,6 @@ describe("AutoMovieCoreModelValidation.validateModel", (): void => {
    *    extent; a handle binding a part; an empty image; a repeated image id.
    *
    * The material rules are `test_engine_validation_validate_model_material`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers model admission, identity and graph, representative geometry and transforms, body fields, affordances and carried images.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateModel on a conventional one-part base and individually mutated models. It compares each listed result's status and finding path.
-   * @evidence contracts/development/testing.md#independent-expectations Literal id, parent and part catalogs establish membership and duplicates. The primitive and buffer dimensions fix their own valid ranges. Each malformed fixture changes a known field or relation with a predetermined outcome.
    */
   test("validateModel admits the base model and locates the faults introduced by the fixture mutations", (): void => {
     const base: IAutoMovieModel = createModel();
@@ -2458,6 +2430,44 @@ describe("AutoMovieCoreModelValidation.validateModel", (): void => {
 });
 
 describe("AutoMovieCoreModelValidation.validateModel materials", (): void => {
+  test("requires positive optical distances and linear transmittance on an opaque volume", (): void => {
+    const base: IAutoMovieModel = createModel();
+    const color: IAutoMovieColor = { r: 0, g: 0.5, b: 1, a: null, hex: null };
+    const glass: IAutoMovieMaterial = {
+      ...base.materials[0]!,
+      opacity: 1,
+      alphaMode: "opaque",
+      thickness: 0.02,
+      transmission: 1,
+      volumeAttenuation: { color, distance: 0.02 },
+    };
+    function check(patch: Partial<IAutoMovieMaterial>): IAutoMovieConstraintValidation {
+      return AutoMovieCoreModelValidation.validateModel({
+        model: { ...base, materials: [{ ...glass, ...patch }] },
+      });
+    }
+    assert.ok(check({}).success);
+    for (const distance of [0, -1])
+      assert.ok(hasViolation(check({ volumeAttenuation: { distance, color } }), "range", ".volumeAttenuation.distance"));
+    for (const channel of ["r", "g", "b"] as const)
+      for (const value of [-0.1, 1.1])
+        assert.ok(hasViolation(
+          check({ volumeAttenuation: { distance: 1, color: { ...color, [channel]: value } } }),
+          "range",
+          `.volumeAttenuation.color.${channel}`,
+        ));
+    assert.ok(hasViolation(
+      check({ volumeAttenuation: { distance: 1, color: { ...color, hex: "#ffffff" } } }),
+      "type",
+      ".volumeAttenuation.color.hex",
+    ));
+    for (const field of ["transmission", "thickness"] as const)
+      for (const value of [undefined, 0, -1])
+        assert.ok(hasViolation(check({ [field]: value }), "range", "." + field));
+    for (const alphaMode of ["mask", "blend"] as const)
+      assert.ok(hasViolation(check({ alphaMode }), "type", ".transmission"));
+  });
+
   /**
    * Selected `validateModel` material branches: texture bindings, scalar ranges,
    * alpha and transmission coverage, colours, lobes, overlays, procedural
@@ -2479,10 +2489,6 @@ describe("AutoMovieCoreModelValidation.validateModel materials", (): void => {
    * 5. Anisotropy strength 2 (range); the lobes on the UV-less box (type at the
    *    part's geometry); an overlay of strength 2; a procedural seed -1 (range);
    *    wear with neither layer (type).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers selected texture, scalar, alpha, color, lobe, overlay, procedural and wear admission branches.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateModel on a part carrying one varied material and a UV-bearing mesh control for the material lobes.
-   * @evidence contracts/development/testing.md#independent-expectations The authored bounded values and incompatible alpha combinations define the expected kinds. The UV-bearing mesh supplies a coordinate domain that the box lacks. Empty wear and contradictory swatches each have their own path.
    */
   test("selected validateModel material branches: texture bindings, scalar ranges, alpha and transmission coverage, colours, lobes, overlays, procedural surfaces and wear", (): void => {
     const base: IAutoMovieModel = createModel();
@@ -2732,10 +2738,6 @@ describe("AutoMovieCoreModelValidation procedural material admission", (): void 
    * 5. A pattern piece whose tile has a zero length is refused at
    *    `procedural.piece.tile.u`, and a piece material cited by a box primitive,
    *    which has no UV0, is refused at that part's geometry.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs `validateModel` on boxes citing each material; an admission that let a field through or reported it at another path fails. Each refused model changes one admitted field. The box supplies the missing UV0 case.
-   * @evidence contracts/development/testing.md#independent-expectations Every expected refusal is a range or rule the issue and the contract state; the accepted cases satisfy all of them.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 5 numbered scenarios it runs, each naming the input and the behavior it pins.
    */
   test("model admission accepts a well-formed procedural surface and refuses each malformed field at its own path, so a production learns which field to fix before anything is drawn", (): void => {
     function check(
@@ -2867,10 +2869,6 @@ describe("AutoMovieCoreModelValidation wear admission", (): void => {
    * 2. Wear with neither layer is refused at `wear`.
    * 3. `amount: 1.5`, `amount: 0`, `width: 0` and `roughness: 1.2` are refused at
    *    their fields, and a seed of 2³² is refused at `wear.seed`.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs `validateModel` on boxes citing worn materials; a field let through or reported elsewhere fails. The amount cases admit one and refuse zero and 1.5. Each other refusal isolates its changed field.
-   * @evidence contracts/development/testing.md#independent-expectations Every refusal is a range the issue and the contract state: amount in (0, 1], positive width, roughness in [0, 1], at least one layer.
-   * @evidence contracts/development/common.md#meaningful-documentation Lists the 3 numbered scenarios it runs, each naming the input and the behavior it pins.
    */
   test("model admission accepts a wear record with either layer and refuses an empty record and each out-of-range layer field at its own path", (): void => {
     function check(wear: unknown): IAutoMovieConstraintValidation {

@@ -6,8 +6,8 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
-import { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
+import { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { lastChainJoints } from "./lastChainJoints";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";

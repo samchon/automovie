@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
@@ -29,6 +30,8 @@ export interface ITrajectory {
   /** Exact stage keys whose wrist placement comes from the contact fit. */
   contactKeys?: ReadonlySet<number>;
   fixedWristKeys?: ReadonlySet<number>;
+  /** Other arms driven by the base at the outgoing sample second. */
+  placedAt?: (time: number) => readonly AutoMovieHumanSide[];
 
   /**
    * The progress of the move from the entry onto the trajectory; minimum-jerk

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeFoal } from "../../animals/AutoMovieArchetypeFoal";
+import { AutoMovieArchetypeFoal } from "../../animals/equine/AutoMovieArchetypeFoal";
 import { FOAL_GROWTH_DISTAL } from "./FOAL_GROWTH_DISTAL";
 import { FOAL_GROWTH_HEIGHT } from "./FOAL_GROWTH_HEIGHT";
 import { FOAL_GROWTH_TRUNK } from "./FOAL_GROWTH_TRUNK";

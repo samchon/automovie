@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 

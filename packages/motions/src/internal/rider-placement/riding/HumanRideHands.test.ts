@@ -179,19 +179,28 @@ describe("HumanRideHands", () => {
         upright[AutoMovieCoreBoneIndex.leftHand]!.worldPosition,
       );
     const held: IAutoMovieResolvedBones = readBones(resolve(atHold).pose);
+    // Both bars have axis +X and normal +Y, so fingers point along +Z.
+    // Undo the palm centre offset to measure the end of the second link.
+    function wrist(at: IAutoMovieVector3): IAutoMovieVector3 {
+      return {
+        x: at.x,
+        y: at.y + 0.0115 + 0.075 * body.measure.hand,
+        z: at.z - 0.35 * body.measure.hand,
+      };
+    }
     const leftDist: number = AutoMovieCoreVector3.distance(
       held[AutoMovieCoreBoneIndex.leftUpperArm]!.worldPosition,
-      leftGrip,
+      wrist(leftGrip),
     );
     const rightDist: number = AutoMovieCoreVector3.distance(
       held[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition,
-      rightGrip,
+      wrist(rightGrip),
     );
     assert.ok(nclose(leftDist, HUMAN_MOUNT_RIDER_ARM * armLen, 1e-4));
     assert.ok(nclose(rightDist, HUMAN_MOUNT_RIDER_ARM * armLen, 1e-4));
   });
 
-  it("keeps zero pelvic tilt when grips are reachable by spine flexion alone", async () => {
+  it.each(["stationary", "sliding"] as const)("separates wrist reach from shaft clearance on a %s seat", async (seat) => {
     const body: IAutoMovieMotionHumanBody =
       await humanFixtureBody("f-small");
     const saddleFront: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0 };
@@ -215,8 +224,24 @@ describe("HumanRideHands", () => {
     };
     const leftGrip: IAutoMovieVector3 = { x: 0.18, y: 1.0, z: 0.2 };
     const rightGrip: IAutoMovieVector3 = { x: -0.18, y: 1.0, z: 0.2 };
+    const sliding: boolean = seat === "sliding";
+    const subject: string = sliding ? "rower" : "scooter";
+    const frame = {
+      translation: saddleFront,
+      rotation: IDENTITY.rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    };
     const prop: IAutoMovieMotionHumanProp = {
-      subject: "scooter",
+      subject,
+      ...(sliding ? {
+        affordances: [
+          { id: "rail", kind: "slider" as const, extent: null, frame, travel: 0.4 },
+          { id: "seat", kind: "seat" as const, extent: null, frame, rides: "rail" },
+        ],
+        point: (id: string) => () => id === "seat"
+          ? { point: saddleFront, rotation: IDENTITY.rotation, normal: { x: 0, y: 1, z: 0 } }
+          : undefined,
+      } : {}),
       frame: IDENTITY,
       points: {
         seat: { point: saddleFront, normal: { x: 0, y: 1, z: 0 } },
@@ -238,7 +263,8 @@ describe("HumanRideHands", () => {
       ],
     };
     const params: IAutoMovieMotionHumanRide.IParams = {
-      on: "scooter",
+      on: subject,
+      ...(sliding ? { feet: {}, placeFeet: true } : {}),
       duration: 4,
       seat: "seat",
       hands: { left: "leftGrip", right: "rightGrip" },
@@ -247,11 +273,15 @@ describe("HumanRideHands", () => {
       motionActionContext(body, params, {
         props: [prop],
         posture: riding,
+        base: sliding ? {
+          kind: "seated",
+          seat: { at: saddleFront, yaw: 0, depth: 0.27, workingSeat: true },
+        } : { kind: "standing" },
       });
-    const support: IAutoMovieMotionHumanPropReader = context.prop("scooter");
+    const support: IAutoMovieMotionHumanPropReader = context.prop(subject);
     const prepared: ReturnType<typeof HumanRideHands> = HumanRideHands(
       context,
-      "scooter",
+      subject,
       support,
       riding,
       IDENTITY,
@@ -268,6 +298,19 @@ describe("HumanRideHands", () => {
       IDENTITY,
       1,
     );
+    if (sliding) {
+      // The shaft is 0.20 m in front of the seat, inside the clearance
+      // interval. Rotating both palms leaves that distance unchanged.
+      assert.ok(atHold.pitch < 0);
+      const rotated = hands.posture({
+        left: { ...grips.left!, normal: { x: 0, y: 0, z: 1 } },
+        right: { ...grips.right!, normal: { x: 0, y: 0, z: 1 } },
+      }, IDENTITY, 1);
+      assert.ok(nclose(rotated.pitch, atHold.pitch, 1e-10));
+      const away = hands.posture(grips, IDENTITY, 1, { x: 0, y: 0, z: -0.08 });
+      assert.equal(away.pitch, 0);
+      return;
+    }
     assert.equal(atHold.pitch, 0);
     assert.ok(vclose(atHold.root, seatedRoot, 1e-12));
   });

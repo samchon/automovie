@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
+import type { AutoMovieRenderFormationCycle } from "../../scene/formation/AutoMovieRenderFormationCycle";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import { selectFormationShadowPalette } from "./selectFormationShadowPalette";
 

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPickUp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { PICKUP_CUTS } from "./PICKUP_CUTS";
 
 /** Prepare the displayed pickup with its custody and interruption rules. */

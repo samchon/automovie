@@ -179,6 +179,7 @@ export interface IValidationContract {
     | "view-request"
     | "near-clip"
     | "near-surface"
+    | "ray-query"
     | "frame-edge"
     | "placed-pixels"
     | "capture-admission"

@@ -71,13 +71,24 @@ export function prepareHumanArmChart(
   const e2: IAutoMovieVector3 = AutoMovieCoreVector3.cross(centre, e1);
   const radians: number = Math.PI / 180;
 
-  function direction(azimuth: number, swing: number): IAutoMovieVector3 {
+  function tangent(azimuth: number): IAutoMovieVector3 {
     const a: number = azimuth * radians;
+    const x: number = Math.cos(a);
+    const y: number = Math.sin(a);
+    return {
+      x: x * e1.x + y * e2.x,
+      y: x * e1.y + y * e2.y,
+      z: x * e1.z + y * e2.z,
+    };
+  }
+  function direction(ray: IAutoMovieVector3, swing: number): IAutoMovieVector3 {
     const s: number = swing * radians;
+    const x: number = Math.cos(s);
+    const y: number = Math.sin(s);
     return AutoMovieCoreVector3.normalize({
-      x: Math.cos(s) * centre.x + Math.sin(s) * (Math.cos(a) * e1.x + Math.sin(a) * e2.x),
-      y: Math.cos(s) * centre.y + Math.sin(s) * (Math.cos(a) * e1.y + Math.sin(a) * e2.y),
-      z: Math.cos(s) * centre.z + Math.sin(s) * (Math.cos(a) * e1.z + Math.sin(a) * e2.z),
+      x: x * centre.x + y * ray.x,
+      y: x * centre.y + y * ray.y,
+      z: x * centre.z + y * ray.z,
     });
   }
   // The engine chart's place of a direction: the least swing from rest that
@@ -98,11 +109,17 @@ export function prepareHumanArmChart(
     const turn: number = reading.azimuth * radians;
     return { x: k * Math.cos(turn), y: k * Math.sin(turn), twist };
   }
-  // Inside the range: the engine chart's place within its unit disc, and a
-  // swing from rest short of its antipode.
+  // The ray already gives the unit direction that prepareReadSwingTwist
+  // would recover from the shortest swing. Its twist does not affect reach.
   function inside(d: IAutoMovieVector3): boolean {
-    const { x, y } = engineOf(d, 0);
-    return Math.hypot(x, y) <= 1;
+    const azimuth: number = Math.atan2(
+      AutoMovieCoreVector3.dot(d, joint.swing.e2),
+      AutoMovieCoreVector3.dot(d, joint.swing.e1),
+    ) * (180 / Math.PI);
+    const cosine: number = AutoMovieCoreVector3.dot(d, joint.swing.u);
+    const swing: number = Math.acos(Math.max(-1, Math.min(1, cosine))) *
+      (180 / Math.PI);
+    return swing <= radius(azimuth);
   }
   function placeable(d: IAutoMovieVector3): boolean {
     return (
@@ -111,19 +128,19 @@ export function prepareHumanArmChart(
     );
   }
   // The first swing along a ray from the centre where a test fails, bisected.
-  function first(azimuth: number, holds: (d: IAutoMovieVector3) => boolean): number {
+  function first(ray: IAutoMovieVector3, holds: (d: IAutoMovieVector3) => boolean): number {
     let low: number = 0;
     let high: number = most;
     for (let s: number = MARCH; s <= most; s += MARCH)
-      if (!holds(direction(azimuth, s))) {
+      if (!holds(direction(ray, s))) {
         low = s - MARCH;
         high = s;
         break;
       } else low = s;
-    if (low >= most - MARCH && holds(direction(azimuth, most))) return most;
+    if (low >= most - MARCH && holds(direction(ray, most))) return most;
     for (let i: number = 0; i < HALVINGS; ++i) {
       const mid: number = (low + high) / 2;
-      if (holds(direction(azimuth, mid))) low = mid;
+      if (holds(direction(ray, mid))) low = mid;
       else high = mid;
     }
     return low;
@@ -131,9 +148,9 @@ export function prepareHumanArmChart(
   const table: Float64Array = new Float64Array(RAYS);
   const far: Float64Array = new Float64Array(RAYS);
   for (let i: number = 0; i < RAYS; ++i) {
-    const azimuth: number = (360 * i) / RAYS;
-    table[i] = first(azimuth, inside);
-    far[i] = first(azimuth, placeable);
+    const ray: IAutoMovieVector3 = tangent((360 * i) / RAYS);
+    table[i] = first(ray, inside);
+    far[i] = first(ray, placeable);
   }
   function along(values: Float64Array, azimuth: number): number {
     const at: number = ((((azimuth % 360) + 360) % 360) * RAYS) / 360;
@@ -167,7 +184,7 @@ export function prepareHumanArmChart(
       const k: number = Math.hypot(at.x, at.y);
       const azimuth: number = k > 0 ? Math.atan2(at.y, at.x) / radians : 0;
       const swing: number = Math.min(k * along(table, azimuth), along(far, azimuth));
-      return placed(engineOf(direction(azimuth, swing), at.twist));
+      return placed(engineOf(direction(tangent(azimuth), swing), at.twist));
     },
   };
 }

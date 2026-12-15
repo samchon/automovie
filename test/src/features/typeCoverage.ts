@@ -4,13 +4,13 @@ import * as evidence from "@automovie/evidence";
 import * as gallery from "@automovie/gallery";
 import * as galleryChecks from "@automovie/gallery/checks";
 import * as galleryCompute from "@automovie/gallery/compute";
+import * as host from "@automovie/host";
 import * as human from "@automovie/human";
 import * as ingest from "@automovie/ingest";
 import * as interfaces from "@automovie/interface";
 import * as motions from "@automovie/motions";
 import * as recovery from "@automovie/recovery";
 import * as render from "@automovie/render";
-import * as template from "@automovie/template";
 import * as viewer from "@automovie/viewer";
 import * as cli from "automovie";
 
@@ -28,12 +28,12 @@ export const typeCoverage = {
   gallery,
   galleryChecks,
   galleryCompute,
+  host,
   human,
   ingest,
   interfaces,
   motions,
   recovery,
   render,
-  template,
   viewer,
 };

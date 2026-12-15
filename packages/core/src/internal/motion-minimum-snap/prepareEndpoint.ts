@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionMinimumSnap } from "../../motion/AutoMovieCoreMotionMinimumSnap";
+import type { AutoMovieCoreMotionMinimumSnap } from "../../motion/interpolation/AutoMovieCoreMotionMinimumSnap";
 
 /** Preserve exact knot values and return fresh vectors on every read. */
 export function prepareEndpoint(

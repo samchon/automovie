@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 
 /**
  * The planes a car is built on, metres in the car's space.
@@ -57,13 +57,12 @@ export interface ICarBodyLayout {
   top: number;
 
   /**
-   * The bulkhead's station, `DOOR_LEAD` ahead of the front doors.
+   * Forward limit of the footwell, including the van's pedal clearance.
    */
   firewall: number;
 
   /**
-   * The middle pillar's station, the front doors' rear edge, `DOOR_SPAN`
-   * behind their front edge.
+   * The middle pillar's station, or the van partition's cargo face.
    */
   pillar: number;
 

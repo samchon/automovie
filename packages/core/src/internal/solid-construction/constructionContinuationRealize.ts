@@ -8,8 +8,8 @@ import type {
   IAutoMovieSolidBody,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftChain } from "../../geometry/AutoMovieCoreLoftChain";
-import { AutoMovieCoreSolidBody } from "../../geometry/AutoMovieCoreSolidBody";
+import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftChain";
+import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidBody";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { applyConstructionContinuation } from "./applyConstructionContinuation";
 import { constructionBridgeRealize } from "./constructionBridgeRealize";

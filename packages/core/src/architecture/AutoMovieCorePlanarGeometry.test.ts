@@ -24,10 +24,6 @@ describe("AutoMovieCorePlanarGeometry containment", (): void => {
    *    hull containing the independently derived arc point and interior witness.
    * 8. Reversed winding preserves that bound; outward and two-arc zero-area
    *    chord rings retain their expanded bounds.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls polygonInside and the opening outlineHull, distinguishing vertex-only exits and permitted boundary contact. An admitted inward arc between concave corners must remain enclosed; translating its full edge inward creates an undersized hull and fails the actual arc/interior witness.
-   * @evidence contracts/development/testing.md#independent-expectations The notch host excludes the interval (1,2)-(3,2) and contains y at most1. For the 2m chord/bulge0.5 arc, sagitta0.5 and radius1.25 give centre(1,-0.75), so x0.1 has y=sqrt(1.25^2-0.9^2)-0.75, below0.2; both this boundary and the interior point(0.1,0.2) must be in a conservative hull.
-   * @evidence contracts/development/common.md#meaningful-documentation Crossing a concave notch fails even with boundary endpoints or reversed winding. Contacting and identical rings, empty cases and inward arc bounds exercise the remaining containment decisions.
    */
   test("containment includes boundary contact but refuses an edge leaving through vertices of a concave host, even when every inner corner is contained", (): void => {
     const host: IAutoMoviePlanarPoint[] = [

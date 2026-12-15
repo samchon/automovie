@@ -3,7 +3,7 @@ import { beforeAll, describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanLimits } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
 import { limited } from "./limited";
 
 const KNEE: IAutoMovieMotionHumanLimits.IJoint = {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanFootArc,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSeam } from "../../../lofting/AutoMovieHumanSeam";
+import { AutoMovieHumanSeam } from "../../../lofting/surface/AutoMovieHumanSeam";
 import { humanSeamAdopt } from "../../seam/seam/humanSeamAdopt";
 
 /**

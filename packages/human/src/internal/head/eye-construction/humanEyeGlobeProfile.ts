@@ -37,6 +37,27 @@ import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
  * single-specimen empirical seating adjustments (`Own` / `ESTIMATE`) rather
  * than a full anatomical exophthalmometry and orbital-soft-tissue seating law.
  */
+interface ICachedEyeGlobeProfile {
+  readonly sections: readonly IHumanEyeGlobeSection[];
+  readonly cornealApexMm: number;
+  readonly chamberDatumMm: number;
+}
+
+const EYE_GLOBE_PROFILE_CACHE_LIMIT: number = 32;
+const eyeGlobeProfileCache: Map<string, ICachedEyeGlobeProfile> = new Map();
+
+function eyeGlobeProfileCacheKey(params: IHumanEyeConstructionParams): string {
+  return [
+    params.globeDiameterMm,
+    params.limbalWidthMm,
+    params.apexRecessionMm,
+    params.equatorRecessionMm,
+    params.posteriorRecessionMm,
+    params.visibleCapAdvanceMm,
+    params.capBlendMm,
+  ].join("|");
+}
+
 export function humanEyeGlobeProfile(
   params: IHumanEyeConstructionParams,
 ): {
@@ -55,6 +76,18 @@ export function humanEyeGlobeProfile(
     throw new Error(
       "eye globe profile requires limbalWidthMm strictly inside the cornea-sclera span",
     );
+  const cacheKey: string = eyeGlobeProfileCacheKey(params);
+  const cached: ICachedEyeGlobeProfile | undefined =
+    eyeGlobeProfileCache.get(cacheKey);
+  if (cached !== undefined) {
+    return {
+      sections: cached.sections.map(
+        (row: IHumanEyeGlobeSection): IHumanEyeGlobeSection => ({ ...row }),
+      ),
+      cornealApexMm: cached.cornealApexMm,
+      chamberDatumMm: cached.chamberDatumMm,
+    };
+  }
   const globe: IAutoMovieHumanEyeGlobe.IDerived = humanEyeGlobeDerive();
   const globeScale: number = params.globeDiameterMm / (2 * dims.radial);
   const anterior: (radius: number) => number = globeAnterior(
@@ -122,6 +155,15 @@ export function humanEyeGlobeProfile(
     params.visibleCapAdvanceMm * visibleCap(apexDepthMm / params.capBlendMm);
   const chamberDatumMm: number =
     cornealApexMm - dims.anteriorChamberDepth * globeScale;
+  if (eyeGlobeProfileCache.size >= EYE_GLOBE_PROFILE_CACHE_LIMIT)
+    eyeGlobeProfileCache.clear();
+  eyeGlobeProfileCache.set(cacheKey, {
+    sections: sections.map(
+      (row: IHumanEyeGlobeSection): IHumanEyeGlobeSection => ({ ...row }),
+    ),
+    cornealApexMm,
+    chamberDatumMm,
+  });
   return { sections, cornealApexMm, chamberDatumMm };
 }
 

@@ -1,6 +1,6 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import { humanNativeScaleProfileSmooth } from "./humanNativeScaleProfileSmooth";
 import { humanNativeScaleProfileWeight } from "./humanNativeScaleProfileWeight";
 
@@ -12,14 +12,6 @@ import { humanNativeScaleProfileWeight } from "./humanNativeScaleProfileWeight";
  * @param after The scale reached at `end` and held past it.
  * @param start Material station, mm, where the handoff begins.
  * @param end Material station, mm, past `start`, where it ends.
- *
- * @evidence contracts/development/implementation.md#principled-implementation s = B + w(A - B) with w the quintic weight; the jet is the product rule B' + w'(A - B) + w(A' - B') and B'' + w''(A - B) + 2w'(A' - B') + w(A'' - B''). The weight's flat ends keep the result C2.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure The value expression is the native root handoff's, term for term, so the composed scale reads the same numbers as the closure it replaces.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses an empty handoff interval.
- * @evidence contracts/development/common.md#meaningful-documentation States the weight, the product rule and the union of breaks.
- * @evidence contracts/development/implementation.md#efficient-algorithms Two scale reads and constant arithmetic per station.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Borrows both scales without copying them.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains both borrowed scales and one sorted break list.
  */
 export function humanNativeScaleProfileHandoff(
   before: AutoMovieHumanNativeScaleProfile.IScale,

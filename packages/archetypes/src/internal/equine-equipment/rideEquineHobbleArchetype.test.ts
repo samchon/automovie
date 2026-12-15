@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import { AutoMovieArchetypeHobble } from "../../animals/AutoMovieArchetypeHobble";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHobble } from "../../animals/equine/AutoMovieArchetypeHobble";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { cuffEquineHobbleArchetype } from "./cuffEquineHobbleArchetype";
 import { idsAnnularFitting } from "./idsAnnularFitting";

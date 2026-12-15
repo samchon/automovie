@@ -6,10 +6,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { HUMAN_DEFAULT_ENTRIES } from "./HUMAN_DEFAULT_ENTRIES";
 import { valued } from "./valued";
 
 /**
@@ -63,7 +63,7 @@ export function defaultsOverride(
   if (findings.length > 0) return humanValidationFailure(context, findings);
   const defaults: IAutoMovieMotionHumanDefault.IUse[] = props.overrides.map(
     (item: IAutoMovieMotionHumanDefault.IOverride): IAutoMovieMotionHumanDefault.IUse =>
-      valued(AutoMovieMotionHumanDefaults.ENTRIES[item.key], item.value, true, {
+      valued(HUMAN_DEFAULT_ENTRIES[item.key], item.value, true, {
         type: "cited",
         citation: item.citation,
       }).use,

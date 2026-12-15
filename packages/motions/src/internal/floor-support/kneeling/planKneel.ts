@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";

@@ -1,6 +1,6 @@
 import type { IAutoMovieCoreKernelError } from "@automovie/core";
 
-import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
+import type { AutoMovieMotionRail } from "../../../primitives/entity/vehicle/AutoMovieMotionRail";
 
 /** Admit both limits of the monotone trip on open track. */
 export function tripRange(

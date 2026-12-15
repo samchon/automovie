@@ -1,7 +1,4 @@
-import {
-  AutoMovieCoreBoneIndex,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
@@ -31,9 +28,6 @@ export function footOf(
     side,
     frame,
     bones: [frame.bone, left ? "leftToes" : "rightToes"],
-    heel: AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      frame,
-    ),
     sole: prepareHumanFootSockets(body, side),
     ball: left ? sockets.ballLeft : sockets.ballRight,
     toe: left ? sockets.toeLeft : sockets.toeRight,

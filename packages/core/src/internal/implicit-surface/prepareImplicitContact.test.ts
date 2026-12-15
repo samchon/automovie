@@ -7,12 +7,16 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
+import type { IImplicitProjector } from "./IImplicitProjector";
+import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
+import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 import { bakeImplicitInBetweens } from "./bakeImplicitInBetweens";
 import { compactField } from "./compactField";
 import { evaluateHermiteField } from "./evaluateHermiteField";
 import { fitImplicitRegion } from "./fitImplicitRegion";
 import { prepareImplicitContact } from "./prepareImplicitContact";
 import { prepareImplicitGrid } from "./prepareImplicitGrid";
+import { prepareImplicitRegions } from "./prepareImplicitRegions";
 import { prepareRegionSurface } from "./prepareRegionSurface";
 
 const RADIUS: number = 0.03;
@@ -187,11 +191,186 @@ function largest(projected: IProjected): number {
 describe("prepareImplicitContact", () => {
   const apart = fixture(0.07);
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Turning the support box around its axis must not widen the implicit plate.
-   * @evidence contracts/development/testing.md#behavioral-verification Bring a planar field on z = 0.5 m onto two points, rotate its support by 45 degrees and count reads of the first point's x coordinate.
-   * @evidence contracts/development/testing.md#independent-expectations The points project to 85 and 113 mm on a local axis. Only the first lies within the 100 mm half-width. Projection needs one read. The plate has no skinned vertices to compare against a second set of bounds.
-   */
+  test("one plane projection samples each posed field once through the depth and Newton steps", (): void => {
+    // f0 = 1/2, f1 = 1/2 + x. The crease is x = 0 and the open
+    // surface supplies exactly the distance needed to reach it.
+    const reads: number[] = [0, 0];
+    let refits: number = 0;
+    let distances: number = 0;
+    const surface: IRegionSurfaceQuery = {
+      open: true,
+      refit: (): void => {
+        ++refits;
+      },
+      signedDistance: (x: number): number => {
+        ++distances;
+        return -x;
+      },
+    };
+    const index: IImplicitRegionIndex = {
+      gridOf: (r: number): ((
+        x: number, y: number, z: number, gradient?: Float64Array,
+      ) => number) => (
+        x: number, _y: number, _z: number, gradient?: Float64Array,
+      ): number => {
+        if (x > 0) reads[r] = reads[r]! + 1;
+        if (gradient !== undefined) {
+          gradient.fill(0);
+          gradient[0] = r;
+        }
+        return 0.5 + r * x;
+      },
+      surfaceFactoryOf: (): (() => IRegionSurfaceQuery) => (): IRegionSurfaceQuery => surface,
+      restSurfaceOf: (): IRegionSurfaceQuery => surface,
+      regionTrisOf: (): null => null,
+      geodesicToPartner: (): null => null,
+    };
+    const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([1, 0, 0], 0));
+    const field: IAutoMovieImplicitRegion = {
+      bounds: [-1, -1, -1, 1, 1, 1],
+      radius: 1,
+      centres: [0, 0, 0],
+      alphas: [1],
+      betas: [0, 0, 0],
+    };
+    const projector: IImplicitProjector = prepareImplicitRegions({
+      regions: [field, field],
+      carriers: [0, 1],
+      restBones: [fixed, fixed],
+      restPositions: [-0.25, 0, 0],
+      vertexRegions: [0],
+      pairs: [[0, 1]],
+      clearance: 0,
+    }, index).instantiate();
+    assert.equal(projector.place([fixed, fixed]), true);
+    for (const x of [0.125, 0.0625]) {
+      reads.fill(0);
+      const result: IProjected = projector.project([x, 0, 0]);
+      assert.deepEqual(result.vertices, Int32Array.of(0));
+      assert.deepEqual(result.shifts, Float64Array.of(-x, 0, 0));
+      assert.deepEqual(reads, [1, 1]);
+    }
+
+    // Move self's field down by 1/4 without changing either gradient.
+    // The crease now admits x = -1/8, but the partner's field budget
+    // excludes it. Positive x still needs the posed and rest distances.
+    let links: number = 0;
+    const seam: IImplicitRegionIndex = {
+      ...index,
+      gridOf: (r: number): ((
+        x: number, y: number, z: number, gradient?: Float64Array,
+      ) => number) => r === 0
+        ? (_x: number, _y: number, _z: number, out?: Float64Array): number => {
+            out?.fill(0);
+            return 0.25;
+          }
+        : index.gridOf(r),
+      geodesicToPartner: (): Map<number, number> => {
+        ++links;
+        return new Map([[0, 0.25]]);
+      },
+    };
+    const connected: IImplicitProjector = prepareImplicitRegions({
+      regions: [field, field],
+      carriers: [0, 1],
+      restBones: [fixed, fixed],
+      restPositions: [-0.5, 0, 0],
+      vertexRegions: [0],
+      pairs: [[0, 1]],
+      clearance: 0,
+    }, seam).instantiate();
+    refits = 0;
+    distances = 0;
+    for (const x of [-0.125, 0, -0.0625]) {
+      assert.equal(connected.place([fixed, fixed]), true);
+      assert.equal(connected.project([x, 0, 0]).vertices.length, 0);
+    }
+    assert.equal(refits, 0);
+    assert.equal(distances, 0);
+    for (const x of [0.125, 0.0625]) {
+      assert.equal(connected.place([fixed, fixed]), true);
+      const result: IProjected = connected.project([x, 0, 0]);
+      assert.deepEqual(result.vertices, Int32Array.of(0));
+      assert.deepEqual(result.shifts, Float64Array.of(-x, 0, 0));
+    }
+    assert.equal(refits, 2);
+    assert.equal(distances, 3);
+    assert.equal(links, 1);
+  });
+
+  test("a winding query reads one direction per vertex of a tetrahedron", (): void => {
+    const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const prepare: (() => IRegionSurfaceQuery) | null = prepareRegionSurface(
+      positions,
+      Int32Array.of(0, 1, 2, 3),
+      [0, 0, 0, 0],
+      0,
+      (_x: number, _y: number, _z: number, out: Float64Array): number => {
+        out.fill(0);
+        return 0;
+      },
+      [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3],
+    );
+    assert.ok(prepare);
+    const surface: IRegionSurfaceQuery = prepare();
+    surface.refit(positions);
+    let reads: number = 0;
+    const counted: number[] = new Proxy(positions, {
+      get(values: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+        return Reflect.get(values, key);
+      },
+    });
+    for (const x of [0.125, -0.125, 0.125]) {
+      reads = 0;
+      const distance: number = surface.signedDistance(x, 0.125, 0.125, counted);
+      assert.equal(Math.sign(distance), -Math.sign(x));
+      // Four nearby triangles read nine coordinates each for distance.
+      // The winding sum needs only four new three-coordinate directions.
+      assert.equal(reads, 4 * 9 + 4 * 3);
+    }
+  });
+
+  test("refits shared vertices once as one tetrahedron moves and returns", (): void => {
+    const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+    positions.push(...positions.map((p: number, i: number): number => i % 3 === 0 ? p + 4 : p));
+    const faces: number[] = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    const create: (() => IRegionSurfaceQuery) | null = prepareRegionSurface(
+      positions,
+      Int32Array.of(0, 1, 2, 3, 4, 5, 6, 7),
+      new Uint8Array(8),
+      0,
+      (_x: number, _y: number, _z: number, out: Float64Array): number => {
+        out.fill(0);
+        return 0;
+      },
+      [...faces, ...faces.map((v: number): number => v + 4)],
+    );
+    assert.ok(create);
+    const query: IRegionSurfaceQuery = create();
+    let reads: number = 0;
+    const counted: number[] = new Proxy(positions, {
+      get(values: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+        return Reflect.get(values, key);
+      },
+    });
+    for (const x of [4, 4, 7, 2, 4]) {
+      for (let i: number = 0; i < 4; ++i)
+        positions[12 + 3 * i] = x + positions[3 * i]!;
+      reads = 0;
+      query.refit(counted);
+      assert.equal(reads, positions.length);
+      const fresh: IRegionSurfaceQuery = create();
+      fresh.refit(positions);
+      for (const px of [0.125, 4.125, x + 0.125, 12]) {
+        const distance: number = query.signedDistance(px, 0.125, 0.125, positions);
+        assert.ok(Object.is(distance, fresh.signedDistance(px, 0.125, 0.125, positions)));
+        assert.equal(distance < 0, px === 0.125 || px === x + 0.125);
+      }
+    }
+  });
+
   test("rejects the empty corners of a rotated support box", (): void => {
     const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
     const surface: IAutoMovieImplicitRegion = {
@@ -233,17 +412,12 @@ describe("prepareImplicitContact", () => {
     assert.equal(reads, 1);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation An active press must sample the prepared field rather than evaluate its basis at each Newton step.
-   * @evidence contracts/development/testing.md#behavioral-verification Count reads of the fitted coefficients while bringing the capsules into contact after preparation.
-   * @evidence contracts/development/testing.md#independent-expectations Vaillant et al. 2013 use a sampled 3D field. A moving vertex needs only that field after preparation.
-   */
   test("resolves a press without reading radial basis weights at pose time", (): void => {
     let reads: number = 0;
     const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
       regions: apart.regions.map((region: IAutoMovieImplicitRegion): IAutoMovieImplicitRegion => ({
         ...region,
-        get alphas(): number[] {
+        get alphas(): number[] | Float64Array {
           ++reads;
           return region.alphas;
         },
@@ -269,11 +443,6 @@ describe("prepareImplicitContact", () => {
     assert.equal(project(posed, apart.skin(posed)).vertices.length, 0);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Skinning can move a surface across the bisector of two disjoint fields without reaching the other skin.
-   * @evidence contracts/development/testing.md#behavioral-verification Move the lower tube seven millimetres toward the upper one without moving its carrier. Repeat after rotating the whole assembly by 45 degrees, where the world boxes overlap.
-   * @evidence contracts/development/testing.md#independent-expectations The gap starts at ten millimetres. Three millimetres remain after skinning, well beyond the requested clearance. A rigid turn preserves that separation.
-   */
   test("keeps a displaced vertex in the free gap between disjoint capsules", (): void => {
     const project: ReturnType<typeof prepareImplicitContact> = apart.prepare();
     for (const angle of [0, Math.PI / 4]) {
@@ -713,6 +882,56 @@ describe("prepareImplicitContact", () => {
         `discontinuity across folded cut rim at y=${y.toFixed(3)}: prev=${prev}, cur=${cur}`,
       );
       prev = cur;
+    }
+  });
+
+  test("separates paired regions strictly past 2 * clearance but retains exact 2 * clearance touches", (): void => {
+    const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
+    const lower: IAutoMovieImplicitRegion = {
+      centres: [0, 0, 0],
+      alphas: [25],
+      betas: [0, 0, 0],
+      radius: 0.2,
+      bounds: [-0.2, -0.2, -0.2, 0.2, 0.2, 0.2],
+    };
+    const upper: IAutoMovieImplicitRegion = {
+      centres: [0, 0.1, 0],
+      alphas: [25],
+      betas: [0, 0, 0],
+      radius: 0.2,
+      bounds: [-0.2, -0.1, -0.2, 0.2, 0.3, 0.2],
+    };
+    const gap: number = 2 * CLEARANCE;
+    for (const [delta, expectedReads] of [
+      [0, 3],
+      [1e-6, 1],
+    ] as const) {
+      const points: number[] = [0, 0, 0, 0, gap + delta, 0];
+      const project: ReturnType<typeof prepareImplicitContact> =
+        prepareImplicitContact({
+          regions: [lower, upper],
+          carriers: [0, 1],
+          restBones: [fixed, bone([0, 0.1, 0], fixed.worldRotation)],
+          restPositions: points,
+          vertexRegions: [0, 1],
+          pairs: [[0, 1]],
+          clearance: CLEARANCE,
+        });
+      let reads: number = 0;
+      const observed: ArrayLike<number> = {
+        ...points,
+        length: points.length,
+        get 0(): number {
+          ++reads;
+          return points[0]!;
+        },
+      };
+      const projected: IProjected = project(
+        [fixed, bone([0, 0.1, 0], fixed.worldRotation)],
+        observed,
+      );
+      assert.equal(projected.vertices.length, 0);
+      assert.equal(reads, expectedReads);
     }
   });
 });

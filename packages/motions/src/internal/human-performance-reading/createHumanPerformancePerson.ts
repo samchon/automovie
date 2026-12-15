@@ -12,8 +12,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareInitialHoldingArm } from "../body-kinematics/prepareInitialHoldingArm";
+import { HUMAN_DEFAULT_ENTRIES } from "../defaults/HUMAN_DEFAULT_ENTRIES";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
@@ -80,7 +80,7 @@ export function createHumanPerformancePerson(
   // hanging arm's digits, and laid the flexed forearm across the waist.
   // No occurrence overrides a default before the first action.
   const carry: IAutoMovieMotionHumanDefault.Value =
-    AutoMovieMotionHumanDefaults.ENTRIES["carry.elbow"].value;
+    HUMAN_DEFAULT_ENTRIES["carry.elbow"].value;
   const elbow: number = typeof carry === "number" ? carry : 0;
   const initial: IAutoMovieMotionHumanPosture =
     held.length === 0

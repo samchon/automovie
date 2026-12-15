@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBound } from "../../geometry/AutoMovieCoreMotionBound";
+import type { AutoMovieCoreMotionBound } from "../../geometry/intersection/AutoMovieCoreMotionBound";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { bindRoundShapes } from "./bindRoundShapes";
 import { prepareRoundShape } from "./prepareRoundShape";

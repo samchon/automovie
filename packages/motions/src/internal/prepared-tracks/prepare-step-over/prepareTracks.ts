@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IPrepared as IStepOverPrepared } from "../../body-kinematics/step-over/IPrepared";
 import type { ITrackSource as IStepOverTrackSource } from "../../body-kinematics/step-over/ITrackSource";

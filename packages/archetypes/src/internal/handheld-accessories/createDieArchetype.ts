@@ -3,7 +3,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeDie } from "../../props/AutoMovieArchetypeDie";
+import { AutoMovieArchetypeDie } from "../../props/equipment/AutoMovieArchetypeDie";
 import { DIE } from "./DIE";
 import { contactsTabletopStack } from "./contactsTabletopStack";
 

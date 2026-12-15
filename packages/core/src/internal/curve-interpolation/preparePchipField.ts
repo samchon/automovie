@@ -1,4 +1,4 @@
-import type { AutoMovieCorePchipField64 } from "../../geometry/AutoMovieCorePchipField64";
+import type { AutoMovieCorePchipField64 } from "../../geometry/curve/AutoMovieCorePchipField64";
 import type { IPchipField } from "./IPchipField";
 import { readPchipWidths } from "./readPchipWidths";
 import { resolvePchipPowers } from "./resolvePchipPowers";

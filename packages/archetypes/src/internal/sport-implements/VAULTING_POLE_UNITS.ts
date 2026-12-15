@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeVaultingPole } from "../../sport/AutoMovieArchetypeVaultingPole";
+import type { AutoMovieArchetypeVaultingPole } from "../../sport/equipment/AutoMovieArchetypeVaultingPole";
 
 /** Each vaulting pole dimension's unit, which its band and any model's figure share. */
 export const VAULTING_POLE_UNITS: Readonly<

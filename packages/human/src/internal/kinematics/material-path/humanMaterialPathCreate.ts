@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../path-runs/humanPathRunsIdentity";
 
 /**
@@ -19,14 +19,6 @@ import { humanPathRunsIdentity } from "../path-runs/humanPathRunsIdentity";
  *
  * @param axis The person's path in its own stations, mm of arclength for a jointed path.
  * @param map The material map from the reference's stations to the person's, with its first two derivatives.
- *
- * @evidence contracts/development/implementation.md#principled-implementation Function composition with the chain rule for the 2-jet; no finite difference and no resampling of the path.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One identity branch, one frame read and one jet conversion.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A path without a jet keeps none rather than a made one; a singular base jet stays null; a map whose slope is not positive at the read station is refused, never clamped.
- * @evidence contracts/development/implementation.md#efficient-algorithms One map read and one base read per query, constant work.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work The identity map borrows the given path; the map's jet serves value and derivatives.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned path retains the given path and map only.
- * @evidence contracts/development/common.md#meaningful-documentation States the composition, its derivatives, the speed's meaning and the identity case.
  */
 export function humanMaterialPathCreate(axis: IAutoMovieViewAxis.IAxis, map: AutoMovieHumanPathRuns.IMap): IAutoMovieViewAxis.IAxis {
   if (map === humanPathRunsIdentity) return axis;

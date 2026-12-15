@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieFootfallPattern } from "./IAutoMovieFootfallPattern";
 import type { IAutoMoviePhysicalJoint } from "./IAutoMoviePhysicalJoint";
 

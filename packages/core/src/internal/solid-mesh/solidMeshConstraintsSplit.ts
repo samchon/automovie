@@ -7,7 +7,6 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
-import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import type { ISolidMeshConstraintsCut } from "./ISolidMeshConstraintsCut";
 import type { ISolidMeshConstraintsPreparedSubconstraint } from "./ISolidMeshConstraintsPreparedSubconstraint";
 import { solidMeshConstraintsImages } from "./solidMeshConstraintsImages";
@@ -19,6 +18,8 @@ export function solidMeshConstraintsSplit(
 ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.IEdge[], IAutoMovieGeometryError, null> {
   if (period !== undefined && period <= 0)
     return refuseGeometry("mesh", "constraint period must be positive");
+  const phasePeriod: number = period ?? 0;
+  const images: number[] = [];
   for (const entry of vertices) {
     const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] = entry;
     if (id < 0 || point.length !== 2)
@@ -92,6 +93,8 @@ export function solidMeshConstraintsSplit(
       { id: segment.b, turn: segment.turn, point: b },
     ];
     const highest: number = Math.max(a[0], b[0]);
+    const minPhase: number = Math.min(a[1], b[1]);
+    const maxPhase: number = Math.max(a[1], b[1]);
     for (
       let k: number = from(Math.min(a[0], b[0]));
       k < sorted.length && sorted[k]![1][0] <= highest;
@@ -99,18 +102,29 @@ export function solidMeshConstraintsSplit(
     ) {
       const [id, point]: [number, Readonly<AutoMovieVector2Tuple>] =
         sorted[k]!;
+      // The phase images increase with the integer turn. When the closed
+      // segment lies strictly between turn zero and its neighbour, no
+      // image can cut it. Equality still admits a shared endpoint.
+      const raw: number = point[1];
+      if (
+        (raw < minPhase && raw + phasePeriod > maxPhase) ||
+        (raw > maxPhase && raw - phasePeriod < minPhase)
+      )
+        continue;
       const shifts: number[] = solidMeshConstraintsImages(
-        point[1],
+        raw,
         a[1],
         b[1],
         period,
+        images,
       );
       for (const turn of shifts) {
-        const lifted: Readonly<AutoMovieVector2Tuple> = [
-          point[0],
-          point[1] + turn * (period ?? 0),
-        ];
-        if (isOnSolidChartSegment(a, b, lifted))
+        // The sorted slice already enforces the closed x bounds. Reject
+        // disjoint phase images before allocating a lifted point.
+        const phase: number = raw + turn * phasePeriod;
+        if (!(phase >= minPhase && phase <= maxPhase)) continue;
+        const lifted: Readonly<AutoMovieVector2Tuple> = [point[0], phase];
+        if (orientSolidChart(a, b, lifted) === 0)
           cuts.push({ id, turn, point: lifted });
       }
     }
@@ -156,10 +170,9 @@ export function solidMeshConstraintsSplit(
   }
   const edges: IAutoMovieSolidMeshConstraints.IEdge[] = [...pieces.values()];
 
-  // Jolt 7f019b736a52 (AABox::Overlaps, MIT) rejects disjoint closed bounds
-  // before a narrow-phase test. Here the second range lives in the selected
-  // phase image, so it can only reject a pair after image admission.
-  const phasePeriod: number = period ?? 0;
+  // A proper crossing lies inside both segments. Projected bounds that
+  // only touch imply an endpoint or a collinear pair. A vertical segment
+  // inside a wider span still needs the exact orientation tests.
   const prepared: ISolidMeshConstraintsPreparedSubconstraint[] = edges.map(
     (edge: IAutoMovieSolidMeshConstraints.IEdge): ISolidMeshConstraintsPreparedSubconstraint => {
       const a: Readonly<AutoMovieVector2Tuple> = vertices.get(edge.a)!;
@@ -180,32 +193,62 @@ export function solidMeshConstraintsSplit(
       };
     },
   );
-  for (let i: number = 0; i < prepared.length; i++) {
-    const { a, b, minX, maxX, minY, maxY }: ISolidMeshConstraintsPreparedSubconstraint =
-      prepared[i]!;
-    for (let j: number = i + 1; j < prepared.length; j++) {
-      const other: ISolidMeshConstraintsPreparedSubconstraint = prepared[j]!;
-      if (maxX < other.minX || other.maxX < minX) continue;
+  const order: number[] = new Array<number>(prepared.length);
+  for (let i: number = 0; i < prepared.length; ++i) order[i] = i;
+  order.sort((x: number, y: number): number => {
+    const diff: number = prepared[x]!.minX - prepared[y]!.minX;
+    return diff !== 0 ? diff : x - y;
+  });
+  let bestI: number = Infinity;
+  let bestJ: number = Infinity;
+  for (let p: number = 0; p < order.length; ++p) {
+    const idxA: number = order[p]!;
+    const itemA: ISolidMeshConstraintsPreparedSubconstraint = prepared[idxA]!;
+    const maxXA: number = itemA.maxX;
+    for (let q: number = p + 1; q < order.length; ++q) {
+      const idxB: number = order[q]!;
+      const itemB: ISolidMeshConstraintsPreparedSubconstraint = prepared[idxB]!;
+      if (itemB.minX >= maxXA) break;
+      if (itemB.maxX <= itemA.minX) continue;
+      const firstIdx: number = idxA < idxB ? idxA : idxB;
+      const secondIdx: number = idxA < idxB ? idxB : idxA;
+      if (
+        bestI < Infinity &&
+        (firstIdx > bestI || (firstIdx === bestI && secondIdx >= bestJ))
+      )
+        continue;
+      const first: ISolidMeshConstraintsPreparedSubconstraint =
+        prepared[firstIdx]!;
+      const other: ISolidMeshConstraintsPreparedSubconstraint =
+        prepared[secondIdx]!;
+      const { a, b, minY, maxY }: ISolidMeshConstraintsPreparedSubconstraint =
+        first;
       const shifts: number[] = solidMeshConstraintsImages(
         other.a[1],
         a[1],
         b[1],
         period,
+        images,
       );
       for (const turn of shifts) {
         const cy: number = other.a[1] + turn * phasePeriod;
         const dy: number =
           other.target[1] + (turn + other.turn) * phasePeriod;
-        if (maxY < Math.min(cy, dy) || Math.max(cy, dy) < minY) continue;
+        if (maxY <= Math.min(cy, dy) || Math.max(cy, dy) <= minY) continue;
         const c: Readonly<AutoMovieVector2Tuple> = [other.a[0], cy];
         const d: Readonly<AutoMovieVector2Tuple> = [other.target[0], dy];
         const crosses: boolean =
           orientSolidChart(a, b, c) * orientSolidChart(a, b, d) < 0 &&
           orientSolidChart(c, d, a) * orientSolidChart(c, d, b) < 0;
-        if (crosses)
-          return refuseGeometry("mesh", `subconstraints ${i} and ${j} cross without a supplied shared vertex`);
+        if (crosses) {
+          bestI = firstIdx;
+          bestJ = secondIdx;
+          break;
+        }
       }
     }
   }
+  if (bestI < Infinity)
+    return refuseGeometry("mesh", `subconstraints ${bestI} and ${bestJ} cross without a supplied shared vertex`);
   return { success: true, value: edges };
 }

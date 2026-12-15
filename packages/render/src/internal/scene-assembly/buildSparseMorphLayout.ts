@@ -1,0 +1,327 @@
+import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import * as THREE from "three";
+
+import type { ISparseMorphLayout } from "./ISparseMorphLayout";
+import { SPARSE_MORPH_MAX_TARGETS } from "./SPARSE_MORPH_MAX_TARGETS";
+import { computeSparseMorphTextureSize } from "./computeSparseMorphTextureSize";
+
+/**
+ * Pack sparse or dense morph targets of one region geometry into per-vertex
+ * CSR GPU textures (#5149).
+ *
+ * Nonzero position deltas are stored in full `RGBA32F` `(dx, dy, dz, targetIndex)`
+ * in ascending target-index order per vertex so GPU evaluation matches Three's
+ * additive Float32 accumulation order bit-for-bit without expanding zero entries
+ * across untouched vertices. Nonzero normal deltas are packed independently into
+ * `RGBA16F` `(dnx, dny, dnz, targetIndex)` only when present, so targets with
+ * `normals === null` allocate zero normal texels.
+ */
+export function buildSparseMorphLayout(
+  targets: readonly IAutoMovieMeshMorphTarget[],
+  vertexCount: number,
+): ISparseMorphLayout {
+  const targetCount: number = targets.length;
+  if (targetCount > SPARSE_MORPH_MAX_TARGETS)
+    throw new Error(
+      `Sparse morph layout supports at most ${SPARSE_MORPH_MAX_TARGETS} targets per region, received ${targetCount}.`,
+    );
+
+  const names: string[] = new Array<string>(targetCount);
+  const posCounts: Uint32Array = new Uint32Array(vertexCount);
+  const normCounts: Uint32Array = new Uint32Array(vertexCount);
+  const targetHasPos: Uint8Array = new Uint8Array(targetCount);
+  const targetHasNorm: Uint8Array = new Uint8Array(targetCount);
+
+  // Pass 1: count nonzero position and normal entries per vertex, hoisting
+  // channel-presence branches outside the inner vertex loop.
+  for (let t: number = 0; t < targetCount; ++t) {
+    const target: IAutoMovieMeshMorphTarget = targets[t]!;
+    names[t] = target.name;
+    const indices: ArrayLike<number> | null = target.indices ?? null;
+    const positions: ArrayLike<number> = target.positions;
+    const normals: ArrayLike<number> | null = target.normals;
+    const count: number = indices === null ? vertexCount : indices.length;
+    let anyPos: boolean = false;
+    let anyNorm: boolean = false;
+    if (normals === null) {
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        const dx: number = positions[o]!;
+        const dy: number = positions[o + 1]!;
+        const dz: number = positions[o + 2]!;
+        if (dx !== 0 || dy !== 0 || dz !== 0) {
+          const v: number = indices === null ? k : indices[k]!;
+          posCounts[v] = posCounts[v]! + 1;
+          anyPos = true;
+        }
+      }
+    } else {
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        const dx: number = positions[o]!;
+        const dy: number = positions[o + 1]!;
+        const dz: number = positions[o + 2]!;
+        const dnx: number = normals[o]!;
+        const dny: number = normals[o + 1]!;
+        const dnz: number = normals[o + 2]!;
+        const posNz: boolean = dx !== 0 || dy !== 0 || dz !== 0;
+        const normNz: boolean = dnx !== 0 || dny !== 0 || dnz !== 0;
+        if (posNz || normNz) {
+          const v: number = indices === null ? k : indices[k]!;
+          if (posNz) {
+            posCounts[v] = posCounts[v]! + 1;
+            anyPos = true;
+          }
+          if (normNz) {
+            normCounts[v] = normCounts[v]! + 1;
+            anyNorm = true;
+          }
+        }
+      }
+    }
+    if (anyPos) targetHasPos[t] = 1;
+    if (anyNorm) targetHasNorm[t] = 1;
+  }
+
+  // Prefix sums into padded texture backing arrays (single allocation per table).
+  const offsetTexels: number = vertexCount + 1;
+  const [posOffsetWidth, posOffsetHeight]: readonly [number, number] =
+    computeSparseMorphTextureSize(offsetTexels);
+  const posOffsetBuffer: Uint32Array<ArrayBuffer> = new Uint32Array(
+    posOffsetWidth * posOffsetHeight,
+  );
+  let posRunning: number = 0;
+  let normRunning: number = 0;
+  for (let v: number = 0; v < vertexCount; ++v) {
+    posOffsetBuffer[v] = posRunning;
+    posRunning += posCounts[v]!;
+    normRunning += normCounts[v]!;
+  }
+  posOffsetBuffer[vertexCount] = posRunning;
+  const posEntryCount: number = posRunning;
+  const normEntryCount: number = normRunning;
+  const hasNormals: boolean = normEntryCount > 0;
+
+  const [posEntryWidth, posEntryHeight]: readonly [number, number] =
+    computeSparseMorphTextureSize(posEntryCount);
+  const posEntries: Float32Array<ArrayBuffer> = new Float32Array(
+    posEntryWidth * posEntryHeight * 4,
+  );
+  const posCursor: Uint32Array = new Uint32Array(
+    posOffsetBuffer.subarray(0, vertexCount),
+  );
+
+  let normOffsetBuffer: Uint32Array<ArrayBuffer> | null = null;
+  let normOffsetWidth: number = 0;
+  let normOffsetHeight: number = 0;
+  let normEntries: Uint16Array<ArrayBuffer> | null = null;
+  let normEntryWidth: number = 0;
+  let normEntryHeight: number = 0;
+  let normCursor: Uint32Array | null = null;
+
+  if (hasNormals) {
+    [normOffsetWidth, normOffsetHeight] =
+      computeSparseMorphTextureSize(offsetTexels);
+    normOffsetBuffer = new Uint32Array(normOffsetWidth * normOffsetHeight);
+    let cursor: number = 0;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      normOffsetBuffer[v] = cursor;
+      cursor += normCounts[v]!;
+    }
+    normOffsetBuffer[vertexCount] = cursor;
+    [normEntryWidth, normEntryHeight] =
+      computeSparseMorphTextureSize(normEntryCount);
+    normEntries = new Uint16Array(normEntryWidth * normEntryHeight * 4);
+    normCursor = new Uint32Array(normOffsetBuffer.subarray(0, vertexCount));
+  }
+
+  // Pass 2: scatter nonzero deltas in ascending target-index order per vertex,
+  // skipping targets or channels proven empty in Pass 1.
+  for (let t: number = 0; t < targetCount; ++t) {
+    const hasPos: boolean = targetHasPos[t] !== 0;
+    const hasNorm: boolean = targetHasNorm[t] !== 0;
+    if (!hasPos && !hasNorm) continue;
+    const target: IAutoMovieMeshMorphTarget = targets[t]!;
+    const indices: ArrayLike<number> | null = target.indices ?? null;
+    const positions: ArrayLike<number> = target.positions;
+    const normals: ArrayLike<number> | null = target.normals;
+    const count: number = indices === null ? vertexCount : indices.length;
+    if (!hasNorm || normals === null || normEntries === null || normCursor === null) {
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        const dx: number = positions[o]!;
+        const dy: number = positions[o + 1]!;
+        const dz: number = positions[o + 2]!;
+        if (dx !== 0 || dy !== 0 || dz !== 0) {
+          const v: number = indices === null ? k : indices[k]!;
+          const slot: number = posCursor[v]!;
+          posCursor[v] = slot + 1;
+          const dst: number = slot * 4;
+          posEntries[dst] = dx;
+          posEntries[dst + 1] = dy;
+          posEntries[dst + 2] = dz;
+          posEntries[dst + 3] = t;
+        }
+      }
+    } else if (!hasPos) {
+      const halfTarget: number = THREE.DataUtils.toHalfFloat(t);
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        const dnx: number = normals[o]!;
+        const dny: number = normals[o + 1]!;
+        const dnz: number = normals[o + 2]!;
+        if (dnx !== 0 || dny !== 0 || dnz !== 0) {
+          const v: number = indices === null ? k : indices[k]!;
+          const slot: number = normCursor[v]!;
+          normCursor[v] = slot + 1;
+          const dst: number = slot * 4;
+          normEntries[dst] = THREE.DataUtils.toHalfFloat(dnx);
+          normEntries[dst + 1] = THREE.DataUtils.toHalfFloat(dny);
+          normEntries[dst + 2] = THREE.DataUtils.toHalfFloat(dnz);
+          normEntries[dst + 3] = halfTarget;
+        }
+      }
+    } else {
+      const halfTarget: number = THREE.DataUtils.toHalfFloat(t);
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        const dx: number = positions[o]!;
+        const dy: number = positions[o + 1]!;
+        const dz: number = positions[o + 2]!;
+        const dnx: number = normals[o]!;
+        const dny: number = normals[o + 1]!;
+        const dnz: number = normals[o + 2]!;
+        const posNz: boolean = dx !== 0 || dy !== 0 || dz !== 0;
+        const normNz: boolean = dnx !== 0 || dny !== 0 || dnz !== 0;
+        if (!posNz && !normNz) continue;
+        const v: number = indices === null ? k : indices[k]!;
+        if (posNz) {
+          const slot: number = posCursor[v]!;
+          posCursor[v] = slot + 1;
+          const dst: number = slot * 4;
+          posEntries[dst] = dx;
+          posEntries[dst + 1] = dy;
+          posEntries[dst + 2] = dz;
+          posEntries[dst + 3] = t;
+        }
+        if (normNz) {
+          const slot: number = normCursor[v]!;
+          normCursor[v] = slot + 1;
+          const dst: number = slot * 4;
+          normEntries[dst] = THREE.DataUtils.toHalfFloat(dnx);
+          normEntries[dst + 1] = THREE.DataUtils.toHalfFloat(dny);
+          normEntries[dst + 2] = THREE.DataUtils.toHalfFloat(dnz);
+          normEntries[dst + 3] = halfTarget;
+        }
+      }
+    }
+  }
+
+  const posOffsetTexture: THREE.DataTexture = createDataTexture(
+    posOffsetBuffer,
+    posOffsetWidth,
+    posOffsetHeight,
+    THREE.RedIntegerFormat,
+    THREE.UnsignedIntType,
+  );
+  const posEntryTexture: THREE.DataTexture = createDataTexture(
+    posEntries,
+    posEntryWidth,
+    posEntryHeight,
+    THREE.RGBAFormat,
+    THREE.FloatType,
+  );
+  const normOffsetTexture: THREE.DataTexture | null =
+    hasNormals && normOffsetBuffer !== null
+      ? createDataTexture(
+          normOffsetBuffer,
+          normOffsetWidth,
+          normOffsetHeight,
+          THREE.RedIntegerFormat,
+          THREE.UnsignedIntType,
+        )
+      : null;
+  const normEntryTexture: THREE.DataTexture | null =
+    hasNormals && normEntries !== null
+      ? createDataTexture(
+          normEntries,
+          normEntryWidth,
+          normEntryHeight,
+          THREE.RGBAFormat,
+          THREE.HalfFloatType,
+        )
+      : null;
+
+  const bytes: number =
+    posOffsetWidth * posOffsetHeight * 4 +
+    posEntryWidth * posEntryHeight * 16 +
+    (hasNormals
+      ? normOffsetWidth * normOffsetHeight * 4 +
+        normEntryWidth * normEntryHeight * 8
+      : 0);
+
+  let disposed: boolean = false;
+  return {
+    names,
+    vertexCount,
+    targetCount,
+    posOffsets: posOffsetBuffer.subarray(0, offsetTexels),
+    posEntries,
+    posEntryCount,
+    posOffsetTexture,
+    posOffsetSize: new THREE.Vector2(posOffsetWidth, posOffsetHeight),
+    posEntryTexture,
+    posEntrySize: new THREE.Vector2(posEntryWidth, posEntryHeight),
+    hasNormals,
+    normOffsets:
+      normOffsetBuffer === null
+        ? null
+        : normOffsetBuffer.subarray(0, offsetTexels),
+    normEntries,
+    normEntryCount,
+    normOffsetTexture,
+    normOffsetSize: hasNormals
+      ? new THREE.Vector2(normOffsetWidth, normOffsetHeight)
+      : null,
+    normEntryTexture,
+    normEntrySize: hasNormals
+      ? new THREE.Vector2(normEntryWidth, normEntryHeight)
+      : null,
+    textureCount: hasNormals ? 4 : 2,
+    bytes,
+    version: 0,
+    dispose: (): void => {
+      if (disposed) return;
+      disposed = true;
+      posOffsetTexture.dispose();
+      posEntryTexture.dispose();
+      normOffsetTexture?.dispose();
+      normEntryTexture?.dispose();
+    },
+  };
+}
+
+function createDataTexture(
+  data: THREE.TypedArray,
+  width: number,
+  height: number,
+  format: THREE.PixelFormat,
+  type: THREE.TextureDataType,
+): THREE.DataTexture {
+  const texture: THREE.DataTexture = new THREE.DataTexture(
+    data,
+    width,
+    height,
+    format,
+    type,
+  );
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.generateMipmaps = false;
+  texture.flipY = false;
+  texture.unpackAlignment = 4;
+  texture.needsUpdate = true;
+  return texture;
+}

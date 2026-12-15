@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionChain } from "../../motion/AutoMovieCoreMotionChain";
+import type { AutoMovieCoreMotionChain } from "../../motion/evaluation/AutoMovieCoreMotionChain";
 import type { IAttitude } from "./IAttitude";
 import { prepareAttitude } from "./prepareAttitude";
 import { prepareReachBinding } from "./prepareReachBinding";

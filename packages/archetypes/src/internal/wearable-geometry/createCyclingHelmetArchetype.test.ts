@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import type { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
+import type { AutoMovieArchetypeCyclingHelmet } from "../../props/equipment/AutoMovieArchetypeCyclingHelmet";
 import { UP } from "../world-axes/UP";
 import { createCyclingHelmetArchetype } from "./createCyclingHelmetArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -110,7 +110,6 @@ describe("createCyclingHelmetArchetype", (): void => {
         }),
         "model maximum",
       );
-      assert.equal(model.physicalMaterial, "composite");
       assert.ok(nclose(model.properties.mass, mass));
       assert.ok(nclose(model.properties.centerOfMass.x, 0));
       assert.ok(nclose(model.properties.centerOfMass.z, 0));
@@ -211,7 +210,6 @@ function assertSideGrip(
     { x: 1, y: 0, z: 0 },
   );
   assert.equal(site.kind, "handle");
-  assert.equal(site.grip, "power");
   assert.ok(
     site.aperture !== undefined && site.aperture > 0 && site.aperture < height,
   );

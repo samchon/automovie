@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeGlove } from "../../sport/AutoMovieArchetypeGlove";
+import type { AutoMovieArchetypeGlove } from "../../sport/equipment/AutoMovieArchetypeGlove";
 import { GLOVE_OBR_SOURCE } from "./GLOVE_OBR_SOURCE";
 
 /** The band of each free dimension, by kind. */

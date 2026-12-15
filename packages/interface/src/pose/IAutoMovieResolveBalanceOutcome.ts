@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
  * A body's state at an impulse. The impulse magnitudes at which the outcome
@@ -52,6 +52,15 @@ export namespace IAutoMovieResolveBalanceOutcome {
     /** Gravitational acceleration, m/s²; standard when absent. */
     gravity?: number;
   }
+
+  /**
+   * The body's state, the impulse, the support and the first foot's landing at
+   * one moment.
+   */
+  export type IMoment = Pick<
+    IProps,
+    "centre" | "velocity" | "impulse" | "at" | "support" | "first"
+  >;
 
   /** The impulse magnitudes at which the outcome changes, N s. */
   export interface IBounds {

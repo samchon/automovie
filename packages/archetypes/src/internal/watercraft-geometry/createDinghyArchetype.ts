@@ -3,7 +3,7 @@ import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeDinghy } from "../../vehicles/AutoMovieArchetypeDinghy";
+import type { AutoMovieArchetypeDinghy } from "../../vehicles/water/AutoMovieArchetypeDinghy";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DINGHY_BANDS } from "./DINGHY_BANDS";
 import { DINGHY_UNITS } from "./DINGHY_UNITS";

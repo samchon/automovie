@@ -118,10 +118,6 @@ describe("prepareVehicleSlides", () => {
     assert.equal(refused.errors[0]!.path, "$input.slips[0].angle");
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Reports a malformed ramp and a separate slide whose countersteer exceeds the rig's lock.
-   * @evidence contracts/development/testing.md#independent-expectations The disjoint intervals identify different authored paths and neither prevents inspecting the other.
-   */
   test("reports input and physical failures from separate slides", () => {
     const refused = prepareVehicleSlides({ ...CAR, lock: 90 }, STRAIGHT, [
       { ...SLIDE, from: 1, to: 2, ramp: -1 },

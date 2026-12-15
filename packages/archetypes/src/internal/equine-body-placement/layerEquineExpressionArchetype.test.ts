@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
-import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
+import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/equine/AutoMovieArchetypeEquineExpressionCue";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { layerEquineExpressionArchetype } from "./layerEquineExpressionArchetype";

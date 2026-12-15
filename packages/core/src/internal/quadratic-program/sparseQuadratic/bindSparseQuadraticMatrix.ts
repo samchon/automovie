@@ -1,4 +1,4 @@
-import type { AutoMovieCoreSparseQuadratic } from "../../../math/AutoMovieCoreSparseQuadratic";
+import type { AutoMovieCoreSparseQuadratic } from "../../../math/optimization/AutoMovieCoreSparseQuadratic";
 
 /**
  * Validate a CSC pattern and copy it without values.

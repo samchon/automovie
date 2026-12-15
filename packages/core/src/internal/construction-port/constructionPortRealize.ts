@@ -20,10 +20,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreConstructionPortBand } from "../../geometry/AutoMovieCoreConstructionPortBand";
-import type { AutoMovieCoreConstructionPortCurve } from "../../geometry/AutoMovieCoreConstructionPortCurve";
-import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { AutoMovieCoreConstructionPortBand } from "../../geometry/construction/AutoMovieCoreConstructionPortBand";
+import type { AutoMovieCoreConstructionPortCurve } from "../../geometry/construction/AutoMovieCoreConstructionPortCurve";
+import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { profiledConstructionSplitBand } from "../construction-split/profiledConstructionSplitBand";
 import { stripConstructionSplitBand } from "../construction-split/stripConstructionSplitBand";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -32,6 +32,7 @@ import { prepareConstructionWarnings } from "../solid-construction/prepareConstr
 import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
 import { snapConstructionState } from "../solid-construction/snapConstructionState";
 import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 import { carriedConstructionPortBand } from "./carriedConstructionPortBand";
 import { collarConstructionPortRings } from "./collarConstructionPortRings";
@@ -429,13 +430,17 @@ export function constructionPortRealize(
     const ring: number[] = [];
     for (const psi of band.childPhases) {
       const station: number = railAt(psi);
-      const sampled: ReturnType<typeof part.jet> = part.jet(station, psi);
+      const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+        part,
+        station,
+        psi,
+      );
       observe(sampled);
       if (!sampled.success) return fail(sampled);
       ring.push(
         AutoMovieCoreSolidMeshWrite.vertex(
           mesh,
-          sampled.value.p,
+          sampled.value,
           partOwner,
           station,
           psi,

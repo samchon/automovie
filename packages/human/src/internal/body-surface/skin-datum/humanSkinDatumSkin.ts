@@ -1,18 +1,11 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanSkinDatum } from "../../../generation/AutoMovieHumanSkinDatum";
+import type { AutoMovieHumanSkinDatum } from "../../../generation/body/surface/AutoMovieHumanSkinDatum";
 
 /**
  * A skin datum on a scaled wall: its in-plane offset from the path point at its own station scaled by the ratio there. A ratio of
  * exactly one returns the point itself.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The wall's section is an affine map about its path point by `[a, b]` along `u` and `v`; a point of the section's plane moves with that map, its along-path offset kept.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One station, one frame, one ratio, one affine map.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Reads the ratio at the datum's own station, never a neighbouring datum's; nonpositive ratios are refused.
- * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one point.
  */
 export function humanSkinDatumSkin(point: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
   const station: number = wall.station(point);

@@ -1,6 +1,7 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
+import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
+import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
 import { smoothstep5 } from "./smoothstep5";
 
 /**
@@ -27,63 +28,85 @@ export function prepareHumanMandibularClearance(
   bound: Uint8Array,
   jawWeights: Float64Array,
 ): ((
-  v: number, point: readonly number[], carried: readonly number[], soft: Float64Array,
+  v: number,
+  point: readonly number[],
+  carried: readonly number[],
+  soft: Float64Array,
   place?: (point: readonly number[], out: number[]) => void,
 ) => void) | null {
-  const remap: Map<number, number> = new Map();
+  const vertexCount: number = positions.length / 3;
+  const remap: Int32Array = new Int32Array(vertexCount).fill(-1);
+  let remapCount: number = 0;
   const vertices: number[] = [];
   const faces: number[] = [];
-  const low: number[] = [Infinity, Infinity, Infinity];
-  const high: number[] = [-Infinity, -Infinity, -Infinity];
+  let lowX: number = Infinity;
+  let lowY: number = Infinity;
+  let lowZ: number = Infinity;
+  let highX: number = -Infinity;
+  let highY: number = -Infinity;
+  let highZ: number = -Infinity;
+
+  function emitCorner(v: number): void {
+    let mapped: number = remap[v]!;
+    if (mapped === -1) {
+      mapped = remapCount++;
+      remap[v] = mapped;
+      const off: number = 3 * v;
+      const x: number = positions[off]!;
+      const y: number = positions[off + 1]!;
+      const z: number = positions[off + 2]!;
+      vertices.push(x, y, z);
+      if (x < lowX) lowX = x;
+      if (x > highX) highX = x;
+      if (y < lowY) lowY = y;
+      if (y > highY) highY = y;
+      if (z < lowZ) lowZ = z;
+      if (z > highZ) highZ = z;
+    }
+    faces.push(mapped);
+  }
+
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
-    if (!bound[a] || !bound[b] || !bound[c] ||
-        jawWeights[a] !== 1 || jawWeights[b] !== 1 || jawWeights[c] !== 1) continue;
-    for (const v of [a, b, c]) {
-      if (!remap.has(v)) {
-        remap.set(v, remap.size);
-        for (let k: number = 0; k < 3; ++k) {
-          const value: number = positions[3 * v + k]!;
-          vertices.push(value);
-          low[k] = Math.min(low[k]!, value);
-          high[k] = Math.max(high[k]!, value);
-        }
-      }
-      faces.push(remap.get(v)!);
-    }
+    if (
+      !bound[a] ||
+      !bound[b] ||
+      !bound[c] ||
+      jawWeights[a] !== 1 ||
+      jawWeights[b] !== 1 ||
+      jawWeights[c] !== 1
+    )
+      continue;
+    emitCorner(a);
+    emitCorner(b);
+    emitCorner(c);
   }
-  if (!faces.length) return null;
-  const nearest: ReturnType<typeof AutoMovieCoreGeometry.createSignedMeshQuery> =
-    AutoMovieCoreGeometry.createSignedMeshQuery(
-      {
-        positions: vertices,
-        indices: faces,
-        normals: null,
-        uvs: null,
-        skin: null,
-      },
-      { boundary: "open" },
-    );
-  interface IDepth {
-    gap: number;
-    support: number;
-  }
-  const depths: Map<number, IDepth> = new Map();
+  if (faces.length === 0) return null;
+
+  const surfaceQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
+    vertices,
+    faces,
+  );
+  const depthReady: Uint8Array = new Uint8Array(vertexCount);
+  const gapCache: Float64Array = new Float64Array(vertexCount);
+  const supportCache: Float64Array = new Float64Array(vertexCount);
   const line: number = mouth.stomion / 1000;
   const height: number = mouth.lower / 1000;
   const moved: number[] = [0, 0, 0];
   return (
-    v: number, point: readonly number[], carried: readonly number[], soft: Float64Array,
+    v: number,
+    point: readonly number[],
+    carried: readonly number[],
+    soft: Float64Array,
     place?: (point: readonly number[], out: number[]) => void,
   ): void => {
     const i: number = 3 * v;
     const y: number = positions[i + 1]!;
     if (y >= line) return;
-    const rigid: readonly number[] = place === undefined || jawWeights[v] === 1
-      ? carried
-      : moved;
+    const rigid: readonly number[] =
+      place === undefined || jawWeights[v] === 1 ? carried : moved;
     if (rigid === moved) place!(point, moved);
     const dx: number = carried[0]! - rigid[0]! + soft[i]!;
     const dy: number = carried[1]! - rigid[1]! + soft[i + 1]!;
@@ -91,23 +114,35 @@ export function prepareHumanMandibularClearance(
     const travel: number = Math.hypot(dx, dy, dz);
     if (travel === 0) return;
     const reach: number = 2 * travel;
-    let depth: IDepth | undefined = depths.get(v);
-    if (depth === undefined) {
-      for (let k: number = 0; k < 3; ++k) {
-        const value: number = positions[i + k]!;
-        if (value < low[k]! - reach || value > high[k]! + reach) return;
-      }
-      depth = {
-        gap: nearest([positions[i]!, y, positions[i + 2]!]).distance,
-        support: smoothstep5((line - y) / height),
-      };
-      depths.set(v, depth);
+    let gap: number;
+    let support: number;
+    if (depthReady[v] === 0) {
+      const px: number = positions[i]!;
+      const pz: number = positions[i + 2]!;
+      if (
+        px < lowX - reach ||
+        px > highX + reach ||
+        y < lowY - reach ||
+        y > highY + reach ||
+        pz < lowZ - reach ||
+        pz > highZ + reach
+      )
+        return;
+      gap = surfaceQuery.queryWithin(px, y, pz, Infinity);
+      support = smoothstep5((line - y) / height);
+      gapCache[v] = gap;
+      supportCache[v] = support;
+      depthReady[v] = 1;
+    } else {
+      gap = gapCache[v]!;
+      support = supportCache[v]!;
     }
     // Blend back to the requested shift where at most half the gap
     // is consumed. The full bound applies before the shift reaches it.
-    const { gap, support }: IDepth = depth;
     if (gap >= reach) return;
-    const relief: number = support * smoothstep5(2 - gap / travel) *
+    const relief: number =
+      support *
+      smoothstep5(2 - gap / travel) *
       (1 - gap / Math.hypot(gap, travel));
     soft[i]! -= relief * dx;
     soft[i + 1]! -= relief * dy;

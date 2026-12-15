@@ -9,8 +9,8 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareRopeRappel } from "./prepareRopeRappel";
 import { upright } from "./rope-support/upright";
 import { readMotionFinding } from "../test/motions/readMotionFinding";

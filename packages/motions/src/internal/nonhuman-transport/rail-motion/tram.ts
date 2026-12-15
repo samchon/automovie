@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
+import type { AutoMovieMotionRail } from "../../../primitives/entity/vehicle/AutoMovieMotionRail";
 import { train } from "./train";
 
 /**

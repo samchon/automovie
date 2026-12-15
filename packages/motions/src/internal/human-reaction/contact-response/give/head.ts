@@ -12,13 +12,13 @@ import type {
 
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanLook,
-} from "../../../../authoring/AutoMovieMotionHumanLook";
+} from "../../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../../../authoring/AutoMovieMotionHumanVariation";
+} from "../../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
 import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import type { ContactResponseInstant } from "../ContactResponseInstant";

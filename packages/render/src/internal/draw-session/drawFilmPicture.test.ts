@@ -4,7 +4,7 @@ import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
-import type { AutoMovieRenderTransitionDisplays } from "../../scene/AutoMovieRenderTransitionDisplays";
+import type { AutoMovieRenderTransitionDisplays } from "../../scene/animation/AutoMovieRenderTransitionDisplays";
 import type { IDrawBeautyLayer } from "../film-compositing/IDrawBeautyLayer";
 import type { IDrawBeautyPlateProps } from "../film-compositing/IDrawBeautyPlateProps";
 import type { IDrawBeautyProps } from "../film-compositing/IDrawBeautyProps";

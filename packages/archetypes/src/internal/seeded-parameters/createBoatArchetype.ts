@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { createCanoeArchetype } from "../watercraft-geometry/createCanoeArchetype";
 import { createPullingBoatArchetype } from "../watercraft-geometry/createPullingBoatArchetype";
 import { createRowboatArchetype } from "../watercraft-geometry/createRowboatArchetype";

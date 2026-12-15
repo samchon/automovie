@@ -28,7 +28,7 @@ import type {
 
 import {
   AutoMovieMotionHumanReaction,
-} from "../../../../reaction/AutoMovieMotionHumanReaction";
+} from "../../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../../../action-preparation/readHumanActionPlan";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";

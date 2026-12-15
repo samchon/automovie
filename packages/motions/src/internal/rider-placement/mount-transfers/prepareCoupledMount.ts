@@ -51,7 +51,6 @@ import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
 import { resolvedJoints } from "./resolvedJoints";
 import { supportedReach } from "./supportedReach";
 import { supports } from "./supports";
-import { tread } from "./tread";
 
 /**
  * Solve the terminal mounted key in the actual seat and tread frames. The
@@ -61,20 +60,19 @@ import { tread } from "./tread";
  * Parameter body: The measured rider.
  * Parameter support: The named material prepared for this mount.
  * Parameter preferred: The original settled posture, with the admitted seat root.
+ * Parameter source: The resolved nominal posture used for both bearing tests.
+ * Parameter left: The left foothold admitted on the final material, if any.
+ * Parameter right: The right foothold admitted on the final material, if any.
  * Returns: The seated key or the constraint that prevented its admission.
  */
 export function prepareCoupledMount(
   body: IAutoMovieMotionHumanBody,
   support: IPrepareMountMaterialSeatContext,
   preferred: IAutoMovieMotionHumanPosture,
+  source: IAutoMoviePose,
+  left: ITread | undefined,
+  right: ITread | undefined,
 ): IPrepareCoupledMountResult {
-  const resolve = prepareResolveHumanPosture(body);
-  const source: IAutoMoviePose = resolve({
-    ...preferred,
-    limbs: {},
-  }).pose;
-  const left: ITread | undefined = tread(body, support, source, "left");
-  const right: ITread | undefined = tread(body, support, source, "right");
   if (left === undefined || right === undefined) {
     const errors: IAutoMovieMotionError[] = [];
     if (left === undefined)
@@ -84,6 +82,7 @@ export function prepareCoupledMount(
     return { success: false, value: null, errors };
   }
 
+  const resolve = prepareResolveHumanPosture(body);
   const seatSocket = body.surfaces.sockets.seat;
   const treads: readonly [ITread, ITread] = [left, right];
   const hips = preparePoseBones(

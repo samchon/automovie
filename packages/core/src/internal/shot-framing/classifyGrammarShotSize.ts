@@ -1,6 +1,6 @@
 import type { IAutoMovieCameraIntent } from "@automovie/interface";
 
-import { AutoMovieCoreFramingHeightFraction } from "../../film/AutoMovieCoreFramingHeightFraction";
+import { AutoMovieCoreFramingHeightFraction } from "../../film/camera/AutoMovieCoreFramingHeightFraction";
 
 export function classifyGrammarShotSize(
   frameOccupancy: number,

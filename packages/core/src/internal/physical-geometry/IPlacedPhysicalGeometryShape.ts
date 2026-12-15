@@ -3,7 +3,7 @@ import type {
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 
 /** Raw world bounds and local geometry retained by one placed scene part. */
 export interface IPlacedPhysicalGeometryShape {

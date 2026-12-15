@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import { QUADRUPED_LEADED_GAITS } from "./QUADRUPED_LEADED_GAITS";
 import { ofQuadrupedGaitArchetype } from "./ofQuadrupedGaitArchetype";
 

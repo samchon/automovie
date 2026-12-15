@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/AutoMovieArchetypeSpacecraft";
+import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/air/AutoMovieArchetypeSpacecraft";
 
 /** Units of the controlled dimensions and derived mass. */
 export const SPACECRAFT_UNITS: Readonly<

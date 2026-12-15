@@ -4,18 +4,24 @@ import type {
 } from "@automovie/interface";
 
 /** Assign the helper and helped roles to the same transfer. */
-export const assistedTransferMutual: IAutoMovieMotionHumanMutual<
+export function assistedTransferMutual(): IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanAssistedTransfer.Role
-> = {
-  name: "assistedTransfer",
-  roles: ["helper", "helped"],
-  act: (role, params, cast): IAutoMovieMotionHumanMutual.IAct => ({
-    name: "assistedTransferBody",
-    params: {
-      ...params,
-      role,
-      partner: cast[role === "helper" ? "helped" : "helper"],
-    },
-  }),
-};
+> {
+  return {
+    name: "assistedTransfer",
+    roles: ["helper", "helped"],
+    act: (
+      role: IAutoMovieMotionHumanAssistedTransfer.Role,
+      params: IAutoMovieMotionHumanAssistedTransfer,
+      cast: Readonly<Record<IAutoMovieMotionHumanAssistedTransfer.Role, string>>,
+    ): IAutoMovieMotionHumanMutual.IAct => ({
+      name: "assistedTransferBody",
+      params: {
+        ...params,
+        role,
+        partner: cast[role === "helper" ? "helped" : "helper"],
+      },
+    }),
+  };
+}

@@ -15,10 +15,12 @@ import {
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanGroup,
   AutoMovieMotionHumanHandling,
+  AutoMovieMotionHumanHousehold,
   AutoMovieMotionHumanMartialArt,
   AutoMovieMotionHumanRest,
   AutoMovieMotionHumanSocial,
   AutoMovieMotionHumanSport,
+  AutoMovieMotionHumanUtensilTasks,
   AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
@@ -371,6 +373,9 @@ export namespace MotionInventory {
       holdHandles: "holdHandles",
     },
     AutoMovieMotionHumanCarrying: {
+      slideOnSurface: "slideOnSurface",
+      liftTwoHand: "liftTwoHand",
+      setDownTwoHand: "setDownTwoHand",
       turn: "turn",
       carryBox: "carryBox",
       carryTray: "carryTray",
@@ -407,6 +412,9 @@ export namespace MotionInventory {
       drill: "drillDrill",
     },
     AutoMovieMotionHumanEveryday: {
+      seatedHold: "seatedHold",
+      patSurface: "patSurface",
+      overShoulderGlance: "overShoulderGlance",
       leanOn: "leanOn",
       brace: "brace",
       kneel: "kneel",
@@ -460,6 +468,8 @@ export namespace MotionInventory {
       regrasp: "regrasp",
     },
     AutoMovieMotionHumanFencing: {
+      armedTravel: "armedTravel",
+      dropWeapon: "dropWeapon",
       guard: "fencingGuard",
       cut: "fencingCut",
       thrust: "thrust",
@@ -951,6 +961,26 @@ export namespace MotionInventory {
               AutoMovieMotionHumanHandling.putDownPlaying,
               "AutoMovieMotionHumanHandling.putDownPlaying",
             );
+          if (name === "turnFastener")
+            return action(
+              "utensilTasks",
+              name,
+              AutoMovieMotionHumanUtensilTasks.turnFastener,
+              `${owner}.${member}`,
+              undefined,
+              AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying,
+              "AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying",
+            );
+          if (name === "loadLaundry")
+            return action(
+              "household",
+              name,
+              AutoMovieMotionHumanHousehold.loadLaundry,
+              `${owner}.${member}`,
+              undefined,
+              AutoMovieMotionHumanHousehold.loadLaundryPlaying,
+              "AutoMovieMotionHumanHousehold.loadLaundryPlaying",
+            );
           const template: Template = (
             Motions as unknown as Record<string, Record<string, Template>>
           )[owner]![member]!;
@@ -1057,15 +1087,17 @@ export namespace MotionInventory {
     record: IAutoMovieMotionHumanMutual;
   }
 
-  const joined: ReadonlyMap<string, IMutualBinding> = new Map(
-    Object.entries(mutuals).map(([name, record]) => [
+  const joined: ReadonlyMap<string, () => IAutoMovieMotionHumanMutual> = new Map(
+    Object.entries(mutuals).map(([name, factory]) => [
       name,
-      { record: record as IAutoMovieMotionHumanMutual },
+      factory as () => IAutoMovieMotionHumanMutual,
     ]),
   );
 
   export function mutual(name: string): IMutualBinding | undefined {
-    return joined.get(name);
+    const factory: (() => IAutoMovieMotionHumanMutual) | undefined =
+      joined.get(name);
+    return factory === undefined ? undefined : { record: factory() };
   }
 
   /**

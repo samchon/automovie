@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypePoloMallet } from "../../sport/AutoMovieArchetypePoloMallet";
+import type { AutoMovieArchetypePoloMallet } from "../../sport/equipment/AutoMovieArchetypePoloMallet";
 import { PROVISIONAL_UNREAD_SOURCE } from "./PROVISIONAL_UNREAD_SOURCE";
 
 /** The band of each free dimension. */

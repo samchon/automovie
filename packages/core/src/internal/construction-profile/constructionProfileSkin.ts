@@ -7,10 +7,10 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidBodyMerge } from "../../geometry/AutoMovieCoreSolidBodyMerge";
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/AutoMovieCoreSolidMeshConstraints";
-import { AutoMovieCoreSolidMeshTessellate } from "../../geometry/AutoMovieCoreSolidMeshTessellate";
-import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreSolidBodyMerge } from "../../geometry/solid/AutoMovieCoreSolidBodyMerge";
+import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
+import { AutoMovieCoreSolidMeshTessellate } from "../../geometry/solid/AutoMovieCoreSolidMeshTessellate";
+import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
 
 export function constructionProfileSkin(
   body: IAutoMovieSolidBody.IBody,

@@ -1,4 +1,4 @@
-import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 
 /**
  * Value snapshot of a cartoon face's head-pose and expression inputs, used to

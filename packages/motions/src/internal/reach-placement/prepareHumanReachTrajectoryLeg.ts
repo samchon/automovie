@@ -28,6 +28,7 @@ import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
 import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
+import { readHumanLegLengths } from "./readHumanLegLengths";
 
 /**
  * A leg goal's read: the ankle goal that lays the foot's named sole point on
@@ -39,13 +40,24 @@ import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
  * Parameter props: The goal and its reading.
  * Returns: The read.
  * Refuses with `parameter` (axis `goal.effector`) for an effector other
- * than a foot, and (axis `knee`) for a bend other than a pole.
+ * than a foot, knee or shin, and (axis `knee`) for a bend other than a pole.
  */
 export function prepareHumanReachTrajectoryLeg(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
 ): IAutoMovieResult<HumanReachTrajectoryRead, IAutoMovieMotionError, null> {
   const effector: IAutoMovieMotionHumanEffector = props.goal.effector;
+  if (effector.type === "shin" && effector.at !== undefined &&
+      (effector.at < 0 || effector.at > 1))
+    return refuseHumanMotion({
+      performer: context.subject,
+      kind: "parameter",
+      axis: "goal.effector.at",
+      value: effector.at,
+      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
+      reason: "the shin point lies outside the segment from knee to ankle",
+      fix: "name a share between zero and one",
+    }, context.offset + props.opening);
   if (
     effector.type !== "foot" &&
     effector.type !== "knee" &&
@@ -78,15 +90,47 @@ export function prepareHumanReachTrajectoryLeg(
     pole,
   );
   if (effector.type === "knee" || effector.type === "shin") {
+    // A driven shin moves the material target before resolving the knee.
+    // Leave the target and its pole in world space until the drive is known.
+    const share: number = effector.type === "shin" ? (effector.at ?? SHIN) : 0;
+    const target: ReturnType<typeof prepareHumanReachEffectorFrame> =
+      prepareHumanReachEffectorFrame(context, props);
+    function pointReader(): HumanReachTrajectoryRead {
+      return prepareHumanReachGoalSample(
+        target,
+        knee,
+        props.trace,
+        (
+          _posture: IAutoMovieMotionHumanPosture,
+          _time: number,
+          at: IAutoMovieRigidTransform,
+          bend: IAutoMovieVector3,
+        ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => ({
+          success: true,
+          value: { point: at.position, bend },
+        }),
+      );
+    }
+    if (props.driveShin && effector.type === "shin")
+      return { success: true, value: pointReader() };
     const folded: ReturnType<typeof prepareFoldHumanReach> = prepareFoldHumanReach(
       context,
       props,
       "leg",
-      effector.type === "shin" ? (effector.at ?? SHIN) : 0,
-      prepareHumanReachEffectorFrame(context, props),
+      share,
+      target,
       pole === undefined ? undefined : knee,
     );
     props.uses.push(...folded.uses);
+    if (props.shift && props.fold === undefined && share > 0) {
+      // Measure the requested point before solving the knee. The same
+      // target reader owns the frozen opening and its findings in both stages.
+      const { thigh, shank }: ReturnType<typeof readHumanLegLengths> =
+        readHumanLegLengths(context.body, props.side);
+      const radius: number = thigh + share * shank;
+      const material: { read: HumanReachTrajectoryRead; radius: number } = { read: pointReader(), radius };
+      folded.read.material = (): typeof material => material;
+    }
     return { success: true, value: folded.read };
   }
   const socket: IAutoMovieHumanoidSurfaces.IFrame = soleSocket(
@@ -107,26 +151,37 @@ export function prepareHumanReachTrajectoryLeg(
     context,
     props,
   );
+  // Invert the sole offset once for a world frame. A moving sole uses
+  // the same closed form at its current observation, before trace and IK.
+  function ankle(at: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
+    const rotation: IAutoMovieQuaternion = align({
+      normal: AutoMovieCoreQuaternion.rotateVector(at.rotation, UP),
+      forward: AutoMovieCoreQuaternion.rotateVector(at.rotation, FORWARD),
+    });
+    return {
+      position: AutoMovieCoreVector3.subtract(
+        at.position,
+        AutoMovieCoreQuaternion.rotateVector(rotation, contact),
+      ),
+      rotation,
+    };
+  }
+  const fixed: IAutoMovieRigidTransform | undefined =
+    frame.fixed === undefined ? undefined : ankle(frame.fixed);
   const read: HumanReachTrajectoryRead = prepareHumanReachGoalSample(frame, knee, props.trace, (
     _posture: IAutoMovieMotionHumanPosture,
     t: number,
     at: IAutoMovieRigidTransform,
     bend: IAutoMovieVector3,
   ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => {
-    const rotation: IAutoMovieQuaternion = align({
-      normal: AutoMovieCoreQuaternion.rotateVector(at.rotation, UP),
-      forward: AutoMovieCoreQuaternion.rotateVector(at.rotation, FORWARD),
-    });
+    const { position: point, rotation }: IAutoMovieRigidTransform = fixed ?? ankle(at);
     const freedom: ReturnType<typeof free> = free(t, at.position, rotation);
     if (!freedom.success) return freedom;
     const value: IAutoMovieHumanLimbGoal = {
-      point: AutoMovieCoreVector3.subtract(
-        at.position,
-        AutoMovieCoreQuaternion.rotateVector(rotation, contact),
-      ),
-      rotation,
+      point: fixed === undefined ? point : { ...point },
+      rotation: fixed === undefined ? rotation : { ...rotation },
       bend,
-      contact,
+      contact: { ...contact },
       ...freedom.value,
     };
     return { ...freedom, value };

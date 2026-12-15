@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { FORWARD as AIRBORNE_TAKEOFF_ANGLES_DATA_FORWARD } from "./airborne-takeoff-angles-data/FORWARD";
 import { LATERAL as AIRBORNE_TAKEOFF_ANGLES_DATA_LATERAL } from "./airborne-takeoff-angles-data/LATERAL";

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { bracketedCrossing } from "./bracketedCrossing";
 
 describe("bracketedCrossing", () => {

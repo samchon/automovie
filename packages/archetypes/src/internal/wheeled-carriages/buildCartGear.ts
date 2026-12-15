@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { UP } from "../world-axes/UP";
 import type { ICartGear } from "./ICartGear";
 import { buildCartWheelPair } from "./buildCartWheelPair";

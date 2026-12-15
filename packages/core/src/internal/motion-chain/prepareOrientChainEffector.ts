@@ -10,11 +10,11 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/AutoMovieCoreDefaultJointAxes";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionChainTwist } from "../../motion/AutoMovieCoreMotionChainTwist";
-import { AutoMovieCoreMotionJointProjection } from "../../motion/AutoMovieCoreMotionJointProjection";
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
+import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";

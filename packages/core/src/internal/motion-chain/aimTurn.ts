@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionChain } from "../../motion/AutoMovieCoreMotionChain";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionChain } from "../../motion/evaluation/AutoMovieCoreMotionChain";
 import { ALIGNED } from "./ALIGNED";
 import type { IAimDifference } from "./IAimDifference";
 import type { IAimRay } from "./IAimRay";

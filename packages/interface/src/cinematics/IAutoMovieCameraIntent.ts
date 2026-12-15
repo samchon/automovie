@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieCameraFraming } from "../harness/AutoMovieCameraFraming";
 import type { IAutoMovieCameraAction } from "../harness/IAutoMovieCameraAction";
 import type { IAutoMovieCameraFocusPull } from "./IAutoMovieCameraFocusPull";

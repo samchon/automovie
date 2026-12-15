@@ -1,11 +1,11 @@
 import type { IAutoMovieClip } from "../core/IAutoMovieClip";
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
-import type { IAutoMovieMotion } from "../motion/IAutoMovieMotion";
-import type { IAutoMovieFormationMotion } from "../production/IAutoMovieFormationMotion";
-import type { IAutoMoviePerformShotCoverageJob } from "../production/IAutoMoviePerformShotCoverageJob";
-import type { IAutoMoviePerformShotFrameJob } from "../production/IAutoMoviePerformShotFrameJob";
-import type { IAutoMoviePerformShotProps } from "../production/IAutoMoviePerformShotProps";
+import type { IAutoMovieMotion } from "../motion/schedule/IAutoMovieMotion";
+import type { IAutoMovieFormationMotion } from "../production/formation/IAutoMovieFormationMotion";
+import type { IAutoMoviePerformShotCoverageJob } from "../production/shot/IAutoMoviePerformShotCoverageJob";
+import type { IAutoMoviePerformShotFrameJob } from "../production/shot/IAutoMoviePerformShotFrameJob";
+import type { IAutoMoviePerformShotProps } from "../production/shot/IAutoMoviePerformShotProps";
 import type { IAutoMovieCameraClearanceRuntime } from "./IAutoMovieCameraClearanceRuntime";
 
 /**

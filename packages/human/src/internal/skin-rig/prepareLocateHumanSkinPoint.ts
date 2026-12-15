@@ -35,11 +35,12 @@ export function prepareLocateHumanSkinPoint(mesh: {
   };
 }
 
-/** Share one incident-corner index among all attachments on the skin. */
+/** Share one pre-indexed chart lookup among all attachments on the skin. */
 function indexMaterialTriangles(
   mesh: Parameters<typeof prepareLocateHumanSkinPoint>[0],
 ): ReturnType<typeof prepareLocateHumanSkinPoint> {
   const { coordinates, indices } = mesh;
+  const ownerCount: number = mesh.owners.length;
   const triangles: number[][] = mesh.owners.map((): number[] => []);
   const incident: Int32Array = new Int32Array(coordinates.length / 3).fill(-1);
   for (let i: number = 0; i < indices.length; i += 3) {
@@ -64,52 +65,85 @@ function indexMaterialTriangles(
   let count: number = 0;
   for (const corner of incident) if (corner !== -1) incident[count++] = corner;
   const corners: Int32Array = incident.subarray(0, count);
-  function compare(corner: number, owner: number, station: number, phase: number): number {
+  function compareCorner(
+    corner: number,
+    owner: number,
+    station: number,
+    phase: number,
+  ): number {
     const at: number = 3 * indices[corner]!;
-    return coordinates[at]! - owner || coordinates[at + 1]! - station || coordinates[at + 2]! - phase;
+    return (
+      coordinates[at]! - owner ||
+      coordinates[at + 1]! - station ||
+      coordinates[at + 2]! - phase
+    );
   }
   corners.sort((a: number, b: number): number => {
     const at: number = 3 * indices[b]!;
-    return compare(
+    return compareCorner(
       a,
       coordinates[at]!,
       coordinates[at + 1]!,
       coordinates[at + 2]!,
     );
   });
-  const ownerIndex: Map<string, number> = new Map(
-    mesh.owners.map((name: string, index: number): [string, number] => [
-      name,
-      index,
-    ]),
-  );
-  const weights: [number, number, number] = [0, 0, 0];
-  return (coord: IAutoMovieHumanMaterialCoordinate): IAutoMovieHumanSkinPoint => {
-    const owner: number | undefined = ownerIndex.get(coord.owner);
-    if (owner === undefined || triangles[owner]!.length === 0)
-      throw new Error(
-        `IAutoMovieHumanPreparedSkin.locate: no triangle of surface owner "${coord.owner}"`,
-      );
-    let lo: number = 0;
-    let hi: number = count;
-    while (lo < hi) {
-      const mid: number = (lo + hi) >>> 1;
-      if (compare(corners[mid]!, owner, coord.station, coord.phase) < 0) lo = mid + 1;
-      else hi = mid;
-    }
-    if (lo < count && compare(corners[lo]!, owner, coord.station, coord.phase) === 0) {
-      const k: number = corners[lo]!;
-      const i: number = k - (k % 3);
-      const unit: [number, number, number] = [0, 0, 0];
-      unit[k - i] = 1;
-      return {
-        vertices: [indices[i]!, indices[i + 1]!, indices[i + 2]!],
-        weights: unit,
-      };
-    }
-    let best: IAutoMovieHumanSkinPoint | null = null;
-    let nearest: number = Infinity;
-    for (const i of triangles[owner]!) {
+
+  // Freeze sorted corner attributes and per-owner wrapped triangle charts into
+  // flat typed arrays once so subsequent `locate()` calls perform zero reads of
+  // `mesh.coordinates` or `mesh.indices` and zero repeated `wrap()` / corner collapse.
+  const cornerOwner: Int32Array = new Int32Array(count);
+  const cornerStation: Float64Array = new Float64Array(count);
+  const cornerPhase: Float64Array = new Float64Array(count);
+  const cornerSlot: Uint8Array = new Uint8Array(count);
+  const cornerV0: Int32Array = new Int32Array(count);
+  const cornerV1: Int32Array = new Int32Array(count);
+  const cornerV2: Int32Array = new Int32Array(count);
+  for (let idx: number = 0; idx < count; ++idx) {
+    const k: number = corners[idx]!;
+    const v: number = indices[k]!;
+    const at: number = 3 * v;
+    cornerOwner[idx] = coordinates[at]!;
+    cornerStation[idx] = coordinates[at + 1]!;
+    cornerPhase[idx] = coordinates[at + 2]!;
+    const base: number = k - (k % 3);
+    cornerSlot[idx] = k - base;
+    cornerV0[idx] = indices[base]!;
+    cornerV1[idx] = indices[base + 1]!;
+    cornerV2[idx] = indices[base + 2]!;
+  }
+
+  interface IOwnerChart {
+    readonly count: number;
+    readonly a: Int32Array;
+    readonly b: Int32Array;
+    readonly c: Int32Array;
+    readonly ax: Float64Array;
+    readonly phase: Float64Array;
+    readonly bx: Float64Array;
+    readonly by: Float64Array;
+    readonly cx: Float64Array;
+    readonly cy: Float64Array;
+    readonly minStation: Float64Array;
+    readonly maxStation: Float64Array;
+  }
+
+  const charts: IOwnerChart[] = new Array<IOwnerChart>(ownerCount);
+  for (let owner: number = 0; owner < ownerCount; ++owner) {
+    const list: number[] = triangles[owner]!;
+    const n: number = list.length;
+    const triA: Int32Array = new Int32Array(n);
+    const triB: Int32Array = new Int32Array(n);
+    const triC: Int32Array = new Int32Array(n);
+    const triAx: Float64Array = new Float64Array(n);
+    const triPhase: Float64Array = new Float64Array(n);
+    const triBx: Float64Array = new Float64Array(n);
+    const triBy: Float64Array = new Float64Array(n);
+    const triCx: Float64Array = new Float64Array(n);
+    const triCy: Float64Array = new Float64Array(n);
+    const triMinStation: Float64Array = new Float64Array(n);
+    const triMaxStation: Float64Array = new Float64Array(n);
+    for (let t: number = 0; t < n; ++t) {
+      const i: number = list[t]!;
       const a: number = indices[i]!;
       const b: number = indices[i % 3 === 2 ? i - 2 : i + 1]!;
       const c: number = indices[i % 3 === 0 ? i + 2 : i - 1]!;
@@ -121,17 +155,116 @@ function indexMaterialTriangles(
       const ax: number = coordinates[3 * a + 1]!;
       const bx: number = coordinates[3 * second + 1]!;
       const cx: number = coordinates[3 * third + 1]!;
-      const by: number = phase + wrap(coordinates[3 * second + 2]! - phase);
-      const cy: number = phase + wrap(coordinates[3 * third + 2]! - phase);
-      const px: number = coord.station;
-      const py: number = phase + wrap(coord.phase - phase);
-      closest(ax, phase, bx, by, cx, cy, px, py, weights);
-      const dx: number = weights[0] * ax + weights[1] * bx + weights[2] * cx - px;
+      triA[t] = a;
+      triB[t] = b;
+      triC[t] = c;
+      triAx[t] = ax;
+      triPhase[t] = phase;
+      triBx[t] = bx;
+      triBy[t] = phase + wrap(coordinates[3 * second + 2]! - phase);
+      triCx[t] = cx;
+      triCy[t] = phase + wrap(coordinates[3 * third + 2]! - phase);
+      triMinStation[t] = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx;
+      triMaxStation[t] = ax > bx ? (ax > cx ? ax : cx) : bx > cx ? bx : cx;
+    }
+    charts[owner] = {
+      count: n,
+      a: triA,
+      b: triB,
+      c: triC,
+      ax: triAx,
+      phase: triPhase,
+      bx: triBx,
+      by: triBy,
+      cx: triCx,
+      cy: triCy,
+      minStation: triMinStation,
+      maxStation: triMaxStation,
+    };
+  }
+
+  const ownerIndex: Map<string, number> = new Map(
+    mesh.owners.map((name: string, index: number): [string, number] => [
+      name,
+      index,
+    ]),
+  );
+  const weights: [number, number, number] = [0, 0, 0];
+  return (coord: IAutoMovieHumanMaterialCoordinate): IAutoMovieHumanSkinPoint => {
+    const owner: number | undefined = ownerIndex.get(coord.owner);
+    if (owner === undefined || charts[owner]!.count === 0)
+      throw new Error(
+        `IAutoMovieHumanPreparedSkin.locate: no triangle of surface owner "${coord.owner}"`,
+      );
+    const station: number = coord.station;
+    const coordPhase: number = coord.phase;
+    let lo: number = 0;
+    let hi: number = count;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >>> 1;
+      const cmp: number =
+        cornerOwner[mid]! - owner ||
+        cornerStation[mid]! - station ||
+        cornerPhase[mid]! - coordPhase;
+      if (cmp < 0) lo = mid + 1;
+      else hi = mid;
+    }
+    if (
+      lo < count &&
+      cornerOwner[lo] === owner &&
+      cornerStation[lo] === station &&
+      cornerPhase[lo] === coordPhase
+    ) {
+      const unit: [number, number, number] = [0, 0, 0];
+      unit[cornerSlot[lo]!] = 1;
+      return {
+        vertices: [cornerV0[lo]!, cornerV1[lo]!, cornerV2[lo]!],
+        weights: unit,
+      };
+    }
+    const chart: IOwnerChart = charts[owner]!;
+    const triCount: number = chart.count;
+    const triA: Int32Array = chart.a;
+    const triB: Int32Array = chart.b;
+    const triC: Int32Array = chart.c;
+    const triAx: Float64Array = chart.ax;
+    const triPhase: Float64Array = chart.phase;
+    const triBx: Float64Array = chart.bx;
+    const triBy: Float64Array = chart.by;
+    const triCx: Float64Array = chart.cx;
+    const triCy: Float64Array = chart.cy;
+    const triMinStation: Float64Array = chart.minStation;
+    const triMaxStation: Float64Array = chart.maxStation;
+    let best: IAutoMovieHumanSkinPoint | null = null;
+    let nearest: number = Infinity;
+    for (let t: number = 0; t < triCount; ++t) {
+      // Exact station-axis lower bound: dStation^2 <= dx^2 + dy^2.
+      const minS: number = triMinStation[t]!;
+      const maxS: number = triMaxStation[t]!;
+      if (station < minS) {
+        const ds: number = minS - station;
+        if (ds * ds >= nearest) continue;
+      } else if (station > maxS) {
+        const ds: number = station - maxS;
+        if (ds * ds >= nearest) continue;
+      }
+      const ax: number = triAx[t]!;
+      const phase: number = triPhase[t]!;
+      const bx: number = triBx[t]!;
+      const by: number = triBy[t]!;
+      const cx: number = triCx[t]!;
+      const cy: number = triCy[t]!;
+      const py: number = phase + wrap(coordPhase - phase);
+      closest(ax, phase, bx, by, cx, cy, station, py, weights);
+      const dx: number = weights[0] * ax + weights[1] * bx + weights[2] * cx - station;
       const dy: number = weights[0] * phase + weights[1] * by + weights[2] * cy - py;
       const distance: number = dx * dx + dy * dy;
       if (distance < nearest) {
         nearest = distance;
-        best = { vertices: [a, b, c], weights: [weights[0], weights[1], weights[2]] };
+        best = {
+          vertices: [triA[t]!, triB[t]!, triC[t]!],
+          weights: [weights[0], weights[1], weights[2]],
+        };
         if (distance === 0) break;
       }
     }

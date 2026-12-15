@@ -4,9 +4,9 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
-import { AutoMovieArchetypeEquineStance } from "../../animals/AutoMovieArchetypeEquineStance";
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
+import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/equine/AutoMovieArchetypeEquineLibertyCue";
+import { AutoMovieArchetypeEquineStance } from "../../animals/equine/AutoMovieArchetypeEquineStance";
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/equine/AutoMovieArchetypeEquineStanceCue";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";

@@ -13,13 +13,13 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanGuardHold } from "../guard-pose/prepareHumanGuardHold";
 import { readHumanGuardForm } from "../guard-pose/readHumanGuardForm";

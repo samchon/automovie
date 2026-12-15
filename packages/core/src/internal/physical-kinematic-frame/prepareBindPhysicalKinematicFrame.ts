@@ -15,10 +15,10 @@ import type {
 
 import type {
   AutoMovieCorePhysics,
-} from "../../physics/AutoMovieCorePhysics";
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import {
   preparePhysicalContactBindingAdmission,
 } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";

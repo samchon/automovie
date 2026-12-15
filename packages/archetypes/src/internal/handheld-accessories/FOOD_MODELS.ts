@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
 
 /**
  * Each kind's models whole, the default first: USDA FoodData Central 171688,

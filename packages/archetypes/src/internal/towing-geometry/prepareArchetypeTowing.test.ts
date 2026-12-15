@@ -63,6 +63,35 @@ describe("ArchetypeTowing.prepare", (): void => {
     assert.ok(Math.abs(requireArchetypeFixture(terrain.ground(hitch, 0, datum))) <= 1e-12);
   });
 
+  // Work-count guard: preparing reads no terrain, and each seating on one
+  // plane reads it twice, once at the lever's reach and once to confirm the
+  // solved reach stays on that plane, whatever the heading, height or order.
+  test("reads one level plane twice per seating and never while preparing", (): void => {
+    const gig: Cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "cart", model: "dennettGig" }));
+    const support = readArchetypeOperation(AutoMovieArchetypeCart.towing(gig));
+    assert.ok(support.kind === "singleAxle");
+    const hitch: IAutoMovieVector3 = gig.affordance("coupling").frame.translation;
+    let height: number = 0;
+    let reads: number = 0;
+    const prepared: IArchetypeTowingPrepared<Id> = requireArchetypeFixture(prepareArchetypeTowing(gig, "coupling", {
+      type: "terrain",
+      support,
+      ground: (x: number, z: number): IArchetypeTowingPlane => {
+        ++reads;
+        return { point: { x, y: height, z }, normal: { x: 0, y: 1, z: 0 } };
+      },
+    }));
+    assert.equal(reads, 0);
+    const cases: readonly [number, number][] = [[0, 0], [0.1, Math.PI / 2], [-0.05, -1], [0.1, 0], [0, 2.5]];
+    for (const [level, theta] of [...cases, ...[...cases].reverse()]) {
+      height = level;
+      const before: number = reads;
+      // Level ground seats the axle's datum on the plane itself.
+      assert.ok(Math.abs(requireArchetypeFixture(prepared.ground(hitch, theta, 7)) - level) <= 1e-12, `${level} ${theta}`);
+      assert.equal(reads - before, 2, `${level} ${theta}`);
+    }
+  });
+
   test("retains the front steering pivot on a level four-wheel carriage", (): void => {
     const carriage: Cart = requireArchetypeFixture(AutoMovieArchetypeCart.create({ kind: "carriage" }));
     const support =

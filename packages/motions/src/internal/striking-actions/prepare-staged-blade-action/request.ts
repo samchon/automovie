@@ -1,6 +1,6 @@
 import {
   AutoMovieMotionHumanWeapon,
-} from "../../../authoring/AutoMovieMotionHumanWeapon";
+} from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import type { StageKind } from "./StageKind";
 import type { StageParameters } from "./StageParameters";
 

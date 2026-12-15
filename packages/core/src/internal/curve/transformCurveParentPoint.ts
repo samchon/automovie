@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMatrix4 } from "../../math/AutoMovieCoreMatrix4";
+import { AutoMovieCoreMatrix4 } from "../../math/algebra/AutoMovieCoreMatrix4";
 
 /**
  * Carry a bone-frame point into the world.

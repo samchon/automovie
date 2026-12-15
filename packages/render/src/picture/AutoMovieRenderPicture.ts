@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRasterComparison,
   IAutoMovieRasterImage,
   IAutoMovieRasterPoint,
 } from "@automovie/interface";
@@ -25,13 +26,28 @@ export namespace AutoMovieRenderPicture {
   }
 
   /** Compare two equal-sized pictures and return a marked difference image. */
-  export const compareRasters: typeof compareRastersInternal = compareRastersInternal;
+  export function compareRasters(
+    before: IAutoMovieRasterImage,
+    after: IAutoMovieRasterImage,
+    tolerance?: number,
+  ): IAutoMovieRasterComparison {
+    return compareRastersInternal(before, after, tolerance);
+  }
 
   /** Decode PNG bytes to top-down 8-bit RGBA picture data. */
-  export const decodeRasterPng: typeof decodeRasterPngInternal = decodeRasterPngInternal;
+  export function decodeRasterPng(
+    bytes: Uint8Array,
+  ): Promise<IAutoMovieRasterImage> {
+    return decodeRasterPngInternal(bytes);
+  }
 
   /** Encode a picture as RGB PNG, or straight-alpha RGBA when requested. */
-  export const encodeRasterPng: typeof encodeRasterPngInternal = encodeRasterPngInternal;
+  export function encodeRasterPng(
+    raster: IAutoMovieRasterImage,
+    options?: IPngOptions,
+  ): Promise<Uint8Array> {
+    return encodeRasterPngInternal(raster, options);
+  }
 
   /** Hash the size and RGB bytes of a picture as `sha256:` plus lowercase hex. */
   export function hashRasterImage(
@@ -59,7 +75,14 @@ export namespace AutoMovieRenderPicture {
    * anchor is the top-left pixel. The same clamped rectangle as {@link labelBox}
    * is painted with an opaque background and light glyphs.
    */
-  export const stampRasterLabel: typeof stampRasterLabelInternal = stampRasterLabelInternal;
+  export function stampRasterLabel(
+    raster: IAutoMovieRasterImage,
+    text: string,
+    scale: number,
+    at?: IAutoMovieRasterPoint,
+  ): void {
+    stampRasterLabelInternal(raster, text, scale, at);
+  }
 
   /** Options for `encodeRasterPng`. */
   export interface IPngOptions {

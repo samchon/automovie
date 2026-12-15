@@ -10,11 +10,11 @@ import type {
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";

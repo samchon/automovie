@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeUmbrellaRunner } from "../../props/AutoMovieArchetypeUmbrellaRunner";
+import type { AutoMovieArchetypeUmbrellaRunner } from "../../props/household/AutoMovieArchetypeUmbrellaRunner";
 import { UMBRELLA_RUNNER_OPEN } from "./UMBRELLA_RUNNER_OPEN";
 import { UMBRELLA_RUNNER_RIBS } from "./UMBRELLA_RUNNER_RIBS";
 import { UMBRELLA_RUNNER_STEP } from "./UMBRELLA_RUNNER_STEP";

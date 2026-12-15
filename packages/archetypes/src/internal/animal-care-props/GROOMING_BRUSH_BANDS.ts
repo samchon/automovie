@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGroomingBrush } from "../../animals/AutoMovieArchetypeGroomingBrush";
+import type { AutoMovieArchetypeGroomingBrush } from "../../animals/equine/AutoMovieArchetypeGroomingBrush";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GROOMING_BRUSH_SOURCE } from "./GROOMING_BRUSH_SOURCE";

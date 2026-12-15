@@ -1,21 +1,37 @@
 import assert from "node:assert/strict";
 import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreKinematics,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
+import {
   describe,
   test,
 } from "vitest";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
+import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { preparePaceHumanMotion } from "../../action-placement/preparePaceHumanMotion";
+import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
+import { IDENTITY } from "../../reference-frames/IDENTITY";
+import { ZERO } from "../../reference-frames/ZERO";
 import {
   AutoMovieMotionHumanChain,
-} from "../../../chain/AutoMovieMotionHumanChain";
+} from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import {
   AutoMovieMotionHumanPerformance,
-} from "../../../perform/AutoMovieMotionHumanPerformance";
+} from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import {
   AutoMovieMotionHumanTouch,
-} from "../../../touch/AutoMovieMotionHumanTouch";
+} from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
 import {
   humanFixtureBody,
 } from "../../test/motions/humanFixtureBody";
@@ -28,6 +44,7 @@ import {
 import {
   motionActionContext,
 } from "../../test/motions/motionActionContext";
+import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 import { heldToolContext } from "../../test/motions/heldToolContext";
@@ -68,6 +85,50 @@ test("an absent handhold cannot publish a grip or a contact", async (): Promise<
 
 describe("act", async () => {
   const body = await humanFixtureBody("m-average");
+
+  for (const [kind, region, x, z, yaw, moving] of [
+    ["hold", "shoulderLeft", 0, 0.6, 180, false],
+    ["press", "shoulderLeft", -0.05, 0.55, 90, false],
+    ["press", "shoulderLeft", -0.05, 0.55, 90, true],
+    ["hold", "upperArmLeft", 0.22, 0.55, 180, false],
+    ["hold", "shoulderLeft", 0, 0.6, 180, true],
+  ] as const)
+    test(`a palm stays on the partner's ${moving ? "moving " : ""}${region} through a ${kind}`, (): void => {
+      const partner: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
+        at: { x, y: 0, z },
+        yaw,
+      }).entry.posture;
+      const carry = prepareCarryHumanPosture({ position: ZERO, rotation: IDENTITY })(partner);
+      const posture = (t: number): IAutoMovieMotionHumanPosture => moving
+        ? carry({ position: { x: 0.04 * Math.sin(t), y: 0, z: 0 }, rotation: IDENTITY })
+        : partner;
+      const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams> =
+        motionActionContext<IAutoMovieMotionHumanTouch.IParams>(
+          body,
+          { kind, hand: "right", effector: "palm", target: { kind: "person", subject: "b", region } },
+          { partners: [{ subject: "b", body, plan: { end: 6, events: [], contacts: [], posture } }] },
+        );
+      const paced = preparePaceHumanMotion(
+        (input: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanTouch.touch> =>
+          AutoMovieMotionHumanTouch.touch({ ...input, params: context.params }),
+      )(context);
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(paced.motion);
+      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      const display = motionActionContext.prepareDisplay(body);
+      const palm = AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm", "flat");
+      const surface = body.surfaces.regions[region];
+      const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+      const start: number = plan.events.find((event) => event.name === "ready")!.time;
+      const end: number = plan.events.find((event) => event.name === "relax")!.time;
+      assert.ok(start > 0 && end > start && plan.end > end);
+      for (const t of [start, (start + end) / 2, end, start]) {
+        const site = point(display(posture(t)).bones[AutoMovieCoreBoneIndex[surface.bone]]!);
+        const hand: IAutoMovieVector3 =
+          palm(display(read(t, [], undefined, context.entry.posture)).bones).point;
+        const gap: number = AutoMovieCoreVector3.distance(hand, site);
+        assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${gap} m from ${region} at ${t} s`);
+      }
+    });
 
   function perform(params: IAutoMovieMotionHumanTouch.IParams): AutoMovieMotionHumanPerformance {
     return new AutoMovieMotionHumanPerformance({
@@ -115,10 +176,6 @@ describe("act", async () => {
  * 1. A palm rub on a point before the body, `hand: "left"`, entered with the
  *    right hand holding a hammer, drives the left hand and no right channel or
  *    contact.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the occupancy rule, the authored hand and the held prop.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public touch on a context whose entry holds the prop, and reads the prepared motion with the performance's own occupancy rule.
- * @evidence contracts/development/testing.md#independent-expectations The authored hand alone may move; the held hand's channels and contacts must be absent.
  */
 test("a left-hand touch drives nothing of the right hand that holds a prop", async (): Promise<void> => {
   const body = await humanFixtureBody("m-average");
@@ -140,6 +197,57 @@ test("a left-hand touch drives nothing of the right hand that holds a prop", asy
 });
 
 /**
+ * A staged miss passes its region a positive distance off it.
+ *
+ * `clear` stages a touch that never lands, such as a stage slap, that many
+ * hand lengths off the region. A clear distance of 0 or below is refused on its
+ * own axis with its value, before any part is planned.
+ */
+describe("act clear", async () => {
+  const body = await humanFixtureBody("m-average");
+  const params: IAutoMovieMotionHumanTouch.IParams = {
+    target: { kind: "self", region: "chestLeft" },
+    kind: "hold",
+    effector: "palm",
+    hand: "right",
+    hold: 0.5,
+  };
+
+  test("refuses a clear distance of 0 or below", () => {
+    for (const clear of [0, -0.5]) {
+      const finding: IAutoMovieMotionError = readMotionFinding(act(
+        motionActionContext<IAutoMovieMotionHumanTouch.IParams>(body, { ...params, clear }),
+        undefined,
+      ));
+      assert.deepEqual([finding.kind, finding.axis, finding.value], ["parameter", "clear", clear]);
+    }
+  });
+
+  test("a miss needs the partner's placed colliders even off the named cheek", () => {
+    const partner: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
+      subject: "b", at: { x: 0, y: 0, z: 0.45 }, yaw: 180,
+    }).entry.posture;
+    const finding: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanTouch.touch(
+      motionActionContext<IAutoMovieMotionHumanTouch.IParams>(
+        body,
+        {
+          kind: "tap", hand: "right", count: 1, tangent: "across", clear: 0.5,
+          target: { kind: "person", subject: "b", region: "cheekLeft" },
+        },
+        {
+          partners: [{
+            subject: "b",
+            body: { ...body, colliders: { ...body.colliders, segments: [] } },
+            plan: { end: 4, events: [], contacts: [], posture: (): IAutoMovieMotionHumanPosture => partner },
+          }],
+        },
+      ),
+    ));
+    assert.deepEqual([finding.kind, finding.axis, finding.value], ["participant", "subjects", "b"]);
+  });
+});
+
+/**
  * Each performer's touch is their own, varied by the take and spread by skill.
  *
  * Scenarios:
@@ -150,10 +258,6 @@ test("a left-hand touch drives nothing of the right hand that holds a prop", asy
  * 3. Over the same six seeds a novice's draws vary more, relative to their
  *    mean, than an elite's.
  * 4. An authored hold is kept and not drawn.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the drawn measures, the replay, the seed and skill dependence and the authored hold.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the public touch template on seeded contexts and reads the plan's reported variations and end.
- * @evidence contracts/development/testing.md#independent-expectations Replay and seed dependence compare plans with each other; the skill comparison reads each sample's own coefficient of variation, independent of the nominal values.
  */
 describe("act variation", async () => {
   const body = await humanFixtureBody("m-average");

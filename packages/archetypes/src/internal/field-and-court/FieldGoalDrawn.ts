@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 
 /**
  * The saved goal dimensions in their local units.

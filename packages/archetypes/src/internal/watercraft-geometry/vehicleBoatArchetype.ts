@@ -1,7 +1,7 @@
 import type { IAutoMovieVehicleHull } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_OARS_ARC } from "./BOAT_OARS_ARC";
 import { BOAT_RECIPE_RATES } from "./BOAT_RECIPE_RATES";
 import { BOAT_RECIPE_RHYTHM } from "./BOAT_RECIPE_RHYTHM";

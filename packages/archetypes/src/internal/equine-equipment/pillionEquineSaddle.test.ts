@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { EQUINE_SADDLE_PILLION } from "./EQUINE_SADDLE_PILLION";
 import { EQUINE_SADDLE_SADDLE_GAP } from "./EQUINE_SADDLE_SADDLE_GAP";

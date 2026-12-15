@@ -4,7 +4,7 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../../kinematics/AutoMovieCoreBoneIndex";
+import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 
 /**
  * Whether one root-reachable bone lies strictly below another in the same

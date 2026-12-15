@@ -1,4 +1,4 @@
-import { AutoMovieCorePlanarEpsilon } from "../../geometry/AutoMovieCorePlanarEpsilon";
+import { AutoMovieCorePlanarEpsilon } from "../../geometry/primitive/AutoMovieCorePlanarEpsilon";
 
 /*
  * Are two orientation values strictly on opposite sides of zero?

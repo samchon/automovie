@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeFoal } from "../../animals/AutoMovieArchetypeFoal";
+import { AutoMovieArchetypeFoal } from "../../animals/equine/AutoMovieArchetypeFoal";
 import { createFoalArchetype } from "./createFoalArchetype";
 import { growthFoalArchetype } from "./growthFoalArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

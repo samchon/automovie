@@ -1,6 +1,6 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdSupportRows } from "../../physics/AutoMovieCoreXpbdSupportRows";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { prepareCollectXpbdSupportRows } from "../xpbd-support/prepareCollectXpbdSupportRows";
 import { readXpbdSupportImpulse } from "../xpbd-support/readXpbdSupportImpulse";
 import { readXpbdSupportVelocity } from "../xpbd-support/readXpbdSupportVelocity";

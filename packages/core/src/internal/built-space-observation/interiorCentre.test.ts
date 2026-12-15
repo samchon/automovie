@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieBuiltSpace } from "@automovie/interface";
 
+import { prepareBuiltSpaceContainment } from "../built-space-volume/prepareBuiltSpaceContainment";
 import { interiorCentre } from "./interiorCentre";
 
 function boxCell(
@@ -36,7 +37,7 @@ describe("interiorCentre", (): void => {
       cells: [boxCell("c0", 0, 4, 0, 3, 0, 2)],
     };
     assert.deepEqual(
-      interiorCentre(rectRoom, { min: { x: 0, y: 0, z: 0 }, max: { x: 4, y: 3, z: 2 } }),
+      interiorCentre(rectRoom, { min: { x: 0, y: 0, z: 0 }, max: { x: 4, y: 3, z: 2 } }, prepareBuiltSpaceContainment(rectRoom)),
       { x: 2, y: 1.5, z: 1 },
     );
 
@@ -48,12 +49,17 @@ describe("interiorCentre", (): void => {
       parent: null,
       cells: [boxCell("wing-a", 0, 1, 0, 3, 0, 4), boxCell("wing-b", 0, 4, 0, 3, 0, 1)],
     };
-    const found = interiorCentre(lRoom, { min: { x: 0, y: 0, z: 0 }, max: { x: 4, y: 3, z: 4 } })!;
+    const found: ReturnType<typeof interiorCentre> = interiorCentre(
+      lRoom,
+      { min: { x: 0, y: 0, z: 0 }, max: { x: 4, y: 3, z: 4 } },
+      prepareBuiltSpaceContainment(lRoom),
+    );
     assert.ok(found !== null);
     assert.ok(Math.abs(found.x - 0.5) <= 1e-9 && Math.abs(found.y - 1.5) <= 1e-9 && Math.abs(found.z - 2) <= 1e-9);
 
+    const empty: IAutoMovieBuiltSpace = { id: "empty", kind: "room", parent: null, cells: [] };
     assert.equal(
-      interiorCentre({ id: "empty", kind: "room", parent: null, cells: [] }, { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } }),
+      interiorCentre(empty, { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } }, prepareBuiltSpaceContainment(empty)),
       null,
     );
   });

@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 
 /**
  * Apply the rotation exponential's inverse right Jacobian at `p` to `x`.

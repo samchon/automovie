@@ -106,11 +106,7 @@ export function prepareHumanArmSeedHold(
       undefined,
       HUMAN_ARM_TRAJECTORY_TOLERANCE,
     );
-  const following: ReturnType<typeof prepareFollow> = prepareFollow(point);
-  const follow: ReturnType<ReturnType<typeof prepareFollow>> = following(false);
-  const approach: ReturnType<ReturnType<typeof prepareFollow>> = following(
-    true,
-  );
+  let following: ReturnType<typeof prepareFollow> | undefined;
   const chosen: readonly (IHumanArmTrajectoryModelSite | undefined)[] =
     point.sites.map(
       (
@@ -183,11 +179,6 @@ export function prepareHumanArmSeedHold(
     given?: readonly (readonly number[])[],
     proposed?: readonly (readonly number[])[],
   ): IAutoMovieResult<number[][], IAutoMovieMotionError, null> => {
-    // A carried pose within the site disc can still leave a staircase of pose
-    // jumps as the target moves. Predict this knot from its target displacement
-    // before testing the carried or authored poses (Wampler 1986).
-    const predicted: number[][] | undefined =
-      given === undefined ? undefined : follow(given);
     // Follow the preceding swivel branch and check its approach sweep.
     // After a free interval use the caller's reference for the same search
     // before choosing the midpoint of a disconnected component.
@@ -209,6 +200,10 @@ export function prepareHumanArmSeedHold(
       const joined: number[][] | undefined = nearest(given);
       if (joined !== undefined) return { success: true, value: joined };
     }
+    // Only a failed swivel needs differential prediction (Wampler 1986).
+    // Predict before trying a carried seed to avoid steps on a moving disc.
+    const predicted: number[][] | undefined =
+      given === undefined ? undefined : (following ??= prepareFollow(point))(false)(given);
     const anchored: IHumanArmTrajectoryModelContext =
       predicted === undefined ? point : { ...point, anchor: predicted };
     const read: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
@@ -235,11 +230,14 @@ export function prepareHumanArmSeedHold(
         ? own
         : [
             ...own.slice(0, predicted === undefined ? 0 : 1),
-            approach(proposed),
+            (following ??= prepareFollow(point))(true)(proposed),
             proposed.map((arm: readonly number[]): number[] => [...arm]),
             ...own.slice(predicted === undefined ? 0 : 1),
           ];
-    const hard: ReturnType<typeof prepareHard> = prepareHard(anchored, true);
+    let constrained: ReturnType<typeof prepareHard> | undefined;
+    function hard(candidate: number[][][]): IInstantAt {
+      return (constrained ??= prepareHard(anchored, true))(candidate);
+    }
     // The closest configuration so far, none before the first solve.
     let closest: IInstantAt | undefined;
     for (const q of starts) {
@@ -554,7 +552,7 @@ function prepareFollow(
       if (site === undefined) return undefined;
       return {
         site,
-        locate: humanArmTrajectoryPairsPrepareLocated(c, a)(1, site),
+        locate: humanArmTrajectoryPairsPrepareLocated(c, a, "frame")(1, site),
         pad: humanArmTrajectoryPairsPreparePad(site.contact),
         step: prepareSolveHumanArmDifferentialStep(
           c.setups[a]!,

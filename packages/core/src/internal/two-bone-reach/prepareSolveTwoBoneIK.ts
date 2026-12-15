@@ -5,6 +5,9 @@ import { acosDeg } from "./acosDeg";
 import { validateReachDistance } from "./validateReachDistance";
 import { validateSegmentLength } from "./validateSegmentLength";
 
+const HIGH_SCALE: number = powBinary64(2, 510);
+const LOW_SCALE: number = powBinary64(2, -511);
+
 export function prepareSolveTwoBoneIK(
   upper: number,
   lower: number,
@@ -19,7 +22,7 @@ export function prepareSolveTwoBoneIK(
     const clamped: boolean = distance < min || distance > max;
     const reach: number = Math.min(Math.max(distance, min), max);
     const magnitude: number = Math.max(longest, reach);
-    const scaled: boolean = magnitude < powBinary64(2, -511) || magnitude > powBinary64(2, 510);
+    const scaled: boolean = magnitude < LOW_SCALE || magnitude > HIGH_SCALE;
     const u: number = scaled ? upper / magnitude : upper;
     const l: number = scaled ? lower / magnitude : lower;
     const d: number = scaled ? reach / magnitude : reach;

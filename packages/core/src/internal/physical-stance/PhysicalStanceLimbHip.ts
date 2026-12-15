@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { IPhysicalStanceLimbHip } from "./IPhysicalStanceLimbHip";
 
 /** A prepared stance limb's hip. */

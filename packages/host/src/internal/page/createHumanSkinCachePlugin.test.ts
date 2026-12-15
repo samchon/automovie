@@ -1,0 +1,1423 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import * as fs from "node:fs";
+import { createRequire } from "node:module";
+import * as net from "node:net";
+import * as http from "node:http";
+import * as os from "node:os";
+import * as path from "node:path";
+import { describe, test } from "vitest";
+
+import type { IHumanSkinCachePluginOptions } from "./IHumanSkinCachePluginOptions";
+import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
+import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
+import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
+
+describe("createHumanSkinCachePlugin", () => {
+  const HASH: string = "a".repeat(64);
+  const IDENTITY: string = `sha256:${HASH}`;
+  const ARCHIVE: Buffer = Buffer.alloc(64, 7);
+  const VERSION: string = "v1";
+  const PATH: string = `/__automovie/human-skin/${VERSION}/${HASH}`;
+  const PREPARE: string = "/__automovie/human-skin/prepare";
+
+  interface IReply {
+    status: number;
+    headers: http.IncomingHttpHeaders;
+    body: Buffer;
+  }
+
+  interface IRequestOptions {
+    headers?: Record<string, string>;
+    body?: Buffer | string;
+    /** Override the declared length; null streams the body chunked. */
+    contentLength?: number | null;
+  }
+
+  interface IServer {
+    port: number;
+    root: string;
+    request(
+      method: string,
+      target: string,
+      options?: IRequestOptions,
+    ): Promise<IReply>;
+    close(): Promise<void>;
+  }
+
+  /**
+   * Mount the plugin on a real loopback server behind a faithful subset of
+   * connect's routing: the first prefix matching at a `/` or `.` boundary
+   * takes the request, with the prefix stripped from its URL.
+   */
+  async function startServer(
+    root: string,
+    options?: IHumanSkinCachePluginOptions,
+  ): Promise<IServer> {
+    const routes: {
+      prefix: string;
+      handle: (req: http.IncomingMessage, res: http.ServerResponse) => void;
+    }[] = [];
+    const server: http.Server = http.createServer(
+      (req: http.IncomingMessage, res: http.ServerResponse): void => {
+        const url: string = req.url ?? "/";
+        const route = routes.find(({ prefix }): boolean => {
+          if (!url.toLowerCase().startsWith(prefix.toLowerCase())) return false;
+          if (url.length === prefix.length) return true;
+          const terminator: string = url[prefix.length]!;
+          return terminator === "/" || terminator === "." || terminator === "?";
+        });
+        if (route === undefined) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        req.url = url.slice(route.prefix.length) || "/";
+        route.handle(req, res);
+      },
+    );
+    await new Promise<void>((resolve: () => void): void => {
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const port: number = (server.address() as net.AddressInfo).port;
+    // The host header must name the server's port, so the plugin is built
+    // once it is known; the dispatcher reads the routes live.
+    createHumanSkinCachePlugin(root, port, options).configureServer({
+      middlewares: {
+        use: (
+          route: string,
+          handle: (req: http.IncomingMessage, res: http.ServerResponse) => void,
+        ): void => {
+          routes.push({ prefix: route, handle });
+        },
+      },
+    });
+    async function request(
+      method: string,
+      target: string,
+      options?: IRequestOptions,
+    ): Promise<IReply> {
+      const headers: Record<string, string> = {
+        host: `127.0.0.1:${port}`,
+        "sec-fetch-site": "same-origin",
+        connection: "close",
+        ...options?.headers,
+      };
+      const body: Buffer | undefined =
+        options?.body === undefined
+          ? undefined
+          : Buffer.isBuffer(options.body)
+            ? options.body
+            : Buffer.from(options.body);
+      return await new Promise<IReply>(
+        (resolve: (reply: IReply) => void, reject: (error: unknown) => void): void => {
+          const req: http.ClientRequest = http.request(
+            {
+              host: "127.0.0.1",
+              port,
+              method,
+              path: target,
+              headers: {
+                ...headers,
+                ...(options?.contentLength === null
+                  ? {}
+                  : {
+                      "content-length":
+                        options?.contentLength ?? (body?.byteLength ?? 0),
+                    }),
+              },
+            },
+            (res: http.IncomingMessage): void => {
+              const chunks: Buffer[] = [];
+              res.on("data", (chunk: Buffer): void => {
+                chunks.push(chunk);
+              });
+              res.on("end", (): void => {
+                resolve({
+                  status: res.statusCode!,
+                  headers: res.headers,
+                  body: Buffer.concat(chunks),
+                });
+              });
+            },
+          );
+          req.on("error", reject);
+          if (body !== undefined) req.write(body);
+          req.end();
+        },
+      );
+    }
+    return {
+      port,
+      root,
+      request,
+      close: (): Promise<void> =>
+        new Promise<void>((resolve: () => void): void => {
+          server.close((): void => resolve());
+        }),
+    };
+  }
+
+  /** The write headers a same-origin page sends. */
+  function writeHeaders(port: number): Record<string, string> {
+    return { origin: `http://127.0.0.1:${port}` };
+  }
+
+  function withRoot(run: (root: string) => Promise<void>): Promise<void> {
+    const root: string = fs.mkdtempSync(
+      path.join(os.tmpdir(), "automovie-skin-cache-"),
+    );
+    return run(root).finally(() =>
+      fs.rmSync(root, { recursive: true, force: true }),
+    );
+  }
+
+  function storeFile(root: string, hash: string = HASH, version: string = VERSION): string {
+    return path.join(
+      root,
+      "node_modules",
+      ".cache",
+      "automovie",
+      "human-skin",
+      version,
+      hash,
+    );
+  }
+
+  function writeStoreFile(
+    root: string,
+    bytes: Uint8Array,
+    hash: string = HASH,
+  ): void {
+    fs.mkdirSync(path.dirname(storeFile(root, hash)), { recursive: true });
+    fs.writeFileSync(storeFile(root, hash), bytes);
+  }
+
+  function prepareBody(fields: Record<string, unknown>): string {
+    return JSON.stringify({
+      version: VERSION,
+      identity: IDENTITY,
+      entry: "src/prepare.ts",
+      spec: null,
+      ...fields,
+    });
+  }
+
+  describe("archive GET and PUT", () => {
+    test("a missing archive answers 204 and a stored one serves its bytes", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const server: IServer = await startServer(root);
+        try {
+          const miss: IReply = await server.request("GET", PATH);
+          assert.equal(miss.status, 204);
+          writeStoreFile(root, ARCHIVE);
+          const hit: IReply = await server.request("GET", PATH);
+          assert.equal(hit.status, 200);
+          assert.equal(hit.headers["content-type"], "application/octet-stream");
+          assert.deepEqual(hit.body, ARCHIVE);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("an archive outside the byte budget is refused by size", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        writeStoreFile(root, Buffer.alloc(39, 1));
+        const server: IServer = await startServer(root);
+        try {
+          const reply: IReply = await server.request("GET", PATH);
+          assert.equal(reply.status, 204);
+          assert.equal(reply.headers["x-automovie-skin-refusal"], "size");
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("a directory at the archive key path is refused cleanly and never short-circuits POST /prepare", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        fs.mkdirSync(storeFile(root), { recursive: true });
+        let prepareCalls: number = 0;
+        const server: IServer = await startServer(root, {
+          prepare: async (): Promise<{
+            success: false;
+            type: "run";
+            message: string;
+          }> => {
+            ++prepareCalls;
+            return {
+              success: false,
+              type: "run",
+              message: "directory collision reached runner",
+            };
+          },
+        });
+        try {
+          const getReply: IReply = await server.request("GET", PATH);
+          assert.equal(getReply.status, 204);
+          assert.equal(getReply.headers["x-automovie-skin-refusal"], "size");
+          const prepareReply: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          assert.equal(prepareReply.status, 500);
+          assert.equal(prepareCalls, 1);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("a foreign host, a cross-site fetch or a malformed address answers 403", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        writeStoreFile(root, ARCHIVE);
+        const server: IServer = await startServer(root);
+        try {
+          const foreign: IReply = await server.request("GET", PATH, {
+            headers: { host: "127.0.0.1:1" },
+          });
+          assert.equal(foreign.status, 403);
+          const crossSite: IReply = await server.request("GET", PATH, {
+            headers: { "sec-fetch-site": "cross-site" },
+          });
+          assert.equal(crossSite.status, 403);
+          for (const target of [
+            `/__automovie/human-skin/v0/${HASH}`,
+            `/__automovie/human-skin/${VERSION}/${"a".repeat(63)}`,
+            `/__automovie/human-skin/${VERSION}/${"A".repeat(64)}`,
+          ]) {
+            const reply: IReply = await server.request("GET", target);
+            assert.equal(reply.status, 403, target);
+          }
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("PUT requires the page's origin, refuses bad lengths and replaces atomically", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const server: IServer = await startServer(root);
+        try {
+          const noOrigin: IReply = await server.request("PUT", PATH, {
+            body: ARCHIVE,
+          });
+          assert.equal(noOrigin.status, 403);
+          const short: IReply = await server.request("PUT", PATH, {
+            headers: writeHeaders(server.port),
+            body: Buffer.alloc(39, 1),
+          });
+          assert.equal(short.status, 413);
+          const stored: IReply = await server.request("PUT", PATH, {
+            headers: writeHeaders(server.port),
+            body: ARCHIVE,
+          });
+          assert.equal(stored.status, 204);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
+          const replacement: Buffer = Buffer.alloc(80, 9);
+          const replaced: IReply = await server.request("PUT", PATH, {
+            headers: writeHeaders(server.port),
+            body: replacement,
+          });
+          assert.equal(replaced.status, 204);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), replacement);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("an interrupted upload leaves the previous complete archive available", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const server: IServer = await startServer(root);
+        try {
+          const stored: IReply = await server.request("PUT", PATH, {
+            headers: writeHeaders(server.port),
+            body: ARCHIVE,
+          });
+          assert.equal(stored.status, 204);
+          // Claim one hundred bytes, deliver ten and destroy the socket.
+          const socket: net.Socket = net.connect(server.port, "127.0.0.1");
+          await new Promise<void>((resolve: () => void): void => {
+            socket.once("connect", resolve);
+          });
+          socket.write(
+            `PUT ${PATH} HTTP/1.1\r\nhost: 127.0.0.1:${server.port}\r\nsec-fetch-site: same-origin\r\norigin: http://127.0.0.1:${server.port}\r\ncontent-length: 100\r\nconnection: close\r\n\r\n`,
+          );
+          socket.write(Buffer.alloc(10, 3));
+          socket.destroy();
+          await new Promise((resolve: (value: unknown) => void): void => {
+            setTimeout(resolve, 100);
+          });
+          assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
+          const hit: IReply = await server.request("GET", PATH);
+          assert.equal(hit.status, 200);
+          assert.deepEqual(hit.body, ARCHIVE);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("other methods answer 405", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const server: IServer = await startServer(root);
+        try {
+          const reply: IReply = await server.request("DELETE", PATH, {
+            headers: writeHeaders(server.port),
+          });
+          assert.equal(reply.status, 405);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+  });
+
+  describe("POST /prepare validation", () => {
+    test("write guards apply: host, site and origin", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        const server: IServer = await startServer(root);
+        try {
+          const body: string = prepareBody({});
+          const foreign: IReply = await server.request("POST", PREPARE, {
+            headers: { host: "127.0.0.1:1", ...writeHeaders(server.port) },
+            body,
+          });
+          assert.equal(foreign.status, 403);
+          const noOrigin: IReply = await server.request("POST", PREPARE, {
+            body,
+          });
+          assert.equal(noOrigin.status, 403);
+          const crossSite: IReply = await server.request("POST", PREPARE, {
+            headers: {
+              "sec-fetch-site": "cross-site",
+              ...writeHeaders(server.port),
+            },
+            body,
+          });
+          assert.equal(crossSite.status, 403);
+          const wrongMethod: IReply = await server.request("GET", PREPARE, {
+            headers: writeHeaders(server.port),
+          });
+          assert.equal(wrongMethod.status, 405);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("a missing, oversized or undecodable body is refused", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        const server: IServer = await startServer(root);
+        try {
+          // A chunked body declares no length.
+          const streamed: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+            contentLength: null,
+          });
+          assert.equal(streamed.status, 413);
+          // Over the one-MiB input budget, refused before the body is read.
+          const oversized: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+            contentLength: 2 * 1024 ** 2,
+          });
+          assert.equal(oversized.status, 413);
+          const garbage: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: "not json",
+          });
+          assert.equal(garbage.status, 400);
+          const array: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: "[]",
+          });
+          assert.equal(array.status, 400);
+          assert.deepEqual(JSON.parse(garbage.body.toString("utf8")), {
+            error: "the preparation request is not JSON",
+          });
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("each malformed field is refused before any preparation", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        let calls: number = 0;
+        const server: IServer = await startServer(root, {
+          prepare: async (): Promise<never> => {
+            calls++;
+            throw new Error("must not run");
+          },
+        });
+        try {
+          const cases: [string, Record<string, unknown> | string][] = [
+            ["no version", { version: 1 }],
+            ["bad version", { version: "v0" }],
+            ["no identity", { identity: undefined }],
+            ["bad identity", { identity: `sha256:${"z".repeat(64)}` }],
+            ["no entry", { entry: undefined }],
+            ["empty entry", { entry: "" }],
+            ["dot directory entry", { entry: "." }],
+            ["directory entry", { entry: "src" }],
+            ["no spec", { spec: undefined }],
+            ["escaping entry", { entry: "../outside.ts" }],
+            ["windows escaping entry", { entry: "..\\outside.ts" }],
+          ];
+          for (const [name, fields] of cases) {
+            const body: string =
+              typeof fields === "string"
+                ? fields
+                : JSON.stringify(
+                    Object.fromEntries(
+                      Object.entries({
+                        version: VERSION,
+                        identity: IDENTITY,
+                        entry: "src/prepare.ts",
+                        spec: null,
+                        ...fields,
+                      }).filter(([, value]) => value !== undefined),
+                    ),
+                  );
+            const reply: IReply = await server.request("POST", PREPARE, {
+              headers: writeHeaders(server.port),
+              body,
+            });
+            assert.equal(reply.status, 400, name);
+          }
+          assert.equal(calls, 0);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+  });
+
+  describe("POST /prepare outcomes", () => {
+    test(
+      "a cold preparation publishes a verified archive before answering, and a repeat hits",
+      async () => {
+        await withRoot(async (root: string): Promise<void> => {
+          fs.mkdirSync(path.join(root, "src"), { recursive: true });
+          fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+          let calls: number = 0;
+          const server: IServer = await startServer(root, {
+            prepare: async (request: IHumanSkinPrepareRequest) => {
+              calls++;
+              assert.equal(
+                request.entry,
+                path.resolve(root, "src/prepare.ts"),
+              );
+              fs.writeFileSync(request.output, ARCHIVE);
+              return {
+                success: true as const,
+                identity: IDENTITY,
+                bytes: ARCHIVE.byteLength,
+              };
+            },
+          });
+          try {
+            const cold: IReply = await server.request("POST", PREPARE, {
+              headers: writeHeaders(server.port),
+              body: prepareBody({ spec: { resolution: 2 } }),
+            });
+            assert.equal(cold.status, 200);
+            assert.deepEqual(JSON.parse(cold.body.toString("utf8")), {
+              identity: IDENTITY,
+              bytes: ARCHIVE.byteLength,
+              source: "prepared",
+            });
+            assert.equal(calls, 1);
+            assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
+            // A GET serves what preparation published.
+            const served: IReply = await server.request("GET", PATH);
+            assert.equal(served.status, 200);
+            assert.deepEqual(served.body, ARCHIVE);
+            // A repeat preparation request hits the store: no second run.
+            const repeat: IReply = await server.request("POST", PREPARE, {
+              headers: writeHeaders(server.port),
+              body: prepareBody({ spec: { resolution: 2 } }),
+            });
+            assert.equal(repeat.status, 200);
+            assert.deepEqual(JSON.parse(repeat.body.toString("utf8")), {
+              identity: IDENTITY,
+              bytes: ARCHIVE.byteLength,
+              source: "hit",
+            });
+            assert.equal(calls, 1);
+          } finally {
+            await server.close();
+          }
+        });
+      },
+    );
+
+    test("a stored archive short-circuits preparation entirely", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        writeStoreFile(root, ARCHIVE);
+        let calls: number = 0;
+        const server: IServer = await startServer(root, {
+          prepare: async (): Promise<never> => {
+            calls++;
+            throw new Error("must not run");
+          },
+        });
+        try {
+          const reply: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          assert.equal(reply.status, 200);
+          assert.deepEqual(JSON.parse(reply.body.toString("utf8")), {
+            identity: IDENTITY,
+            bytes: ARCHIVE.byteLength,
+            source: "hit",
+          });
+          assert.equal(calls, 0);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("a failed preparation stores nothing and answers a failure the page can fall back from", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        const server: IServer = await startServer(root, {
+          prepare: async () => ({
+            success: false as const,
+            type: "run" as const,
+            message: "preparation exited with 1",
+          }),
+        });
+        try {
+          const reply: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          assert.equal(reply.status, 500);
+          const failure = JSON.parse(reply.body.toString("utf8")) as Record<
+            string,
+            unknown
+          >;
+          assert.match(failure.error as string, /exited with 1/u);
+          assert.equal(fs.existsSync(storeFile(root)), false);
+          const miss: IReply = await server.request("GET", PATH);
+          assert.equal(miss.status, 204);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("a host without a usable prepare entry answers 501", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        const server: IServer = await startServer(root, {
+          prepare: async () => ({
+            success: false as const,
+            type: "build" as const,
+            message: 'No matching export for import "prepareHumanSkinArchive"',
+          }),
+        });
+        try {
+          const reply: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          assert.equal(reply.status, 501);
+          const failure = JSON.parse(reply.body.toString("utf8")) as Record<
+            string,
+            unknown
+          >;
+          assert.match(failure.error as string, /No matching export/u);
+          assert.equal(fs.existsSync(storeFile(root)), false);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("a preparation reporting another identity is refused and stores nothing", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        const other: string = `sha256:${"b".repeat(64)}`;
+        const server: IServer = await startServer(root, {
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            fs.writeFileSync(request.output, ARCHIVE);
+            return {
+              success: true as const,
+              identity: other,
+              bytes: ARCHIVE.byteLength,
+            };
+          },
+        });
+        try {
+          const reply: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          assert.equal(reply.status, 500);
+          assert.match(
+            (JSON.parse(reply.body.toString("utf8")) as Record<string, unknown>)
+              .error as string,
+            /reported identity sha256:bbbb/u,
+          );
+          assert.equal(fs.existsSync(storeFile(root)), false);
+          assert.equal(fs.existsSync(storeFile(root, "b".repeat(64))), false);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("a prepared archive outside the byte budget is removed and refused", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        const server: IServer = await startServer(root, {
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            fs.writeFileSync(request.output, Buffer.alloc(39, 1));
+            return {
+              success: true as const,
+              identity: IDENTITY,
+              bytes: 39,
+            };
+          },
+        });
+        try {
+          const reply: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          assert.equal(reply.status, 500);
+          assert.match(
+            (JSON.parse(reply.body.toString("utf8")) as Record<string, unknown>)
+              .error as string,
+            /outside the store's budget/u,
+          );
+          assert.equal(fs.existsSync(storeFile(root)), false);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+  });
+
+  describe("POST /prepare concurrency", () => {
+    test("identical in-flight preparations share one run", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        let calls: number = 0;
+        let open: (() => void) | undefined;
+        const gate: Promise<void> = new Promise<void>(
+          (resolve: () => void): void => {
+            open = resolve;
+          },
+        );
+        const server: IServer = await startServer(root, {
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            calls++;
+            await gate;
+            fs.writeFileSync(request.output, ARCHIVE);
+            return {
+              success: true as const,
+              identity: IDENTITY,
+              bytes: ARCHIVE.byteLength,
+            };
+          },
+        });
+        try {
+          const first: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          const second: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          // Both requests are in flight before the preparation completes.
+          while (calls === 0) await new Promise((resolve) => setTimeout(resolve, 5));
+          open!();
+          const [a, b]: IReply[] = await Promise.all([first, second]);
+          assert.equal(a.status, 200);
+          assert.equal(b.status, 200);
+          assert.equal(calls, 1);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("distinct preparations never run at once", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        // Like a real entry, the fake derives the identity from the spec.
+        const identityOf = (spec: unknown): string =>
+          `sha256:${createHash("sha256")
+            .update(JSON.stringify(spec ?? null))
+            .digest("hex")}`;
+        const specA = { subject: "a" };
+        const specB = { subject: "b" };
+        let concurrent: number = 0;
+        let concurrentMax: number = 0;
+        let open: (() => void) | undefined;
+        const gate: Promise<void> = new Promise<void>(
+          (resolve: () => void): void => {
+            open = resolve;
+          },
+        );
+        const server: IServer = await startServer(root, {
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            concurrent++;
+            concurrentMax = Math.max(concurrentMax, concurrent);
+            try {
+              await gate;
+              fs.writeFileSync(request.output, ARCHIVE);
+              return {
+                success: true as const,
+                identity: identityOf(request.spec),
+                bytes: ARCHIVE.byteLength,
+              };
+            } finally {
+              concurrent--;
+            }
+          },
+        });
+        try {
+          const first: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ identity: identityOf(specA), spec: specA }),
+          });
+          while (concurrentMax === 0)
+            await new Promise((resolve) => setTimeout(resolve, 5));
+          const second: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ identity: identityOf(specB), spec: specB }),
+          });
+          // Give the second request its chance to race the first, then release.
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          open!();
+          const [a, b]: IReply[] = await Promise.all([first, second]);
+          assert.equal(a.status, 200);
+          assert.equal(b.status, 200);
+          assert.equal(concurrentMax, 1);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("a replace: true recovery request does not coalesce onto a queued replace: false request", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        const otherHash: string = "c".repeat(64);
+        const otherIdentity: string = `sha256:${otherHash}`;
+        const damaged: Buffer = Buffer.alloc(64, 3);
+        const repaired: Buffer = Buffer.alloc(72, 9);
+        let blockerStarted: boolean = false;
+        let releaseBlocker: (() => void) | undefined;
+        const blocker: Promise<void> = new Promise<void>(
+          (resolve: () => void): void => {
+            releaseBlocker = resolve;
+          },
+        );
+        let targetPrepareCalls: number = 0;
+        const server: IServer = await startServer(root, {
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            const specRecord = request.spec as { kind?: string };
+            if (specRecord.kind === "blocker") {
+              blockerStarted = true;
+              await blocker;
+              fs.writeFileSync(request.output, ARCHIVE);
+              return {
+                success: true as const,
+                identity: otherIdentity,
+                bytes: ARCHIVE.byteLength,
+              };
+            }
+            targetPrepareCalls++;
+            fs.writeFileSync(request.output, repaired);
+            return {
+              success: true as const,
+              identity: IDENTITY,
+              bytes: repaired.byteLength,
+            };
+          },
+        });
+        try {
+          // Hold the server's serial preparation queue with an unrelated key.
+          const first: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({
+              identity: otherIdentity,
+              spec: { kind: "blocker" },
+            }),
+          });
+          while (!blockerStarted)
+            await new Promise((resolve) => setTimeout(resolve, 5));
+          // Queue a non-replacing request for IDENTITY while no file exists yet.
+          const nonReplacing: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ spec: { kind: "target" } }),
+          });
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          // A corrupt file appears on disk before the queued non-replacing run starts;
+          // a concurrent replace: true recovery request must NOT coalesce onto it.
+          writeStoreFile(root, damaged);
+          const replacing: Promise<IReply> = server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ spec: { kind: "target" }, replace: true }),
+          });
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          releaseBlocker!();
+          const [blockerReply, fillReply, replaceReply]: IReply[] =
+            await Promise.all([first, nonReplacing, replacing]);
+          assert.equal(blockerReply.status, 200);
+          assert.equal(fillReply.status, 200);
+          assert.equal(replaceReply.status, 200);
+          assert.equal(targetPrepareCalls, 1);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), repaired);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+  });
+
+  describe("host reuse", () => {
+    test("a reused archive is served from memory after its file is gone", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        writeStoreFile(root, ARCHIVE);
+        const server: IServer = await startServer(root, {
+          skinArchives: createHumanSkinMemoryStore(),
+        });
+        try {
+          const first: IReply = await server.request("GET", PATH);
+          assert.equal(first.status, 200);
+          assert.deepEqual(first.body, ARCHIVE);
+          // The disk copy is gone; memory still serves.
+          fs.rmSync(storeFile(root));
+          const second: IReply = await server.request("GET", PATH);
+          assert.equal(second.status, 200);
+          assert.deepEqual(second.body, ARCHIVE);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("without reuse a gone file is a miss again", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        writeStoreFile(root, ARCHIVE);
+        const server: IServer = await startServer(root);
+        try {
+          const first: IReply = await server.request("GET", PATH);
+          assert.equal(first.status, 200);
+          fs.rmSync(storeFile(root));
+          const second: IReply = await server.request("GET", PATH);
+          assert.equal(second.status, 204);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("PUT replacement invalidates stale bytes held in the memory store", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        writeStoreFile(root, ARCHIVE);
+        const server: IServer = await startServer(root, {
+          skinArchives: createHumanSkinMemoryStore(),
+        });
+        try {
+          const first: IReply = await server.request("GET", PATH);
+          assert.equal(first.status, 200);
+          assert.deepEqual(first.body, ARCHIVE);
+          const replacement: Buffer = Buffer.alloc(72, 11);
+          const put: IReply = await server.request("PUT", PATH, {
+            headers: writeHeaders(server.port),
+            body: replacement,
+          });
+          assert.equal(put.status, 204);
+          const after: IReply = await server.request("GET", PATH);
+          assert.equal(after.status, 200);
+          assert.deepEqual(after.body, replacement);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("POST /prepare with replace evicts stale memory bytes and refuses invalid replacements atomically", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"), { recursive: true });
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        writeStoreFile(root, ARCHIVE);
+        let mode: "undersize" | "valid" = "undersize";
+        const replacement: Buffer = Buffer.alloc(88, 13);
+        const server: IServer = await startServer(root, {
+          skinArchives: createHumanSkinMemoryStore(),
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            if (mode === "undersize") {
+              fs.writeFileSync(request.output, Buffer.alloc(39, 1));
+              return { success: true as const, identity: IDENTITY, bytes: 39 };
+            }
+            fs.writeFileSync(request.output, replacement);
+            return {
+              success: true as const,
+              identity: IDENTITY,
+              bytes: replacement.byteLength,
+            };
+          },
+        });
+        try {
+          const initial: IReply = await server.request("GET", PATH);
+          assert.equal(initial.status, 200);
+          assert.deepEqual(initial.body, ARCHIVE);
+          // An invalid replacement must never clobber the existing archive.
+          const badReplace: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ replace: true }),
+          });
+          assert.equal(badReplace.status, 500);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
+          const preserved: IReply = await server.request("GET", PATH);
+          assert.equal(preserved.status, 200);
+          assert.deepEqual(preserved.body, ARCHIVE);
+          // A valid replacement publishes atomically and evicts the memory store.
+          mode = "valid";
+          const okReplace: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ replace: true }),
+          });
+          assert.equal(okReplace.status, 200);
+          assert.deepEqual(fs.readFileSync(storeFile(root)), replacement);
+          const refreshed: IReply = await server.request("GET", PATH);
+          assert.equal(refreshed.status, 200);
+          assert.deepEqual(refreshed.body, replacement);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+  });
+
+  describe("the production preparation child", () => {
+    // The store writes beneath the real package root here, inside its
+    // gitignored cache; a never-used version partition keeps runs disjoint
+    // and the folder is removed afterwards.
+    const PACKAGE: string = path.resolve(__dirname, "..", "..", "..");
+    const CHILD_VERSION: string = "v999999999";
+    const fixture: string = path.join(
+      PACKAGE,
+      "src",
+      "internal",
+      "test",
+      "skin",
+      "prepareHumanSkinFixture.ts",
+    );
+
+    function childStore(spec: unknown): { identity: string; file: string } {
+      const identity: string = `sha256:${createHash("sha256")
+        .update(JSON.stringify(spec ?? null))
+        .digest("hex")}`;
+      return {
+        identity,
+        file: path.join(
+          PACKAGE,
+          "node_modules",
+          ".cache",
+          "automovie",
+          "human-skin",
+          CHILD_VERSION,
+          identity.slice("sha256:".length),
+        ),
+      };
+    }
+
+    test(
+      "prepares through a real esbuild bundle in a spawned node child, bit-identically",
+      async () => {
+        const spec = { subject: "hero", resolution: 3 };
+        const { identity, file } = childStore(spec);
+        fs.rmSync(path.dirname(file), { recursive: true, force: true });
+        const server: IServer = await startServer(PACKAGE);
+        try {
+          const entry: string = path.relative(PACKAGE, fixture);
+          const body: string = JSON.stringify({
+            version: CHILD_VERSION,
+            identity,
+            entry,
+            spec,
+          });
+          const cold: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body,
+          });
+          assert.equal(cold.status, 200, cold.body.toString("utf8"));
+          assert.deepEqual(JSON.parse(cold.body.toString("utf8")), {
+            identity,
+            bytes: fs.statSync(file).size,
+            source: "prepared",
+          });
+          const first: Buffer = fs.readFileSync(file);
+          // An independent preparation of the same spec in another host
+          // produces bit-identical bytes.
+          fs.rmSync(file);
+          const again: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body,
+          });
+          assert.equal(again.status, 200);
+          assert.deepEqual(fs.readFileSync(file), first);
+          // And the browser path serves what the child stored.
+          const served: IReply = await server.request(
+            "GET",
+            `/__automovie/human-skin/${CHILD_VERSION}/${identity.slice(7)}`,
+          );
+          assert.equal(served.status, 200);
+          assert.deepEqual(served.body, first);
+        } finally {
+          await server.close();
+          fs.rmSync(path.dirname(file), { recursive: true, force: true });
+        }
+      },
+    );
+
+    test("an entry without a prepare export answers 501 through the real runner", async () => {
+      const omit: string = path.join(
+        PACKAGE,
+        "src",
+        "internal",
+        "test",
+        "skin",
+        "omitHumanSkinFixture.ts",
+      );
+      const spec = null;
+      const { identity, file } = childStore(spec);
+      fs.rmSync(path.dirname(file), { recursive: true, force: true });
+      const server: IServer = await startServer(PACKAGE);
+      try {
+        const reply: IReply = await server.request("POST", PREPARE, {
+          headers: writeHeaders(server.port),
+          body: JSON.stringify({
+            version: CHILD_VERSION,
+            identity,
+            entry: path.relative(PACKAGE, omit),
+            spec,
+          }),
+        });
+        assert.equal(reply.status, 501);
+        assert.match(
+          (JSON.parse(reply.body.toString("utf8")) as Record<string, unknown>)
+            .error as string,
+          /No matching export/u,
+        );
+        assert.equal(fs.existsSync(file), false);
+      } finally {
+        await server.close();
+        fs.rmSync(path.dirname(file), { recursive: true, force: true });
+      }
+    });
+
+    test("resolves package-relative and sibling entries against modulePath while still rejecting root escapes", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const pkgExec: string = path.join(root, "packages", "human", "src", "executable");
+        fs.mkdirSync(pkgExec, { recursive: true });
+        const subjectPath: string = path.join(pkgExec, "subjects.ts");
+        const entryPath: string = path.join(pkgExec, "prepare.ts");
+        fs.writeFileSync(subjectPath, "export const subjects = () => ({});\n");
+        fs.writeFileSync(entryPath, "export {};\n");
+        const seenEntries: string[] = [];
+        const server: IServer = await startServer(root, {
+          modulePath: subjectPath,
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            seenEntries.push(request.entry);
+            fs.writeFileSync(request.output, ARCHIVE);
+            return {
+              success: true as const,
+              identity: IDENTITY,
+              bytes: ARCHIVE.byteLength,
+            };
+          },
+        });
+        try {
+          const pkgRelative: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ entry: "src/executable/prepare.ts" }),
+          });
+          assert.equal(pkgRelative.status, 200);
+          assert.equal(seenEntries[0], entryPath);
+
+          const sibling: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ entry: "./prepare.ts", replace: true }),
+          });
+          assert.equal(sibling.status, 200);
+          assert.equal(seenEntries[1], entryPath);
+
+          const windowsSibling: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ entry: ".\\prepare.ts", replace: true }),
+          });
+          assert.equal(windowsSibling.status, 200);
+          assert.equal(seenEntries[2], entryPath);
+
+          const parentDirEntry: string = path.join(
+            root,
+            "packages",
+            "human",
+            "src",
+            "parentPrepare.ts",
+          );
+          fs.writeFileSync(parentDirEntry, "export {};\n");
+          const escapingCases: readonly string[] = [
+            "../escape.ts",
+            "..\\parentPrepare.ts",
+            "./../escape.ts",
+            ".\\..\\parentPrepare.ts",
+            "src/../../escape.ts",
+            "../../../../../outside.ts",
+            "..\\..\\..\\..\\..\\outside.ts",
+          ];
+          for (const badEntry of escapingCases) {
+            const refused: IReply = await server.request("POST", PREPARE, {
+              headers: writeHeaders(server.port),
+              body: prepareBody({
+                entry: badEntry,
+                replace: true,
+              }),
+            });
+            assert.equal(refused.status, 400, badEntry);
+          }
+          assert.equal(seenEntries.length, 3);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("rejects symlinked files and directories whose realpath escapes root", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const outside: string = fs.mkdtempSync(
+          path.join(os.tmpdir(), "automovie-skin-outside-"),
+        );
+        try {
+          const secretFile: string = path.join(outside, "secret.ts");
+          fs.writeFileSync(secretFile, "export {};\n");
+          const srcDir: string = path.join(root, "src");
+          fs.mkdirSync(srcDir, { recursive: true });
+          const subjectPath: string = path.join(srcDir, "subjects.ts");
+          fs.writeFileSync(subjectPath, "export const subjects = () => ({});\n");
+          const linkedDir: string = path.join(srcDir, "linked");
+          fs.symlinkSync(
+            outside,
+            linkedDir,
+            process.platform === "win32" ? "junction" : "dir",
+          );
+          let hasFileSymlink: boolean = false;
+          const linkedFile: string = path.join(srcDir, "secret-link.ts");
+          try {
+            fs.symlinkSync(secretFile, linkedFile, "file");
+            hasFileSymlink = true;
+          } catch (error) {
+            // Unprivileged Windows hosts without Developer Mode refuse file symlinks.
+            if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+          }
+
+          let prepareCalls: number = 0;
+          const server: IServer = await startServer(root, {
+            modulePath: subjectPath,
+            prepare: async (): Promise<never> => {
+              ++prepareCalls;
+              throw new Error("escaping symlink must never reach prepare");
+            },
+          });
+          try {
+            for (const entry of [
+              "src/linked/secret.ts",
+              "src/linked/nonexistent.ts",
+              "./linked/secret.ts",
+              ...(hasFileSymlink
+                ? ["src/secret-link.ts", "./secret-link.ts"]
+                : []),
+            ]) {
+              const reply: IReply = await server.request("POST", PREPARE, {
+                headers: writeHeaders(server.port),
+                body: prepareBody({ entry }),
+              });
+              assert.equal(reply.status, 400, entry);
+            }
+            assert.equal(prepareCalls, 0);
+          } finally {
+            await server.close();
+          }
+        } finally {
+          fs.rmSync(outside, { recursive: true, force: true });
+        }
+      });
+    });
+
+    test("resolves subpackage esbuild from a monorepo root and evicts bundleCache on replace", async () => {
+      await withRoot(async (monoRoot: string): Promise<void> => {
+        // Monorepo root has no esbuild or vite; the nested subpackage provides esbuild.
+        fs.writeFileSync(
+          path.join(monoRoot, "package.json"),
+          JSON.stringify({ name: "monorepo-root", private: true }),
+        );
+        const subPkg: string = path.join(monoRoot, "packages", "sub");
+        const subExec: string = path.join(subPkg, "src", "executable");
+        const esbuildShimDir: string = path.join(
+          subPkg,
+          "node_modules",
+          "esbuild",
+        );
+        fs.mkdirSync(subExec, { recursive: true });
+        fs.mkdirSync(esbuildShimDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(subPkg, "package.json"),
+          JSON.stringify({ name: "sub-pkg", private: true }),
+        );
+        const realEsbuildPath: string = createRequire(
+          path.join(PACKAGE, "package.json"),
+        ).resolve("esbuild");
+        fs.writeFileSync(
+          path.join(esbuildShimDir, "package.json"),
+          JSON.stringify({ name: "esbuild", main: "index.js" }),
+        );
+        fs.writeFileSync(
+          path.join(esbuildShimDir, "index.js"),
+          `module.exports = require(${JSON.stringify(realEsbuildPath)});\n`,
+        );
+        const subjectPath: string = path.join(subExec, "subjects.ts");
+        const entryPath: string = path.join(subExec, "prepare.ts");
+        fs.writeFileSync(subjectPath, "export const subjects = () => ({});\n");
+        fs.writeFileSync(
+          entryPath,
+          `export { prepareHumanSkinArchive } from ${JSON.stringify(fixture.split(path.sep).join("/"))};\n`,
+        );
+
+        const spec = { subject: "monorepo-sub", resolution: 1 };
+        const identity: string = `sha256:${createHash("sha256")
+          .update(JSON.stringify(spec))
+          .digest("hex")}`;
+        const bundleCache: Map<string, string> = new Map();
+        const observedPrepareEntries: string[] = [];
+        const relativeRoot: string = path.relative(process.cwd(), monoRoot);
+        const server: IServer = await startServer(relativeRoot, {
+          modulePath: path.relative(monoRoot, subjectPath),
+          bundleCache,
+          onPrepare: (request: IHumanSkinPrepareRequest): void => {
+            observedPrepareEntries.push(request.entry);
+          },
+        });
+        try {
+          const first: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity,
+              entry: "src/executable/prepare.ts",
+              spec,
+            }),
+          });
+          assert.equal(first.status, 200, first.body.toString("utf8"));
+          assert.equal(observedPrepareEntries.length, 1);
+          assert.equal(observedPrepareEntries[0], entryPath);
+          assert.equal(bundleCache.size, 1);
+          const cachedKey: string = Array.from(bundleCache.keys())[0]!;
+          assert.equal(cachedKey, `${path.resolve(subPkg)}\0${entryPath}`);
+
+          // A second spec hits the same bundleCache entry (size stays 1) while
+          // still counting as a second real default runner invocation (count = 2).
+          const secondSpec = { subject: "monorepo-sub-2", resolution: 2 };
+          const secondIdentity: string = `sha256:${createHash("sha256")
+            .update(JSON.stringify(secondSpec))
+            .digest("hex")}`;
+          const second: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity: secondIdentity,
+              entry: "src/executable/prepare.ts",
+              spec: secondSpec,
+            }),
+          });
+          assert.equal(second.status, 200, second.body.toString("utf8"));
+          assert.equal(observedPrepareEntries.length, 2);
+          assert.equal(bundleCache.size, 1);
+
+          // Disk short-circuit hit must not invoke the runner (count stays 2).
+          const hit: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity,
+              entry: "src/executable/prepare.ts",
+              spec,
+            }),
+          });
+          assert.equal(hit.status, 200);
+          assert.equal(observedPrepareEntries.length, 2);
+
+          // Seed a sentinel value to confirm replace: true evicts and re-bundles.
+          bundleCache.set(cachedKey, "stale-sentinel");
+          const replaced: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity,
+              entry: "src/executable/prepare.ts",
+              spec,
+              replace: true,
+            }),
+          });
+          assert.equal(replaced.status, 200, replaced.body.toString("utf8"));
+          assert.equal(observedPrepareEntries.length, 3);
+          assert.notEqual(bundleCache.get(cachedKey), "stale-sentinel");
+
+          // A run failing before bundleCache insertion still counts as a real invocation.
+          const failSpec = { subject: "monorepo-fail", resolution: 3 };
+          const failIdentity: string = `sha256:${createHash("sha256")
+            .update(JSON.stringify(failSpec))
+            .digest("hex")}`;
+          const failed: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity: failIdentity,
+              entry: "src/executable/missing.ts",
+              spec: failSpec,
+            }),
+          });
+          assert.equal(failed.status, 501);
+          assert.equal(observedPrepareEntries.length, 4);
+          assert.equal(bundleCache.size, 1);
+        } finally {
+          bundleCache.clear();
+          await server.close();
+        }
+      });
+    });
+  });
+});

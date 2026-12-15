@@ -28,8 +28,10 @@ import {
   type IAutoMovieRenderModelObject,
 } from "../../index";
 import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
 import { morphTargetDriversOf } from "../skeletal-pose/morphTargetDriversOf";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { createModel } from "../test/engine/createModel";
 import { primitivePart } from "../test/engine/primitivePart";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
@@ -348,13 +350,19 @@ describe("anisotropy tangents", (): void => {
               | THREE.BufferAttribute
               | THREE.InterleavedBufferAttribute =
               mesh.geometry.getAttribute("position");
-            const delta:
-              | THREE.BufferAttribute
-              | THREE.InterleavedBufferAttribute =
-              mesh.geometry.morphAttributes.position![0]!;
+            const layout = readSparseMorphLayout(mesh.geometry)!;
+            const moved: THREE.Vector3 = evaluateSparseMorphPosition(
+              layout,
+              1,
+              position.getX(1),
+              position.getY(1),
+              position.getZ(1),
+              [1],
+              new THREE.Vector3(),
+            );
             assert.ok(
-                nclose(position.getX(1) + delta.getX(1), 0, 1e-6) &&
-                nclose(position.getY(1) + delta.getY(1), 0.1, 1e-6),
+                nclose(moved.x, 0, 1e-6) &&
+                nclose(moved.y, 0.1, 1e-6),
             );
           }
           assert.ok( JSON.stringify(part) === original,

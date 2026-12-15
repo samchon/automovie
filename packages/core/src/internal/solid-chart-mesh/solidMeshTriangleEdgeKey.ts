@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidMeshPlan } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/AutoMovieCoreSolidMeshConstraints";
+import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
 
 /*
  * A triangle side's unoriented identity with its relative cover turn.

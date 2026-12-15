@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
-import type { AutoMovieHumanSegmentScaling } from "../../../generation/AutoMovieHumanSegmentScaling";
+import type { AutoMovieHumanSegmentScaling } from "../../../generation/anatomy/AutoMovieHumanSegmentScaling";
 import { humanSegmentScalingChain } from "./humanSegmentScalingChain";
 
 const ROTATION: AutoMovieMatrix3Tuple = [

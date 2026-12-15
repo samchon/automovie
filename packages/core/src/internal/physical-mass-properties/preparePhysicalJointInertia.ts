@@ -5,7 +5,7 @@ import type {
 
 import type {
   AutoMovieCoreXpbdBody,
-} from "../../physics/AutoMovieCoreXpbdBody";
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { AXES } from "../physical-shape-reads/AXES";
 import { rotateVector } from "../rotation/quaternion";
 import { dot } from "../vectors/vector3";

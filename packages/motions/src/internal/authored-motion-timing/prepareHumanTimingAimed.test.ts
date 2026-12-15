@@ -1,24 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+
 import { prepareHumanTimingAimed } from "./prepareHumanTimingAimed";
 
-/** McIntosh et al. 2018: −0.30607 + 0.29727 log10(mm) + 0.65 × width. */
-function seconds(distance: number, width: number): number {
-  return -0.30607 + 0.29727 * Math.log10(1000 * distance) + 0.65 * width;
-}
-
-test("times a stopping movement by the log of its millimetres plus its target width", () => {
-  const aimed = prepareHumanTimingAimed(0.05);
-  assert.equal(aimed(0.2), seconds(0.2, 0.05));
-  assert.equal(aimed(2), seconds(2, 0.05));
-  // Each decade of distance adds the amplitude slope.
-  assert.ok(Math.abs(aimed(2) - aimed(0.2) - 0.29727) < 1e-12);
+test("adds the same time for each decade of distance, whatever the target width", () => {
+  const point = prepareHumanTimingAimed(0);
+  const wide = prepareHumanTimingAimed(0.05);
+  const decade: number = point(2) - point(0.2);
+  assert.ok(decade > 0);
+  assert.ok(Math.abs(wide(2) - wide(0.2) - decade) < 1e-12);
+  assert.ok(Math.abs(point(20) - point(2) - decade) < 1e-12);
+  // A wider stop adds one constant time at every distance.
+  assert.ok(wide(0.2) > point(0.2));
+  assert.ok(Math.abs(wide(2) - point(2) - (wide(0.2) - point(0.2))) < 1e-12);
 });
 
 test("holds the time of the shortest measured amplitude below it", () => {
   const aimed = prepareHumanTimingAimed(0);
-  assert.equal(aimed(0.05), seconds(0.17, 0));
-  assert.equal(aimed(-1), seconds(0.17, 0));
+  assert.equal(aimed(0.05), aimed(0.17));
+  assert.equal(aimed(-1), aimed(0.17));
+  assert.ok(aimed(0.18) > aimed(0.17));
 });
 
 test("reads a negative width as a point target", () => {

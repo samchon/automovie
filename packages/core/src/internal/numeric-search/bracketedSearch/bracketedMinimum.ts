@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { GOLDEN_SHARE } from "../GOLDEN_SHARE";
 import { MINIMUM_ARGUMENT_TOLERANCE } from "../MINIMUM_ARGUMENT_TOLERANCE";
 

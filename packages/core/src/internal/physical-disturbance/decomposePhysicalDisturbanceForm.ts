@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/AutoMovieCorePhysicalDisturbanceForm";
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 import { PHYSICAL_ICP_CONTROLLER_ZULU } from "../icp-controller/PHYSICAL_ICP_CONTROLLER_ZULU";
 import { PHYSICAL_ICP_PLANNER_TOOLS_EPSILON } from "../icp-planner/PHYSICAL_ICP_PLANNER_TOOLS_EPSILON";
 import { addPhysicalDisturbanceForm } from "./addPhysicalDisturbanceForm";

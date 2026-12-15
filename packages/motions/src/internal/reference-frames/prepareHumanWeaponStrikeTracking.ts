@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SHORTEST as STRIKING_AIM_SHORTEST } from "../striking-target/striking-aim/SHORTEST";
 import { STEP as STRIKING_AIM_STEP } from "../striking-target/striking-aim/STEP";

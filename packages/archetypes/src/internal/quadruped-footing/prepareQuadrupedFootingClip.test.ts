@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
 import { frameQuadrupedFootingPlane } from "./frameQuadrupedFootingPlane";
 import { prepareQuadrupedFootingClip } from "./prepareQuadrupedFootingClip";
 

@@ -1,7 +1,7 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
-import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
+import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/body/surface/AutoMovieHumanConicReliefRecentre";
 import { humanConicReliefRecentreAngle } from "./humanConicReliefRecentreAngle";
 import { humanConicReliefRecentreComposed } from "./humanConicReliefRecentreComposed";
 import { humanConicReliefRecentreRows } from "./humanConicReliefRecentreRows";
@@ -14,12 +14,6 @@ import { humanConicReliefRecentreRows } from "./humanConicReliefRecentreRows";
  *
  * @param props The conversion's inputs.
  * @param index The net's place in the stored order.
- * @evidence contracts/development/implementation.md#principled-implementation A window's edge is a line of zero height, so it lies on the skin before the net, and its new chart angle is that point's polar angle about the new origin; `cos(t - c) a + sin(t - c) b` equals `cos(t - c') a' + sin(t - c') b'` for `(a', b')` the pair turned by `c' - c`.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One pass over the window's stations for both edges, then the middle and the pair.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A window with no station on the wall, a station map, and a whole turn whose edge does not map to itself are refused; an edge is never clipped inward.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the sampled stations times the nets before.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work One net's two edges coordinate no shared work beyond the pass they share.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one fresh net of zero heights.
  */
 export function humanConicReliefRecentreLay(props: AutoMovieHumanConicReliefRecentre.IProps, index: number): IAutoMovieLoftRelief {
   const net: IAutoMovieLoftRelief = props.reliefs[index]!;

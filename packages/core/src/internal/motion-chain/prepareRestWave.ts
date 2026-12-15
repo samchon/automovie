@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieCoreMotionChainWave } from "../../motion/IAutoMovieCoreMotionChainWave";
+import type { IAutoMovieCoreMotionChainWave } from "../../motion/evaluation/IAutoMovieCoreMotionChainWave";
 import { straightTurns } from "../chain-wave/straightTurns";
 import { IDENTITY } from "./IDENTITY";
 

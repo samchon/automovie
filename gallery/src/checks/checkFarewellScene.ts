@@ -70,8 +70,8 @@ interface IFriendPair {
  *    through the hold and are apart at entry and exit, in that order.
  * 2. The fist bump and pinky promise each bring both fists together at the same
  *    instants, after the kisses, and part on the way in and out.
- * 3. Uli waits for Val's hand to clear the shoulder and reaches its surface from
- *    planted toes. Tia's exit determines the cut's end.
+ * 3. Uli waits for Val's hand to clear, pats the left shoulder and rests a
+ *    palm on the right without moving either foot. Tia's exit ends the cut.
  * 4. No two friends pass into each other, and every segment boundary is
  *    continuous.
  * 5. Val moved 0.7 m away makes Tia's cheek kiss refuse on its region.
@@ -178,15 +178,26 @@ function checkTake(
         { subject: a, body: body(film, a) },
         { subject: b, body: body(film, b) },
       )).worst;
-    assert(
-      audit.value <= TOUCH,
-      audit.where + " penetrates by " + audit.value + " m",
-    );
+    if (!(audit.value <= TOUCH))
+      assert.fail(
+        `${audit.where} penetrates by ${audit.value} m at ${audit.time} s. ` +
+          [a, b].map((subject: string): string =>
+            describeSupport(film, subject, audit.time),
+          ).join(". "),
+      );
   }
   const uli: readonly IAutoMovieMotionHumanSegment[] = film.segments("uli");
-  checkShoulder(film, named(uli, "shoulderPat"), named(val, "handOnHeart"));
+  const pat: IAutoMovieMotionHumanSegment = named(uli, "shoulderPat");
+  const comfort: IAutoMovieMotionHumanSegment = named(uli, "comfort");
+  assert(
+    pat.entryTime >= named(val, "handOnHeart").end,
+    "the shoulder approach follows hand release",
+  );
+  assert(at(comfort, "ready") >= at(pat, "relax"), "comfort follows the pat");
+  const stance: IAutoMovieResolvedBones = film.bones("uli")(pat.entryTime);
+  checkShoulder(film, pat, "left", stance);
+  checkShoulder(film, comfort, "right", stance);
   named(tia, "blownKissSend");
-  named(uli, "comfort");
   assert.equal(tia.at(-1)?.name, "trudge");
   assert.equal(val.at(-1)?.name, "handOnHeart");
   assert(Math.abs(film.end - named(tia, "trudge").end) < 1e-9);
@@ -197,22 +208,51 @@ function checkTake(
   }
 }
 
-/** Check the pat's actual palm, shoulder and toe positions at arrival. */
+/** Locate a failed overlap in each person's action and world support. */
+function describeSupport(
+  film: IAutoMovieMotionHumanPerformance.IView,
+  subject: string,
+  seconds: number,
+): string {
+  const segments: readonly IAutoMovieMotionHumanSegment[] = film.segments(subject);
+  let current: IAutoMovieMotionHumanSegment | undefined;
+  for (const segment of segments) {
+    if (segment.entryTime > seconds) break;
+    current = segment;
+  }
+  const action: string = current === undefined
+    ? "initial stance"
+    : `${current.name} [${current.entryTime}, ${current.end}]${seconds > current.end ? " held" : ""}`;
+  const read = film.bones(subject);
+  const entry: IAutoMovieResolvedBones = read(current?.entryTime ?? 0);
+  const shown: IAutoMovieResolvedBones = read(seconds);
+  const points: string[] = (["hips", "leftToes", "rightToes"] as const).map((bone) => {
+    const index = AutoMovieCoreBoneIndex[bone];
+    const point: IAutoMovieVector3 = shown[index]!.worldPosition;
+    const travel: number = AutoMovieCoreVector3.distance(entry[index]!.worldPosition, point);
+    return `${bone} (${point.x}, ${point.y}, ${point.z}) moved ${travel} m from entry`;
+  });
+  return `${subject} ${action}, ${points.join(", ")}`;
+}
+
+/** Both approaches and releases keep the same stance through the hand change. */
 function checkShoulder(
   film: IAutoMovieMotionHumanPerformance.IView,
-  pat: IAutoMovieMotionHumanSegment,
-  heart: IAutoMovieMotionHumanSegment,
+  action: IAutoMovieMotionHumanSegment,
+  side: "left" | "right",
+  stance: IAutoMovieResolvedBones,
 ): void {
-  assert(pat.entryTime >= heart.end, "the shoulder approach follows hand release");
-  const seconds: number = at(pat, "ready");
-  const bonesAtContact = film.bones("uli")(seconds);
+  const seconds: number = at(action, "ready");
+  const release: number = at(action, "relax");
+  const read = film.bones("uli");
+  const bonesAtContact = read(seconds);
   const palm: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOf(
-    body(film, "uli"), "left", "palm",
+    body(film, "uli"), side, "palm",
   )(bonesAtContact).point;
   const shoulder: IAutoMovieHumanoidSurfaces.IFrame = body(film, "val").surfaces
-    .regions.shoulderLeft;
+    .regions[side === "left" ? "shoulderLeft" : "shoulderRight"];
   const radius: number | undefined = shoulder.radius;
-  assert(radius !== undefined, "Val's left shoulder supplies a contact radius");
+  assert(radius !== undefined, `Val's ${side} shoulder supplies a contact radius`);
   const site = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(shoulder)(
     film.bones("val")(seconds)[AutoMovieCoreBoneIndex[shoulder.bone]]!,
   );
@@ -232,22 +272,25 @@ function checkShoulder(
     tangent <= radius,
     `the palm lies outside the shoulder by ${tangent - radius} m`,
   );
-  const entry = film.bones("uli")(pat.entryTime);
-  const observed = [
-    film.bones("uli")((pat.entryTime + seconds) / 2),
-    bonesAtContact,
-  ];
-  for (const toe of ["leftToes", "rightToes"] as const)
-    assert(
-      observed.every(
-        (frame) =>
-          AutoMovieCoreVector3.distance(
-            entry[AutoMovieCoreBoneIndex[toe]]!.worldPosition,
-            frame[AutoMovieCoreBoneIndex[toe]]!.worldPosition,
-          ) <= TOUCH,
-      ),
-      toe + " retains its world support at the sampled approach frames",
-    );
+  for (const time of [
+    action.entryTime,
+    (action.entryTime + seconds) / 2,
+    seconds,
+    (seconds + release) / 2,
+    release,
+    (release + action.end) / 2,
+    action.end,
+  ]) {
+    const frame = time === seconds ? bonesAtContact : read(time);
+    for (const toe of ["leftToes", "rightToes"] as const) {
+      const index = AutoMovieCoreBoneIndex[toe];
+      const drift: number = AutoMovieCoreVector3.distance(
+        stance[index]!.worldPosition,
+        frame[index]!.worldPosition,
+      );
+      assert(drift <= TOUCH, `${action.name} ${toe} moved ${drift} m at ${time} s`);
+    }
+  }
 }
 
 /**

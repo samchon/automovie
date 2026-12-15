@@ -193,10 +193,6 @@ function posture(
  *    root. Another point, another carrier and a shorter contact use decay.
  * 2. A floor seat hands over to a material seat when their roots coincide.
  * 3. The same joint offset applies with or without root retention.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes compatible seats, the coincident floor handoff and ordinary joint decay.
- * @evidence contracts/development/testing.md#behavioral-verification Binds the transition of two placed postures with prepared seat windows and observes overlapping and mismatched support at the cut and within the blend.
- * @evidence contracts/development/testing.md#independent-expectations A compatible seat keeps the incoming root (1, 2, 3). Otherwise the transition starts at the outgoing X of 0.75 m. At the cut every arm inherits 10 degrees and has the same offset after 0.2 s regardless of root retention.
  */
 describe("prepareHumanTransition seat carry", () => {
   test("keeps the incoming root through a compatible seat while the arm decays alike", async () => {

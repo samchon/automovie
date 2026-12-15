@@ -1,6 +1,6 @@
 import type { AutoMovieCoreMotionCycle } from "@automovie/core";
 
-import type { AutoMovieMotionCrab } from "../../../legged/AutoMovieMotionCrab";
+import type { AutoMovieMotionCrab } from "../../../primitives/legged/invertebrate/AutoMovieMotionCrab";
 import { prepareStride } from "../invertebrate-motion/prepareStride";
 
 /**

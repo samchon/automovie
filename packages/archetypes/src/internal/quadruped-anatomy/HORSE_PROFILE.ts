@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 import { HORSE_BODY } from "./HORSE_BODY";

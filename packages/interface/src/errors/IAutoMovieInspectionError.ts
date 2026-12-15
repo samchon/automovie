@@ -4,6 +4,7 @@ import type { IAutoMovieCaptureObservationError } from "./IAutoMovieCaptureObser
 import type { IAutoMovieDeliveryDecodeError } from "./IAutoMovieDeliveryDecodeError";
 import type { IAutoMovieFrameEdgeError } from "./IAutoMovieFrameEdgeError";
 import type { IAutoMovieInspectionCameraRecordError } from "./IAutoMovieInspectionCameraRecordError";
+import type { IAutoMovieInspectionRayError } from "./IAutoMovieInspectionRayError";
 import type { IAutoMovieInspectionViewError } from "./IAutoMovieInspectionViewError";
 import type { IAutoMovieNearClipError } from "./IAutoMovieNearClipError";
 import type { IAutoMovieNearSurfaceError } from "./IAutoMovieNearSurfaceError";
@@ -19,6 +20,7 @@ export type IAutoMovieInspectionError =
   | IAutoMovieDeliveryDecodeError
   | IAutoMovieFrameEdgeError
   | IAutoMovieInspectionCameraRecordError
+  | IAutoMovieInspectionRayError
   | IAutoMovieInspectionViewError
   | IAutoMovieNearClipError
   | IAutoMovieNearSurfaceError

@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeHighJump } from "../../sport/AutoMovieArchetypeHighJump";
+import { AutoMovieArchetypeHighJump } from "../../sport/equipment/AutoMovieArchetypeHighJump";
 
 /**
  * A pole vault box sunk in the runway: its floor plate down the slope from the

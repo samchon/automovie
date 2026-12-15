@@ -1,6 +1,8 @@
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieFitPhysicalWholeBodyTarget,
   IAutoMovieFramingGoal,
+  IAutoMoviePhysicalSimulationError,
   IAutoMovieResolveFraming,
   IAutoMovieResolveMutualGoal,
   IAutoMovieResolveRelationalGoal,
@@ -11,9 +13,9 @@ import type {
 
 import { powBinary64 } from "../internal/binary64/binary64Operations";
 import { prepareFitPhysicalWholeBodyTarget } from "../internal/physical-contact-tracking/prepareFitPhysicalWholeBodyTarget";
-import { AutoMovieCoreMath } from "../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../math/AutoMovieCoreVector3";
+import { AutoMovieCoreMath } from "../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../math/algebra/AutoMovieCoreVector3";
 
 type MutualGoalReader = (
   from: IAutoMovieVector3,
@@ -332,7 +334,15 @@ export namespace AutoMovieCoreCompositionPose {
         ? readRegion(target, region, start)
         : undefined;
     let preparedSupport: Pick<IAutoMovieResolveRelationalGoal.ISupport, "bone" | "minimum" | "maximum"> | undefined;
-    let preparedFit: ReturnType<typeof prepareFitPhysicalWholeBodyTarget> | undefined;
+    let preparedFit:
+      | ((
+          moment: IAutoMovieFitPhysicalWholeBodyTarget.IMoment,
+        ) => IAutoMovieResult<
+          IAutoMovieFitPhysicalWholeBodyTarget.IResult,
+          IAutoMoviePhysicalSimulationError,
+          IAutoMovieFitPhysicalWholeBodyTarget.IResult | null
+        >)
+      | undefined;
     const value = (t: number): IAutoMovieResolveRelationalGoal.Outcome => {
       const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(t);
       if (t < start || t >= end)

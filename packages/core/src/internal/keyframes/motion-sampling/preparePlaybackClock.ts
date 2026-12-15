@@ -5,7 +5,7 @@ import type {
 
 import type {
   AutoMovieCoreMotionSampling,
-} from "../../../motion/AutoMovieCoreMotionSampling";
+} from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 import type { IPlaybackClock } from "./IPlaybackClock";
 import type { PlaybackProjection } from "./PlaybackProjection";
 import type { ProjectedBinding } from "./ProjectedBinding";

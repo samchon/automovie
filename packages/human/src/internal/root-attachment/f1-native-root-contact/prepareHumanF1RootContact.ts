@@ -10,7 +10,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeRadialContact } from "../../../generation/AutoMovieHumanNativeRadialContact";
+import type { AutoMovieHumanNativeRadialContact } from "../../../generation/body/surface/AutoMovieHumanNativeRadialContact";
 import { humanNativeRadialContactSeed } from "../../attachment/native-radial-contact/humanNativeRadialContactSeed";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanF1RootContact } from "./IHumanF1RootContact";

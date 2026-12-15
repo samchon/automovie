@@ -11,15 +11,16 @@ export function height(
   s: number,
   t: number,
 ): [number, number, number] {
+  const s0: number = relief.stations.start;
+  const s1: number = relief.stations.end;
+  if (s <= s0 || s >= s1) return [0, 0, 0];
   if (relief.shift !== undefined) {
     const j: number[] = jet(relief, s, t);
     return [j[0]!, j[1]!, j[2]!];
   }
-  const s0: number = relief.stations.start;
-  const s1: number = relief.stations.end;
   const span: number = width(relief);
   const offset: number = wrap(t - relief.phases.start);
-  if (s <= s0 || s >= s1 || offset >= span) return [0, 0, 0];
+  if (offset >= span) return [0, 0, 0];
   const u: number = ((s - s0) / (s1 - s0)) * (relief.rows - 3);
   const v: number = (offset / span) * (relief.columns - 3);
   const [iu, wu, du] = basis(u, relief.rows);

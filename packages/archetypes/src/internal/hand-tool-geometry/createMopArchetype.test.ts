@@ -50,7 +50,6 @@ test("pushes with the upper hand at 0.73 and the lower at 0.53 of the clear shaf
       const grip: IAutoMovieAffordance = mop.affordance(id);
       near(grip.frame.translation, { x: 0, y: MOP_PAD + share * clear, z: 0 });
       near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });
-      assert.equal(grip.grip, "power");
       close(grip.aperture ?? NaN, figure(mop.dimensions, "shaftDiameter"), `${id} aperture`);
     }
   }

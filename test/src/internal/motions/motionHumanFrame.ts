@@ -12,9 +12,6 @@ import { qunit } from "../archetypes/qunit";
  * @throws If the frame is empty, a world coordinate is nonfinite, or either
  *   quaternion's Euclidean norm differs from one by more than 1e-6 or is
  *   nonfinite.
- * @evidence contracts/development/common.md#meaningful-documentation Names world coordinates and both checked rotation channels, the 1e-6 unit-norm tolerance and the subject, time and bone available in failures.
- * @evidence contracts/development/implementation.md#principled-implementation Rejects an empty displayed map and nonfinite XYZ before distances could hide invalid coordinates. It applies qunit to the actual local and world quaternion components. The predicate checks the finite Euclidean norm against one with its default 1e-6 tolerance.
- * @evidence contracts/development/implementation.md#efficient-algorithms Traverses each bone once and checks three coordinates and two fixed-size quaternion values. It keeps constant auxiliary space and retains no frame or body.
  */
 export function motionHumanFrame(
   bones: IAutoMovieResolvedBones,

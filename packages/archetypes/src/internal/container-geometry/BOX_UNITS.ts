@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeBox } from "../../props/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
 
 /** Each box dimension's unit, which its band shares. */
 export const BOX_UNITS: Readonly<

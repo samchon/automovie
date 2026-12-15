@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCoreSparseQuadratic } from "../../../math/AutoMovieCoreSparseQuadratic";
+import type { AutoMovieCoreSparseQuadratic } from "../../../math/optimization/AutoMovieCoreSparseQuadratic";
 import { matchesSparseQuadraticPattern } from "./matchesSparseQuadraticPattern";
 
 describe("matchesSparseQuadraticPattern", () => {

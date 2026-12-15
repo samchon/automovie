@@ -35,6 +35,22 @@ test("places the shot's selected domains in the production order", () => {
   );
 });
 
+test("counts a body capsule as a moving boundary and gives an empty shot nothing", () => {
+  const coat: Domain = {
+    id: "coat",
+    anchors: [{ id: "rail", particle: 0, position: { x: 0, y: 1, z: 0 } }],
+    colliders: [{ kind: "body-capsule", id: "torso", actor: "actor", capsule: { from: "hips", to: "head", radius: 0.25 } }],
+  };
+  assert.deepEqual(
+    selectProductionLiveWearableSoftBodies([moving("cape"), coat, still("flag")], ["coat", "ghost", "cape"]).map((item) => [item.domain.id, item.subjectIndex, item.maxSubjects]),
+    [
+      ["coat", 0, 3],
+      ["cape", 2, 3],
+    ],
+  );
+  assert.deepEqual(selectProductionLiveWearableSoftBodies([still("flag")], []), []);
+});
+
 test("refuses an unselected moving domain or a selected static one", () => {
   assert.throws(
     () => selectProductionLiveWearableSoftBodies([moving("cape")], []),

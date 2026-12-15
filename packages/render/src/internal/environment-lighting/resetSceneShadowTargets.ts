@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
-import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/IAutoMovieRenderShadowRetirementHost";
+import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/viewer/IAutoMovieRenderFramebufferRenderer";
+import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/lighting/IAutoMovieRenderShadowRetirementHost";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
 import { isPointLight } from "../three-kinds/isPointLight";

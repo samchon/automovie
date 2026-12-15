@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 as Vector } from "../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreVector3 as Vector } from "../../math/algebra/AutoMovieCoreVector3";
 
 /** Time at which Coulomb drag brings the driver to zero without reversal. */
 export function physicalPropRollStop(

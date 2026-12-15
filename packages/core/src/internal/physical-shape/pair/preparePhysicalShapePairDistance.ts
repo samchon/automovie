@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../../physics/AutoMovieCorePhysics";
-import type { AutoMovieCorePhysicsPairDistanceTypes } from "../../../physics/AutoMovieCorePhysicsPairDistanceTypes";
+import type { AutoMovieCorePhysics } from "../../../physics/dynamics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysicsPairDistanceTypes } from "../../../physics/collision/AutoMovieCorePhysicsPairDistanceTypes";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IHullSegmentSimplex } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "../../convex-hull/physical-hull/hullSegment/IHullSegmentVertex";

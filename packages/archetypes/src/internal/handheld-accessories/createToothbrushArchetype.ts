@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeToothbrush } from "../../props/AutoMovieArchetypeToothbrush";
+import { AutoMovieArchetypeToothbrush } from "../../props/equipment/AutoMovieArchetypeToothbrush";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import { addHeadGroomingPropDraw } from "./addHeadGroomingPropDraw";
 import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";

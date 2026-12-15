@@ -11,9 +11,6 @@ import { prepareWardrobeFootPinchSector } from "./prepareWardrobeFootPinchSector
 
 /**
  * Keep the world floor fixed while a heel-wall pinch rises.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Measures the admitted roll sector at floor height and at a raised exchange.
- * @evidence contracts/development/testing.md#independent-expectations The hand's wrist orbits the fixed pivot above the floor while the grip's world point stays fixed on the shoe.
  */
 test("recovers a clear twist when nominal floor contact fails and widens a raised sector", () => {
   const nominal: IAutoMovieMotionHumanHand.IWrist = {

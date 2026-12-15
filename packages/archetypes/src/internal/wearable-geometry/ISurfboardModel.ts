@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSurfboard } from "../../sport/AutoMovieArchetypeSurfboard";
+import type { AutoMovieArchetypeSurfboard } from "../../sport/equipment/AutoMovieArchetypeSurfboard";
 
 export interface ISurfboardModel {
   name: AutoMovieArchetypeSurfboard.Model | undefined;

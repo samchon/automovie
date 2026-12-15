@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createBollardArchetype } from "../street-fixtures/createBollardArchetype";
 import { createFireHydrantArchetype } from "../street-fixtures/createFireHydrantArchetype";

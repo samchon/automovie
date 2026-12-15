@@ -1,8 +1,6 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { SOLID_RAIL_ROUNDING } from "./SOLID_RAIL_ROUNDING";
 import { SOLID_RAIL_STEPS } from "./SOLID_RAIL_STEPS";
 import { solidRailSolveOffset } from "./solidRailSolveOffset";
@@ -15,7 +13,7 @@ import { solidRailSolveOffset } from "./solidRailSolveOffset";
  * unchecked Newton update.
  */
 export function solidRailOffset(
-  along: (l: number) => IAutoMovieSolidSurface.IJet | null,
+  along: (l: number) => ISolidSurfaceJet1 | null,
   d: readonly [number, number],
   from: Readonly<AutoMovieVector3Tuple>,
   width: number,

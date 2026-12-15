@@ -14,8 +14,8 @@ import {
   type IAutoMovieTimedGround,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/AutoMovieCoreBoneIndex";
-import type { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
+import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import { AutoMovieCoreSpace } from "../../space/AutoMovieCoreSpace";
 import { prepareSampleMotion } from "../keyframes/motion-sampling/prepareSampleMotion";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";

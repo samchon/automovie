@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
 
 /** Catalogue nominal lane spans recorded in metres by kind and width label. */
 export const GATE_PASSAGES: Readonly<

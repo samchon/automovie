@@ -7,8 +7,8 @@ import type {
   IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { SOLID_TRACE_SOLVE_HALVINGS } from "./SOLID_TRACE_SOLVE_HALVINGS";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";

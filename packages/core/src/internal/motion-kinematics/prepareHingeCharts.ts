@@ -6,9 +6,9 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
 import { alternateRigJointAngles } from "../pose-resolution/alternateRigJointAngles";
 import type { IHingeCharts } from "./IHingeCharts";

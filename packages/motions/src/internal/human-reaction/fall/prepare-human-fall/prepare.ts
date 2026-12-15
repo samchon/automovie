@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";

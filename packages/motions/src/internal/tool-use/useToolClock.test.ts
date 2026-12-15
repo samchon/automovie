@@ -7,6 +7,20 @@ import { TOOL_STROKE_SPEED } from "./TOOL_STROKE_SPEED";
 import { useToolClock } from "./useToolClock";
 
 describe("useToolClock", () => {
+  test("reserves the placed arm's film seconds even at a faster tempo", () => {
+    const minimumPeriod: number = 2 * TOOL_PERIODS.screwdriver;
+    const clock: IAutoMovieMotionClock = requireMotionValue(useToolClock({
+      kind: "screwdriver",
+      work: { on: { x: 0, y: 0.8, z: 0.4 }, radius: 0 },
+      travel: 0.25,
+      minimumPeriod,
+      cycles: 2,
+      modifiers: { tempo: 0.5, hold: 1, extent: 1, curvature: 1, bend: 1, step: 1, swing: 1 },
+    }));
+    assert.ok(Math.abs(clock.time("contact1") - clock.time("ready") - minimumPeriod / 2) < 1e-12);
+    assert.ok(Math.abs(clock.time("recover") - clock.time("ready") - 2 * minimumPeriod) < 1e-12);
+  });
+
   test("lays out reaching, cycle half-periods (ready/cycleK and contactK), and recover", () => {
     const clock: IAutoMovieMotionClock = requireMotionValue(useToolClock({
       kind: "hammer",

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionLegged } from "@automovie/interface";
 
-import { AutoMovieMotionLegged } from "../../../legged/AutoMovieMotionLegged";
-import type { AutoMovieMotionQuadruped } from "../../../legged/AutoMovieMotionQuadruped";
+import { AutoMovieMotionLegged } from "../../../primitives/legged/quadruped/AutoMovieMotionLegged";
+import type { AutoMovieMotionQuadruped } from "../../../primitives/legged/quadruped/AutoMovieMotionQuadruped";
 
 /** Turn the head of a square-standing animal on cue and optionally sit. */
 export function attend<

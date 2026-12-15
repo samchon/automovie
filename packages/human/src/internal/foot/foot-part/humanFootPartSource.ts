@@ -12,14 +12,6 @@ import { humanConstructionViewPoint } from "../../construction/construction-view
  * The base site declaration. define owns the final optional dorsal
  * replacement while preserving these complete independent side and plantar
  * sources.
- *
- * @evidence contracts/common.md#principled-implementation Converts the actual foot's fixed floor frame, named edge laws, jets, ranges and closing planes into its single production source declaration.
- * @evidence contracts/common.md#clear-and-simple-design Separates the existing declaration from realization so input dimensions can read the same source.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not sample a section, rebuild a curve from skin or invent an observational geometry path.
- * @evidence contracts/common.md#meaningful-documentation States the shared declaration boundary and the left/right chart conversion.
- * @evidence contracts/performance.md#efficient-algorithms Copies n sites in O(n) time and space without solving fullness or lofting.
- * @evidence contracts/performance.md#reuse-equivalent-work Construction and source-dimension queries consume this identical owner.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns returned arrays; no cache, sampler or realized surface is retained.
  */
 export function humanFootPartSource(
   input: IAutoMovieHumanFootPart.IInput,

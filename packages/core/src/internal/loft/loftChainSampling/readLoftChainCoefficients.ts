@@ -6,6 +6,7 @@ import { hermite } from "./hermite";
 export function readLoftChainCoefficients(
   chain: IAutoMovieLoftChain,
   y: number,
+  bracket?: readonly [number, number],
 ): number[] {
-  return hermite(chain, y, false);
+  return hermite(chain, y, false, undefined, bracket);
 }

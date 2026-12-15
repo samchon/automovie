@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
 import { IAutoMovieCompiledEffect, type IAutoMovieCompiledShotSource, type IAutoMovieContactReceipt, type IAutoMovieEffectRecipe, type IAutoMovieEffectSample, type IAutoMovieGeometryQuery, type IAutoMovieProductionDesign, type IAutoMovieQuaternion, type IAutoMovieSceneNode, IAutoMovieShotContract, IAutoMovieShotEffectCue, type IAutoMovieVector3, IAutoMovieWorldDesign, IAutoMovieWorldEffectZone } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { AutoMovieCoreGeometryObservation } from "../geometry/AutoMovieCoreGeometryObservation";
+import { AutoMovieCoreGeometryObservation } from "../geometry/primitive/AutoMovieCoreGeometryObservation";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { isMeasurementRefusal } from "../internal/test/engine/geometry/isMeasurementRefusal";
 import { createModel } from "../internal/test/engine/createModel";
@@ -12,7 +12,7 @@ import { filmEffectZone } from "../internal/test/engine/filmEffectZone";
 import { nodeCanonicalDigest } from "../internal/test/engine/nodeCanonicalDigest";
 import { PhysicalTolerance } from "../internal/test/engine/PhysicalTolerance";
 import { shotContractFixture } from "../internal/test/engine/shotContractFixture";
-import { AutoMovieCorePhysics } from "../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../physics/dynamics/AutoMovieCorePhysics";
 import { AutoMovieCoreEffect } from "./AutoMovieCoreEffect";
 
 describe("AutoMovieCoreEffect compiled streams", (): void => {
@@ -27,10 +27,6 @@ describe("AutoMovieCoreEffect compiled streams", (): void => {
    * 2. Check shot/film domain-separated seeds, canonical digests and requested
    *    clocks.
    * 3. Mutate emitted bounds, recipe and intensity without changing authored inputs.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify sorted declared cues, missing binding cases, shot and film identity, and independent output data.
-   * @evidence contracts/development/testing.md#behavioral-verification The test materializes effects under both ownership protocols and observes order, seeds, digests, event references and clocks. It mutates the returned bounds, recipe and intensity, then checks the original input.
-   * @evidence contracts/development/testing.md#independent-expectations The authored cue IDs and protocol inputs establish the expected order, selected resources and independent digest. Distinct shot and film domains require their distinct seeds. A returned copy must preserve the original authored records after mutation.
    */
   test("effect streams preserve their owner protocol, ordered cue identity and independent input data", (): void => {
     const contract: IAutoMovieShotContract = shotContractFixture("shot-1");
@@ -185,10 +181,6 @@ describe("AutoMovieCoreEffect particle expansion", (): void => {
    *    growth at landing.
    * 3. Admit the lower and upper endpoints and refuse illegal sizes at
    *    materialization.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify seeded particle size, staggered age growth, stopped stain growth, replay and admitted endpoint limits.
-   * @evidence contracts/development/testing.md#behavioral-verification The test materializes localized effects and samples their actual particles at different ages and in varying seek order. It contrasts omitted and explicit expansion endpoints and probes refused sizes at the materializer.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture onset and age difference imply different sizes for staggered particles. The seeded fixed size is 0.1 without an endpoint. A landed stain holds its authored 0.4 extent at both queried times, independently of subsequent elapsed time.
    */
   test("A localized effect can widen by individual particle age and stop growing at landing", (): void => {
     const origin: IAutoMovieVector3 = { x: 0, y: 0.5, z: 0 };
@@ -296,10 +288,6 @@ describe("AutoMovieCoreEffect off-step cue bounds", (): void => {
    * 1. Sample a 0.04 to 0.12 s cue on a 0.1 s step at the 24 fps frame seconds
    *    around it.
    * 2. Read the first active frame's time and its opening burst.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name a cue whose start and end both fall between simulation steps and the frames that read it.
-   * @evidence contracts/development/testing.md#behavioral-verification The test materializes a real shot cue and samples it at the frame seconds before, inside and after its bounds.
-   * @evidence contracts/development/testing.md#independent-expectations Frames 1/24 and 2/24 lie inside the half-open bounds and frames 0 and 3/24 outside them, so exactly the middle two are active; the first active frame precedes the first step after the start, so it samples the authored start and its burst.
    */
   test("a cue whose bounds fall between its simulation steps is active from its authored start and not past its end", (): void => {
     const flash: IAutoMovieCompiledEffect =
@@ -516,10 +504,6 @@ describe("AutoMovieCoreEffect geometry queries", (): void => {
    * 4. A zone with no stream, a time between two streams of one zone, an invalid or
    *    late time, an absent shot, an absent camera, a missing production frame
    *    format, and a subject list too long or repeated each refuse.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the actual effect geometry query on authored compiled cues, observing activity/count, density/opacity, camera distance/ray intersection, capped visibility-risk proxy, subject-root inclusion and named query refusals.
-   * @evidence contracts/development/testing.md#independent-expectations Literal cube dimensions, six exterior roots and camera placements determine volume, crossing and inclusion arithmetic independently. Particle count deliberately comes from the same maintained sampler to test composition rather than independently certify its distribution; no pixel occlusion, rendered fog or visual acceptance is observed.
-   * @evidence contracts/development/common.md#meaningful-documentation An active stream counts particles in the observed subjects, while no subjects and an out-of-cue time exercise empty cases. Crossing length clips at camera range, and missing or unsupported stream requests refuse.
    */
   test("an effect query samples its zone's compiled stream at the asked time and reports density, subject-root inclusion and camera-ray intersection proxies", (): void => {
     const reference: IAutoMovieEffectSample = AutoMovieCoreEffect.sample(
@@ -771,10 +755,6 @@ describe("AutoMovieCoreEffect compiled impact sprays", (): void => {
   /**
    * A three-dimensional spray keeps its declared visible opacity, lands as
    * enlarged persistent stains and rejects malformed transport.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes a 3D spray at early time and retained floor stains at late time, with invalid gravity and stain scale refused.
-   * @evidence contracts/development/testing.md#behavioral-verification Compiles two typed solver-receipt recipes differing in stain retention, samples each at 1.2 s and 20 s, and submits two malformed transports.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture requires at least 0.1 m height spread, its constant opacity, and late stains at y = 0.002 scaled by 2.3. The other recipe yields an empty late sample.
    */
   test("A three-dimensional spray keeps its declared visible opacity, lands as enlarged persistent stains and rejects malformed transport", (): void => {
     const receipt: IAutoMovieContactReceipt = {
@@ -934,10 +914,6 @@ describe("AutoMovieCoreEffect compiled particle retention", (): void => {
    * 1. A stain formed before expiry remains on later seeks.
    * 2. Landing at or after expiry produces no later stain.
    * 3. Random read order preserves the complete lifecycle.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Explains that stain retention begins only when the particle lands before expiry and is stable under random seeks.
-   * @evidence contracts/development/testing.md#behavioral-verification Materializes one ballistic cue for each of three fixed elevations, then samples early, after expiry and out of chronological order.
-   * @evidence contracts/development/testing.md#independent-expectations The independent free-fall time √(2h/9.81) puts landings before, at or after the 1 s lifetime. Only the first gives a persistent floor sample.
    */
   test("retention cannot resurrect a particle after its declared lifetime", (): void => {
     for (const height of [0.1, 9.81 / 2, 100]) {

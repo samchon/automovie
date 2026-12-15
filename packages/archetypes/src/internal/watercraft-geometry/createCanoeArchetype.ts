@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
-import type { AutoMovieArchetypeCanoe } from "../../vehicles/AutoMovieArchetypeCanoe";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeCanoe } from "../../vehicles/water/AutoMovieArchetypeCanoe";
 import { buildBoatConstruction } from "./buildBoatConstruction";
 import { outfitCanoeHull } from "./outfitCanoeHull";
 

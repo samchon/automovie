@@ -4,7 +4,7 @@ import {
   type IAutoMoviePlanContourWalks64Ring,
 } from "@automovie/interface";
 
-import { AutoMovieCoreContourSlit64 } from "../../../geometry/AutoMovieCoreContourSlit64";
+import { AutoMovieCoreContourSlit64 } from "../../../geometry/surface/AutoMovieCoreContourSlit64";
 
 /**
  * Freeze branch slit choices and expand them through shared refinements.

@@ -6,8 +6,8 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreViewAxisJet } from "../../../geometry/AutoMovieCoreViewAxisJet";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
 
 /** Straight axis: the station-0 plane moved along its normal `v × u`. */
 export function straight(

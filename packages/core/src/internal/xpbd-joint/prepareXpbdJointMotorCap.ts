@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 
 /** Scale each torque cap to the impulse over one substep. */
 export function prepareXpbdJointMotorCap(

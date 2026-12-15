@@ -1,8 +1,11 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieIntent, IAutoMovieMeasureSchedule, IAutoMovieMotionError, IAutoMovieSchedule, IAutoMovieScheduleEntry, IAutoMovieScheduleLaws } from "@automovie/interface";
+import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieIntent, IAutoMovieMeasureSchedule, IAutoMovieMotionError, IAutoMovieSchedule, IAutoMovieScheduleCue, IAutoMovieScheduleEntry, IAutoMovieScheduleLaws } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieCoreComposition } from "./AutoMovieCoreComposition";
 import { AutoMovieCoreSchedule } from "./AutoMovieCoreSchedule";
+import { createScheduleWalk } from "../internal/schedule-placement/createScheduleWalk";
+import { findScheduleAnchor } from "../internal/schedule-placement/findScheduleAnchor";
 
 describe("AutoMovieCoreSchedule.prepareAdvanceGrid", (): void => {
   /**
@@ -21,10 +24,6 @@ describe("AutoMovieCoreSchedule.prepareAdvanceGrid", (): void => {
    * 4. A bound that is undefined certifies nothing: the next index.
    * 5. From index 4 with margin 2.5 the first uncertified index is 7.
    * 6. A negative bound is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the first uncertified index, the nonzero starting index, the exhausted grid and the zero, missing and negative bounds.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls Schedule.advanceGrid with a resident linear distance function and explicit callbacks that return an undefined or negative bound.
-   * @evidence contracts/development/testing.md#independent-expectations For a distance of j minus the read index, 5 is the first uncertified index at margin 5, and 7 is the first from index 4 at margin 2.5. Full coverage returns 11, and no certificate advances a single index.
    */
   test("advanceGrid returns the first grid index after a read one that a movement bound does not certify", (): void => {
     function linear(from: number, to: number): number {
@@ -53,6 +52,89 @@ describe("AutoMovieCoreSchedule.prepareAdvanceGrid", (): void => {
     ]);
     assert.match(refused.errors[0]!.reason, /negative/);
   });
+
+  /**
+   * The gallop asks steps 1, 2, 4, ... until one fails, then halves the last
+   * doubling. With k certified instants after `at`, it asks floor(log2 k) + 2
+   * gallop bounds and at most floor(log2 k) halving bounds, one bound for
+   * k = 0. Certifying through the grid end asks ceil(log2(end - at)) + 1. The
+   * count depends on k alone while the last doubling stays inside the grid, so
+   * the instants beyond it cost nothing, and the answer matches a scan of every
+   * instant.
+   */
+  test("asks a logarithmic number of bounds independent of the grid beyond the answer", (): void => {
+    let calls: number = 0;
+    function travel(from: number, to: number): number {
+      ++calls;
+      return to - from;
+    }
+    function scan(at: number, end: number, margin: number): number {
+      if (margin <= 0) return at + 1;
+      for (let j: number = at + 1; j <= end; ++j)
+        if (!(j - at < margin)) return j;
+      return end + 1;
+    }
+    function bound(certified: number): number {
+      return certified === 0 ? 1 : 2 * Math.floor(Math.log2(certified)) + 2;
+    }
+    const near: ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid> =
+      AutoMovieCoreSchedule.prepareAdvanceGrid(128, travel);
+    const far: ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid> =
+      AutoMovieCoreSchedule.prepareAdvanceGrid(1_000_000, travel);
+    for (const margin of [37, 0.5, 5, 1.5, 1, 20, 5])
+      for (const at of [0, 7, 0]) {
+        const answers: number[] = [];
+        const counts: number[] = [];
+        for (const [advance, end] of [[near, 128], [far, 1_000_000], [near, 128]] as const) {
+          calls = 0;
+          const got: ReturnType<typeof advance> = advance(at, margin);
+          assert.ok(got.success);
+          assert.equal(got.value, scan(at, end, margin), `margin ${margin} from ${at}`);
+          answers.push(got.value);
+          counts.push(calls);
+        }
+        const certified: number = answers[0]! - at - 1;
+        assert.ok(counts[0]! <= bound(certified), `${counts[0]} bounds for ${certified}`);
+        assert.deepEqual(counts, [counts[0], counts[0], counts[0]], "unread instants cost nothing");
+      }
+    for (const [advance, end] of [[near, 128], [far, 1_000_000]] as const) {
+      calls = 0;
+      assert.deepEqual(advance(0, Infinity), { success: true, value: end + 1 });
+      assert.ok(calls <= Math.ceil(Math.log2(end)) + 1, `${calls} bounds to the end ${end}`);
+    }
+    calls = 0;
+    assert.deepEqual(far(5, 0), { success: true, value: 6 });
+    assert.deepEqual(far(1_000_000, 5), { success: true, value: 1_000_001 });
+    assert.equal(calls, 0, "no margin and the grid end need no bound");
+  });
+
+  /**
+   * Each read keeps its own search: a bound that reads the same reader from
+   * another instant mid-search leaves both answers equal to plain reads. With
+   * travel(at, j) = j - at, margin 5 from 0 stops at 5 and margin 2.5 from 7
+   * stops at 10.
+   */
+  test("answers a read made from inside another read's bound", (): void => {
+    let depth: number = 0;
+    let advance: ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid> | undefined;
+    const inner: ReturnType<ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid>>[] = [];
+    function travel(from: number, to: number): number {
+      if (depth === 0) {
+        ++depth;
+        inner.push(advance!(7, 2.5));
+        --depth;
+      }
+      return to - from;
+    }
+    advance = AutoMovieCoreSchedule.prepareAdvanceGrid(128, travel);
+    for (const [at, margin, value] of [[0, 5, 5], [7, 2.5, 10], [0, 5, 5]] as const) {
+      inner.length = 0;
+      assert.deepEqual(advance(at, margin), { success: true, value }, `outer read from ${at}`);
+      assert.ok(inner.length > 0, "the bound read the reader again");
+      for (const got of inner)
+        assert.deepEqual(got, { success: true, value: 10 }, "inner read from 7");
+    }
+  });
 });
 
 describe("AutoMovieCoreSchedule.checkLegality", (): void => {
@@ -67,10 +149,6 @@ describe("AutoMovieCoreSchedule.checkLegality", (): void => {
    *    both fire on the last entry, in rule order, after the turn's own finding
    *    on the middle entry.
    * 2. No rule, or rules that always answer null, report nothing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies entry-major then rule-major findings and the silence of absent rules or null answers.
-   * @evidence contracts/development/testing.md#behavioral-verification Supplies Schedule.checkLegality with three entries and rule callbacks depending on both an individual entry and the whole schedule.
-   * @evidence contracts/development/testing.md#independent-expectations The middle and final entries are turns. Only the final entry ends at duration 3. Their ordered intersection predicts the three exact rule, entry and detail records.
    */
   test("checkLegality asks every rule about every entry and reports each non-null answer with the rule id and the entry's index, entry by entry and rule by rule in their declared order", (): void => {
     function entry(
@@ -144,10 +222,6 @@ describe("AutoMovieCoreSchedule.prepareEvaluate", (): void => {
    * 2. At 1.25 s the turn is halfway (local 0.25, phase 0.5) and the nod starts.
    * 3. At 2 s nothing runs, and `a` reads the nod, which ends with the turn but is
    *    indexed after it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Shows schedule reads at an exclusive end, in an overlap and after all actions, with state persistence and a same-end index tie.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls Schedule.evaluate at three authored seconds on five entries with overlapping spans and an entry without a state.
-   * @evidence contracts/development/testing.md#independent-expectations At 1.25 s the 0.5 s turn has local time 0.25 and phase 0.5, while the nod is new. Later-indexed nod and last stateful dodge independently determine the final states.
    */
   test("evaluateSchedule reads one instant: the entries running at it, each with its local time and phase over the half-open span [start, end), and each subject's state from its latest ended entry, where of two ending together the later-indexed one wins", (): void => {
     function entry(
@@ -206,6 +280,276 @@ describe("AutoMovieCoreSchedule.prepareEvaluate", (): void => {
       ), "halfway through the turn the nod starts");
     assert.deepEqual(evaluate(2), expected(2, [], { a: "nod", b: "dodge" }), "after everything the later index wins a shared end");
   });
+
+  /**
+   * Preparation places every entry's subject once. Samples read the entry
+   * spans but never the schedule's entry list or a subject name again, in any
+   * order. Renaming a subject needs a new preparation and moves its state.
+   */
+  test("places subjects once and samples in any order without reading them again", (): void => {
+    let subjects: number = 0;
+    let lists: number = 0;
+    function entry(
+      index: number,
+      subject: string,
+      start: number,
+      end: number,
+      state?: string,
+    ): IAutoMovieScheduleEntry {
+      return {
+        index,
+        get subject(): string {
+          ++subjects;
+          return subject;
+        },
+        intent: { subject, capability: "act" },
+        start,
+        end,
+        ...(state === undefined ? {} : { state }),
+      };
+    }
+    function schedule(nodder: string): IAutoMovieSchedule {
+      const entries: IAutoMovieScheduleEntry[] = [
+        entry(0, "a", 0, 1, "reach"),
+        entry(1, "b", 0.5, 0.75, "dodge"),
+        entry(2, "b", 0.75, 1),
+        entry(3, "a", 1, 1.5, "turn"),
+        entry(4, nodder, 1.25, 1.5, "nod"),
+      ];
+      return {
+        get entries(): IAutoMovieScheduleEntry[] {
+          ++lists;
+          return entries;
+        },
+        end: 1.5,
+      };
+    }
+    function read(
+      instant: IAutoMovieEvaluateSchedule.IInstant,
+    ): [number[][], Record<string, unknown>] {
+      return [
+        instant.active.map(
+          ({ entry: { index }, local, ratio }: IAutoMovieEvaluateSchedule.IActive): number[] =>
+            [index, local, ratio],
+        ),
+        instant.states,
+      ];
+    }
+    const evaluate: ReturnType<typeof AutoMovieCoreSchedule.prepareEvaluate> =
+      AutoMovieCoreSchedule.prepareEvaluate(schedule("a"));
+    assert.equal(lists, 1);
+    assert.equal(subjects, 5, "each entry's subject is placed once");
+    subjects = 0;
+    lists = 0;
+    const answers: Record<number, [number[][], Record<string, unknown>]> = {
+      0: [[[0, 0, 0]], {}],
+      1: [[[3, 0, 0]], { a: "reach", b: "dodge" }],
+      1.25: [[[3, 0.25, 0.5], [4, 0, 0]], { a: "reach", b: "dodge" }],
+      2: [[], { a: "nod", b: "dodge" }],
+    };
+    for (const t of [2, 1, 1.25, 0, 1.25, 2, 1, 0])
+      assert.deepEqual(read(evaluate(t)), answers[t], `at ${t} s`);
+    assert.equal(subjects, 0, "samples reuse the placed subjects");
+    assert.equal(lists, 0, "samples reuse the captured entries");
+    assert.deepEqual(
+      read(AutoMovieCoreSchedule.prepareEvaluate(schedule("c"))(2)),
+      [[], { a: "turn", b: "dodge", c: "nod" }],
+    );
+  });
+
+  /**
+   * Preparation reads each entry's subject, start and end once. A sample reads
+   * no span again, checks the state of each entry already ended and may read a
+   * published state once more. The answer is the same however the entries are
+   * supplied and whatever order the times are read in.
+   *
+   * Schedule, by start: a [0, 10] long, b [1, 2], a [2, 3], c [3, 4], b [3, 5],
+   * b [4, 5], c [6, 7], a [8, 9]. The long entry stays active over every
+   * later start. Both b entries ending at 5 tie, so the later index wins. An
+   * entry whose end precedes its start ends without ever running, so the
+   * reader cannot stop at a future start before it.
+   */
+  test("captures spans once and evaluates long overlaps, ties and every order", (): void => {
+    let subjects: number = 0;
+    let spans: number = 0;
+    let states: number = 0;
+    function entry(
+      index: number,
+      subject: string,
+      start: number,
+      end: number,
+      state: string,
+    ): IAutoMovieScheduleEntry {
+      return {
+        index,
+        get subject(): string {
+          ++subjects;
+          return subject;
+        },
+        intent: { subject, capability: "act" },
+        get start(): number {
+          ++spans;
+          return start;
+        },
+        get end(): number {
+          ++spans;
+          return end;
+        },
+        get state(): string {
+          ++states;
+          return state;
+        },
+      };
+    }
+    const authored: [string, number, number, string][] = [
+      ["a", 0, 10, "long"],
+      ["b", 1, 2, "b1"],
+      ["a", 2, 3, "a2"],
+      ["c", 3, 4, "c3"],
+      ["b", 3, 5, "b4"],
+      ["b", 4, 5, "b5"],
+      ["c", 6, 7, "c6"],
+      ["a", 8, 9, "a8"],
+    ];
+    const ends: number[] = authored.map(([, , end]): number => end);
+    // Each time with its active [index, local, ratio] triples and states.
+    const answers: [number, number[][], Record<string, string>][] = [
+      [0.5, [[0, 0.5, 0.5 / 10]], {}],
+      [2.5, [[0, 2.5, 2.5 / 10], [2, 0.5, 0.5]], { b: "b1" }],
+      [4.5, [[0, 4.5, 4.5 / 10], [4, 1.5, 0.75], [5, 0.5, 0.5]], { a: "a2", b: "b1", c: "c3" }],
+      [5, [[0, 5, 5 / 10]], { a: "a2", b: "b5", c: "c3" }],
+      [7, [[0, 7, 7 / 10]], { a: "a2", b: "b5", c: "c6" }],
+      [9.5, [[0, 9.5, 9.5 / 10]], { a: "a8", b: "b5", c: "c6" }],
+    ];
+    for (const reversed of [false, true]) {
+      const indices: number[] = authored.map((_, index: number): number => index);
+      if (reversed) indices.reverse();
+      subjects = 0;
+      spans = 0;
+      const evaluate: ReturnType<typeof AutoMovieCoreSchedule.prepareEvaluate> =
+        AutoMovieCoreSchedule.prepareEvaluate({
+          entries: indices.map((index: number): IAutoMovieScheduleEntry => {
+            const [subject, start, end, state] = authored[index]!;
+            return entry(index, subject, start, end, state);
+          }),
+          end: 10,
+        });
+      assert.equal(subjects, authored.length, "one subject read per entry");
+      assert.equal(spans, 2 * authored.length, "one start and one end read per entry");
+      subjects = 0;
+      spans = 0;
+      for (const [t, active, expected] of [...answers].reverse().concat(answers)) {
+        states = 0;
+        const instant: IAutoMovieEvaluateSchedule.IInstant = evaluate(t);
+        const order: number[][] = reversed ? [...active].reverse() : active;
+        assert.deepEqual(
+          instant.active.map(
+            ({ entry: { index }, local, ratio }: IAutoMovieEvaluateSchedule.IActive): number[] =>
+              [index, local, ratio],
+          ),
+          order,
+          `${reversed ? "reversed" : "ordered"} active at ${t} s`,
+        );
+        assert.deepEqual(instant.states, expected, `${reversed ? "reversed" : "ordered"} states at ${t} s`);
+        // Every ended entry's state is checked; a published state may be read
+        // once more for its value.
+        const ended: number = ends.filter((end: number): boolean => end <= t).length;
+        const published: number = Object.keys(expected).length;
+        assert.ok(
+          ended <= states && states <= ended + published,
+          `${states} state reads for ${ended} ended entries at ${t} s`,
+        );
+      }
+      assert.equal(subjects, 0, "samples read no subject");
+      assert.equal(spans, 0, "samples read no span");
+    }
+
+    const backward: ReturnType<typeof AutoMovieCoreSchedule.prepareEvaluate> =
+      AutoMovieCoreSchedule.prepareEvaluate({
+        entries: [
+          entry(0, "a", 0, 1, "a0"),
+          entry(1, "b", 5, 1, "b-back"),
+          entry(2, "a", 6, 7, "a6"),
+        ],
+        end: 7,
+      });
+    assert.deepEqual(backward(2), { time: 2, active: [], states: { a: "a0", b: "b-back" } });
+  });
+
+  /**
+   * Each sample keeps its own working lists: a state getter that samples the
+   * same reader at 0.5 s mid-sample leaves both answers equal to plain reads.
+   *
+   * Schedule: a [0, 1] a0, b [0, 2] b0, a [1, 3] a1, c [2, 4] c2.
+   *
+   * - At 3.5 s c2 runs at local 1.5, phase 0.75; a reads a1 and b reads b0.
+   * - At 1.5 s b0 runs at local 1.5, phase 0.75, and a1 at local 0.5, phase
+   *   0.25; a reads a0.
+   * - At 0.5 s a0 runs at local 0.5, phase 0.5, and b0 at local 0.5, phase
+   *   0.25; nothing has ended, so no state is read.
+   */
+  test("answers a sample read from inside another sample of the same reader", (): void => {
+    let depth: number = 0;
+    let evaluate: ReturnType<typeof AutoMovieCoreSchedule.prepareEvaluate> | undefined;
+    const inner: [number[][], Record<string, unknown>][] = [];
+    function read(
+      instant: IAutoMovieEvaluateSchedule.IInstant,
+    ): [number[][], Record<string, unknown>] {
+      return [
+        instant.active.map(
+          ({ entry: { index }, local, ratio }: IAutoMovieEvaluateSchedule.IActive): number[] =>
+            [index, local, ratio],
+        ),
+        instant.states,
+      ];
+    }
+    function entry(
+      index: number,
+      subject: string,
+      start: number,
+      end: number,
+      state: string,
+    ): IAutoMovieScheduleEntry {
+      return {
+        index,
+        subject,
+        intent: { subject, capability: "act" },
+        start,
+        end,
+        get state(): string {
+          if (depth === 0) {
+            ++depth;
+            inner.push(read(evaluate!(0.5)));
+            --depth;
+          }
+          return state;
+        },
+      };
+    }
+    evaluate = AutoMovieCoreSchedule.prepareEvaluate({
+      entries: [
+        entry(0, "a", 0, 1, "a0"),
+        entry(1, "b", 0, 2, "b0"),
+        entry(2, "a", 1, 3, "a1"),
+        entry(3, "c", 2, 4, "c2"),
+      ],
+      end: 4,
+    });
+    const nested: [number[][], Record<string, unknown>] = [
+      [[0, 0.5, 0.5], [1, 0.5, 0.25]],
+      {},
+    ];
+    for (const [t, expected] of [
+      [3.5, [[[3, 1.5, 0.75]], { a: "a1", b: "b0" }]],
+      [1.5, [[[1, 1.5, 0.75], [2, 0.5, 0.25]], { a: "a0" }]],
+      [3.5, [[[3, 1.5, 0.75]], { a: "a1", b: "b0" }]],
+    ] as const) {
+      inner.length = 0;
+      assert.deepEqual(read(evaluate(t)), expected, `outer sample at ${t} s`);
+      assert.ok(inner.length > 0, "a state getter sampled the reader again");
+      for (const got of inner) assert.deepEqual(got, nested, "inner sample at 0.5 s");
+    }
+  });
 });
 
 describe("AutoMovieCoreSchedule.measure", (): void => {
@@ -234,10 +578,6 @@ describe("AutoMovieCoreSchedule.measure", (): void => {
    *    10–25, idle 15 s, its zero-length cuts adding nothing.
    * 3. The moving union 10–25 is half the runtime; two cuts are 4 per minute.
    * 4. An empty schedule of no duration measures zero throughout.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names rates, the default combination gap, subject presence and idle time, camera span union and zero-duration results.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls Schedule.measure with an in-memory classified schedule and an empty schedule, then compares the returned totals and per-subject records.
-   * @evidence contracts/development/testing.md#independent-expectations Three actions and two cuts over 30 s give rates 6 and 4 per minute. One of three actions combines. The overlapping camera spans have union length 15 s, and subject b is idle for 10 minus 4 s with lateral distance one quarter of its total.
    */
   test("measureSchedule reads pacing from a schedule: actions per minute, the share of actions that follow the same subject's previous action within the combination gap, each subject's lateral displacement share and idle time over its presence, the share of the runtime with the camera moving (overlaps counted once) and cuts per minute", (): void => {
     let index: number = 0;
@@ -312,7 +652,225 @@ describe("AutoMovieCoreSchedule.measure", (): void => {
   });
 });
 
+describe("AutoMovieCoreSchedule.measure work", (): void => {
+  /**
+   * `measure` reads each entry's subject once, whatever the numbers of
+   * entries, actions and subjects. The classification keeps its order: every
+   * entry's action call, then per subject in first-seen order its entries'
+   * displacements, its presence and its entries' idle calls, then every
+   * entry's camera move, then every entry's cut.
+   *
+   * Fixture: S subjects, each with K entries interleaved by k. Entry k of a
+   * subject runs [1.25 k, 1.25 k + 1], so consecutive entries of a subject are
+   * 0.25 s apart and the schedule ends at E = 1.25 (K - 1) + 1. All but the
+   * last entry of each subject are actions; entry 0 is idle and cut; subject
+   * 0's entries move the camera; every displacement is 1 lateral, 3 linear.
+   *
+   * Expected: actions A = S (K - 1); with gap 0.5 every action but each
+   * subject's first combines, S (K - 2) of A, and with gap 0.2 none does.
+   * Lateral share 1/4; idle E - (K - 1), the busy entries 1..K-1 being
+   * disjoint unit spans; camera share K / E; cuts S per E / 60 minutes.
+   */
+  test("reads each subject once and keeps the classification order", (): void => {
+    for (const [subjects, keys] of [[2, 3], [3, 8], [5, 13]] as const)
+      for (const gap of [0.5, 0.2]) {
+        let reads: number = 0;
+        const places: Map<IAutoMovieScheduleEntry, [number, number]> = new Map();
+        const names: string[] = Array.from(
+          { length: subjects },
+          (_: unknown, s: number): string => `subject-${subjects - s}`,
+        );
+        const entries: IAutoMovieScheduleEntry[] = [];
+        for (let k: number = 0; k < keys; ++k)
+          for (let s: number = 0; s < subjects; ++s) {
+            const name: string = names[s]!;
+            const entry: IAutoMovieScheduleEntry = {
+              index: entries.length,
+              get subject(): string {
+                ++reads;
+                return name;
+              },
+              intent: { subject: name, capability: "act" },
+              start: 1.25 * k,
+              end: 1.25 * k + 1,
+            };
+            places.set(entry, [s, k]);
+            entries.push(entry);
+          }
+        const end: number = 1.25 * (keys - 1) + 1;
+        const calls: string[] = [];
+        function place(entry: IAutoMovieScheduleEntry): [number, number] {
+          return places.get(entry)!;
+        }
+        const measured: IAutoMovieMeasureSchedule.IMeasure =
+          AutoMovieCoreSchedule.measure(
+            { entries, end },
+            {
+              combinationGap: gap,
+              action(entry: IAutoMovieScheduleEntry): boolean {
+                calls.push(`action ${entry.index}`);
+                return place(entry)[1] < keys - 1;
+              },
+              displacement(entry: IAutoMovieScheduleEntry): IAutoMovieMeasureSchedule.IDisplacement {
+                calls.push(`displacement ${entry.index}`);
+                return { lateral: -1, linear: 3 };
+              },
+              presence(subject: string): IAutoMovieMeasureSchedule.IPresence {
+                calls.push(`presence ${subject}`);
+                return { start: 0, end };
+              },
+              idle(entry: IAutoMovieScheduleEntry): boolean {
+                calls.push(`idle ${entry.index}`);
+                return place(entry)[1] === 0;
+              },
+              cameraMoves(entry: IAutoMovieScheduleEntry): boolean {
+                calls.push(`camera ${entry.index}`);
+                return place(entry)[0] === 0;
+              },
+              cut(entry: IAutoMovieScheduleEntry): boolean {
+                calls.push(`cut ${entry.index}`);
+                return place(entry)[1] === 0;
+              },
+            },
+          );
+        const label: string = `${subjects} subjects, ${keys} keys, gap ${gap}`;
+        assert.equal(reads, entries.length, `${label}: subject reads`);
+
+        const order: number[] = entries.map(({ index }: IAutoMovieScheduleEntry): number => index);
+        function own(s: number): number[] {
+          return order.filter((index: number): boolean => index % subjects === s);
+        }
+        assert.deepEqual(calls, [
+          ...order.map((index: number): string => `action ${index}`),
+          ...names.flatMap((name: string, s: number): string[] => [
+            ...own(s).map((index: number): string => `displacement ${index}`),
+            `presence ${name}`,
+            ...own(s).map((index: number): string => `idle ${index}`),
+          ]),
+          ...order.map((index: number): string => `camera ${index}`),
+          ...order.map((index: number): string => `cut ${index}`),
+        ], `${label}: classification order`);
+
+        const actions: number = subjects * (keys - 1);
+        const combined: number = gap === 0.5 ? subjects * (keys - 2) : 0;
+        const minutes: number = end / 60;
+        assert.ok(nclose(measured.actionsPerMinute, actions / minutes, 1e-12), `${label}: actions per minute`);
+        assert.ok(nclose(measured.combinationShare, combined / actions, 1e-12), `${label}: combination share`);
+        assert.ok(nclose(measured.cameraMotionShare, keys / end, 1e-12), `${label}: camera share`);
+        assert.ok(nclose(measured.cutsPerMinute, subjects / minutes, 1e-12), `${label}: cuts per minute`);
+        assert.deepEqual(Object.keys(measured.subjects), names, `${label}: first-seen subjects`);
+        for (const name of names) {
+          const subject: IAutoMovieMeasureSchedule.ISubject = measured.subjects[name]!;
+          assert.ok(nclose(subject.lateralShare, 0.25, 1e-12), `${label}: ${name} lateral share`);
+          assert.ok(nclose(subject.idleDuration, end - (keys - 1), 1e-12), `${label}: ${name} idle`);
+        }
+      }
+  });
+});
+
 describe("AutoMovieCoreSchedule played cues", (): void => {
+  test("caller-managed walks observe edits and cue refusals retain declaration order", (): void => {
+    const track: IAutoMovieScheduleCue[] = [];
+    track[0] = { name: "z", time: 0 };
+    track[2] = { name: "a", time: 0.25 };
+    track[3] = { name: "z", time: 0.5 };
+    const laws: IAutoMovieScheduleLaws = {
+      timing: (): ReturnType<IAutoMovieScheduleLaws["timing"]> =>
+        ({ success: true, value: { duration: 1 } }),
+      cues: { track },
+    };
+    const walk: ReturnType<typeof createScheduleWalk> & {
+      placedByAnchor: Map<string, IAutoMovieScheduleEntry>;
+    } = {
+      ...createScheduleWalk(laws),
+      placedByAnchor: new Map(),
+    };
+    const intent: IAutoMovieIntent = { subject: "reader", capability: "read", anchor: "old" };
+    const entry: IAutoMovieScheduleEntry = {
+      subject: intent.subject, index: 0, start: 0, end: 1, intent,
+    };
+    walk.anchored.push(entry);
+    assert.equal(findScheduleAnchor(walk, "old"), entry);
+    intent.anchor = "new";
+    assert.equal(findScheduleAnchor(walk, "old"), undefined);
+    assert.equal(findScheduleAnchor(walk, "new"), entry);
+    walk.anchored.pop();
+    assert.equal(findScheduleAnchor(walk, "new"), undefined);
+    const aligned: AutoMovieCoreSchedule.PlacementResult =
+      AutoMovieCoreSchedule.resolveResult(
+        AutoMovieCoreComposition.at("track", intent, 0, { event: "z", index: 1 }),
+        laws,
+      );
+    assert.ok(aligned.success);
+    assert.equal(aligned.value.entries[0]?.start, 0.5);
+    function alternatives(event: string): readonly string[] {
+      const result: AutoMovieCoreSchedule.PlacementResult =
+        AutoMovieCoreSchedule.resolveResult(
+          AutoMovieCoreComposition.at("track", intent, 0, { event, index: 2 }),
+          laws,
+        );
+      assert.ok(!result.success);
+      const error: AutoMovieCoreSchedule.PlacementError = result.errors[0]!;
+      assert.ok(error.domain === "schedule" && (error.kind === "event" || error.kind === "index"));
+      return error.alternatives;
+    }
+    assert.deepEqual(alternatives("absent"), ["z", "a"]);
+    assert.deepEqual(alternatives("z"), ["0", "1"]);
+  });
+
+  test("nested readers reuse admitted anchors and stop at the requested occurrence", (): void => {
+    let reads: number = 0;
+    let admittedReads: number = 0;
+    let admitted: boolean = false;
+    const source: IAutoMovieIntent = {
+      subject: "carrier",
+      capability: "move",
+      get anchor(): string {
+        if (admitted) ++admittedReads;
+        return "route";
+      },
+    };
+    const laws: IAutoMovieScheduleLaws = {
+      timing(intent: IAutoMovieIntent): ReturnType<IAutoMovieScheduleLaws["timing"]> {
+        if (intent !== source) admitted = true;
+        return { success: true, value: { duration: 8 } };
+      },
+      cues: {
+        signals: ["mark", "stop", "stop", "later"].map(
+          (name: string, index: number): IAutoMovieScheduleCue => ({
+            get name(): string {
+              ++reads;
+              return name;
+            },
+            time: index + 1,
+          }),
+        ),
+      },
+    };
+    function reader(subject: string, index: number): IAutoMovieIntent {
+      return {
+        subject,
+        capability: "follow",
+        until: { type: "anchor-event", of: "signals", event: "stop", index },
+      };
+    }
+    const placed: AutoMovieCoreSchedule.PlacementResult =
+      AutoMovieCoreSchedule.resolveResult(
+        AutoMovieCoreComposition.parallel(
+          source,
+          AutoMovieCoreComposition.parallel(reader("left", 0), reader("right", 1)),
+          AutoMovieCoreComposition.at("route", { subject: "other", capability: "follow" }),
+        ),
+        laws,
+      );
+    assert.ok(placed.success);
+    assert.deepEqual(placed.value.entries.map(
+      (entry: IAutoMovieScheduleEntry): number => entry.end,
+    ), [8, 2, 3, 8]);
+    assert.equal(admittedReads, 0);
+    assert.equal(reads, 2 + 3);
+  });
+
   /**
    * Action anchors cue their played events on the film clock.
    *
@@ -322,10 +880,6 @@ describe("AutoMovieCoreSchedule played cues", (): void => {
    * 2. A cut exactly at the first contact preserves that cue and planned timing.
    * 3. A cut before contact or selection of the abandoned second occurrence refuses.
    * 4. A distinct film-time cue track retains its authored cue.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes a complete action, a cut exactly at contact, an earlier cut, and a film-time track for the same planned second.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public resolver with typed action and cue-track inputs, and reads its placed entries or typed refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture declares a two-second action and contact shares 0.25 and 0.75, so the expected event seconds are 0.5 and 1.5 by multiplication. Moving the cut before 0.5 removes both.
    */
   test("action anchors cue their played events on the film clock", (): void => {
     const source: IAutoMovieIntent = {
@@ -418,10 +972,6 @@ describe("AutoMovieCoreSchedule.resolveResult index events", (): void => {
    *    kick's impact, 1.0 s.
    * 3. A timing law demands a sibling sequence. Its second action fails at
    *    film second 2, either aligning to occurrence 3 or reading the cue law.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the typed index refusal when the event is absent and the zero-index impact alignment when present.
-   * @evidence contracts/development/testing.md#behavioral-verification Passes two authored compositions to Schedule.resolve and checks both the raised ScheduleError fields and the resolved follower's start.
-   * @evidence contracts/development/testing.md#independent-expectations The supplied index value 1 and anchor k determine the error payload. The tagged first impact occurs halfway through the 2 s kick, putting the step at 1 s.
    */
   test("A part aligned to an anchor by an occurrence index counts that occurrence of an event, so an index with no event is refused rather than read as the anchor's contact", (): void => {
     const laws: IAutoMovieScheduleLaws = {
@@ -591,6 +1141,69 @@ describe("AutoMovieCoreSchedule.resolveResult index events", (): void => {
     assert.equal(result.errors[0]?.kind, "duplicate");
     assert.deepEqual(result.value?.entries.map(({ intent }) => intent), [second]);
   });
+});
+
+test("pending prefixes keep their place through a cycle and read names once", (): void => {
+  const events: unknown[] = [];
+  let scans: number = 0;
+  let reference: string = "trigger";
+  const group: ReturnType<typeof AutoMovieCoreComposition.parallel> = AutoMovieCoreComposition.parallel(
+    AutoMovieCoreComposition.sequence(
+      { subject: "a", capability: "open" },
+      { subject: "a", anchor: "trigger", capability: "ask" },
+    ),
+    AutoMovieCoreComposition.sequence(
+      { subject: "b", capability: "before" },
+      { subject: "b", capability: "middle" },
+      AutoMovieCoreComposition.sequence({
+        subject: "b",
+        capability: "answer",
+        parameters: {
+          get names(): string[] {
+            ++scans;
+            return [reference];
+          },
+        },
+      }),
+    ),
+    { subject: "b", capability: "later", anchor: "last" },
+  );
+  const laws: IAutoMovieScheduleLaws = {
+    timing(
+      intent: IAutoMovieIntent,
+      context: Parameters<IAutoMovieScheduleLaws["timing"]>[1],
+    ): ReturnType<IAutoMovieScheduleLaws["timing"]> {
+      events.push(intent.capability);
+      if (intent.capability === "ask") {
+        events.push(context.meeting!("a"));
+        events.push(context.demand!("b", 2).value);
+        events.push(context.horizon!("b"));
+        events.push(context.demand!("b").value);
+        events.push(context.demandAnchor!("last").value, context.meeting!("b"));
+      }
+      if (intent.capability === "before")
+        events.push(context.demand!("a").value, context.horizon!("b"));
+      // This part is placing at 1. The later pending sibling still starts at 0.
+      if (intent.capability === "middle") events.push(context.horizon!("b"));
+      return { success: true, value: { duration: 1 } };
+    },
+  };
+  assert.ok(AutoMovieCoreSchedule.resolveResult(group, laws).success);
+  assert.equal(scans, 1);
+  assert.deepEqual(events, [
+    "open", "ask", undefined, "before", "cycle", 0, "middle", 0, "placed", 2, "cycle",
+    "later", "placed", 0, "answer",
+  ]);
+
+  // Recompiling the same tree must observe the changed parameter.
+  events.length = 0;
+  reference = "other";
+  assert.ok(AutoMovieCoreSchedule.resolveResult(group, laws).success);
+  assert.equal(scans, 2);
+  assert.deepEqual(events, [
+    "open", "ask", undefined, "before", "cycle", 0, "middle", 0, "placed", 2,
+    "answer", "placed", "later", "placed", 0,
+  ]);
 });
 
 describe("AutoMovieCoreSchedule realized anchors", (): void => {

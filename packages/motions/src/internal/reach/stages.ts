@@ -21,7 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_REACH_OPPOSED } from "../reach-placement/HUMAN_REACH_OPPOSED";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
@@ -39,11 +39,13 @@ import { prepareHumanTraceContacts } from "../trace-placement/prepareHumanTraceC
 import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
 import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
 import { prepareHumanTraceSurfaceSpans } from "../trace-timing/prepareHumanTraceSurfaceSpans";
+import { HUMAN_REACH_WITHDRAWAL } from "./HUMAN_REACH_WITHDRAWAL";
 import { prepareHumanTraceTimed } from "../trace-timing/prepareHumanTraceTimed";
 import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
 import type { IStageLeft } from "./IStageLeft";
 import type { ITrajectory } from "./ITrajectory";
 import type { ITrajectoryKey } from "./ITrajectoryKey";
+import { preparePlacedReachArm } from "./preparePlacedReachArm";
 import { straight } from "./straight";
 
 /**
@@ -54,7 +56,7 @@ export function stages(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<
     IAutoMovieMotionHumanReach.IArm<string>,
-    "phases" | "stages" | "start" | "back"
+    "phases" | "stages" | "start" | "back" | "keep"
   >,
   side: AutoMovieHumanSide,
   limb: "arm" | "leg",
@@ -96,7 +98,9 @@ export function stages(
     props.stages.reduce<IStageLeft | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>>(
     (
       left,
-      stage: IAutoMovieMotionHumanReach.IStage<string>,
+      stage: IAutoMovieMotionHumanReach.IStage<string> & {
+        [HUMAN_REACH_WITHDRAWAL]?: IAutoMovieMotionHumanEffectorGoal;
+      },
       i: number,
     ) => {
       if ("success" in left) return left;
@@ -340,15 +344,37 @@ export function stages(
         variations,
       };
       const setback: number = stage.goal.setback ?? 0;
+      // Only a bare palm with unrestricted spin can incline before bearing.
+      // Drake a09e1934c7ef, AngleBetweenVectorsConstraint. At a clearance
+      // key the palm still faces the receiver (the forward hemisphere).
+      // The move closes that cone at contact and opens it after release.
+      const freedom: IAutoMovieMotionHumanEffectorGoal["freedom"] = stage.goal.freedom;
+      const normal: IAutoMovieVector3 | undefined =
+        (setback > 0 || (stage.goal.retreat ?? 0) > 0) &&
+        props.keep?.onPartner !== undefined && stage.touch === true &&
+        stage.goal.effector.type === "hand" &&
+        (stage.goal.effector.surface ?? "palm") === "palm" &&
+        freedom?.type === "slab" && freedom.turn === undefined &&
+        freedom.of === undefined && freedom.bias === undefined
+          ? freedom.normal
+          : undefined;
+      const clearGoal: IAutoMovieMotionHumanEffectorGoal = normal === undefined
+        ? stage.goal
+        : { ...stage.goal, freedom: { type: "cone", axis: normal, from: 0, to: 90 } };
       const aimedFrom: number =
         reachTime - Math.min(straight(setback), (reachTime - previous) / 2);
       const approach: ReturnType<typeof prepareGoal> | undefined = setback > 0
-        ? prepareGoal({ ...goal, back: setback })
+        ? prepareGoal({ ...goal, goal: clearGoal, back: setback })
         : undefined;
       if (approach !== undefined && !approach.success) return approach;
       const approached: readonly IHumanReachTrajectoryHold[] = approach === undefined
         ? holds
-        : [...holds, { start: aimedFrom, end: aimedFrom, read: approach.value }];
+        : [...holds, {
+            start: aimedFrom,
+            end: aimedFrom,
+            read: approach.value,
+            ...(normal === undefined ? {} : { approaching: normal }),
+          }];
       // The aimed move into the goal and its endpoint vary with the
       // performer, judged from where the trajectory stands before it on the
       // entry posture; the goal itself was judged on its nominal place.
@@ -358,7 +384,9 @@ export function stages(
       const held: IHumanReachTrajectoryHold | undefined = approached.at(-1);
       type IGoalRead = ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>>;
       const preceding: IGoalRead | undefined = held === undefined
-        ? undefined : observeHumanReach(held.read, posture, held.end);
+        ? undefined : observeHumanReach(
+            held.read.material?.(held.end)?.read ?? held.read, posture, held.end,
+          );
       warnings.push(...(preceding?.warnings ?? []));
       if (preceding !== undefined && !preceding.success) return preceding;
       const before: IAutoMovieVector3 = preceding?.value.point ?? entry;
@@ -368,8 +396,10 @@ export function stages(
       function orient(axes: IAutoMovieQuaternion): void {
         rotation = axes;
       }
+      const target: ReturnType<NonNullable<HumanReachTrajectoryRead["material"]>> =
+        nominal.material?.(reachTime);
       const reached: IGoalRead = observeHumanReach(
-        nominal, posture, reachTime,
+        target?.read ?? nominal, posture, reachTime,
         tolerance?.position === undefined || tolerance.position.type === "ball" ? undefined : orient,
       );
       warnings.push(...(reached.warnings ?? []));
@@ -402,17 +432,18 @@ export function stages(
       if (stage.fixedWrist === true) {
         if (
           !touch ||
-          stage.goal.effector.type !== "hand" ||
+          (stage.goal.effector.type !== "hand" && !seated) ||
           stage.goal.freedom?.type !== "fixed"
         )
           return refuseHumanMotion({
             kind: "parameter",
             axis: `stages[${i}].fixedWrist`,
             value: true,
-            reason: "an assigned wrist pose requires a fixed hand touch",
-            fix: "give the hand touch fixed freedom",
+            reason: "an assigned wrist pose requires a fixed hand touch or frozen held placement",
+            fix: "give the hand touch fixed freedom or freeze the held bearing",
           });
         (fixedWristKeys ??= new Set()).add(reachTime);
+        if (seated) fixedWristKeys.add(leaveTime);
       }
       if (touch) {
         (contactKeys ??= new Set()).add(reachTime);
@@ -460,17 +491,25 @@ export function stages(
           bend: AutoMovieCoreVector3.add(placed.bend, shift),
         };
       }
-      function read(now: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
-        return adjust(nominal(now, t), t);
+      function adjusted(source: HumanReachTrajectoryRead): HumanReachTrajectoryRead {
+        function read(now: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
+          return adjust(source(now, t), t);
+        }
+        function observe(now: IAutoMovieMotionHumanPosture, t: number): IGoalRead {
+          const result: IGoalRead = observeHumanReach(source, now, t);
+          return result.success ? { ...result, value: adjust(result.value, t) } : result;
+        }
+        return Object.assign(read, { observe });
       }
-      function observe(now: IAutoMovieMotionHumanPosture, t: number): IGoalRead {
-        const result: IGoalRead = observeHumanReach(nominal, now, t);
-        return result.success ? { ...result, value: adjust(result.value, t) } : result;
+      const read: HumanReachTrajectoryRead = adjusted(nominal);
+      if (target !== undefined) {
+        const material: NonNullable<typeof target> = { ...target, read: adjusted(target.read) };
+        read.material = (): typeof material => material;
       }
       const hold: IHumanReachTrajectoryHold = {
         start: reachTime,
         end: leaveTime,
-        read: Object.assign(read, { observe }),
+        read,
         progress,
       };
       const retreat: number = stage.goal.retreat ?? 0;
@@ -478,7 +517,7 @@ export function stages(
         leaveTime + Math.min(straight(retreat), (next - leaveTime) / 2);
       const retreats: boolean = retreat > 0 && leaveTime < next;
       const withdraw: ReturnType<typeof prepareGoal> | undefined = retreats
-        ? prepareGoal({ ...goal, back: retreat })
+        ? prepareGoal({ ...goal, goal: stage[HUMAN_REACH_WITHDRAWAL] ?? clearGoal, back: retreat })
         : undefined;
       if (withdraw !== undefined && !withdraw.success) return withdraw;
       return {
@@ -494,6 +533,7 @@ export function stages(
                   start: clearTime,
                   end: clearTime,
                   read: withdraw.value,
+                  ...(normal === undefined ? {} : { withdrawing: normal }),
                 },
               ]
             : []),
@@ -532,7 +572,10 @@ export function stages(
       .map((time: number): ITrajectoryKey => ({ time, type: "stop" })),
     followsPath: rests.length !== 0,
     ...(contactKeys === undefined ? {} : { contactKeys }),
-    ...(fixedWristKeys === undefined ? {} : { fixedWristKeys }),
+    ...(fixedWristKeys === undefined ? {} : {
+      fixedWristKeys,
+      placedAt: preparePlacedReachArm(context, side),
+    }),
     relax: back === undefined ? phases.end : holds[holds.length - 1]!.end,
     ...(back === undefined ? {} : { end: back }),
     ...(first.progress === undefined ? {} : { rise: first.progress }),

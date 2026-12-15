@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/equine/AutoMovieArchetypeEquineStanceCue";
 
 /*
  * The stance row of a hobbled equid: with its forelegs strapped together it

@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
@@ -5,6 +6,23 @@ import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectory
 import { prepareHumanArmKnotPositions } from "../timing/prepareHumanArmKnotPositions";
 import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
 import { assertDeepClose } from "../../test/motions/assertDeepClose";
+
+/** Exact copies and integer steps allow no rounding or change of zero sign. */
+function assertCoordinates(actual: number[], expected: number[]): void {
+  assert.equal(actual.length, expected.length);
+  for (const [d, value] of expected.entries()) {
+    assert.ok(nclose(actual[d]!, value, 0));
+    if (value === 0) assert.ok(Object.is(actual[d], value));
+  }
+}
+
+function assertArms(actual: number[][][], expected: number[][][]): void {
+  assert.equal(actual.length, expected.length);
+  for (const [a, knots] of expected.entries()) {
+    assert.equal(actual[a]!.length, knots.length);
+    for (const [k, row] of knots.entries()) assertCoordinates(actual[a]![k]!, row);
+  }
+}
 
 /**
  * `prepareHumanArmTrajectoryRateProjection` holds a knot's rates on a bound
@@ -23,10 +41,6 @@ import { assertDeepClose } from "../../test/motions/assertDeepClose";
  *    The same derivative serves the incoming interval.
  * 3. At 3/5 of the swing radius, a perpendicular second control can move 4/5 of
  *    that radius before reaching the circle.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes projected knot derivatives and admissibility of the between-knot curve.
- * @evidence contracts/development/testing.md#behavioral-verification Holds a knot on its bound and projects outgoing and incoming controls at and within their limits.
- * @evidence contracts/development/testing.md#independent-expectations An outgoing control 13 from position 9 must scale its derivative by 1/4 to reach the bound 10.
  */
 describe("prepareHumanArmTrajectoryRateProjection", () => {
   test("a stationary interval stays still between moving transports", (): void => {
@@ -68,7 +82,9 @@ describe("prepareHumanArmTrajectoryRateProjection", () => {
         velocities: [[[5], [2], [5]]],
         accelerations: [[[5], [-3], [5]]],
       });
-    assert.deepStrictEqual([out.velocities, out.accelerations, back.accelerations], [[[[5], [0], [5]]], [[[5], [0], [5]]], [[[5], [-3], [5]]]], "a knot on its bound is held");
+    assertArms(out.velocities, [[[5], [0], [5]]]);
+    assertArms(out.accelerations, [[[5], [0], [5]]]);
+    assertArms(back.accelerations, [[[5], [-3], [5]]]);
   
     const zero: number[] = [0, 0, 0];
     const interior: Parameters<
@@ -88,6 +104,20 @@ describe("prepareHumanArmTrajectoryRateProjection", () => {
     const fit: IHumanArmTrajectoryKnotRates =
       prepareHumanArmTrajectoryRateProjection(interior)(points, raw);
     assertDeepClose(fit.velocities[0]![1], [0, 2 * scale, 2.5], "both control limits preserve the shared feasible rates");
+    const owned: IHumanArmTrajectoryKnotRates = {
+      velocities: [[[...zero], [0, (5 * scale) / 2, 10], [...zero]]],
+      accelerations: [[[...zero], [...zero], [...zero]]],
+    };
+    const row: number[] = owned.velocities[0]![1]!;
+    const projected: IHumanArmTrajectoryKnotRates =
+      prepareHumanArmTrajectoryRateProjection(interior, "owned")(points, owned);
+    assert.equal(projected.velocities[0]![1], row);
+    assert.equal(projected.accelerations, owned.accelerations);
+    assert.deepEqual(Object.keys(projected).sort(), Object.keys(fit).sort());
+    assertArms(projected.velocities, fit.velocities);
+    assertArms(projected.accelerations, fit.accelerations);
+    assert.notEqual(fit.accelerations[0]![1], zero);
+    assertCoordinates(raw.velocities[0]![1]!, [0, (5 * scale) / 2, 10]);
     function point(rates: IHumanArmTrajectoryKnotRates): number {
       return prepareHumanArmKnotPositions(interior.times)(
         points[0]!,

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFoodPortion } from "../../props/AutoMovieArchetypeFoodPortion";
+import type { AutoMovieArchetypeFoodPortion } from "../../props/household/AutoMovieArchetypeFoodPortion";
 
 /** Every kind. */
 export const FOOD_PORTION_KINDS: readonly AutoMovieArchetypeFoodPortion.Kind[] = [

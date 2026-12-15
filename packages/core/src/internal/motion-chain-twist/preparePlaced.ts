@@ -8,7 +8,7 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionChainTwist } from "../../motion/AutoMovieCoreMotionChainTwist";
+import type { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareResolveChainEffectorBaseRotation } from "../motion-chain/resolve-chain-effector-base-rotation/prepareResolveChainEffectorBaseRotation";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";

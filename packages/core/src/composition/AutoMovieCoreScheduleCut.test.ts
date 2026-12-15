@@ -67,10 +67,6 @@ describe("AutoMovieCoreScheduleCut.normalize", (): void => {
    *     event's share times the duration a rounding below the contact's second,
    *     1.5013939301699017 s, so a contact kept in seconds against a cut's length
    *     was dropped there (campaign #4329).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes fixed, event, anchored and proximity cuts, exact tagged variant admission, contact retention, and same-subject and cross-subject resume.
-   * @evidence contracts/development/testing.md#behavioral-verification Resolves small typed sequences and parallel compositions with prepared timing and proximity laws. Reads start and end times, cut and interruption fields, refusal details and recorded normalized intent identities.
-   * @evidence contracts/development/testing.md#independent-expectations A 2 s kick maps cut share to twice its value and retains its 1 s contact from share 0.5. The 0.5 s advance starts the guard's replacement at 0.5 s, so its one-second span resumes at 1.5 s for the same subject and 2 s otherwise. A saved quarter-share cut gives two successive 0.25 s step spans.
    */
   test("an intent cut at a share or a named event ends there, and the next part of its sequence starts there and is recorded as the interrupter", (): void => {
     const laws: IAutoMovieScheduleLaws = {

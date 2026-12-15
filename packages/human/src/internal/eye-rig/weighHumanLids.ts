@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanSkinWeightBinding,
 } from "@automovie/interface";
 
+import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { extendHumanLidShares } from "./extendHumanLidShares";
@@ -35,14 +36,21 @@ export function weighHumanLids(
     "positions" | "indices" | "coordinates" | "owners"
   >,
   coincident: Int32Array,
+  harmonicProfile?: IHumanHarmonicProfile,
 ): void {
   // The influence map still contains exactly the strip and its two rims.
   for (const side of rig.sides) {
     const surface: IHumanLidRig.ISide["surface"] =
-      prepareHumanLidSurface(side, mesh, rig.influence, coincident);
+      prepareHumanLidSurface(
+        side,
+        mesh,
+        rig.influence,
+        coincident,
+        harmonicProfile,
+      );
     if (surface !== undefined) side.surface = surface;
   }
-  extendHumanLidShares(rig, mesh, coincident);
+  extendHumanLidShares(rig, mesh, coincident, harmonicProfile);
   const head: number = palette.indexOf("head");
   const index: Map<AutoMovieSkinJoint, number> = new Map(
     palette.map(

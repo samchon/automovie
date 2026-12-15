@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionSiege } from "../../siege/AutoMovieMotionSiege";
+import type { AutoMovieMotionSiege } from "../../templates/siege/AutoMovieMotionSiege";
 
 /**
  * Derive outward dispersion velocities in world metres per second for each

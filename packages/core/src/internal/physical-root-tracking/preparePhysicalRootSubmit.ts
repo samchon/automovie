@@ -4,9 +4,9 @@ import type {
   IAutoMovieFootfallPattern,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalRootTracking } from "../../physics/AutoMovieCorePhysicalRootTracking";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCorePhysicalRootTracking } from "../../physics/solver/AutoMovieCorePhysicalRootTracking";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { distributePhysicalSupportWrench } from "../physical-support-wrench/distributePhysicalSupportWrench";
 import { preparePhysicalRootTransitions } from "../physical-target-tracking/preparePhysicalRootTransitions";
 import type { PhysicalRootSupportWrench } from "./PhysicalRootSupportWrench";

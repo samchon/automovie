@@ -1,7 +1,7 @@
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion as Quaternion } from "../../math/AutoMovieCoreQuaternion";
-import type { AutoMovieCorePhysicalProp } from "../../physics/AutoMovieCorePhysicalProp";
+import { AutoMovieCoreQuaternion as Quaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import type { AutoMovieCorePhysicalProp } from "../../physics/dynamics/AutoMovieCorePhysicalProp";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 
 /** Read visible angular runs rather than infer a regime from material alone. */

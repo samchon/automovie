@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 import { rowEquineIcelandicProfile } from "./rowEquineIcelandicProfile";
 

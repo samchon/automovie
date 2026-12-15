@@ -2,7 +2,7 @@ import type { IAutoMovieFootfallPattern } from "@automovie/interface";
 
 import type {
   AutoMovieCorePhysicalRecoverySupportGoals,
-} from "../../physics/AutoMovieCorePhysicalRecoverySupportGoals";
+} from "../../physics/contact/AutoMovieCorePhysicalRecoverySupportGoals";
 import type {
   IPhysicalContactSupportGoalsLimb,
 } from "./IPhysicalContactSupportGoalsLimb";

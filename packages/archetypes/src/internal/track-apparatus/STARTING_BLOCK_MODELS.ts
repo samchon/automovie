@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStartingBlock } from "../../sport/AutoMovieArchetypeStartingBlock";
+import type { AutoMovieArchetypeStartingBlock } from "../../sport/field/AutoMovieArchetypeStartingBlock";
 
 /**
  * Each Polanik block's figures, metres and kilograms, the default first: the

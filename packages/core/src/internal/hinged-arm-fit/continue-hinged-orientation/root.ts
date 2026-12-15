@@ -1,6 +1,6 @@
 import type { IAutoMovieSeededChainFit } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
 
 /**
  * Return copied facts only for this actual result with unchanged pose and

@@ -1,4 +1,4 @@
-import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/AutoMovieCoreHingedArmSwivel";
+import type { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
 import type { IHingedArmScored } from "./IHingedArmScored";
 
 /**

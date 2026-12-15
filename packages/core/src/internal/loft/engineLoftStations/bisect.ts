@@ -4,9 +4,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftChain } from "../../../geometry/AutoMovieCoreLoftChain";
+import { ring as readRing } from "../engineLoftChain/ring";
 import { PROBES } from "./PROBES";
 import type { Ring } from "./Ring";
+
+const PROBES_PHASES: readonly number[] = Array.from(
+  { length: PROBES },
+  (_: unknown, i: number): number => (2 * Math.PI * i) / PROBES,
+);
 
 /**
  * Insert stations until neighbouring sections agree within a tolerance.
@@ -19,11 +24,14 @@ export function bisect(
   to: number,
   tolerance: number,
   depth: number = 8,
+  rings?: Map<number, Ring>,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
-  const probes: number[] = Array.from(
-    { length: PROBES },
-    (_: unknown, i: number): number => (2 * Math.PI * i) / PROBES,
-  );
+  const probes: readonly number[] = PROBES_PHASES;
+  // Every station uses this same finite phase grid. Release all relief
+  // weights together at the end of this chain's subdivision.
+  const phaseWeights: Map<number, number[]> | undefined =
+    chain.reliefs?.length ? new Map<number, number[]>() : undefined;
+  const tolSq: number = tolerance < 0 ? -1 : tolerance * tolerance;
   const marks: number[] = [
     from,
     ...chain.layers
@@ -34,12 +42,14 @@ export function bisect(
   const out: number[] = [from];
   const warnings: IAutoMovieGeometryError[] = [];
   function at(s: number): IAutoMovieResult<Ring, IAutoMovieGeometryError, null> {
-    const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
+    const ring: ReturnType<typeof readRing> = readRing(
       chain,
       s,
       probes,
+      phaseWeights,
     );
     if (ring.warnings !== undefined) warnings.push(...ring.warnings);
+    if (ring.success && rings !== undefined) rings.set(s, ring.value);
     return ring.success || warnings.length === 0 ? ring : { ...ring, warnings };
   }
   function split(
@@ -53,26 +63,27 @@ export function bisect(
       const m: number = (a + b) / 2;
       const rm: IAutoMovieResult<Ring, IAutoMovieGeometryError, null> = at(m);
       if (!rm.success) return rm;
-      let error: number = 0;
-      rm.value.forEach((p: [number, number, number], i: number): void => {
-        error = Math.max(
-          error,
-          Math.hypot(
-            p[0] - (ra[i]![0] + rb[i]![0]) / 2,
-            p[1] - (ra[i]![1] + rb[i]![1]) / 2,
-            p[2] - (ra[i]![2] + rb[i]![2]) / 2,
-          ),
-        );
-      });
-      if (error > tolerance) {
+      const mid: Ring = rm.value;
+      let exceeded: boolean = false;
+      for (let i: number = 0; i < mid.length; ++i) {
+        const p: [number, number, number] = mid[i]!;
+        const dx: number = p[0] - (ra[i]![0] + rb[i]![0]) / 2;
+        const dy: number = p[1] - (ra[i]![1] + rb[i]![1]) / 2;
+        const dz: number = p[2] - (ra[i]![2] + rb[i]![2]) / 2;
+        if (dx * dx + dy * dy + dz * dz > tolSq) {
+          exceeded = true;
+          break;
+        }
+      }
+      if (exceeded) {
         const left: IAutoMovieResult<null, IAutoMovieGeometryError> = split(
           a,
           m,
           level + 1,
           ra,
-          rm.value,
+          mid,
         );
-        return left.success ? split(m, b, level + 1, rm.value, rb) : left;
+        return left.success ? split(m, b, level + 1, mid, rb) : left;
       }
     }
     out.push(b);

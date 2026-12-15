@@ -8,12 +8,12 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type {
   AutoMovieMotionHumanLocomotion,
-} from "../../locomotion/AutoMovieMotionHumanLocomotion";
+} from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

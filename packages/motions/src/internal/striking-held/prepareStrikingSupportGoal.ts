@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { createBareStrikingTool } from "./createBareStrikingTool";
 import { prepareStrikingHeldHandOffset } from "./prepareStrikingHeldHandOffset";

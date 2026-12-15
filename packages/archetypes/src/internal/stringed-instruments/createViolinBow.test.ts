@@ -46,11 +46,9 @@ describe("createViolinBow", (): void => {
     }
   });
 
-  test("holds the stick just past the frog in a precision grip", (): void => {
+  test("holds the stick just past the frog", (): void => {
     const bow = createViolinBow({ id: "bow" });
-    assert.equal(bow.id, "bow");
     const grip = bow.affordance("grip");
-    assert.equal(grip.grip, "precision");
     assert(grip.frame.translation.x > OVERALL - HAIR, "past the frog");
     near(grip.frame.translation.y, (archetypeExtent(bow, "y", ["stick"]).low + archetypeExtent(bow, "y", ["stick"]).high) / 2, "on the stick's axis");
     near(grip.aperture,archetypeExtent(bow, "y", ["stick"]).size, "the stick's thickness");

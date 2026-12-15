@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 
 /** Return an owned sample of a prepared boundary state. */
 export function copyFlightBoundary(

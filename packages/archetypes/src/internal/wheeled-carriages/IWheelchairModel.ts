@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
 
 /**
  * The wheelchair model the draw picked, with that model's read figures.

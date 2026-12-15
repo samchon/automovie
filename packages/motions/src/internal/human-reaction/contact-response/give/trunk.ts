@@ -9,10 +9,10 @@ import type {
 
 import {
   AutoMovieMotionHumanTrunk,
-} from "../../../../authoring/AutoMovieMotionHumanTrunk";
+} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../../../authoring/AutoMovieMotionHumanVariation";
+} from "../../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
 import type { ContactResponseInstant } from "../ContactResponseInstant";
 import { LEAN } from "./LEAN";

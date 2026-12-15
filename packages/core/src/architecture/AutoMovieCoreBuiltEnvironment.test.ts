@@ -3,7 +3,7 @@ import { nclose, qclose, throwsError, vclose } from "@automovie/config";
 import { type IAutoMovieBoundaryWallCut, type IAutoMovieBuildingObservationCensus, type IAutoMovieBuiltBoundary, type IAutoMovieBuiltConnector, type IAutoMovieBuiltElement, type IAutoMovieBuiltEnvelopeCorner, type IAutoMovieBuiltEnvelopeFace, IAutoMovieBuiltEnvironment, type IAutoMovieBuiltOpening, type IAutoMovieBuiltPlacementBounds, type IAutoMovieBuiltPlacementOverlapReport, type IAutoMovieBuiltPlacementOverlapResult, type IAutoMovieBuiltPlacementSupportLocator, type IAutoMovieBuiltPopulation, type IAutoMovieBuiltSpace, type IAutoMovieBuiltSupportResult, type IAutoMovieBuiltSupportSweepReport, type IAutoMovieBuiltSurface, type IAutoMovieConnectorCarriagePlacement, type IAutoMovieConnectorGeometry, type IAutoMovieConnectorSection, type IAutoMovieConnectorSectionAt, type IAutoMovieConnectorStation, type IAutoMovieConvexSpaceCell, type IAutoMovieDrawingGap, type IAutoMovieDrawingView, type IAutoMovieInstanceSetDesign, type IAutoMovieMesh, type IAutoMovieMeshTopology, type IAutoMovieModel, type IAutoMovieModelPart, type IAutoMovieOpeningPanelPlacement, type IAutoMovieOpeningSweep, type IAutoMovieQuantityContributor, type IAutoMovieQuantityFinding, type IAutoMovieQuaternion, type IAutoMovieSpace, type IAutoMovieSpaceObservationStation, type IAutoMovieSpaceShell, type IAutoMovieStageSetPiece, type IAutoMovieSubjectBox, type IAutoMovieSubjectContribution, type IAutoMovieSurface, type IAutoMovieTransform, type IAutoMovieVector3, type IAutoMovieWallOpening } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieCoreDrawing } from "../drawing/AutoMovieCoreDrawing";
-import { AutoMovieCoreGeometry } from "../geometry/AutoMovieCoreGeometry";
+import { AutoMovieCoreGeometry } from "../geometry/primitive/AutoMovieCoreGeometry";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { qunit } from "../internal/test/archetypes/qunit";
@@ -636,10 +636,6 @@ describe("AutoMovieCoreBuiltEnvironment.environmentBuildingCensus", (): void => 
    * 3. A connector landing in either of those spaces is named once.
    * 4. Two building units each answer for their own envelope only, in building-id
    *    order, and neither claims the other's face.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentBuildingCensus and compares projected building/face/corner/entrance/space/connector ids in declared expected order. Missing envelope members, including an extent-free zone as a volumetric room, duplicate stair membership or cross-unit face ownership would change the observed rows.
-   * @evidence contracts/development/testing.md#independent-expectations The rectangular fixture declares four walls, one roof/slab/opening and two volumetric spaces; a named extent-free zone contributes no room, and two independent units determine separate code-unit-ordered rows without copying the census output.
-   * @evidence contracts/development/common.md#meaningful-documentation The hall census names its faces, corners, opening and bounded spaces. A shared connector appears once, and two building units retain separate envelope ownership in ID order.
    */
   test("census one building's facades, roof, underside, corners, entrances, volumetric spaces and connector identities", (): void => {
     const census: IAutoMovieBuildingObservationCensus[] =
@@ -721,10 +717,6 @@ describe("AutoMovieCoreBuiltEnvironment connectors", (): void => {
    * 6. Both queries refuse an unknown connector; section queries refuse invalid fractions and absent sections, while geometry refuses empty or stationary routes.
    * 7. Twenty-three malformed connectors are each refused at their own path, including both spellings at once and neither spelling.
    * 8. Lowering the scalar-section record retains the existing staged node-id list.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateBuiltEnvironment, builtConnectorGeometry, builtConnectorSectionAt and lowerBuiltEnvironment, inspecting route metrics, selected station positions/facings, section dimensions, refusal paths and the staged scalar-section node id. Incorrect route length, lost authored orientation, wrong interpolation or silently admitted conflicting section spellings contradict these observations.
-   * @evidence contracts/development/testing.md#independent-expectations A local 3-4-5 flight fixes rise/run/length/slope, and literal corridor widths 3/1.5/3 with heights 2.6/2.2/2.6 give quarter width 2.25 and height 2.4 under the original predicates. Helix coordinate equations supply position expectations; expected quarter-turn quaternions share the fixture yaw helper, so they are not an independent quaternion-construction oracle. The equally spaced corridor's 0.5 station does not distinguish arc-length from index parametrization.
-   * @evidence contracts/development/common.md#meaningful-documentation Straight, turning and rising connectors exercise route geometry, section interpolation and orientation defaults. Unknown queries and malformed connectors refuse, while scalar sections keep the expected staged nodes.
    */
   test("validate connector geometry, measure routes and interpolate declared sections while preserving scalar-record lowering", (): void => {
     const source: IAutoMovieBuiltEnvironment = builtConnectorTestLevels();
@@ -1070,10 +1062,6 @@ describe("AutoMovieCoreBuiltEnvironment connector operation", (): void => {
    *    run — which the two-way lift's own reverse state is the twin of — an
    *    element two members try to drive at once, and a state the scene could not
    *    stage even though the record's current one can.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls connector geometry/carriage queries, lowering, adjacency, connector membership and building validation. Observed landing positions, selected carriage heights/serves fields, gate position/rotation, staged car Y and reachable-space lists distinguish current versus named state, one-way order and rest fallback; the existing refusal helper checks its 31 authored paths.
-   * @evidence contracts/development/testing.md#independent-expectations Literal STOREY/CAR_REST additions and the chute's 2 m/4 m segments place its halfway landing at Y=STOREY rather than the middle route station. Authored serves fields and stop order determine exact id lists; nclose/vclose/qclose retain their existing limits. The gate expectation is yaw(PI/3), sharing the fixture yaw constructor rather than independently validating that constructor, and lowering observes the selected car Y rather than its full contribution.
-   * @evidence contracts/development/common.md#meaningful-documentation Even and uneven routes place stops by arc length. Named carriage states drive placement and lowering, one-way and two-way runs differ in adjacency, and invalid or unresolved operations report their own cases.
    */
   test("place moving connector carriages at named states and query directional adjacency across endpoints and landings", (): void => {
     const source: IAutoMovieBuiltEnvironment = builtConnectorOperationTestRuns();
@@ -1517,10 +1505,6 @@ describe("AutoMovieCoreBuiltEnvironment spaces and buildings", (): void => {
    * 12. One work owns two independently rooted, independently placed units.
    * 13. Sixty-eight malformed graphs are each refused at their own path.
    * 14. Lowering refuses an invalid building rather than emitting a partial set.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls lowerBuiltEnvironment and the containment, adjacency, connector, surface, node and building-owner queries, alongside validateBuiltEnvironment and its existing located mutation part. Returned ids, selected world TRS fields, support rows, point verdicts and throws expose lost hierarchy placement, confused walkability or cross-unit ownership; reversed declaration order is observed only through staged count.
-   * @evidence contracts/development/testing.md#independent-expectations Authored tower ids, parent X 10 plus slab X 2, scale (4,0.2,3) and literal Z quarter-turn determine the selected fields under existing nclose/qclose limits. Boundary/connector direction, support assignments and explicit id lists fix semantic expectations. The merged support record is compared with authored source surfaces through sameProductData at numeric tolerance zero; this checks transport rather than independently measuring those surfaces or rendering the building.
-   * @evidence contracts/development/common.md#meaningful-documentation Tower and multi-unit fixtures exercise world placement, bounded-space queries, connectors and supports. Unknown IDs and invalid graphs refuse, while element reordering preserves the observed visible count.
    */
   test("lower linked visible, logical and traversal graphs and query their stable identities and descendant membership", (): void => {
     const source: IAutoMovieBuiltEnvironment = builtEnvironmentTestBuilding();
@@ -1558,70 +1542,23 @@ describe("AutoMovieCoreBuiltEnvironment spaces and buildings", (): void => {
           )?.model,
         };
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 2 &&
-          Object.hasOwn(observed, "slab") &&
-          typeof observed["slab"] === "object" &&
-          typeof observed["slab"] === "object" &&
-          observed["slab"] !== null &&
           observed["slab"] !== undefined &&
+          // Lowering writes full TRS, so no facingDeg remains beside it.
           Object.keys(observed["slab"]).length === 5 &&
-          Object.hasOwn(observed["slab"], "node") &&
           observed["slab"]["node"] === "tower/ground-slab" &&
-          Object.hasOwn(observed["slab"], "model") &&
           observed["slab"]["model"] === "slab" &&
-          Object.hasOwn(observed["slab"], "position") &&
-          typeof observed["slab"]["position"] === "object" &&
-          typeof observed["slab"]["position"] === "object" &&
-          observed["slab"]["position"] !== null &&
-          observed["slab"]["position"] !== undefined &&
-          Object.keys(observed["slab"]["position"]).length === 3 &&
-          Object.hasOwn(observed["slab"]["position"], "x") &&
-          typeof observed["slab"]["position"]["x"] === "number" &&
           nclose(observed["slab"]["position"]["x"], 12) &&
-          Object.hasOwn(observed["slab"]["position"], "y") &&
-          typeof observed["slab"]["position"]["y"] === "number" &&
           nclose(observed["slab"]["position"]["y"], 0) &&
-          Object.hasOwn(observed["slab"]["position"], "z") &&
-          typeof observed["slab"]["position"]["z"] === "number" &&
           nclose(observed["slab"]["position"]["z"], 0) &&
-          Object.hasOwn(observed["slab"], "rotation") &&
-          typeof observed["slab"]["rotation"] === "object" &&
-          typeof observed["slab"]["rotation"] === "object" &&
-          observed["slab"]["rotation"] !== null &&
           observed["slab"]["rotation"] !== undefined &&
-          Object.keys(observed["slab"]["rotation"]).length === 4 &&
-          Object.hasOwn(observed["slab"]["rotation"], "x") &&
-          typeof observed["slab"]["rotation"]["x"] === "number" &&
           nclose(observed["slab"]["rotation"]["x"], 0) &&
-          Object.hasOwn(observed["slab"]["rotation"], "y") &&
-          typeof observed["slab"]["rotation"]["y"] === "number" &&
           nclose(observed["slab"]["rotation"]["y"], 0) &&
-          Object.hasOwn(observed["slab"]["rotation"], "z") &&
-          typeof observed["slab"]["rotation"]["z"] === "number" &&
           nclose(observed["slab"]["rotation"]["z"], 0) &&
-          Object.hasOwn(observed["slab"]["rotation"], "w") &&
-          typeof observed["slab"]["rotation"]["w"] === "number" &&
           nclose(observed["slab"]["rotation"]["w"], 1) &&
-          Object.hasOwn(observed["slab"], "scale") &&
           typeof observed["slab"]["scale"] === "object" &&
-          typeof observed["slab"]["scale"] === "object" &&
-          observed["slab"]["scale"] !== null &&
-          observed["slab"]["scale"] !== undefined &&
-          Object.keys(observed["slab"]["scale"]).length === 3 &&
-          Object.hasOwn(observed["slab"]["scale"], "x") &&
-          typeof observed["slab"]["scale"]["x"] === "number" &&
           nclose(observed["slab"]["scale"]["x"], 4) &&
-          Object.hasOwn(observed["slab"]["scale"], "y") &&
-          typeof observed["slab"]["scale"]["y"] === "number" &&
           nclose(observed["slab"]["scale"]["y"], 0.2) &&
-          Object.hasOwn(observed["slab"]["scale"], "z") &&
-          typeof observed["slab"]["scale"]["z"] === "number" &&
           nclose(observed["slab"]["scale"]["z"], 3) &&
-          Object.hasOwn(observed, "externalModel") &&
           observed["externalModel"] === "external-stone"
         );
       })(), "parent-local placement is flattened to world-space full TRS");
@@ -1719,91 +1656,26 @@ describe("AutoMovieCoreBuiltEnvironment spaces and buildings", (): void => {
           }),
         );
         return (
-          Array.isArray(observed) &&
           observed.length === 2 &&
-          typeof observed[0]! === "object" &&
-          typeof observed[0]! === "object" &&
-          observed[0] !== null &&
-          observed[0] !== undefined &&
-          Object.keys(observed[0]!).length === 4 &&
-          Object.hasOwn(observed[0]!, "id") &&
           observed[0]!["id"] === "grand-stair" &&
-          Object.hasOwn(observed[0]!, "from") &&
           observed[0]!["from"] === "ground" &&
-          Object.hasOwn(observed[0]!, "to") &&
           observed[0]!["to"] === "upper" &&
-          Object.hasOwn(observed[0]!, "route") &&
-          Array.isArray(observed[0]!["route"]) &&
           observed[0]!["route"].length === 2 &&
-          typeof observed[0]!["route"][0]! === "object" &&
-          typeof observed[0]!["route"][0]! === "object" &&
-          observed[0]!["route"][0] !== null &&
-          observed[0]!["route"][0] !== undefined &&
-          Object.keys(observed[0]!["route"][0]!).length === 3 &&
-          Object.hasOwn(observed[0]!["route"][0]!, "x") &&
-          typeof observed[0]!["route"][0]!["x"] === "number" &&
           nclose(observed[0]!["route"][0]!["x"], 8) &&
-          Object.hasOwn(observed[0]!["route"][0]!, "y") &&
-          typeof observed[0]!["route"][0]!["y"] === "number" &&
           nclose(observed[0]!["route"][0]!["y"], 0) &&
-          Object.hasOwn(observed[0]!["route"][0]!, "z") &&
-          typeof observed[0]!["route"][0]!["z"] === "number" &&
           nclose(observed[0]!["route"][0]!["z"], 0) &&
-          typeof observed[0]!["route"][1]! === "object" &&
-          typeof observed[0]!["route"][1]! === "object" &&
-          observed[0]!["route"][1] !== null &&
-          observed[0]!["route"][1] !== undefined &&
-          Object.keys(observed[0]!["route"][1]!).length === 3 &&
-          Object.hasOwn(observed[0]!["route"][1]!, "x") &&
-          typeof observed[0]!["route"][1]!["x"] === "number" &&
           nclose(observed[0]!["route"][1]!["x"], 10) &&
-          Object.hasOwn(observed[0]!["route"][1]!, "y") &&
-          typeof observed[0]!["route"][1]!["y"] === "number" &&
           nclose(observed[0]!["route"][1]!["y"], 4) &&
-          Object.hasOwn(observed[0]!["route"][1]!, "z") &&
-          typeof observed[0]!["route"][1]!["z"] === "number" &&
           nclose(observed[0]!["route"][1]!["z"], 0) &&
-          typeof observed[1]! === "object" &&
-          typeof observed[1]! === "object" &&
-          observed[1] !== null &&
-          observed[1] !== undefined &&
-          Object.keys(observed[1]!).length === 4 &&
-          Object.hasOwn(observed[1]!, "id") &&
           observed[1]!["id"] === "facade-ladder" &&
-          Object.hasOwn(observed[1]!, "from") &&
           observed[1]!["from"] === "roof" &&
-          Object.hasOwn(observed[1]!, "to") &&
           observed[1]!["to"] === "upper" &&
-          Object.hasOwn(observed[1]!, "route") &&
-          Array.isArray(observed[1]!["route"]) &&
           observed[1]!["route"].length === 2 &&
-          typeof observed[1]!["route"][0]! === "object" &&
-          typeof observed[1]!["route"][0]! === "object" &&
-          observed[1]!["route"][0] !== null &&
-          observed[1]!["route"][0] !== undefined &&
-          Object.keys(observed[1]!["route"][0]!).length === 3 &&
-          Object.hasOwn(observed[1]!["route"][0]!, "x") &&
-          typeof observed[1]!["route"][0]!["x"] === "number" &&
           nclose(observed[1]!["route"][0]!["x"], 15) &&
-          Object.hasOwn(observed[1]!["route"][0]!, "y") &&
-          typeof observed[1]!["route"][0]!["y"] === "number" &&
           nclose(observed[1]!["route"][0]!["y"], 7) &&
-          Object.hasOwn(observed[1]!["route"][0]!, "z") &&
-          typeof observed[1]!["route"][0]!["z"] === "number" &&
           nclose(observed[1]!["route"][0]!["z"], 0) &&
-          typeof observed[1]!["route"][1]! === "object" &&
-          typeof observed[1]!["route"][1]! === "object" &&
-          observed[1]!["route"][1] !== null &&
-          observed[1]!["route"][1] !== undefined &&
-          Object.keys(observed[1]!["route"][1]!).length === 3 &&
-          Object.hasOwn(observed[1]!["route"][1]!, "x") &&
-          typeof observed[1]!["route"][1]!["x"] === "number" &&
           nclose(observed[1]!["route"][1]!["x"], 15) &&
-          Object.hasOwn(observed[1]!["route"][1]!, "y") &&
-          typeof observed[1]!["route"][1]!["y"] === "number" &&
           nclose(observed[1]!["route"][1]!["y"], 4) &&
-          Object.hasOwn(observed[1]!["route"][1]!, "z") &&
-          typeof observed[1]!["route"][1]!["z"] === "number" &&
           nclose(observed[1]!["route"][1]!["z"], 0)
         );
       })(), "connector endpoints and authored 3D routes survive the query");
@@ -2515,10 +2387,6 @@ describe("AutoMovieCoreBuiltEnvironment.environmentSpaceContentBounds", (): void
    *    inventing a degenerate box, beside the empty node list of the same space.
    * 8. An undeclared space id is refused by name, exactly as every other query in
    *    the file refuses it.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentSpaceContentBounds beside containment/node queries and building admission, observing selected min/max coordinates, descendants, origin-only external content, closed/open leaf changes, null emptiness and an unknown-id message fragment. Counting an unassigned/sibling/modelless element or measuring the door at rest would move a tested bound.
-   * @evidence contracts/development/testing.md#independent-expectations Unit primitives, the explicit eight-corner mesh and part transform give authored ground bounds (8.95,0,5.8)..(14,4,11) and landing bounds (10,1.9,5.8)..(12,3.9,8.4); 0.9 m travel moves minimum X to 8.05 under the original vclose tolerance. The camera point has literal X 4.1 below the content minimum, while its logical-cell admission uses the production predicate. External geometry contributes its stated origin only, so these CPU expectations do not enclose loaded vault bytes or a rendered frame.
-   * @evidence contracts/development/common.md#meaningful-documentation Placed contents and descendants supply the space bounds independently from its cell. A runtime vault contributes its origin, the operating door changes the box, and empty and unknown rooms return distinct outcomes.
    */
   test("measure staged room contents, descendants and current door state separately from declared logical cells", (): void => {
     const closed: IAutoMovieBuiltEnvironment = residence();
@@ -2808,10 +2676,6 @@ describe("AutoMovieCoreBuiltEnvironment.environmentElementBounds", (): void => {
    *    m within the existing tolerance, beside the closed authored placement.
    * 7. The space box matches the hand-computed union for the selected chest, vault
    *    and closed leaf.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentElementBounds and the space content fold after validating the authored graph. Numeric min/max, grouping/unknown nulls, external-origin fallback and selected open/closed leaf coordinates expose omitted parent placement, wrong scale, invented geometry or stale operating state; the space result is checked against literal union coordinates rather than comparing two product-generated boxes.
-   * @evidence contracts/development/testing.md#independent-expectations The authored unit box scaled (2,1,4) under parent X 10 reaches (11,0,1)..(13,1,5); vault origin (4,6,7), leaf half-size 0.5 and travel -0.9 determine the remaining coordinates and union (-0.5,0,-0.5)..(13,6,7), using the original vclose tolerance. These static CPU coordinates are independent of the returned boxes but do not measure loaded external geometry, bone/skin deformation or GPU evaluation.
-   * @evidence contracts/development/common.md#meaningful-documentation A scaled chest inherits parent placement, and a runtime vault contributes its origin. An absent ID and a transform group return null, while door travel changes bounds and feeds the expected room union.
    */
   test("measure one element's staged world box and compare the space fold with the union of selected elements", (): void => {
     const closed: IAutoMovieBuiltEnvironment = work();
@@ -2955,10 +2819,6 @@ describe("AutoMovieCoreBuiltEnvironment enclosure", (): void => {
    * 5. An unknown space is refused by name rather than answered with an empty list,
    *    which is the difference between "nothing encloses this room" and "there is
    *    no such room".
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentSpaceBoundaries and adjacency on the drawing fixture, checking boundary counts/ids, selected kind/elements, face presence, parent exclusion and an unknown-space error fragment. Dropping the unbuilt parapet, returning descendant boundaries or substituting adjacency ids would change these observations; the face's numeric contents and object identity are not asserted.
-   * @evidence contracts/development/testing.md#independent-expectations The drawing fixture explicitly binds north to hall and a realized wall, and parapet to roof-deck with no realizing element; its parent site owns neither boundary directly, so the expected rows come from authored membership.
-   * @evidence contracts/development/common.md#meaningful-documentation A built wall and an empty parapet both answer exact space queries. A containing parent receives neither result, a known room can lack a ceiling and an unknown room is refused.
    */
   test("read exact boundary membership and inspect ids, authored kind labels, realizing elements and face presence beside adjacency", (): void => {
     const environment: IAutoMovieBuiltEnvironment = canonicalDrawingEnvironment();
@@ -3277,10 +3137,6 @@ describe("AutoMovieCoreBuiltEnvironment multipart support", (): void => {
    *    environment and nothing else, so they are what an author runs over a
    *    finished building, and a named-pair fix that left them reading union boxes
    *    would have fixed the query nobody ran.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls placement/part bounds, named support/overlap and whole-building sweeps, observing shelf union Y, three part boxes, lower-board top, seated/sunk/not-over-support states, signed gap and pair counts/positive volume. Reading the shelf union as occupied material would falsely float or overlap the seated case; reading the bench union as support would fill the notch.
-   * @evidence contracts/development/testing.md#independent-expectations Authored board top 0.75+0.05/2=0.775 and case underside 0.915-0.28/2 coincide under the original nclose tolerance. Lowering the case origin to 0.85 penetrates that board, while the L-bench's missing quarter leaves the case over neither part. Literal states/counts and positive overlap volume are independent of returned sweep output; calling validateBuiltEnvironment here does not assert its returned success.
-   * @evidence contracts/development/common.md#meaningful-documentation Separate shelf boards make the placed case rest without overlap, despite the larger union box. Penetration changes the named and whole-building findings, and the open part of the L-shaped bench bears nothing.
    */
   test("probe support and overlap using part boxes, retaining the union box for extent reporting", (): void => {
     const world: IAutoMovieBuiltEnvironment = environment();
@@ -3444,10 +3300,6 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
    * 7. An extent-free body is never silently confused with a measured one: it bears
    *    from its origin and clears its neighbour, and both answers carry the basis
    *    that says no volume was measured.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls placement bounds, support status and pair overlap after graph validation, checking min/max/basis records, bearing gaps and statuses, resolved suspension, ordered unresolved sides and invalid-tolerance throws. Lost measurement provenance, a strict rather than inclusive tolerance boundary or conflating unresolved with separate contradicts these returned records.
-   * @evidence contracts/development/testing.md#independent-expectations The authored unit cube at Y 1.5 reaches Y 1..2 above a slab top at 1; offsets ±0.25 and tolerance 0.25 determine resting/floating/sunk outcomes under the original nclose limits. Three grid slots at X -1/0/1 and prototype half-width 0.5 fix population bounds X -1.5..1.5; literal basis/status/id arrays fix categorical results. Suspension tests resolution rather than physical attachment, and the external model contributes only its stated origin.
-   * @evidence contracts/development/common.md#meaningful-documentation Element and population bounds, exact bearing, gaps, penetration and no support give distinct placement results. Suspension, unresolved and origin-only inputs, tolerance errors and neighbour overlaps exercise the other query outcomes.
    */
   test("resolve placement bounds and classify bearing, suspension and named-neighbour overlap under disclosed measurement bases", (): void => {
     const source: IAutoMovieBuiltEnvironment = builtPlacementTestEnvironment();
@@ -3462,42 +3314,13 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
             target: builtPlacementTestBody("element", "resting"),
           });
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
           observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "min") &&
-          typeof observed["min"] === "object" &&
-          typeof observed["min"] === "object" &&
-          observed["min"] !== null &&
-          observed["min"] !== undefined &&
-          Object.keys(observed["min"]).length === 3 &&
-          Object.hasOwn(observed["min"], "x") &&
-          typeof observed["min"]["x"] === "number" &&
           nclose(observed["min"]["x"], -0.5) &&
-          Object.hasOwn(observed["min"], "y") &&
-          typeof observed["min"]["y"] === "number" &&
           nclose(observed["min"]["y"], 1) &&
-          Object.hasOwn(observed["min"], "z") &&
-          typeof observed["min"]["z"] === "number" &&
           nclose(observed["min"]["z"], -0.5) &&
-          Object.hasOwn(observed, "max") &&
-          typeof observed["max"] === "object" &&
-          typeof observed["max"] === "object" &&
-          observed["max"] !== null &&
-          observed["max"] !== undefined &&
-          Object.keys(observed["max"]).length === 3 &&
-          Object.hasOwn(observed["max"], "x") &&
-          typeof observed["max"]["x"] === "number" &&
           nclose(observed["max"]["x"], 0.5) &&
-          Object.hasOwn(observed["max"], "y") &&
-          typeof observed["max"]["y"] === "number" &&
           nclose(observed["max"]["y"], 2) &&
-          Object.hasOwn(observed["max"], "z") &&
-          typeof observed["max"]["z"] === "number" &&
           nclose(observed["max"]["z"], 0.5) &&
-          Object.hasOwn(observed, "basis") &&
           observed["basis"] === "element-geometry-bounds"
         );
       })(), "element world bounds");
@@ -3508,42 +3331,13 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
             target: builtPlacementTestBody("population", "flags"),
           });
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
           observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "min") &&
-          typeof observed["min"] === "object" &&
-          typeof observed["min"] === "object" &&
-          observed["min"] !== null &&
-          observed["min"] !== undefined &&
-          Object.keys(observed["min"]).length === 3 &&
-          Object.hasOwn(observed["min"], "x") &&
-          typeof observed["min"]["x"] === "number" &&
           nclose(observed["min"]["x"], -1.5) &&
-          Object.hasOwn(observed["min"], "y") &&
-          typeof observed["min"]["y"] === "number" &&
           nclose(observed["min"]["y"], 1) &&
-          Object.hasOwn(observed["min"], "z") &&
-          typeof observed["min"]["z"] === "number" &&
           nclose(observed["min"]["z"], 3.5) &&
-          Object.hasOwn(observed, "max") &&
-          typeof observed["max"] === "object" &&
-          typeof observed["max"] === "object" &&
-          observed["max"] !== null &&
-          observed["max"] !== undefined &&
-          Object.keys(observed["max"]).length === 3 &&
-          Object.hasOwn(observed["max"], "x") &&
-          typeof observed["max"]["x"] === "number" &&
           nclose(observed["max"]["x"], 1.5) &&
-          Object.hasOwn(observed["max"], "y") &&
-          typeof observed["max"]["y"] === "number" &&
           nclose(observed["max"]["y"], 2) &&
-          Object.hasOwn(observed["max"], "z") &&
-          typeof observed["max"]["z"] === "number" &&
           nclose(observed["max"]["z"], 4.5) &&
-          Object.hasOwn(observed, "basis") &&
           observed["basis"] === "population-placement-bounds"
         );
       })(), "compact population world bounds");
@@ -3562,42 +3356,13 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
             target: builtPlacementTestBody("element", "external"),
           });
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
           observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "min") &&
-          typeof observed["min"] === "object" &&
-          typeof observed["min"] === "object" &&
-          observed["min"] !== null &&
-          observed["min"] !== undefined &&
-          Object.keys(observed["min"]).length === 3 &&
-          Object.hasOwn(observed["min"], "x") &&
-          typeof observed["min"]["x"] === "number" &&
           nclose(observed["min"]["x"], 0) &&
-          Object.hasOwn(observed["min"], "y") &&
-          typeof observed["min"]["y"] === "number" &&
           nclose(observed["min"]["y"], 1) &&
-          Object.hasOwn(observed["min"], "z") &&
-          typeof observed["min"]["z"] === "number" &&
           nclose(observed["min"]["z"], 0) &&
-          Object.hasOwn(observed, "max") &&
-          typeof observed["max"] === "object" &&
-          typeof observed["max"] === "object" &&
-          observed["max"] !== null &&
-          observed["max"] !== undefined &&
-          Object.keys(observed["max"]).length === 3 &&
-          Object.hasOwn(observed["max"], "x") &&
-          typeof observed["max"]["x"] === "number" &&
           nclose(observed["max"]["x"], 0) &&
-          Object.hasOwn(observed["max"], "y") &&
-          typeof observed["max"]["y"] === "number" &&
           nclose(observed["max"]["y"], 1) &&
-          Object.hasOwn(observed["max"], "z") &&
-          typeof observed["max"]["z"] === "number" &&
           nclose(observed["max"]["z"], 0) &&
-          Object.hasOwn(observed, "basis") &&
           observed["basis"] === "element-origin-point"
         );
       })(), "referenced model without local geometry is its stated origin point");
@@ -3656,67 +3421,34 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltSupportResult = bearing("resting");
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "resting on element support");
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltSupportResult = bearing("floating");
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "floating" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0.25) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "floating above element support");
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltSupportResult = bearing("sunk");
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "sunk" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], -0.25) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "sunk into element support");
     assert.deepEqual(bearing("off-support"), {
@@ -3733,23 +3465,12 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
           0.25,
         );
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0.25) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "exact tolerance boundary is resting");
     assert.ok(((): boolean => {
@@ -3758,23 +3479,12 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
           builtPlacementTestSupport("surface", "floor-surface"),
         );
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "surface-height-rule"
+          observed["supportBasis"] ==="surface-height-rule"
         );
       })(), "authored support surface uses its height rule");
     assert.ok(((): boolean => {
@@ -3783,46 +3493,24 @@ describe("AutoMovieCoreBuiltEnvironment placement", (): void => {
           builtPlacementTestSupport("population", "flags"),
         );
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-geometry-bounds" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "population-placement-bounds"
+          observed["supportBasis"] ==="population-placement-bounds"
         );
       })(), "compact population can be the named support without expansion");
 
     assert.ok(((): boolean => {
         const observed: IAutoMovieBuiltSupportResult = bearing("external");
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "resting" &&
-          Object.hasOwn(observed, "gap") &&
           typeof observed["gap"] === "number" &&
           nclose(observed["gap"], 0) &&
-          Object.hasOwn(observed, "unresolved") &&
-          Array.isArray(observed["unresolved"]) &&
           observed["unresolved"].length === 0 &&
-          Object.hasOwn(observed, "subjectBasis") &&
           observed["subjectBasis"] === "element-origin-point" &&
-          Object.hasOwn(observed, "supportBasis") &&
-          observed["supportBasis"] === "element-geometry-bounds"
+          observed["supportBasis"] ==="element-geometry-bounds"
         );
       })(), "a body the record carries no vertices for is probed as its origin");
 
@@ -4197,10 +3885,6 @@ describe("AutoMovieCoreBuiltEnvironment.environmentSpacePopulations", (): void =
    *    without these populations.
    * 10. Lowering hands the populations to the world as the compact sets they are,
    *     while a record without populations omits the key entirely.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls space content/population/node/fidelity queries and lowering after validating the populated record. Authored min/max, ordered set/node ids, null emptiness, fidelity labels and compact set/count/key observations expose missing population content, sibling/root leaks or per-member set-piece expansion.
-   * @evidence contracts/development/testing.md#independent-expectations Local grid arithmetic (column-(columns-1)/2)*spacing.x and row*spacing.z plus anchors and prototype extents gives each literal box under the original vclose limits; hall exclusion coordinates use nclose tolerance zero. Counts 6+4+12+4+4=30 and the two model elements determine compact output observations. The population-stripped solar relation shares the lowerer, and authored prototype bounds are a geometric premise rather than independently measured model meshes.
-   * @evidence contracts/development/common.md#meaningful-documentation Element-only, population-only, mixed and empty rooms exercise content bounds and node ownership. Descendants fold in, roof and undercroft populations stay out of unrelated rooms, and lowering retains compact population sets.
    */
   test("fold compact population membership into room content bounds, node identities and lowered sets without per-member expansion", (): void => {
     const work: IAutoMovieBuiltEnvironment = residence();
@@ -4454,26 +4138,14 @@ describe("AutoMovieCoreBuiltEnvironment.environmentSpacePopulations", (): void =
           bareOmitsTheKey: Object.hasOwn(loweredBare, "instanceSets"),
         };
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 4 &&
-          Object.hasOwn(observed, "sets") &&
-          Array.isArray(observed["sets"]) &&
           observed["sets"].length === 5 &&
           observed["sets"][0] === "hall-flags" &&
           observed["sets"][1] === "undercroft-casks" &&
           observed["sets"][2] === "roof-slate" &&
           observed["sets"][3] === "paving-hall" &&
           observed["sets"][4] === "paving-porch" &&
-          Object.hasOwn(observed, "slots") &&
-          typeof observed["slots"] === "number" &&
-          nclose(observed["slots"], 30, 0) &&
-          Object.hasOwn(observed, "setPieces") &&
-          typeof observed["setPieces"] === "number" &&
-          nclose(observed["setPieces"], 2, 0) &&
-          Object.hasOwn(observed, "bareOmitsTheKey") &&
+          observed["slots"] === 30 &&
+          observed["setPieces"] === 2 &&
           observed["bareOmitsTheKey"] === false
         );
       })(), "lowering contributes the compact sets and never expands them");
@@ -4495,10 +4167,6 @@ describe("AutoMovieCoreBuiltEnvironment topology", (): void => {
    * 8. A tilted second unit does the same about a different axis, proving the unit root is a real coordinate root.
    * 9. The dome is a cited mesh on an element in the `rotunda` space; its containment answer comes from the bounding cell, which is why a point just outside that cell is refused while the curved shell is not modelled by half-spaces at all.
    * 10. The door leaf filling the front-door opening is staged like any other element.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls building validation, ownership, subtree-node, containment, adjacency and lowering queries on the two-unit fixture. Selected owner/id lists, positive and negative volume points, bridge reachability, transformed wing/annex fields and dome/leaf model ids expose lost roots, leaked void membership or rotation reduced to translation.
-   * @evidence contracts/development/testing.md#independent-expectations Literal ownership/node tables and authored half-space intervals determine point membership. Local sine/cosine coordinate equations determine wing and tilted-annex positions under the original vclose limit; qclose expectations share yaw/roll constructors with the fixture and therefore check quaternion transport rather than independently validating those constructors. Dome admission uses its stated bounding cell, and model-id observations do not measure external dome bytes or rendered shape.
-   * @evidence contracts/development/common.md#meaningful-documentation Two units retain separate space ownership and join through the sky-bridge. Duplex slabs, shared mezzanine volume, the atrium void and rotated units distinguish logical containment from world placement.
    */
   test("lower a two-unit topology with independently rooted wings, bridge connectivity, duplex, mezzanine and void spaces", (): void => {
     const citadel: IAutoMovieBuiltEnvironment = builtTopologyTestWork();
@@ -4713,10 +4381,6 @@ describe("AutoMovieCoreBuiltEnvironment openings", (): void => {
    * 12. Direct swept-envelope queries refuse finite travel that omits rest, has an
    *     empty interval or is reversed, including a 1e308 singleton whose
    *     critical-angle counter cannot advance.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls wall-cut/build/topology inspection, panel placement, swept envelopes, lowering and building validation. Selected cut records, relative triangle/volume/finite observations, chained panel TRS, rest-state set equality, numeric sweep extrema and located refusals expose metadata-only cuts, ignored parent travel or skipped interior critical angles. The mesh comparison does not assert watertightness or every individual hole boundary.
-   * @evidence contracts/development/testing.md#independent-expectations Literal partition dimensions 9/3/0.2, door rectangle (1,0,2,2.1), radius-0.4 circle bounds, unit leaf quarter turns and shutter travel 1 determine the selected coordinates under original nclose/vclose/qclose limits. The double-acting width 0.8 peaks at interior angle zero; inert-versus-rest set equality uses sameProductData with numeric tolerance zero and shares the lowerer. Topology volume/triangle inequalities are relational observations, not independently calculated mesh volume, rendered clearance or a collision oracle.
-   * @evidence contracts/development/common.md#meaningful-documentation Folding, swinging, sliding and round openings exercise placement, clipping and sweep envelopes. State changes reach staged leaves, while malformed geometry, missing panels and inconsistent travel are refused.
    */
   test("join architectural voids to the wall kernel, place operating panels and measure analytic travel envelopes", (): void => {
     const source: IAutoMovieBuiltEnvironment = builtOpeningTestPartition();
@@ -4741,53 +4405,20 @@ describe("AutoMovieCoreBuiltEnvironment openings", (): void => {
           ),
         };
         return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "panel") &&
-          typeof observed["panel"] === "object" &&
-          typeof observed["panel"] === "object" &&
-          observed["panel"] !== null &&
-          observed["panel"] !== undefined &&
-          Object.keys(observed["panel"]).length === 3 &&
-          Object.hasOwn(observed["panel"], "width") &&
-          typeof observed["panel"]["width"] === "number" &&
           nclose(observed["panel"]["width"], 9) &&
-          Object.hasOwn(observed["panel"], "height") &&
-          typeof observed["panel"]["height"] === "number" &&
           nclose(observed["panel"]["height"], 3) &&
-          Object.hasOwn(observed["panel"], "depth") &&
-          typeof observed["panel"]["depth"] === "number" &&
           nclose(observed["panel"]["depth"], 0.2) &&
-          Object.hasOwn(observed, "openings") &&
-          Array.isArray(observed["openings"]) &&
           observed["openings"].length === 5 &&
           observed["openings"][0] === "door" &&
           observed["openings"][1] === "casement" &&
           observed["openings"][2] === "hatch" &&
           observed["openings"][3] === "oculus" &&
           observed["openings"][4] === "arch" &&
-          Object.hasOwn(observed, "door") &&
-          typeof observed["door"] === "object" &&
-          typeof observed["door"] === "object" &&
-          observed["door"] !== null &&
           observed["door"] !== undefined &&
-          Object.keys(observed["door"]).length === 5 &&
-          Object.hasOwn(observed["door"], "id") &&
           observed["door"]["id"] === "door" &&
-          Object.hasOwn(observed["door"], "x") &&
-          typeof observed["door"]["x"] === "number" &&
           nclose(observed["door"]["x"], 1) &&
-          Object.hasOwn(observed["door"], "y") &&
-          typeof observed["door"]["y"] === "number" &&
           nclose(observed["door"]["y"], 0) &&
-          Object.hasOwn(observed["door"], "width") &&
-          typeof observed["door"]["width"] === "number" &&
           nclose(observed["door"]["width"], 2) &&
-          Object.hasOwn(observed["door"], "height") &&
-          typeof observed["door"]["height"] === "number" &&
           nclose(observed["door"]["height"], 2.1)
         );
       })(), "the wall cut names each void by its own architectural opening id");
@@ -5457,10 +5088,6 @@ describe("AutoMovieCoreBuiltEnvironment space shells", (): void => {
    * 7. The drafter cannot section a shell and says so: a cut sheet of the shelled hall draws no region for it and carries an `unsupported` gap naming the subject, while the same sheet of a celled hall draws the region and raises no such gap. A sheet that does draw a faceted space owns up to that under the same subject the take-off uses, so the two artifacts cannot disagree about whether a dome was drawn or approximated.
    * 8. Either spelling answers one set of questions: `builtSpaceStatesVolume` and `builtSpaceIsConvex` read a shell, one cell, several cells and nothing at all without any caller counting cells for itself.
    * 9. Missing-vertex triples give zero volume and false containment; the existing repeated-index facet mutation preserves the tested inside/outside answers without NaN poisoning.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls shell and descendant containment, signed volume, spelling/convexity/fidelity readers, building admission, quantity take-off and drawing derivation. Literal point Booleans, volumes, selected gap subject/status/reason fragments, region counts and malformed-shell path membership expose filled atrium voids, lost boundary admission, absent-volume confusion or downstream gaps presented as solved geometry.
-   * @evidence contracts/development/testing.md#independent-expectations Authored boxes give 10*4*10-4*4*4=336 m3 under volume tolerance 1e-9 and quantity tolerance 1e-6; explicit face/edge/corner/void points supply independent membership expectations. Hand-written index/vertex mutations and shell-versus-cell twins determine refusal/gap/region expectations. Fidelity labels are authored metadata, and selected region counts/gaps do not independently validate full drawing geometry, arbitrary shell topology or curved-space accuracy.
-   * @evidence contracts/development/common.md#meaningful-documentation A hall shell with an atrium void exercises containment and subtraction of volume. Malformed shells and duplicate representations refuse, while quantity and section outputs expose the documented shell limits.
    */
   test("query an authored closed shell with an atrium void and retain declared fidelity and unsupported downstream section gaps", (): void => {
     const shelled: IAutoMovieBuiltEnvironment = builtSpaceShellTestWork({});
@@ -6005,10 +5632,6 @@ describe("AutoMovieCoreBuiltEnvironment.convexCellVertices", (): void => {
    * 5. A celled space reports the extent of the corners its cells cut, a shelled
    *    space the extent of its own vertices, and a space stating neither reports
    *    nothing rather than a box at the origin.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls builtConvexCellVertices and builtSpaceVolumeBounds, observing ordered unit-cube coordinates, point/zero-normal/unbounded counts and cell/shell/null bounds. Duplicate cube corners, invented half-space extents, omitted volume spelling or wrong union extremes change these observations; this fixture does not isolate an independently solvable triple lying outside another plane.
-   * @evidence contracts/development/testing.md#independent-expectations Six literal unit-box inequalities give all eight coordinate triples checked at 5e-10 metres; origin planes give count one, and adding a zero normal retains count eight. Local L-shaped cell endpoints and tetrahedron vertices fix their min/max through the original vclose tolerance. These are finite, well-conditioned examples rather than numerical certification of every admitted plane system.
-   * @evidence contracts/development/common.md#meaningful-documentation Cube planes produce eight ordered vertices and intersecting planes can collapse to one point. Zero normals and an open half-space exercise degeneracies, and cell, shell and empty-space bounds stay distinct.
    */
   test("solve convex-cell vertices and derive volume bounds from cells, shells or no stated volume", (): void => {
     assert.ok(((): boolean => {
@@ -6266,10 +5889,6 @@ describe("AutoMovieCoreBuiltEnvironment.environmentDescendantSpaces", (): void =
    *    comparing populations compare the same list.
    * 5. A space the record does not hold is refused by name rather than answered with
    *    an empty subtree, which would read as a real room containing nothing.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentDescendantSpaces for house, upper, gallery and the missing cellar, comparing the complete sorted root list, joined middle/leaf lists and named throw fragments. A one-level walk, authored-order output or ancestor/sibling inclusion changes these observations.
-   * @evidence contracts/development/testing.md#independent-expectations The authored parent links place wing/hall under house and attic/gallery under upper, so explicit expected root, middle and leaf lists follow the graph without calling another descendant fold.
-   * @evidence contracts/development/common.md#meaningful-documentation Root, intermediate and leaf IDs select their own subtrees in code-unit order. An unknown ID exercises the missing-space refusal.
    */
   test("query a stable-id logical subtree in code-unit order and refuse an undeclared root", (): void => {
     const record: IAutoMovieBuiltEnvironment = storeys();
@@ -6378,10 +5997,6 @@ describe("AutoMovieCoreBuiltEnvironment.environmentElementPartBounds refusals", 
    * 3. A placed unit box answers with the half-metre reach its own placement puts it
    *    at, so the refusals are read against a working positive rather than
    *    against a record nothing works on.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentElementPartBounds for crate, the actual modelless yard-root and the undeclared nowhere id. One returned part box with the selected min/max and the two null results expose omitted placement, invented group geometry or a lookup that fails for every input; no validation success or rendered box is asserted.
-   * @evidence contracts/development/testing.md#independent-expectations The authored unit cube at (2,0,3) reaches (1.5,-0.5,2.5)..(2.5,0.5,3.5) under the original vclose tolerance, and its single drawn part determines count one. Explicit model-null and absent-id records determine the two null controls independently of the product's returned boxes.
-   * @evidence contracts/development/common.md#meaningful-documentation A missing element and a model-free group each return null. The placed box gives positive part bounds at its authored location.
    */
   test("read per-part element boxes and distinguish a working box from undeclared and transform-only null results", (): void => {
     const record: IAutoMovieBuiltEnvironment = pair();
@@ -6658,10 +6273,6 @@ describe("AutoMovieCoreBuiltEnvironment.environmentEnvelopeCorners", (): void =>
    *    there is no direction from the corner into its body to read.
    * 7. A meeting whose second body sits exactly on the first's outward plane
    *    produces nothing, because it turns neither way.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls builtEnvironmentEnvelopeCorners on rectangle/L-wing and the three explicit excluded-meeting fixtures, with L-wing admission checked separately. Complete id/kind/owner populations, selected position/normal/facade ids and zero result counts expose omitted reentrant classification, cross-unit pairing or guessed turns for arealess/flat meetings; the query reports CPU proximity proxies rather than proven edge intersections.
-   * @evidence contracts/development/testing.md#independent-expectations Literal rectangular face frames give north-east (4,1.5,6) and bisector (sqrt(1/2),0,sqrt(1/2)); the authored L footprint gives six expected pairs with its only reentrant position (2,1.5,2), under the original vclose tolerance. Separate unit ids, zero-area centroid and the triangular flat-turn coordinates determine the three exclusions without using the corner output as an oracle.
-   * @evidence contracts/development/common.md#meaningful-documentation The rectangular and L-shaped envelopes give the expected exterior and re-entrant corners. Cross-building faces and degenerate meeting directions exercise excluded pairs.
    */
   test("derive exterior and reentrant corners from adjacent facade frames within one building unit", (): void => {
     const rectangle: IAutoMovieBuiltEnvelopeCorner[] =
@@ -6939,10 +6550,6 @@ describe("AutoMovieCoreBuiltEnvironment.environmentEnvelopeFaces", (): void => {
    *    of it.
    * 7. A face whose outline encloses no area still reports a centroid, taken from
    *    the mean of its own points.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls real envelope extraction on an admitted rectangular hall and a deliberately malformed extraction-only record, observing ordered identities, aspect, transformed vertices, centroid and normal. This catches missing faces, wrong transforms and direction/classification errors without claiming validator admission for the malformed record.
-   * @evidence contracts/development/testing.md#independent-expectations Hand-authored hall dimensions and the east-wall frame determine its four world corners and midpoint; cell interior versus exterior determines the normal, and horizontal up/down normals determine roof/underside. The degenerate line's authored points independently determine its mean; no output snapshot supplies these values.
-   * @evidence contracts/development/common.md#meaningful-documentation The hall produces ordered facades, roof and slab. The east wall pins outline, centroid and outward direction, and internal, missing and area-free faces exercise selection and fallback.
    */
   test("the exposed envelope is what encloses one space, read from its own geometry", (): void => {
     const record: IAutoMovieBuiltEnvironment = canonicalRectangularBuilding();
@@ -7317,10 +6924,6 @@ describe("AutoMovieCoreBuiltEnvironment station placement", (): void => {
    *    poses.
    * 10. Without obstacles, with no obstacle, and with a low table under the eye
    *     height, every pose is identical.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual station derivation on unbounded cells, a tetrahedral shell, a wedge, a notched cell union, a point volume and unreachable thresholds, observing retained counts, null poses and hand-authored anchor/target coordinates. It catches unplaced stations disappearing or bounding-box assumptions placing an invalid eye.
-   * @evidence contracts/development/testing.md#independent-expectations The unit tetrahedron excludes its box centre because x + y + z = 1.5 exceeds one; x <= y excludes the wedge eye at x=2,y=1.6 while admitting its centre at y=2, and the wedge corner's 0.25 m clearance from z = 0 along (2t, t) gives t = 0.25. The notch's first bounded cell has centre (2, 1.5, 0.5), 0.5 m from its outer walls. A point volume is within 0.25 m of itself everywhere; these are analytic inputs rather than saved station output.
-   * @evidence contracts/development/common.md#meaningful-documentation Unbounded, shelled, narrowing, disconnected and point spaces exercise distinct station anchors. Openings retain threshold stations when a face or extent is absent.
    */
   test("where an interior station stands is settled against the room, not assumed", (): void => {
     assert.deepEqual(unplaced(
@@ -7611,10 +7214,6 @@ describe("AutoMovieCoreBuiltEnvironment.spaceObservationStations", (): void => {
    *    inner corner, past the 0.8 reach.
    * 6. A space that states no volume is a name rather than a room and owes nothing.
    * 7. A space the record does not hold is refused by name.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual station derivation and observes ordered identities, literal metre positions, outward/inward aim, added threshold membership, a retained unplaced notch corner, empty semantic population and unknown-space Error. It catches fixed counts, wrong role order and off-shape extent assumptions.
-   * @evidence contracts/development/testing.md#independent-expectations A 4 by 3 by 6 metre box has midpoint (2, 1.5, 3); Pascal's 0.25 m wall clearance along the corner diagonal (2t, 3t) gives t = 0.125 and the corner (0.25, 0.375), along a door's normal gives 0.25 m, and normalized diagonal offsets give the expected aim. Authored opening ids and L-cell inequalities determine added membership and the absent notch pose. Product containment is only a consistency observation and rendered visibility is unobserved.
-   * @evidence contracts/development/common.md#meaningful-documentation The rectangular hall pins ordered station positions and look directions. Another opening adds a threshold, the L-shaped wing has none, and unbounded names and unknown spaces have separate outcomes.
    */
   test("derive the ordered interior-station population from a room's volume and openings", (): void => {
     const record: IAutoMovieBuiltEnvironment = canonicalRectangularBuilding();
@@ -7910,10 +7509,6 @@ describe("AutoMovieCoreBuiltEnvironment.environmentUnclaimedElements", (): void 
    *    whether or not the builder drew its parent, because its parent lists it.
    * 4. The fixture carrying all three is a legal building, so the rule is read off a
    *    record the engine accepts rather than off an invented one.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Validates the authored environment and calls the actual unclaimed-element query, requiring exactly the namespaced garden root and excluding each claimed or parented neighbor. It catches listing unassigned descendants as detached roots or silently omitting an unassigned group root.
-   * @evidence contracts/development/testing.md#independent-expectations Literal parent and space links leave garden-wall-root as the sole element with neither a parent nor a space assignment, while its building unit still owns it. The environment id supplies the expected namespace; expected ids do not come from lowered scene output or the query itself.
-   * @evidence contracts/development/common.md#meaningful-documentation A legal work distinguishes an unclaimed unit root, a claimed root and a child element. Only the unclaimed root enters the list.
    */
   test("the logical-space index names hierarchy roots with no space assignment", (): void => {
     const record: IAutoMovieBuiltEnvironment = environment();

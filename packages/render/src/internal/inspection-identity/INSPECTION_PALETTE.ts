@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
+import type { AutoMovieRenderInspectionPalette } from "../../scene/inspection/AutoMovieRenderInspectionPalette";
 
 /**
  * Colours the inspection itself owns, as sRGB hex: the flag every anomaly

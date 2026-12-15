@@ -1,7 +1,7 @@
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRoundaboutRide } from "../../architecture/AutoMovieArchetypeRoundaboutRide";
+import type { AutoMovieArchetypeRoundaboutRide } from "../../architecture/structure/AutoMovieArchetypeRoundaboutRide";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";

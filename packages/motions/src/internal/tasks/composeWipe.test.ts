@@ -13,8 +13,8 @@ import type {
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";

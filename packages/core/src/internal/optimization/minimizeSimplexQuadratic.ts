@@ -6,7 +6,7 @@ import {
   type IAutoMovieSimplexMinimum,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 
 /**
  * Minimize `½‖Σ λᵢaᵢ‖² + Σ λᵢbᵢ` over the simplex of atom weights.

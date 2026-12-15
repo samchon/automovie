@@ -88,10 +88,6 @@ function refused(result: ReturnType<ReturnType<typeof prepareHumanPerformanceSit
  *    the prop explicitly positions in world space keeps its own frame.
  * 6. A prepared offset uses the declared site's frame. An exact authored name
  *    with that syntax takes precedence, and an offset without a site refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names rigid frame composition, an object's explicit moving point, an articulated point, unknown site refusals, and a caller-supplied frame.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the prepared site readers on crate, cart and door fixtures with authored rotations, points and drive. Checks declared and offset sites, including one authored with an exact offset-shaped name, and distinct typed refusals.
- * @evidence contracts/development/testing.md#independent-expectations A +Y quarter turn sends crate-local +X to world -Z. The tag's local +Z roll sends +Y to -X, which crate yaw sends to +Z. A tag-local +Y offset therefore cancels the tag's world -Z placement, while a world +Y offset keeps that placement. The cart callback yields (6, 0.3, 0) at 1 s.
  */
 describe("prepareHumanPerformanceSite", () => {
   test("places a site within a quarter turn of a metre of its closed form", async () => {

@@ -85,4 +85,34 @@ describe("deriveProductionSoundContact", (): void => {
     // CONTACT_MODES: a 0.3 m reference size and a 1 m/s reference speed.
     assert.deepEqual(quiet, { participants: [{ subject: "cup", material: "soft", sizeMeters: 0.3 }], impactSpeed: 1 });
   });
+
+  test("sounds a participant as its model's declared acoustic class at its scaled rest size", (): void => {
+    const bell: IAutoMovieModel = {
+      id: "bell-model",
+      name: null,
+      origin: "generated",
+      parts: [],
+      skeleton: null,
+      body: null,
+      materials: [],
+      acoustic: "metal",
+      asset: null,
+    };
+    const compiled: IAutoMovieCompiledShotSource = { ...compiledWith([]), models: [bell] };
+    const still: Reader = (): ISoundSubjectSample => at({ x: 0, y: 0, z: 0 }, false);
+    const struck: IAutoMovieProductionSoundEvent.IContact = deriveProductionSoundContact(
+      compiled,
+      contact(["bell", "table"]),
+      0.5,
+      // The bell's rest box is 0.25 m on its longest edge; the table's model is absent.
+      (model: IAutoMovieModel): number | null => (model.id === "bell-model" ? 0.25 : null),
+      counting().objects,
+      [still, still],
+      [{ ...at({ x: 0, y: 0, z: 0 }, false), model: "bell-model", scale: 2 }, at({ x: 0, y: 0, z: 0 }, false)],
+    );
+    assert.deepEqual(struck.participants, [
+      { subject: "bell", material: "metal", sizeMeters: 0.5 },
+      { subject: "table", material: "soft", sizeMeters: 0.3 },
+    ]);
+  });
 });

@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ILocal } from "./ILocal";
 import { humanStrokeFramed } from "./humanStrokeFramed";

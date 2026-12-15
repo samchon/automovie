@@ -7,8 +7,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import type { AutoMovieMotionHumanSeatedTransitions } from "../../everyday/AutoMovieMotionHumanSeatedTransitions";
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import type { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { seatedTransitionsSit } from "./seatedTransitionsSit";
 import { seatedTransitionsRise } from "./seatedTransitionsRise";
 import { requireMotionValue } from "../test/motions/requireMotionValue";

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 
 /**
  * The most each caudal bar's joint flexes or extends, degrees, either way:

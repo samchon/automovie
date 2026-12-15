@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { prepareCross } from "../planar-polygon-edges/prepareCross";
 import { clipPlanarPolygon } from "./clipPlanarPolygon";
 import { planarPolygonHull } from "./planarPolygonHull";

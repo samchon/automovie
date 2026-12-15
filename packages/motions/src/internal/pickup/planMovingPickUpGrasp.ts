@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { IPickUpInterceptResult } from "./IPickUpInterceptResult";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 import { resolvePickUpLift } from "./resolvePickUpLift";

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
-import { AutoMovieCoreAir } from "../../physics/AutoMovieCoreAir";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
+import { AutoMovieCoreAir } from "../../physics/dynamics/AutoMovieCoreAir";
 
 /**
  * A free flight on the air kernel's constant-gravity trajectory.

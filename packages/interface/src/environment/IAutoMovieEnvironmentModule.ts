@@ -1,6 +1,6 @@
 import type { IAutoMovieError } from "../errors/IAutoMovieError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieEnvironmentContribution } from "./IAutoMovieEnvironmentContribution";
 
 /** The inputs and outcome of placing a module instance. */

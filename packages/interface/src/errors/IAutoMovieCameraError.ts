@@ -1,4 +1,4 @@
-import type { IAutoMovieInspectionDiagnostics } from "../render/IAutoMovieInspectionDiagnostics";
+import type { IAutoMovieInspectionDiagnostics } from "../render/inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A measured visibility or framing finding in a film shot. */

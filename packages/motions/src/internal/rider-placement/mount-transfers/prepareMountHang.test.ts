@@ -26,8 +26,8 @@ import { humanFixture } from "../../test/human/fixtures/humanFixture";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { MOTION_HUMAN_PEOPLE } from "../../test/people/MOTION_HUMAN_PEOPLE";
-import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { handover } from "../../action-placement/prepare-pace-human-motion/handover";
 import { results } from "../../action-placement/prepare-pace-human-motion/results";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
@@ -87,6 +87,7 @@ function hangOnStockHorse(
   withoutTreads: boolean = false,
   obstructSwing: boolean = false,
   placementPass?: ReturnType<typeof handover>,
+  removeAfterHanging: boolean = false,
 ): IPrepareMountHangResult {
   const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
     requireArchetypeFixture(AutoMovieArchetypeHorse.create({}));
@@ -155,11 +156,17 @@ function hangOnStockHorse(
       final,
     });
   const end: IHumanMountOnFrameFrame = nominal(2);
+  let paired: number = 0;
   const result: IPrepareMountHangResult = prepareMountHang(
     body,
     withoutTreads ? { ...material, affordances: [], shapes: [] } : material,
     end,
     (state: Readonly<Record<string, number>>): ReturnType<typeof prepareMountMaterialSeatContext> => {
+      // Both swings are named for the initial sizing, the right foot's
+      // parked trial and the final material read on this stock mount.
+      if (removeAfterHanging && state.leftStirrupSwing !== undefined &&
+          state.rightStirrupSwing !== undefined && ++paired === 3)
+        return { success: true, value: { ...material, shapes: [] } };
       if (obstructSwing) {
         // Keep the opening plumb measurement. With no tread at rest, each
         // side must then inspect the material between rest and full swing.
@@ -220,6 +227,48 @@ function hangOnStockHorse(
 }
 
 describe("prepareMountHang", (): void => {
+  test("a previously admitted pair of parked irons needs no new foot search on unchanged material", async (): Promise<void> => {
+    const source: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    let searches: number = 0;
+    const sockets: typeof source.surfaces.sockets = source.surfaces.sockets;
+    const body: IAutoMovieMotionHumanBody = {
+      ...source,
+      surfaces: {
+        ...source.surfaces,
+        sockets: {
+          ...sockets,
+          get ballLeft(): typeof sockets.ballLeft {
+            ++searches;
+            return sockets.ballLeft;
+          },
+          get ballRight(): typeof sockets.ballRight {
+            ++searches;
+            return sockets.ballRight;
+          },
+        },
+      },
+    };
+    const trial: ReturnType<typeof handover> = handover(undefined);
+    const first: IPrepareMountHangResult = hangOnStockHorse(body, false, false, trial);
+    assert.ok(first.success);
+    assert.ok(searches > 0);
+    searches = 0;
+    const placed: ReturnType<typeof handover> = handover(results(trial));
+    const repeated: IPrepareMountHangResult = hangOnStockHorse(body, false, false, placed);
+    assert.ok(repeated.success);
+    assert.equal(searches, 0);
+    const removed: IPrepareMountHangResult = hangOnStockHorse(body, false, false, handover(results(placed)), true);
+    assert.ok(!removed.success);
+    assert.deepEqual(removed.errors.map(({ path }) => path), ["footrests.left", "footrests.right"]);
+  });
+
+  test("refuses both parked footholds when the final material loses the irons", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const result: IPrepareMountHangResult = hangOnStockHorse(body, false, false, undefined, true);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["footrests.left", "footrests.right"]);
+  });
+
   test("passes a fitted key to the same placement and refuses missing metal on a later read", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
     const trial: ReturnType<typeof handover> = handover(undefined);

@@ -7,8 +7,18 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import type { ISolidRailExplainJets } from "../solid-rail/ISolidRailExplainJets";
 import { solidRibbonFromJet } from "./solidRibbonFromJet";
+
+/** Length of the chart tangent in the supplied direction. */
+function speed(j: IAutoMovieSolidSurface.IJet, u: number, v: number): number {
+  return Math.hypot(
+    u * j.u[0] + v * j.v[0],
+    u * j.u[1] + v * j.v[1],
+    u * j.u[2] + v * j.v[2],
+  );
+}
 
 /**
  * Build host-first and part-last ribbons scaled to their chord.
@@ -20,28 +30,35 @@ export function solidJoinRibbons(
   part: IAutoMovieSolidSurface,
   host: IAutoMovieSolidSurface,
   rail: IAutoMovieSolidRail.IRail,
+  jets?: Readonly<ISolidRailExplainJets>,
 ): IAutoMovieResult<IAutoMovieSolidJoin.IColumn, IAutoMovieGeometryError, null> {
   const chord: number = AutoMovieCoreSolidVector.norm(
     AutoMovieCoreSolidVector.sub(rail.partPoint, rail.hostPoint),
   );
-  const base = host.jet(rail.host[0], rail.host[1]);
-  if (!base.success) return base;
-  const b = base.value;
-  const hostSpeed: number = AutoMovieCoreSolidVector.norm(
-    AutoMovieCoreSolidVector.combine([
-      [rail.across[0], b.u],
-      [rail.across[1], b.v],
-    ]),
-  );
-  const attached = part.jet(rail.s, rail.phi);
-  if (!attached.success) return attached;
-  const a = attached.value;
-  const partSpeed: number = AutoMovieCoreSolidVector.norm(
-    AutoMovieCoreSolidVector.combine([
-      [rail.partAcross[0], a.u],
-      [rail.partAcross[1], a.v],
-    ]),
-  );
+  let b: IAutoMovieSolidSurface.IJet;
+  if (jets !== undefined && jets.host !== null) {
+    b = jets.host;
+  } else {
+    const base: ReturnType<IAutoMovieSolidSurface["jet"]> = host.jet(
+      rail.host[0],
+      rail.host[1],
+    );
+    if (!base.success) return base;
+    b = base.value;
+  }
+  const hostSpeed: number = speed(b, rail.across[0], rail.across[1]);
+  let a: IAutoMovieSolidSurface.IJet;
+  if (jets !== undefined && jets.part !== null) {
+    a = jets.part;
+  } else {
+    const attached: ReturnType<IAutoMovieSolidSurface["jet"]> = part.jet(
+      rail.s,
+      rail.phi,
+    );
+    if (!attached.success) return attached;
+    a = attached.value;
+  }
+  const partSpeed: number = speed(a, rail.partAcross[0], rail.partAcross[1]);
   return {
     success: true,
     value: {

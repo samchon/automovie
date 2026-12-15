@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type {
+  AutoMovieViolationKind,
   IAutoMovieBuiltEnvironment,
   IAutoMovieFluidDomain,
   IAutoMovieValidateWaterFeatures,
@@ -8,6 +9,10 @@ import type {
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 
+import { hasViolation } from "../test/archetypes/hasViolation";
+import { createFluidBindingPondDomain as pondDomain } from "../test/engine/createFluidBindingPondDomain";
+import { createNotchedFluidBasinEnvironment as notchedEnvironment } from "../test/engine/createNotchedFluidBasinEnvironment";
+import { basinEnvironment } from "../test/motions/basinEnvironment";
 import { validateWaterFeatures } from "./validateWaterFeatures";
 
 /** A court bounded by x, z in [0, 2] and y in [0, 1], a rim wall, and a volume-less garden. */
@@ -145,6 +150,58 @@ test("judges a duplicated domain id by its last record", () => {
   assert.deepEqual(refusals(validateWaterFeatures(props({ domains: [pool("pool", 5), pool()] }))), [
     ["$input.domains[1].id", 'fluid domain id "pool" is duplicated'],
   ]);
+});
+
+describe("the atrium pond bound to its basin", () => {
+  const atrium = (overrides: Partial<IAutoMovieWaterFeature> = {}): IAutoMovieWaterFeature => ({
+    id: "atrium-pond",
+    environment: "atrium",
+    space: "atrium-basin",
+    domain: "basin",
+    kind: "pond",
+    mode: "simulated",
+    boundaries: ["coping"],
+    material: null,
+    ...overrides,
+  });
+  const bind = (domain: IAutoMovieFluidDomain, environment: IAutoMovieBuiltEnvironment = basinEnvironment()): IAutoMovieConstraintValidation =>
+    validateWaterFeatures({ environment, features: [atrium()], domains: [domain] });
+  const reports = (result: IAutoMovieConstraintValidation, kind: AutoMovieViolationKind, path: string): void => assert.ok(hasViolation(result, kind, path), `${kind} at ${path}`);
+  const FEATURE = "$input.features[0].domain";
+
+  test("admits the pond, and a named material beside a blank-named twin", () => {
+    assert.ok(bind(pondDomain()).success);
+    const named = validateWaterFeatures({ environment: basinEnvironment(), features: [atrium({ id: "blank", material: "  " }), atrium({ id: "named", material: "water-glass" })], domains: [pondDomain()] });
+    assert.ok(!hasViolation(named, "type", "$input.features[1].material"));
+  });
+
+  test("carries the domain's Courant refusal with its overshoot under the domain's path", () => {
+    // 1 s * sqrt(8 * 2) * sqrt(1/0.25 + 1/0.25) = 4 sqrt(8), past the limit of 1.
+    const unstable = bind(pondDomain({ solver: { fixedStepDuration: 1, gravity: 8, drag: 0, dryDepth: 0, referenceDepth: 2, maxSteps: 100 } }));
+    assert.ok(!unstable.success);
+    assert.ok(
+      unstable.errors.some(
+        (item): boolean =>
+          item.path === "$input.domains[0].solver.fixedStepSeconds" && item.kind === "range" && item.severity === "error" && Math.abs((item.overshoot ?? -1) - (4 * Math.sqrt(8) - 1)) <= 1e-9,
+      ),
+    );
+  });
+
+  test("checks every bed centre, not only the lattice corners, against a concave basin", () => {
+    // Centres at -0.5, 0, 0.5 on a flat bed between floor -1 and ceiling 4.
+    const flat = pondDomain({
+      grid: { columns: 3, rows: 3, cellX: 0.5, cellZ: 0.5, origin: { x: -0.75, y: 0, z: -0.75 } },
+      bed: new Array<number>(9).fill(0),
+      depth: new Array<number>(9).fill(0.25),
+      solid: new Array<boolean>(9).fill(false),
+    });
+    assert.ok(bind(flat).success);
+    reports(bind({ ...flat, bed: flat.bed.map((height: number, i: number): number => (i === 4 ? 100 : height)) }), "type", FEATURE);
+    // Centres -0.75..0.75 bridge the notch between two convex halves; -1.75..-1 sit in the west half.
+    const lattice = (origin: IAutoMovieFluidDomain["grid"]["origin"], cellX: number): IAutoMovieFluidDomain["grid"] => ({ columns: 4, rows: 4, cellX, cellZ: 0.5, origin });
+    reports(bind(pondDomain({ grid: lattice({ x: -1, y: 0, z: -1 }, 0.5) }), notchedEnvironment()), "type", FEATURE);
+    assert.ok(bind(pondDomain({ grid: lattice({ x: -1.875, y: 0, z: -1 }, 0.25) }), notchedEnvironment()).success);
+  });
 });
 
 test("refuses references that do not resolve and rims that do not bound the basin", () => {

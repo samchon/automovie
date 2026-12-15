@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 
 // Holding a rest place has no stroke, so it can be cut anywhere.
 export const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] = {

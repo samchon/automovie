@@ -1,5 +1,5 @@
 import type { IAutoMovieBody } from "../model/IAutoMovieBody";
-import type { IAutoMovieMotion } from "../motion/IAutoMovieMotion";
+import type { IAutoMovieMotion } from "../motion/schedule/IAutoMovieMotion";
 import type { IAutoMovieRestFrame } from "../pose/IAutoMovieRestFrame";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";

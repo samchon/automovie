@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieSkeletonTopology } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../../kinematics/AutoMovieCoreBoneIndex";
+import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import { isDescendant } from "./isDescendant";
 
 const bone = (name: AutoMovieHumanoidBone, parent: AutoMovieHumanoidBone | null): IAutoMovieBone => ({

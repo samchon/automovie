@@ -2,29 +2,8 @@
 
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/evidence.svg)](https://www.npmjs.com/package/@automovie/evidence) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/evidence.svg)](https://www.npmjs.com/package/@automovie/evidence) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
-Configures the [Evidence](https://github.com/wrtnlabs/evidence) checks of an AutoMovie production: which screenplay layers, research and code must answer which written questions.
+This optional package integrates existing production review data with [Evidence](https://github.com/wrtnlabs/evidence). New AutoMovie projects do not install or configure it.
 
-A production made by `npx automovie create` already depends on this package. Its `evidence.config.ts` calls this package, and `pnpm run evidence` runs the checks.
+By default the integration reads production-supplied resources under `docs/contracts/development` and `docs/contracts/story`. The optional `skills` setting selects an existing external resource root.
 
-## Example
-
-The `evidence.config.ts` of a production on the short route.
-
-```ts
-import { AutoMovieEvidenceConfig } from "@automovie/evidence";
-
-export default AutoMovieEvidenceConfig.create({
-  location: import.meta.dirname,
-  narrative: {
-    mode: "short",
-    construction: { brief: "evidence", screenplay: "evidence" },
-  },
-  development: { entities: "evidence", composition: "evidence" },
-});
-```
-
-The coding agent opens each stage as the production reaches it. Add your own questions with the `claims` option.
-
-## Learn more
-
-[Evidence](https://automovie.dev/docs/screenplay/evidence/) explains what the checks ask and why. The [API documents](https://automovie.dev/api/modules/_automovie_evidence.html) list every option.
+See the [API reference](https://automovie.dev/api/modules/_automovie_evidence.html) for configuration options.

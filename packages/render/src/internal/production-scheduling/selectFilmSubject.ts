@@ -19,6 +19,7 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
+import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
 import { detectHumanAttentionPose } from "../production-admission/detectHumanAttentionPose";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
@@ -99,6 +100,12 @@ export function selectFilmSubject<VerdictSource>(
       }
       const readPerformance: (() => VerdictSource) | undefined =
         production.humanPerformance?.bind(production);
+      if (readPerformance !== undefined && readVerdicts === undefined)
+        refuseFilmMount(
+          production,
+          new Error(`Film ${name} supplies humanPerformance. Pass AutoMovieMotionHumanVerdictInspection.read to AutoMovieRenderFilm.subject or subjects.`),
+          "Missing verdict reader and film disposal both failed",
+        );
       // Retain one source per mount, even if a host reads both review packets.
       let mountedPerformance: { source: VerdictSource } | undefined;
       function source(read: () => VerdictSource): VerdictSource {
@@ -268,6 +275,15 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): void => beforeDraw(renderer, clamp(seconds)),
             }),
+        ...(readPerformance === undefined ? {} : {
+          prepareInspection(mode: "preflight" | "draw"): void {
+            source(readPerformance);
+            if (mode === "draw") {
+              verdicts?.();
+              attentionDiagnostics?.(0);
+            }
+          },
+        }),
         inspectPlaced,
         marks: (seconds: number): readonly IAutoMovieMark[] =>
           (allMarks ??= prepareMarks((): boolean => true))(seconds),
@@ -284,7 +300,10 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): Promise<void> => seekShot(shot, time, clamp(seconds)),
             }),
-        dispose: (): void => production.dispose(),
+        dispose: (): void => {
+          FILM_COLLISION_CACHES.delete(production);
+          return production.dispose();
+        },
       };
       const softPropsAt: IAutoMovieRenderFilmProduction<VerdictSource>["softPropsAt"] =
         production.softPropsAt?.bind(production);

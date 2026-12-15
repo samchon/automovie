@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { AutoMovieArchetypeRange } from "../../architecture/AutoMovieArchetypeRange";
+import type { AutoMovieArchetypeRange } from "../../architecture/interior/AutoMovieArchetypeRange";
 import { createRangeArchetype } from "./createRangeArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

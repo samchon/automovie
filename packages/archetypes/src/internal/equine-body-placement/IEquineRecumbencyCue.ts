@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
+import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/equine/AutoMovieArchetypeEquineExpressionCue";
 
 /*
  * Lateral recumbency with the limbs extended, as a mare lies during the

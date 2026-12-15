@@ -6,16 +6,18 @@ import type {
   IAutoMovieSolidRailSolve,
   IAutoMovieSolidRailSolveAtlasSection,
   IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
+import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
+import type { ISolidTraceTrialWarning } from "../solid-construction/ISolidTraceTrialWarning";
+import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
-import type { ISolidRailSolveAtlasLowerTrial } from "./ISolidRailSolveAtlasLowerTrial";
-import type { ISolidRailSolveAtlasResidualTrial } from "./ISolidRailSolveAtlasResidualTrial";
+import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
 import { solidRailSolveProject } from "./solidRailSolveProject";
 
 export function solidRailSolveAtlas(
@@ -30,9 +32,12 @@ export function solidRailSolveAtlas(
   rounding: number,
   switches: number,
   report?: IAutoMovieSolidRailSolve.IAtlasReport,
+  outJet?: ISolidRailAtlasJet,
 ): IAutoMovieSolidRailSolveAtlasSection | null {
   const visited: number[] = [face];
   let triedErrors: readonly IAutoMovieGeometryError[] | undefined;
+  const trialWarning: ISolidTraceTrialWarning | undefined =
+    outJet === undefined ? undefined : { warned: false };
   const observation: AutoMovieCoreSolidTraceSolve.IObservation = {
     failure: null,
     trial: null,
@@ -45,8 +50,16 @@ export function solidRailSolveAtlas(
     u: number,
     v: number,
     canCross: boolean,
-  ): IAutoMovieSolidTraceTrialTrial | null {
-    const read = solidTraceTrial(host, face, u, v, canCross, observation);
+  ): ISolidTraceTrial1 | null {
+    const read: ISolidTraceTrial1 | null = solidTraceTrial1(
+      host,
+      face,
+      u,
+      v,
+      canCross,
+      observation,
+      trialWarning,
+    );
     triedErrors ??= observation.trial?.errors;
     return read;
   }
@@ -76,7 +89,7 @@ export function solidRailSolveAtlas(
   if (width <= 0 || AutoMovieCoreSolidVector.norm(m) <= 0)
     return fail("no positive chord or no section plane");
   let left: number = switches;
-  let current: IAutoMovieSolidTraceTrialTrial | null = trialAt(
+  let current: ISolidTraceTrial1 | null = trialAt(
     face,
     start[0],
     start[1],
@@ -92,9 +105,12 @@ export function solidRailSolveAtlas(
   // The face the last crossing left: a step is not taken straight back across that seam.
   let came: number | null = current.crossed ? face : null;
   const scale: number = width + AutoMovieCoreSolidVector.norm(from);
+  // A trial accepted from a kept point has already passed this face's trim.
+  // An untrimmed chart step or a mapped foot still needs classification.
+  let classifiedKept: boolean = false;
 
   /** Measure an admitted trial's plane-and-chord residual, in mm. */
-  function residual(trial: ISolidRailSolveAtlasResidualTrial): number {
+  function residual(trial: { readonly jet: ISolidSurfaceJet1 }): number {
     const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
       trial.jet.p,
       from,
@@ -112,11 +128,11 @@ export function solidRailSolveAtlas(
    * when none qualifies.
    */
   function onward(
-    foot: NonNullable<IAutoMovieSolidTraceTrialTrial | null>,
+    foot: ISolidTraceTrial1,
     bound: number,
-  ): IAutoMovieResult<IAutoMovieSolidTraceTrialTrial | null, IAutoMovieGeometryError, null> {
+  ): IAutoMovieResult<ISolidTraceTrial1 | null, IAutoMovieGeometryError, null> {
     if (residual(foot) < bound) return { success: true, value: foot };
-    const j: IAutoMovieSolidSurface.IJet = foot.jet;
+    const j: ISolidSurfaceJet1 = foot.jet;
     const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(j.p, from);
     const dx: [number, number] | null = AutoMovieCoreSolidVector.solve2(
       AutoMovieCoreSolidVector.dot(j.u, m),
@@ -144,19 +160,21 @@ export function solidRailSolveAtlas(
         if (!inside.success) return inside;
         if (!inside.value) continue;
       }
-      const next: IAutoMovieSolidTraceTrialTrial | null = trialAt(
+      const next: ISolidTraceTrial1 | null = trialAt(
         foot.face,
         u1,
         v1,
         false,
       );
-      if (next !== null && residual(next) < bound)
+      if (next !== null && residual(next) < bound) {
+        classifiedKept = held.value;
         return { success: true, value: next };
+      }
     }
     return { success: true, value: null };
   }
   for (let step: number = 0; step < steps; step++) {
-    const j: IAutoMovieSolidSurface.IJet = current.jet;
+    const j: ISolidSurfaceJet1 = current.jet;
     const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(j.p, from);
     const f1: number = AutoMovieCoreSolidVector.dot(r, m);
     const f2: number = AutoMovieCoreSolidVector.dot(r, r) - width * width;
@@ -173,10 +191,14 @@ export function solidRailSolveAtlas(
       chordResidual: f2,
       switchesLeft: left,
     };
-    const kept = host.kept(current.face, current.u, current.v);
-    if (!kept.success)
-      return fail(readGeometryFailureReason(kept), here, kept.errors);
-    const held: boolean = kept.value;
+    let held: boolean = classifiedKept;
+    classifiedKept = false;
+    if (!held) {
+      const kept = host.kept(current.face, current.u, current.v);
+      if (!kept.success)
+        return fail(readGeometryFailureReason(kept), here, kept.errors);
+      held = kept.value;
+    }
     if (done) {
       if (held) {
         const d: [number, number] | null = solidRailSolveProject(j, direction);
@@ -193,16 +215,29 @@ export function solidRailSolveAtlas(
             ),
           };
         }
-        return d === null
-          ? fail(
-              "the outward direction does not project onto the solved face",
-              here,
-            )
-          : {
-              face: current.face,
-              chart: [current.u, current.v],
-              direction: d,
-            };
+        if (d === null)
+          return fail(
+            "the outward direction does not project onto the solved face",
+            here,
+          );
+        if (outJet !== undefined) {
+          const solvedSurface: IAutoMovieSolidSurface | undefined =
+            host.faces[current.face];
+          const fullJet: ReturnType<typeof solidDomainJet> | undefined =
+            solvedSurface === undefined
+              ? undefined
+              : solidDomainJet(solvedSurface, current.u, current.v);
+          outJet.jet =
+            fullJet !== undefined && fullJet.success ? fullJet.value : null;
+          outJet.warned =
+            trialWarning?.warned === true ||
+            (fullJet?.warnings !== undefined && fullJet.warnings.length > 0);
+        }
+        return {
+          face: current.face,
+          chart: [current.u, current.v],
+          direction: d,
+        };
       }
       if (left === 0)
         return fail(
@@ -241,7 +276,7 @@ export function solidRailSolveAtlas(
       return fail("the plane-and-chord Jacobian is singular", here);
     const merit: number = Math.hypot(f1, f2 / (2 * width));
     /** Whether a trial's residual is below the current merit. */
-    function lower(trial: ISolidRailSolveAtlasLowerTrial): boolean {
+    function lower(trial: { readonly jet: ISolidSurfaceJet1 }): boolean {
       return residual(trial) < merit;
     }
     // The region a step stays in: the face's kept chart when the iterate is kept, else its owned chart. A first-order start or a mapped
@@ -286,7 +321,7 @@ export function solidRailSolveAtlas(
           else hi = mid;
         }
         if (lo > 0) {
-          const clipped: IAutoMovieSolidTraceTrialTrial | null =
+          const clipped: ISolidTraceTrial1 | null =
             trialAt(
               face0,
               current.u + lo * dx[0],
@@ -295,6 +330,7 @@ export function solidRailSolveAtlas(
             );
           if (clipped !== null && lower(clipped)) {
             current = clipped;
+            classifiedKept = held;
             accepted = true;
             break;
           }
@@ -309,11 +345,11 @@ export function solidRailSolveAtlas(
         if (crossing !== null && !crossing.success)
           return fail(readGeometryFailureReason(crossing), here, crossing.errors);
         const beyond = crossing?.value ?? null;
-        const reached: IAutoMovieSolidTraceTrialTrial | null =
+        const reached: ISolidTraceTrial1 | null =
           beyond === null
             ? null
             : trialAt(beyond.face, beyond.u, beyond.v, false);
-        const crossed: IAutoMovieSolidTraceTrialTrial | null =
+        const crossed: ISolidTraceTrial1 | null =
           reached !== null
             ? { ...reached, crossed: true }
             : trialAt(face0, u1, v1, true);
@@ -337,7 +373,7 @@ export function solidRailSolveAtlas(
         }
         continue;
       }
-      const next: IAutoMovieSolidTraceTrialTrial | null = trialAt(
+      const next: ISolidTraceTrial1 | null = trialAt(
         face0,
         u1,
         v1,
@@ -346,6 +382,7 @@ export function solidRailSolveAtlas(
       if (next === null) continue;
       if (lower(next)) {
         current = next;
+        classifiedKept = held;
         accepted = true;
         break;
       }

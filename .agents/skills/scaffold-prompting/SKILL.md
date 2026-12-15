@@ -7,7 +7,7 @@ description: Guides writing instructions shipped to productions.
 
 Write shipped instructions under [prompting](../prompting/SKILL.md). Keep production-specific rules in the scaffold.
 
-Run `pnpm --filter @automovie/template prepare` and check the shipped files, substitutions and Markdown links, untracked scaffold files included.
+Run `pnpm --filter automovie prepare` and check the shipped files, substitutions and Markdown links, untracked scaffold files included.
 
 ## Shared skills
 

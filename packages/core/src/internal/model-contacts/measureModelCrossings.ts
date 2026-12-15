@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMeshCrossingQuery } from "../../geometry/AutoMovieCoreMeshCrossingQuery";
+import { AutoMovieCoreMeshCrossingQuery } from "../../geometry/intersection/AutoMovieCoreMeshCrossingQuery";
 import { AutoMovieCoreModel } from "../../model/AutoMovieCoreModel";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";

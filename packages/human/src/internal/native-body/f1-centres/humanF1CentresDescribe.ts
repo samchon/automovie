@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanF1Placing } from "@automovie/interface";
 
-import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHumanF1Centres";
+import type { AutoMovieHumanF1Centres } from "../f1/AutoMovieHumanF1Centres";
 import { HUMAN_F1_PLACEMENT_ARTICULATED } from "../f1-placement/HUMAN_F1_PLACEMENT_ARTICULATED";
 import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
 import { HUMAN_F1_CENTRES_ANCHORS } from "./HUMAN_F1_CENTRES_ANCHORS";
@@ -9,13 +9,6 @@ import { humanF1CentresPlaced } from "./humanF1CentresPlaced";
 
 /**
  * One centre's inventory row: its kind by the placing table, and its generating rule.
- *
- * @evidence contracts/development/implementation.md#principled-implementation A point at its segment's origin is a joint centre when the segment is articulated and a landmark origin otherwise; any other point is an authored datum whose rule is stated by its frame and role.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure Kind from the table, rule from one ordered list of cases.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An unknown point is refused; a datum with no law yet is named unresolved in its rule.
- * @evidence contracts/development/implementation.md#efficient-algorithms Constant work.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure description coordinates no shared work.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
  */
 export function humanF1CentresDescribe(name: string): AutoMovieHumanF1Centres.ICentre {
   const point: IAutoMovieHumanF1Placing.IPlaced = humanF1CentresPlaced(name);

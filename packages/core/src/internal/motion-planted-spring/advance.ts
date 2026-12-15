@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/AutoMovieCoreMotionPlantedSpring";
+import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/retarget/AutoMovieCoreMotionPlantedSpring";
 
 /** Read a single step's uniformly accelerated path. */
 export function advance(from: AutoMovieCoreMotionPlantedSpring.ISample, time: number): AutoMovieCoreMotionPlantedSpring.ISample {

@@ -4,8 +4,8 @@ import * as THREE from "three";
 
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
-import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/IAutoMovieRenderMaterialOverlayShading";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShading";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { applyMaterialOverlayShading } from "./applyMaterialOverlayShading";
 import { getOverlayFlatNormal } from "./getOverlayFlatNormal";
 

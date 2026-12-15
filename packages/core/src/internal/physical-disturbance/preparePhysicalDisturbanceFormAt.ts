@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/AutoMovieCorePhysicalDisturbanceForm";
+import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
 import { preparePhysicalDisturbanceFormIndex } from "./preparePhysicalDisturbanceFormIndex";
 
 export function preparePhysicalDisturbanceFormAt(reference: AutoMovieCorePhysicalDisturbanceForm.IReference): (t: number) => AutoMovieCorePhysicalDisturbanceForm.IForm {

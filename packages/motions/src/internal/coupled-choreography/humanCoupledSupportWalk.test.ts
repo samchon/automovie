@@ -52,10 +52,6 @@ import { humanCoupledSupportWalk } from "./humanCoupledSupportWalk";
  *    helped person, second helper.
  * 4. A walk of no seconds refuses on `duration`, as a walk of a positive
  *    length is admitted by the scenarios above.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the cast, its sides, the order of placement, the refusal the fix removed, the read holds and footing and the duration refusal.
- * @evidence contracts/development/testing.md#behavioral-verification The mutual record's acts play through the public performance and the public Social templates, and its displayed bones are read.
- * @evidence contracts/development/testing.md#independent-expectations A held region lies within a palm's thickness of the palm holding it, a standing sole lies on the floor, the sides follow from the documented staging, and a walk needs positive seconds.
  */
 describe("coupled support walk", () => {
   /** The cast, the helped person in the middle. */
@@ -87,7 +83,11 @@ describe("coupled support walk", () => {
   function play(
     bodies: Readonly<Record<HumanCoupledSupportWalkRole, IAutoMovieMotionHumanBody>>,
   ): AutoMovieMotionHumanPerformance {
-    const roles: readonly HumanCoupledSupportWalkRole[] = humanCoupledSupportWalk.roles;
+    const record: IAutoMovieMotionHumanMutual<
+      IAutoMovieMotionHumanCoupled.ISupportWalk,
+      HumanCoupledSupportWalkRole
+    > = humanCoupledSupportWalk();
+    const roles: readonly HumanCoupledSupportWalkRole[] = record.roles;
     const stands: AutoMovieMotionHumanChain[] = roles.map(
       (role: HumanCoupledSupportWalkRole): AutoMovieMotionHumanChain =>
         AutoMovieMotionHumanChain.subject(CAST[role]).play({
@@ -98,7 +98,7 @@ describe("coupled support walk", () => {
     );
     const together: IAutoMovieChain = AutoMovieMotionHumanChain.together<readonly object[]>(
       roles.map((role: HumanCoupledSupportWalkRole): AutoMovieMotionHumanChain.IPart => {
-        const act: IAutoMovieMotionHumanMutual.IAct = humanCoupledSupportWalk.act(
+        const act: IAutoMovieMotionHumanMutual.IAct = record.act(
           role,
           { duration: 4 },
           CAST,
@@ -170,9 +170,37 @@ describe("coupled support walk", () => {
     for (const [label, bodies] of casts) {
       const take: AutoMovieMotionHumanPerformance = play(bodies);
       assert.deepEqual(take.errors, [], label);
-      for (const role of humanCoupledSupportWalk.roles)
+      for (const role of humanCoupledSupportWalk().roles)
         assert.ok(take.segments(CAST[role]).length === 2, `${label}: ${role} plays its act`);
       const walk: IAutoMovieMotionHumanSegment = take.segments(CAST.helped)[1]!;
+      const arrival = walk.motion.events.find(({ name }) => name === "walk");
+      assert.ok(arrival);
+      const first: number = walk.offset + arrival.time;
+      const last: number = walk.offset + walk.motion.end;
+      for (const role of ["helper", "second"] as const) {
+        const helper: IAutoMovieMotionHumanSegment = take.segments(CAST[role])[1]!;
+        const start = helper.motion.events.find(({ name }) => name === "walk");
+        assert.ok(start);
+        assert.ok(Math.abs(helper.offset + start.time - first) <= 1e-12, `${label}: ${role} starts together`);
+        assert.ok(Math.abs(helper.offset + helper.motion.end - last) <= 1e-12, `${label}: ${role} finishes together`);
+      }
+      // Seek backwards across the join after reading a moving hand.
+      for (const time of [first, (first + last) / 2, last, (first + 3 * last) / 4, first]) {
+        const helped = take.bones(CAST.helped)(time);
+        for (const [role, palm, held] of holds) {
+          const helper = take.bones(CAST[role])(time);
+          const hand = bodies[role];
+          const grip = held === "wristLeft" ? hand.surfaces.sockets.gripLeft
+            : held === "wristRight" ? hand.surfaces.sockets.gripRight
+            : hand.surfaces.regions[palm];
+          const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(grip)(
+            helper[AutoMovieCoreBoneIndex[grip.bone]]!,
+          );
+          const gap = AutoMovieCoreVector3.distance(point, region(bodies.helped, helped, held));
+          assert.ok(gap <= (time === first || time === last ? 1e-6 : MEET),
+            `${label}: ${role} misses ${held} by ${gap} m at ${time} s`);
+        }
+      }
       const middle: number = walk.offset + walk.motion.end / 2;
       const bones: Readonly<Record<HumanCoupledSupportWalkRole, IAutoMovieResolvedBones>> = {
         helper: take.bones(CAST.helper)(middle),
@@ -186,7 +214,7 @@ describe("coupled support walk", () => {
         );
         assert.ok(gap <= MEET, `${label}: the ${role}'s ${palm} lies ${gap.toFixed(3)} m from ${held}`);
       }
-      for (const role of humanCoupledSupportWalk.roles) {
+      for (const role of humanCoupledSupportWalk().roles) {
         const sole: number = Math.min(
           region(bodies[role], bones[role], "soleLeft").y,
           region(bodies[role], bones[role], "soleRight").y,

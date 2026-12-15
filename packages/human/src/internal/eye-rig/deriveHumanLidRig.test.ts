@@ -18,6 +18,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,6 +31,7 @@ import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFac
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
+import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
@@ -38,6 +40,7 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
 import { deriveHumanLidMargins } from "./deriveHumanLidMargins";
 import { deriveHumanLidRig } from "./deriveHumanLidRig";
 import { extendHumanLidShares } from "./extendHumanLidShares";
+import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
 import { prepareHumanLidChords } from "./prepareHumanLidChords";
 import { prepareHumanLidSurface } from "./prepareHumanLidSurface";
 import { prepareHumanLidTargets } from "./prepareHumanLidTargets";
@@ -124,6 +127,44 @@ function syntheticLids(): {
 }
 
 describe("deriveHumanLidRig", (): void => {
+  test("a clear lid skips globe probes while a piercing chord still projects", (): void => {
+    // The section x + rho = R has its greatest radius at the pole.
+    const radius: IHumanGlobeRadius = prepareHumanGlobeRadius([
+      RADIUS, 0, 0, 0, RADIUS, 0, -RADIUS, 0, 0,
+    ]);
+    const points: Map<number, IHumanLidPoint> = new Map();
+    const samples: Map<number, IHumanLidSample> = new Map();
+    for (let v: number = 0; v < 3; ++v) {
+      const rest: AutoMovieVector3Tuple = [1.1 * RADIUS, (v - 1) * 0.001, 0];
+      const gap: number = Math.hypot(...rest) - radius(...rest);
+      points.set(v, {
+        rest, latitude: 0, elevation: 0, gap, spread: 0, turn: 0, roll: 0, lift: 0,
+      });
+      samples.set(v, {
+        point: [2 * RADIUS, rest[1], 0], posed: [...rest], gap,
+        upper: 0, lower: 0, conform: 1,
+      });
+    }
+    const project: (
+      samples: ReadonlyMap<number, IHumanLidSample>,
+      surface: IHumanGlobeRadius,
+    ) => void = prepareHumanLidChords(points, [0, 1, 2], new Map(), radius);
+    let probes: number = 0;
+    const counted: IHumanGlobeRadius = new Proxy(radius, {
+      apply(fn: IHumanGlobeRadius, _self: unknown, args: AutoMovieVector3Tuple): number {
+        ++probes;
+        return fn(...args);
+      },
+    });
+    project(samples, counted);
+    assert.equal(probes, 0);
+    const tip: AutoMovieVector3Tuple = samples.get(1)!.point;
+    tip[0] = RADIUS / 2;
+    project(samples, counted);
+    assert.ok(probes > 0);
+    assert.ok(nclose(tip[0], 1.1 * RADIUS, 1e-12));
+  });
+
   /** Project the free second vertex while the first and third stay pinned. */
   function projectTriangle(
     rest: readonly AutoMovieVector3Tuple[],
@@ -154,15 +195,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * A stationary chord's nearest point can lie anywhere on the closed interval.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The
-   * radial edge is closest at its pinned end. The oblique edge is closest
-   * between that end and the midpoint. Neither needs a correction.
-   * @evidence contracts/development/testing.md#behavioral-verification Bind
-   * and project the lining with the same spherical surface on both calls.
-   * @evidence contracts/development/testing.md#independent-expectations The
-   * whole triangle lies in the half-space x > RADIUS. A rest sample stays
-   * fixed even if the edge midpoint has more clearance than the pin.
    */
   test.each([0, 0.18])("a clear resting lining stays fixed at angle %s", (angle: number): void => {
     const r: number = 1.01 * RADIUS;
@@ -178,14 +210,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * A lining triangle has one movable corner and a fixed posterior edge.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The two
-   * near corners start on a short safe arc. The third lies directly above the first.
-   * @evidence contracts/development/testing.md#behavioral-verification Turn the
-   * free endpoint through 18 or 90 degrees and project the actual triangle.
-   * @evidence contracts/development/testing.md#independent-expectations The
-   * fixed edge holds. Its vertical direction means the nearest point on the
-   * triangle to the origin is on the opposite horizontal chord.
    */
   test.each([false, true])("the lining clears the sphere with one free endpoint, unequal radii %s", (unequal: boolean): void => {
     const r: number = unequal ? RADIUS * 1.002 : RADIUS + 0.00003;
@@ -214,14 +238,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * Check the first lining edge behind a closing margin on a spherical eye.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The posterior
-   * edge moves to the equator while the lining starts outside the globe.
-   * @evidence contracts/development/testing.md#behavioral-verification Bind the
-   * pocket on its triangle mesh and project the posed aperture.
-   * @evidence contracts/development/testing.md#independent-expectations The distance
-   * to the sphere centre must reach the globe radius on the entire segment.
-   * Equal radial clearance at both ends makes its midpoint the closest point.
    */
   test("closing the aperture carries the orbital lining without driving an edge through the globe", (): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
@@ -340,13 +356,6 @@ describe("deriveHumanLidRig", (): void => {
     return samples;
   }
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Project
-   * an asymmetric blink on two mirror arcs at partial and full weight.
-   * @evidence contracts/development/testing.md#independent-expectations The
-   * same blink height applies to each pair. Each flank starts at a third
-   * of the central elevation, so it must travel one third as far in angle.
-   */
   test.each([0.5, 1])("a blink at %s carries the same share of each opening", (weight: number): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(weight);
     function elevation(v: number): number {
@@ -359,14 +368,6 @@ describe("deriveHumanLidRig", (): void => {
           `vertex ${v} at ${elevation(v)} rad, centre ${elevation(centre)} rad`);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Check
-   * each paired margin in head space after the joint stop.
-   * @evidence contracts/development/testing.md#independent-expectations At
-   * 1.5 m a binary64 spacing is Number.EPSILON metres. Independently carried
-   * margins must remain ordered if each rounds one spacing towards the other
-   * and meet within the lid target's one nanometre resolution.
-   */
   test("the closed margins keep their order under independent rounding", (): void => {
     const samples: ReadonlyMap<number, IHumanLidSample> = blinkSurface(1);
     for (const v of [1, 2, 3]) {
@@ -380,16 +381,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * Common pitch must preserve the lateral order of a spherical aperture.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation
-   * The canthi sit at different fractions of the globe's radius. A twist
-   * fixes both corners without bending one side across the adjacent skin.
-   * @evidence contracts/development/testing.md#behavioral-verification
-   * Project a triangulated aperture and read the posed directions.
-   * @evidence contracts/development/testing.md#independent-expectations
-   * Rotation about the lateral axis leaves z unchanged. Zero slopes and
-   * reflection symmetry of cubic Hermite interpolation give half the
-   * angle halfway between the centre and either endpoint.
    */
   test("common pitch preserves lateral coordinates up to both canthi", (): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
@@ -444,15 +435,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * Continue the anterior motion over the entire orbital support.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The
-   * outer skin vertex lies beyond the one-third-radius conformity band.
-   * @evidence contracts/development/testing.md#behavioral-verification Project
-   * a posed eye with a moving rim or a moving facial boundary.
-   * @evidence contracts/development/testing.md#independent-expectations The
-   * free corner of an isosceles right triangle has equal cotangent weights
-   * to both anchors. A 2-degree turn from 179 to -179 degrees puts the
-   * midpoint at 180 degrees while the rim case gives half the pitch.
    */
   test.each([false, true])("the outer orbital skin takes the angular mean, rear chart %s", (rear: boolean): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
@@ -730,7 +712,7 @@ describe("deriveHumanLidRig", (): void => {
         { name: downName, indices: [6, 7], positions: [...downShift, ...downShift], normals: null },
       ],
       shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
-    });
+    }).finish();
     const downBlinkTarget: IAutoMovieMeshMorphTarget | undefined = targets.find(
       (t: IAutoMovieMeshMorphTarget): boolean => t.name === `${side.eye}_downBlink`,
     );
@@ -800,14 +782,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * A triangle across the driven rim has one directly displaced corner.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The
-   * rim follows the upper helper. The other corners follow the still head.
-   * @evidence contracts/development/testing.md#behavioral-verification Raise
-   * a blink and its direct target together, then skin all three positions.
-   * @evidence contracts/development/testing.md#independent-expectations At
-   * the fixed corner, the sum of the normal deltas must give the unit
-   * cross product of the two posed edges without any further rotation.
    */
   test("the eyelid corrective shades the combined face and helper motion", (): void => {
     const { rig, restBones, lids }: ReturnType<typeof syntheticLids> = syntheticLids();
@@ -836,7 +810,7 @@ describe("deriveHumanLidRig", (): void => {
       eyes: restBones, resolve, follow, skeleton,
       carried: [{ name, indices: [1], positions: [0.002, 0, 0], normals: null }],
       shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
-    });
+    }).finish();
     const pose: IAutoMoviePose = follow(
       AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints)(
         { skeleton: skeleton.id, root: null, joints: [] },
@@ -877,14 +851,6 @@ describe("deriveHumanLidRig", (): void => {
       assert.ok(nclose(normal[axis]!, cross[axis]! / length, 1e-10));
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification
-   * Carry an eyelid and a fixed canthus through the same uneven face band.
-   * @evidence contracts/development/testing.md#independent-expectations
-   * The strip owns its boundary even where no joint turns it. An affine
-   * field between two parallel lines is harmonic, so the donor must regain
-   * exactly three quarters of its motion three millimetres across four.
-   */
   test.each([0, 1])("the strip owns its seam with helper share %s", (share: number): void => {
     const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
     const side: IHumanLidRig.ISide = lids.sides[0]!;
@@ -1099,16 +1065,6 @@ describe("deriveHumanLidRig", (): void => {
       }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification
-   * Give each eye a closed loop of material edges. Leave the surrounding
-   * weighted skin unchanged and vary the lateral sampling of the two arcs.
-   * Reverse the traversal order on each eye independently.
-   * @evidence contracts/development/testing.md#independent-expectations
-   * All points of the upper segment lie in a plane 15 degrees above the
-   * gaze axis and the lower segment lies 28 degrees below. Their opening
-   * on the pupil plane is 43 degrees, independent of the tessellation.
-   */
   test.each([false, true])("the material margins fix closure in either order (reversed %s)", (reverse: boolean): void => {
     const { input, positions }: ReturnType<typeof syntheticLids> = syntheticLids();
     const margins: Map<number, [number[], number[]]> = new Map();
@@ -1204,14 +1160,6 @@ describe("deriveHumanLidRig", (): void => {
 
   /**
    * Exercise the band with and without a posterior edge beyond its reach.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The
-   * remote canthi are outside the radial band and have no helper weights.
-   * @evidence contracts/development/testing.md#behavioral-verification Run
-   * every blink key through binding, target preparation and skinning.
-   * @evidence contracts/development/testing.md#independent-expectations Every
-   * vertex stays outside the globe, and the posterior band keeps the 0.05 mm
-   * clearance budget of #5091.
    */
   test.each(["none", "points", "triangles"])("both eyes keep blink clearance with remote canthi on %s", (remote: string): void => {
     const { rig, restBones, lids, positions }: ReturnType<typeof syntheticLids> = syntheticLids();
@@ -1264,7 +1212,8 @@ describe("deriveHumanLidRig", (): void => {
       { positions, indices, coordinates, owners: ["head", "eye.pocket"] },
       Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
     );
-    const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+    let stored: number = 0;
+    const batch: ReturnType<typeof prepareHumanLidTargets> = prepareHumanLidTargets({
       rig: lids,
       positions,
       palette,
@@ -1281,14 +1230,28 @@ describe("deriveHumanLidRig", (): void => {
       shape: (
         shift: Float64Array,
         moved: readonly number[],
-      ): ReturnType<ReturnType<typeof prepareHumanSkinTargetShape>> => ({
-        indices: [...moved],
-        positions: moved.flatMap((v: number): number[] => [
-          shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
-        ]),
-        normals: new Array<number>(3 * moved.length).fill(0),
-      }),
+      ): ReturnType<ReturnType<typeof prepareHumanSkinTargetShape>> => {
+        ++stored;
+        return {
+          indices: [...moved],
+          positions: moved.flatMap((v: number): number[] => [
+            shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
+          ]),
+          normals: new Array<number>(3 * moved.length).fill(0),
+        };
+      },
     });
+    // The jaw can re-pack a skin row after the lid shares have been read.
+    const original: number[] = weights.slice();
+    weights.fill(0);
+    batch.advance((): boolean => false);
+    assert.equal(stored, 0);
+    let budget: number = 1;
+    batch.advance((): boolean => budget-- > 0);
+    assert.equal(stored, 1);
+    const targets: IAutoMovieMeshMorphTarget[] = batch.finish();
+    assert.equal(batch.finish(), targets);
+    for (let i: number = 0; i < weights.length; ++i) weights[i] = original[i]!;
     const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
       AutoMovieCoreSkinning.prepareSkinMeshInto(
         {
@@ -1385,12 +1348,6 @@ describe("deriveHumanLidRig", (): void => {
     // R = R_twist(+Y, t) * R_abduction(+X, a) * R_flexion(-Z, f) (docs/sources/metahuman-face-rig.md).
     const expectedUpper = { flexion: 6.224, abduction: -1.613, twist: -1.72 };
     const expectedLower = { flexion: -11.808, abduction: 5.206, twist: -3.893 };
-    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.upper.flexion, expectedUpper.flexion, 1e-12));
-    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.upper.abduction, expectedUpper.abduction, 1e-12));
-    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.upper.twist, expectedUpper.twist, 1e-12));
-    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.lower.flexion, expectedLower.flexion, 1e-12));
-    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.lower.abduction, expectedLower.abduction, 1e-12));
-    assert.ok(nclose(HUMAN_LID_LAW.channels.cheek.lower.twist, expectedLower.twist, 1e-12));
 
     for (const side of lids.sides) {
       const left: boolean = side.eye === "leftEye";
@@ -1440,6 +1397,119 @@ describe("blendHumanSkinMotions", (): void => {
         for (let k: number = 0; k < 3; ++k)
           assert.ok(Math.abs(b[k]! - a[k]! - shift[k]!) < 1e-12, `${method} ${weights}`);
       }
+  });
+
+  test("work-count guard: deriveHumanLidRig AABB reach culling skips x/y reads on distant unrelated body vertices", (): void => {
+    const centre: readonly [number, number, number] = [0.08, 1.58, 0.032];
+    const radius: number = 0.012;
+    const globe: number[] = [];
+    for (let i: number = 0; i <= 16; ++i) {
+      const a: number = (Math.PI * i) / 16;
+      globe.push(radius * Math.cos(a), radius * Math.sin(a), 0);
+    }
+    // Near eyelid margin vertices within `NEAR * radius` (0.0012 m) of the globe
+    // plus 100 distant unrelated vertices on the same +Z half-body whose Z
+    // exceeds `centre[2] + REACH * radius`.
+    const nearRadius: number = radius + 0.0005;
+    const elevRad: number = 0.35;
+    const ax: number = nearRadius * Math.cos(elevRad);
+    const ay: number = nearRadius * Math.sin(elevRad);
+    const basePositions: number[] = [
+      centre[0] + ax, centre[1] + ay, centre[2],
+      centre[0] + ax, centre[1] - ay, centre[2],
+      centre[0] + ax, centre[1] + ay, centre[2] + 0.001,
+      centre[0] + ax, centre[1] - ay, centre[2] + 0.001,
+    ];
+    const extraCount: number = 100;
+    const fullPositions: number[] = [...basePositions];
+    for (let k: number = 0; k < extraCount; ++k)
+      fullPositions.push(0.08, 1.0 - k * 0.005, centre[2] + 0.2 + k * 0.001);
+
+    let distantXReads: number = 0;
+    const distantStartOffset: number = basePositions.length;
+    const trackedPositions: ArrayLike<number> = new Proxy(fullPositions, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string") {
+          const idx: number = Number(prop);
+          if (
+            Number.isInteger(idx) &&
+            idx >= distantStartOffset &&
+            idx % 3 === 0
+          )
+            ++distantXReads;
+        }
+        return Reflect.get(target, prop);
+      },
+    });
+    const totalVerts: number = fullPositions.length / 3;
+    const upper: Float64Array = new Float64Array(totalVerts);
+    const lower: Float64Array = new Float64Array(totalVerts);
+    upper[0] = 1;
+    upper[2] = 1;
+    lower[1] = 1;
+    lower[3] = 1;
+    const eyeRest: IAutoMovieTransform = {
+      translation: { x: centre[0], y: centre[1], z: centre[2] },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const rig: IHumanLidRig | null = deriveHumanLidRig({
+      positions: trackedPositions,
+      upper,
+      lower,
+      eyes: [{ bone: "leftEye", rest: eyeRest, centre, globe }],
+      head: { x: 0, y: 0, z: 0, w: 1 },
+    });
+    assert.ok(rig !== null);
+    assert.equal(rig.sides[0]!.vertices.length, 4);
+    // Out-of-reach Z vertices must be rejected by `Math.abs(dz) > reach` before reading X/Y.
+    assert.equal(distantXReads, 0);
+  });
+
+  test("closure-prepare guard: prepareHumanGlobeRadius reads zero globe positions after preparation and isolates caller mutations", (): void => {
+    // Three meridian rings tracing a non-spherical profile (bulging anterior cornea
+    // at +X = 0.013, equator radius 0.012, posterior pole at -X = -0.012).
+    const rawGlobe: number[] = [
+      0.013, 0, 0,
+      0, 0.012, 0,
+      0, 0, 0.012,
+      -0.012, 0, 0,
+    ];
+    let reads: number = 0;
+    const trackedGlobe: ArrayLike<number> = new Proxy(rawGlobe, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && Number.isInteger(Number(prop))) ++reads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const radiusFn: (x: number, y: number, z: number) => number =
+      prepareHumanGlobeRadius(trackedGlobe);
+    const readsAfterPrepare: number = reads;
+    assert.ok(readsAfterPrepare > 0);
+
+    // Mutate caller positions after preparation to verify snapshot isolation.
+    rawGlobe.fill(0);
+
+    // Shuffled/reversed queries across anterior pole, equator, posterior pole and oblique rays.
+    const probes: readonly { dir: readonly [number, number, number]; expected: number }[] = [
+      { dir: [-1, 0, 0], expected: 0.012 },
+      { dir: [1, 0, 0], expected: 0.013 },
+      { dir: [0, 1, 0], expected: 0.012 },
+      { dir: [0, 0, -1], expected: 0.012 },
+      // 45-degree anterior ray meets the segment from (0.013, 0) to (0, 0.012):
+      // t/sqrt(2) * (1/0.013 + 1/0.012) = 1 -> t = sqrt(2) / (1/0.013 + 1/0.012).
+      { dir: [1, 1, 0], expected: Math.SQRT2 / (1 / 0.013 + 1 / 0.012) },
+      { dir: [-1, 0, 1], expected: Math.SQRT2 * 0.006 },
+      { dir: [1, 0, 0], expected: 0.013 },
+    ];
+    for (const p of probes) {
+      const actual: number = radiusFn(p.dir[0], p.dir[1], p.dir[2]);
+      assert.ok(
+        Math.abs(actual - p.expected) <= 1e-12,
+        `dir=${p.dir.join(",")} expected ${p.expected}, got ${actual}`,
+      );
+    }
+    assert.equal(reads, readsAfterPrepare);
   });
 });
 

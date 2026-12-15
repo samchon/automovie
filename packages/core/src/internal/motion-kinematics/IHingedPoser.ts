@@ -1,4 +1,4 @@
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
 
 /**
  * The poser of a bend branch: the chain's pose at a swivel, degrees.

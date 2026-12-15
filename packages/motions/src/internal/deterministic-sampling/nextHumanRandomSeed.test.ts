@@ -46,10 +46,6 @@ describe("nextHumanRandomSeed", () => {
  * 2. Seeded with the default seed, the generator's first 200 seeds are the
  *    reference distribution's.
  * 3. Seeded with 12345 the same; every seed lies in [1, 10^9].
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines deterministic seeded ranlux24_base distribution behavior against the standard's reference engine.
- * @evidence contracts/development/testing.md#behavioral-verification Compares the seed generator at its default and another first seed against a standalone reference implementation over 200 draws.
- * @evidence contracts/development/testing.md#independent-expectations The reference engine's 10000th output is 7937952. Both sequences stay in [1, 10^9].
  */
 describe("nextHumanRandomSeed reference", () => {
   /**

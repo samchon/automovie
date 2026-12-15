@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePlantingChild } from "./IAutoMoviePlantingChild";
 
 /** Recursive branching parameters in the recipe frame. */

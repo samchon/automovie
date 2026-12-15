@@ -4,7 +4,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector as Vector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector as Vector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { BlendRailRibbonReader } from "./BlendRailRibbonReader";
 import { CARRY_SOLID_BLEND_RAIL_EDGE_SHARE } from "./CARRY_SOLID_BLEND_RAIL_EDGE_SHARE";
 import { carrySolidBlendRailWeight } from "./carrySolidBlendRailWeight";

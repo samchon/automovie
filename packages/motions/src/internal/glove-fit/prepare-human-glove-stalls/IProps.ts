@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -21,6 +22,8 @@ export interface IProps {
   clearance: readonly IAutoMovieVector3[];
   samples: readonly IHumanGloveMaterialKey[];
   probes: readonly IHumanGloveProbe[];
+  /** Fixed, privately authored finger curves shared by the angle search. */
+  fingers?: readonly IAutoMovieMotionHumanPreparedJoint[];
 
   /**
    * Every probe bone's displayed frame at one posture, by slot, composed once

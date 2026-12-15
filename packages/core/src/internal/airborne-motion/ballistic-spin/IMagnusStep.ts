@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBallistic } from "../../../motion/AutoMovieCoreMotionBallistic";
+import type { AutoMovieCoreMotionBallistic } from "../../../motion/trajectory/AutoMovieCoreMotionBallistic";
 
 export interface IMagnusStep {
   readonly start: number;

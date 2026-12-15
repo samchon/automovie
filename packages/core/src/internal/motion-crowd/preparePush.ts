@@ -1,4 +1,4 @@
-import { AutoMovieCoreMotionCrowd } from "../../motion/AutoMovieCoreMotionCrowd";
+import { AutoMovieCoreMotionCrowd } from "../../motion/schedule/AutoMovieCoreMotionCrowd";
 import type { IHit as ISteerAutoMovieCrowdGeometryHit } from "../crowd-motion/steer-auto-movie-crowd-geometry/IHit";
 import type { IPush } from "./IPush";
 

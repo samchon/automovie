@@ -8,7 +8,7 @@ import {
   type IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { AutoMovieCorePhysics } from "../../../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../../../physics/dynamics/AutoMovieCorePhysics";
 import { prepareKey } from "./prepareKey";
 
 /**

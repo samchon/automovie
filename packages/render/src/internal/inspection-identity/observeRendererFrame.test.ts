@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRendererFrameCounters } from "../../scene/IAutoMovieRendererFrameCounters";
+import type { IAutoMovieRendererFrameCounters } from "../../scene/viewer/IAutoMovieRendererFrameCounters";
 import { observeRendererFrame } from "./observeRendererFrame";
 
 describe("observeRendererFrame", (): void => {

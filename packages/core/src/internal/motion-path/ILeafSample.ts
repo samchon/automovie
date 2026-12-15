@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionPath } from "../../motion/AutoMovieCoreMotionPath";
+import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 
 /**
  * A reader of the sample on one leaf at its segment's `u`, which lies at

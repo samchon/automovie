@@ -3,7 +3,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import type { IConveyorSegmentLookup } from "./IConveyorSegmentLookup";
 import type { ISegment } from "./ISegment";
 import { placeConveyorSegment } from "./placeConveyorSegment";

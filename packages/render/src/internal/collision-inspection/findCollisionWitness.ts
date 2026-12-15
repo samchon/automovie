@@ -1,6 +1,6 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";

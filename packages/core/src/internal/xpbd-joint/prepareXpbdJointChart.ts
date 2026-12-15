@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalJoint } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
 import { prepareJointChartDirections } from "../physical-joint-chart/prepareJointChartDirections";
 import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";

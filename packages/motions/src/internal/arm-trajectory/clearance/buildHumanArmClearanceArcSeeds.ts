@@ -15,6 +15,7 @@ import { UP } from "../../reference-frames/UP";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
 import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
 import type { IHumanArmSwivelKeyFrame } from "../kinematics/IHumanArmSwivelKeyFrame";
 import { prepareHumanArmSwivelKey } from "../kinematics/prepareHumanArmSwivelKey";
@@ -32,33 +33,26 @@ const SWIVEL_DELTAS: readonly number[] = [0, -35, 35, -70, 70];
  * Parameter evaluation: The evaluation of the failing trajectory on the local window.
  * Returns: Candidate window coordinate arrays ready for admission or SQP polish.
  */
-export function buildHumanArmClearanceArcSeeds(
+export function* buildHumanArmClearanceArcSeeds(
   local: IHumanArmTrajectoryModelContext,
   seed: readonly (readonly number[])[][],
   evaluation: IEvaluation,
-): number[][][][] {
-  if (local.still || local.n < 3) return [];
+): Generator<number[][][], void> {
+  if (local.still || local.n < 3) return;
   const pins: number[] = [0];
   for (let k: number = 1; k < local.n - 1; ++k) {
     if (local.sites.some((sites) => sites[k] !== undefined)) pins.push(k);
   }
   if (!local.open) pins.push(local.n - 1);
-  if (pins.length < 2) return [];
+  if (pins.length < 2) return;
 
   const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
-  const OFFSET_COUNT: number = 14;
-  const candidates: number[][][][] = Array.from(
-    { length: OFFSET_COUNT },
-    (): number[][][] =>
-      seed.map((arm: readonly (readonly number[])[]): number[][] =>
-        arm.map((q: readonly number[]): number[] => [...q]),
-      ),
-  );
-  const changed: boolean[] = Array.from(
-    { length: OFFSET_COUNT },
-    (): boolean => false,
-  );
+  // Each candidate uses the same offset index across all arms and spans.
+  // Bind the stations once, then fill only the candidate being inspected.
+  type Fill = (index: number, candidate: number[][][]) => boolean;
+  const spans: Fill[] = [];
+  let count: number = 0;
 
   for (let a: number = 0; a < local.setups.length; ++a) {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup = local.setups[a]!;
@@ -102,9 +96,9 @@ export function buildHumanArmClearanceArcSeeds(
             }
           }
         }
-        const deepest = evaluation.pairs[a]?.[k]?.deepest;
-        if (k > p0 && k < p1 && deepest !== undefined) {
-          for (const pair of deepest) {
+        const pairs = evaluation.pairs[a]?.[k];
+        if (k > p0 && k < p1 && pairs !== undefined) {
+          for (const pair of pairs.deepest) {
             if (pair.rested) continue;
             const depth: number = pair.short / 1000;
             if (depth > peakDepth) {
@@ -121,6 +115,21 @@ export function buildHumanArmClearanceArcSeeds(
                   ? AutoMovieCoreVector3.normalize(away)
                   : undefined;
             }
+          }
+          for (const pair of pairs.embedded) {
+            const depth: number = pair.short / 1000;
+            if (pair.rested || depth <= peakDepth) continue;
+            peakDepth = depth;
+            peakK = k;
+            // Solid contacts carry the arm's separation direction. For a
+            // body corner, move the enclosing arm shape away from the corner.
+            const away: IAutoMovieVector3 =
+              pair.direction ??
+              AutoMovieCoreVector3.subtract(pair.shape.centre, pair.point);
+            peakNormal =
+              AutoMovieCoreVector3.length(away) > 1e-6
+                ? AutoMovieCoreVector3.normalize(away)
+                : undefined;
           }
         }
       }
@@ -166,10 +175,18 @@ export function buildHumanArmClearanceArcSeeds(
         invRot1,
         endPose.hand,
       );
+      // The torso can turn between the collision and the clamped arc apex.
       const peakLocalNormal: IAutoMovieVector3 | undefined =
         peakNormal === undefined
           ? undefined
-          : AutoMovieCoreQuaternion.rotateVector(invRotApex, peakNormal);
+          : AutoMovieCoreQuaternion.rotateVector(
+              peakK === kApex
+                ? invRotApex
+                : AutoMovieCoreQuaternion.inverse(
+                    local.frames[a]![peakK]!.parent.rotation,
+                  ),
+              peakNormal,
+            );
       const localUpRaw: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         invRotApex,
         UP,
@@ -325,24 +342,17 @@ export function buildHumanArmClearanceArcSeeds(
         readonly sinU: number;
         readonly handLocal: IAutoMovieQuaternion;
         readonly swivelFrame: IHumanArmSwivelKeyFrame;
-        readonly placeK: ReturnType<typeof placeOf>;
-        readonly deepestK: ReturnType<
-          ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest>
-        >;
         readonly flexRef: number;
         readonly nominalSwivel: number;
       }[] = [];
       for (let k: number = p0 + 1; k < p1; ++k) {
         const u: number = share((local.times[k]! - t0) / spanDt);
-        const frameK: IAutoMovieMotionHumanArmGeometry.IFrame = local.frames[a]![k]!;
         stations.push({
           k,
           u,
           sinU: Math.sin(Math.PI * u),
           handLocal: handSlerp(u),
           swivelFrame: keyOf(k),
-          placeK: placeOf(frameK),
-          deepestK: humanArmTrajectoryPairsPrepareDeepest(local, a, 0)(k),
           flexRef: q0[3]! + (q1[3]! - q0[3]!) * u,
           nominalSwivel: startSwivel + (endSwivel - startSwivel) * u,
         });
@@ -355,6 +365,36 @@ export function buildHumanArmClearanceArcSeeds(
               Math.floor(stations.length * 0.5),
               Math.floor(stations.length * 0.75),
             ];
+      // Only the quartile probes rank swivel choices. Preparing the whole
+      // obstacle table per interior station was quadratic in path length.
+      const probeKeys: number[] = probeIndices.map(
+        (index: number): number => stations[index]!.k,
+      );
+      const deepest: ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest> =
+        humanArmTrajectoryPairsPrepareDeepest(local, a, 0, probeKeys);
+      const embedded: ReturnType<typeof prepareEmbedded> = prepareEmbedded(
+        local,
+        a,
+        0,
+        probeKeys,
+      );
+      const penetration = probeKeys.map(
+        (k: number): ((q: number[], best: number) => number) => {
+          const place: ReturnType<typeof placeOf> = placeOf(local.frames[a]![k]!);
+          const read: ReturnType<typeof deepest> = deepest(k);
+          const reverse: ReturnType<typeof embedded> = embedded(k);
+          return (q: number[], best: number): number => {
+            const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = place(q);
+            let worst: number = 0;
+            for (const pair of read(placed))
+              if (!pair.rested && pair.short > worst) worst = pair.short;
+            if (worst >= best) return worst;
+            for (const pair of reverse(placed))
+              if (!pair.rested && pair.short > worst) worst = pair.short;
+            return worst;
+          };
+        },
+      );
       const wristLocalAt = (
         st: typeof stations[number],
         wCtrl: IAutoMovieVector3,
@@ -393,7 +433,8 @@ export function buildHumanArmClearanceArcSeeds(
       // W(u) = (1-u)^2 W0 + 2(1-u)u Wctrl + u^2 W1 with a C^inf smooth
       // sin(pi*u) swivel modulation (MoveIt2 Cartesian interpolator + TrajOpt
       // InitInfo::GIVEN_TRAJ) so endpoints stay smooth and never spike pace.
-      for (let cIdx: number = 0; cIdx < offsets.length; ++cIdx) {
+      count = offsets.length;
+      spans.push((cIdx: number, candidate: number[][][]): boolean => {
         const wCtrl: IAutoMovieVector3 = AutoMovieCoreVector3.add(
           midBase,
           offsets[cIdx]!,
@@ -404,8 +445,8 @@ export function buildHumanArmClearanceArcSeeds(
         for (const delta of SWIVEL_DELTAS) {
           let worst: number = 0;
           let feasible: boolean = true;
-          for (const idx of probeIndices) {
-            const st = stations[idx]!;
+          for (let i: number = 0; i < probeIndices.length; ++i) {
+            const st: typeof stations[number] = stations[probeIndices[i]!]!;
             const q: number[] | undefined = st.swivelFrame.place(
               {
                 wrist: wristLocalAt(st, wCtrl),
@@ -419,9 +460,9 @@ export function buildHumanArmClearanceArcSeeds(
               feasible = false;
               break;
             }
-            const placed = st.placeK(q);
-            for (const pair of st.deepestK(placed))
-              if (!pair.rested && pair.short > worst) worst = pair.short;
+            worst = Math.max(worst, penetration[i]!(q, bestDeltaScore));
+            // The maximum can only increase. A tie keeps the earlier delta.
+            if (worst >= bestDeltaScore) break;
           }
           if (feasible && worst < bestDeltaScore) {
             bestDeltaScore = worst;
@@ -429,7 +470,7 @@ export function buildHumanArmClearanceArcSeeds(
             if (worst <= 0) break;
           }
         }
-        const armOut: number[][] = candidates[cIdx]![a]!;
+        const armOut: number[][] = candidate[a]!;
         let prevQ: readonly number[] = q0;
         let ok: boolean = true;
         for (const st of stations) {
@@ -466,12 +507,18 @@ export function buildHumanArmClearanceArcSeeds(
           armOut[st.k] = clamped;
           prevQ = clamped;
         }
-        if (ok) changed[cIdx] = true;
-      }
+        return ok;
+      });
     }
   }
 
-  return candidates.filter(
-    (_: number[][][], i: number): boolean => changed[i]!,
-  );
+  for (let index: number = 0; index < count; ++index) {
+    const candidate: number[][][] = seed.map(
+      (arm: readonly (readonly number[])[]): number[][] =>
+        arm.map((q: readonly number[]): number[] => [...q]),
+    );
+    let changed: boolean = false;
+    for (const fill of spans) if (fill(index, candidate)) changed = true;
+    if (changed) yield candidate;
+  }
 }

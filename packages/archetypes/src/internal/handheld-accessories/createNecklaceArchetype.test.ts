@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreGeometry } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeNecklace } from "../../props/AutoMovieArchetypeNecklace";
+import type { AutoMovieArchetypeNecklace } from "../../props/equipment/AutoMovieArchetypeNecklace";
 import { createNecklaceArchetype } from "./createNecklaceArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

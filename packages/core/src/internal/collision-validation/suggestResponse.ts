@@ -3,7 +3,7 @@ import {
   type IAutoMovieCollisionResponse,
 } from "@automovie/interface";
 
-import { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { dot } from "../vectors/vector3/dot";
 import { subtract } from "../vectors/vector3/subtract";

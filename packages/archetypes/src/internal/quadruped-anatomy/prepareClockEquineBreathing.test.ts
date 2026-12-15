@@ -47,6 +47,52 @@ describe("prepareClockEquineBreathing", (): void => {
     assert.equal(after.locked, false);
   });
 
+  // Work-count guard: the finished recoveries are summed once while preparing,
+  // so a sample reads no effort, however many precede it, and its phase still
+  // carries every earlier recovery's closed-form cycles.
+  test("reads no effort while sampling as the efforts grow, and keeps every earlier recovery's cycles", (): void => {
+    const eased = (u: number): number => 10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5;
+    const lag = (u: number): number => u - (2.5 * u ** 4 - 3 * u ** 5 + u ** 6);
+    for (const n of [3, 60]) {
+      const raw = Array.from({ length: n }, (_unused: unknown, k: number) => ({
+        from: 10 * k,
+        duration: 5,
+        rate: 12 + 6 * ((k % 3) + 1),
+        depth: 0.004 + 0.002 * ((k % 4) + 1),
+      }));
+      let reads: number = 0;
+      const efforts = raw.map((effort) => ({
+        get from(): number { ++reads; return effort.from; },
+        get duration(): number { ++reads; return effort.duration; },
+        get rate(): number { ++reads; return effort.rate; },
+        get depth(): number { ++reads; return effort.depth; },
+      }));
+      const clock = prepareClockEquineBreathing(efforts);
+      const prepared: number = reads;
+      const times: number[] = [2.5, 10 * n - 7.5, 0, 10 * n + 3, 31, 10 * (n - 1) + 4.75, 17.5, 1.25];
+      for (const t of [...times, ...[...times].reverse()]) {
+        const breath = clock(t);
+        // Independent sum: rest cycles, every finished recovery's half, the current one's lag.
+        let cycles: number = (12 * t) / 60;
+        let rate: number = 12;
+        let depth: number = 0.004;
+        for (const effort of raw) {
+          if (t < effort.from) continue;
+          const u: number = Math.min(1, (t - effort.from) / effort.duration);
+          cycles += ((effort.rate - 12) * effort.duration * lag(u)) / 60;
+          if (u < 1) {
+            rate += (effort.rate - 12) * (1 - eased(u));
+            depth += (effort.depth - 0.004) * (1 - eased(u));
+          }
+        }
+        const wrapped: number = Math.abs(breath.phase - (cycles - Math.floor(cycles)));
+        assert.ok(Math.min(wrapped, 1 - wrapped) <= 1e-9, `${n} ${t}`);
+        assert.ok(Math.abs(breath.rate - rate) <= 1e-12 && Math.abs(breath.depth - depth) <= 1e-12, `${n} ${t}`);
+      }
+      assert.equal(reads, prepared, `${n} efforts`);
+    }
+  });
+
   test("keeps the phase continuous as a recovery ends", (): void => {
     const clock = prepareClockEquineBreathing([
       { from: 1, duration: 3, rate: 30, depth: 0.01 },

@@ -5,7 +5,7 @@ import type {
   IAutoMovieSteerCrowd,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMotionCrowd } from "../../motion/AutoMovieCoreMotionCrowd";
+import { AutoMovieCoreMotionCrowd } from "../../motion/schedule/AutoMovieCoreMotionCrowd";
 import type { ISteerCrowdContactLaw as IPrepareSteerCrowdContactSteerCrowdContactLaw } from "../crowd-motion/prepare-steer-crowd-contact/ISteerCrowdContactLaw";
 import { prepareSteerCrowdContact } from "../crowd-motion/prepareSteerCrowdContact";
 import type { IAgent as ISteerAutoMovieCrowdGeometryAgent } from "../crowd-motion/steer-auto-movie-crowd-geometry/IAgent";

@@ -9,10 +9,11 @@ import type {
   IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
-import { solidDomainJet } from "./solidDomainJet";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidIntersectionTraceAtlas } from "./solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "./solidIntersectionTraceBeyond";
 import { solidIntersectionWalkCreate } from "./solidIntersectionWalkCreate";
@@ -151,8 +152,18 @@ export function solidIntersectionTraceCreate(
       walked.x,
       walked.face,
       tolerance,
-      attempt,
     );
+    if (first === null)
+      solidTraceSolveSolve(
+        part,
+        host,
+        law,
+        0,
+        walked.x,
+        walked.face,
+        tolerance,
+        attempt,
+      );
   } else {
     /*
      * Original phase/angle law admission result.
@@ -165,13 +176,13 @@ export function solidIntersectionTraceCreate(
         "the angle parameter's normal and reference are parallel or zero",
       );
     law = made;
-    const seed: ReturnType<typeof solidDomainJet> = solidDomainJet(
+    const seed: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
       part,
       input.seed.s,
       input.seed.phi,
     );
     if (!seed.success) return report("one loop per contact", readGeometryFailureReason(seed), seed.errors);
-    const seedJet: IAutoMovieSolidSurface.IJet | null = seed.value;
+    const seedJet: ISolidSurfaceJet1 | null = seed.value;
     if (seedJet === null)
       return report(
         "one loop per contact",
@@ -186,8 +197,18 @@ export function solidIntersectionTraceCreate(
       [input.seed.s, input.seed.phi, input.seed.y, input.seed.theta],
       input.seed.face ?? 0,
       tolerance,
-      attempt,
     );
+    if (first === null)
+      solidTraceSolveSolve(
+        part,
+        host,
+        law,
+        t0,
+        [input.seed.s, input.seed.phi, input.seed.y, input.seed.theta],
+        input.seed.face ?? 0,
+        tolerance,
+        attempt,
+      );
   }
   if (first === null)
     return report(
@@ -222,9 +243,17 @@ export function solidIntersectionTraceCreate(
       current,
       target,
       tolerance,
-      attempt,
     );
-    if (next === null)
+    if (next === null) {
+      solidTraceSolveAdvance(
+        part,
+        host,
+        law,
+        current,
+        target,
+        tolerance,
+        attempt,
+      );
       return report(
         "traced loop",
         `lost at t ${current.t}, toward ${target}${refusal()}; from host face ${host.faces[current.face]?.name ?? current.face} at [${[current.s, current.phi, current.y, current.theta].join(", ")}]` +
@@ -232,6 +261,7 @@ export function solidIntersectionTraceCreate(
             ? ""
             : `, last step ${attempt.step.h}, correction ${attempt.step.distance ?? "none"} mm against ${attempt.step.allowance ?? "none"} mm`),
       );
+    }
     current = next;
     if (i < count) points.push(next);
   }
@@ -277,7 +307,7 @@ export function solidIntersectionTraceCreate(
   /*
    * Part metric used by the original closure test.
    */
-  const a0: IAutoMovieSolidSurface.IJet | null = solidDomainJet(
+  const a0: ISolidSurfaceJet1 | null = solidDomainJet1(
     part,
     first.s,
     first.phi,
@@ -286,7 +316,7 @@ export function solidIntersectionTraceCreate(
   /*
    * Host metric at the original starting chart point.
    */
-  const b0: IAutoMovieSolidSurface.IJet | null = solidDomainJet(
+  const b0: ISolidSurfaceJet1 | null = solidDomainJet1(
     home,
     first.y,
     first.theta,

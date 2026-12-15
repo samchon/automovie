@@ -29,13 +29,6 @@ import { humanHeadComposerPrepare } from "./humanHeadComposerPrepare";
  *   not a named base-tape point.
  * @param places Heights the published laws give, calibration mm; absent, the
  *   skeleton's own.
- * @evidence contracts/common.md#principled-implementation Retains every authored millimetre part unchanged for both its raw loft and invocation-bound production leaf; arbitrary original frame/scalar callbacks are not converted to sampled declarations.
- * @evidence contracts/common.md#clear-and-simple-design A mass and an ordered list of features become one output record; joins remain in the tree.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts A missing intersection remains a tree diagnostic; a parent-foot translation cannot hide or change it.
- * @evidence contracts/common.md#meaningful-documentation Defines the input layout, optional published places and ownership of placement versus joins.
- * @evidence contracts/performance.md#efficient-algorithms Tree authoring creates original leaves and getter records only. Explicit raw requests create at most one result per selected name; reading diagnostics enumerates only already-performed admissions.
- * @evidence contracts/performance.md#reuse-equivalent-work Parents, children and selected raw readers borrow the same actual definition and source map; source-leaf realization never requires a preloft or sampled callback.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns the original definition, parts and any explicitly requested raw results; immutable dependencies share that lifetime without a global registry.
  */
 export function humanHeadComposerCompose(
   skeleton: IAutoMovieHumanHeadLayout,

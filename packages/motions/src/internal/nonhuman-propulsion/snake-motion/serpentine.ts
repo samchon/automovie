@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionChain } from "@automovie/core";
 
-import type { AutoMovieMotionSnake } from "../../../entity/AutoMovieMotionSnake";
+import type { AutoMovieMotionSnake } from "../../../primitives/entity/animal/AutoMovieMotionSnake";
 
 /**
  * Prepare a fixed-head serpenoid wave in the XZ plane.

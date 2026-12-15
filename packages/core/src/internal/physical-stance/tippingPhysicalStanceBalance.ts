@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/AutoMovieCorePhysicalStanceBalance";
+import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/dynamics/AutoMovieCorePhysicalStanceBalance";
 
 export function tippingPhysicalStanceBalance(input: AutoMovieCorePhysicalStanceBalance.ITippingInput): boolean {
   const rate: number =

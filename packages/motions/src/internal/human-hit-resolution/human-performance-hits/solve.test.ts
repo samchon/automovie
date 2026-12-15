@@ -23,6 +23,7 @@ import {
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { indexHumanPerformanceView } from "../../test/motions/indexHumanPerformanceView";
+import { standingPerformanceState } from "../../test/motions/standingPerformanceState";
 import { HumanPerformanceState } from "../../performance-state/HumanPerformanceState";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { solve } from "./solve";
@@ -169,6 +170,36 @@ describe("humanPerformanceHits.solve", () => {
         "blast:b-burst:actor-3",
       ],
     );
+  });
+
+  test("does not prepare human hit geometry when no sources resolve a hit", async () => {
+    const { state } = await standingPerformanceState();
+    const person: IHumanPerformanceState["people"][number] = state.people[0]!;
+    const { body } = person.performer;
+    let regionReads: number = 0;
+    const withoutSources: IHumanPerformanceState = {
+      ...state,
+      people: [
+        {
+          ...person,
+          performer: {
+            ...person.performer,
+            body: {
+              ...body,
+              surfaces: {
+                ...body.surfaces,
+                get regions(): typeof body.surfaces.regions {
+                  ++regionReads;
+                  return body.surfaces.regions;
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+    assert.deepEqual(solve(withoutSources), []);
+    assert.equal(regionReads, 0);
   });
 });
 

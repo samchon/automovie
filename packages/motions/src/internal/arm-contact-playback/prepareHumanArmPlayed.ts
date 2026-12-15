@@ -1,13 +1,10 @@
 import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
-import { SIDES } from "../reference-frames/SIDES";
-import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
+import { HUMAN_ARM_PLAYED_BONES } from "./HUMAN_ARM_PLAYED_BONES";
 
 /**
  * The finger state played over the plan's instants: linear in each joint
@@ -26,7 +23,7 @@ export function prepareHumanArmPlayed(
   const start: number = times[0]!;
   const end: number = times[n - 1]!;
   const first: IAutoMovieMotionHumanPosture["joints"] = states[0]!;
-  if (states.every((state): boolean => state === first))
+  if (states.every((state: IAutoMovieMotionHumanPosture["joints"]): boolean => state === first))
     return (): IAutoMovieMotionHumanPosture["joints"] => first;
   const last: IAutoMovieMotionHumanPosture["joints"] = states[n - 1]!;
   const segment: (t: number) => number =
@@ -35,23 +32,22 @@ export function prepareHumanArmPlayed(
       (k: number): number => times[k]!,
       "next",
     );
-  const pieces: readonly (readonly IDigit[])[] = states
-    .slice(0, -1)
-    .map(
-      (
-        a: IAutoMovieMotionHumanPosture["joints"],
-        k: number,
-      ): readonly IDigit[] => {
-        const b: IAutoMovieMotionHumanPosture["joints"] = states[k + 1]!;
-        return DIGIT_BONES.flatMap((bone: AutoMovieHumanoidBone): IDigit[] => {
-          const from: readonly [number, number, number] | undefined =
-            a[bone] ?? b[bone];
-          return from === undefined
-            ? []
-            : [{ bone, from, to: b[bone] ?? from }];
-        });
-      },
-    );
+  // An interior key ends one segment and starts the next. Retain its raw
+  // value once. A missing key borrows the neighbour only on that segment.
+  const pieces: IDigit[][] = [];
+  const previous: IAutoMovieMotionHumanPosture["joints"] = {};
+  for (const bone of HUMAN_ARM_PLAYED_BONES) previous[bone] = first[bone];
+  for (let k: number = 1; k < n; ++k) {
+    const piece: IDigit[] = [];
+    const current: IAutoMovieMotionHumanPosture["joints"] = states[k]!;
+    for (const bone of HUMAN_ARM_PLAYED_BONES) {
+      const next: IDigit["to"] | undefined = current[bone];
+      const from: IDigit["from"] | undefined = previous[bone] ?? next;
+      if (from !== undefined) piece.push({ bone, from, to: next ?? from });
+      previous[bone] = next;
+    }
+    pieces.push(piece);
+  }
   return (t: number): IAutoMovieMotionHumanPosture["joints"] => {
     if (t <= start) return first;
     if (t >= end) return last;
@@ -87,13 +83,3 @@ interface IDigit {
    */
   to: readonly [number, number, number];
 }
-
-/**
- * Both hands' digit bones, each finger's chain in order.
- */
-const DIGIT_BONES: readonly AutoMovieHumanoidBone[] = SIDES.flatMap(
-  (side: AutoMovieHumanSide): AutoMovieHumanoidBone[] =>
-    HUMAN_ARM_PLAYED_FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
-      readHumanDigitBones(side, name),
-    ),
-);

@@ -1,8 +1,8 @@
 import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
-import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
+import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
+import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
 import { bindCollisionCord } from "../collision-inspection/bindCollisionCord";
 import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";

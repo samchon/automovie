@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import { isMesh } from "../three-kinds/isMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";

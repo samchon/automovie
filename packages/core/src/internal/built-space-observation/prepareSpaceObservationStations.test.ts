@@ -4,6 +4,7 @@ import { test } from "vitest";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
+  IAutoMovieConvexSpaceCell,
   IAutoMovieSpaceObservationStation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -113,8 +114,19 @@ void test("skips a volume-less space even when it owns an opening", (): void => 
 });
 
 void test("places the hall's openings in code-unit order toward its reading anchor", (): void => {
+  const built: IAutoMovieBuiltEnvironment = environment();
+  const cell: IAutoMovieConvexSpaceCell = built.spaces[1]!.cells[0]!;
+  const planes: IAutoMovieConvexSpaceCell["planes"] = cell.planes;
+  let reads: number = 0;
+  built.spaces[1]!.cells[0] = {
+    id: cell.id,
+    get planes(): IAutoMovieConvexSpaceCell["planes"] {
+      ++reads;
+      return planes;
+    },
+  };
   const stations: IAutoMovieSpaceObservationStation[] =
-    prepareSpaceObservationStations(environment(), "hall");
+    prepareSpaceObservationStations(built, "hall");
   const thresholds: IAutoMovieSpaceObservationStation[] = stations.slice(8);
   const [shared, front]: IAutoMovieSpaceObservationStation[] = thresholds;
 
@@ -137,4 +149,11 @@ void test("places the hall's openings in code-unit order toward its reading anch
   const tolerance: number = 1e-9;
   assert.ok(vclose(shared.pose.position, { ...anchor, z: 1.75 }, tolerance));
   assert.ok(vclose(front.pose.position, { ...anchor, z: -3.75 }, tolerance));
+  // Bounds and containment once each. At most one clipped section for
+  // the centre, each of four corners and each of two thresholds.
+  assert.ok(reads <= 2 + 1 + 4 + 2, `read the hall's planes ${reads} times`);
+  planes[0]!.offset = 16;
+  const moved: IAutoMovieSpaceObservationStation[] =
+    prepareSpaceObservationStations(built, "hall");
+  assert.ok(vclose(moved[0]!.pose!.position, { ...anchor, x: 13 }, tolerance));
 });

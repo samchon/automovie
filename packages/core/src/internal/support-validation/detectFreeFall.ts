@@ -6,7 +6,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreAir } from "../../physics/AutoMovieCoreAir";
+import { AutoMovieCoreAir } from "../../physics/dynamics/AutoMovieCoreAir";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries/prepareConvexHull2D";
 import { preparePointHullDistance } from "../convex-hull/hullQueries/preparePointHullDistance";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";

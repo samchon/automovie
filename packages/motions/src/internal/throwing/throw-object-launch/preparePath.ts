@@ -15,7 +15,7 @@ export function preparePath(
   const projectile = AutoMovieCoreAir.prepareProjectile({
     origin: launch.point,
     velocity: launch.velocity,
-    gravity: AutoMovieCoreGravity.DOWN,
+    gravity: AutoMovieCoreGravity.down(),
   });
   return (t: number): IAutoMovieVector3 => projectile(t).position;
 }

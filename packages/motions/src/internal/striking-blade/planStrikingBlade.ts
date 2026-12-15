@@ -27,7 +27,7 @@ import type {
 
 import {
   AutoMovieMotionHumanBend,
-} from "../../authoring/AutoMovieMotionHumanBend";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { mapPreparedHumanPlan } from "../action-preparation/mapPreparedHumanPlan";
 import {
   prepareMotionClockThrough,
@@ -399,8 +399,10 @@ export function planStrikingBlade(
         source.posture(t, projection),
         weight,
       );
+      // The shoulder and the carried elbow hint share this instant's trunk.
+      const trunk: IAutoMovieResolvedBones = trunkAt(posture);
       function read(): IAutoMovieResolvedBones {
-        return trunkAt(posture);
+        return trunk;
       }
       const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame = frame(
         posture,

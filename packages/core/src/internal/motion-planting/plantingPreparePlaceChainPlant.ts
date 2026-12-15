@@ -4,9 +4,9 @@ import {
   type IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 
 /**
  * Prepare a chain from the rig's constants (`prepareChainConstants`), which

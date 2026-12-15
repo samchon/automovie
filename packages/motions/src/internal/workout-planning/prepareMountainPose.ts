@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanStand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 
 /** Apply the mountain-pose hold to an otherwise authored standing entry. */
 export function prepareMountainPose(

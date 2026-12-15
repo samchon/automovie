@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { solveXpbdDualActiveSet } from "./solveXpbdDualActiveSet";
 
 describe("solveXpbdDualActiveSet", () => {

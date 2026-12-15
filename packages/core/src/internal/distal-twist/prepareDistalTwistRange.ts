@@ -5,12 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDistalTwistSwivelRange } from "../../kinematics/AutoMovieCoreDistalTwistSwivelRange";
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreSwivelJointReadings } from "../../kinematics/AutoMovieCoreSwivelJointReadings";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionDistalTwist } from "../../motion/AutoMovieCoreMotionDistalTwist";
+import { AutoMovieCoreDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieCoreDistalTwistSwivelRange";
+import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreSwivelJointReadings } from "../../kinematics/inverse/AutoMovieCoreSwivelJointReadings";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
 import type { IDistalTwistRangeProps } from "./IDistalTwistRangeProps";
 import type { IDistalTwistRangeRequest } from "./IDistalTwistRangeRequest";
 

@@ -1,6 +1,6 @@
 import type { IAutoMovieErrorRange } from "@automovie/interface";
 
-import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
+import type { AutoMovieMotionBird } from "../../../primitives/entity/animal/AutoMovieMotionBird";
 
 /** Report the input that prevents the rig from showing the wing law. */
 export function refuse(

@@ -6,6 +6,31 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import { prepareHumanQuadraticValue } from "../../quadratic/prepareHumanQuadraticValue";
 import { prepareHumanArmTrajectoryQuadratic } from "./prepareHumanArmTrajectoryQuadratic";
 
+test("keeps a clipped step private and invalidates it on changed bounds", (): void => {
+  const solve: ReturnType<typeof prepareHumanArmTrajectoryQuadratic> =
+    prepareHumanArmTrajectoryQuadratic({
+      n: 1,
+      band: 0,
+      p: [Float64Array.of(1)],
+      q: Float64Array.of(-2),
+      rows: [
+        { index: [0, 0, 0], coef: [1, -1, 2], l: -1, u: 1 },
+        { index: [0, 0], coef: [1, -1], l: -1, u: 1, weight: 1 },
+      ],
+    });
+  // The minimum of x²/2 - 2x is at 2, clipped to 1/2 by the
+  // aggregated hard row and to any smaller upper trust limit.
+  const bound: Parameters<typeof solve>[0][number] = { l: -1, u: 1 };
+  const first: ReturnType<typeof solve> = solve([bound], 1);
+  assert.ok(first.success && nclose(first.value[0]!, 0.5, 1e-7));
+  first.value[0] = 9;
+  for (const upper of [1, 0.25, 0.25, 1]) {
+    bound.u = upper;
+    const next: ReturnType<typeof solve> = solve([bound], 1);
+    assert.ok(next.success && nclose(next.value[0]!, Math.min(upper, 0.5), 1e-7));
+  }
+});
+
 test("reuses a positive-penalty model across penalty and trust changes", () => {
   const rows: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[] = [
     { index: [0], coef: [1], l: 1, u: Infinity, weight: 1 },

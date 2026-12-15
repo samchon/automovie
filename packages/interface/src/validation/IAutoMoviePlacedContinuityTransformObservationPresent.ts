@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 
 /** The required transform record, as found. */
 export interface IAutoMoviePlacedContinuityTransformObservationPresent {

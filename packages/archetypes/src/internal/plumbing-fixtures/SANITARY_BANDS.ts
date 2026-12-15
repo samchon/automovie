@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
-import "../../architecture/AutoMovieArchetypeTap";
+import type { AutoMovieArchetypeSanitary } from "../../architecture/interior/AutoMovieArchetypeSanitary";
+import "../../architecture/interior/AutoMovieArchetypeTap";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";

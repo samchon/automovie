@@ -1,7 +1,7 @@
 import { AutoMovieCoreMotionCycle } from "@automovie/core";
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
 
-import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
+import type { AutoMovieMotionInvertebrate } from "../../../primitives/legged/invertebrate/AutoMovieMotionInvertebrate";
 
 /** Put prepared footfalls on the authored film clock. */
 export function prepareStride(

@@ -13,14 +13,6 @@ import { HUMAN_CHEST_WALL_LINES } from "./HUMAN_CHEST_WALL_LINES";
  * @param measures A person's resolved measures, for the sex.
  * @param girth The level's taut-tape girth, mm (the underbust girth at the fold).
  * @returns Skin-template breadth and depth, mm, retaining the compressed-caliper ratio and closing the ellipse tape. This is a construction convention, not a measured skin section.
- *
- * @evidence contracts/common.md#principled-implementation Uses the retained sex-specific caliper regression only for a positive B:D prior, then the engine ellipse perimeter and its positive homogeneity to close the requested skin tape. The nipple-to-underbust and compressed-caliper-to-skin transfers remain explicit conventions.
- * @evidence contracts/common.md#clear-and-simple-design Owns this unknown underbust box only; explicit chest, waist and hip B/D stay in BodyBox. Section geometry and numerical length stay with the engine.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Adds no coefficient, reference residual or person-specific correction. Nonpositive tape or predictions and a nonpositive computed perimeter throw a named failure instead of returning a substitute box.
- * @evidence contracts/common.md#meaningful-documentation Gives the retained regression provenance, units, separate wall/amplitude ownership, transfer assumptions and failure conditions; it does not claim a measured skin ellipse.
- * @evidence contracts/performance.md#efficient-algorithms Evaluates two lines and one four-quarter section perimeter per call; cost is the engine's bounded numerical length evaluation, independent of a whole Human mesh.
- * @evidence contracts/performance.md#reuse-equivalent-work Reuses the girth already measured by ViewSection.of to scale both dimensions, without running native quadrature twice. No repeated Human generation or mutable cache is used.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Owns only local numeric/template values and the returned two-number box; no retained cache, task or external handle is acquired.
  */
 export function humanChestWallBox(
   measures: IAutoMovieHumanBodyMeasures,

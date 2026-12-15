@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentContext } from "../analysis/IAutoMovieEnvironmentContext";
 import type { IAutoMovieEnvironmentInstant } from "../analysis/IAutoMovieEnvironmentInstant";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieLight } from "../scene/IAutoMovieLight";
 import type { IAutoMovieSceneEnvironment } from "../scene/IAutoMovieSceneEnvironment";
 

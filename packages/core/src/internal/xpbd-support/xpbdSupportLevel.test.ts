@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import type { AutoMovieCoreXpbdSupportRows } from "../../physics/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
 import { prepareXpbdSupportLevel } from "./prepareXpbdSupportLevel";
 
 describe("prepareXpbdSupportLevel", () => {

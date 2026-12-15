@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 
 /**
  * A contact a body bone carries, with its neutral frame.

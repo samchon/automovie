@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { landingEquineSpanishWalk } from "./landingEquineSpanishWalk";
 import { prepareLandingsEquineSpanishWalk } from "./prepareLandingsEquineSpanishWalk";

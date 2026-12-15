@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionJet } from "@automovie/core";
 
-import type { AutoMovieMotionJellyfish } from "../../../entity/AutoMovieMotionJellyfish";
+import type { AutoMovieMotionJellyfish } from "../../../primitives/entity/aquatic/AutoMovieMotionJellyfish";
 
 /**
  * Prepare straight-course bell pulses at settled inlet speed.

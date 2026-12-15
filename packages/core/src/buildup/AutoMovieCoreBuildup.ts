@@ -10,8 +10,19 @@ import { resolveBuildup } from "../internal/buildup/resolveBuildup";
 
 /** Answers about what a staged build-up shows at each stage. */
 export namespace AutoMovieCoreBuildup {
-  /** Prepare all part intervals once and resolve stages by id. */
-  export const prepare: typeof prepareBuildup = prepareBuildup;
+  /**
+   * Prepare all part intervals once and resolve stages by id.
+   *
+   * Reports the same findings as {@link resolve} for the build-up itself.
+   *
+   * @param buildup Stages in completion order and the staged parts.
+   * @returns The admitted build-up, whose `at` reads one stage.
+   */
+  export function prepare(
+    buildup: IAutoMovieBuildup,
+  ): IAutoMovieResult<IAutoMovieBuildup.IPrepared, IAutoMovieConstraintError, null> {
+    return prepareBuildup(buildup);
+  }
 
   /**
    * Report which parts stand once one stage of a build-up completes.

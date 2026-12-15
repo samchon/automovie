@@ -2,15 +2,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeDonkey } from "../../animals/AutoMovieArchetypeDonkey";
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
-import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
-import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
+import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeDonkey } from "../../animals/domestic/AutoMovieArchetypeDonkey";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeMule } from "../../animals/domestic/AutoMovieArchetypeMule";
+import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
+import { AutoMovieArchetypePony } from "../../animals/equine/AutoMovieArchetypePony";
 import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 import { quadrupedAttachmentObservation } from "../test/archetypes/quadrupedAttachmentObservation";
@@ -56,6 +56,49 @@ describe("prepareQuadrupedRidePose", (): void => {
     const lifted = prepared(liftedGoals, 5, 0).sample();
     assert.notEqual(lifted, horse);
     assert.equal(lifted.parts.length, horse.parts.length);
+  });
+
+  // Work-count guard on the lazily selected root: binding goals reads none of
+  // them, the first frame or quarters read settles them once, and every later
+  // frame and quarters read, in any order, reads no goal again. New goals
+  // settle anew.
+  test("settles a sample's goals once on first demand and never again across interleaved frame and quarters reads", (): void => {
+    const LIMBS = ["leftFore", "rightFore", "leftHind", "rightHind"] as const;
+    type Goals = typeof neutralGoals;
+    function counted(goals: Goals): { view: Goals; reads: { count: number } } {
+      const reads = { count: 0 };
+      const view = {} as Goals;
+      for (const limb of LIMBS)
+        Object.defineProperty(view, limb, { enumerable: true, get: (): Goals[typeof limb] => {
+          ++reads.count;
+          return goals[limb];
+        } });
+      return { view, reads };
+    }
+    const lifted: Goals = {
+      ...neutralGoals,
+      leftFore: { z: source.limbs.leftFore[4]!.z + 0.1, lift: 0.08, fold: 25 },
+    };
+    for (const [goals, nod] of [[neutralGoals, 0], [lifted, 5], [neutralGoals, 0]] as const) {
+      const { view, reads } = counted(goals);
+      const bound = prepared(view, nod, 0);
+      assert.equal(reads.count, 0);
+      const seat = bound.frame("seat");
+      const settled: number = reads.count;
+      assert.ok(seat !== undefined && settled > 0);
+      const quarters = bound.quarters();
+      for (const id of ["seat", "noSuchContact", "seat"]) bound.frame(id);
+      assert.equal(bound.quarters(), quarters);
+      assert.deepEqual(bound.frame("seat"), seat);
+      assert.equal(reads.count, settled);
+      // The emitted model agrees with the fast seat frame of the same goals.
+      const posed = bound.sample();
+      assert.ok(AutoMovieCoreVector3.distance(seat.translation, posed.affordance("seat").frame.translation) <= 1e-9);
+      const afterSample: number = reads.count;
+      bound.frame("seat");
+      bound.quarters();
+      assert.equal(reads.count, afterSample);
+    }
   });
 });
 

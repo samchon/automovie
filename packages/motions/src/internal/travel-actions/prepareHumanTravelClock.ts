@@ -4,10 +4,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type {
   AutoMovieMotionHumanLocomotion,
-} from "../../locomotion/AutoMovieMotionHumanLocomotion";
+} from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";

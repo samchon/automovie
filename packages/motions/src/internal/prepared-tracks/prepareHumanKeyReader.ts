@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanKeyReader } from "./IHumanKeyReader";
 import type { IHumanKeyTrack } from "./IHumanKeyTrack";
 import { admitHumanKeyCurve } from "./admitHumanKeyCurve";
 
@@ -14,7 +15,7 @@ import { admitHumanKeyCurve } from "./admitHumanKeyCurve";
 export function prepareHumanKeyReader(
   channel: IHumanKeyTrack,
   context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
-): IAutoMovieResult<(t: number) => readonly number[], IAutoMovieMotionError, null> {
+): IAutoMovieResult<IHumanKeyReader, IAutoMovieMotionError, null> {
   if (channel.type === "scalar") {
     const scalar: ReturnType<typeof admitHumanKeyCurve<Curve.IPrepared>> = admitHumanKeyCurve(
       Curve.prepare(channel.keys, {
@@ -26,7 +27,12 @@ export function prepareHumanKeyReader(
     if (!scalar.success) return scalar;
     return {
       ...scalar,
-      value: (t: number): readonly number[] => [scalar.value.at(t)],
+      value: {
+        at: (t: number): readonly number[] => [scalar.value.at(t)],
+        rate: (t: number, incoming: boolean): readonly number[] => [
+          incoming ? scalar.value.rateBefore(t) : scalar.value.rate(t),
+        ],
+      },
     };
   }
   if (channel.type === "vector") {
@@ -35,11 +41,15 @@ export function prepareHumanKeyReader(
       context,
     );
     if (!vector.success) return vector;
+    function lanes(v: IAutoMovieVector3): readonly number[] {
+      return [v.x, v.y, v.z];
+    }
     return {
       ...vector,
-      value: (t: number): readonly number[] => {
-        const v: IAutoMovieVector3 = vector.value.at(t);
-        return [v.x, v.y, v.z];
+      value: {
+        at: (t: number): readonly number[] => lanes(vector.value.at(t)),
+        rate: (t: number, incoming: boolean): readonly number[] =>
+          lanes(incoming ? vector.value.rateBefore(t) : vector.value.rate(t)),
       },
     };
   }
@@ -50,9 +60,11 @@ export function prepareHumanKeyReader(
   if (!rotation.success) return rotation;
   return {
     ...rotation,
-    value: (t: number): readonly number[] => {
-      const q: IAutoMovieQuaternion = rotation.value.at(t);
-      return [q.x, q.y, q.z, q.w];
+    value: {
+      at: (t: number): readonly number[] => {
+        const q: IAutoMovieQuaternion = rotation.value.at(t);
+        return [q.x, q.y, q.z, q.w];
+      },
     },
   };
 }

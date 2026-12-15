@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { BASKETBALL_SHOULDER_FRAME } from "./BASKETBALL_SHOULDER_FRAME";
 import type { IBasketballGoalSpec } from "./IBasketballGoalSpec";
 import type { IBasketballHeldGrip } from "./IBasketballHeldGrip";

@@ -1,5 +1,5 @@
-import type { IAutoMoviePoses } from "../geometry/IAutoMoviePoses";
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMoviePoses } from "../geometry/primitive/IAutoMoviePoses";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMoviePhysicalContactBinding } from "./IAutoMoviePhysicalContactBinding";
 import type { IAutoMoviePhysicalContactSupportRows } from "./IAutoMoviePhysicalContactSupportRows";
 import type { IAutoMoviePhysicalPointBound } from "./IAutoMoviePhysicalPointBound";

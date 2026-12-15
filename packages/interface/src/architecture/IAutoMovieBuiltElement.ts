@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 
 /**
  * One transformable member of the visible building hierarchy.

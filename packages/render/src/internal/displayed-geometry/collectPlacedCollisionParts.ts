@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import { collectCollisionParts as collectCollisionPartsImplementation } from "../collision-inspection/collectCollisionParts";
 
 /**

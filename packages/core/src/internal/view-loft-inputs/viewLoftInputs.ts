@@ -9,8 +9,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewOutline } from "../../geometry/AutoMovieCoreViewOutline";
-import { AutoMovieCoreViewOutlineRead } from "../../geometry/AutoMovieCoreViewOutlineRead";
+import { AutoMovieCoreViewOutline } from "../../geometry/surface/AutoMovieCoreViewOutline";
+import { AutoMovieCoreViewOutlineRead } from "../../geometry/surface/AutoMovieCoreViewOutlineRead";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 
 export function viewLoftInputs(

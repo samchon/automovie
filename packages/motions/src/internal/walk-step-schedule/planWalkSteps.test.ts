@@ -274,10 +274,6 @@ const HANDOFF_ROUNDING: number = 1e-9;
  * 3. Through the public chain, a walk entered in the middle of an untouched
  *    sprint's double flight carries the same remaining ground-contact gap, both
  *    visible ankles continuous through the cut in shuffled reads.
- *
- * @evidence contracts/development/common.md#meaningful-documentation A run cut in double flight keeps its scheduled next strike and its first landing.
- * @evidence contracts/development/testing.md#behavioral-verification Plans steps from a flying entry state and follows public connected sprint segments through the inherited airborne window.
- * @evidence contracts/development/testing.md#independent-expectations The outgoing strike time, airborne feet and displayed ankle positions supply the incoming segment's boundary expectations.
  */
 describe("planWalkSteps flight cut", () => {
   test("keeps a run's airborne feet and next strike across a double-flight cut", async () => {

@@ -1,5 +1,5 @@
-import type { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
-import type { IAutoMovieRenderSceneObject } from "../../scene/IAutoMovieRenderSceneObject";
+import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
+import type { IAutoMovieRenderSceneObject } from "../../scene/assembly/IAutoMovieRenderSceneObject";
 import { buildScene as buildSceneImplementation } from "./buildScene";
 
 /**

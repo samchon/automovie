@@ -1,0 +1,75 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePose,
+} from "@automovie/interface";
+
+import type { IAutoMovieRenderDetachedGpuBytes } from "../assembly/IAutoMovieRenderDetachedGpuBytes";
+import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderShapeUpdate";
+
+/**
+ * One independent runtime instance instantiated from an immutable
+ * {@link IAutoMovieRenderPreparedModel}.
+ *
+ * Shares immutable geometries, UVs, bind attributes, morph target deltas and
+ * base materials across sibling instances while owning its own bone hierarchy,
+ * GPU skeleton bone texture, morph influences and posed meshes.
+ */
+export interface IAutoMovieRenderModelInstance {
+  /** Built scene object, bones, parts and roll helpers for this instance. */
+  readonly model: IAutoMovieRenderModelObject;
+
+  /** Whether this instance has been disposed. */
+  readonly disposed: boolean;
+
+  /**
+   * Deterministic count of GPU bytes owned exclusively by this instance's
+   * detached geometries and CSR morph entry textures (#5149, #5154). Zero on
+   * fresh instances before `applyShape` detaches any buffer.
+   */
+  readonly detachedGpuBytes?: IAutoMovieRenderDetachedGpuBytes;
+
+  /**
+   * Apply a pose directly onto this instance's bones, roll helpers and driven
+   * morph targets without regenerating geometry or rebinding.
+   *
+   * For expression-dependent contact, set the expression before this call.
+   *
+   * @param onContact Optional measurement of each part's dynamic projection
+   *   and sparse upload preparation. Zero regions means the bounds gate skipped
+   *   skinning, while zero vertices means no shift was needed.
+   */
+  applyPose(
+    pose: IAutoMoviePose,
+    onContact?: (
+      milliseconds: number,
+      regions: number,
+      vertices: number,
+    ) => void,
+  ): AutoMovieHumanoidBone[];
+
+  /**
+   * Rewrite this instance's rest shape in place without rebuilding geometry,
+   * rebinding materials or recreating GPU morph textures (#5154).
+   *
+   * The first update detaches each rewritten piece from the geometry shared
+   * with the prepared template and sibling instances, copying its position
+   * and normal buffers; later updates rewrite those owned buffers. Bone rest
+   * updates persist new rest translations, refresh every bound skeleton's
+   * inverse binds and rebind the pose writer, while the live pose and morph
+   * influences carry over. Bounds, culling and vertex queries recompute on
+   * next read, as they do after `applyPose`; update the world matrices before
+   * reading them, as after `applyPose`.
+   *
+   * @param shape The new rest positions and optional normals by part, and
+   *   optional bone rest frames. An empty update does nothing.
+   */
+  applyShape(shape: IAutoMovieRenderShapeUpdate): void;
+
+  /**
+   * Retire only this instance's owned GPU resources (skeletons, bone textures
+   * and per-instance shadow materials) without disturbing shared immutable
+   * geometries or base materials owned by the prepared template.
+   */
+  dispose(): void;
+}

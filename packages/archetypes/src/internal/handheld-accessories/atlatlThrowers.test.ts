@@ -5,7 +5,7 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import type { AutoMovieArchetypeLongTool } from "../../props/tool/AutoMovieArchetypeLongTool";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { ThrowersBuilder } from "./ThrowersBuilder";
 import { atlatlThrowers } from "./atlatlThrowers";

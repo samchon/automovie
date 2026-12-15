@@ -5,9 +5,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderBuildInstancedFormationProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedFormationProps";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
-import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
@@ -21,7 +21,7 @@ import { flattenInstancedModel } from "./flattenInstancedModel";
  * chunk instances are created only after this boundary succeeds.
  */
 export function createFormationRepresentations(
-  input: IBuildInstancedFormationProps,
+  input: IAutoMovieRenderBuildInstancedFormationProps,
 ): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>, IAutoMovieConstraintError, null> {
   const representations: Map<
     "hero" | "near" | "far",

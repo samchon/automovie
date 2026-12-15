@@ -11,8 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import { gridSolidMesh } from "../solid-chart-mesh/gridSolidMesh";
 import { openSolidMesh } from "../solid-chart-mesh/openSolidMesh";
+import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
+import type { ISolidMeshAppendCursor } from "./ISolidMeshAppendCursor";
+import { solidMeshAppendIncidence } from "./solidMeshAppendIncidence";
 import { solidMeshIncidence } from "./solidMeshIncidence";
 import { solidMeshMembership } from "./solidMeshMembership";
 import { solidMeshPlanTriangulate } from "./solidMeshPlanTriangulate";
@@ -23,10 +27,22 @@ import { solidMeshWriteVertex } from "./solidMeshWriteVertex";
 export function solidMeshFace(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
+  profiler?: IRealizationProfiler,
+  sampled?: ISolidGridReadings,
+  cursor?: ISolidMeshAppendCursor,
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[], IAutoMovieGeometryError | IAutoMovieSolidMeshPlan.IError, IAutoMovieSolidMesh.IOpen[] | null> {
-  const path: string = `surfaces.${input.surface.name}`;
+  const faceName: string = input.surface.name;
+  const path: string = `surfaces.${faceName}`;
   const grid: IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> =
-    gridSolidMesh(mesh, input);
+    profiler === undefined
+      ? gridSolidMesh(mesh, input, sampled)
+      : profiler.measure(
+          "mesh.grid",
+          faceName,
+          "face",
+          (): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> =>
+            gridSolidMesh(mesh, input, sampled),
+        );
   if (!grid.success) return grid;
   if (grid.value === null) return { success: true, value: [] };
   // Bound after the empty-face return, so the hoisted readers below see a
@@ -43,11 +59,17 @@ export function solidMeshFace(
     active.set(edge.b, prepared.chart.get(edge.b)!);
   }
   for (const id of prepared.interior) active.set(id, prepared.chart.get(id)!);
-  const { occupied, directed }: IAutoMovieSolidMesh.ILedger = solidMeshIncidence(
-    mesh,
-  );
-  const fresh: Set<string> = new Set();
+  const incidence = (): ReturnType<typeof solidMeshIncidence | typeof solidMeshAppendIncidence> =>
+    cursor === undefined
+      ? solidMeshIncidence(mesh)
+      : solidMeshAppendIncidence(mesh.indices, cursor);
+  const [{ occupied, directed }, largest]: ReturnType<typeof incidence> =
+    profiler === undefined
+      ? incidence()
+      : profiler.measure("mesh.incidence", faceName, "face", incidence);
 
+  if (profiler !== undefined)
+    profiler.record.counters.meshPlanTriangulateCalls += 1;
   const planned: IAutoMovieSolidMeshPlan.IResult =
     solidMeshPlanTriangulate(
       active,
@@ -58,6 +80,8 @@ export function solidMeshFace(
       occupied,
       prepared.metric,
       prepared.local,
+      profiler,
+      faceName,
     );
   // A triangle that left the kept partition names the probe the predicate
   // refused, so the refusal reports the source membership there.
@@ -76,7 +100,17 @@ export function solidMeshFace(
     ...prepared.full,
     ...plan.triangles,
   ];
-  const projected: Map<string, number> = new Map();
+  // Cover edges key their ordered endpoints in one exact integer while the
+  // vertex population squared stays safe (the `createMeshEdgeKey` encoding);
+  // larger populations keep the delimited pair. Either key is injective.
+  const population: number = prepared.base + prepared.samples.size + 1;
+  const pairKey: (a: number, b: number) => number | string =
+    population * population <= Number.MAX_SAFE_INTEGER
+      ? (a: number, b: number): number =>
+          (a < b ? a : b) * population + (a < b ? b : a)
+      : (a: number, b: number): string =>
+          `${Math.min(a, b)}/${Math.max(a, b)}`;
+  const projected: Map<number | string, number> = new Map();
   const period: number | undefined = input.surface.period;
   for (const triangle of triangles) {
     if (period !== undefined) {
@@ -95,7 +129,7 @@ export function solidMeshFace(
       const next: number = (k + 1) % 3;
       const a: number = triangle.vertices[k]!;
       const b: number = triangle.vertices[next]!;
-      const pair: string = `${Math.min(a, b)}/${Math.max(a, b)}`;
+      const pair: number | string = pairKey(a, b);
       const turn: number =
         (triangle.lifts[next]! - triangle.lifts[k]!) * (a < b ? 1 : -1);
       const known: number | undefined = projected.get(pair);
@@ -109,16 +143,33 @@ export function solidMeshFace(
     }
   }
   const opening: IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> =
-    openSolidMesh(
-      prepared.chart,
-      triangles,
-      plan.constraints,
-      prepared.trim.length,
-      prepared.domain.length,
-      input.stations[0]!,
-      input.stations[input.stations.length - 1]!,
-      input.surface.period,
-    );
+    profiler === undefined
+      ? openSolidMesh(
+          prepared.chart,
+          triangles,
+          plan.constraints,
+          prepared.trim.length,
+          prepared.domain.length,
+          input.stations[0]!,
+          input.stations[input.stations.length - 1]!,
+          input.surface.period,
+        )
+      : profiler.measure(
+          "mesh.open",
+          faceName,
+          "face",
+          (): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> =>
+            openSolidMesh(
+              prepared.chart,
+              triangles,
+              plan.constraints,
+              prepared.trim.length,
+              prepared.domain.length,
+              input.stations[0]!,
+              input.stations[input.stations.length - 1]!,
+              input.surface.period,
+            ),
+        );
   if (!opening.success) return opening;
   const opened: IAutoMovieOpenSolidMeshResult = opening.value;
 
@@ -169,18 +220,32 @@ export function solidMeshFace(
   );
   const positive: boolean =
     input.surface.orientation * (input.inverted === true ? -1 : 1) > 0;
+  // The face's own edges key their ordered endpoints in one exact integer
+  // while the vertex population squared stays safe (the `createMeshEdgeKey`
+  // encoding); larger populations keep the delimited pair. Either key is
+  // injective, and the ledger's own delimited probe is unchanged.
+  const bound: number = mesh.positions.length / 3 + added.length;
+  const edgeKey: (a: number, b: number) => number | string =
+    bound * bound <= Number.MAX_SAFE_INTEGER
+      ? (a: number, b: number): number => a * bound + b
+      : (a: number, b: number): string => `${a}/${b}`;
+  const own: Set<number | string> = new Set();
   for (const triangle of indices)
     for (let corner: number = 0; corner < 3; corner++) {
       const a: number = triangle[corner]!;
       const b: number = triangle[(corner + 1) % 3]!;
-      const key: string = positive ? `${a}/${b}` : `${b}/${a}`;
-      if ((directed.get(key) ?? 0) !== 0 || fresh.has(key))
+      const key: number | string = edgeKey(a, b);
+      if (
+        own.has(key) ||
+        (a <= largest && b <= largest &&
+          (directed.get(positive ? `${a}/${b}` : `${b}/${a}`) ?? 0) !== 0)
+      )
         return refuseGeometry(
           "mesh",
           "published global edge already has this directed incidence",
           { path, value: { a, b } },
         );
-      fresh.add(key);
+      own.add(key);
     }
   for (const id of added)
     if (!prepared.samples.has(id))

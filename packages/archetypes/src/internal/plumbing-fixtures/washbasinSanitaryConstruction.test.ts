@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
-import { AutoMovieArchetypeTap } from "../../architecture/AutoMovieArchetypeTap";
+import { AutoMovieArchetypeSanitary } from "../../architecture/interior/AutoMovieArchetypeSanitary";
+import { AutoMovieArchetypeTap } from "../../architecture/interior/AutoMovieArchetypeTap";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";

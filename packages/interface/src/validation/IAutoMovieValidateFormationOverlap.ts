@@ -1,7 +1,7 @@
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
-import type { IAutoMovieFormationMotion } from "../production/IAutoMovieFormationMotion";
-import type { IAutoMovieFormationPlacement } from "../production/IAutoMovieFormationPlacement";
-import type { IAutoMovieFormationSlotMotion } from "../production/IAutoMovieFormationSlotMotion";
+import type { IAutoMovieFormationMotion } from "../production/formation/IAutoMovieFormationMotion";
+import type { IAutoMovieFormationPlacement } from "../production/formation/IAutoMovieFormationPlacement";
+import type { IAutoMovieFormationSlotMotion } from "../production/formation/IAutoMovieFormationSlotMotion";
 
 /** Runtime model and cue population used by sampled formation-overlap admission. */
 export namespace IAutoMovieValidateFormationOverlap {

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
+import type { AutoMovieMotionHumanContactFreedom } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanContactFreedom";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { prepareHumanContactFreedomResolved } from "./prepareHumanContactFreedomResolved";
 

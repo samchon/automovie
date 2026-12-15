@@ -25,10 +25,6 @@ function predicate(title: string, condition: boolean): void {
  *    direction from the joint the right side turned the asked degrees ahead.
  * 2. The mouth stands the room beyond the farthest point of the hips' colliders in
  *    that direction, and so farther out on the broader pelvis.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the hang's three placements, the bodies and the defect the helper replaced.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public helper on two stored profiles and places the carrier's own mouth by the frame it returns.
- * @evidence contracts/development/testing.md#independent-expectations The height and the direction are the asked numbers; the pelvis's extent is the largest projection of the hips' hull points and box corners in the bone's frame, read without the engine's support function.
  */
 describe("handling sheath hang", () => {
   test("a carrier's hang at its wearer's own hip", async () => {

@@ -1,7 +1,7 @@
 import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { prepareOrientation } from "./prepareOrientation";
 
 describe("prepareOrientation", () => {

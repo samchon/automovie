@@ -15,7 +15,7 @@ export function prepareFractureLeg(
     projectile: {
       origin: frame.position,
       velocity,
-      gravity: AutoMovieCoreGravity.DOWN,
+      gravity: AutoMovieCoreGravity.down(),
       attitude: { kind: "fixed", rotation: frame.rotation },
     },
     radius: 0,

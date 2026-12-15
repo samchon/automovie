@@ -1,5 +1,5 @@
 import type { IAutoMovieHalfSpacePlane } from "../architecture/IAutoMovieHalfSpacePlane";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Data and callback contracts shared by the SolidBlockQuery operations. */
 export namespace IAutoMovieSolidBlockQuery {

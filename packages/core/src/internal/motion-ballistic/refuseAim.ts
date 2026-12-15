@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 
 export function refuseAim(

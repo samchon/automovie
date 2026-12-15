@@ -41,6 +41,7 @@ export interface IHumanRideHandsHands {
     film: number,
     frame: IAutoMovieRigidTransform,
     sample?: AutoMovieCoreRigidCarrierSample.IRead,
+    state?: () => Readonly<Record<string, number>>,
   ) => Grips;
 
   /**

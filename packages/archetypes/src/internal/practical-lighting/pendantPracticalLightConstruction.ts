@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 import { LIGHT_CORD } from "./LIGHT_CORD";
 import type { PracticalLightConstructionPendantContact } from "./PracticalLightConstructionPendantContact";
 import { drawPracticalLightConstruction } from "./drawPracticalLightConstruction";

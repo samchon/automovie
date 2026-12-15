@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieViewOutline } from "@automovie/interface";
 
+import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefusal";
+import { create } from "../engineViewOutline/create";
 import { at } from "./at";
 
 const line: IAutoMovieViewOutline.IOutline = {
@@ -20,6 +22,24 @@ const root: IAutoMovieViewOutline.IOutline = {
 };
 
 describe("at", () => {
+  test("shares the angle span and derivative terms with the overflow check", () => {
+    let reads: number = 0;
+    const angle: IAutoMovieViewOutline.IOutline = {
+      ...line,
+      parameter: {
+        type: "angle",
+        get bottom(): number { ++reads; return 0; },
+        top: 2,
+      },
+    };
+    const result = at(angle, 1);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.stationJet, [1, 0]);
+    // Domain and coordinate each read the span and the lower gap. The
+    // derivative and its representability test share one more lower gap.
+    assert.equal(reads, 5);
+  });
+
   test("reads an interior station with its parameter and station jets", () => {
     assert.deepEqual(at(line, 1), {
       success: true,
@@ -70,5 +90,37 @@ describe("at", () => {
 
   test("refuses a station outside the parameter domain", () => {
     assert.equal(at(root, -1).success, false);
+  });
+
+  test("reads a created natural line at its middle and along its tangent extension", () => {
+    const line = create({ knots: [{ site: "first", station: 0, value: 2 }, { site: "last", station: 2, value: 6 }] });
+    assert.ok(line.success);
+    const middle = at(line.value, 1);
+    assert.ok(middle.success && middle.value.value === 4 && middle.value.stationJet?.[0] === 2);
+    const extension = at(line.value, 3);
+    assert.ok(extension.success && extension.value.value === 8);
+  });
+
+  test("reads a pole knot within tolerance as exactly zero", () => {
+    const pole = create(
+      { knots: [0, 1, 2].map((i: number) => ({ site: `source.${i}`, station: i, value: [5, 10, -3.552713678800501e-15][i]! })) },
+      { top: 2 },
+    );
+    assert.ok(pole.success);
+    const reading = at(pole.value, 2);
+    assert.ok(reading.success && Object.is(reading.value.value, 0));
+  });
+
+  test("snaps a station within tolerance of an angle end onto it and refuses one beyond", () => {
+    const angle = create({
+      knots: [0, 1, 2].map((i: number) => ({ site: `source.${i}`, station: 2 * i, value: [10, 11, 10][i]! })),
+      parameter: { type: "angle", bottom: 0, top: 4 },
+    });
+    assert.ok(angle.success);
+    const end = at(angle.value, 4);
+    const near = at(angle.value, 4.004);
+    assert.ok(end.success && near.success);
+    assert.deepStrictEqual([near.value.value, near.value.parameter], [end.value.value, end.value.parameter]);
+    assert.match(readGeometryRefusal(at(angle.value, 4.1)), /overflows inside the source parameter domain/);
   });
 });

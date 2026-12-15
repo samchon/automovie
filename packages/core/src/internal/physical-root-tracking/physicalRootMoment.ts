@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalRootTracking } from "../../physics/AutoMovieCorePhysicalRootTracking";
+import type { AutoMovieCorePhysicalRootTracking } from "../../physics/solver/AutoMovieCorePhysicalRootTracking";
 import { add } from "../vectors/vector3";
 
 /** Sum the trunk's servo moment and each swinging hip's torque on its thigh, world N m. */

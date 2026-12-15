@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreEnvelope } from "../../motion/AutoMovieCoreEnvelope";
-import type { AutoMovieCoreMotionSail } from "../../motion/AutoMovieCoreMotionSail";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreEnvelope } from "../../motion/evaluation/AutoMovieCoreEnvelope";
+import type { AutoMovieCoreMotionSail } from "../../motion/evaluation/AutoMovieCoreMotionSail";
 import { KELVIN_SLOPE } from "./KELVIN_SLOPE";
 
 /**

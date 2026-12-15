@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { bearing } from "../engineLoftRelief/bearing";
 import { direction } from "../engineLoftRelief/direction";
 import { jet as reliefJet } from "../engineLoftRelief/jet";

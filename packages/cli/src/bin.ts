@@ -11,9 +11,7 @@ enableCompileCache();
 // by `require`, so `pnpm start` would exit without running.
 void import("./command/AutoMovieCliCommand")
   .then(
-    ({
-      AutoMovieCliCommand,
-    }: typeof import("./command/AutoMovieCliCommand")): Promise<number> =>
+    ({ AutoMovieCliCommand }): Promise<number> =>
       AutoMovieCliCommand.run(process.argv),
   )
   .then((code: number): void => {

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import type { IFlameColor } from "./IFlameColor";
 
 /**
@@ -33,7 +33,7 @@ export function createFlameMaterial(
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  addRenderShaderPatch(material, {
+  addReadableVertexPatch(material, {
     key: "automovie-flame-edge",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       shader.vertexShader = shader.vertexShader

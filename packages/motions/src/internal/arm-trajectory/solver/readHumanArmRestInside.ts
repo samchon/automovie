@@ -12,6 +12,7 @@ import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing
 import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
 import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
 import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 
 /**
@@ -53,23 +54,23 @@ export function readHumanArmRestInside(
     });
   }
   for (let a: number = 0; a < placed.length; ++a) {
-    for (const pair of humanArmTrajectoryPairsPrepareDeepest(c, a, 0)(0)(placed[a]!))
+    for (const pair of humanArmTrajectoryPairsPrepareDeepest(c, a, 0, [0])(0)(placed[a]!))
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           a,
           pair.short,
           `${namePair(a, 0, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
-    for (const pair of prepareEmbedded(c, a, 0)(0)(placed[a]!))
+    for (const pair of prepareEmbedded(c, a, 0, [0])(0)(placed[a]!))
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           a,
           pair.short,
-          `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
+          nameEmbeddedArmPair(c, a, 0, pair),
         );
   }
   if (placed.length === 2)
-    for (const pair of prepareCrossing(c, 0)(0)(placed[0]!, placed[1]!))
+    for (const pair of prepareCrossing(c, 0, [0])(0)(placed[0]!, placed[1]!))
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           pair.a,

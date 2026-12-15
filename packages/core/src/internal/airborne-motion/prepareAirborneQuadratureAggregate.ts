@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import type { IAggregate as IAirborneQuadratureAggregateTypesAggregate } from "./airborne-quadrature-aggregate-types/IAggregate";
 import type { IBranch as IAirborneQuadratureAggregateTypesBranch } from "./airborne-quadrature-aggregate-types/IBranch";
 import type { ILeaf as IAirborneQuadratureAggregateTypesLeaf } from "./airborne-quadrature-aggregate-types/ILeaf";

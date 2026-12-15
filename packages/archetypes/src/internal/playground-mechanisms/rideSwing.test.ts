@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreGravity, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
+import { AutoMovieArchetypeSwing } from "../../architecture/structure/AutoMovieArchetypeSwing";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { rideSwing } from "./rideSwing";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

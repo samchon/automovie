@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
+import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
 import {
   createClosedSphereGeometry as createClosedSphereGeometryImplementation,
 } from "../soft-surface/createClosedSphereGeometry";

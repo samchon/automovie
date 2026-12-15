@@ -1,4 +1,4 @@
-import type { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import type { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { prepareFirstAfter } from "./prepareFirstAfter";
 import { prepareFirstAtOrAfter } from "./prepareFirstAtOrAfter";

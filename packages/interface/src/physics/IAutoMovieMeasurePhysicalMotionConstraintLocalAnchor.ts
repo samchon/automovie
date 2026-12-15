@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** A bone's origin, or a rigid offset from it in the bone's frame. */
 export interface IAutoMovieMeasurePhysicalMotionConstraintLocalAnchor {

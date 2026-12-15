@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalIcpController } from "../../physics/AutoMovieCorePhysicalIcpController";
+import type { AutoMovieCorePhysicalIcpController } from "../../physics/solver/AutoMovieCorePhysicalIcpController";
 import { createAngularMomentumIntegrator } from "../angular-momentum-integrator/createAngularMomentumIntegrator";
 
 export function createPhysicalIcpController(): AutoMovieCorePhysicalIcpController.IState {

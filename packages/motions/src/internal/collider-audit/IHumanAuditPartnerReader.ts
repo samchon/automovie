@@ -1,7 +1,4 @@
-import type {
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
 import type { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import type { EnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/EnteringFrame";
@@ -21,17 +18,9 @@ export interface IHumanAuditPartnerReader {
   /** The person's bones at a time, seconds. */
   bones: (t: number) => IAutoMovieResolvedBones;
 
-  /** Each segment's travel over consecutive placements. */
-  travel: (
-    frames: readonly (readonly IAutoMovieMotionHumanColliders.IPlaced[])[],
-  ) => Float64Array[];
-
   /** Each tangle part's bounding radius, metres. */
   radii: readonly number[];
 
   /** The placed frame at each sample where the person meets another. */
   frames: (IEnteringFrame | undefined)[];
-
-  /** Each segment's travel up to each sample. */
-  travelled: Float64Array[];
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKeyCurve as Curve } from "../../../motion/AutoMovieCoreMotionKeyCurve";
+import type { AutoMovieCoreMotionKeyCurve as Curve } from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepare } from "./prepare";
 

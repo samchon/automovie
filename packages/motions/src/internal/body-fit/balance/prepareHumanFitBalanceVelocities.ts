@@ -36,28 +36,37 @@ export function prepareHumanFitBalanceVelocities(
       index: AutoMovieCoreBoneIndex[s.bone],
       point: s.point,
       mass: s.mass,
-      velocities: moves.map((moved) =>
-        prepareHumanJacobianVelocity(moved, s.bone),
-      ),
+      velocity: prepareHumanJacobianVelocity(null, s.bone),
     }),
   );
+  // Restrict each Jacobian column to the segment masses that actually
+  // move. Preserve mass-model order, including multiple masses on one bone.
+  const all: number[] = segments.map((_: ISegment, i: number): number => i);
+  const columns: number[][] = moves.map(
+    (moved: IAutoMovieMotionHumanJacobian.IMotion["moves"]): number[] =>
+      moved === null
+        ? all
+        : all.filter((i: number): boolean => moved.includes(m.segments[i]!.bone)),
+  );
+  const active: readonly number[] = columns.includes(all)
+    ? all
+    : [...new Set(columns.flat())];
   const inverseMass: number = 1 / m.mass;
   return (
     bones: IAutoMovieResolvedBones,
     motions: readonly IAutoMovieMotionHumanJacobian.IMotion[],
   ): IAutoMovieVector3[] => {
     if (motions.length === 0) return [];
-    const points: (IAutoMovieVector3 | undefined)[] = segments.map(
-      (s: ISegment): IAutoMovieVector3 | undefined => {
-        const b: IAutoMovieResolvedBone | undefined = bones[s.index];
-        return b === undefined
-          ? undefined
-          : AutoMovieCoreVector3.add(
-              b.worldPosition,
-              AutoMovieCoreQuaternion.rotateVector(b.worldRotation, s.point),
-            );
-      },
-    );
+    const points: (IAutoMovieVector3 | undefined)[] = [];
+    for (const i of active) {
+      const s: ISegment = segments[i]!;
+      const b: IAutoMovieResolvedBone | undefined = bones[s.index];
+      if (b !== undefined)
+        points[i] = AutoMovieCoreVector3.add(
+          b.worldPosition,
+          AutoMovieCoreQuaternion.rotateVector(b.worldRotation, s.point),
+        );
+    }
     return motions.map(
       (
         motion: IAutoMovieMotionHumanJacobian.IMotion,
@@ -66,11 +75,11 @@ export function prepareHumanFitBalanceVelocities(
         let x: number = 0;
         let y: number = 0;
         let z: number = 0;
-        for (let i: number = 0; i < segments.length; ++i) {
+        for (const i of columns[k]!) {
           const at: IAutoMovieVector3 | undefined = points[i];
           if (at === undefined) continue;
           const s: ISegment = segments[i]!;
-          const velocity: IAutoMovieVector3 = s.velocities[k]!(motion, at);
+          const velocity: IAutoMovieVector3 = s.velocity(motion, at);
           x = x + velocity.x * s.mass;
           y = y + velocity.y * s.mass;
           z = z + velocity.z * s.mass;

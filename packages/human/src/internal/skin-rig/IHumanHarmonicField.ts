@@ -11,4 +11,15 @@ export interface IHumanHarmonicField {
 
   /** Extend one weighted boundary sum to the free nodes. */
   solve: (rhs: Float64Array) => Float64Array;
+
+  /**
+   * Extend three weighted boundary sums simultaneously in lockstep, sharing one
+   * CSR matrix traversal per iteration with bit-identical results to three
+   * independent `solve()` calls.
+   */
+  solve3: (
+    rhs0: Float64Array,
+    rhs1: Float64Array,
+    rhs2: Float64Array,
+  ) => [Float64Array, Float64Array, Float64Array];
 }

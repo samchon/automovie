@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEasel } from "../../props/AutoMovieArchetypeEasel";
+import type { AutoMovieArchetypeEasel } from "../../props/equipment/AutoMovieArchetypeEasel";
 
 /**
  * A studio easel holding a canvas. No source is read: the canvas' size, its

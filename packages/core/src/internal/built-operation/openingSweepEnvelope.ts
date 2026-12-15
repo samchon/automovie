@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreFraming } from "../../film/AutoMovieCoreFraming";
+import { AutoMovieCoreFraming } from "../../film/camera/AutoMovieCoreFraming";
 import { requireOpening } from "../built-topology/requireOpening";
 import { environmentWorldMatrices } from "./environmentWorldMatrices";
 import { requireEnumerableTravel } from "./requireEnumerableTravel";

@@ -30,7 +30,6 @@ import { SINK } from "./SINK";
 import { prepareHeldGoal } from "./prepareHeldGoal";
 import { prepareRetainedPoint } from "./prepareRetainedPoint";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
-import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
 
 /**
  * The pin, retained-limb frames and lift of an interval with a pin: its bounded
@@ -51,9 +50,7 @@ export function preparePinned(
     bind,
     framesOf,
     legsOf,
-    form,
-    minima,
-    posedByBone,
+    pinFloor,
     hipBones,
     pinFloorCache,
     legLowest,
@@ -66,20 +63,9 @@ export function preparePinned(
   limbs: readonly IPrepareSupportHeldFramesHeld[],
 ): IPinned {
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
-  const pinFloor: (
-    posture: IAutoMovieMotionHumanPosture,
-    projection: IAutoMovieMotionHumanPosture.Projection,
-  ) => ISupportPinFloor = prepareSupportPinFloor(
-    body,
-    pin,
-    aimed,
-    form,
-    minima,
-    posedByBone,
-  );
   const pinKey: string = `${pin.identity}|${aimed === null ? "" : `${aimed.x},${aimed.y},${aimed.z}`}`;
   function readPinFloor(posture: IAutoMovieMotionHumanPosture): ISupportPinFloor {
-    if (pinFloorCache === undefined) return pinFloor(posture, project);
+    if (pinFloorCache === undefined) return pinFloor(posture);
     let byPosture: Map<IAutoMovieMotionHumanPosture, ISupportPinFloor> | undefined =
       pinFloorCache.get(pinKey);
     if (byPosture === undefined) {
@@ -88,7 +74,7 @@ export function preparePinned(
     }
     const cached: ISupportPinFloor | undefined = byPosture.get(posture);
     if (cached !== undefined) return cached;
-    const value: ISupportPinFloor = pinFloor(posture, project);
+    const value: ISupportPinFloor = pinFloor(posture);
     byPosture.set(posture, value);
     return value;
   }
@@ -180,7 +166,7 @@ export function preparePinned(
   const placed: IPinned["placed"] = (s, t, projection) => {
     const blended: IAutoMovieMotionHumanPosture = blend(s);
     const fused: ISupportPinFloor | undefined =
-      projection === project ? pinFloor(blended, projection) : undefined;
+      projection === project ? pinFloor(blended) : undefined;
     const now: IAutoMovieVector3 =
       fused === undefined ? point(blended)[0]! : fused.point;
     const here: readonly IAutoMovieRigidTransform[] = sitesAt(t);
@@ -246,11 +232,8 @@ export function preparePinned(
    * so swivel seed sweeps and per-midpoint IK refits are skipped completely.
    */
   function kneesGuaranteedClear(posture: IAutoMovieMotionHumanPosture): boolean {
-    if (hipBones === undefined || material) return false;
-    const bones: IAutoMovieResolvedBones = hipBones(
-      { ...posture, limbs: {} },
-      project,
-    );
+    if (material) return false;
+    const bones: IAutoMovieResolvedBones = hipBones(posture);
     for (const side of heldLegSides) {
       const legGoal = posture.limbs[`${side}Leg`];
       if (legGoal === undefined) return false;

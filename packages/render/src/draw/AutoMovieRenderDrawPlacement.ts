@@ -16,9 +16,9 @@ import { readDrawPlacementMouths } from "../internal/draw-session/readDrawPlacem
 import { replaceDrawInspection } from "../internal/draw-session/replaceDrawInspection";
 import { restoreDrawPlacement } from "../internal/draw-session/restoreDrawPlacement";
 import { speakDrawPlacement } from "../internal/draw-session/speakDrawPlacement";
-import type { IAutoMovieRenderInspectionHandle } from "../scene/IAutoMovieRenderInspectionHandle";
-import type { IAutoMovieRenderSectionRenderer } from "../scene/IAutoMovieRenderSectionRenderer";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../scene/IAutoMovieRenderViewerSubjectBounds";
+import type { IAutoMovieRenderInspectionHandle } from "../scene/inspection/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderSectionRenderer } from "../scene/inspection/IAutoMovieRenderSectionRenderer";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderReplaceDrawInspectionProps } from "./IAutoMovieRenderReplaceDrawInspectionProps";

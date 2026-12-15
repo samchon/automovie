@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreWind } from "../../physics/AutoMovieCoreWind";
+import type { AutoMovieCoreWind } from "../../physics/dynamics/AutoMovieCoreWind";
 import type { IWindSpectrum } from "./IWindSpectrum";
 import { windSpectrum } from "./windSpectrum";
 

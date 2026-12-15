@@ -3,7 +3,7 @@ import type {
   IAutoMovieTrajectoryIntegrationError,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionAirborneTakeoff } from "../../../motion/AutoMovieCoreMotionAirborneTakeoff";
+import type { AutoMovieCoreMotionAirborneTakeoff } from "../../../motion/trajectory/AutoMovieCoreMotionAirborneTakeoff";
 import type { IPoint as IAirborneTakeoffTrialPoint } from "./IPoint";
 
 /**

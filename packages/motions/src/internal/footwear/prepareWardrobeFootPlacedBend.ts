@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareWardrobeFootSupport } from "./prepareWardrobeFootSupport";
 
 /** Solve the leg goals before binding the obstacle profile for the wrist. */

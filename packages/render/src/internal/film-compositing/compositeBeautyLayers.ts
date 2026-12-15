@@ -1,4 +1,4 @@
-import type { AutoMovieRenderTransitionDisplays } from "../../scene/AutoMovieRenderTransitionDisplays";
+import type { AutoMovieRenderTransitionDisplays } from "../../scene/animation/AutoMovieRenderTransitionDisplays";
 import type { IDrawBeauty } from "./IDrawBeauty";
 import { compositeTransitionDisplays } from "./compositeTransitionDisplays";
 

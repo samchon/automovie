@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { at } from "./at";
+import { station } from "./station";
 import { transferJet } from "./transferJet";
 
 function close(actual: [number, number] | null, expected: [number, number]): void {
@@ -19,6 +21,18 @@ describe("transferJet", () => {
   test("reads the station's own inverse jet for an identity source", () => {
     // ds/dx = sqrt(1 * 3), d2s/dx2 = (3 - 1) / 2.
     close(transferJet(undefined, angle, 1), [Math.sqrt(3), 1]);
+  });
+
+  test("matches a central finite difference between shifted angle maps and is absent outside the target", () => {
+    const shifted = { type: "angle" as const, bottom: 1, top: 5 };
+    const transfer = transferJet(angle, shifted, 2.5)!;
+    // x(y) = at(angle, station(shifted, y)) differenced around y0.
+    const x = (y: number): number => at(angle, station(shifted, y));
+    const y0: number = at(shifted, 2.5);
+    const h: number = 1e-4;
+    assert.ok(Math.abs((x(y0 + h) - x(y0 - h)) / (2 * h) - transfer[0]) <= 1e-6);
+    assert.ok(Math.abs((x(y0 + h) - 2 * x(y0) + x(y0 - h)) / (h * h) - transfer[1]) <= 1e-5);
+    assert.equal(transferJet(angle, shifted, 0.5), null);
   });
 
   test("is the identity between equal maps", () => {

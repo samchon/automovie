@@ -14,7 +14,6 @@ import { preparePosedHumanArmClearance } from "../../arm-clearance/HumanArmClear
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import type { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
 import { captureHumanArmFitInput } from "../../arm-targeting/captureHumanArmFitInput";
-import { sameHumanArmFitInput } from "../../arm-targeting/sameHumanArmFitInput";
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanArmTrajectoryProps } from "../IHumanArmTrajectoryProps";
@@ -96,16 +95,34 @@ export function prepareHumanArmTrajectoryTrajectory(
     ): ((t: number) => IAutoMovieHumanLimbGoal) => props.aimed(a),
   );
   // What a hold's instant is fitted of: every arm's goal and the base pose.
-  function knotOf(k: number): IKnot {
+  function knotOf(index: number, prior?: IKnot["input"]): IKnot {
+    const k: number = held[index]!;
     const t: number = times[k]!;
     const goals: IAutoMovieHumanLimbGoal[] = goalOf.map(
       (goal: (t: number) => IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal =>
         goal(t),
     );
     const pose: IAutoMoviePose = props.at(t).pose;
-    return props.steady || held.length === 1
-      ? { t, goals, pose }
-      : { t, goals, pose, input: captureHumanArmFitInput([goals, pose]) };
+    const next: number | undefined = held[index + 1];
+    // The problem has already placed every base and sampled its goals.
+    // A different point in any arm rules out an identical fit input. A
+    // family can replace that point, so leave it to the full comparison.
+    // Never call the next goal's family or copy its colliders speculatively.
+    const following: readonly IAutoMovieHumanLimbGoal[] | undefined =
+      props.steady || next === undefined ? undefined : props.at(times[next]!).goals;
+    const compare: boolean = following !== undefined && goals.every(
+      (goal: IAutoMovieHumanLimbGoal, a: number): boolean => {
+        const other: IAutoMovieHumanLimbGoal = following[a]!;
+        return other.family !== undefined || (
+          goal.point.x === other.point.x &&
+          goal.point.y === other.point.y &&
+          goal.point.z === other.point.z
+        );
+      },
+    );
+    return prior === undefined && !compare
+      ? { t, goals, pose, compare }
+      : { t, goals, pose, compare, input: captureHumanArmFitInput([goals, pose], prior) };
   }
   // A hold from the trajectory's start, with no reach before it, starts on the
   // arms the trajectory leaves from; after a reach the reader lays the way to
@@ -125,7 +142,7 @@ export function prepareHumanArmTrajectoryTrajectory(
     members,
     span.ready > span.start + 1e-9,
   );
-  let knot: IKnot = knotOf(start);
+  let knot: IKnot = knotOf(0);
   const from: IEntered | undefined = enter?.(knot.pose);
   const opening: ReturnType<typeof fit> = fit(
     knot,
@@ -136,17 +153,19 @@ export function prepareHumanArmTrajectoryTrajectory(
   const warnings: IAutoMovieMotionError[] = [...(opening.warnings ?? [])];
   let previous: ISolved = opening.value;
   trajectory[start] = previous.arms;
-  for (const k of held.slice(1)) {
+  for (let i: number = 1; i < held.length; ++i) {
+    const k: number = held[i]!;
     // A stationary hold still owns every admission time, but it has
     // neither another goal to sample nor another pose to snapshot.
     if (props.steady) {
       trajectory[k] = previous.arms;
       continue;
     }
-    const next: IKnot = knotOf(k);
-    const still: boolean = sameHumanArmFitInput(next.input!, knot.input!);
-    if (still) {
+    const prior: IKnot["input"] = knot.compare ? knot.input : undefined;
+    const next: IKnot = knotOf(i, prior);
+    if (prior !== undefined && next.input === prior) {
       trajectory[k] = previous.arms;
+      knot = next;
       continue;
     }
     const observed: ReturnType<typeof fit> = fit(
@@ -214,6 +233,9 @@ interface ISolved {
  * What one hold instant is fitted on.
  */
 interface IKnot {
+  /** Whether the next station could share this fit. */
+  compare: boolean;
+
   /**
    * The instant's time, seconds.
    */

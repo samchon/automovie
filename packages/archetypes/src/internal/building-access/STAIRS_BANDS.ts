@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";

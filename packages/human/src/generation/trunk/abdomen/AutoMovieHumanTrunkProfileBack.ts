@@ -1,0 +1,53 @@
+import type {
+  IAutoMovieHumanTrunkKey,
+  IAutoMovieHumanTrunkProfileBack,
+} from "@automovie/interface";
+
+import { humanTrunkProfileBackApexes } from "../../../internal/trunk/trunk-profile-back/humanTrunkProfileBackApexes";
+import { humanTrunkProfileBackCreate } from "../../../internal/trunk/trunk-profile-back/humanTrunkProfileBackCreate";
+
+/**
+ * The trunk's back median profile alone: the forward place of the back
+ * midline as a function of height, from the sacrum through the lumbar
+ * lordosis and the thoracic kyphosis to cervicale. It is a piece of its own,
+ * the lumbar spine's side curve, with its own centre behind the abdominal
+ * wall's.
+ *
+ * It is the natural cubic spline through the keys' back places, skipping a
+ * key that has none (the buttock point, where the gluteal mass stands and
+ * the base's back runs through its neighbours), so it is C2 along the height.
+ * Gray 1918 makes the lumbar curve convex forward and the thoracic concave
+ * forward; the trunk observer reads both sagittae on the emitted skin, and
+ * `apexes` publishes where this curve puts them.
+ */
+export namespace AutoMovieHumanTrunkProfileBack {
+  /**
+   * The profile through the keys.
+   *
+   * @param keys The column's keys by rising height.
+   * @returns The profile.
+   */
+  export function create(
+    keys: readonly IAutoMovieHumanTrunkKey[],
+  ): IAutoMovieHumanTrunkProfileBack.IProfile {
+    return humanTrunkProfileBackCreate(keys);
+  }
+
+  /**
+   * The heights of the lordosis' and the kyphosis' apexes on a profile: the
+   * most anterior and the most posterior point of the back's midline between
+   * two heights, scanned every 2 mm.
+   *
+   * @param profile The profile.
+   * @param lumbar Lower and upper height of the lumbar span, mm.
+   * @param thoracic Lower and upper height of the thoracic span, mm.
+   * @returns The lumbar apex's and the thoracic apex's heights, mm.
+   */
+  export function apexes(
+    profile: IAutoMovieHumanTrunkProfileBack.IProfile,
+    lumbar: IAutoMovieHumanTrunkProfileBack.ApexesLumbar,
+    thoracic: IAutoMovieHumanTrunkProfileBack.ApexesThoracic,
+  ): IAutoMovieHumanTrunkProfileBack.ApexesResult {
+    return humanTrunkProfileBackApexes(profile, lumbar, thoracic);
+  }
+}

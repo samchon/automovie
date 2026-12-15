@@ -2,6 +2,7 @@ import type {
   IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
@@ -9,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsChains } from "../../kinematics/AutoMovieCoreKinematicsChains";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import type { AutoMovieCoreKinematicsChains } from "../../kinematics/forward/AutoMovieCoreKinematicsChains";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "../hinged-arm-fit/prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
 import { prepareFitHingedChainBend } from "../hinged-arm-fit/prepareFitHingedChainBend";
 import type { IPlantBendCandidate } from "./fit-chain-bend/IPlantBendCandidate";
@@ -54,7 +55,7 @@ export function prepareFitChainBend(
   if (prepared === null || articulation === null)
     return (
       props: IAutoMovieFitChainToTargetProps,
-    ): IAutoMovieSeededChainFit => ({ pose: props.pose, seed: null });
+    ): IAutoMovieSeededChainFit => ({ pose: props.pose, seed: null, unseeded: "chain" });
 
   // The chain's two joints are read on the same clinical bases and frames by
   // every candidate of every target, and compared with the same reference.
@@ -145,7 +146,7 @@ export function prepareFitChainBend(
     const { target }: IAutoMovieFitChainToTargetProps = props;
     const reach: AutoMovieCoreKinematicsChains.ITwoBonePreparedTarget | null =
       articulation.target(target);
-    if (reach === null) return { pose: props.pose, seed: null };
+    if (reach === null) return { pose: props.pose, seed: null, unseeded: "target" };
     // Admission still precedes any candidate. A prepared source need not
     // materialize its effector just to discard it on an accepted hinge.
     const admitted: IAutoMovieVector3 | undefined = admit();
@@ -179,10 +180,16 @@ export function prepareFitChainBend(
     // seed (`IAutoMovieSeededChainFit.seed`), as an admitted one does.
     let clamped: IPlantFittedCandidate | undefined;
     let clampedSeed: IAutoMovieSeededChainFit["seed"] = null;
-    const finish = (candidate: IPlantCandidate): IAutoMovieSeededChainFit => ({
-      pose: plantPose(props, workspace, candidate),
-      seed: candidate === clamped ? clampedSeed : null,
-    });
+    const finish = (candidate: IPlantCandidate): IAutoMovieSeededChainFit => {
+      const pose: IAutoMoviePose = plantPose(props, workspace, candidate);
+      if (candidate === clamped && clampedSeed !== null)
+        return { pose, seed: clampedSeed };
+      return {
+        pose,
+        seed: null,
+        unseeded: clampedSeed === null ? "hinge" : "alternative",
+      };
+    };
     const authored: IAutoMovieVector3 = admitted ?? workspace.authored();
     let best: IPlantCandidate = {
       kind: "source",

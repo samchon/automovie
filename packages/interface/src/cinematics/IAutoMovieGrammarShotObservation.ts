@@ -1,4 +1,4 @@
-import type { AutoMovieGrammarStyleIntent } from "../production/AutoMovieGrammarStyleIntent";
+import type { AutoMovieGrammarStyleIntent } from "../production/shot/AutoMovieGrammarStyleIntent";
 import type { IAutoMovieCameraIntent } from "./IAutoMovieCameraIntent";
 import type { IAutoMovieGrammarCameraObservation } from "./IAutoMovieGrammarCameraObservation";
 import type { IAutoMovieGrammarSubjectObservation } from "./IAutoMovieGrammarSubjectObservation";

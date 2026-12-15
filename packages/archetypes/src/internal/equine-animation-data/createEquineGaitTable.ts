@@ -1,7 +1,7 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import { QUADRUPED_GAIT_LIMBS } from "../quadruped-gait/QUADRUPED_GAIT_LIMBS";
 import { EQUINE_GAIT_FOLLOW } from "./EQUINE_GAIT_FOLLOW";
 import { EQUINE_GAIT_FROUDE } from "./EQUINE_GAIT_FROUDE";

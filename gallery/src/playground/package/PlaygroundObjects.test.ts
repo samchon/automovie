@@ -67,10 +67,6 @@ describe("PlaygroundObjects", (): void => {
    * 2. Each piece's record names the wearer's own measure as its fit.
    * 3. The two cuirasses hang differently, since their wearers differ.
    * 4. Two fitted pieces on one slot of one wearer are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the slots, the bodies, the fit records and the refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds the props through `PlaygroundObjects.props` as the take does and reads each worn binding and model record.
-   * @evidence contracts/development/testing.md#independent-expectations The bones are the authored slots, the fit is each body's own published measure, and two bodies of different statures must hang a cuirass differently.
    */
   test("fits each costume piece to its own wearer", (): void => {
     const performers: IPlaygroundComposition.IPerformer[] = [
@@ -141,10 +137,6 @@ describe("PlaygroundObjects", (): void => {
    * 1. `SceneArchetype.drawn` builds a fitted helmet to the measure recorded
    *    on its wearer's figure.
    * 2. With no measure recorded for the wearer, building it is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the recorded measure and the refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Builds through `SceneArchetype.drawn` as the scene player and the posters do.
-   * @evidence contracts/development/testing.md#independent-expectations The fit is the figure's recorded measure, given in the test.
    */
   test("draws a fitted piece to its take's recorded measure", (): void => {
     const helmet: IPlaygroundComposition.IObject = SceneBuild.fitted(

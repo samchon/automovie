@@ -1,4 +1,4 @@
-import type { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
+import type { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 
 /**
  * The end of f1's arm inside the trunk and its blend

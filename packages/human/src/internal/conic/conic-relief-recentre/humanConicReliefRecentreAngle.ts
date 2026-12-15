@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/AutoMovieHumanConicReliefRecentre";
+import type { AutoMovieHumanConicReliefRecentre } from "../../../generation/body/surface/AutoMovieHumanConicReliefRecentre";
 
 /**
  * The chart angle of a world point about a path's origin at a station, radians.

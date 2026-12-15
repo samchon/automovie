@@ -15,6 +15,7 @@ import { binding } from "./binding";
 export function check(
   chain: IAutoMovieLoftChain,
   pole: Pole,
+  serialized?: string,
 ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
   const source: IAutoMovieLoftCapSource.ISource = pole.source!;
   if (source.point.length !== 3)
@@ -38,7 +39,7 @@ export function check(
       ? source.station < layer.y
       : source.station > layer.y) ||
     binding(layer) !== source.boundary ||
-    JSON.stringify(native.data) !== source.scalar ||
+    (serialized ?? JSON.stringify(native.data)) !== source.scalar ||
     pole.point.some((x: number, k: number): boolean => x !== source.point[k]) ||
     layer.lift !== undefined
   )

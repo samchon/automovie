@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScissors } from "../../props/AutoMovieArchetypeScissors";
+import type { AutoMovieArchetypeScissors } from "../../props/tool/AutoMovieArchetypeScissors";
 
 /**
  * Household scissors of eight inches overall (8 × 0.0254 m), the blades about

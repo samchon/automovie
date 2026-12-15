@@ -1,5 +1,6 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
@@ -51,12 +52,13 @@ export function prepareSupportKeyHeels(
     body,
     right?.bones ?? [],
   );
-  const bothBones: IHumanPoseBones = preparePoseBones(body, [
+  const demand: readonly AutoMovieHumanoidBone[] = [
     ...(left?.bones ?? []),
     ...(right?.bones ?? []),
-  ]);
+  ];
+  const bothBones: IHumanPoseBones = preparePoseBones(body, demand);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
+    prepareResolveHumanPosture(body, demand);
   return (
     from: IAutoMovieMotionHumanPosture,
     preferred: IAutoMovieMotionHumanPosture,
@@ -88,10 +90,13 @@ export function prepareSupportKeyHeels(
         ? rightBones
         : bothBones;
     const bones: IAutoMovieResolvedBones = frames(resolve(from).pose);
-    const intended: IAutoMovieResolvedBones =
-      preferred === from ? bones : frames(resolve(preferred).pose);
-    return feet.map((foot: IHeel): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
-      const heel: IAutoMovieVector3 = foot.heel(bones[foot.heelIndex]!);
+    let intended: IAutoMovieResolvedBones | undefined =
+      preferred === from ? bones : undefined;
+    function preferredBones(): IAutoMovieResolvedBones {
+      return (intended ??= frames(resolve(preferred).pose));
+    }
+    const retained: number[] = [];
+    const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = feet.map((foot: IHeel, index: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
       const toes: IAutoMovieVector3 = bones[foot.toesIndex]!.worldPosition;
       const current: IAutoMovieMotionHumanFoot.ISocket[] = foot.sole(bones);
       const planted: boolean =
@@ -103,10 +108,12 @@ export function prepareSupportKeyHeels(
         );
       // A retained floor target carries its actual bearing surface forward.
       // A requested new foot placement uses the preferred posture's sole.
+      if (planted && stated && preferred !== from) retained.push(index);
       const sole: IAutoMovieMotionHumanFoot.ISocket[] =
-        planted || intended === bones
-          ? current
-          : foot.sole(intended);
+        planted || preferred === from ? current : foot.sole(preferredBones());
+      const raised: IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined =
+        raisedHeel(foot, sole);
+      if (raised !== undefined) return raised;
       // A planted foot keeps its heading. A foot set down anew under a stated
       // stance posture takes that posture's heading, which carries the
       // stance's turn: the swing otherwise leaves the foot at whatever heading
@@ -115,34 +122,12 @@ export function prepareSupportKeyHeels(
       // without a stated posture prefers the unturned entry, so its step keeps
       // the heading the swing carried.
       const heading: IAutoMovieVector3 =
-        planted || !stated || intended === bones
-          ? AutoMovieCoreVector3.subtract(heel, toes)
+        planted || !stated || preferred === from
+          ? AutoMovieCoreVector3.subtract(current[0]!.point, toes)
           : AutoMovieCoreVector3.subtract(
-              foot.heel(intended[foot.heelIndex]!),
-              intended[foot.toesIndex]!.worldPosition,
+              sole[0]!.point,
+              preferredBones()[foot.toesIndex]!.worldPosition,
             );
-      const lowest: (typeof sole)[number] = sole.reduce(
-        (
-          a: (typeof sole)[number],
-          b: (typeof sole)[number],
-        ): (typeof sole)[number] => (a.point.y <= b.point.y ? a : b),
-      );
-      // A foot supported on the ball or toe can carry its heel above the
-      // floor in quadruped or half kneel. Place the supporting skin itself.
-      if (sole[0]!.point.y > lowest.point.y + HUMAN_FOOT_BEARING) {
-        const socket: IAutoMovieHumanoidSurfaces.IFrame =
-          lowest.socket === "heel"
-            ? foot.frame
-            : lowest.socket === "ball"
-              ? foot.ball
-              : foot.toe;
-        return {
-          bone: socket.bone,
-          point: socket.point,
-          goal: foot.target,
-          axes: ["y"],
-        };
-      }
       return {
         bone: foot.frame.bone,
         point: foot.frame.point,
@@ -154,5 +139,29 @@ export function prepareSupportKeyHeels(
         axes: ["x", "y", "z"],
       };
     });
+    // A stated rise onto the ball overrides the previous flat heel. Reuse
+    // the stated frames for both feet, including a retained floor contact.
+    if (retained.length > 0 && targets.some((target): boolean => target.axes?.length === 3))
+      for (const index of retained) {
+        const foot: IHeel = feet[index]!;
+        const raised: IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined =
+          raisedHeel(foot, foot.sole(preferredBones()));
+        if (raised !== undefined) targets[index] = raised;
+      }
+    return targets;
   };
+
+  function raisedHeel(
+    foot: IHeel,
+    sole: IAutoMovieMotionHumanFoot.ISocket[],
+  ): IAutoMovieMotionHumanBodyFitTypes.ITarget | undefined {
+    const lowest: IAutoMovieMotionHumanFoot.ISocket = sole.reduce(
+      (a, b) => a.point.y <= b.point.y ? a : b,
+    );
+    if (sole[0]!.point.y <= lowest.point.y + HUMAN_FOOT_BEARING)
+      return undefined;
+    const socket: IAutoMovieHumanoidSurfaces.IFrame =
+      lowest.socket === "heel" ? foot.frame : lowest.socket === "ball" ? foot.ball : foot.toe;
+    return { bone: socket.bone, point: socket.point, goal: foot.target, axes: ["y"] };
+  }
 }

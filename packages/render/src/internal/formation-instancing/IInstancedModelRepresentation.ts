@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 
 /**

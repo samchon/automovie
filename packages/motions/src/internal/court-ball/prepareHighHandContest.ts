@@ -10,28 +10,28 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanBase,
-} from "../../authoring/AutoMovieMotionHumanBase";
+} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanCut,
-} from "../../authoring/AutoMovieMotionHumanCut";
+} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import {
   AutoMovieMotionHumanFrame,
-} from "../../authoring/AutoMovieMotionHumanFrame";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanLook,
-} from "../../authoring/AutoMovieMotionHumanLook";
+} from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import {
   AutoMovieMotionHumanPhases,
-} from "../../authoring/AutoMovieMotionHumanPhases";
+} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanReach,
-} from "../../authoring/AutoMovieMotionHumanReach";
+} from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import {
   AutoMovieMotionHumanTrunk,
-} from "../../authoring/AutoMovieMotionHumanTrunk";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
 import type {

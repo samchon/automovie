@@ -5,6 +5,7 @@ import type {
 
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
+import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
@@ -38,6 +39,7 @@ export function prepareHumanLidSurface(
     "positions" | "indices" | "coordinates" | "owners">,
   boundary: ReadonlyMap<number, number>,
   coincident: Int32Array,
+  harmonicProfile?: IHumanHarmonicProfile,
 ): IHumanLidRig.ISide["surface"] {
   const margins: IHumanLidRig.ISide["margins"] = side.margins;
   if (margins === undefined || mesh.indices.length === 0) return undefined;
@@ -46,6 +48,7 @@ export function prepareHumanLidSurface(
   const host: Set<number> = new Set();
   const columns: Map<number, number[]> = new Map();
   const lining: Set<number> = new Set();
+  const liningMask: Uint8Array = new Uint8Array(coincident.length);
   const face: Map<number, AutoMovieVector3Tuple> = new Map();
   const skin: Uint8Array = new Uint8Array(coincident.length);
   const strip: Set<string> = new Set([
@@ -55,8 +58,10 @@ export function prepareHumanLidSurface(
   side.vertices.forEach((v: number, i: number): void => {
     const owner: string = owners[coordinates[3 * v]!]!;
     const gap: number = side.gaps[i]!;
-    if (owner === "eye.pocket" || owner === "eye.pocket.mirror") lining.add(v);
-    else if (strip.has(owner)) {
+    if (owner === "eye.pocket" || owner === "eye.pocket.mirror") {
+      lining.add(v);
+      liningMask[v] = 1;
+    } else if (strip.has(owner)) {
       const phase: number = coordinates[3 * v + 2]!;
       const row: number[] = columns.get(phase) ?? [];
       row.push(v);
@@ -106,7 +111,8 @@ export function prepareHumanLidSurface(
     const a: number = indices[k]!;
     const b: number = indices[k + 1]!;
     const c: number = indices[k + 2]!;
-    if (lining.has(a) && lining.has(b) && lining.has(c)) inner.push(a, b, c);
+    if (liningMask[a] === 1 && liningMask[b] === 1 && liningMask[c] === 1)
+      inner.push(a, b, c);
     else if (skin[coincident[a]!] || skin[coincident[b]!] || skin[coincident[c]!])
       exterior.push(a, b, c);
   }
@@ -118,6 +124,7 @@ export function prepareHumanLidSurface(
     coincident,
     free,
     fixed,
+    harmonicProfile,
   );
   if (field !== null)
     for (const key of ["spread", "turn"] as const) {
@@ -137,6 +144,7 @@ export function prepareHumanLidSurface(
     coincident,
     skin,
     fixed,
+    harmonicProfile,
   );
   for (const v of face.keys())
     if (cheek === null || cheek.unknown[coincident[v]!]! < 0) face.delete(v);
@@ -174,8 +182,11 @@ export function prepareHumanLidSurface(
       const cos: number = Math.cos(latitude);
       p[0] = cos * Math.cos(elevation);
       p[1] = cos * Math.sin(elevation);
-      const distance: number = radius(...p) + point.gap + close * point.lift;
-      for (let i: number = 0; i < 3; ++i) p[i]! *= distance;
+      const distance: number =
+        radius(p[0], p[1], p[2]) + point.gap + close * point.lift;
+      p[0] *= distance;
+      p[1] *= distance;
+      p[2] *= distance;
     }
     if (closure === 1) {
       // Sample opposite ends of the same rounding interval. Leave

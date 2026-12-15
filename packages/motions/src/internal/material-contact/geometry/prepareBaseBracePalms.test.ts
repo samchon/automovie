@@ -10,7 +10,7 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 
-import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareBaseBracePalms } from "./prepareBaseBracePalms";
 
 describe("prepareBaseBracePalms", () => {

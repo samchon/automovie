@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { joinHumanParts } from "../part-composition/joinHumanParts";

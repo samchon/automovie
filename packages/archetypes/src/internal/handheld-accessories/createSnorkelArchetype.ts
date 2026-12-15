@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeSnorkel } from "../../props/AutoMovieArchetypeSnorkel";
+import type { AutoMovieArchetypeSnorkel } from "../../props/equipment/AutoMovieArchetypeSnorkel";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SNORKEL_BANDS } from "./SNORKEL_BANDS";
 import { SNORKEL_UNITS } from "./SNORKEL_UNITS";

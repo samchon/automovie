@@ -1,4 +1,4 @@
-import type { IAutoMovieCoreKernelError } from "../../motion/IAutoMovieCoreKernelError";
+import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 
 /** Translate a kernel refusal while retaining its observed input and repair. */

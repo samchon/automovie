@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryPathPose } from "../geometry/IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "../geometry/IMotionTrajectoryPathRow";

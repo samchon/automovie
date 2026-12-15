@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 import { splitTwoHandGrip } from "../sport-implements/splitTwoHandGrip";
 import { CLUB_BUILD_BARREL } from "./CLUB_BUILD_BARREL";

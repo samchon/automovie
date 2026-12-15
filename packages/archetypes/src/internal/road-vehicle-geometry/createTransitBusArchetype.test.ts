@@ -116,7 +116,6 @@ describe("createTransitBusArchetype", (): void => {
     ] satisfies ["front" | "rear", number][]) {
       const rail: IAutoMovieAffordance = bus.affordance(`${door}GrabRail`);
       assert.equal(rail.kind, "bar");
-      assert.equal(rail.grip, "power");
       const aperture: number | undefined = rail.aperture;
       const length: number | undefined = rail.length;
       assert.ok(aperture !== undefined && length !== undefined, door);

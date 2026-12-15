@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
 import { BAG_ATTACHE_SOURCE } from "./BAG_ATTACHE_SOURCE";
 import { BAG_BACKPACK_SOURCE } from "./BAG_BACKPACK_SOURCE";
 import { BAG_DUFFEL_SOURCE } from "./BAG_DUFFEL_SOURCE";

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeWheelbarrow } from "../../vehicles/AutoMovieArchetypeWheelbarrow";
+import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeWheelbarrow } from "../../vehicles/land/AutoMovieArchetypeWheelbarrow";
 import { buildCartConstruction } from "./buildCartConstruction";
 import { buildCartWheelbarrow } from "./buildCartWheelbarrow";
 

@@ -1,8 +1,12 @@
 import type {
+  IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
+
+import type { IHumanContactRunner } from "../self-contact/IHumanContactRunner";
+import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 /** Inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
@@ -36,11 +40,29 @@ export interface IPrepareHumanSkinOptions {
   onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
 
   /**
+   * Optional bounded sub-stage profiling observer for cold preparation hot
+   * loops (`weights`, `weld`, `bodyTransfer`, `bodyWeights`, `faceBinding`,
+   * `lining`, `faceUnits`, `model`). Emits aggregated sub-stage timings and
+   * repeated-work counters only when supplied; observer work is excluded from
+   * parent stage clocks and function-valued options are omitted from content
+   * hashing.
+   */
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
+
+  /**
    * Report each operation as cold contact preparation enters it. Joint
    * operations include the bone name. Observer time is excluded from the
    * contact stage. Disabled contact and cache hits emit nothing.
    */
   onContactProgress?: (part: string) => void;
+
+  /**
+   * Optional host-provided deterministic parallel runner for cold self-contact
+   * preparation (for example backed by Node `worker_threads` in
+   * `@automovie/cli`). Omission runs synchronously in-process with
+   * bit-identical output. Kept function-valued so content hashing omits it.
+   */
+  runContact?: IHumanContactRunner;
 
   /**
    * Independent globes in metres. A name ending in `.mirror` binds to
@@ -77,4 +99,16 @@ export interface IPrepareHumanSkinOptions {
    * onto the skin: its targets and its `head` and `jaw` weights.
    */
   faceLandmarks: IAutoMovieHumanFaceLandmarks;
+
+  /**
+   * The realization's geometry diagnostics, retained on the prepared skin as
+   * provenance so a loaded skin still reports the construction it came from.
+   */
+  diagnostics?: readonly IAutoMovieConstructionDiagnostic[];
+
+  /**
+   * Each declared eye or mouth piece's construction diagnostics by piece
+   * name, retained with the same provenance.
+   */
+  pieceDiagnostics?: Readonly<Record<string, readonly string[]>>;
 }

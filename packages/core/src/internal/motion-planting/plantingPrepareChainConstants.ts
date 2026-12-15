@@ -4,8 +4,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/AutoMovieCoreDefaultJointAxes";
-import type { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
+import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 import { plantingPrepareChainRigConstants } from "./plantingPrepareChainRigConstants";

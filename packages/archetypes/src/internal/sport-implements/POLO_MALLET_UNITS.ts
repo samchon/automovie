@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypePoloMallet } from "../../sport/AutoMovieArchetypePoloMallet";
+import type { AutoMovieArchetypePoloMallet } from "../../sport/equipment/AutoMovieArchetypePoloMallet";
 
 /** Each dimension's unit. */
 export const POLO_MALLET_UNITS: Readonly<

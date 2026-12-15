@@ -1,4 +1,4 @@
-import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 
 /** Both sides of every cue action and the three jaw displacements. */
 export interface ICartoonFaceChannels {

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
 import type { IQuadrupedFootingPlaneFrame } from "./IQuadrupedFootingPlaneFrame";
 
 /**

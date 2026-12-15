@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionVehicle } from "../../motion/AutoMovieCoreMotionVehicle";
+import type { AutoMovieCoreMotionVehicle } from "../../motion/evaluation/AutoMovieCoreMotionVehicle";
 import { readAckermannSteer } from "./readAckermannSteer";
 import { readVehicleRadiusError } from "./readVehicleRadiusError";
 

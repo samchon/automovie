@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { IState as IDampedOscillatorState } from "../secondary-motion/damped-oscillator/IState";
 import type { IAdvance } from "./IAdvance";
 import type { ILine } from "./ILine";

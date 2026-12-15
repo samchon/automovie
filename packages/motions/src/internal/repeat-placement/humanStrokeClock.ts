@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { AMPLITUDE } from "./AMPLITUDE";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { PERIOD } from "./PERIOD";

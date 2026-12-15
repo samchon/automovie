@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderInspectionOverlay";
+import { AutoMovieRenderInspectionOverlay } from "../../scene/inspection/AutoMovieRenderInspectionOverlay";
 import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 
 describe("createInspectionDiagnosticOverlay", (): void => {
@@ -149,11 +149,6 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     assert.equal(scene.children.length, 0);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Covers route and motion failures and warnings at matching and other film times.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public diagnostic overlay with a route result and an inline motion fallback to exercise the declared types and the placed witness mesh.
-   * @evidence contracts/development/testing.md#independent-expectations The red and amber legend counts follow the typed severities, and each five-centimetre cube extends 0.025 m from its authored centre.
-   */
   test("draws route failures, fallback motion refusals and timed constraint warnings", (): void => {
     const environment: IAutoMovieBuiltEnvironment = {
       version: 1, id: "hall", units: "meter",

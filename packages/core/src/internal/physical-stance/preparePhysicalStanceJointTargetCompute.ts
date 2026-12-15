@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalStanceJointTarget } from "../../physics/AutoMovieCorePhysicalStanceJointTarget";
+import type { AutoMovieCorePhysicalStanceJointTarget } from "../../physics/constraint/AutoMovieCorePhysicalStanceJointTarget";
 import {
   inverse as inverseQuaternion,
   multiply,

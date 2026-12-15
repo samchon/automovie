@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeSledgehammer } from "../../props/AutoMovieArchetypeSledgehammer";
+import type { AutoMovieArchetypeSledgehammer } from "../../props/equipment/AutoMovieArchetypeSledgehammer";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";

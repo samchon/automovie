@@ -43,10 +43,6 @@ describe("AutoMovieCoreRenderSemanticMask", (): void => {
    * 3. The same subject gives the same digest; a scene of six nodes gives a mask of
    *    six entries and another digest.
    * 4. Two nodes of one id are two claimants of one semantic id and are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the protocol and black background, ordered distinct entries, count and digest changes, and duplicate identity refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the Engine semantic-mask owner with typed tower subjects and reads the generated records and digest, then submits a repeated node id.
-   * @evidence contracts/development/testing.md#independent-expectations Five authored nodes and one added node determine the expected cardinalities. Entry order and color uniqueness are checked directly. Reusing the same id creates two ownership claims and must produce the indicated refusal.
    */
   test("deriveSemanticMask gives every drawable of a render subject its own colour under its own id, so a pixel can be read back as the thing it shows", (): void => {
     const mask: IAutoMovieSemanticMask = maskOf();

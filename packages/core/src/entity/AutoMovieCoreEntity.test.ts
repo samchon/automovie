@@ -3,8 +3,8 @@ import { qclose, vclose } from "@automovie/config";
 import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionEntityReader, IAutoMovieMotionFrameSample, IAutoMovieMotionPose, IAutoMovieMotionSlot, IAutoMoviePhysicalShapeBox, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { createModel } from "../internal/test/engine/createModel";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionFrame } from "../motion/AutoMovieCoreMotionFrame";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMotionFrame } from "../motion/evaluation/AutoMovieCoreMotionFrame";
 import { AutoMovieCoreEntity } from "./AutoMovieCoreEntity";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -232,10 +232,6 @@ describe("AutoMovieCoreEntity.draw", (): void => {
    *    leaf's latch at the model's origin goes to (1, 0, 1).
    * 4. The pose's root is not applied: a root moved 5 m draws the same model.
    * 5. The input model is unchanged, and drawing twice gives the same model.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the rest identity, the rigid quarter turn about the hinge, the absent transform, the ignored root and the unchanged input checked.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares a real two-link entity and draws a model through the engine's public call at real poses.
-   * @evidence contracts/development/testing.md#independent-expectations A rotation by 90° about `+Y` through (1, 0, 0) sends (1.8, 1, 0) to (1, 1, -0.8) and the origin to (1, 0, 1) (`x' = x cos + z sin`, `z' = -x sin + z cos` about the hinge); a rigid motion turns a part's attitude by the link's turn.
    */
   test("AutoMovieCoreEntity.draw moves each part a link body names rigidly with its link and leaves every other part where the model has it", (): void => {
     const base: IAutoMovieModel = createModel(null);

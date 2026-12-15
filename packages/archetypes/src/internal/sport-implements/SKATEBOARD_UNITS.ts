@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeSkateboard } from "../../sport/AutoMovieArchetypeSkateboard";
+import type { AutoMovieArchetypeSkateboard } from "../../sport/equipment/AutoMovieArchetypeSkateboard";
 
 /** Each skateboard dimension's unit. */
 export const SKATEBOARD_UNITS: Readonly<

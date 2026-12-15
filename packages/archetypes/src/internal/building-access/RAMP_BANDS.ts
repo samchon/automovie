@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRamp } from "../../architecture/AutoMovieArchetypeRamp";
+import type { AutoMovieArchetypeRamp } from "../../architecture/structure/AutoMovieArchetypeRamp";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { RAMP_ADA } from "./RAMP_ADA";

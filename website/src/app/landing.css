@@ -381,10 +381,6 @@ article:has(> main > .am-app) {
   white-space: pre-wrap;
 }
 
-.am-doc .am-line-evidence {
-  color: var(--am-accent);
-}
-
 .am-channels {
   display: flex;
   flex-wrap: wrap;

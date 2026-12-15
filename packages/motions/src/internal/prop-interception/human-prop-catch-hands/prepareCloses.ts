@@ -26,7 +26,8 @@ export function prepareCloses(
     side,
     start: time,
   }: IAutoMovieMotionHumanPerformanceState.IGrip = grip;
-  const sphere: IAutoMovieMotionPropLaunch["sphere"] = caught?.launch.sphere;
+  const sphere: IAutoMovieMotionPropLaunch["sphere"] =
+    caught?.launch.sphere ?? caught?.gripSphere;
   if (sphere === undefined || caught?.handContactStart === undefined)
     return (): boolean => true;
   if (caught.reception !== "palms") {

@@ -133,7 +133,18 @@ export function installDraw<Props = unknown>(
         Object.keys(offered),
         injected.subject,
       );
+      const notify: IAutoMovieRenderDrawGlobal["__automovieMotionProgress"] =
+        target.__automovieMotionProgress;
+      notify?.({ type: "stage", subject: name, stage: "create" });
       const scene: IAutoMovieRenderDrawScene = await offered[name]!.create();
+      try {
+        notify?.({ type: "stage", subject: name, stage: "inspection" });
+        scene.prepareInspection?.("draw");
+        notify?.({ type: "stage", subject: name, stage: "renderer" });
+      } catch (error) {
+        scene.dispose();
+        throw error;
+      }
       const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
         antialias: false,
         // The drawing buffer carries alpha for transparent output.
@@ -175,6 +186,11 @@ export function installDraw<Props = unknown>(
     }));
   }
 
+  function withSampling(call: IAutoMovieDrawCall): IAutoMovieDrawCall {
+    return injected.supersample === undefined
+      ? call
+      : { ...call, supersample: injected.supersample };
+  }
   const draw: IAutoMovieRenderDrawFunction = {
     describe: async (): Promise<IAutoMovieDrawDescription> => {
       const loaded: ILoaded = await load();
@@ -198,12 +214,12 @@ export function installDraw<Props = unknown>(
       speakDrawPlacement(loaded.placement, track);
     },
     draw: async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
-      drawCall(await load(), call),
+      drawCall(await load(), withSampling(call)),
     drawToEndpoint: async (
       call: IAutoMovieDrawCall,
       endpoint: string,
     ): Promise<IAutoMovieDrawResult> =>
-      drawCallToEndpoint(await load(), call, endpoint),
+      drawCallToEndpoint(await load(), withSampling(call), endpoint),
   };
   target[DRAW_GLOBALS.draw] = draw;
 

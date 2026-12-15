@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeDinghy } from "../../vehicles/AutoMovieArchetypeDinghy";
+import type { AutoMovieArchetypeDinghy } from "../../vehicles/water/AutoMovieArchetypeDinghy";
 
 /** Units of fixed reference dimensions. */
 export const DINGHY_UNITS: Readonly<

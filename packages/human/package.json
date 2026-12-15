@@ -25,9 +25,7 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
-    "!lib/capture",
     "!lib/executable",
-    "!src/capture",
     "!src/executable",
     "!src/internal/test",
     "!lib/internal/test",
@@ -47,6 +45,7 @@
     }
   },
   "devDependencies": {
+    "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/recovery": "workspace:^",
     "@napi-rs/canvas": "1.0.1",

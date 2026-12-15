@@ -1,9 +1,8 @@
 import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
-import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 import type { IHumanArmTrajectoryTimed } from "./IHumanArmTrajectoryTimed";
-import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
+import { prepareHumanArmKnotGrid } from "./prepareHumanArmKnotGrid";
 
 /**
  * Prepare a trajectory retimed onto its candidate span.
@@ -19,46 +18,42 @@ import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
  *   time map (`prepareTiming`).
  */
 export function prepareRetimedHumanArmTrajectory(
-  c: IHumanArmTrajectoryRetimePath,
+  c: Pick<IHumanArmTrajectoryRetimePath, "times">,
   span: number,
 ): (
   x: readonly (readonly (readonly number[])[])[],
   timing: IHumanArmTrajectoryTimed,
 ) => number[][][] {
   const s: readonly number[] = c.times;
-  const curves: ReturnType<typeof prepareHumanArmKnotPositions> =
-    prepareHumanArmKnotPositions(s);
   return (
     x: readonly (readonly (readonly number[])[])[],
     { timed, parameter, rates }: IHumanArmTrajectoryTimed,
   ): number[][][] => {
     const least: number = timed.times[timed.times.length - 1]!;
     const ratio: number = least / span;
-  // The times every arm will sample, after the scale t' = (t - s0) · ratio.
+    // This time map supplies one grid shared by both arms.
     const segment: (t: number) => number =
-    AutoMovieCoreKeyframeSearch.prepareSegment(
-      timed.times.length,
-      (index: number): number => timed.times[index]!,
-      "next",
-    );
+      AutoMovieCoreKeyframeSearch.prepareSegment(
+        timed.times.length,
+        (index: number): number => timed.times[index]!,
+        "next",
+      );
     const at: number[] = s.map((t: number): number => {
-    const tau: number = (t - s[0]!) * ratio;
-    const interval: number = segment(tau);
-    const dt: number = tau - timed.times[interval]!;
-    return (
-      s[0]! + span * (
-        parameter[interval]! +
-        dt * timed.velocities[interval]! +
-        0.5 * dt * dt * timed.accelerations[interval]!
-      )
-    );
-  });
+      const tau: number = (t - s[0]!) * ratio;
+      const interval: number = segment(tau);
+      const dt: number = tau - timed.times[interval]!;
+      return (
+        s[0]! + span * (
+          parameter[interval]! +
+          dt * timed.velocities[interval]! +
+          0.5 * dt * dt * timed.accelerations[interval]!
+        )
+      );
+    });
+    const read: ReturnType<typeof prepareHumanArmKnotGrid> = prepareHumanArmKnotGrid(s, at);
     return x.map(
-    (arm: readonly (readonly number[])[], a: number): number[][] => {
-      const positions: (t: number) => IHumanArmTrajectoryKnotPosition =
-        curves(arm, rates.velocities[a]!, rates.accelerations[a]!);
-      return at.map((t: number): number[] => positions(t).coordinates);
-    },
-  );
+      (arm: readonly (readonly number[])[], a: number): number[][] =>
+        read(arm, rates.velocities[a]!, rates.accelerations[a]!),
+    );
   };
 }

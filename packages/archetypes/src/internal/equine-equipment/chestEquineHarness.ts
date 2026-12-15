@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { type AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 
 /**
  * A point of the breast collar round the front of the chest, in the horse's

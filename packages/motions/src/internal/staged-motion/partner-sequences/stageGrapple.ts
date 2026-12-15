@@ -13,7 +13,7 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrunk,
-} from "../../../authoring/index";
+} from "../../../primitives/human/authoring/index";
 import { isPerformer } from "../../bearing/isPerformer";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";

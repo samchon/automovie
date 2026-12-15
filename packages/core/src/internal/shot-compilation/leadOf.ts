@@ -8,7 +8,7 @@ import {
   type IAutoMoviePerformShotLaunchJob,
 } from "@automovie/interface";
 
-import { AutoMovieCorePerformance } from "../../film/AutoMovieCorePerformance";
+import { AutoMovieCorePerformance } from "../../film/composition/AutoMovieCorePerformance";
 import { animatedBaseAt } from "../shot-framing/animatedBaseAt";
 import { performShotActors } from "./performShotActors";
 

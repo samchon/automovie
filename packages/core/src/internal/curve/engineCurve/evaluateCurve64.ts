@@ -8,7 +8,7 @@ import {
   type IAutoMovieEvaluateCurve64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { assertCurve64 } from "./assertCurve64";
 import { evaluateBernstein64 } from "./evaluateBernstein64";
 

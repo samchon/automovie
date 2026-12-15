@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import type { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 
 /** Lower one model's published material to the performance solver's lattice. */

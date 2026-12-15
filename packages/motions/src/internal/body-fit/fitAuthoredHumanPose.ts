@@ -15,7 +15,7 @@ import type {
 
 import {
   AutoMovieMotionHumanVariation,
-} from "../../authoring/AutoMovieMotionHumanVariation";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";

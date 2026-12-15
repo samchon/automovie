@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeTransitionRack } from "../../sport/AutoMovieArchetypeTransitionRack";
+import type { AutoMovieArchetypeTransitionRack } from "../../sport/equipment/AutoMovieArchetypeTransitionRack";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { TRANSITION_RACK_BANDS } from "./TRANSITION_RACK_BANDS";
 import { TRANSITION_RACK_BAR } from "./TRANSITION_RACK_BAR";

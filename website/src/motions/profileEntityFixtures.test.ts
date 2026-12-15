@@ -1,8 +1,10 @@
-import { UNSTAGED_ENTITY_LAWS } from "@automovie/gallery";
+import { FILM_FPS, UNSTAGED_ENTITY_LAWS } from "@automovie/gallery";
+import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { profileEntityFixtures } from "../../build/profileEntityFixtures";
+import { type IProfileEntityPlan, profileEntityFixtures } from "../../build/profileEntityFixtures";
+import { profileMotionTracks } from "../../build/profileMotionTracks";
 
 /** Snapshot numbers immediately so a mutable result cannot mask a stale read. */
 function channels(value: unknown): number[] {
@@ -13,6 +15,9 @@ function channels(value: unknown): number[] {
 
 const fixtures = profileEntityFixtures();
 
+// Both archive operations share one baked and hydrated walk, as in the profile.
+const TRACKS: readonly string[] = ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"];
+
 for (const name of new Set([
   ...Object.keys(UNSTAGED_ENTITY_LAWS),
   ...fixtures.keys(),
@@ -21,40 +26,63 @@ for (const name of new Set([
   "AutoMovieMotionMachine.stroke:wheel",
   "AutoMovieMotionMachine.pickAndPlace:crane",
 ]))
-  test(name + " produces motion and replays after out-of-order seeks", async () => {
-    const prepare = fixtures.get(name);
-    assert.ok(prepare, "Missing native input for " + name);
-    const plan = await prepare();
-    assert.ok(Number.isFinite(plan.duration) && plan.duration > 0);
-    const late = plan.read(plan.duration);
-    const last = channels(late);
-    const middle = channels(plan.read(0.37 * plan.duration));
-    const start = plan.read(0);
-    const first = channels(start);
-    const again = channels(plan.read(plan.duration));
-    for (const frame of [first, middle, last, again]) {
-      assert.ok(frame.length > 0, "No sampled channels");
-      assert.ok(frame.every(Number.isFinite), "Non-finite SDK sample");
-    }
-    // Absolute round-off allowance on the same input, in SDK channel units.
-    assert.equal(again.length, last.length);
-    assert.ok(last.every((n, i) => Math.abs(n - again[i]!) < 1e-12), "History-dependent endpoint");
-    assert.ok([middle, last].some((frame) =>
-      frame.some((n, i) => i < first.length && Math.abs(n - first[i]!) > 1e-12),
-    ), "The sampled channels never moved");
+  if (!TRACKS.includes(name))
+    test(name + " produces motion and replays after out-of-order seeks", async () => {
+      const prepare = fixtures.get(name);
+      assert.ok(prepare, "Missing native input for " + name);
+      await replays(name, prepare);
+    });
 
-    // These observers must see the cache event, not just the moving body.
-    if (name === "AutoMovieMotionProp.pocketed") {
-      assert.ok(start && typeof start === "object" && "pocket" in start && start.pocket === null);
-      assert.ok(late && typeof late === "object" && "pocket" in late && late.pocket === "catch");
-    }
-    if (name === "AutoMovieMotionProp.toppled") {
-      assert.ok(start && typeof start === "object" && "pins" in start && start.pins === null);
-      assert.ok(late && typeof late === "object" && "pins" in late);
-      assert.deepEqual(late.pins, ["pin"]);
-    }
-    if (name === "AutoMovieMotionProp.goals") {
-      assert.ok(start && typeof start === "object" && "scored" in start && start.scored === false);
-      assert.ok(late && typeof late === "object" && "scored" in late && late.scored === true);
-    }
-  });
+test(TRACKS.join(" and ") + " produce motion and replay after out-of-order seeks", async () => {
+  for (const name of TRACKS) assert.ok(name in UNSTAGED_ENTITY_LAWS, name + " is catalogued");
+  // The archive holds the film's frame times only and refuses any other time.
+  const plan: IProfileEntityPlan = profileMotionTracks();
+  const last: number = AutoMovieRenderFrameGrid.last(plan.duration, FILM_FPS);
+  const between: number =
+    (AutoMovieRenderFrameGrid.time(1, plan.duration, FILM_FPS) +
+      AutoMovieRenderFrameGrid.time(2, plan.duration, FILM_FPS)) / 2;
+  assert.throws(() => plan.read(between), RangeError);
+  await replays(TRACKS.join(" and "), () => plan, (duration: number): number =>
+    AutoMovieRenderFrameGrid.time(Math.floor(0.37 * last), duration, FILM_FPS));
+});
+
+/** Read a plan's end, middle, start and end again, and check it moves and repeats. */
+async function replays(
+  name: string,
+  prepare: () => IProfileEntityPlan | Promise<IProfileEntityPlan>,
+  middleOf: (duration: number) => number = (duration: number): number => 0.37 * duration,
+): Promise<void> {
+  const plan = await prepare();
+  assert.ok(Number.isFinite(plan.duration) && plan.duration > 0);
+  const late = plan.read(plan.duration);
+  const last = channels(late);
+  const middle = channels(plan.read(middleOf(plan.duration)));
+  const start = plan.read(0);
+  const first = channels(start);
+  const again = channels(plan.read(plan.duration));
+  for (const frame of [first, middle, last, again]) {
+    assert.ok(frame.length > 0, "No sampled channels");
+    assert.ok(frame.every(Number.isFinite), "Non-finite SDK sample");
+  }
+  // Absolute round-off allowance on the same input, in SDK channel units.
+  assert.equal(again.length, last.length);
+  assert.ok(last.every((n, i) => Math.abs(n - again[i]!) < 1e-12), "History-dependent endpoint");
+  assert.ok([middle, last].some((frame) =>
+    frame.some((n, i) => i < first.length && Math.abs(n - first[i]!) > 1e-12),
+  ), "The sampled channels never moved");
+
+  // These observers must see the cache event, not just the moving body.
+  if (name === "AutoMovieMotionProp.pocketed") {
+    assert.ok(start && typeof start === "object" && "pocket" in start && start.pocket === null);
+    assert.ok(late && typeof late === "object" && "pocket" in late && late.pocket === "catch");
+  }
+  if (name === "AutoMovieMotionProp.toppled") {
+    assert.ok(start && typeof start === "object" && "pins" in start && start.pins === null);
+    assert.ok(late && typeof late === "object" && "pins" in late);
+    assert.deepEqual(late.pins, ["pin"]);
+  }
+  if (name === "AutoMovieMotionProp.goals") {
+    assert.ok(start && typeof start === "object" && "scored" in start && start.scored === false);
+    assert.ok(late && typeof late === "object" && "scored" in late && late.scored === true);
+  }
+}

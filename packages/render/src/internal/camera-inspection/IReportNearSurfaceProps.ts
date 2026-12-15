@@ -1,6 +1,6 @@
 import { Object3D } from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 /**
  * The frame, its subjects and the limit of one near-surface check.

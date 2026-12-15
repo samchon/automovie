@@ -4,7 +4,7 @@ import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automov
 import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
+import { AutoMovieArchetypeVessel } from "../../props/container/AutoMovieArchetypeVessel";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 

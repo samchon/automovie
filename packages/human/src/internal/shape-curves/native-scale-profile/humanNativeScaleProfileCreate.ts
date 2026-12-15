@@ -1,6 +1,6 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import { humanNativeScaleProfileSmooth } from "./humanNativeScaleProfileSmooth";
 import { humanNativeScaleProfileWeight } from "./humanNativeScaleProfileWeight";
 
@@ -8,14 +8,6 @@ import { humanNativeScaleProfileWeight } from "./humanNativeScaleProfileWeight";
  * The endpoint-flat quintic between anchored sites, held at the first and last site's value outside them.
  *
  * @param anchors Material stations in mm, strictly increasing, each with its positive depth and breadth ratio.
- *
- * @evidence contracts/development/implementation.md#principled-implementation h(t) = t^3(10 - 15t + 6t^2), h' = 30t^2(1 - t)^2 / L and h'' = 60t(1 - t)(1 - 2t) / L^2 with t the share of the span L; both derivatives vanish at each site.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One span search serves value and jet; the value expression is the calibration profile's, term for term.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Refuses empty or unordered anchors and nonpositive ratios instead of sorting or clamping them.
- * @evidence contracts/development/common.md#meaningful-documentation States the law, its units and its held ends.
- * @evidence contracts/development/implementation.md#efficient-algorithms O(n) admission once; each read is a linear scan of the few anchors with constant arithmetic.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work The anchors are copied once and shared by value and jet.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains only its copied anchors for the caller's lifetime.
  */
 export function humanNativeScaleProfileCreate(anchors: readonly (readonly [number, AutoMovieVector2Tuple])[]): AutoMovieHumanNativeScaleProfile.IScale {
   const sites: [number, AutoMovieVector2Tuple][] = anchors.map(

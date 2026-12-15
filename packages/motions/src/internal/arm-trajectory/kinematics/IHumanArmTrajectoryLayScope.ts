@@ -16,9 +16,9 @@ export interface IHumanArmTrajectoryLayScope {
   read: IHumanArmTrajectoryProblem;
 
   /**
-   * The trajectory's coordinates, each arm's at each waypoint, written into.
+   * The trajectory's fixed boundary coordinates by arm and waypoint.
    */
-  x: number[][][];
+  x: readonly (readonly (readonly number[])[])[];
 
   /**
    * The waypoints' times.

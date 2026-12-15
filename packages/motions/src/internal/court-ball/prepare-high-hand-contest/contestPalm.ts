@@ -6,7 +6,7 @@ import type {
 
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { CONTEST_PALM } from "./CONTEST_PALM";
 
 /** Set a palm just outside, above and ahead of its own shoulder. */

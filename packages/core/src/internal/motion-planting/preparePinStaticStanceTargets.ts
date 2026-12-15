@@ -4,7 +4,7 @@ import {
   type IAutoMoviePinStanceTargets,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import type { IStaticPinLeg } from "./IStaticPinLeg";
 import { sampleSteps } from "./sampleSteps";
 import { stanceRuns } from "./stanceRuns";

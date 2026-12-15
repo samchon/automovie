@@ -4,8 +4,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../../kinematics/AutoMovieCoreBoneIndex";
-import type { AutoMovieCoreMotionKinematics } from "../../../motion/AutoMovieCoreMotionKinematics";
+import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
+import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareResolvePreparedChainFrames } from "../prepareResolvePreparedChainFrames";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./IWorkspace";
 

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
@@ -59,7 +60,29 @@ export function prepareHands(
     }
     times[side].push(start, end);
   }
-  for (const span of spans) {
+  // An overlay can temporarily take over a grip without changing the
+  // displayed wrist. Fit overlapping intervals of that prop together.
+  const groups: IHandSpan[] = [];
+  for (const span of spans.sort(
+    (a: IHandSpan, b: IHandSpan): number => a.start - b.start,
+  )) {
+    const group: IHandSpan | undefined = groups.find(
+      (candidate: IHandSpan): boolean =>
+        candidate.subject === span.subject &&
+        candidate.side === span.side &&
+        candidate.props.length === 1 &&
+        span.props.length === 1 &&
+        candidate.props[0] === span.props[0] &&
+        candidate.end > span.start &&
+        span.end > Math.max(0, span.start),
+    );
+    if (group === undefined) groups.push(span);
+    else {
+      group.end = Math.max(group.end, span.end);
+      group.grips.push(...span.grips);
+    }
+  }
+  for (const span of groups) {
     const person: IAutoMovieMotionHumanSegment.IPerson =
       readHumanPerformancePerson(self, span.subject);
     const displayed: boolean = followsDisplayedHand(self, person, span);
@@ -70,7 +93,13 @@ export function prepareHands(
       displayed,
       transfers.get(span.subject)![span.side === "left" ? "right" : "left"],
     );
-    for (const grip of span.grips) grip.hand = hand;
+    for (const grip of span.grips) {
+      const end: number = Math.min(grip.end, self.end);
+      grip.hand = grip.start === span.start && end === span.end
+        ? hand
+        : (t: number, bones: Parameters<Hand>[1]): IAutoMovieRigidTransform =>
+            hand(Math.min(end, Math.max(grip.start, t)), bones);
+    }
     if (displayed) exact[span.props[0]!] = true;
   }
   return exact;

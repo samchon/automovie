@@ -14,8 +14,8 @@ on:
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
       - "packages/*/package.json"
-      - "packages/template/build/**"
-      - "packages/template/scaffold/**"
+      - "packages/cli/build/**"
+      - "packages/cli/scaffold/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -46,6 +46,8 @@ jobs:
       # The package builds exclude the test program; the test-build workflow
       # checks it.
       - run: pnpm run build
+      - name: Check published SDK declarations
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/check-sdk.ts --declarations
       # ttsc builds its plugins before it checks a type, so a build that
       # fails still saves them; the next push then skips the minutes a
       # plugin build costs.

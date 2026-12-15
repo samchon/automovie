@@ -1,4 +1,4 @@
-import type { AutoMovieRenderViewerSubjectKind } from "../../scene/AutoMovieRenderViewerSubjectKind";
+import type { AutoMovieRenderViewerSubjectKind } from "../../scene/viewer/AutoMovieRenderViewerSubjectKind";
 
 /** Every viewer subject kind, in the order the viewer lists them. */
 export const SUBJECT_KINDS: readonly AutoMovieRenderViewerSubjectKind[] = [

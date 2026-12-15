@@ -21,7 +21,8 @@ export function prepareMorphedPositions(
       (target: IAutoMovieMeshMorphTarget, at: number): void => {
         const weight: number = morphWeights[at] ?? 0;
         if (weight === 0) return;
-        const indices: readonly number[] | null = target.indices ?? null;
+        const indices: readonly number[] | Uint32Array | null =
+          target.indices ?? null;
         if (indices === null) {
           for (let i: number = 0; i < positions.length; ++i)
             positions[i] = positions[i]! + weight * target.positions[i]!;

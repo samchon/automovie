@@ -41,14 +41,5 @@ describe("createShotArchetype", (): void => {
     const grip = shot.affordance("grip");
     assert.deepEqual(grip.frame.translation, { x: 0, y: y.size / 2, z: 0 });
     assert.equal(grip.aperture, y.size);
-    assert.equal(grip.grip, "power");
-    assert.equal(grip.symmetry, "round");
-  });
-
-  test("names the shot for its competition and casts it in iron", (): void => {
-    const shot = requireArchetypeFixture(createShotArchetype({ kind: "women", id: "shot-2" }, 1));
-    assert.equal(shot.name, "women's shot");
-    assert.equal(shot.id, "shot-2");
-    assert.equal(shot.physicalMaterial, "iron");
   });
 });

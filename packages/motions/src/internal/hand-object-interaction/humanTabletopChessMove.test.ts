@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanTabletop, IAutoMovieVector3 } from "@automovi
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { humanTabletopChessMove } from "./humanTabletopChessMove";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";

@@ -19,6 +19,7 @@ import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { PASSES } from "./refine-human-limb-socket-contact/PASSES";
 import { TOLERANCE } from "./refine-human-limb-socket-contact/TOLERANCE";
 import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
+import { replayHumanLimbAlternative } from "./replayHumanLimbAlternative";
 
 /**
  * Fit the ankle/wrist and preserve its actual authored offset contact through
@@ -42,6 +43,7 @@ import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
 export function prepareFitHumanLimbContact(
   side: AutoMovieHumanSide,
   leg: boolean,
+  replayColdKey: boolean = false,
 ): (
   fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
   goal: IAutoMovieHumanLimbGoal,
@@ -51,6 +53,7 @@ export function prepareFitHumanLimbContact(
   const contacted: ReturnType<typeof prepareContacted> = prepareContacted(
     side,
     leg,
+    replayColdKey,
   );
   return (
     fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
@@ -58,19 +61,29 @@ export function prepareFitHumanLimbContact(
     fit: Fit,
     continuing?: IAutoMovieSwivelNear,
   ): IAutoMovieSeededChainFit => {
-    if (goal.contact === undefined || goal.rotation === undefined)
-      return fit(goal.point);
+    if (goal.contact === undefined || goal.rotation === undefined) {
+      const fitted: IAutoMovieSeededChainFit = fit(goal.point);
+      return replayColdKey && continuing === undefined && fitted.unseeded === "alternative"
+        ? replayHumanLimbAlternative(fitter, goal.point, fitted)
+        : fitted;
+    }
     if (leg && continuing?.aim !== undefined) {
+      const start: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        goal.point,
+        AutoMovieCoreQuaternion.rotateVector(goal.rotation, continuing.aim),
+      );
+      // A zero correction has the same start, continuation and replay
+      // policy as the regular pass, even at a swivel bracket boundary.
+      if (Object.is(start.x, goal.point.x) && Object.is(start.y, goal.point.y) &&
+          Object.is(start.z, goal.point.z))
+        return contacted(fitter, goal, goal.contact, goal.rotation, fit, goal.point);
       const warm: IAutoMovieSeededChainFit = contacted(
         fitter,
         goal,
         goal.contact,
         goal.rotation,
         fit,
-        AutoMovieCoreVector3.add(
-          goal.point,
-          AutoMovieCoreQuaternion.rotateVector(goal.rotation, continuing.aim),
-        ),
+        start,
       );
       if (inside(warm.seed, continuing)) return warm;
     }
@@ -81,6 +94,7 @@ export function prepareFitHumanLimbContact(
       goal.rotation,
       fit,
       goal.point,
+      continuing === undefined,
     );
   };
 }
@@ -102,15 +116,15 @@ function captured(
   point: IAutoMovieVector3,
   continued: IAutoMovieSwivelNear | undefined,
 ): ICaptured {
-  const readings: IContactPrefix[] = [];
+  let frame: IContactPrefix | undefined;
   const fitted: IAutoMovieSeededChainFit = fit(
     point,
     continued,
-    (rotation, position): void => {
-      readings.push({ rotation, position });
+    (rotation: IAutoMovieQuaternion, position: () => IAutoMovieVector3): void => {
+      frame = { rotation, position };
     },
   );
-  return { fitted, frame: readings[readings.length - 1] };
+  return { fitted, frame };
 }
 
 /**
@@ -139,6 +153,7 @@ function inside(
 function prepareContacted(
   side: AutoMovieHumanSide,
   leg: boolean,
+  replayColdKey: boolean,
 ): (
   fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace,
   goal: IAutoMovieHumanLimbGoal,
@@ -146,6 +161,7 @@ function prepareContacted(
   asked: IAutoMovieQuaternion,
   fit: Fit,
   start: IAutoMovieVector3,
+  cold?: boolean,
 ) => IAutoMovieSeededChainFit {
   const bone: AutoMovieHumanoidBone =
     side === "left" ? "leftToes" : "rightToes";
@@ -156,6 +172,7 @@ function prepareContacted(
     asked: IAutoMovieQuaternion,
     fit: Fit,
     start: IAutoMovieVector3,
+    cold: boolean = false,
   ): IAutoMovieSeededChainFit => {
     let chosen: IContactPrefix | undefined;
     let { fitted, frame }: ICaptured = captured(fit, start, undefined);
@@ -172,15 +189,15 @@ function prepareContacted(
   // crept a step a pass with the fixed point never reached (measured on a
   // coat's sleeve: 116 of 16,148 re-aims ran all 16 passes, the swivel 30
   // degrees from its seed and the contact still millimetres off).
-    const seed: IAutoMovieSwivelNear | undefined =
-    fitted.seed === null
-      ? undefined
-      : {
-          ...fitted.seed,
-          tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
-        };
+    const firstSeed: IAutoMovieSeededChainFit["seed"] = fitted.seed;
+    let seed: IAutoMovieSwivelNear | undefined;
+    function continuation(): IAutoMovieSwivelNear | undefined {
+      if (firstSeed === null) return undefined;
+      seed ??= { ...firstSeed, tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION };
+      return seed;
+    }
     let point: IAutoMovieVector3 = start;
-    const history: IReaimIteration[] = [];
+    let history: IReaimIteration[] | undefined;
     let nearestRotation: IAutoMovieQuaternion | undefined;
     let nearest: IAutoMovieSeededChainFit = fitted;
     let nearestMiss: number = Infinity;
@@ -204,26 +221,58 @@ function prepareContacted(
         if (leg) nearestRotation = reached;
       }
       if (missSize < TOLERANCE || i === PASSES - 1) break;
+      history ??= [];
       const next: IAutoMovieVector3 = mixed(aim, miss, history);
       history.unshift({ image: aim, miss });
       if (history.length > REAIM_DEPTH) history.pop();
       point = next;
-      ({ fitted, frame } = captured(fit, point, seed));
+      ({ fitted, frame } = captured(fit, point, continuation()));
     }
-    if (!leg)
-      return refineHumanLimbSocketContact(
-        anchor,
-        contact,
-        nearestPoint,
-        { fitted: nearest, frame: chosen },
-        (at): ICaptured => captured(fit, at, seed),
-        ({ fitted, frame }) => {
-          if (frame !== undefined)
-            return { position: frame.position(), rotation: frame.rotation };
-          const { worldPosition, worldRotation } = fitter.effector(fitted.pose);
-          return { position: worldPosition, rotation: worldRotation };
-        },
-      ).value.fitted;
+    if (!leg) {
+      const selected: ReturnType<typeof refineHumanLimbSocketContact<ICaptured>> =
+        refineHumanLimbSocketContact(
+          anchor,
+          contact,
+          nearestPoint,
+          { fitted: nearest, frame: chosen },
+          (at: IAutoMovieVector3): ICaptured => captured(fit, at, continuation()),
+          ({ fitted, frame }) => {
+            if (frame !== undefined)
+              return { position: frame.position(), rotation: frame.rotation };
+            const { worldPosition, worldRotation } = fitter.effector(fitted.pose);
+            return { position: worldPosition, rotation: worldRotation };
+          },
+        );
+      // A continued arc keeps its own branch. A cold fit may have moved
+      // off the trial wrist centre when it projected the joints.
+      const winner: IAutoMovieSeededChainFit = selected.value.fitted;
+      if (!replayColdKey || !cold || winner.unseeded !== "alternative")
+        return winner;
+      return replayContact(winner, selected.value.frame?.rotation);
+    }
+    if (replayColdKey && cold && nearest.unseeded === "alternative")
+      nearest = replayContact(nearest, nearestRotation);
+
+    function replayContact(
+      winner: IAutoMovieSeededChainFit,
+      shown: IAutoMovieQuaternion | undefined,
+    ): IAutoMovieSeededChainFit {
+      const rotation: IAutoMovieQuaternion = goal.freedom === undefined
+        ? shown ?? fitter.rotation(winner.pose)
+        : asked;
+      // The material anchor is fixed. Invert the chosen local offset at
+      // its replay rotation before projecting the seed onto the new axis.
+      const target: IAutoMovieVector3 = rotation === asked
+        ? goal.point
+        : AutoMovieCoreVector3.subtract(anchor, AutoMovieCoreQuaternion.rotateVector(rotation, contact));
+      const replay: IAutoMovieSeededChainFit =
+        replayHumanLimbAlternative(fitter, target, winner, { anchor, contact, rotation });
+      if (leg && replay.seed !== null) {
+        nearestPoint = target;
+        nearestRotation = fitter.rotation(replay.pose);
+      }
+      return replay;
+    }
   // The kept fit's aimed point, in the goal rotation's frame, for a fit that
   // continues this one (`IAutoMovieSwivelSeed.aim`).
     fitted =
@@ -247,6 +296,7 @@ function prepareContacted(
     if (toes === 0) return fitted;
 
     return {
+      ...fitted,
       pose: {
         ...fitted.pose,
         joints: fitted.pose.joints.map(
@@ -256,8 +306,6 @@ function prepareContacted(
               : joint,
         ),
       },
-      seed: fitted.seed,
-      ...(fitted.value === undefined ? {} : { value: fitted.value }),
     };
   };
 }

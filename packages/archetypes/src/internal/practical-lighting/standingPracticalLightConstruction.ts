@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 import { LIGHT_BASE } from "./LIGHT_BASE";
 import { LIGHT_SHADE_MASS } from "./LIGHT_SHADE_MASS";
 import { LIGHT_STEM } from "./LIGHT_STEM";

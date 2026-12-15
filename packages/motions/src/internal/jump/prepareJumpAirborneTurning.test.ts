@@ -45,10 +45,6 @@ const STILL: IAutoMovieMotionHumanPosture = {
  * 2. Handed a 60-degree turn about +X, the turning reads it once, at touchdown:
  *    through the absorption the landing turns by inertializeOffset(60, 0, 0.4,
  *    t − 1.2), and before or after it the posture is unchanged.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names declared somersault members, the salto frame, the single touchdown read and the inertialized landing turn.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares the turning of a stored body for no, backward and left somersaults and samples its landing reader around the absorption with a counted rotation source.
- * @evidence contracts/development/testing.md#independent-expectations A backward somersault is −1 turns and a left salto's frame the 90-degree quaternion about +Y; at 1.4 s the landing turn equals the engine's inertialized offset of 60 degrees 0.2 s into 0.4 s.
  */
 describe("prepareJumpAirborneTurning", () => {
   const body = motionHumanBody("m-average");

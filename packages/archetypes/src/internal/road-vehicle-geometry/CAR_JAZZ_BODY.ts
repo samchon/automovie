@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 
 /**
  * The Jazz's body, every grade's but the Crosstar's: 4089 x 1694 x 1526 mm on a

@@ -110,10 +110,6 @@ describe("AutoMovieCoreMotionValidation.validateClipArtifact strides", (): void 
    * 5. The non-triplet `cubicspline` stride states the division it failed.
    * 6. The width fault, reachable only on a WHOLE stride, states the total the
    *    payload must hold beside the width it got.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers clip width and stride diagnostics, including the sampler's matching refusal and an unfixed morph dimension.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateClipArtifact and prepareSampleClip with explicit channel payloads. It reads the diagnostic arithmetic and the recorded payload length.
-   * @evidence contracts/development/testing.md#independent-expectations Sixty-seven translation keys require 201 values at width three or 603 at cubic width nine. A morph width depends on its target, so the stated input counts alone cannot imply a per-key width.
    */
   test("the clip-shape faults state the arithmetic that would satisfy them", (): void => {
     // 1. the reproduction, with every number the author needed.
@@ -188,10 +184,6 @@ describe("AutoMovieCoreMotionValidation.validateClipArtifact track shapes", (): 
    * 1. Dense scalar, vector, cubic, quaternion and morph tracks sample; incomplete
    *    track payloads fail at their field.
    * 2. Clip duration admission is stricter than sampling a zero-span key.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers shared clip layout admission, readable scalar, vector and quaternion forms and the zero-duration boundary.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the artifact validator and sampler on literal tracks, checking the offending field and the sampled or refused result.
-   * @evidence contracts/development/testing.md#independent-expectations Each track type has a known number of values per key, and cubic keys supply three such vectors. An incomplete payload cannot state the sample. A zero-time key can be read without creating an admitted duration.
    */
   test("the artifact gate and sampler share the track layout contract", (): void => {
     const channel: IAutoMovieTrack["channel"] = {
@@ -281,10 +273,6 @@ describe("AutoMovieCoreMotionValidation.validateContinuity", (): void => {
    * 3. A 3 m drift under tolerance 5 passes quietly.
    * 4. Position tolerance -1 and facing tolerance 400 degrees are range findings at
    *    their option paths.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers advisory position, facing, mount and membership drift, along with explicit tolerances and invalid options.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateContinuity on typed adjacent actor records with held or changed position, facing and mount. It tests the warning paths separately from invalid limits.
-   * @evidence contracts/development/testing.md#independent-expectations The authored positions differ by known floor distances and +X differs from +Z. Matching mount requires the same parent and bone. A three-metre shift is within the explicit five-metre limit.
    */
   test("validateContinuity compares a beat's opening state with the previous beat's end state; drift is advisory (a cut may intend a jump), only a nonsensical tolerance is an error", (): void => {
     const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
@@ -412,10 +400,6 @@ describe("AutoMovieCoreMotionValidation.validateMotion", (): void => {
    *    `[1].pose`), jaw weight 1.5 (range, `[1].expression`) and a shoulder
    *    turning 170 degrees in 0.1 s (temporal, `.pose`) fail; a joint first
    *    introduced by the second key passes.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers clip clock limits, easing metadata, loop acceptance, pose or expression faults and new-joint behavior.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateMotion on a named two-key elbow clip with one authored clock, identity, easing, joint or expression variation per case.
-   * @evidence contracts/development/testing.md#independent-expectations Times zero and one bound the valid clock and repeated or late keys are explicit. Bezier X stays in [0, 1] while Y may overshoot. Elbow ROM and the 170-degree turn over 0.1 seconds expose separate pose decisions.
    */
   test("validateMotion admits a clip on its rig and names the clock, easing, identity or key content that fails", (): void => {
     const motion: IAutoMovieMotion = createValidMotion();

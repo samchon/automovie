@@ -96,10 +96,6 @@ describe("prepareHumanObjectSettlement", () => {
     assert.equal(outOfRangeError.axis, "drives");
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Settle three actual articulated props with a distinct failed drive for each of two props.
-   * @evidence contracts/development/testing.md#independent-expectations The overlapping writer starts at 0.75 s. The out-of-range linear drive ends at 120 degrees at 1 s. Halfway through the admitted drive the hinge is 30 degrees. The rejected drives leave the earlier hinge or the initial hinge state available.
-   */
   test("records independent rejected prop drives and settles their valid neighbours", async () => {
     const { door } = await drivenDoorState([]);
     const props: IAutoMovieMotionHumanProp[] = [

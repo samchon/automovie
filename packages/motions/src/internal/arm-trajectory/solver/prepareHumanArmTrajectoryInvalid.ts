@@ -17,12 +17,14 @@ import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../huma
 import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
+import { describeHumanArmTaskPoint } from "./describeHumanArmTaskPoint";
 import {
   prepareHumanArmCoordinateExcess,
 } from "./prepareHumanArmCoordinateExcess";
 import {
   prepareHumanArmTrajectoryLimits,
 } from "./prepareHumanArmTrajectoryLimits";
+import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 
 /**
@@ -65,7 +67,7 @@ export function prepareHumanArmTrajectoryInvalid(
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
     prepareNameArmTrajectoryPair(c);
   const locate = c.setups.map((_, a: number) =>
-    humanArmTrajectoryPairsPrepareLocated(c, a),
+    humanArmTrajectoryPairsPrepareLocated(c, a, "frame"),
   );
   const deepestAt = c.setups.map((_, a: number) =>
     humanArmTrajectoryPairsPrepareDeepest(c, a, 0),
@@ -139,7 +141,7 @@ export function prepareHumanArmTrajectoryInvalid(
               worst,
               limit.distance - limit.allowance,
               () =>
-                `a task point lies ${limit.distance.toFixed(1)} mm from its goal`,
+                describeHumanArmTaskPoint(limit, c.times[k]!),
             );
         const shapes: IPlacedHumanArmColliders = placeColliders[a]!(placed[a]!);
         colliders.push(shapes);
@@ -158,7 +160,7 @@ export function prepareHumanArmTrajectoryInvalid(
             worst,
             pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
             () =>
-              `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone}`,
+              nameEmbeddedArmPair(c, a, k, pair),
           );
         for (const term of coordinates[a]!(q[a]!))
           worst = worse(worst, term.value, () => term.what);

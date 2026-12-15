@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
-import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
 import { preparePlaced } from "./preparePlaced";
 
 describe("preparePlaced", () => {

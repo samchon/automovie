@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanApparatus } from "../../exercise/AutoMovieMotionHumanApparatus";
-import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
+import type { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 
 /** Bind the fixed apparatus while preserving the two authored grip sites. */
 export function prepareWorkoutApparatusHang(

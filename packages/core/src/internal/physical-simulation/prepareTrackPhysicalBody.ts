@@ -14,18 +14,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalRootTracking } from "../../physics/AutoMovieCorePhysicalRootTracking";
-import type { AutoMovieCorePhysicalSpanPose } from "../../physics/AutoMovieCorePhysicalSpanPose";
-import type { AutoMovieCorePhysicalSupportCollector } from "../../physics/AutoMovieCorePhysicalSupportCollector";
-import type { AutoMovieCorePhysicalSupportTracking } from "../../physics/AutoMovieCorePhysicalSupportTracking";
-import type { AutoMovieCorePhysicalWorldBalanceTracking } from "../../physics/AutoMovieCorePhysicalWorldBalanceTracking";
-import type { AutoMovieCorePhysicalWorldJointTracking } from "../../physics/AutoMovieCorePhysicalWorldJointTracking";
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalRootTracking } from "../../physics/solver/AutoMovieCorePhysicalRootTracking";
+import type { AutoMovieCorePhysicalSpanPose } from "../../physics/dynamics/AutoMovieCorePhysicalSpanPose";
+import type { AutoMovieCorePhysicalSupportCollector } from "../../physics/contact/AutoMovieCorePhysicalSupportCollector";
+import type { AutoMovieCorePhysicalSupportTracking } from "../../physics/contact/AutoMovieCorePhysicalSupportTracking";
+import type { AutoMovieCorePhysicalWorldBalanceTracking } from "../../physics/solver/AutoMovieCorePhysicalWorldBalanceTracking";
+import type { AutoMovieCorePhysicalWorldJointTracking } from "../../physics/solver/AutoMovieCorePhysicalWorldJointTracking";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { createPhysicalIcpController } from "../icp-controller/createPhysicalIcpController";
 import { prepareSamplePhysicalAuthoredTargets } from "../physical-contact-targets/prepareSamplePhysicalAuthoredTargets";
 import type { IPhysicalContactTrackingBody } from "../physical-contact-tracking/IPhysicalContactTrackingBody";

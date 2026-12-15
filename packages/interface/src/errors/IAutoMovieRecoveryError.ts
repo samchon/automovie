@@ -1,4 +1,4 @@
-import type { AutoMovieRecoverySceneWorkKind } from "../recovery/AutoMovieRecoverySceneWorkKind";
+import type { AutoMovieRecoverySceneWorkKind } from "../recovery/reconstruction/AutoMovieRecoverySceneWorkKind";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieGeometryError } from "./IAutoMovieGeometryError";
 

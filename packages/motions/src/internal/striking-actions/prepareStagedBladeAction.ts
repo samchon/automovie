@@ -7,10 +7,10 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanWeapon,
-} from "../../authoring/AutoMovieMotionHumanWeapon";
+} from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { StageKind } from "./prepare-staged-blade-action/StageKind";
 import type {

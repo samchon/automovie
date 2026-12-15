@@ -56,9 +56,7 @@ describe("createGolfClubArchetype", (): void => {
     const handle = club.affordance("grip");
     assert(Math.abs(handle.frame.translation.y - (grip.low + grip.high) / 2) <= 1e-12);
     assert(handle.length !== undefined && Math.abs(handle.length - grip.size) <= 1e-12);
-    assert(handle.aperture !== undefined && Math.abs(handle.aperture - archetypeExtent(club, "x", ["grip"]).size) <= 1e-12);
-    assert.equal(handle.grip, "two-hand");
-    const primary = club.affordance("primaryGrip");
+    assert(handle.aperture !== undefined && Math.abs(handle.aperture - archetypeExtent(club, "x", ["grip"]).size) <= 1e-12);    const primary = club.affordance("primaryGrip");
     const support = club.affordance("supportGrip");
     assert(Math.abs(primary.frame.translation.y - grip.low - grip.size / 4) <= 1e-12);
     assert(Math.abs(support.frame.translation.y + grip.size / 4 - grip.high) <= 1e-12);

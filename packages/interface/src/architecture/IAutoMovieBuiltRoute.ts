@@ -5,7 +5,7 @@ import type { IAutoMovieBuiltRouteOffFloor } from "../errors/IAutoMovieBuiltRout
 import type { IAutoMovieBuiltRouteUnavailableEndpoint } from "../errors/IAutoMovieBuiltRouteUnavailableEndpoint";
 import type { IAutoMovieBuiltRouteUnreachable } from "../errors/IAutoMovieBuiltRouteUnreachable";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieRouteAttempt } from "../validation/IAutoMovieRouteAttempt";
 import type { IAutoMovieBuiltRouteClosedConnector } from "./IAutoMovieBuiltRouteClosedConnector";
 import type { IAutoMovieBuiltRouteConnectorLeg } from "./IAutoMovieBuiltRouteConnectorLeg";

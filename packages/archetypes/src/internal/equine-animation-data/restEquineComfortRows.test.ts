@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreMotionSampling, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/equine/AutoMovieArchetypeEquineComfortCue";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
 import { prepareEquineBodyPose } from "../equine-body-placement/prepareEquineBodyPose";
 import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";

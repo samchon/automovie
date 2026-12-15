@@ -13,6 +13,5 @@ test("binds the shinai 3 mm proud of the shaft from 74% to 77% and cuts with the
     assert.ok(Math.abs(binding.geometry.shape.height - 0.03 * length) <= 1e-15);
     const edge = shinai.affordance("edge");
     assert.ok(Math.abs((edge.length ?? Number.NaN) - 0.23 * length) <= 1e-15);
-    assert.equal(shinai.affordance("grip").grip, "two-hand");
   }
 });

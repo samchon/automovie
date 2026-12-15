@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/AutoMovieArchetypeEquineJointLimits";
+import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/equine/AutoMovieArchetypeEquineJointLimits";
 
 /**
  * Primary acquisition conditions; source tables supply aggregate observations

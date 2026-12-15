@@ -1,7 +1,7 @@
 import type { AutoMovieInspectionPosePreset } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { isBone } from "../three-kinds/isBone";
 import { isLine } from "../three-kinds/isLine";

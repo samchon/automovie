@@ -1,7 +1,7 @@
 import { AutoMovieCoreMotionStride } from "@automovie/core";
 
-import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import { phaseQuadrupedGaitArchetype } from "../quadruped-gait/phaseQuadrupedGaitArchetype";
 
 /** Evaluates head pitch in degrees, positive nose-down, around neutral. */

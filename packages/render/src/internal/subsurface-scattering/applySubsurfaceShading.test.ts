@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { applySubsurfaceShading } from "./applySubsurfaceShading";
 import { getSubsurfaceTexture } from "./getSubsurfaceTexture";
 import type { IApplySubsurfaceShadingImplementationRadius } from "./IApplySubsurfaceShadingImplementationRadius";

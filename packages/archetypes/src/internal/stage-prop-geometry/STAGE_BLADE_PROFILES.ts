@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageBladeProp } from "../../props/AutoMovieArchetypeStageBladeProp";
+import type { AutoMovieArchetypeStageBladeProp } from "../../props/equipment/AutoMovieArchetypeStageBladeProp";
 
 /**
  * Each display profile gives its default length in metres, and the relative

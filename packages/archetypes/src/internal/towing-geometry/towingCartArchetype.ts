@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
 import { measureTowingAxle } from "./measureTowingAxle";

@@ -7,7 +7,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/AutoMovieCoreDefaultJointAxes";
+import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareChainFit } from "../motion-chain/prepareChainFit";
 import { hingedGeometryOf } from "./hingedGeometryOf";

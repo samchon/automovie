@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStandingLamp } from "../../props/AutoMovieArchetypeStandingLamp";
+import type { AutoMovieArchetypeStandingLamp } from "../../props/household/AutoMovieArchetypeStandingLamp";
 
 /**
  * Shade masses in kilograms for the RINGSTA table and floor forms.

@@ -1,12 +1,10 @@
-import {
-  AutoMovieTemplateScaffold,
-  type IAutoMovieTemplateScaffoldProps,
-} from "@automovie/template";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { formatCount } from "../text/formatCount";
+import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliScaffoldProps";
 import { completeScaffoldCatalogs } from "./completeScaffoldCatalogs";
+import { createScaffold } from "./createScaffold";
+import { isScaffoldInstruction } from "./isScaffoldInstruction";
 import { removeUnshippedInstructions } from "./removeUnshippedInstructions";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
 
@@ -27,7 +25,7 @@ import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
  */
 export function writeScaffold(
   directory: string,
-  props: IAutoMovieTemplateScaffoldProps,
+  props: IAutoMovieCliScaffoldProps,
   force: boolean,
   workspaceFile?: string,
 ): string {
@@ -39,7 +37,7 @@ export function writeScaffold(
     throw new Error(
       `${directory} is not empty; pass --force to write into it, keeping its existing files except AutoMovie's AGENTS.md and .agents/.`,
     );
-  const files: Record<string, string> = AutoMovieTemplateScaffold.create(props);
+  const files: Record<string, string> = createScaffold(props);
   if (workspaceFile !== undefined) completeScaffoldCatalogs(workspaceFile);
   const removed: string[] = removeUnshippedInstructions(directory, files);
   const written: string[] = [];
@@ -47,7 +45,7 @@ export function writeScaffold(
   for (const [relative, content] of Object.entries(files)) {
     const file: string = path.join(directory, relative);
     if (
-      AutoMovieTemplateScaffold.isInstruction(relative) === false &&
+      isScaffoldInstruction(relative) === false &&
       fs.existsSync(file)
     ) {
       if (relative === "pnpm-workspace.yaml" && completeScaffoldCatalogs(file))
@@ -60,15 +58,15 @@ export function writeScaffold(
     written.push(relative);
   }
   return (
-    `Scaffolded ${formatCount(written.length, "file")} into ${directory}\n\n` +
+    `Scaffolded ${countFiles(written.length, "file")} into ${directory}\n\n` +
     listReportedFiles(written) +
     (kept.length === 0
       ? ""
-      : `\n\nKept ${formatCount(kept.length, "existing project file")}\n\n` +
+      : `\n\nKept ${countFiles(kept.length, "existing project file")}\n\n` +
         listReportedFiles(kept)) +
     (removed.length === 0
       ? ""
-      : `\n\nRemoved ${formatCount(removed.length, "instruction file")} this version no longer ships\n\n` +
+      : `\n\nRemoved ${countFiles(removed.length, "instruction file")} this version no longer ships\n\n` +
         listReportedFiles(removed)) +
     renderScaffoldNextSteps(directory, props.kind, kept.length !== 0)
   );
@@ -83,4 +81,9 @@ function listReportedFiles(files: readonly string[]): string {
     .sort((a: string, b: string): number => Number(a > b) - Number(a < b))
     .map((relative: string): string => `  ${relative}`)
     .join("\n");
+}
+
+/** Format installer file counts independently of the production host. */
+function countFiles(count: number, label: string): string {
+  return `${count} ${label}${count === 1 ? "" : "s"}`;
 }

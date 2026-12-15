@@ -30,6 +30,4 @@ test("lids the coil basket to stack on and opens the fish basket to fill", (): v
   const fish = requireArchetypeFixture(basketsScenicContainerConstruction("woodenFishBasket", {}, 1));
   assert.deepEqual(coil.affordances.map((affordance) => affordance.id), ["top"]);
   assert.deepEqual(fish.affordances.map((affordance) => affordance.id), ["inside"]);
-  assert.equal(coil.name, "coil basket");
-  assert.equal(fish.name, "wooden fish basket");
 });

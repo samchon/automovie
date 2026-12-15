@@ -19,5 +19,4 @@ test("builds the 72 in, 3.6 lb 6-pdr worm with 1.5 in staff and conserved part m
   }, 0);
   close(totalMass, worm.body.mass, "mass conservation");
   assert.equal(worm.id, "battery/worm");
-  assert.equal(worm.name, "worm");
 });

@@ -9,7 +9,7 @@ import type {
 
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { readHumanPropBinding } from "../../../../human-performance-reading/readHumanPropBinding";
 import { refusal as ropeLineRefusal } from "../../../../rope/rope-line/refusal";
 

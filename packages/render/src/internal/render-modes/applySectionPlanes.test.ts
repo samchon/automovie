@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieSectionPlane } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderSectionRenderer } from "../../scene/IAutoMovieRenderSectionRenderer";
+import type { IAutoMovieRenderSectionRenderer } from "../../scene/inspection/IAutoMovieRenderSectionRenderer";
 import { applySectionPlanes } from "./applySectionPlanes";
 
 describe("applySectionPlanes", (): void => {

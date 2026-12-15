@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBones,
@@ -11,7 +10,7 @@ import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSuppor
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
 import type { Floor } from "./Floor";
 import type { ISupportPinFloor } from "./ISupportPinFloor";
-import type { SupportContactForm } from "./SupportContactForm";
+import type { prepareSupportPinFloor } from "./prepareSupportPinFloor";
 
 /**
  * What the intervals of a plan share.
@@ -36,20 +35,9 @@ export interface IShared {
   bind: PrepareSupportIntervalMaterial | undefined;
   framesOf: ReturnType<typeof prepareSupportHeldFrames>;
   legsOf: (frames: readonly IPrepareSupportHeldFramesHeldFrames[]) => IPrepareSupportHeldLegsReader | null;
-  form?: SupportContactForm;
-  minima?: (bones: IAutoMovieResolvedBones) => number[];
-  posedByBone?: Map<
-    AutoMovieHumanoidBone,
-    (
-      posture: IAutoMovieMotionHumanPosture,
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ) => IAutoMovieResolvedBones
-  >;
+  pinFloor: ReturnType<typeof prepareSupportPinFloor>;
   /** Lightweight hip-joint FK reader for closed-form knee-clearance gating. */
-  hipBones?: (
-    posture: IAutoMovieMotionHumanPosture,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ) => IAutoMovieResolvedBones;
+  hipBones: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones;
   /** Plan-local endpoint `pinFloor` cache keyed by pin/aim signature and posture. */
   pinFloorCache?: Map<string, Map<IAutoMovieMotionHumanPosture, ISupportPinFloor>>;
   /** Plan-local per-reader deduplication of held-leg endpoint lowest readings. */

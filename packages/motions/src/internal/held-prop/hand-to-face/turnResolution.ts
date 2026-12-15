@@ -18,13 +18,15 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_
  * the turn's axis through the contact, so the step is that tolerance over
  * the hand's length, in radians: about 0.3 degrees on an average man.
  * Parameter body: The body.
+ * Parameter offset: The wrist-to-pivot distance for an aimed tool, metres.
  * Returns: The resolution, degrees.
  */
 export function turnResolution(
   body: IAutoMovieMotionHumanActionContext["body"],
+  offset: number = 0,
 ): number {
   return (
-    ((HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000 / body.measure.hand) * 180) /
+    ((HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000 / (body.measure.hand + offset)) * 180) /
     Math.PI
   );
 }

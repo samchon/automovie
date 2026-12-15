@@ -4,7 +4,7 @@ import {
 } from "@automovie/core";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
+import type { AutoMovieArchetypeSeesaw } from "../../architecture/structure/AutoMovieArchetypeSeesaw";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";

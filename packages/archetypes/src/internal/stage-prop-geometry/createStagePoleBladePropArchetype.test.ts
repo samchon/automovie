@@ -10,7 +10,6 @@ test("stops the shaft where the blade's first section begins and holds it there 
     const shaft = pole.affordance("shaft");
     assert.ok(Math.abs((shaft.length ?? Number.NaN) - base * 1.5) <= 1e-15, kind);
     assert.ok(Math.abs(shaft.frame.translation.y - (base * 1.5) / 2) <= 1e-15, kind);
-    assert.equal(shaft.grip, "two-hand");
     for (const [id, fraction] of [["grip-lower", 0.3], ["grip-upper", 0.7]] satisfies ["grip-lower" | "grip-upper", number][]) {
       const grip = pole.affordance(id);
       assert.ok(Math.abs(grip.frame.translation.y - fraction * base * 1.5) <= 1e-15, `${kind} ${id}`);

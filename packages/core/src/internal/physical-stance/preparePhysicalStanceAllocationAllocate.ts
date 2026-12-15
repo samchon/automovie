@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalStanceAllocation } from "../../physics/AutoMovieCorePhysicalStanceAllocation";
+import type { AutoMovieCorePhysicalStanceAllocation } from "../../physics/solver/AutoMovieCorePhysicalStanceAllocation";
 import { allocatePhysicalStanceAllocationOn } from "./allocatePhysicalStanceAllocationOn";
 import { preparePhysicalStanceSupportClip } from "./preparePhysicalStanceSupportClip";
 

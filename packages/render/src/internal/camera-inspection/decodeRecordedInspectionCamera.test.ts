@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieInspectionCamera, IAutoMovieInspectionCameraRecordError } from "@automovie/interface";
 
-import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 const IDENTITY: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
@@ -54,11 +54,6 @@ describe("decodeRecordedInspectionCamera", (): void => {
     for (const value of [null, [], 3, "camera"]) assert.deepEqual(paths(value), ["$input"]);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Covers independent pose, clip, lens, identity and extra-field errors in one record.
-   * @evidence contracts/development/testing.md#behavioral-verification Decodes the malformed external record through the public camera operation.
-   * @evidence contracts/development/testing.md#independent-expectations Exact paths identify every deliberately corrupted field. The structured finding retains the original position and a repair.
-   */
   test("accumulates independent errors from the same record", (): void => {
     const position: object = { x: 0, y: 0 };
     const result: ReturnType<typeof decode> = decode({

@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { cofactorJacobian } from "./cofactorJacobian";
 
+function near(actual: readonly number[], expected: readonly number[]): void {
+  assert.equal(actual.length, expected.length);
+  actual.forEach((value: number, at: number): void => assert.ok(Math.abs(value - expected[at]!) <= 1e-12, `entry ${at}: ${value}`));
+}
+
 describe("cofactorJacobian", () => {
   test("returns the determinant and the cofactor rows of a stretch", () => {
     // diag(2, 3, 4): det 24, cofactors 3·4, 2·4, 2·3 on the diagonal.
@@ -24,9 +29,32 @@ describe("cofactorJacobian", () => {
       }
   });
 
+  test("returns a rotation as its own cofactor and a fresh matrix each call", () => {
+    // An orthogonal matrix of determinant 1 equals its cofactor matrix.
+    const quarter: number[] = [0, -1, 0, 1, 0, 0, 0, 0, 1];
+    const turned = cofactorJacobian(quarter);
+    assert.equal(turned.determinant, 1);
+    near(turned.matrix, quarter);
+    const shear: number[] = [1, 2, 0, 0, 1, 0, 0, 0, 1];
+    const cofactor = cofactorJacobian(shear);
+    assert.equal(cofactor.determinant, 1);
+    near(cofactor.matrix, [1, 0, 0, -2, 1, 0, 0, 0, 1]);
+    cofactor.matrix[0] = 99;
+    assert.equal(cofactorJacobian(shear).matrix[0], 1);
+  });
+
   test("refuses a reflection, a collapse and an incomplete Jacobian", () => {
     assert.throws(() => cofactorJacobian([-1, 0, 0, 0, 1, 0, 0, 0, 1]), /orientation/);
     assert.throws(() => cofactorJacobian([1, 0, 0, 0, 0, 0, 0, 0, 1]), /orientation/);
     assert.throws(() => cofactorJacobian([1, 0, 0]), /nine row-major/);
+    assert.throws(() => cofactorJacobian([]), /nine row-major/);
+    assert.throws(() => cofactorJacobian([1, 0, 0, 0, 1, 0, 0, 0, 1, 0]), /nine row-major/);
+  });
+
+  test("refuses determinants outside binary64 and keeps an overflowing cofactor raw", () => {
+    for (const scale of [1e-200, 1e308])
+      assert.throws(() => cofactorJacobian([scale, 0, 0, 0, scale, 0, 0, 0, scale]), /local surface orientation/);
+    // det = 1e308 * 1e-308 * 1e308 is finite, but the middle cofactor 1e308 * 1e308 is not.
+    assert.equal(cofactorJacobian([1e308, 0, 0, 0, 1e-308, 0, 0, 0, 1e308]).matrix[4], Infinity);
   });
 });

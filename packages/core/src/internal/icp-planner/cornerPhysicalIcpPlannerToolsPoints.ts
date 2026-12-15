@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 import { interpolatePhysicalIcpPlannerTools } from "./interpolatePhysicalIcpPlannerTools";
 
 export function cornerPhysicalIcpPlannerToolsPoints(input: AutoMovieCorePhysicalIcpPlannerTools.ICornerPointsInput): AutoMovieCorePhysicalIcpPlannerTools.ICornerPointsResult {

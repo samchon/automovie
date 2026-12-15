@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
-import type { AutoMovieArchetypeTrafficCone } from "../../architecture/AutoMovieArchetypeTrafficCone";
+import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetypeTrafficCone } from "../../architecture/structure/AutoMovieArchetypeTrafficCone";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";

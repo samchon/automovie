@@ -75,15 +75,7 @@ export function prepareHolds(
         ? { kind: "fixed", pose }
         : sited[k - 1] === true && still(k - 1, k)
           ? { kind: "still" }
-          : {
-              kind: "solved",
-              solve: prepareHumanArmSeedHold(
-                problem,
-                context,
-                k,
-                (instant ??= prepareHumanArmSeedInstant(problem)),
-              ),
-            },
+          : { kind: "solved" },
     );
   });
   return (
@@ -95,7 +87,15 @@ export function prepareHolds(
       if (hold.kind === "fixed") out[k] = hold.pose;
       else if (hold.kind === "still") out[k] = previous;
       else if (hold.kind === "solved") {
-        const solved: ReturnType<typeof hold.solve> = hold.solve(
+        // A refusal ends the chain before later three-frame models exist.
+        const solve: ReturnType<typeof prepareHumanArmSeedHold> =
+          (hold.solve ??= prepareHumanArmSeedHold(
+            problem,
+            context,
+            k,
+            (instant ??= prepareHumanArmSeedInstant(problem)),
+          ));
+        const solved: ReturnType<typeof solve> = solve(
           previous,
           from?.map(
             (arm: readonly (readonly number[])[]): readonly number[] =>

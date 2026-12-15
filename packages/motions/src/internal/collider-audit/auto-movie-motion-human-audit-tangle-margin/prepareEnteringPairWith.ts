@@ -22,6 +22,7 @@ export function prepareEnteringPairWith(
   j: number,
   target: Depths,
   clearance: Clearance,
+  recorded?: (index: number) => number,
 ): AutoMovieMotionHumanAuditTangleMarginEnteringPair {
   const index: number = i * o.parts.length + j;
   const a: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
@@ -33,7 +34,11 @@ export function prepareEnteringPairWith(
   ) => IAcrossResult = autoMovieMotionHumanAuditTangleMarginPrepareAcross(
     a.probes,
   );
-  return (from: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame, to: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame): IAutoMovieMotionHumanAuditTangleMarginReading => {
+  return (
+    from: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame,
+    to: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame,
+    placed?: AutoMovieMotionHumanAuditTangleModelTarget[],
+  ): IAutoMovieMotionHumanAuditTangleMarginReading => {
     const apart: number = AutoMovieCoreVector3.distance(
       from.centres[i]!,
       to.centres[j]!,
@@ -41,9 +46,21 @@ export function prepareEnteringPairWith(
     if (apart >= reach)
       return { index, base: apart - reach, apart: true, depth: 0 };
     const mine: IAutoMovieMotionHumanColliders.IPlaced = from.placed[i]!;
-    const clear: number = clearance(mine, to.placed[j]!);
-    if (clear > 0) return { index, base: clear, apart: true, depth: 0 };
-    const { depth, base }: IAcrossResult = across(mine, target(to.placed[j]!));
+    const reader: AutoMovieMotionHumanAuditTangleModelTarget = placed === undefined
+      ? target(to.placed[j]!)
+      : (placed[j] ??= target(to.placed[j]!));
+    const { depth, base }: IAcrossResult = across(mine, reader);
+    // A clear direction already has a conservative travel margin from
+    // its probes. A separation certificate can only veto a positive depth.
+    if (depth > 0) {
+      // A solid certificate can only veto this probe depth. When it
+      // cannot improve the existing witness, the probe margin alone
+      // certifies how far the pair can travel before it could improve.
+      if (recorded !== undefined && depth <= recorded(index))
+        return { index, base, apart: false, depth: 0 };
+      const clear: number = clearance(mine, to.placed[j]!);
+      if (clear > 0) return { index, base: clear, apart: true, depth: 0 };
+    }
     return {
       index,
       base,

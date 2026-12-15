@@ -22,8 +22,10 @@ import type {
   IAutoMovieRecoveryOrderedLineage,
   IAutoMovieRecoverySavedSectionCutsBinding,
   IAutoMovieRecoverySectionObservation,
+  IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceSlabsObservation,
+  IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -157,7 +159,11 @@ export namespace AutoMovieRecoveryShape {
     progress?: AutoMovieRecoveryBudgetCallback.Progress,
     sectionLimit?: number,
     onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
-  ): ReturnType<typeof extractRecoveryMeshSections> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryMeshSections,
+    IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoveryMeshSections | null
+  > {
     return extractRecoveryMeshSections(
       input,
       progress,
@@ -187,7 +193,11 @@ export namespace AutoMovieRecoveryShape {
    */
   export function observeSection(
     input: IAutoMovieRecoverySectionObservation.IInput,
-  ): ReturnType<typeof observeRecoverySection> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoverySectionObservation.IResult,
+    IAutoMovieRecoveryError.IInterruption,
+    null
+  > {
     return observeRecoverySection(input);
   }
 
@@ -199,7 +209,11 @@ export namespace AutoMovieRecoveryShape {
    */
   export function observeSourceSlabs(
     input: IAutoMovieRecoverySourceSlabsObservation.IInput,
-  ): ReturnType<typeof observeRecoverySourceSlabs> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoverySlabObservation[],
+    IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoverySlabObservation[] | null
+  > {
     return observeRecoverySourceSlabs(input);
   }
 
@@ -211,7 +225,11 @@ export namespace AutoMovieRecoveryShape {
    */
   export function observeSourceTerminals(
     input: IAutoMovieRecoverySourceTerminalsObservation.IInput,
-  ): ReturnType<typeof observeRecoverySourceTerminals> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoverySourceTerminal[],
+    IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoverySourceTerminal[] | null
+  > {
     return observeRecoverySourceTerminals(input);
   }
 

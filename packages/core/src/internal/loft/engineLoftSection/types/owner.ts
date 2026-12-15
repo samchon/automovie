@@ -21,10 +21,13 @@ import type { Owner } from "../Owner";
 export function owner(
   chain: IAutoMovieLoftChain,
   station: number,
+  admittedBracket?: readonly [number, number],
 ): IAutoMovieResult<Owner | null, IAutoMovieGeometryError, null> {
-  const admitted = admitLayerStation(chain, station);
-  if (!admitted.success) return admitted;
-  const [lo, hi]: [number, number] = readLoftChainLayerBracket(chain, station);
+  if (admittedBracket === undefined) {
+    const admitted = admitLayerStation(chain, station);
+    if (!admitted.success) return admitted;
+  }
+  const [lo, hi] = admittedBracket ?? readLoftChainLayerBracket(chain, station);
   const source = validate(chain, lo, hi);
   if (!source.success) return source;
   const result = active(chain, station);
@@ -32,9 +35,13 @@ export function owner(
   const span = result.value;
   if (span !== null)
     return { success: true, value: span.kind === "basis" ? null : { kind: "span", span } };
-  const layer: IAutoMovieLoftChain.ILayer | undefined = chain.layers.find(
-    (value: IAutoMovieLoftChain.ILayer): boolean => value.y === station,
-  );
+  // Only the two bracketing layers can own this station, including the top.
+  const layer: IAutoMovieLoftChain.ILayer | undefined =
+    chain.layers[lo]!.y === station
+      ? chain.layers[lo]
+      : chain.layers[hi]!.y === station
+        ? chain.layers[hi]
+        : undefined;
   if (layer !== undefined) {
     const endpoint = readEndpoint(layer);
     if (!endpoint.success) return endpoint;

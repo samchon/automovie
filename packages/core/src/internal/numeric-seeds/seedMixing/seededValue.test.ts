@@ -3,6 +3,16 @@ import { describe, test } from "vitest";
 import { seededValue } from "./seededValue";
 
 describe("seededValue", () => {
+  test("tells a trailing zero part from its absence", () => {
+    assert.notEqual(seededValue(1, 2, 0), seededValue(1, 2));
+  });
+
+  test("averages a thousand consecutive seeds near one half", () => {
+    let sum: number = 0;
+    for (let seed: number = 0; seed < 1000; seed++) sum += seededValue(seed);
+    assert.ok(Math.abs(sum / 1000 - 0.5) <= 0.05, `${sum / 1000}`);
+  });
+
   test("draws in [0, 1) and repeats for the same parts", () => {
     const value: number = seededValue(4, 2, 9);
     assert.ok(value >= 0 && value < 1);

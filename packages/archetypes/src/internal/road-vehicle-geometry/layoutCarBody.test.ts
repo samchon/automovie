@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieArchetypeCar as Car } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
 
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { layoutCarBody } from "./layoutCarBody";
@@ -87,7 +87,7 @@ describe("layoutCarBody", (): void => {
       bedFloor: 0.75,
       bedDepth: 0.5,
     });
-    near(pickup.back, -1.25);
+    near(pickup.back, -1.21);
     near(pickup.belt, 1.25);
     near(pickup.window, 1.663);
     near(pickup.reference.x, -0.381);

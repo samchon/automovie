@@ -2,6 +2,8 @@
  * A change of a transport's path laid as a bump.
  */
 export interface IHumanArmTrajectoryDetour {
+  /** The local witness permits a shoulder-side route if this step stalls. */
+  partner?: true;
   /**
    * The ratio of the transport's path the change is whole at, in (0, 1).
    *

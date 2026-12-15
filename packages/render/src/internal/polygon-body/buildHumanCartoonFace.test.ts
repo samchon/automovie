@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import { readCollisionTopology } from "../collision-inspection/readCollisionTopology";
 import { buildHumanCartoonFace } from "./buildHumanCartoonFace";
 
@@ -77,10 +77,13 @@ describe("buildHumanCartoonFace", (): void => {
   });
 
   test("uses the public action names and discloses an unsupported external name", (): void => {
-    const first: "innerBrowRaiser" = AutoMovieRenderHumanCartoon.SUPPORTED_UNITS[0];
-    assert.equal(first, "innerBrowRaiser");
+    const names: AutoMovieRenderHumanCartoon.ActionUnit[] = AutoMovieRenderHumanCartoon.supportedUnits();
+    assert.equal(names[0], "innerBrowRaiser");
+    assert.equal(names.length, 16);
+    names.length = 0;
+    assert.equal(AutoMovieRenderHumanCartoon.supportedUnits().length, 16);
     const supported: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(head, {
-      units: AutoMovieRenderHumanCartoon.SUPPORTED_UNITS.map(
+      units: AutoMovieRenderHumanCartoon.supportedUnits().map(
         (unit: AutoMovieRenderHumanCartoon.ActionUnit): AutoMovieRenderHumanCartoon.IUnitIntensity => ({
           unit, side: "both", intensity: 0.5,
         }),

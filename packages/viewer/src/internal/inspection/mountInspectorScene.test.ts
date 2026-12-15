@@ -717,10 +717,6 @@ class PickReport extends InspectorMountRecording.Report {
  *    applied overlay group with the prop off every layer.
  * 3. Returning to a request that changes nothing applies it once more, then keeps
  *    it across the following seconds.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the visible prop, the request that hides it and the return to an ordinary inspection while the diagnostic reader continues seeing the source pose.
- * @evidence contracts/development/testing.md#behavioral-verification Drives the normal Viewer mount with a recording draw host and a physical scene. Its observer records the original masks and the renderer records the current inspection object and applied masks.
- * @evidence contracts/development/testing.md#independent-expectations A stock prop begins on Three.js layer 0, bitmask 1. The explicit hide request sets its drawn mask to 0. Object identity across frames distinguishes the retained neutral overlay from the new overlay built for each changing pose.
  */
 describe("scene mount inspection reapplication", () => {
   test("keeps an inspection that leaves the observed scene and restores one that changes it", async (): Promise<void> => {
@@ -857,10 +853,6 @@ describe("scene mount inspection reapplication", () => {
  * 7. Hidden witnesses draw no red stroke while the sample is still reported;
  *    showing them again redraws the cube. A pending seek completed after
  *    disposal produces no observation or draw.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes when a placed frame is observed, how review controls change the picture, and what exact frames, playing samples, missing coverage and disposal do to incident reports.
- * @evidence contracts/development/testing.md#behavioral-verification Mounts the Viewer scene with a real scene and a recording frame host. Drives a held seek, review visibility, repeated frames, playhead jumps and disposal, checking provider inputs, rendered witnesses and reported episodes.
- * @evidence contracts/development/testing.md#independent-expectations The film's 24 fps and 640 by 360 raster give frame three at 0.125 s and the delivery aspect. The fixture chooses the two reported pair identities and their ranks. Its 16 ms updates after 13/24 s determine the expected painted playback span.
  */
 describe("scene mount placed diagnostics", () => {
   test("observes the settled placement before review edits and reports exact, playing and disposed episodes", async (): Promise<void> => {
@@ -1133,10 +1125,6 @@ describe("scene mount placed diagnostics", () => {
  * 3. The same frame schedule for a plain subject and a film subject gives the
  *    same draw count. Only the film spends extra placements on collision checks,
  *    and all visible cubes use one stroke geometry with updated coordinates.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes the placed contact and clearance boundaries, hidden and shown reverse seeks, and the work observed through the render host.
- * @evidence contracts/development/testing.md#behavioral-verification Mounts the actual film draw subject in the Inspector with a recording renderer. Reads exact collision packets, poses and red stroke buffers from the ordinary seek and draw path.
- * @evidence contracts/development/testing.md#independent-expectations The unit boxes' centre separation gives signed X gap as centre distance minus one metre, and the contact point lies halfway between the opposed faces. At 8 fps each requested time is its exact output frame divided by eight. The rendered cube spans 0.05 m on each axis and one draw is due per changed picture.
  */
 describe("scene mount film collision", () => {
   const FILM: string = "box-crossing";
@@ -1323,11 +1311,6 @@ describe("scene mount film collision", () => {
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The mounted film places its retained movement while reporting a located route failure.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the registered film subject and normal Inspector mount, then observes the actual rendered pose, the marker mesh and the independent preparation and audit readers.
- * @evidence contracts/development/testing.md#independent-expectations A quarter second gives half the fixture's permitted half-metre displacement. The obstacle point sets the marker centre and the five-centimetre side bounds the fill.
- */
 test("plays the retained motion and paints its located error on the same Inspector picture", async (): Promise<void> => {
   const scene: THREE.Scene = new THREE.Scene();
   const actor: THREE.Group = new THREE.Group();

@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeStageHammerProp } from "../../props/AutoMovieArchetypeStageHammerProp";
+import { AutoMovieArchetypeStageHammerProp } from "../../props/tool/AutoMovieArchetypeStageHammerProp";
 import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 
 /** Padded offset stage hammer. */

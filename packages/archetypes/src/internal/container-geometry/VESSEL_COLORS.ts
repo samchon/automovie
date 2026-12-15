@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
+import type { AutoMovieArchetypeVessel } from "../../props/container/AutoMovieArchetypeVessel";
 
 export const VESSEL_COLORS: Readonly<Record<AutoMovieArchetypeVessel.Kind, string>> =
   {

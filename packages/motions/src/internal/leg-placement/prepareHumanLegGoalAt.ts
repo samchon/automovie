@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { formHumanLegGoal } from "../limb-chain-placement/formHumanLegGoal";

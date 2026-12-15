@@ -113,7 +113,7 @@ function waypointJacobian(
     site === undefined || site.rotation === undefined
       ? undefined
       : {
-          locate: humanArmTrajectoryPairsPrepareLocated(c, a)(k, site),
+          locate: humanArmTrajectoryPairsPrepareLocated(c, a, "frame")(k, site),
           held: humanArmTrajectoryPairsPrepareHeld(site),
         };
   return (

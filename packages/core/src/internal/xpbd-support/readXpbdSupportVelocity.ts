@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { readXpbdArticulationPointChange } from "../xpbd-articulation/readXpbdArticulationPointChange";
 

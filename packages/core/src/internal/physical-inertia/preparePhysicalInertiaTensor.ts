@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalInertiaTensor } from "../../physics/AutoMovieCorePhysicalInertiaTensor";
+import type { AutoMovieCorePhysicalInertiaTensor } from "../../physics/dynamics/AutoMovieCorePhysicalInertiaTensor";
 import type { IPhysicalInertiaEntries } from "./IPhysicalInertiaEntries";
 import { preparePhysicalPrincipalInertia } from "./preparePhysicalPrincipalInertia";
 import { readPhysicalParallelAxisInertia } from "./readPhysicalParallelAxisInertia";

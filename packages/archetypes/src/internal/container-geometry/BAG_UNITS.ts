@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BAG_UNITS: Readonly<

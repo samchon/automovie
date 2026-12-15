@@ -1,17 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreMotionKinematics } from "@automovie/core";
+import { AutoMovieCoreHingedArmSwivel, AutoMovieCoreMotionKinematics } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMoviePlantChain,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { humanLimbChain } from "./humanLimbChain";
+import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 
 describe("prepareHumanLimbFit (#4778)", async () => {
@@ -31,6 +35,43 @@ describe("prepareHumanLimbFit (#4778)", async () => {
     point: { x: -0.18, y: 1.28, z: 0.42 },
     bend: { x: -0.32, y: 1.0, z: 0.08 },
   };
+
+  test("an unchanged ankle aim needs one fit even when the continuation leaves the bracket", (): void => {
+    const point: IAutoMovieVector3 = { x: 0.25, y: 0.125, z: 0.25 };
+    const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+    const goal: IAutoMovieHumanLimbGoal = {
+      point, rotation, contact: { x: 0, y: -0.125, z: 0.125 },
+      bend: { x: 0.25, y: 0.5, z: 0.5 },
+    };
+    const workspace: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace =
+      prepareHumanLimbFit(body, humanLimbChain("rightLeg"))(pose, goal);
+    const contact: ReturnType<typeof prepareFitHumanLimbContact> = prepareFitHumanLimbContact("right", true);
+    const calls: IAutoMovieVector3[] = [];
+    function solve(
+      at: IAutoMovieVector3,
+      _near?: IAutoMovieSwivelNear,
+      capture?: AutoMovieCoreMotionKinematics.IChainEffectorReading,
+    ): IAutoMovieSeededChainFit {
+      calls.push(at);
+      capture!(rotation, (): IAutoMovieVector3 => at);
+      return { pose, seed: { branch: 0, swivel: 90 } };
+    }
+    const near: IAutoMovieSwivelNear = {
+      branch: 0, swivel: 0, aim: { x: 0, y: 0, z: 0 },
+      tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
+    };
+    const result: IAutoMovieSeededChainFit = contact(workspace, goal, solve, near);
+    assert.deepEqual(calls, [point]);
+    assert.equal(result.seed?.swivel, 90);
+    assert.ok(result.seed?.aim !== undefined);
+    assert.equal(Math.hypot(result.seed.aim.x, result.seed.aim.y, result.seed.aim.z), 0);
+
+    // Even a distinct one-micrometre aim must retry the original point
+    // when its swivel leaves the bracket.
+    calls.length = 0;
+    contact(workspace, goal, solve, { ...near, aim: { x: 1e-6, y: 0, z: 0 } });
+    assert.deepEqual(calls, [{ ...point, x: point.x + 1e-6 }, point]);
+  });
 
   test("reuses one prepared limb binding across multiple goals with zero per-call skeleton preparation and bit-exact fits", () => {
     let jointAxesReads: number = 0;

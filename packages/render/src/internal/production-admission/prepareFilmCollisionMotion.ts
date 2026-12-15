@@ -1,7 +1,7 @@
 import { AutoMovieCorePlayback } from "@automovie/core";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { PLACED_MOTION_LIMITS } from "./PLACED_MOTION_LIMITS";
 

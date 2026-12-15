@@ -18,7 +18,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";

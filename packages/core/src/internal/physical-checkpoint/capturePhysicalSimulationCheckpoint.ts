@@ -3,8 +3,8 @@ import type {
   IAutoMoviePhysicalHandoff,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { IAutoMovieCorePhysicalSimulationCheckpointCapture } from "../../physics/IAutoMovieCorePhysicalSimulationCheckpointCapture";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { IAutoMovieCorePhysicalSimulationCheckpointCapture } from "../../physics/dynamics/IAutoMovieCorePhysicalSimulationCheckpointCapture";
 import { physicalContactKey } from "../physical-contact-targets/physicalContactKey";
 import { byPhysicalSimulationCheckpointName } from "./byPhysicalSimulationCheckpointName";
 

@@ -6,8 +6,11 @@ import type {
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { UP } from "../world-axes/UP";
+import { CAR_RECIPE_BACK_DEPTH } from "./CAR_RECIPE_BACK_DEPTH";
+import { CAR_RECIPE_BACK_HEIGHT } from "./CAR_RECIPE_BACK_HEIGHT";
+import { CAR_RECIPE_BACK_OFFSET } from "./CAR_RECIPE_BACK_OFFSET";
 import { CAR_SEAT_CLOTH } from "./CAR_SEAT_CLOTH";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 
@@ -42,7 +45,7 @@ export function addCarCabinSeat(
   handholds?: IAutoMovieAffordance["handholds"],
 ): void {
   const depth: number = 0.48;
-  const rear: number = reference.z - 0.1;
+  const rear: number = reference.z - CAR_RECIPE_BACK_OFFSET;
   builder.box(
     `cushion-${name}`,
     AutoMovieCoreVector3.create(width, 0.12, depth),
@@ -55,8 +58,12 @@ export function addCarCabinSeat(
   );
   builder.box(
     `backrest-${name}`,
-    AutoMovieCoreVector3.create(width, 0.6, 0.1),
-    AutoMovieCoreVector3.create(reference.x, reference.y + 0.3, rear - 0.05),
+    AutoMovieCoreVector3.create(width, CAR_RECIPE_BACK_HEIGHT, CAR_RECIPE_BACK_DEPTH),
+    AutoMovieCoreVector3.create(
+      reference.x,
+      reference.y + CAR_RECIPE_BACK_HEIGHT / 2,
+      rear - CAR_RECIPE_BACK_DEPTH / 2,
+    ),
     { color: CAR_SEAT_CLOTH, density: 0.2 },
   );
   builder.affordance({
@@ -68,7 +75,7 @@ export function addCarCabinSeat(
     extent: null,
     depth,
     width,
-    back: 0.6,
+    back: CAR_RECIPE_BACK_HEIGHT,
     ...(footrests === undefined ? {} : { footrests }),
     ...(handholds === undefined ? {} : { handholds }),
   });

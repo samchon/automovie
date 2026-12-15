@@ -8,31 +8,105 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { chainPoint } from "./chainPoint";
+import { CHAIN_RAY_HIT } from "../../conic/engineViewChain/CHAIN_RAY_HIT";
+import type { ICompiledChainSection } from "../../conic/engineViewChain/ICompiledChainSection";
+import { locateCompiledArc } from "../../conic/engineViewChain/locateCompiledArc";
+import { of as prepareChain } from "../../conic/engineViewChain/of";
+import { solveCompiledArcRay } from "../../conic/engineViewChain/solveCompiledArcRay";
+import { point as conicPoint } from "../../conic/engineViewConic/point";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { cartesian } from "./cartesian";
+import { controls0 } from "./controls0";
 import { declares } from "./declares";
-import { pointFrom } from "./pointFrom";
 import { prepare } from "./prepare";
-import { section } from "./section";
-import { valued } from "./valued";
 
-/** Prepare a native section's point reader. */
+/**
+ * Prepare a native section's point-only (`D0`) reader.
+ *
+ * Preserves exact branch selection, phase-speed positivity (`N x N' > 0`),
+ * positive-norm refusal, and signed-zero parity with `phase(inputs)` while
+ * skipping second-order AD jets and phase tangents.
+ */
 export function point(
   inputs: IAutoMovieLoftViewRead.IValues,
-): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<
+  IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple>,
+  IAutoMovieGeometryError,
+  null
+> {
   if (declares(inputs)) {
-    const mapped: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> = valued(
-      inputs,
-    );
+    const mapped: IAutoMovieResult<
+      IAutoMovieViewChain.IInput,
+      IAutoMovieGeometryError,
+      null
+    > = controls0(inputs);
     if (!mapped.success) return mapped;
-    const built: IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> = section(
-      mapped.value,
-    );
-    return built.success ? { ...built, value: chainPoint(built.value) } : built;
+    const packed: IAutoMovieResult<ICompiledChainSection, IAutoMovieGeometryError, null> =
+      prepareChain(mapped.value, true);
+    if (!packed.success) return packed;
+    const compiled: ICompiledChainSection = packed.value;
+    const twoPi: number = 2 * Math.PI;
+    const firstPhase: number = compiled.first;
+    const arcCount: number = compiled.count;
+    const spanStart: Float64Array = compiled.spanStart;
+    let cursor: number = 0;
+    return {
+      ...mapped,
+      value(
+        phi: number,
+      ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> {
+        let offset: number = (phi - firstPhase) % twoPi;
+        if (offset < 0) offset += twoPi;
+        const p: number = firstPhase + offset;
+        cursor = locateCompiledArc(spanStart, arcCount, p, cursor);
+        if (!solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p), true))
+          return refuseGeometry(
+            "surface",
+            "The split-quarter chain has no admitted phase reading.",
+            { path: "$input.phase", value: phi },
+          );
+        const px: number = CHAIN_RAY_HIT.x;
+        const py: number = CHAIN_RAY_HIT.y;
+        const normSq: number = px * px + py * py;
+        if (!(normSq > 0) && Math.hypot(px, py) <= 0)
+          return refuseGeometry(
+            "surface",
+            "The native primal point has no positive norm.",
+            { path: "$input.point", value: [px, py] },
+          );
+        return { success: true, value: [px, py] };
+      },
+    };
   }
-  const prepared: IAutoMovieResult<IAutoMovieViewConic.ICurve, IAutoMovieGeometryError, null> = prepare(
-    inputs,
-  );
-  return prepared.success
-    ? { ...prepared, value: pointFrom(prepared.value) }
-    : prepared;
+  const prepared: IAutoMovieResult<
+    IAutoMovieViewConic.ICurve,
+    IAutoMovieGeometryError,
+    null
+  > = prepare(inputs);
+  if (!prepared.success) return prepared;
+  const geometry: IAutoMovieViewConic.ICurve = prepared.value;
+  return {
+    ...prepared,
+    value(
+      phi: number,
+    ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> {
+      const ray: Pick<IAutoMovieViewConic.IRay, "point" | "quarter"> | null =
+        conicPoint(geometry, phi);
+      if (ray === null)
+        return refuseGeometry(
+          "surface",
+          "The native source has no admitted phase reading.",
+          { path: "$input.phase", value: phi },
+        );
+      const p: [number, number] = cartesian(ray);
+      const normSq: number = p[0] * p[0] + p[1] * p[1];
+      if (!(normSq > 0) && Math.hypot(p[0], p[1]) <= 0)
+        return refuseGeometry(
+          "surface",
+          "The native primal point has no positive norm.",
+          { path: "$input.point", value: p },
+        );
+      return { success: true, value: p };
+    },
+  };
 }

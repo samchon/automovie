@@ -17,31 +17,33 @@ import type { HumanMutualPairRole } from "./HumanMutualPairRole";
  * greetings and comforting gestures. Reciprocity and the default one-second
  * hold are staging choices. https://doi.org/10.5100/jje.62.75
  */
-export const shoulderClasp: IAutoMovieMotionHumanMutual<
+export function shoulderClasp(): IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanTouch.IHold,
   HumanMutualPairRole
-> = {
-  name: "shoulderClasp",
-  roles: ["one", "other"],
-  /**
-   * Each role performs a palm hold on the opposite role's left shoulder.
-   */
-  act: (
-    role: HumanMutualPairRole,
-    params: IAutoMovieMotionHumanTouch.IHold,
-    cast: Readonly<Record<HumanMutualPairRole, string>>,
-  ): IAutoMovieMotionHumanMutual.IAct => ({
-    name: "touch",
-    params: {
-      target: {
-        kind: "person",
-        subject: role === "one" ? cast.other : cast.one,
-        region: "shoulderLeft",
-      },
-      hand: "right",
-      effector: "palm",
-      kind: "hold",
-      hold: params.hold ?? 1,
-    } satisfies IAutoMovieMotionHumanTouch.IParams,
-  }),
-};
+> {
+  return {
+    name: "shoulderClasp",
+    roles: ["one", "other"],
+    /**
+     * Each role performs a palm hold on the opposite role's left shoulder.
+     */
+    act: (
+      role: HumanMutualPairRole,
+      params: IAutoMovieMotionHumanTouch.IHold,
+      cast: Readonly<Record<HumanMutualPairRole, string>>,
+    ): IAutoMovieMotionHumanMutual.IAct => ({
+      name: "touch",
+      params: {
+        target: {
+          kind: "person",
+          subject: role === "one" ? cast.other : cast.one,
+          region: "shoulderLeft",
+        },
+        hand: "right",
+        effector: "palm",
+        kind: "hold",
+        hold: params.hold ?? 1,
+      } satisfies IAutoMovieMotionHumanTouch.IParams,
+    }),
+  };
+}

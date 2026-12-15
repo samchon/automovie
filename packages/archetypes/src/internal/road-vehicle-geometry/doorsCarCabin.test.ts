@@ -4,7 +4,7 @@ import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } fro
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
 import { doorsCarCabin } from "./doorsCarCabin";
 import { layoutCarBody } from "./layoutCarBody";
@@ -92,12 +92,13 @@ describe("doorsCarCabin", (): void => {
   });
 
   test("gives a van a kerb-side sliding door ending at its bulkhead instead of rear doors", (): void => {
-    const van: Cabin = doors("van", { ...BODY, sideStep: 0.42, loadLength: 2.6, sideDoorWidth: 1, sideDoorHeight: 1.3 });
+    const van: Cabin = doors("van", { ...BODY, height: 2, sideStep: 0.42, loadLength: 2.6, sideDoorWidth: 1, sideDoorHeight: 1.3 });
     const leaf = box(van, "door-sliding");
     nearVector(leaf.size, 0.04, 1.3, 1);
-    nearVector(leaf.at, -0.9, 1.07, -0.346);
+    nearVector(leaf.at, -0.96, 1.07, -0.346);
     const slider: IAutoMovieAffordance = van.affordance("slidingDoor");
     assert.equal(slider.kind, "slider");
+    nearVector(slider.frame.translation, -0.96, 1.07, -0.346);
     near(slider.travel, 1);
     assert.deepEqual(slider.parts, ["door-sliding"]);
     const opening: IAutoMovieAffordance = van.affordance("slidingAperture");

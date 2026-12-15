@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

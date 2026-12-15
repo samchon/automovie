@@ -2,8 +2,8 @@ import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-see
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
 import { HUMAN_ARM_COORDINATE_RATES } from "../HUMAN_ARM_COORDINATE_RATES";
-import { prepareHumanArmKnotSpan } from "../prepareHumanArmKnotSpan";
 import type { IIterate as IHumanArmOptimiserIterate } from "./IIterate";
+import type { IKnots } from "./IKnots";
 import type { IRange as IHumanArmOptimiserRange } from "./IRange";
 import type { IVariable as IHumanArmOptimiserVariable } from "./IVariable";
 
@@ -15,17 +15,15 @@ import type { IVariable as IHumanArmOptimiserVariable } from "./IVariable";
  */
 export function prepareRangesOf(
   c: IHumanArmTrajectoryModelContext,
-  knotted: boolean,
+  knots: IKnots | undefined,
   pinned?: IHumanArmSeedHolds,
 ): (it: IHumanArmOptimiserIterate, n: number) => IHumanArmOptimiserRange[] {
-  const stride: number = knotted ? 3 * c.width : c.width;
+  const stride: number = knots === undefined ? c.width : 3 * c.width;
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(c);
   // A knot's velocity and acceleration are the subproblem's variables in
   // its own time scale (`prepareHumanArmKnotSpan`), in the
   // positions' units.
-  const span: ReturnType<typeof prepareHumanArmKnotSpan> =
-    prepareHumanArmKnotSpan(c.times);
   const variables: readonly IHumanArmOptimiserVariable[] = c.times.flatMap(
     (_: number, k: number): IHumanArmOptimiserVariable[] =>
       inner(k)
@@ -40,7 +38,7 @@ export function prepareRangesOf(
                 // Hold this arm's position only while it has a site of its own.
                 fixed:
                   pinned?.[k] !== undefined && c.sites[a]![k] !== undefined,
-                span: span(k),
+                span: knots?.span(k) ?? 1,
                 rate: HUMAN_ARM_COORDINATE_RATES[d] ?? Infinity,
               }),
             ),
@@ -63,7 +61,7 @@ export function prepareRangesOf(
         out[base] = { low: bound[0] - value, high: bound[1] - value, scale: 1 };
       }
       if (fixed) out[base] = { low: 0, high: 0, scale: 1 };
-      if (!knotted || it.rates === undefined) continue;
+      if (knots === undefined || it.rates === undefined) continue;
       // The velocity within the coordinate's own rate, the limit the
       // retiming holds it to (`HUMAN_ARM_COORDINATE_RATES`, TOPP-RA's
       // first-order constraint); the acceleration, which the retiming

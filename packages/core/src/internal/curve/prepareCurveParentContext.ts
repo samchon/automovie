@@ -5,7 +5,7 @@ import type {
   IAutoMovieCurveHierarchyFrame64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMatrix4 } from "../../math/AutoMovieCoreMatrix4";
+import { AutoMovieCoreMatrix4 } from "../../math/algebra/AutoMovieCoreMatrix4";
 
 /**
  * Index a hierarchy's frames, world matrices and boundary edges.

@@ -15,9 +15,10 @@ export interface ISnapshotInspectionSurfacesProps {
   camera: THREE.Camera;
 
   /**
-   * Whether a mesh's posed world box can matter to the query.
+   * Whether a mesh's posed world box can matter to the query. Omit to
+   * include every eligible mesh without reading its posed bounds.
    */
-  admit: (box: THREE.Box3) => boolean;
+  admit?: (box: THREE.Box3) => boolean;
 
   /**
    * Whether to leave out triangles of transparent or transmissive materials.
@@ -28,4 +29,7 @@ export interface ISnapshotInspectionSurfacesProps {
    * Most triangles the snapshot may read.
    */
   triangleBudget: number;
+
+  /** Skip median partitioning when a frame pick consumes the snapshot once. */
+  singleRay?: boolean;
 }

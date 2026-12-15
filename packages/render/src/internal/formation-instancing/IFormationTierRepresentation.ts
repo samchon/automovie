@@ -1,4 +1,4 @@
-import type { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
+import type { AutoMovieRenderFormationCycle } from "../../scene/formation/AutoMovieRenderFormationCycle";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 
 /**

@@ -75,10 +75,6 @@ test("refuses weights that miss a bone, end short of 1 or leave [0, 1]", () => {
  * 2. Adjacent root tracks meet at half a second. Exactly the second owns the
  *    seam, its final key is read at one second, and a zero-width track at one
  *    second writes nothing.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the aim dependencies and the exact track boundaries pinned by the case.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public prepared evaluator with explicit root, joint and live aim tracks and reordered sample seconds.
- * @evidence contracts/development/testing.md#independent-expectations The whole pose is the reference for the requested spine dependency, and a separate read without the neck track demonstrates that the neck affects the aim. The seam and final positions are values of authored keys.
  */
 describe("prepared track demand", () => {
   test("keeps the tracks a demanded aim reads and the final key of a track at the end", async () => {

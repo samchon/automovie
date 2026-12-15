@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { SIDES } from "../../reference-frames/SIDES";

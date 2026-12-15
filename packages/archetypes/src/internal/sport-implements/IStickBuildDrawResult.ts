@@ -1,7 +1,7 @@
 import "@automovie/core";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
+import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArchetypeStick";
 
 /**
  * What draw prepares for its caller.

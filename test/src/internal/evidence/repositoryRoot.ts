@@ -10,14 +10,6 @@ import path from "node:path";
  *
  * @returns The absolute root directory.
  * @throws {Error} When no directory up to the file system's root holds a `pnpm-workspace.yaml`.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the marker searched for, why a depth from `__dirname` is not used, the result and the refusal.
- * @evidence contracts/development/implementation.md#principled-implementation Walks the directory chain upward from `__dirname` to the first directory holding the workspace file, the marker pnpm itself resolves a workspace by.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One loop over parent directories with one existence check each.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No depth or directory name is assumed; a missing marker throws instead of answering a guessed path.
- * @evidence contracts/development/implementation.md#efficient-algorithms One existence check per directory level, at most the depth of the path.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading of the file system with nothing to share across calls.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Holds no handle and retains nothing.
  */
 export function repositoryRoot(): string {
   let at: string = __dirname;

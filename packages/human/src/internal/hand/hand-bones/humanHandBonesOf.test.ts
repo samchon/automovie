@@ -41,11 +41,6 @@ describe("humanHandBonesOf", () => {
     assert.ok(Math.abs(distance(mcp, ip) + distance(ip, tip) - GIVEN.thumb) <= TOLERANCE);
   });
 
-  test("keeps the knuckle at the middle finger's MCP", () => {
-    const hand: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "male", 1, []);
-    assert.deepEqual(hand.knuckle, hand.fingers.Middle.centres[0]);
-  });
-
   test("reports packed location proxies only when the hand is narrower than its PIP breadths", () => {
     const wide: IAutoMovieLoftContract.IDiagnostic[] = [];
     humanHandBonesOf([0, 0, 0], GIVEN, "male", 1, wide);

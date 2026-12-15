@@ -1,4 +1,5 @@
-import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/IAutoMovieRenderViewerCameraDepthPrecisionReport";
+import type { AutoMovieRenderViewerCameraDepthPrecision } from "../../scene/camera/AutoMovieRenderViewerCameraDepthPrecision";
+import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/camera/IAutoMovieRenderViewerCameraDepthPrecisionReport";
 import { evaluateViewerCameraDepthPrecision } from "./evaluateViewerCameraDepthPrecision";
 
 /**
@@ -6,7 +7,7 @@ import { evaluateViewerCameraDepthPrecision } from "./evaluateViewerCameraDepthP
  * report or throwing with the observed status, clips, projection and bit count.
  */
 export function assertViewerCameraDepthPrecision(
-  props: Parameters<typeof evaluateViewerCameraDepthPrecision>[0],
+  props: AutoMovieRenderViewerCameraDepthPrecision.IProps,
 ): IAutoMovieRenderViewerCameraDepthPrecisionReport {
   const report: IAutoMovieRenderViewerCameraDepthPrecisionReport =
     evaluateViewerCameraDepthPrecision(props);

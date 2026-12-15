@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeKayakPaddle } from "../../vehicles/AutoMovieArchetypeKayakPaddle";
+import type { AutoMovieArchetypeKayakPaddle } from "../../vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";

@@ -8,14 +8,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanGrappling } from "../../grappling/AutoMovieMotionHumanGrappling";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGrappling } from "../../templates/interaction/grappling/AutoMovieMotionHumanGrappling";
 import { HUMAN_TOUCH_EFFECTORS } from "../../internal/touch-contact/HUMAN_TOUCH_EFFECTORS";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
-import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
-import { AutoMovieMotionHumanMelee } from "../../striking/AutoMovieMotionHumanMelee";
-import { AutoMovieMotionHumanStageFight } from "../../striking/AutoMovieMotionHumanStageFight";
+import { AutoMovieMotionHumanReaction } from "../../templates/expression/reaction/AutoMovieMotionHumanReaction";
+import { AutoMovieMotionHumanMelee } from "../../templates/activity/striking/AutoMovieMotionHumanMelee";
+import { AutoMovieMotionHumanStageFight } from "../../templates/activity/striking/AutoMovieMotionHumanStageFight";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";

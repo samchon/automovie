@@ -36,17 +36,8 @@ describe("createSphericalBallArchetype", (): void => {
     }
   });
 
-  test("rings for hard balls and stays soft for inflated or felt ones", (): void => {
-    for (const kind of ["pool", "bowling", "golf", "tableTennis", "fieldHockey"] satisfies ("pool" | "bowling" | "golf" | "tableTennis" | "fieldHockey")[]) assert.equal(requireArchetypeFixture(createSphericalBallArchetype({ kind }, 1)).acoustic, "plastic", kind);
-    for (const kind of ["football", "basketball", "tennis", "cricket"] satisfies ("football" | "basketball" | "tennis" | "cricket")[]) assert.equal(requireArchetypeFixture(createSphericalBallArchetype({ kind }, 1)).acoustic, "soft", kind);
-  });
-
   /**
    * Baseball ground contact data belongs to the authored surface pairing.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The fixture states the chosen independent normal and rolling ratios.
-   * @evidence contracts/development/testing.md#behavioral-verification The public ball preserves both supplied contact coefficients.
-   * @evidence contracts/development/testing.md#independent-expectations Omitting the staged pair on a baseball leaves its rebound unspecified.
    */
   test("carries authored restitution and rolling for a staged grounder", () => {
     const baseball = requireArchetypeFixture(createSphericalBallArchetype({ kind: "baseball", restitution: 0.4, rolling: 0.03 }));

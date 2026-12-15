@@ -1,4 +1,4 @@
-import type { AutoMovieMotionFlock } from "../../../entity/AutoMovieMotionFlock";
+import type { AutoMovieMotionFlock } from "../../../primitives/entity/animal/AutoMovieMotionFlock";
 import { plan } from "./plan";
 
 /**

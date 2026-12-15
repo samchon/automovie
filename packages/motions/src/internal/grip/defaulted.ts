@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanDefault,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 
 /** A numeric default's value for this occurrence and its use. */
 export function defaulted(

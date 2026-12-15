@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanCannon } from "../../cannon/AutoMovieMotionHumanCannon";
-import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import type { AutoMovieMotionHumanCannon } from "../../templates/cannon/AutoMovieMotionHumanCannon";
+import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 
 /** Prepare No. 2 placing the held charge or shot into the gun's muzzle socket. */
 export function prepareCannonLoad(

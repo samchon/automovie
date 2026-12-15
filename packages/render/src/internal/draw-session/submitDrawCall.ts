@@ -10,11 +10,11 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
-import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspectionMarkFindings";
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
@@ -63,7 +63,8 @@ export async function submitDrawCall(
     call.background === "transparent" ? "transparent" : undefined;
 
   // The supersampled surface keeps marks at the requested output-pixel width.
-  const factor: number = shade === "beauty" ? SUPERSAMPLE : 1;
+  const beautyScale: 1 | 2 = call.supersample ?? SUPERSAMPLE;
+  const factor: number = shade === "beauty" ? beautyScale : 1;
   const width: number = call.width * factor;
   const height: number = call.height * factor;
   function configureRaster(hookCanReadCanvas: boolean): void {
@@ -144,7 +145,7 @@ export async function submitDrawCall(
           scene,
           call.seconds,
           delivery ? "delivery" : "capture",
-          { renderer, factor: SUPERSAMPLE },
+          { renderer, factor: beautyScale },
           picture.byShot,
           placed,
           clearMouths,

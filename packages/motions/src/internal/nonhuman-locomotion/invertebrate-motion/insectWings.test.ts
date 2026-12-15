@@ -1,7 +1,7 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
+import type { AutoMovieMotionInvertebrate } from "../../../primitives/legged/invertebrate/AutoMovieMotionInvertebrate";
 import { insectWings } from "./insectWings";
 
 /** A 0.3 g insect beating 60-degree strokes at 40 Hz: a beat every 1/40 s. */

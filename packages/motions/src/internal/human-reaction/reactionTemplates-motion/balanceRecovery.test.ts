@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import type { AutoMovieMotionHumanReaction } from "../../../reaction/AutoMovieMotionHumanReaction";
+import type { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { balanceRecovery } from "./balanceRecovery";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 

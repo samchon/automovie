@@ -22,6 +22,9 @@ export interface IToolClockInput {
    */
   travel: number;
 
+  /** Minimum seconds per cycle after applying the requested tempo. */
+  minimumPeriod?: number;
+
   /**
    * The cycles worked.
    */

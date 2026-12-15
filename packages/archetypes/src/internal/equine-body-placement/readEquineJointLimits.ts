@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/AutoMovieArchetypeEquineJointLimits";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/equine/AutoMovieArchetypeEquineJointLimits";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { EQUINE_JOINT_FLEXION_SIDES } from "./EQUINE_JOINT_FLEXION_SIDES";
 import { EQUINE_JOINT_LIMIT_OBSERVATIONS } from "./EQUINE_JOINT_LIMIT_OBSERVATIONS";
 

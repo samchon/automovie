@@ -14,31 +14,31 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanBase,
-} from "../../authoring/AutoMovieMotionHumanBase";
+} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanFlight,
-} from "../../authoring/AutoMovieMotionHumanFlight";
+} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import {
   AutoMovieMotionHumanFrame,
-} from "../../authoring/AutoMovieMotionHumanFrame";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanGuard,
-} from "../../authoring/AutoMovieMotionHumanGuard";
+} from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import {
   AutoMovieMotionHumanPhases,
-} from "../../authoring/AutoMovieMotionHumanPhases";
+} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanStep,
-} from "../../authoring/AutoMovieMotionHumanStep";
+} from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../authoring/AutoMovieMotionHumanVariation";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import {
   AutoMovieMotionHumanWeapon,
-} from "../../authoring/AutoMovieMotionHumanWeapon";
+} from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -128,9 +128,25 @@ export function prepareHumanFootStrike(
     context,
     { phases },
   );
+  const turning: ReturnType<typeof AutoMovieMotionHumanStep.shuffle> | undefined = turn === 0
+    ? undefined
+    : AutoMovieMotionHumanStep.shuffle(context, {
+        phases,
+        travel: { x: 0, y: 0, z: 0 },
+        pivot: kicking === "left" ? "right" : "left",
+        free: true,
+        turn,
+        start: "start",
+        end: "impact",
+      });
+  // The flight carries the body the stance turns beneath it, so the arc
+  // reads its attitude through the turn.
   const travelled: ReturnType<typeof AutoMovieMotionHumanFlight.arc> | undefined = flight === undefined
     ? undefined
-    : AutoMovieMotionHumanFlight.arc(context, {
+    : AutoMovieMotionHumanFlight.arc(AutoMovieMotionHumanAuthoring.over(context, [
+        base,
+        ...(turning?.value === undefined || turning.value === null ? [] : [turning.value]),
+      ]), {
         phases,
         start: "hop",
         end: "land",
@@ -198,19 +214,7 @@ export function prepareHumanFootStrike(
           },
         },
       }),
-      ...(turn === 0
-        ? []
-        : [
-            AutoMovieMotionHumanStep.shuffle(context, {
-              phases,
-              travel: { x: 0, y: 0, z: 0 },
-              pivot: kicking === "left" ? "right" : "left",
-              free: true,
-              turn,
-              start: "start",
-              end: "impact",
-            }),
-          ]),
+      ...(turning === undefined ? [] : [turning]),
       ...(travelled === undefined ? [] : [travelled]),
     ],
     decisive: "impact",

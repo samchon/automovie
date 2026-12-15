@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreEllipticFunctions } from "../../math/AutoMovieCoreEllipticFunctions";
+import { AutoMovieCoreEllipticFunctions } from "../../math/calculus/AutoMovieCoreEllipticFunctions";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { ICourseSample } from "./ICourseSample";
 import { prepareSwing } from "./prepareSwing";

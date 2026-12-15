@@ -5,7 +5,7 @@ import { describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import { planHumanShuffle } from "./planHumanShuffle";

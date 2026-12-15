@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieProjectileAttitudeFixed } from "./IAutoMovieProjectileAttitudeFixed";
 import type { IAutoMovieProjectileAttitudeSpin } from "./IAutoMovieProjectileAttitudeSpin";
 import type { IAutoMovieProjectileAttitudeVelocity } from "./IAutoMovieProjectileAttitudeVelocity";

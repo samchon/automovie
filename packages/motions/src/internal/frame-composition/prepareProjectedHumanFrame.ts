@@ -10,7 +10,7 @@ import type {
   IAutoMoviePrepareChainConstants,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IPrepareProjectedHumanFrameRow as IRow } from "./IPrepareProjectedHumanFrameRow";
 import { prepareProjectedHumanFrameInclude as include } from "./prepareProjectedHumanFrameInclude";

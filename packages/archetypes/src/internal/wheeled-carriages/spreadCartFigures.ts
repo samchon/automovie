@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { ICartDimensionRange } from "./ICartDimensionRange";
 import type { ICartModels } from "./ICartModels";
 

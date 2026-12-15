@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../scene/IAutoMovieRenderSelectPlacedChecksCustody";
+import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksCustody";
 import { holderOf } from "./holderOf";
 
 function custody(

@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import type { ISkinPoseMorph } from "./ISkinPoseMorph";
 import type { ISkinPosePosition } from "./ISkinPosePosition";
@@ -77,6 +78,15 @@ export interface ISkinPose {
   /** Whether those morphs were relative. */
   poseMorphsRelative: boolean;
 
+  /** The active sparse morph layout the posed cache was computed with, or null. */
+  poseSparseMorphLayout: ISparseMorphLayout | null;
+
+  /** The `ISparseMorphLayout.version` the posed cache was computed with, or `-1`. */
+  poseSparseMorphVersion: number;
+
+  /** The live sparse morph weights the posed cache was computed with. */
+  poseSparseMorphWeights: number[];
+
   /**
    * Whether the joint-only sphere is usable, or undefined until computed for
    * the current key.
@@ -85,4 +95,10 @@ export interface ISkinPose {
 
   /** The joint-only sphere when usable. */
   readonly envelope: THREE.Sphere;
+
+  /**
+   * Conservative morph displacement margin (`sum_t |w_t| * R_t`) baked into
+   * `envelope`, metres.
+   */
+  envelopeMorphMargin: number;
 }

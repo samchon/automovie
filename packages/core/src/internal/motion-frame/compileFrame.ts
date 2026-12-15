@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionFrame } from "../../motion/AutoMovieCoreMotionFrame";
+import type { AutoMovieCoreMotionFrame } from "../../motion/evaluation/AutoMovieCoreMotionFrame";
 import type { FrameMode } from "./FrameMode";
 import type { FrameTarget } from "./FrameTarget";
 import type { IFrameBinding } from "./IFrameBinding";

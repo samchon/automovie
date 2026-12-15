@@ -1,0 +1,382 @@
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as http from "node:http";
+import * as net from "node:net";
+import * as os from "node:os";
+import * as path from "node:path";
+import { describe, test } from "vitest";
+
+import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
+import { serveProductionDrawPage } from "./serveProductionDrawPage";
+
+describe("serveProductionDrawPage", () => {
+  interface IServerConfig {
+    root: string;
+    cacheDir: string;
+    optimizeDeps: { entries: string[] };
+    plugins: {
+      name: string;
+      configureServer: (server: IMiddlewareHost) => void;
+    }[];
+    server: {
+      host: string;
+      port: number;
+      strictPort: boolean;
+      open: boolean;
+      hmr: boolean;
+      watch: null;
+    };
+  }
+
+  interface IMiddlewareHost {
+    middlewares: { use: (route: string, handler: unknown) => void };
+  }
+
+  /** A recording Vite whose server starts unless told to fail. */
+  function recording(failure: Error | null = null, clientEnvironment = true) {
+    const calls: string[] = [];
+    const configs: IServerConfig[] = [];
+    const routes: string[] = [];
+    const vite = {
+      createServer: async (config: IServerConfig) => {
+        calls.push("create");
+        configs.push(config);
+        for (const plugin of config.plugins)
+          plugin.configureServer({
+            middlewares: { use: (route: string): number => routes.push(route) },
+          });
+        return {
+          listen: async (): Promise<void> => {
+            calls.push("listen");
+            if (failure !== null) throw failure;
+          },
+          close: async (): Promise<void> => {
+            calls.push("close");
+          },
+          ...(clientEnvironment
+            ? {
+                environments: {
+                  client: {
+                    warmupRequest: async (url: string): Promise<void> => {
+                      calls.push(`warm ${url}`);
+                    },
+                    moduleGraph: {
+                      getModuleByUrl: async (url: string) => ({
+                        url,
+                        importedModules: new Set(),
+                      }),
+                    },
+                  },
+                },
+              }
+            : {}),
+        };
+      },
+    };
+    return { vite, calls, configs, routes };
+  }
+
+  function withRoot(run: (root: string) => Promise<void>): Promise<void> {
+    const root: string = fs.mkdtempSync(
+      path.join(os.tmpdir(), "automovie-draw-page-"),
+    );
+    fs.mkdirSync(path.join(root, "src"));
+    fs.writeFileSync(
+      path.join(root, "src", "index.ts"),
+      "export const subjects = [];\n",
+    );
+    return run(root).finally(() => fs.rmSync(root, { recursive: true }));
+  }
+
+  test("serves this run's entry from the kind's folder without reloading once its graph is transformed, and removes the entry on close", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const { vite, calls, configs, routes } = recording();
+      const stages: string[] = [];
+      const page: AutoMovieHostPage.IServeDrawPageHandle =
+        await serveProductionDrawPage({
+          root,
+          module: path.join("src", "index.ts"),
+          vite,
+          begin: (stage) => {
+            stages.push(`requested ${stage}`);
+            return (): void => {
+              stages.push(`acknowledged ${stage}`);
+            };
+          },
+        });
+      const [config] = configs;
+      assert.ok(config !== undefined);
+      const folder: string = path.join(
+        root,
+        "node_modules",
+        ".cache",
+        "automovie",
+        "draw",
+      );
+      assert.equal(config.root, folder);
+      assert.equal(config.cacheDir, path.join(folder, ".vite"));
+      const [entry] = config.optimizeDeps.entries;
+      assert.ok(entry !== undefined);
+      assert.match(
+        entry,
+        /^draw-\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/u,
+      );
+      assert.match(
+        fs.readFileSync(
+          path.join(folder, entry.replace(/\.html$/u, ".js")),
+          "utf8",
+        ),
+        /AutoMovieRenderDraw\.installAutoMovieDraw\(subjects\);/u,
+      );
+      assert.deepEqual(
+        [
+          config.server.host,
+          config.server.strictPort,
+          config.server.hmr,
+          config.server.watch,
+        ],
+        ["127.0.0.1", true, false, null],
+      );
+      assert.deepEqual(routes, [
+        "/__automovie/human-skin/prepare",
+        "/__automovie/human-skin",
+        "/__automovie/motion",
+        "/__automovie/frame",
+      ]);
+      assert.ok(page.frameTransport !== undefined);
+      assert.equal(page.url, `http://127.0.0.1:${config.server.port}/${entry}`);
+      assert.deepEqual(stages, [
+        "requested vite-serve",
+        "acknowledged vite-serve",
+      ]);
+
+      await page.close();
+      assert.deepEqual(calls, [
+        "create",
+        "listen",
+        `warm /${entry.replace(/\.html$/u, ".js")}`,
+        "close",
+      ]);
+      assert.equal(fs.existsSync(path.join(folder, entry)), false);
+      assert.equal(fs.existsSync(folder), true);
+    });
+  });
+
+  test("gives concurrent runs their own entries in one shared root", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const { vite, configs } = recording();
+      const first: AutoMovieHostPage.IServeDrawPageHandle =
+        await serveProductionDrawPage({
+          root,
+          module: path.join("src", "index.ts"),
+          vite,
+        });
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      const second: AutoMovieHostPage.IServeDrawPageHandle =
+        await serveProductionDrawPage({
+          root,
+          module: path.join("src", "index.ts"),
+          vite,
+        });
+      const [a, b] = configs;
+      assert.ok(a !== undefined && b !== undefined);
+      assert.equal(a.root, b.root);
+      assert.equal(a.cacheDir, b.cacheDir);
+      assert.notEqual(a.optimizeDeps.entries[0], b.optimizeDeps.entries[0]);
+      await first.close();
+      assert.equal(
+        fs.existsSync(path.join(b.root, b.optimizeDeps.entries[0]!)),
+        true,
+      );
+      await second.close();
+    });
+  });
+
+  test("closes the server, removes the entry and leaves the stage unacknowledged when Vite fails to listen", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const failure: Error = new Error("port in use");
+      const { vite, calls, configs } = recording(failure);
+      const stages: string[] = [];
+      await assert.rejects(
+        serveProductionDrawPage({
+          root,
+          module: path.join("src", "index.ts"),
+          vite,
+          begin: (stage) => {
+            stages.push(`requested ${stage}`);
+            return undefined;
+          },
+        }),
+        (error: unknown): boolean => error === failure,
+      );
+      assert.deepEqual(calls, ["create", "listen", "close"]);
+      assert.deepEqual(stages, ["requested vite-serve"]);
+      const [config] = configs;
+      assert.equal(
+        fs.existsSync(
+          path.join(config!.root, config!.optimizeDeps.entries[0]!),
+        ),
+        false,
+      );
+    });
+  });
+
+  test("explains the Vite peer requirement and closes a server without a client environment", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const { vite, calls, configs } = recording(null, false);
+      await assert.rejects(
+        serveProductionDrawPage({ root, module: "src/index.ts", vite }),
+        {
+          message: `The Vite server in ${root} has no client environment. Install the Vite version required by automovie's peer dependencies.`,
+        },
+      );
+      assert.deepEqual(calls, ["create", "close"]);
+      const [config] = configs;
+      assert.equal(
+        fs.existsSync(
+          path.join(config!.root, config!.optimizeDeps.entries[0]!),
+        ),
+        false,
+      );
+    });
+  });
+
+  test("enables in-memory skin archive reuse only when reuseSkinArchives is true and clears it on close", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const hash: string = "c".repeat(64);
+      const archive: Buffer = Buffer.alloc(64, 17);
+      const storedPath: string = path.join(
+        root,
+        "node_modules",
+        ".cache",
+        "automovie",
+        "human-skin",
+        "v1",
+        hash,
+      );
+      const mountSkinGet = async (
+        reuseSkinArchives: boolean | undefined,
+      ): Promise<{
+        page: AutoMovieHostPage.IServeDrawPageHandle;
+        getArchive: () => Promise<{ status: number; body: Buffer }>;
+        closeHttp: () => Promise<void>;
+      }> => {
+        fs.mkdirSync(path.dirname(storedPath), { recursive: true });
+        fs.writeFileSync(storedPath, archive);
+        const { vite, configs } = recording();
+        const page: AutoMovieHostPage.IServeDrawPageHandle =
+          await serveProductionDrawPage({
+            root,
+            module: path.join("src", "index.ts"),
+            vite,
+            ...(reuseSkinArchives === undefined ? {} : { reuseSkinArchives }),
+          });
+        const config: IServerConfig = configs[0]!;
+        const skinPlugin = config.plugins.find(
+          (plugin): boolean => plugin.name === "automovie-human-skin",
+        );
+        assert.ok(skinPlugin !== undefined);
+        let handler:
+          | ((req: http.IncomingMessage, res: http.ServerResponse) => void)
+          | undefined;
+        skinPlugin.configureServer({
+          middlewares: {
+            use: (route: string, fn: unknown): void => {
+              if (route === "/__automovie/human-skin") {
+                handler = fn as (
+                  req: http.IncomingMessage,
+                  res: http.ServerResponse,
+                ) => void;
+              }
+            },
+          },
+        });
+        assert.ok(handler !== undefined);
+        const server: http.Server = http.createServer(
+          (req: http.IncomingMessage, res: http.ServerResponse): void => {
+            req.url = (req.url ?? "").replace(
+              /^\/__automovie\/human-skin/u,
+              "",
+            );
+            handler!(req, res);
+          },
+        );
+        await new Promise<boolean>((resolve: (ok: boolean) => void): void => {
+          server.listen(0, "127.0.0.1", (): void => resolve(true));
+        });
+        const listenPort: number = (server.address() as net.AddressInfo).port;
+        const getArchive = (): Promise<{ status: number; body: Buffer }> =>
+          new Promise<{ status: number; body: Buffer }>(
+            (
+              resolve: (reply: { status: number; body: Buffer }) => void,
+              reject: (error: unknown) => void,
+            ): void => {
+              const req: http.ClientRequest = http.request(
+                {
+                  host: "127.0.0.1",
+                  port: listenPort,
+                  method: "GET",
+                  path: `/__automovie/human-skin/v1/${hash}`,
+                  headers: {
+                    host: `127.0.0.1:${config.server.port}`,
+                    "sec-fetch-site": "same-origin",
+                    connection: "close",
+                  },
+                },
+                (res: http.IncomingMessage): void => {
+                  const chunks: Buffer[] = [];
+                  res.on("data", (chunk: Buffer): void => {
+                    chunks.push(chunk);
+                  });
+                  res.on("end", (): void =>
+                    resolve({
+                      status: res.statusCode!,
+                      body: Buffer.concat(chunks),
+                    }),
+                  );
+                },
+              );
+              req.on("error", reject);
+              req.end();
+            },
+          );
+        const closeHttp = (): Promise<void> =>
+          new Promise<boolean>((resolve: (ok: boolean) => void): void => {
+            server.close((): void => resolve(true));
+          }).then((): void => undefined);
+        return { page, getArchive, closeHttp };
+      };
+
+      // Default (opt-in omitted): disk remains authoritative after deletion.
+      const uncached = await mountSkinGet(undefined);
+      try {
+        assert.equal((await uncached.getArchive()).status, 200);
+        fs.rmSync(storedPath);
+        assert.equal((await uncached.getArchive()).status, 204);
+      } finally {
+        await uncached.page.close();
+        await uncached.closeHttp();
+      }
+
+      // Opt-in reuseSkinArchives: true serves from memory and clears on close.
+      const cached = await mountSkinGet(true);
+      let closedPage: boolean = false;
+      try {
+        const initial = await cached.getArchive();
+        assert.equal(initial.status, 200);
+        assert.deepEqual(initial.body, archive);
+        fs.rmSync(storedPath);
+        const warm = await cached.getArchive();
+        assert.equal(warm.status, 200);
+        assert.deepEqual(warm.body, archive);
+        await cached.page.close();
+        closedPage = true;
+        const afterClose = await cached.getArchive();
+        assert.equal(afterClose.status, 204);
+      } finally {
+        if (!closedPage) await cached.page.close();
+        await cached.closeHttp();
+      }
+    });
+  });
+});

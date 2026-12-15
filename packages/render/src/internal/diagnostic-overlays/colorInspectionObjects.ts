@@ -1,13 +1,15 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionMaterial } from "../../scene/AutoMovieRenderInspectionMaterial";
+import type { AutoMovieRenderInspectionMaterial } from "../../scene/inspection/AutoMovieRenderInspectionMaterial";
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
+import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
 import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
+import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import type { IColorInspectionObjectsImplementationSwap } from "./IColorInspectionObjectsImplementationSwap";
 
 /**
@@ -62,6 +64,7 @@ export function colorInspectionObjects(
       const dual: boolean = readDualQuaternionSkinning(mesh);
       if (readEightSlotSkinning(mesh)) applyEightSlotSkinning(material, dual);
       else if (dual) applyDualQuaternionSkinning(material);
+      if (readSparseMorphMesh(mesh)) applySparseMorphMaterial(material);
       swaps.push({ mesh, prior: mesh.material });
       mesh.material = material;
     }

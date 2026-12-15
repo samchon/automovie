@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypePoolWater } from "../../sport/AutoMovieArchetypePoolWater";
+import type { AutoMovieArchetypePoolWater } from "../../sport/field/AutoMovieArchetypePoolWater";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { POOL_WATER_BANDS } from "./POOL_WATER_BANDS";
 import { POOL_WATER_UNITS } from "./POOL_WATER_UNITS";

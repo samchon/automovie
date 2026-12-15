@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderTextureResolver } from "../../scene/AutoMovieRenderTextureResolver";
+import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import { minFilter } from "./minFilter";
 import { wrapMode } from "./wrapMode";
 

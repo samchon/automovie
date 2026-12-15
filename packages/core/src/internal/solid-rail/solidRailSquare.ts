@@ -1,9 +1,7 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 /**
  * Read the square chart direction at unit world speed from jet `j`.
@@ -13,7 +11,7 @@ import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVecto
  * solve, vanishing speed or zero sidedness.
  */
 export function solidRailSquare(
-  j: IAutoMovieSolidSurface.IJet,
+  j: ISolidSurfaceJet1,
   tangent: readonly [number, number],
   toward: Readonly<AutoMovieVector3Tuple>,
   side: number,

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import type { IQuadrupedStridePlanStride } from "./IQuadrupedStridePlanStride";
 
 /** One decided stride together with its prepared clock. */

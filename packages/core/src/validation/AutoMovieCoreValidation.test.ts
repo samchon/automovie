@@ -23,10 +23,6 @@ describe("AutoMovieCoreValidation.validateDeclaredReferences", (): void => {
    * 1. Records `a, b, a` declare {a, b} and report the second `a` at `[2].id`.
    * 2. References `a, x, a` against {a, b} report `x` unresolved at `[1]` and the
    *    second `a` duplicated at `[2]`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers collecting declared identities and locating repeated or unresolved references.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the declaration collector and validateDeclaredReferences on fixed identifier arrays and compares exact findings.
-   * @evidence contracts/development/testing.md#independent-expectations In a, b, a only the last a repeats. In a, x, a, x is absent from the declared set and the last a is duplicated. The expected indices follow those input positions.
    */
   test("collectDeclaredIds gathers the declared ids and reports each repeat at the record that repeats it; validateDeclaredReferences reports each reference that resolves to no declared id and each repeated reference, at its index", (): void => {
     function read(collector: AutoMovieCoreViolationCollector): string[][] {
@@ -77,10 +73,6 @@ describe("AutoMovieCoreValidation.validateExpressionResult", (): void => {
    * 3. JawOpen at weight 1.5 fails with a range finding on `.weight`.
    * 4. Two jawOpen rows (0.3 and 0.6) fail with a type finding on `.channel`, though
    *    both weights are valid.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers one admitted expression and independent intensity, weight and duplicate-channel findings.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateExpressionResult with a supported preset and typed blendshape rows, mutating each tested condition independently.
-   * @evidence contracts/development/testing.md#independent-expectations The valid intensity and weight lie in [0, 1], while two and 1.5 exceed it. Two jawOpen rows violate channel uniqueness despite their individually valid weights.
    */
   test("validateExpressionResult admits a supported preset with unique channels whose intensity and weights lie in [0, 1]", (): void => {
     const valid: IAutoMovieConstraintValidation = AutoMovieCoreValidation.validateExpressionResult(
@@ -130,10 +122,6 @@ describe("AutoMovieCoreValidation.validatePoseResult", (): void => {
    *    succeeds; a rotation with w = 2 fails with a range finding at
    *    `$input.root.rotation`; a scale y of 0 fails with a range finding at
    *    `$input.root.scale.y`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers pose identity, named and unique joints, default and overridden limits, and root transform admission.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validatePoseResult on the conventional rig with isolated substitutions of identity, bone, range or root records.
-   * @evidence contracts/development/testing.md#independent-expectations The fixture names its rig and available bones, so the alternate id and absent or repeated bone are detectable. Elbow 175 exceeds the default 150 but fits the 200 override. Quaternion norm and positive scale are independent root conditions.
    */
   test("validatePoseResult admits a pose against its target rig: skeleton identity, bone membership and uniqueness, range of motion and the root transform", (): void => {
     const skeleton: IAutoMovieSkeleton = createSkeleton();
@@ -238,10 +226,6 @@ describe("AutoMovieCoreValidation.validateRange", (): void => {
    * 4. Closed infinite endpoints admit every value, the infinities included; an open
    *    lower infinite end excludes -Infinity by IEEE order with one located
    *    diagnostic carrying the authored value.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers open and closed scalar bounds, interval text, values at machine extremes, and infinite values compared by IEEE order under unbounded endpoints.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `validateRange` with explicit and default inclusivity. It checks rejection paths, diagnostic text, and preserved values, including infinite inputs when both bounds are infinite.
-   * @evidence contracts/development/testing.md#independent-expectations The finite endpoints distinguish open from closed. Values -1 and 91 lie outside [0, 90]. Zero, both signed MAX_VALUE values and both infinities lie inside closed infinite bounds, and -Infinity is not above an open -Infinity end.
    */
   test("validateRange admits a scalar against independently open or closed endpoints; the default interval is closed and the legacy form is open at the lower end", (): void => {
     function camera(value: number): IAutoMovieConstraintViolation[] {
@@ -376,10 +360,6 @@ describe("AutoMovieCoreValidation.validateTransformScalars", (): void => {
    * 1. The identity transform with unit scale reports nothing.
    * 2. A zero y scale and a negative z scale report scale.y and scale.z only.
    * 3. A rotation of norm 2 reports at `rotation`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers valid identity transform and independently located scale and quaternion failures.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateTransformScalars using the same translation and typed rotation or scale substitutions.
-   * @evidence contracts/development/testing.md#independent-expectations Unit scale and quaternion satisfy the transform. Zero Y and negative Z violate their scalar bounds, and w = 2 has norm two and faults only the rotation.
    */
   test("validateTransformScalars requires a unit rotation and every scale axis above zero", (): void => {
     const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -422,10 +402,6 @@ describe("AutoMovieCoreValidation.validateColor", (): void => {
    * 3. A label `red` is a type finding at `hex`.
    * 4. White labelled `#000000` contradicts its channels: a type finding at `hex`.
    * 5. With r out of range the label is not compared: only the range finding.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers channel range, optional and uppercase labels, malformed or contradictory swatches and dependent-validation order.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateColor on literal linear colors and collects the kind and path of each finding.
-   * @evidence contracts/development/testing.md#independent-expectations White encodes white irrespective of hex letter case. The malformed word cannot be a six-digit swatch, black contradicts white, and an invalid numeric triple does not supply a comparison swatch.
    */
   test("validateColor holds each linear channel and a stated alpha to [0, 1], a stated hex label to #RRGGBB, and, when the channels are valid, that label to the sRGB encoding of the channels in either case", (): void => {
     function findings(color: IAutoMovieColor): string[][] {

@@ -9,16 +9,19 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { ISolidSharedCurveFootRead } from "./ISolidSharedCurveFootRead";
+import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
 import { SOLID_SHARED_CURVE_GRID } from "./SOLID_SHARED_CURVE_GRID";
 import { SOLID_SHARED_CURVE_ROUNDING } from "./SOLID_SHARED_CURVE_ROUNDING";
 import { SOLID_SHARED_CURVE_STEPS } from "./SOLID_SHARED_CURVE_STEPS";
 import { solidSharedCurveRefuseFoot } from "./solidSharedCurveRefuseFoot";
+import { solidSurfaceJet1 } from "./solidSurfaceJet1";
 
 export function solidSharedCurveCreate(
   input: IAutoMovieSolidSharedCurve.IInput,
@@ -212,10 +215,14 @@ export function solidSharedCurveCreate(
         "a part without a declared domain needs the start of its first foot",
       );
     const first = input.loop(0);
-    const sampled = solidDomainJet(face, first.point[0], first.point[1]);
+    const sampled: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+      face,
+      first.point[0],
+      first.point[1],
+    );
     if (!sampled.success)
       return refuse("shared loop", readGeometryFailureReason(sampled), sampled.errors);
-    const origin = sampled.value;
+    const origin: ISolidSurfaceJet1 | null = sampled.value;
     if (origin === null)
       return refuse(
         "shared loop",
@@ -292,10 +299,29 @@ export function solidSharedCurveCreate(
     part.period === undefined
       ? 0
       : Math.round((closingPoint.phi - first.phi) / period);
-  const opened = part.jet(first.s, first.phi);
+  const readPartJet1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(part);
+  const readFaceJet1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(face);
+  const opened: IAutoMovieResult<
+    ISolidSurfaceJet1,
+    IAutoMovieGeometryError,
+    null
+  > =
+    readPartJet1 !== undefined
+      ? readPartJet1(first.s, first.phi)
+      : part.jet(first.s, first.phi);
   if (!opened.success)
     return refuse("closed loop", readGeometryFailureReason(opened), opened.errors);
-  const start = opened.value;
+  const start: ISolidSurfaceJet1 = opened.value;
   const miss: number = AutoMovieCoreSolidVector.norm(
     AutoMovieCoreSolidVector.combine([
       [closingPoint.s - first.s, start.u],
@@ -341,12 +367,26 @@ export function solidSharedCurveCreate(
   const toward: IAutoMovieSolidSharedCurve.IShared["toward"] = (
     p: IAutoMovieSolidIntersection.IPoint,
   ) => {
-    const hostSample = face.jet(p.y, p.theta);
+    const hostSample: IAutoMovieResult<
+      ISolidSurfaceJet1,
+      IAutoMovieGeometryError,
+      null
+    > =
+      readFaceJet1 !== undefined
+        ? readFaceJet1(p.y, p.theta)
+        : face.jet(p.y, p.theta);
     if (!hostSample.success) return hostSample;
-    const partSample = part.jet(p.s, p.phi);
+    const partSample: IAutoMovieResult<
+      ISolidSurfaceJet1,
+      IAutoMovieGeometryError,
+      null
+    > =
+      readPartJet1 !== undefined
+        ? readPartJet1(p.s, p.phi)
+        : part.jet(p.s, p.phi);
     if (!partSample.success) return partSample;
-    const b = hostSample.value;
-    const a = partSample.value;
+    const b: ISolidSurfaceJet1 = hostSample.value;
+    const a: ISolidSurfaceJet1 = partSample.value;
     const along: number = AutoMovieCoreSolidVector.dot(p.tangent, p.tangent);
     if (along <= 0) return { success: true, value: null };
 

@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHandshakeForearm } from "../partner-exchange/readHandshakeForearm";
@@ -37,7 +37,7 @@ import { prepareHumanMeetingKindDeclared } from "./prepareHumanMeetingKindDeclar
 import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
 
 /**
- * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,
+ * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.kinds()`) declares,
  * as the kind the performance's meeting resolves (`motionMeeting`).
  *
  * The place rule is the same for every entry. A hand role pivots its contact

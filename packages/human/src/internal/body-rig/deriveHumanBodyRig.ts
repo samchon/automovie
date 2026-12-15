@@ -30,9 +30,9 @@ import type { IHumanBodyHelperLaw } from "./IHumanBodyHelperLaw";
 import type { IHumanBodyRig } from "./IHumanBodyRig";
 import type { IHumanBodySegment } from "./IHumanBodySegment";
 import type { IHumanBodyWeightLaw } from "./IHumanBodyWeightLaw";
-import { castHumanSkinRay } from "./castHumanSkinRay";
+import type { IHumanRestMeshQuery } from "./IHumanRestMeshQuery";
 import { deriveHumanBodySegments } from "./deriveHumanBodySegments";
-import { isInsideHumanSkin } from "./isInsideHumanSkin";
+import { prepareHumanRestMeshQuery } from "./prepareHumanRestMeshQuery";
 
 const Q = AutoMovieCoreQuaternion;
 const SIDES = ["left", "right"] as const;
@@ -129,6 +129,11 @@ export function deriveHumanBodyRig(props: {
   const drivers: IAutoMovieHelperDriver[] = [];
   const segments = {} as IHumanBodyRig["segments"];
   const reflected: Map<AutoMovieHumanoidBone, number> = new Map();
+  let restMeshQuery: IHumanRestMeshQuery | undefined;
+  function restQuery(): IHumanRestMeshQuery {
+    restMeshQuery ??= prepareHumanRestMeshQuery(props.positions, props.indices);
+    return restMeshQuery;
+  }
   // Reverse stations have no distal joint behind them. Intersect the
   // reflected segment with the skin once per bone. This preserves a
   // fraction of the available span even when the heel is very short.
@@ -136,9 +141,7 @@ export function deriveHumanBodyRig(props: {
   function reverseLength(seg: IHumanBodySegment): number {
     const cached: number | undefined = reflected.get(seg.bone);
     if (cached !== undefined) return cached;
-    const distance: number = castHumanSkinRay(
-      props.positions,
-      props.indices,
+    const distance: number = restQuery().cast(
       seg.origin,
       scale(seg.along, -1),
     );
@@ -172,7 +175,7 @@ export function deriveHumanBodyRig(props: {
       let radial: number = 0;
       if (law.depth > 0) {
         const foot: AutoMovieVector3Tuple = along(seg, station);
-        if (!isInsideHumanSkin(props.positions, props.indices, foot))
+        if (!restQuery().isInside(foot))
           throw new Error(
             `deriveHumanBodyRig: ${name(law.name)}'s ${law.segment} station lies outside the skin`,
           );
@@ -183,12 +186,7 @@ export function deriveHumanBodyRig(props: {
             scale(seg.outward, Math.sin(angle)),
           ),
         );
-        const hit: number = castHumanSkinRay(
-          props.positions,
-          props.indices,
-          foot,
-          ray,
-        );
+        const hit: number = restQuery().cast(foot, ray);
         if (!Number.isFinite(hit))
           throw new Error(
             `deriveHumanBodyRig: ${name(law.name)}'s ray from the ${law.segment} axis meets no skin`,
@@ -382,10 +380,140 @@ export function deriveHumanBodyRig(props: {
     helpers,
     drivers,
     segments,
-    share(point: readonly [number, number, number], weights: Map<AutoMovieSkinJoint, number>): void {
-      for (const family of families) family.share(point, weights);
+    share(
+      point: readonly [number, number, number],
+      weights: Map<AutoMovieSkinJoint, number>,
+    ): void {
+      for (let i: number = 0; i < families.length; ++i)
+        families[i]!.share(point, weights);
+    },
+    prepareSlotShare(
+      palette: readonly AutoMovieSkinJoint[],
+      paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>,
+    ): (
+      x: number,
+      y: number,
+      z: number,
+      accumulated: Float64Array,
+      used: Int32Array,
+      usedMark: Uint8Array,
+      usedCount: number,
+    ) => number {
+      const familyCount: number = families.length;
+      const bound: ((
+        x: number,
+        y: number,
+        z: number,
+        accumulated: Float64Array,
+        used: Int32Array,
+        usedMark: Uint8Array,
+        usedCount: number,
+      ) => number)[] = new Array(familyCount);
+      const paletteCount: number = palette.length;
+      const slotDeg: Int32Array = new Int32Array(paletteCount);
+      const familySourceSlots: Int32Array[] = new Array(familyCount);
+      for (let f: number = 0; f < familyCount; ++f) {
+        const prepared: IBoundFamily = families[f]!.bindSlots(paletteIndex);
+        bound[f] = prepared.apply;
+        familySourceSlots[f] = prepared.boneSlots;
+        for (let k: number = 0; k < prepared.boneSlots.length; ++k) {
+          const slot: number = prepared.boneSlots[k]!;
+          slotDeg[slot] = slotDeg[slot]! + 1;
+        }
+      }
+      const slotFamStarts: Int32Array = new Int32Array(paletteCount + 1);
+      for (let s: number = 0; s < paletteCount; ++s)
+        slotFamStarts[s + 1] = slotFamStarts[s]! + slotDeg[s]!;
+      const slotFamIds: Int32Array = new Int32Array(slotFamStarts[paletteCount]!);
+      const slotFamCur: Int32Array = slotFamStarts.slice(0, paletteCount);
+      for (let f: number = 0; f < familyCount; ++f) {
+        const boneSlots: Int32Array = familySourceSlots[f]!;
+        for (let k: number = 0; k < boneSlots.length; ++k) {
+          const slot: number = boneSlots[k]!;
+          const pos: number = slotFamCur[slot]!;
+          slotFamCur[slot] = pos + 1;
+          slotFamIds[pos] = f;
+        }
+      }
+      const famQueued: Uint8Array = new Uint8Array(familyCount);
+      const famQueue: Int32Array = new Int32Array(familyCount);
+      return (
+        x: number,
+        y: number,
+        z: number,
+        accumulated: Float64Array,
+        used: Int32Array,
+        usedMark: Uint8Array,
+        usedCount: number,
+      ): number => {
+        // Dispatch only families whose source bones appear in `used[0..count-1]`
+        // in exact ascending family order `0..familyCount-1`, including any
+        // downstream family triggered by slots written by an earlier family.
+        let qLen: number = 0;
+        for (let i: number = 0; i < usedCount; ++i) {
+          const slot: number = used[i]!;
+          if (accumulated[slot]! <= 0) continue;
+          const end: number = slotFamStarts[slot + 1]!;
+          for (let k: number = slotFamStarts[slot]!; k < end; ++k) {
+            const f: number = slotFamIds[k]!;
+            if (famQueued[f] === 0) {
+              famQueued[f] = 1;
+              famQueue[qLen++] = f;
+            }
+          }
+        }
+        if (qLen === 0) return usedCount;
+        let count: number = usedCount;
+        let cursor: number = 0;
+        while (cursor < qLen) {
+          // Pick the smallest queued family index >= current minimum so execution
+          // order matches `for (let f = 0; f < familyCount; ++f)` identically.
+          let bestPos: number = cursor;
+          let bestFam: number = famQueue[cursor]!;
+          for (let j: number = cursor + 1; j < qLen; ++j) {
+            const candidate: number = famQueue[j]!;
+            if (candidate < bestFam) {
+              bestFam = candidate;
+              bestPos = j;
+            }
+          }
+          if (bestPos !== cursor) {
+            famQueue[bestPos] = famQueue[cursor]!;
+            famQueue[cursor] = bestFam;
+          }
+          ++cursor;
+          const prevCount: number = count;
+          count = bound[bestFam]!(x, y, z, accumulated, used, usedMark, count);
+          for (let i: number = prevCount; i < count; ++i) {
+            const slot: number = used[i]!;
+            const end: number = slotFamStarts[slot + 1]!;
+            for (let k: number = slotFamStarts[slot]!; k < end; ++k) {
+              const f: number = slotFamIds[k]!;
+              if (f > bestFam && famQueued[f] === 0) {
+                famQueued[f] = 1;
+                famQueue[qLen++] = f;
+              }
+            }
+          }
+        }
+        for (let i: number = 0; i < qLen; ++i) famQueued[famQueue[i]!] = 0;
+        return count;
+      };
     },
   };
+}
+
+interface IBoundFamily {
+  readonly boneSlots: Int32Array;
+  readonly apply: (
+    x: number,
+    y: number,
+    z: number,
+    accumulated: Float64Array,
+    used: Int32Array,
+    usedMark: Uint8Array,
+    usedCount: number,
+  ) => number;
 }
 
 interface IFrame {
@@ -402,7 +530,11 @@ interface IPlacedHelper extends IFrame {
 }
 
 interface IPreparedFamily {
-  share(point: readonly [number, number, number], weights: Map<AutoMovieSkinJoint, number>): void;
+  share(
+    point: readonly [number, number, number],
+    weights: Map<AutoMovieSkinJoint, number>,
+  ): void;
+  bindSlots(paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>): IBoundFamily;
 }
 
 /**
@@ -429,7 +561,19 @@ function prepareFamily(
     }
   }
   interface ISection {
-    segment: IHumanBodySegment;
+    ox: number;
+    oy: number;
+    oz: number;
+    alx: number;
+    aly: number;
+    alz: number;
+    anx: number;
+    any: number;
+    anz: number;
+    oux: number;
+    ouy: number;
+    ouz: number;
+    ref: number;
     along: number;
     anterior: number;
     outward: number;
@@ -448,7 +592,24 @@ function prepareFamily(
       const segment: IHumanBodySegment = segments[s][law.segment];
       let section: ISection | undefined = sections.get(segment);
       if (section === undefined) {
-        section = { segment, along: 0, anterior: 0, outward: 0 };
+        section = {
+          ox: segment.origin[0],
+          oy: segment.origin[1],
+          oz: segment.origin[2],
+          alx: segment.along[0],
+          aly: segment.along[1],
+          alz: segment.along[2],
+          anx: segment.anterior[0],
+          any: segment.anterior[1],
+          anz: segment.anterior[2],
+          oux: segment.outward[0],
+          ouy: segment.outward[1],
+          ouz: segment.outward[2],
+          ref: segment.reference,
+          along: 0,
+          anterior: 0,
+          outward: 0,
+        };
         sections.set(segment, section);
       }
       const joint: AutoMovieSkinJoint =
@@ -462,44 +623,126 @@ function prepareFamily(
   }
   // All members on one side read the same place on the segment.
   const coordinates: ISection[] = Array.from(sections.values());
-  const scores: Float64Array = new Float64Array(scored.length);
+  const scoredCount: number = scored.length;
+  const scores: Float64Array = new Float64Array(scoredCount);
+
+  function evaluateScores(px: number, py: number, pz: number): number {
+    for (let i: number = 0; i < coordinates.length; ++i) {
+      const section: ISection = coordinates[i]!;
+      const dx: number = px - section.ox;
+      const dy: number = py - section.oy;
+      const dz: number = pz - section.oz;
+      const ref: number = section.ref;
+      section.along =
+        (dx * section.alx + dy * section.aly + dz * section.alz) / ref;
+      section.anterior =
+        (dx * section.anx + dy * section.any + dz * section.anz) / ref;
+      section.outward =
+        (dx * section.oux + dy * section.ouy + dz * section.ouz) / ref;
+    }
+    let best: number = -Infinity;
+    for (let k: number = 0; k < scoredCount; ++k) {
+      const x: IScored = scored[k]!;
+      const m: IHumanBodyWeightLaw.IMember = x.member;
+      const s: number = x.section.along;
+      const a: number = x.section.anterior;
+      const o: number = x.section.outward;
+      const z: number =
+        m.bias +
+        s *
+          (m.along +
+            m.alongAlong * s +
+            m.alongAnterior * a +
+            m.alongOutward * o) +
+        a * (m.anterior + m.anteriorAnterior * a + m.anteriorOutward * o) +
+        o * (m.outward + m.outwardOutward * o);
+      scores[k] = z;
+      if (z > best) best = z;
+    }
+    let sum: number = 0;
+    for (let k: number = 0; k < scoredCount; ++k) {
+      const e: number = Math.exp(scores[k]! - best);
+      scores[k] = e;
+      sum += e;
+    }
+    return sum;
+  }
+
   return {
-    share(point: readonly [number, number, number], weights: Map<AutoMovieSkinJoint, number>): void {
+    share(
+      point: readonly [number, number, number],
+      weights: Map<AutoMovieSkinJoint, number>,
+    ): void {
       let total: number = 0;
-      for (const bone of bones) {
-        total += weights.get(bone) ?? 0;
-        weights.delete(bone);
+      for (let i: number = 0; i < bones.length; ++i) {
+        const bone: AutoMovieSkinJoint = bones[i]!;
+        const w: number | undefined = weights.get(bone);
+        if (w !== undefined) {
+          total += w;
+          weights.delete(bone);
+        }
       }
       if (total <= 0) return;
-      for (const section of coordinates) {
-        const segment: IHumanBodySegment = section.segment;
-        const d: AutoMovieVector3Tuple = sub(point as AutoMovieVector3Tuple, segment.origin);
-        section.along = dot(d, segment.along) / segment.reference;
-        section.anterior = dot(d, segment.anterior) / segment.reference;
-        section.outward = dot(d, segment.outward) / segment.reference;
+      const sum: number = evaluateScores(point[0], point[1], point[2]);
+      for (let k: number = 0; k < scoredCount; ++k) {
+        const joint: AutoMovieSkinJoint = scored[k]!.joint;
+        weights.set(joint, (weights.get(joint) ?? 0) + (total * scores[k]!) / sum);
       }
-      let best: number = -Infinity;
-      scored.forEach((x: IScored, k: number): void => {
-        const m: IHumanBodyWeightLaw.IMember = x.member;
-        const s: number = x.section.along;
-        const a: number = x.section.anterior;
-        const o: number = x.section.outward;
-        const z: number =
-          m.bias +
-          s * (m.along + m.alongAlong * s + m.alongAnterior * a + m.alongOutward * o) +
-          a * (m.anterior + m.anteriorAnterior * a + m.anteriorOutward * o) +
-          o * (m.outward + m.outwardOutward * o);
-        scores[k] = z;
-        if (z > best) best = z;
-      });
-      let sum: number = 0;
-      for (let k: number = 0; k < scores.length; ++k) {
-        scores[k] = Math.exp(scores[k]! - best);
-        sum += scores[k]!;
+    },
+    bindSlots(
+      paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>,
+    ): IBoundFamily {
+      const boneSlotList: number[] = [];
+      for (let i: number = 0; i < bones.length; ++i) {
+        const slot: number | undefined = paletteIndex.get(bones[i]!);
+        if (slot !== undefined) boneSlotList.push(slot);
       }
-      scored.forEach((x: IScored, k: number): void => {
-        weights.set(x.joint, (weights.get(x.joint) ?? 0) + (total * scores[k]!) / sum);
-      });
+      const boneSlots: Int32Array = Int32Array.from(boneSlotList);
+      const memberSlots: Int32Array = new Int32Array(scoredCount);
+      for (let k: number = 0; k < scoredCount; ++k) {
+        const joint: AutoMovieSkinJoint = scored[k]!.joint;
+        const slot: number | undefined = paletteIndex.get(joint);
+        if (slot === undefined)
+          throw new Error(
+            `shareHumanBodySkinWeights: "${joint}" is not in the palette`,
+          );
+        memberSlots[k] = slot;
+      }
+      return {
+        boneSlots,
+        apply: (
+          x: number,
+          y: number,
+          z: number,
+          accumulated: Float64Array,
+          used: Int32Array,
+          usedMark: Uint8Array,
+          usedCount: number,
+        ): number => {
+          let total: number = 0;
+          for (let i: number = 0; i < boneSlots.length; ++i) {
+            const slot: number = boneSlots[i]!;
+            const w: number = accumulated[slot]!;
+            if (w !== 0) {
+              total += w;
+              accumulated[slot] = 0;
+            }
+          }
+          if (total <= 0) return usedCount;
+          const sum: number = evaluateScores(x, y, z);
+          let count: number = usedCount;
+          for (let k: number = 0; k < scoredCount; ++k) {
+            const slot: number = memberSlots[k]!;
+            const share: number = (total * scores[k]!) / sum;
+            if (usedMark[slot] === 0 && share > 0) {
+              usedMark[slot] = 1;
+              used[count++] = slot;
+            }
+            accumulated[slot] = accumulated[slot]! + share;
+          }
+          return count;
+        },
+      };
     },
   };
 }

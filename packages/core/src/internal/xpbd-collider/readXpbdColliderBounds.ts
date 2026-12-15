@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
 import { boundRotatedPhysicalBox } from "../physical-bounds/boundRotatedPhysicalBox";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { add as addVector3 } from "../vectors/vector3/add";

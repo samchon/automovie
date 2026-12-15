@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieMotionError, IAutoMovieMotionHumanBody, IAutoMovieRigidTransform } from "@automovie/interface";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import type { AutoMovieMotionHumanBalanceWalk } from "../../exercise/AutoMovieMotionHumanBalanceWalk";
+import type { AutoMovieMotionHumanBalanceWalk } from "../../templates/activity/exercise/AutoMovieMotionHumanBalanceWalk";
 import { prepareAuthoredBalanceWalk } from "./prepareAuthoredBalanceWalk";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 

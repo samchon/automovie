@@ -12,9 +12,6 @@ import * as path from "node:path";
  * An installed production checks a delivery camera from its authored module.
  * The post blocks the first two samples and the third is clear. The failed
  * stage retains the measured blocker, time window and subject projection.
- *
- * @evidence contracts/development/testing.md#behavioral-verification A fresh process runs the installed CLI bin with an unavailable Chromium executable.
- * @evidence contracts/development/testing.md#independent-expectations The centered metre box starts 4.5 metres from a 90-degree camera, so each projected bound has magnitude 1/9. The 2 Hz samples before the post disappears are 0 and 0.5 seconds.
  */
 export function test_sdk_camera_precheck(): void {
   const root: string = process.cwd();

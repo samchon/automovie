@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewHermite,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IOutwardInterval } from "../outward-interval/IOutwardInterval";
 import { addOutwardIntervals } from "../outward-interval/addOutwardIntervals";

@@ -27,3 +27,11 @@ void test("refuses a source at another station, of another frame or without an a
 void test("refuses layer derivatives a jet-less source does not carry", (): void => {
   assert.match(readGeometryRefusal(validate(layer({ frameSource: source({}), frameSlopes: FRAME }))), /station 1/);
 });
+
+void test("refuses a rewritten frame with an extra coordinate after a matching triple", (): void => {
+  const rewritten = { ...FRAME, u: [...FRAME.u, 1] };
+  assert.match(
+    readGeometryRefusal(validate(layer({ frame: rewritten, frameSource: source({}) }))),
+    /differs from its layer data/,
+  );
+});

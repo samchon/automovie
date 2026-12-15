@@ -6,7 +6,7 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/AutoMovieCoreSolidMeshConstraints";
+import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
-import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
+import { AutoMovieArchetypePaper } from "../../props/equipment/AutoMovieArchetypePaper";
 import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

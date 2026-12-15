@@ -1,4 +1,4 @@
-import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
 import type { IControls } from "./IControls";
 import type { ILift } from "./ILift";
 import type { IStation } from "./IStation";
@@ -9,10 +9,11 @@ export function fill(station: IStation, n: number, t: number): void {
   if (station.filled === undefined || controls === null) return;
   const u: number = ((((t / (2 * Math.PI)) % 1) + 1) % 1) * n;
   const i: number = Math.min(n - 1, Math.floor(u));
+  const orderCount: number = controls.weights.length;
   for (let offset: number = -1; offset <= 2; offset++) {
     const j: number = (i + offset + n) % n;
     if (station.filled[j] === 1) continue;
-    for (let order: number = 0; order < 3; order++) {
+    for (let order: number = 0; order < orderCount; order++) {
       const w: number[] = controls.weights[order]!;
       controls.c[order]![j] = AutoMovieCoreStationHermite.component(
         controls.a,

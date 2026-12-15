@@ -8,10 +8,10 @@ import type {
 
 import {
   AutoMovieMotionHumanPhases,
-} from "../../../authoring/AutoMovieMotionHumanPhases";
+} from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../../authoring/AutoMovieMotionHumanVariation";
+} from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import type { ICrabWalkRoute } from "./ICrabWalkRoute";
 import { measureCrabWalkRoute } from "./measureCrabWalkRoute";

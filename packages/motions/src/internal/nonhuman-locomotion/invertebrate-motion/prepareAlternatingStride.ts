@@ -1,4 +1,4 @@
-import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
+import type { AutoMovieMotionInvertebrate } from "../../../primitives/legged/invertebrate/AutoMovieMotionInvertebrate";
 import { prepareStride } from "./prepareStride";
 
 /** Use the same half-stride handoff for tripod and tetrapod groups. */

@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalDisturbanceResponse } from "../../physics/AutoMovieCorePhysicalDisturbanceResponse";
+import type { AutoMovieCorePhysicalDisturbanceResponse } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceResponse";
 import { constantPhysicalDisturbanceForm } from "./constantPhysicalDisturbanceForm";
 import { targetPhysicalDisturbanceResponse } from "./targetPhysicalDisturbanceResponse";
 import { testPhysicalDisturbanceResponse } from "./testPhysicalDisturbanceResponse";

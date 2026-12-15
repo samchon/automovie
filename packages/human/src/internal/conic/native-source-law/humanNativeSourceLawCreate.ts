@@ -11,7 +11,7 @@ import type {
   IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import { humanResultReason } from "../../result/humanResultReason";
 import { humanNativeScaleProfileConstant } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import { humanNativeSourceLawVarying } from "./humanNativeSourceLawVarying";

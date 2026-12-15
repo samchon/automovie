@@ -70,11 +70,6 @@ function area(positions: readonly number[], indices: readonly number[], triangle
 }
 
 describe("prepareMeshSelfContact", () => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Dense opposing layers have quadratically many facing pairs even when the consumer needs only a running area.
-   * @evidence contracts/development/testing.md#behavioral-verification Count each callback on alternating parallel layers. Repeat without a callback and inspect the ordinary collected result.
-   * @evidence contracts/development/testing.md#independent-expectations Sixteen layers of each winding within a millimetre give 256 pairs of opposite parity. Distances follow directly from the two layer indices.
-   */
   it("streams facing pairs once without retaining them", (): void => {
     const positions: number[] = [];
     for (let i: number = 0; i < 32; ++i) {
@@ -99,11 +94,6 @@ describe("prepareMeshSelfContact", () => {
     assert.equal(measure(positions, { margin: 0.001 }).facing.length, 256);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Dense parallel layers bring every pair inside the contact margin.
-   * @evidence contracts/development/testing.md#behavioral-verification Read through the prepared query twice with the order of the layers reversed.
-   * @evidence contracts/development/testing.md#independent-expectations Parallel triangles of equal winding cannot cross or face each other. Refitting each triangle box and reading each normal require at most two reads of each coordinate per pose.
-   */
   it("bounds coordinate reads for equally oriented layers inside the margin", (): void => {
     const layers: number = 32;
     const positions: number[] = [];
@@ -132,11 +122,6 @@ describe("prepareMeshSelfContact", () => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A tiny plane gap must keep the strict query's coplanar classification.
-   * @evidence contracts/development/testing.md#behavioral-verification A parallel inner triangle moves from below to above the coplanar threshold on one prepared query.
-   * @evidence contracts/development/testing.md#independent-expectations The projected triangle lies entirely inside the larger one. Half a nanometre is within the predicate's one-nanometre allowance and two nanometres is outside it.
-   */
   it("keeps coplanar overlap inside the facing search margin", (): void => {
     function layers(z: number): number[] {
       return [

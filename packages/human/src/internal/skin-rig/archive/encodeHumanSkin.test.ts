@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
@@ -56,17 +56,22 @@ describe("prepared skin archive", (): void => {
         indices: [0, 1, 2],
       },
     ],
+    diagnostics: [
+      {
+        node: "ear.canal",
+        contract: "simple rail",
+        detail: "station 4 of 9, rail 0.31 mm below the 0.5 mm reach",
+      },
+    ],
+    pieceDiagnostics: {
+      "mouth.tongue": ["tip radius under the floor clearance"],
+    },
   };
   const maximumBytes: number = 64 * 1024 ** 2;
   const identity: string = Skin.identity(mesh, frames, options);
   const prepared: IAutoMovieHumanPreparedSkin = Skin.prepare(mesh, frames, options);
   const bytes: Uint8Array = Skin.encode(prepared, identity, maximumBytes);
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Exercises a loaded tube's shared meshes, attachments, expression and pose.
-   * @evidence contracts/development/testing.md#behavioral-verification Loads an unaligned archive and uses both public instances after discarding the input bytes.
-   * @evidence contracts/development/testing.md#independent-expectations A lossless archive preserves the original arrays and the same operation on them bit for bit.
-   */
   test("restores the same skin and pose independently of the input storage", (): void => {
     const backing: Uint8Array = new Uint8Array(bytes.length + 1);
     backing.set(bytes, 1);
@@ -88,6 +93,11 @@ describe("prepared skin archive", (): void => {
     assert.deepEqual(copy.jaw, prepared.jaw);
     assert.deepEqual(copy.tongueMotions, prepared.tongueMotions);
     assert.deepEqual(copy.discardedWeightStats, prepared.discardedWeightStats);
+    assert.deepEqual(copy.mouth, prepared.mouth);
+    assert.deepEqual(copy.constructionDiagnostics, prepared.constructionDiagnostics);
+    assert.deepEqual(copy.pieceDiagnostics, prepared.pieceDiagnostics);
+    assert.ok(prepared.constructionDiagnostics.length > 0);
+    assert.ok(Object.keys(prepared.pieceDiagnostics).length > 0);
     const geometry: IAutoMovieGeometry = copy.model.parts[0]!.geometry;
     assert.ok(geometry.type === "mesh");
     assert.equal(geometry.mesh, copy.bodyMesh);
@@ -121,11 +131,6 @@ describe("prepared skin archive", (): void => {
     assert.deepEqual(Skin.encode(copy, identity, bytes.length), bytes);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Separates size, version, input and integrity failures.
-   * @evidence contracts/development/testing.md#behavioral-verification Corrupts the trailer and independently signs a different version with Node's SHA-256.
-   * @evidence contracts/development/testing.md#independent-expectations A signed stale version must pass integrity and fail compatibility. One byte below the actual length is insufficient.
-   */
   test("refuses excess size, another identity, broken integrity and another version", (): void => {
     assert.throws(() => Skin.encode(prepared, identity, 39), /budget/u);
     assert.throws(() => Skin.encode(prepared, identity, 40), /budget/u);
@@ -138,16 +143,11 @@ describe("prepared skin archive", (): void => {
     const marker: string = '"version":"';
     const at: number = Buffer.from(changed.buffer).indexOf(marker);
     assert.ok(at > 0);
-    changed[at + marker.length] = 48;
+    Buffer.from(changed.buffer).write(String(Skin.version - 1), at + marker.length);
     changed.set(createHash("sha256").update(changed.subarray(0, -32)).digest(), changed.length - 32);
     assert.throws(() => Skin.decode(changed, identity, maximumBytes), /version/u);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Reads the external safetensors header and payload without the skin decoder.
-   * @evidence contracts/development/testing.md#behavioral-verification Checks the raw digest, field offsets and little-endian coordinates, then signs a broken reference and an invalid span separately.
-   * @evidence contracts/development/testing.md#independent-expectations The format defines the starting offset, the length of a double and the SHA-256 trailer. A missing array or a length of zero cannot supply the chart.
-   */
   test("writes consecutive typed fields and refuses signed bad references and spans", (): void => {
     const raw: Buffer = Buffer.from(bytes);
     const start: number = 8 + Number(raw.readBigUInt64LE(0));
@@ -176,11 +176,6 @@ describe("prepared skin archive", (): void => {
     assert.throws(() => Skin.decode(raw, identity, maximumBytes), /bounds/u);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Only the tongue has strain on the tube fixture.
-   * @evidence contracts/development/testing.md#behavioral-verification Read the tongue radii directly from the binary payload without the decoder.
-   * @evidence contracts/development/testing.md#independent-expectations The Helmholtz response at one rest thickness must retain half the amplitude for each palette joint.
-   */
   test("stores the tongue screening radii in palette order", (): void => {
     const tongue: IAutoMovieHumanPreparedSkinMouthPart = prepared.mouthMeshes.find(
       (part: IAutoMovieHumanPreparedSkinMouthPart): boolean => part.name === "mouth.tongue",
@@ -208,17 +203,14 @@ describe("prepared skin archive", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Exercises input sensitivity and enumeration-order independence.
-   * @evidence contracts/development/testing.md#behavioral-verification Mutates one mesh field, frame component or option at a time.
-   * @evidence contracts/development/testing.md#independent-expectations Map order cannot move a named joint. Each edited value can change preparation independently.
-   */
   test("keys the realized mesh, named frames and options by content", (): void => {
     assert.equal(Skin.identity(mesh, new Map([...frames].reverse()), {
       mouthPieces: options.mouthPieces,
       faceLandmarks: options.faceLandmarks,
       eyePieces: options.eyePieces,
       mouth: options.mouth,
+      diagnostics: options.diagnostics,
+      pieceDiagnostics: options.pieceDiagnostics,
       onStage: (): void => assert.fail("Hashing must not prepare the skin"),
       onContactProgress: (): void => assert.fail("Hashing must not bake contact"),
     }), identity);
@@ -259,15 +251,177 @@ describe("prepared skin archive", (): void => {
     ]) assert.notEqual(Skin.identity(mesh, frames, { ...options, ...change }), identity);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Pins the synthetic preparation under its storage version.
-   * @evidence contracts/development/testing.md#behavioral-verification Hashes the complete archive including the integrity trailer.
-   * @evidence contracts/development/testing.md#independent-expectations The reference digest fixes a prior byte stream independently of the decoder.
-   */
+  test("stores compact normalized weights, narrow indices, octahedral normals and compact colours", (): void => {
+    const raw: Buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length);
+    const start: number = 8 + Number(raw.readBigUInt64LE(0));
+    const header: IHumanSkinHeader = JSON.parse(raw.toString("utf8", 8, start));
+    const entries: [string, IHumanSkinTensor][] = Object.entries(header).filter(
+      ([key]: [string, unknown]): boolean => key !== "__metadata__",
+    ) as [string, IHumanSkinTensor][];
+    const weights: [string, IHumanSkinTensor][] = entries.filter(
+      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("weights."),
+    );
+    const boneIndices: [string, IHumanSkinTensor][] = entries.filter(
+      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("boneIndices."),
+    );
+    const indices: [string, IHumanSkinTensor][] = entries.filter(
+      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("indices."),
+    );
+    const normals: [string, IHumanSkinTensor][] = entries.filter(
+      ([key]: [string, IHumanSkinTensor]): boolean => key.startsWith("normals."),
+    );
+    assert.ok(weights.length > 0);
+    assert.ok(weights.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U16"));
+    assert.ok(boneIndices.length > 0);
+    assert.ok(boneIndices.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U8"));
+    assert.ok(indices.length > 0);
+    assert.ok(indices.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "U16"));
+    assert.ok(normals.length > 0);
+    assert.ok(normals.every(([, t]: [string, IHumanSkinTensor]): boolean => t.dtype === "I16"));
+    // Every vertex's U16 weights sum to 65535 exactly, keeping float32 sums
+    // within 1e-6 of one.
+    const skin = prepared.bodyMesh.skin!;
+    const stride: number = skin.influences ?? 4;
+    for (let base: number = 0; base < skin.weights.length; base += stride) {
+      let qSum: number = 0;
+      let fSum: number = 0;
+      for (let k: number = 0; k < stride; ++k) {
+        qSum += Math.round(skin.weights[base + k]! * 65535);
+        fSum += skin.weights[base + k]!;
+      }
+      assert.equal(qSum, 65535);
+      assert.ok(Math.abs(fSum - 1) < 1e-6);
+    }
+    // Sparse non-white colours pack to far less than dense U8 or F32 while
+    // round-tripping bit-identically.
+    const tinted: IAutoMovieHumanPreparedSkin = {
+      ...prepared,
+      bodyMesh: {
+        ...prepared.bodyMesh,
+        colors: Array.from(
+          { length: prepared.bodyMesh.positions.length },
+          (_: unknown, i: number): number =>
+            i < 3 ? Math.fround(Math.round(0.5 * 255) / 255) : 1,
+        ),
+      },
+    };
+    const tintedBytes: Uint8Array = Skin.encode(tinted, identity, maximumBytes);
+    const tintedStart: number =
+      8 + Number(Buffer.from(tintedBytes).readBigUInt64LE(0));
+    const tintedHeader: IHumanSkinHeader = JSON.parse(
+      Buffer.from(tintedBytes).toString("utf8", 8, tintedStart),
+    );
+    const colorKey: `colors.${number}` = Object.keys(tintedHeader).find(
+      (key: string): key is `colors.${number}` => /^colors\.\d+$/u.test(key),
+    )!;
+    assert.equal(tintedHeader[colorKey]!.dtype, "U8");
+    assert.equal(tintedHeader[colorKey]!.shape[0], 8);
+    const restoredTinted: IAutoMovieHumanPreparedSkin = Skin.decode(
+      tintedBytes,
+      identity,
+      tintedBytes.length,
+    );
+    assert.deepEqual(restoredTinted.bodyMesh.colors, tinted.bodyMesh.colors);
+  });
+
+  test("omits F64 material coordinates when encoded for draw-only archives", (): void => {
+    const drawOnlyBytes: Uint8Array<ArrayBuffer> = Skin.encode(
+      prepared,
+      identity,
+      maximumBytes,
+      { includeCoordinates: false },
+    );
+    assert.ok(
+      drawOnlyBytes.byteLength < bytes.byteLength,
+      `draw-only archive (${drawOnlyBytes.byteLength}) should be smaller than full (${bytes.byteLength})`,
+    );
+    const drawOnly: IAutoMovieHumanPreparedSkin = Skin.decode(
+      drawOnlyBytes,
+      identity,
+      drawOnlyBytes.byteLength,
+    );
+    assert.equal(drawOnly.coordinates.length, 0);
+    assert.deepEqual(drawOnly.model, prepared.model);
+    const fullInstance: IAutoMovieHumanSkinInstance = prepared.instantiate();
+    const drawInstance: IAutoMovieHumanSkinInstance = drawOnly.instantiate();
+    try {
+      for (const instance of [fullInstance, drawInstance])
+        assert.ok(
+          instance.patch({
+            joints: [{ bone: "leftLowerArm", flexion: 60, abduction: 0, twist: 0 }],
+            expressionWeights: { jawOpen: 0.4 },
+          }).success,
+        );
+      assert.deepEqual(drawInstance.positions(), fullInstance.positions());
+    } finally {
+      fullInstance.dispose();
+      drawInstance.dispose();
+    }
+    assert.throws(
+      (): IAutoMovieHumanMaterialCoordinate => drawOnly.coordinate(0),
+      /omitted material coordinates/u,
+    );
+    assert.throws(
+      (): IAutoMovieHumanSkinPoint => drawOnly.locate(prepared.coordinate(0)),
+      /omitted material coordinates/u,
+    );
+  });
+
+  test("matches default archive bytes and decode when supplied a native SHA-256 digest hook", (): void => {
+    let encodeDigestCalls: number = 0;
+    let decodeDigestCalls: number = 0;
+    let encodeHashedBytes: number = 0;
+    let decodeHashedBytes: number = 0;
+    const customBytes: Uint8Array<ArrayBuffer> = Skin.encode(
+      prepared,
+      identity,
+      maximumBytes,
+      {
+        digest: (payload: Uint8Array): Uint8Array => {
+          ++encodeDigestCalls;
+          encodeHashedBytes = payload.byteLength;
+          return createHash("sha256").update(payload).digest();
+        },
+      },
+    );
+    assert.deepEqual(customBytes, bytes);
+    assert.equal(encodeDigestCalls, 1);
+    assert.equal(encodeHashedBytes, customBytes.byteLength - 32);
+    const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
+      customBytes,
+      identity,
+      maximumBytes,
+      {
+        digest: (payload: Uint8Array): Uint8Array => {
+          ++decodeDigestCalls;
+          decodeHashedBytes = payload.byteLength;
+          return createHash("sha256").update(payload).digest();
+        },
+      },
+    );
+    assert.equal(decodeDigestCalls, 1);
+    assert.equal(decodeHashedBytes, customBytes.byteLength - 32);
+    assert.deepEqual(decoded.model, prepared.model);
+    assert.throws(
+      (): Uint8Array<ArrayBuffer> =>
+        Skin.encode(prepared, identity, maximumBytes, {
+          digest: (): Uint8Array => new Uint8Array(16),
+        }),
+      /expected 32/u,
+    );
+    assert.throws(
+      (): IAutoMovieHumanPreparedSkin =>
+        Skin.decode(customBytes, identity, maximumBytes, {
+          digest: (): Uint8Array => new Uint8Array(16),
+        }),
+      /expected 32/u,
+    );
+  });
+
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [49, "bb34d218f2fe4da890421a194c44d7dee766af6829ba242db6e749958ff51024"],
+      [55, "4021fddbb297c4455a5e02da0e455e603fe59b197450ab3a392099639d476a6e"],
     );
   });
 });

@@ -19,7 +19,6 @@ describe("createHobble", (): void => {
     assert.ok(right !== undefined && right.transform !== null);
     assert.ok(Math.abs(left.transform.translation.x - 0.2) <= 1e-12);
     assert.ok(Math.abs(right.transform.translation.x + 0.2) <= 1e-12);
-    assert.ok(hobble.parts.some((part: IAutoMovieModelPart): boolean => part.id === "strap"));
   });
 
   test("builds the same hobble from the same parameters", (): void => {

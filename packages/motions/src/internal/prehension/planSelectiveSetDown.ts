@@ -42,8 +42,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";

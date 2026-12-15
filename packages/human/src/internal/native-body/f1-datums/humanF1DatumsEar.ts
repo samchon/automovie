@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanSkinDatum } from "../../../generation/AutoMovieHumanSkinDatum";
+import type { AutoMovieHumanSkinDatum } from "../../../generation/body/surface/AutoMovieHumanSkinDatum";
 import { attachHumanSkinFrame } from "../datum-transport/attachHumanSkinFrame";
 
 /** Re-attach the ear segment onto the scaled head wall at tragion. */

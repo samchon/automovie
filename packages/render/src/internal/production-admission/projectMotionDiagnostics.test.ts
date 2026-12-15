@@ -6,7 +6,7 @@ import { isBlockingInspectionFinding } from "../delivery-verification/isBlocking
 import { select } from "../diagnostic-overlays/select";
 import { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
-test("shows a recoverable refusal's timed witness on the nearest frame without blocking release", (): void => {
+test("blocks a refused action at its nearest frame while preserving rhythm and motion warnings", (): void => {
   const point = { x: 1, y: 2, z: 3 };
   const common = {
     path: "hand",
@@ -28,7 +28,8 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
   const findings: IAutoMovieInspectionDiagnostics["findings"] = read(filmTime).findings;
   assert.equal(findings.length, 2);
   assert.equal(findings[0]?.witness.time?.filmTime, 0.123);
-  assert.ok(findings.every((finding): boolean => !isBlockingInspectionFinding(finding)));
+  assert.deepEqual(findings.map(isBlockingInspectionFinding), [true, false]);
+  assert.equal(isBlockingInspectionFinding({ ...findings[0]!, category: "warning" }), false);
   assert.deepEqual(select({ scope: "film", time: { filmTime }, coverage: [], findings }), [
     { point, color: 0xff0000, fill: true }, { point, color: 0xe6a300, warning: true },
   ]);
@@ -51,7 +52,7 @@ test("shows a recoverable refusal's timed witness on the nearest frame without b
     category: "error", confidence: "confirmed", message: "The held object's orientation exceeds the grip range.",
     witness: { point, measurements: [{ name: "angle", value: 2.43, limit: 0.5, unit: "rad" }] },
   };
-  assert.deepEqual([...findings, nativeGrip].filter(isBlockingInspectionFinding), [nativeGrip]);
+  assert.deepEqual([...findings, nativeGrip].filter(isBlockingInspectionFinding), [findings[0], nativeGrip]);
 
   const end: typeof common.location = { ...common.location, filmTime: 1 };
   const endpoint: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([

@@ -20,10 +20,6 @@ import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-traje
  * 1. Knot times near 0.5 s and 1 s select those frames from the full grid.
  * 2. The arm stays still while one held wrist site moves 40 mm. The selected
  *    frames report the same miss through a reused context and a fresh build.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Describes that a knot context reused from the frame grid reads as a fresh build.
- * @evidence contracts/development/testing.md#behavioral-verification Builds both contexts from the stored problem and evaluates one trajectory through each.
- * @evidence contracts/development/testing.md#independent-expectations The fresh build is the expectation; the windowed context must read the trajectory exactly as it does.
  */
 describe("placeHumanArmTrajectoryKnots", () => {
   test("reads the knots' context through the frame grid as a fresh build of the knots would", () => {

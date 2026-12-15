@@ -4,7 +4,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStaging } from "../../film/AutoMovieCoreStaging";
+import { AutoMovieCoreStaging } from "../../film/composition/AutoMovieCoreStaging";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { validateColor } from "../validation-diagnostics/validateColor";
 

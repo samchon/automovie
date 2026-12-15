@@ -24,13 +24,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { humanJointsAdd } from "../../action-channels/humanJointsAdd";
 import { humanJointsChannels } from "../../action-channels/humanJointsChannels";
 import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
 import { mapPreparedHumanPlan } from "../../action-preparation/mapPreparedHumanPlan";
+import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { prepareHumanArmObservationReachingGoal } from "../../arm-observation/prepareHumanArmObservationReachingGoal";
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
@@ -77,7 +78,9 @@ import type { ITooled } from "./ITooled";
 import { ROWS as HAND_TO_FACE_ROWS } from "./ROWS";
 import { admitHold } from "./admitHold";
 import { admitTask } from "./admitTask";
+import { composeHeldPresentation } from "./composeHeldPresentation";
 import { prepareAimedFaceGrip } from "./prepareAimedFaceGrip";
+import { retryablePresentation } from "./retryablePresentation";
 import { turnResolution as handToFaceTurnResolution } from "./turnResolution";
 
 /*
@@ -310,17 +313,18 @@ export function plan(
       ...(grasp.warnings ?? []),
     ];
     const grip: typeof grasp.value = grasp.value;
-    const carried: ReturnType<typeof readMotionHumanHeld> | undefined = p.prop === undefined
+    const holding: ReturnType<typeof readMotionHumanHeld> | undefined = p.prop === undefined
       ? undefined
       : readMotionHumanHeld(context, first, p.prop);
-    if (carried?.success === false) return withContactWarnings(carried, { warnings });
-    warnings.push(...(carried?.warnings ?? []));
+    if (holding?.success === false) return withContactWarnings(holding, { warnings });
+    warnings.push(...(holding?.warnings ?? []));
+    const propInHand: IAutoMovieMotionHumanHeld.IHeld | undefined = holding?.value;
     let kept: IAutoMovieMotionHumanGrasp.IKey | null = grip;
     let limits: IAutoMovieMotionHumanTouch.ITouch["limits"];
     if (p.aim !== undefined) {
       if (
         grip === null ||
-        carried === undefined ||
+        propInHand === undefined ||
         point === undefined ||
         p.aim.target === undefined ||
         row.upright === true
@@ -334,7 +338,7 @@ export function plan(
         }, context.entry.time), { warnings });
       const aimed: ReturnType<typeof prepareAimedFaceGrip> = prepareAimedFaceGrip(
         context,
-        carried.value,
+        propInHand,
         { site: point, place: firstPlace(atFace, 0) },
         p.aim,
         grip,
@@ -434,9 +438,9 @@ export function plan(
 
     // Each hand's tool, and the transport's length: the farther hand's
     // distance to its place.
-    const held: ReturnType<typeof grasped> | undefined = carried === undefined
+    const held: ReturnType<typeof grasped> | undefined = propInHand === undefined
       ? undefined
-      : grasped(carried.value);
+      : grasped(propInHand);
     warnings.push(...(held?.warnings ?? []));
     if (held?.success === false)
       return warnings.length === 0 ? held : { ...held, warnings };
@@ -564,165 +568,178 @@ export function plan(
     warnings.push(...(checkedClock.warnings ?? []));
     const clock: IAutoMovieMotionClock = checkedClock.value;
 
-    const primitives: IAutoMovieMotionHumanPrimitive[] = [];
-    if (head !== 0)
-      primitives.push(humanJointsPulse(clock, rises, ["relax", "end"], turn));
-    // Direct touches can share a trajectory. A tool's secondary grip is
-    // prepared separately against the already posed holding arm.
+    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, clock.end);
     const together: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
       humanArmPlannedTogether(context.handover, true, context.tempo);
-    for (const { side, name, place, effector, drink, rest, arm } of laid) {
-      const own: IAutoMovieMotionHumanGrasp.IKey | null =
-        side === first ? kept : null;
-      const { lay, bend, lean, facing }: ILaid["arm"] = arm;
-      const stroke: IAutoMovieMotionHumanTouch.ITouch = {
-        body,
-        clock,
-        side,
-        rest,
-        effector,
-        region: place,
-        kind: row.kind,
-        count,
-        tangent: row.tangent,
-        extent: modifiers.extent,
-        bend,
-        reference: arm.reference,
-        lay,
-        ...(screen && side === first
-          ? {
-              turn: {
-                axis: {
-                  from: 0,
-                  to: 180,
-                  resolution: handToFaceTurnResolution(body),
-                  unit: "deg",
-                  symmetric: true,
-                  periodic: true,
+    const present = (
+      roll: number | undefined,
+      warnings: IAutoMovieMotionError[],
+    ): ReturnType<typeof plan> => {
+      const primitives: IAutoMovieMotionHumanPrimitive[] = [];
+      if (head !== 0)
+        primitives.push(humanJointsPulse(clock, rises, ["relax", "end"], turn));
+      // Direct touches can share a trajectory. A tool's secondary grip is
+      // prepared separately against the already posed holding arm.
+      for (const { side, name, place, effector, drink, rest, arm } of laid) {
+        const own: IAutoMovieMotionHumanGrasp.IKey | null =
+          side === first ? kept : null;
+        const { lay, bend, lean, facing }: ILaid["arm"] = arm;
+        const stroke: IAutoMovieMotionHumanTouch.ITouch = {
+          body,
+          clock,
+          side,
+          rest,
+          effector,
+          region: place,
+          kind: row.kind,
+          count,
+          tangent: row.tangent,
+          extent: modifiers.extent,
+          bend,
+          reference: arm.reference,
+          lay,
+          ...((screen || limits !== undefined) && side === first
+            ? {
+                turn: {
+                  axis: {
+                    from: roll ?? 0,
+                    to: roll ?? 180,
+                    resolution: handToFaceTurnResolution(
+                      body,
+                      limits === undefined ? 0 : AutoMovieCoreVector3.length(limits[0]!.contact),
+                    ),
+                    unit: "deg",
+                    ...(roll === undefined ? { symmetric: true as const, periodic: true as const } : {}),
+                  },
                 },
+              }
+            : {}),
+          ...(facing === undefined ? {} : { facing }),
+          ...(lean === undefined ? {} : { lean }),
+          ...(own === null || drink !== undefined
+            ? {}
+            : { held: own.wrist.rotation, ...(limits === undefined ? {} : { limits }) }),
+          entry,
+          ...(together === undefined ? {} : { together }),
+          ...(p.prop !== undefined && side === first
+            ? { fingers: "keep" as const }
+            : {}),
+          ...(name === null || row.outward !== undefined || (p.prop !== undefined && side === first)
+            ? {}
+            : {
+                contact: {
+                  kind: "person",
+                  subject: context.subject,
+                  region: name,
+                },
+              }),
+        };
+        const touch: ReturnType<typeof touchPrimitive> = touchPrimitive(stroke);
+        if (!touch.success) return withContactWarnings(touch, { warnings });
+        if (touch.warnings !== undefined) warnings.push(...touch.warnings);
+        primitives.push(...touch.value);
+      }
+      if (support && propInHand !== undefined && p.other !== undefined) {
+        const handle: string = p.other;
+        return composeHeldPresentation(
+          { base, clock, primitives },
+          first,
+          warnings,
+          (lead: IAutoMovieMotionHumanActionPlan): ReturnType<typeof planHumanHeldSupport> => {
+            const strokeStart: number = clock.time("strokeStart");
+            const ready: number = clock.time("ready");
+            const relax: number = clock.time("relax");
+            return planHumanHeldSupport({
+              context,
+              clock,
+              held: propInHand,
+              handle,
+              lead,
+              span: {
+                start: ready,
+                ready: strokeStart,
+                relax: relax - (strokeStart - ready),
+                end: relax,
               },
-            }
-          : {}),
-        ...(facing === undefined ? {} : { facing }),
-        ...(lean === undefined ? {} : { lean }),
-        ...(own === null || drink !== undefined
-          ? {}
-          : { held: own.wrist.rotation, ...(limits === undefined ? {} : { limits }) }),
-        entry,
-        ...(together === undefined ? {} : { together }),
-        ...(p.prop !== undefined && side === first
-          ? { fingers: "keep" as const }
-          : {}),
-        ...(name === null || row.outward !== undefined || (p.prop !== undefined && side === first)
-          ? {}
-          : {
-              contact: {
-                kind: "person",
-                subject: context.subject,
-                region: name,
-              },
-            }),
-      };
-      const touch: ReturnType<typeof touchPrimitive> = touchPrimitive(stroke);
-      if (!touch.success) return withContactWarnings(touch, { warnings });
-      if (touch.warnings !== undefined) warnings.push(...touch.warnings);
-      primitives.push(...touch.value);
-    }
-    const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
-      context,
-      clock.end,
-    );
-    if (support && carried !== undefined && p.other !== undefined) {
-      // Preparation publishes the lead group's trajectory. The final composer
-      // reuses that trajectory and adds the independently admitted support.
-      const leading: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
-        {
-          base,
-          clock,
-          primitives,
-        },
-      );
-      warnings.push(...(leading.warnings ?? []));
-      if (!leading.success)
-        return warnings.length === 0 ? leading : { ...leading, warnings };
-      const lead: NonNullable<typeof leading.value> = leading.value;
-      const strokeStart: number = clock.time("strokeStart");
-      const ready: number = clock.time("ready");
-      const relax: number = clock.time("relax");
-      const prepare: number = strokeStart - ready;
-      const supported: ReturnType<typeof planHumanHeldSupport> = planHumanHeldSupport(
-        {
-          context,
-          clock,
-          held: carried.value,
-          handle: p.other,
-          lead,
-          span: {
-            start: ready,
-            ready: strokeStart,
-            relax: relax - prepare,
-            end: relax,
+            });
           },
-        },
-      );
-      warnings.push(...(supported.warnings ?? []));
-      if (!supported.success) return {
-        ...supported,
-        value: { ...lead, events: [] },
-        ...(warnings.length === 0 ? {} : { warnings }),
-      };
-      primitives.push(...supported.value);
-    }
-    const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
-      {
-        base,
-        clock,
-        primitives,
-        contact: row.at,
-      },
-    );
-    warnings.push(...(composed.warnings ?? []));
-    if (!composed.success) return { ...composed, ...(warnings.length === 0 ? {} : { warnings }) };
-    const checked: ReturnType<typeof prepareHandToFaceHeldPhone> | undefined =
-      screen && p.prop !== undefined && body.profile.earRayOrigin !== undefined
-        ? prepareHandToFaceHeldPhone(context, first, p.prop, clock)
-        : undefined;
-    warnings.push(...(checked?.warnings ?? []));
-    if (checked?.success === false) return { ...checked, warnings };
-    const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] = checked?.value;
-    function prepareVerification(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
-      if (verify === undefined) return source;
-      const { prepare, ...prepared }: IAutoMovieMotionHumanActionPlan = source;
-      return {
-        ...prepared,
-        verifyDisplayed: (
-          bones: Parameters<NonNullable<IAutoMovieMotionHumanActionPlan["verifyDisplayed"]>>[0],
-          interval?: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
-        ): readonly IAutoMovieMotionError[] | undefined => {
-          const declared: readonly IAutoMovieMotionError[] = [
-            ...(source.verifyDisplayed?.(bones, interval) ?? []),
-            ...(verify(bones, interval) ?? []),
-          ];
-          return declared.length === 0 ? undefined : declared;
-        },
-        ...(prepare === undefined
-          ? {}
-          : { prepare: (): ReturnType<typeof mapPreparedHumanPlan> => mapPreparedHumanPlan(source, prepareVerification) }),
-      };
-    }
-    const verified: IAutoMovieMotionHumanActionPlan = prepareVerification(
-      composed.value,
-    );
+          finish,
+        );
+      }
+      return finish(primitives, warnings);
 
-    // With a prop, the hand grips it through the whole task and keeps it after.
-    const value: IAutoMovieMotionHumanActionPlan = carried === undefined
-      ? verified
-      : keepHumanHeldContact(context, verified, carried.value);
-    return {
-      ...composed,
-      value,
-      ...(warnings.length === 0 ? {} : { warnings }),
+      function finish(
+        primitives: IAutoMovieMotionHumanPrimitive[],
+        warnings: IAutoMovieMotionError[],
+      ): ReturnType<typeof plan> {
+        const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+          {
+            base,
+            clock,
+            primitives,
+            contact: row.at,
+          },
+        );
+        warnings.push(...(composed.warnings ?? []));
+        if (!composed.success) return { ...composed, ...(warnings.length === 0 ? {} : { warnings }) };
+        const checked: ReturnType<typeof prepareHandToFaceHeldPhone> | undefined =
+          screen && p.prop !== undefined && body.profile.earRayOrigin !== undefined
+            ? prepareHandToFaceHeldPhone(context, first, p.prop, clock)
+            : undefined;
+        warnings.push(...(checked?.warnings ?? []));
+        if (checked?.success === false) return { ...checked, warnings };
+        const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] = checked?.value;
+        function prepareVerification(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+          if (verify === undefined) return source;
+          const { prepare, ...prepared }: IAutoMovieMotionHumanActionPlan = source;
+          return {
+            ...prepared,
+            verifyDisplayed: (
+              bones: Parameters<NonNullable<IAutoMovieMotionHumanActionPlan["verifyDisplayed"]>>[0],
+              interval?: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
+            ): readonly IAutoMovieMotionError[] | undefined => {
+              const declared: readonly IAutoMovieMotionError[] = [
+                ...(source.verifyDisplayed?.(bones, interval) ?? []),
+                ...(verify(bones, interval) ?? []),
+              ];
+              return declared.length === 0 ? undefined : declared;
+            },
+            ...(prepare === undefined
+              ? {}
+              : { prepare: (): ReturnType<typeof mapPreparedHumanPlan> => mapPreparedHumanPlan(source, prepareVerification) }),
+          };
+        }
+        const verified: IAutoMovieMotionHumanActionPlan = prepareVerification(
+          composed.value,
+        );
+
+        // With a prop, the hand grips it through the whole task and keeps it after.
+        const value: IAutoMovieMotionHumanActionPlan = propInHand === undefined
+          ? verified
+          : keepHumanHeldContact(context, verified, propInHand);
+        const candidate = {
+          ...composed,
+          value,
+          ...(warnings.length === 0 ? {} : { warnings }),
+        };
+        if (limits?.length !== 2 || value.prepare === undefined) return candidate;
+        return withContactWarnings(readPreparedHumanPlan(value), candidate);
+      }
     };
+    if (limits?.length !== 2) return present(undefined, warnings);
+    function admit(roll?: number): ReturnType<typeof plan> {
+      return present(roll, [...warnings]);
+    }
+    const initial: ReturnType<typeof plan> = admit();
+    if (initial.success || !retryablePresentation(initial.errors))
+      return initial;
+    // A roll accepted by the lead arm may put the support beyond the other
+    // arm. Pin the roll about the two material sites and admit both arms.
+    for (const roll of [45, -45, 90, -90, 135, -135, 180]) {
+      const trial: ReturnType<typeof plan> = admit(roll);
+      if (trial.success) return trial;
+    }
+    return initial;
 
     function seconds(axis: string, value: number, minimum: number = 0): ReturnType<typeof admitHumanNumericRange> {
       return admitHumanNumericRange(axis, value, {

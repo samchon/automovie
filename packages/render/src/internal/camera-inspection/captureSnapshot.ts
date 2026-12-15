@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderViewerSnapshot } from "../../scene/IAutoMovieRenderViewerSnapshot";
-import type { IAutoMovieRenderViewerSnapshotOptions } from "../../scene/IAutoMovieRenderViewerSnapshotOptions";
-import type { IAutoMovieRenderViewerSnapshotRenderer } from "../../scene/IAutoMovieRenderViewerSnapshotRenderer";
+import type { IAutoMovieRenderViewerSnapshot } from "../../scene/viewer/IAutoMovieRenderViewerSnapshot";
+import type { IAutoMovieRenderViewerSnapshotOptions } from "../../scene/viewer/IAutoMovieRenderViewerSnapshotOptions";
+import type { IAutoMovieRenderViewerSnapshotRenderer } from "../../scene/viewer/IAutoMovieRenderViewerSnapshotRenderer";
 
 /** Render and encode one viewer snapshot through the borrowed renderer. */
 export function captureSnapshot(

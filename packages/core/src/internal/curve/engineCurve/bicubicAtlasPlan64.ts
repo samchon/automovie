@@ -8,8 +8,8 @@ import {
   type IAutoMoviePrepareBicubicAtlasBoundary64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/AutoMovieCoreBernsteinSubdivision64";
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieCoreBernsteinSubdivision64";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import { clone as clone64 } from "../engineCurveMath64/clone";

@@ -1,4 +1,4 @@
-import type { IAutoMovieExplicitInstanceTransform } from "../production/IAutoMovieExplicitInstanceTransform";
+import type { IAutoMovieExplicitInstanceTransform } from "../production/subject/IAutoMovieExplicitInstanceTransform";
 
 /**
  * Explicit instance slots and the occurrences that cannot become one.

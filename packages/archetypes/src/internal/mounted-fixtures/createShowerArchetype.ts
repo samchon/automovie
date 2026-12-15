@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
-import type { AutoMovieArchetypeShower } from "../../architecture/AutoMovieArchetypeShower";
+import type { AutoMovieArchetypeSanitary } from "../../architecture/interior/AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetypeShower } from "../../architecture/interior/AutoMovieArchetypeShower";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
 import { showerSanitaryConstruction } from "../plumbing-fixtures/showerSanitaryConstruction";

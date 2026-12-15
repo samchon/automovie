@@ -1,7 +1,7 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
 import { humanLimbFrameUnit } from "../../kinematics/limb-frame/humanLimbFrameUnit";
 import type { IHumanFeatureTemplateLine } from "./IHumanFeatureTemplateLine";
 import { humanFeatureTemplateAdmit } from "./humanFeatureTemplateAdmit";
@@ -13,14 +13,6 @@ import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
  *
  * @param through Three or more landmarks in the segment's frame, mm, in order along the ridge.
  * @param span Its name, class, segment, the outward direction, its half width and its height.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The centre line is the natural C2 cubic through the landmarks by chord length (`line`); every other number of the record is read on that line, so the record and its line cannot disagree.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One line, one middle, one cross product.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Fewer than three landmarks, coincident neighbours and an outward direction along the line's middle are refused.
- * @evidence contracts/development/common.md#meaningful-documentation States the frame, the units and what each number of the result is read from.
- * @evidence contracts/development/implementation.md#efficient-algorithms One spline per coordinate and one arc-length quadrature per interval.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure map coordinates no shared work.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
  */
 export function humanFeatureTemplateCurve(through: readonly AutoMovieVector3Tuple[], span: AutoMovieHumanFeatureTemplate.ISpan): AutoMovieHumanFeatureTemplate.ITemplate {
   const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(through);

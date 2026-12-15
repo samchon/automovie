@@ -46,7 +46,7 @@ Stay honest.
 - Never weaken a test, visual or physical quality gate, lint rule or monitor to pass a check. Record any tolerance change with justification in the commit body.
 - Write the true time in records; never edit one to hide a failure.
 
-Directors, writers, reviewers and Evidence answerers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
+Directors, writers and reviewers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
 
 ## Skills
 
@@ -56,7 +56,6 @@ Open the applicable skill and only the pages it routes you to for this task. Bef
 | --- | --- |
 | [3d-modeling](.agents/skills/3d-modeling/SKILL.md) | Change geometry, rigs, assets, materials or lighting |
 | [benchmark-campaign](.agents/skills/benchmark-campaign/SKILL.md) | Measure AutoMovie on real productions |
-| [contracts](.agents/skills/contracts/SKILL.md) | Change or review source, tests or Evidence selection |
 | [development](.agents/skills/development/SKILL.md) | Change code, JSDoc, tests or workflows |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, its vocabulary, laws or retargeting |

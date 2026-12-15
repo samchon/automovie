@@ -2,7 +2,7 @@ import type { IAutoMovieVehicleTwoWheel } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/land/AutoMovieArchetypeMotorcycle";
 import { MOTORCYCLE_FORK } from "./MOTORCYCLE_FORK";
 import { MOTORCYCLE_LEAN } from "./MOTORCYCLE_LEAN";
 

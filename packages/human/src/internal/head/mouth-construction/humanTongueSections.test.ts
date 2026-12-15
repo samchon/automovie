@@ -8,10 +8,6 @@ import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGU
 import type { IHumanTongueSection } from "./IHumanTongueSection";
 import { humanTongueSections } from "./humanTongueSections";
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Move the incisal landmark independently of the dorsum. Measure the height change of the actual ventral profile across every consecutive held section.
- * @evidence contracts/development/testing.md#independent-expectations The CC0 tongue01 envelope rises at most 3.601 floor-to-tip heights per length between the first and last held sections. A secant cannot exceed the steepest rising segment. See docs/sources/makehuman-oral-proxies.md.
- */
 test("the free blade leaves the floor without a vertical step", (): void => {
   const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
   const held: Set<number> = new Set(HUMAN_MOUTH_PRIOR_TONGUE.shares);
@@ -33,10 +29,6 @@ test("the free blade leaves the floor without a vertical step", (): void => {
   }
 });
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Vary the first molar and incisor heights independently. Check each interior plane, including both closing arcs, on the resulting profile.
- * @evidence contracts/development/testing.md#independent-expectations A closed section has positive depths on both sides of its widest point. The underside may rest on the mouth floor but cannot pass through it.
- */
 test("a raised blade keeps its underside below the widest point", (): void => {
   const tongue: IAutoMovieHumanTongueRest = {
     back: 0,
@@ -58,10 +50,6 @@ test("a raised blade keeps its underside below the widest point", (): void => {
     }
 });
 
-/**
- * @evidence contracts/development/testing.md#behavioral-verification Move the tip through the mouth floor and move the first molar onto the tip.
- * @evidence contracts/development/testing.md#independent-expectations A blade cannot have a negative floor clearance or close over a zero interval.
- */
 test("the incisor must leave room for a free blade", (): void => {
   const tongue: IAutoMovieHumanTongueRest = createHumanSkinTubeFace().mouth.tongue;
   assert.throws(

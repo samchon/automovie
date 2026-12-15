@@ -1,11 +1,12 @@
 import type { IAutoMovieHumanSkeleton } from "@automovie/interface";
 import type { Mesh } from "three";
 
-import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
 import { JOINTED } from "../collision-inspection/JOINTED";
 import type { IBuildHumanCartoonFaceResult } from "./IBuildHumanCartoonFaceResult";
 import type { ICartoonFaceInputSnapshot } from "./ICartoonFaceInputSnapshot";
+import type { IHumanPolygonDrawing } from "./IHumanPolygonDrawing";
 import { buildHumanCartoonFace } from "./buildHumanCartoonFace";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 import { cloneCartoonFaceInput } from "./cloneCartoonFaceInput";
@@ -31,7 +32,7 @@ import { sameCartoonFaceInput } from "./sameCartoonFaceInput";
  */
 export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICreateFigureProps): AutoMovieRenderHumanPolygon.IFigure {
   const { evaluate, partColors, profile } = input;
-  const drawing: AutoMovieRenderHumanPolygon.IDrawing = buildHumanPolygon(
+  const drawing: IHumanPolygonDrawing = buildHumanPolygon(
     evaluate({}),
     {
       ...(partColors === undefined ? {} : { partColors }),
@@ -75,7 +76,7 @@ export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICr
         return;
       }
       const built: IBuildHumanCartoonFaceResult =
-        buildHumanCartoonFace(drawing.head, expression, head);
+        buildHumanCartoonFace(drawing.head, expression, head, true);
       declareHumanPolygonFace(
         drawing.object,
         headMesh,
@@ -84,10 +85,12 @@ export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICr
       );
       registered = drawing.object.userData[JOINTED];
       if (face !== null) {
+        drawing.opaque.delete(face.object);
         drawing.head.object.remove(face.object);
         face.dispose();
       }
       face = built;
+      drawing.opaque.set(built.object, []);
       snapshot = cloneCartoonFaceInput(head, expression);
       drawing.head.object.add(built.object);
       figure.unsupported = built.unsupported;

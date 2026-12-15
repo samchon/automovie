@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionTrajectory, IAutoMovieSpeedProfile } from "@automovie/interface";
 
-import { AutoMovieCoreMotionTrajectoryPlanner } from "../../../motion/AutoMovieCoreMotionTrajectoryPlanner";
+import { AutoMovieCoreMotionTrajectoryPlanner } from "../../../motion/trajectory/AutoMovieCoreMotionTrajectoryPlanner";
 import type { IMotionTrajectoryPathLeg } from "../geometry/IMotionTrajectoryPathLeg";
 import { prepareJerkedMotionTrajectory } from "./prepareJerkedMotionTrajectory";
 

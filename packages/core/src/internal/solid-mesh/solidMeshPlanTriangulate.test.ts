@@ -87,4 +87,116 @@ describe("solidMeshPlanTriangulate", () => {
     assert.deepEqual(fault.value, constraint);
     assert.equal(fault.reason, "constraint 0 has an unavailable endpoint or invalid turn");
   });
+
+  test("bridges holes with indexed solidMeshPlanClear and linear vertex map lookups", (): void => {
+    function measureBridgeGets(holeCount: number): {
+      readonly gets: number;
+      readonly triangles: number;
+    } {
+      const backing: Map<number, readonly [number, number]> = new Map();
+      const constraints: IAutoMovieSolidMeshConstraints.ISegment[] = [];
+      // Outer rectangle [0, 4 * holeCount + 2] x [0, 4].
+      const outerRight: number = 4 * holeCount + 2;
+      backing.set(0, [0, 0]);
+      backing.set(1, [outerRight, 0]);
+      backing.set(2, [outerRight, 4]);
+      backing.set(3, [0, 4]);
+      constraints.push(
+        { a: 0, b: 1, turn: 0 },
+        { a: 1, b: 2, turn: 0 },
+        { a: 2, b: 3, turn: 0 },
+        { a: 3, b: 0, turn: 0 },
+      );
+      // Place `holeCount` clockwise square holes along the strip.
+      let nextId: number = 4;
+      for (let h: number = 0; h < holeCount; ++h) {
+        const u0: number = 2 + 4 * h;
+        const u1: number = u0 + 1;
+        const a: number = nextId;
+        const b: number = nextId + 1;
+        const c: number = nextId + 2;
+        const d: number = nextId + 3;
+        nextId += 4;
+        backing.set(a, [u0, 1.5]);
+        backing.set(b, [u0, 2.5]);
+        backing.set(c, [u1, 2.5]);
+        backing.set(d, [u1, 1.5]);
+        constraints.push(
+          { a, b, turn: 0 },
+          { a: b, b: c, turn: 0 },
+          { a: c, b: d, turn: 0 },
+          { a: d, b: a, turn: 0 },
+        );
+      }
+      let gets: number = 0;
+      const counting: ReadonlyMap<number, readonly [number, number]> = {
+        get size(): number {
+          return backing.size;
+        },
+        get(key: number): readonly [number, number] | undefined {
+          gets += 1;
+          return backing.get(key);
+        },
+        has(key: number): boolean {
+          return backing.has(key);
+        },
+        forEach(
+          callbackfn: (
+            value: readonly [number, number],
+            key: number,
+            map: ReadonlyMap<number, readonly [number, number]>,
+          ) => void,
+        ): void {
+          backing.forEach(
+            (value: readonly [number, number], key: number): void =>
+              callbackfn(value, key, counting),
+          );
+        },
+        entries(): MapIterator<[number, readonly [number, number]]> {
+          return backing.entries();
+        },
+        keys(): MapIterator<number> {
+          return backing.keys();
+        },
+        values(): MapIterator<readonly [number, number]> {
+          return backing.values();
+        },
+        [Symbol.iterator](): MapIterator<[number, readonly [number, number]]> {
+          return backing[Symbol.iterator]();
+        },
+      };
+      const keeps = (u: number, v: number): boolean => {
+        if (u <= 0 || u >= outerRight || v <= 0 || v >= 4) return false;
+        if (v > 1.5 && v < 2.5) {
+          for (let h: number = 0; h < holeCount; ++h) {
+            const u0: number = 2 + 4 * h;
+            if (u > u0 && u < u0 + 1) return false;
+          }
+        }
+        return true;
+      };
+      const planned: IAutoMovieSolidMeshPlan.IResult = solidMeshPlanTriangulate(
+        counting,
+        constraints,
+        keeps,
+      );
+      assert(
+        planned.success,
+        planned.success ? undefined : readGeometryFailureReason(planned),
+      );
+      return { gets, triangles: planned.value.triangles.length };
+    }
+
+    const small: { readonly gets: number; readonly triangles: number } =
+      measureBridgeGets(4);
+    const large: { readonly gets: number; readonly triangles: number } =
+      measureBridgeGets(12);
+    assert.ok(small.triangles > 0 && large.triangles > small.triangles);
+    // Without indexed solidMeshPlanBridge/solidMeshPlanClear, bridging H holes
+    // scans O(H^3) map lookups (27x from H=4 to H=12). Indexed bridge stays far below.
+    assert.ok(
+      large.gets / small.gets < 12,
+      `expected sub-cubic bridge lookup ratio < 12, got ${large.gets / small.gets}`,
+    );
+  });
 });

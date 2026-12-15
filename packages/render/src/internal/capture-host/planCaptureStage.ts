@@ -12,7 +12,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
+import type { AutoMovieRenderInspectionPalette } from "../../scene/inspection/AutoMovieRenderInspectionPalette";
 import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import type { ICaptureStage } from "./ICaptureStage";
@@ -80,13 +80,20 @@ export function planCaptureStage(
       `Build-up parts of subject ${subject.name} match no drawn object: ${missing.join(", ")}`,
       "Name drawn parts in the build-up or stage the missing parts.",
     );
-  const prepared: ReturnType<typeof AutoMovieCoreBuildup.prepare> =
-    AutoMovieCoreBuildup.prepare(buildup);
+  const prepared: IAutoMovieResult<
+    IAutoMovieBuildup.IPrepared,
+    IAutoMovieConstraintError,
+    null
+  > = AutoMovieCoreBuildup.prepare(buildup);
   if (!prepared.success) return prepared;
   const { positions, at } = prepared.value;
   const value: ICaptureStage[] = [];
   for (const entry of buildup.stages) {
-    const resolved: ReturnType<typeof at> = at(entry.id);
+    const resolved: IAutoMovieResult<
+      IAutoMovieBuildupState,
+      IAutoMovieConstraintError,
+      null
+    > = at(entry.id);
     if (!resolved.success) return resolved;
     const state: IAutoMovieBuildupState = resolved.value;
     const hide: string[] = [

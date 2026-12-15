@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { UP } from "../world-axes/UP";
 import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
 import { BOAT_RECIPE_ESTIMATES } from "./BOAT_RECIPE_ESTIMATES";

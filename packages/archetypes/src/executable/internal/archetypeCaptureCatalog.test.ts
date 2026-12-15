@@ -3,14 +3,14 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
-import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
-import { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
 import { subjects } from "../subjects";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
-for (const [name, create] of Object.entries(archetypeCaptureCatalog()))
+const catalog: ReturnType<typeof archetypeCaptureCatalog> = archetypeCaptureCatalog();
+const scenes: ReturnType<typeof subjects> = subjects();
+
+for (const [name, create] of Object.entries(catalog))
   test(`${name} members publish an acoustic class at their first displayed second`, (): void => {
     const subject = create();
     assert(subject.members.length > 0, name);
@@ -20,17 +20,6 @@ for (const [name, create] of Object.entries(archetypeCaptureCatalog()))
     }
   });
 
-test("stock seats sound as their struck surfaces and homogeneous bins as their materials", (): void => {
-  assert.equal(requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind: "dining" })).acoustic, "wood");
-  assert.equal(requireArchetypeFixture(AutoMovieArchetypeSeat.create({ kind: "sofa" })).acoustic, "soft");
-  assert.equal(requireArchetypeFixture(AutoMovieArchetypeBin.create({ kind: "wheelieBin" })).acoustic, "plastic");
-  assert.equal(requireArchetypeFixture(AutoMovieArchetypeBin.create({ kind: "dumpster" })).acoustic, "metal");
-});
-
-/**
- * @evidence contracts/development/testing.md#behavioral-verification The stock draw factory observes the displayed rest and articulated variant at the same sample time.
- * @evidence contracts/development/testing.md#independent-expectations Turning a declared part in a rigid model must split it from its rest assembly so it can be tested against the parts it moved relative to.
- */
 test.each([
   ["aircraft", "aircraft-turned"],
   ["bird", "bird-raised"],
@@ -42,7 +31,7 @@ test.each([
   ["shrub", "shrub-bent"],
   ["snake", "snake-bent"],
 ] as const)("inspects the displayed stock %s pair on the capture clock", async (name, variant): Promise<void> => {
-  const draw: IAutoMovieRenderDrawScene = await subjects()[name]!.create();
+  const draw: IAutoMovieRenderDrawScene = await scenes[name]!.create();
   try {
     await draw.seek(0);
     const tick: IAutoMovieInspectionDiagnostics.ITime = { filmTime: 0, outputFrame: 0 };
@@ -77,8 +66,6 @@ test.each([
 });
 
 test("frames the full ship deck on its own rather than at the vehicles' scale", (): void => {
-  const catalog: ReturnType<typeof archetypeCaptureCatalog> =
-    archetypeCaptureCatalog();
   assert.deepEqual(
     catalog.deck!().members.map(
       (member: IArchetypeCaptureMember): string => member.name,
@@ -92,11 +79,9 @@ test("frames the full ship deck on its own rather than at the vehicles' scale", 
   );
 });
 
-/**
- * @evidence contracts/development/testing.md#independent-expectations The room's 2.4 m ceiling and the stock lamp's 59-inch cord and 11-inch shade leave 0.622 m between the floor and the shade's lower edge. Read the displayed objects at the capture entry point.
- */
+// A 59-inch cord and an 11-inch shade hang from a 2.4 m ceiling.
 test("hangs the tableware pendant above the actual capture floor", async (): Promise<void> => {
-  const draw: IAutoMovieRenderDrawScene = await subjects().tableware!.create();
+  const draw: IAutoMovieRenderDrawScene = await scenes.tableware!.create();
   try {
     await draw.seek(0);
     const pendant: THREE.Object3D | undefined =

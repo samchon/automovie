@@ -1,6 +1,5 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
-  IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanQuadraticProgram,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -9,8 +8,6 @@ import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
-import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
-import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
 import type {
   IHumanArmTrajectoryJacobiansJacobian,
 } from "./IHumanArmTrajectoryJacobiansJacobian";
@@ -20,9 +17,6 @@ import type {
 import {
   prepareHumanArmCarriedJacobian,
 } from "./prepareHumanArmCarriedJacobian";
-import {
-  prepareHumanArmTrajectoryLimits,
-} from "./prepareHumanArmTrajectoryLimits";
 
 /**
  * Linearise the limited points' distance bounds at one hold waypoint.
@@ -48,11 +42,6 @@ export function prepareHumanArmTrajectoryLimitRows(
 ) => IAutoMovieMotionHumanQuadraticProgram.IRow[] {
   if (site.limits === undefined && site.skinDistance === undefined)
     return (): IAutoMovieMotionHumanQuadraticProgram.IRow[] => [];
-  const limits: ReturnType<typeof prepareHumanArmTrajectoryLimits> =
-    prepareHumanArmTrajectoryLimits(site, c.frames[a]![k]!);
-  const locate: ReturnType<
-    ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>
-  > = humanArmTrajectoryPairsPrepareLocated(c, a)(k, site);
   const variables: readonly number[] = c.free[a]!.map(
     (_: number, f: number): number => index(a, k, f),
   );
@@ -74,10 +63,6 @@ export function prepareHumanArmTrajectoryLimitRows(
     jac: readonly (readonly IHumanArmTrajectoryJacobiansJacobian[])[],
     weight: number,
   ): IAutoMovieMotionHumanQuadraticProgram.IRow[] => {
-    const located: IHumanArmTrajectoryPairsLocated = locate(
-      (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-        at.placed[arm]![k]!,
-    );
     const carried: ReturnType<typeof prepareHumanArmCarriedJacobian> =
       prepareHumanArmCarriedJacobian(at.placed[a]![k]!, jac[a]![k]!);
     const ridden: ReturnType<typeof prepareHumanArmCarriedJacobian> | undefined =
@@ -87,7 +72,7 @@ export function prepareHumanArmTrajectoryLimitRows(
             at.placed[parent.arm]![k]!,
             jac[parent.arm]![k]!,
           );
-    return limits(located, at.placed[a]![k]!).flatMap(
+    return at.witnesses[a]![k]!.flatMap(
       (
         limit: IHumanArmTrajectoryLimitsRead,
         i: number,

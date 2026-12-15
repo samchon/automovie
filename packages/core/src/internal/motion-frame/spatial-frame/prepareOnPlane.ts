@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSweepRotation } from "../../../geometry/AutoMovieCoreSweepRotation";
+import { AutoMovieCoreSweepRotation } from "../../../geometry/sweep/AutoMovieCoreSweepRotation";
 
 /*
  * Frame helpers the entity-agnostic spatial kernels share: placing a local

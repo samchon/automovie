@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeKendoArmour } from "../../sport/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoArmour } from "../../sport/equipment/AutoMovieArchetypeKendoArmour";
 import { KENDO_ARMOUR_UNREAD_SOURCE } from "../wearable-geometry/KENDO_ARMOUR_UNREAD_SOURCE";
 
 /** The band of each free kendo armour dimension, by kind; all estimates. */

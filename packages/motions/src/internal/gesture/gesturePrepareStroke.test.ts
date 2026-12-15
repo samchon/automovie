@@ -16,7 +16,7 @@ import type { humanFixture } from "../test/human/fixtures/humanFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { preparePaceHumanMotion } from "../action-placement/preparePaceHumanMotion";
 import { prepareFrame as prepareHandFrame } from "../hand-placement/human-hand/prepareFrame";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";

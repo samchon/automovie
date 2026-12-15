@@ -3,8 +3,8 @@ import type {
   IAutoMovieHumanHandMeasures,
 } from "@automovie/interface";
 
-import "../../../generation/AutoMovieHumanHandEvents";
-import "../../../generation/AutoMovieHumanHandSide";
+import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
+import "../../../generation/hand/palm/AutoMovieHumanHandSide";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 
 /**

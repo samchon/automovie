@@ -44,10 +44,6 @@ function equals<T>(title: string, actual: T, expected: T): void {
  *    rig refuses it; turned by its key first, which retracts the bolt by its
  *    coupling, the same swing is planned; a swing past the hinge's limit is
  *    refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the door, its closer, collider, pendulum, launch and lock, and the chaining and limit refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Plans real props through `propArticulate` and reads only their poses, colliders through the rig's forward kinematics, cycles, instants and refusals.
- * @evidence contracts/development/testing.md#independent-expectations The closer's critically damped return, the collider at `(d cos θ, 1, −d sin θ)` and the pendulum's exact period come from closed forms; a lagging collider, a wrong period or a swing through the bolt fails them.
  */
 describe("entity prop articulate", () => {
   test("binds independent hinge limits in rig order even when the leaf precedes its frame", () => {
@@ -313,10 +309,6 @@ describe("entity prop articulate", () => {
  * 2. Canoe and kayak supports and paddle ends retain their distinct geometry.
  * 3. Crossing and reversing control tracks move the dinghy controls while
  *    the crew decks and sheet block stay fixed.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios identify each hull and the contact, placement or control behavior it pins.
- * @evidence contracts/development/testing.md#behavioral-verification The cases prepare and read public hull and articulated-prop plans on their native and placed clocks.
- * @evidence contracts/development/testing.md#independent-expectations Authored geometry, constant-speed course equations, distinct site ids and symmetric control travel determine the expected outcomes.
  */
 describe("sport aquatic crew closeout", () => {
   test("propArticulate moves an entity's own joints on closed profiles, chains a link's tracks, publishes launches and pendulum cycles, and a link's colliders move with its joint (G16)", () => {

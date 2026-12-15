@@ -1,6 +1,6 @@
-import { HUMAN_F1_ARMSCYE_PARAMS } from "../../../generation/f1/HUMAN_F1_ARMSCYE_PARAMS";
-import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../../generation/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
-import { HUMAN_F1_CROTCH_SPLIT_PARAMS } from "../../../generation/f1/HUMAN_F1_CROTCH_SPLIT_PARAMS";
+import { HUMAN_F1_ARMSCYE_PARAMS } from "./HUMAN_F1_ARMSCYE_PARAMS";
+import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "./HUMAN_F1_BREAST_PROJECTION_PARAMS";
+import { HUMAN_F1_CROTCH_SPLIT_PARAMS } from "./HUMAN_F1_CROTCH_SPLIT_PARAMS";
 import type { IHumanBodyConstructionParams } from "../construction-params/IHumanBodyConstructionParams";
 import { HUMAN_F1_ARMPIT_DROP_MM } from "./HUMAN_F1_ARMPIT_DROP_MM";
 import { HUMAN_F1_ARMPIT_ROUND_MM } from "./HUMAN_F1_ARMPIT_ROUND_MM";

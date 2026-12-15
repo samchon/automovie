@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 
 /**
@@ -14,4 +16,8 @@ export interface IHumanReachTrajectoryHold {
    * minimum-jerk when absent.
    */
   progress?: (ratio: number) => number;
+
+  /** Palm normal in hand space at a clearance key adjacent to contact. */
+  approaching?: IAutoMovieVector3;
+  withdrawing?: IAutoMovieVector3;
 }

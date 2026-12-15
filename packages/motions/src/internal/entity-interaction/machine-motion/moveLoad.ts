@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionMachine } from "../../../entity/AutoMovieMotionMachine";
+import type { AutoMovieMotionMachine } from "../../../primitives/entity/machine/AutoMovieMotionMachine";
 import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import { articulate } from "../prop-motion/articulate";
 

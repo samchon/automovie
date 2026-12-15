@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../../architecture/structure/AutoMovieArchetypeBin";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /**

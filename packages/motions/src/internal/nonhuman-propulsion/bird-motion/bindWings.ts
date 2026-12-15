@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionPose,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
+import type { AutoMovieMotionBird } from "../../../primitives/entity/animal/AutoMovieMotionBird";
 import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
 import { prepareBirdWingJoints } from "../prepareBirdWingJoints";
 import type { WingTravels } from "../prepareBirdWingJoints-operations/WingTravels";

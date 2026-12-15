@@ -5,12 +5,13 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-/** Read one source position, keeping the original jet failures. */
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
+
+/** Read one source position, preferring the D0 point reader when available. */
 export function solidMeshTessellatePoint(
   surface: IAutoMovieSolidSurface,
   u: number,
   v: number,
 ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-  const jet = surface.jet(u, v);
-  return jet.success ? { ...jet, value: jet.value.p } : jet;
+  return solidSurfacePoint(surface, u, v);
 }

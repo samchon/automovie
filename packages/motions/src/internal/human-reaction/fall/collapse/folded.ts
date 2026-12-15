@@ -9,7 +9,7 @@ import type {
 
 import {
   AutoMovieMotionHumanPose,
-} from "../../../../authoring/AutoMovieMotionHumanPose";
+} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import type { CollapseInstant } from "./CollapseInstant";
 import { FOLD } from "./FOLD";
 

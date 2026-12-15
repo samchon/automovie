@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { chestEquineHarness } from "./chestEquineHarness";
 
 const RIG: AutoMovieArchetypeEquine.IRig = AutoMovieArchetypeEquine.rig({

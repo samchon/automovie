@@ -22,8 +22,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { mapPreparedHumanPlan } from "../../action-preparation/mapPreparedHumanPlan";
 import { humanArmPhraseStroke } from "../../arm-motion-phrases/humanArmPhraseStroke";
 import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
@@ -228,244 +228,258 @@ export function prepareOperatePlan(
   );
   const end: number = clock.end;
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, end);
-  const preparedHand: ReturnType<typeof operateHand> = operateHand(context, {
-    clock,
-    place,
-    part,
-    hinge,
-    inserted,
-    upright: HUMAN_OPERATE_UPRIGHT,
-  });
-  if (!preparedHand.success) return withContactWarnings(preparedHand, route, styled, aimed, drive, hinged, timed, phrase);
-  const hand: typeof preparedHand.value = preparedHand.value;
-  const target: typeof hand.target = hand.target;
-
-  // The lean into a part beyond the standing arm.
-  const standing: IAutoMovieMotionHumanPosture = base.posture(0);
-  const goal: ReturnType<typeof prepareHumanArmTargetGoal> =
-    prepareHumanArmTargetGoal(body, side);
-  const pitchWarnings: IAutoMovieMotionError[] = [];
-  const pitchErrors: IAutoMovieMotionError[] = [];
-  let planning: boolean = true;
-  const lean: IPreparedStrokeLean = prepareHumanLeanInto({
-    notice: (finding: IAutoMovieMotionError): void => {
-      if (!planning) context.notice?.(finding);
-      else if (finding.severity === "warning") pitchWarnings.push(finding);
-      else pitchErrors.push(finding);
-    },
-    body,
-    side,
-    share: HUMAN_OPERATE_REACH,
-    offset: context.offset,
-    subject: context.subject,
-    // A part below the hips is stooped to, further than a standing reach.
-    limit:
-      place.point.y < body.measure.hipHeight
-        ? HUMAN_OPERATE_STOOP
-        : HUMAN_REACH_LEAN_LIMIT,
-    wrist: hand.wrist,
-    wristAt: hand.wristAt,
-    ...(hand.linearWrist === undefined
-      ? {}
-      : { linearWrist: hand.linearWrist }),
-    // The arm on the part at the stroke's start, as the stroke grips it.
-    arm: (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal =>
-      goal(target(posture, 0)),
-    refuse: (beyond: number, limit: number): string =>
-      `${context.subject}: the ${mechanism.kind} stays ${(1000 * beyond).toFixed(0)} mm beyond the ${side} arm at a lean of ${limit} degrees; a part this far is walked up to first`,
-  })(standing);
-  // Refuse at plan time a part whose movement leaves the reach. Over a
-  // carrier the trunk is the carrier's (`overlay`: it claims only the
-  // parts it moves), so the part is worked by the arm alone, and one that
-  // would need a lean is refused there instead of leaned to.
-  const grounded: boolean = context.carrier === undefined;
-  // Both ends of a fixed affine stroke lie inside one shoulder's reach
-  // ball. Its interior and endpoint holds need no further reach samples.
-  if (!lean.uprightStroke) {
-    const strokeStart: number = clock.time("strokeStart");
-    const strokeEnd: number = clock.time("strokeEnd");
-    const progress: (t: number) => number = clock.ratio(
-      "strokeStart",
-      "strokeEnd",
-    );
-    // The live writer samples the stroke boundaries at zero weight. Only
-    // active contact follows the scene outside the stroke itself.
-    const samples: Set<number> = new Set();
-    if (grounded) {
-      const ready: number = clock.time("ready");
-      samples.add(ready);
-      samples.add((ready + strokeStart) / 2);
-    }
-    for (let k: number = 0; k <= 8; k++)
-      samples.add(grounded ? strokeStart + (strokeEnd - strokeStart) * (k / 8) : k / 8);
-    if (grounded) {
-      const relax: number = clock.time("relax");
-      samples.add((strokeEnd + relax) / 2);
-      samples.add(relax);
-    }
-    for (const sample of samples) {
-      const pitched: ReturnType<typeof lean.pitch> = grounded
-        ? lean.pitch(standing, progress(sample), sample)
-        : lean.pitch(standing, sample);
-      if (!pitched.success)
-        return withContactWarnings(pitched, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
-      pitchWarnings.push(...(pitched.warnings ?? []));
-      const needed: number = pitched.value;
-      if (!grounded && needed > 1e-6)
-        return withContactWarnings(refuseHumanMotion({
-          kind: "reach",
-          performer: context.subject,
-          axis: "at",
-          value: needed,
-          feasible: { kind: "range", minimum: 0, maximum: 0, unit: "deg" },
-          reason: `${context.subject}: the ${mechanism.kind} needs a lean of ${needed.toFixed(1)} degrees to reach, and the action it is performed over keeps the trunk for itself`,
-          fix: "operate it as an action of its own, or bring the body nearer first",
-        }, context.offset), route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
-    }
-  }
-  const balanced: ReturnType<typeof readBalanceWindow> = readBalanceWindow(
-    context.params,
-    { balance: operateBalance },
-    context.offset,
-    { end, events: clock.events() },
-    context.time,
-  );
-  if (!balanced.success) return withContactWarnings(
-    balanced, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings },
-  );
-  pitchWarnings.push(...(balanced.warnings ?? []));
-  const window: IAutoMovieMotionHumanBalance.Window = balanced.value;
-  const reachLean: IAutoMovieMotionHumanPrimitive | undefined = grounded
-    ? lean.primitive(clock)
-    : undefined;
-  const correction: ReturnType<typeof operateCorrection> | undefined =
-    window === null
-      ? undefined
-      : operateCorrection(body, window, base, clock, end, reachLean);
-  if (correction?.success === false) return withContactWarnings(
-    correction, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings },
-  );
-  pitchWarnings.push(...(correction?.warnings ?? []));
-  if (pitchErrors.length !== 0) return withContactWarnings(
-    { success: false, value: null, errors: pitchErrors },
-    route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings },
-  );
-  const adjusted: IAutoMovieMotionHumanPrimitive | undefined = correction?.value ?? reachLean;
-  const envelope: (t: number) => number = clock.envelope(
-    ["start", "ready"],
-    ["relax", "end"],
-  );
-  const relaxedContact = humanHandPrepareOffset(
-    body,
-    side,
-    surface,
-    "relaxed",
-  )().point;
-  const stroke: IAutoMovieMotionHumanArmPhrase.IStrokeProps & IPlanStroke = {
-    body,
-    clock,
-    side,
-    origin,
-    contact: {
-      kind: "grip",
-      support:
-        mechanism.kind === "insert"
-          ? { kind: "prop", subject: mechanism.prop }
-          : at.kind === "prop"
-            ? { kind: "prop", subject: at.subject, carries: false }
-            : { kind: "ground" },
-    },
-    // The part read at the write's own second: a moving part is
-    // intercepted where it is, from the ready pose on. Blend the hand
-    // contact offset from the relaxed entry shape as the fingers shape
-    // so the wrist leaves and returns cleanly to the entry arm pose.
-    path: (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-      ratio: number,
-    ): IAutoMovieMotionHumanArmTarget.ITarget => {
-      const placed: IAutoMovieMotionHumanArmTarget.ITarget = target(
-        posture,
-        ratio,
-        t,
-      );
-      const w: number = Math.min(1, Math.max(0, envelope(t)));
-      if (w >= 1 || placed.offset !== undefined) return placed;
-      const shapeContact = humanHandPrepareOffset(
-        body,
-        side,
-        placed.surface,
-        placed.shape,
-      )().point;
-      return {
-        ...placed,
-        offset: AutoMovieCoreVector3.prepareLerp(
-          relaxedContact,
-          shapeContact,
-        )(w),
-      };
-    },
-  };
-  function compose(
-    arm: IAutoMovieMotionHumanPrimitive,
-  ): ReturnType<typeof composeMotionHumanAction> {
-    return composeMotionHumanAction({
-      base,
+  const fit = (
+    handle: IAutoMovieMotionHumanOperateDrive.IPart | undefined,
+  ): IOperationResult => {
+    const preparedHand: ReturnType<typeof operateHand> = operateHand(context, {
       clock,
-      contact: "strokeEnd",
-      primitives: [...(adjusted === undefined ? [] : [adjusted]), arm],
+      place,
+      part: handle,
+      hinge,
+      inserted,
+      upright: HUMAN_OPERATE_UPRIGHT,
     });
+    if (!preparedHand.success) return withContactWarnings(preparedHand, route, styled, aimed, drive, hinged, timed, phrase);
+    const hand: typeof preparedHand.value = preparedHand.value;
+    const target: typeof hand.target = hand.target;
+
+    // The lean into a part beyond the standing arm.
+    const standing: IAutoMovieMotionHumanPosture = base.posture(0);
+    const goal: ReturnType<typeof prepareHumanArmTargetGoal> =
+      prepareHumanArmTargetGoal(body, side);
+    const pitchWarnings: IAutoMovieMotionError[] = [];
+    const pitchErrors: IAutoMovieMotionError[] = [];
+    let planning: boolean = true;
+    const lean: IPreparedStrokeLean = prepareHumanLeanInto({
+      notice: (finding: IAutoMovieMotionError): void => {
+        if (!planning) context.notice?.(finding);
+        else if (finding.severity === "warning") pitchWarnings.push(finding);
+        else pitchErrors.push(finding);
+      },
+      body,
+      side,
+      share: HUMAN_OPERATE_REACH,
+      offset: context.offset,
+      subject: context.subject,
+      // A part below the hips is stooped to, further than a standing reach.
+      limit:
+        place.point.y < body.measure.hipHeight
+          ? HUMAN_OPERATE_STOOP
+          : HUMAN_REACH_LEAN_LIMIT,
+      wrist: hand.wrist,
+      wristAt: hand.wristAt,
+      ...(hand.linearWrist === undefined
+        ? {}
+        : { linearWrist: hand.linearWrist }),
+      // The arm on the part at the stroke's start, as the stroke grips it.
+      arm: (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal =>
+        goal(target(posture, 0)),
+      refuse: (beyond: number, limit: number): string =>
+        `${context.subject}: the ${mechanism.kind} stays ${(1000 * beyond).toFixed(0)} mm beyond the ${side} arm at a lean of ${limit} degrees; a part this far is walked up to first`,
+    })(standing);
+    // Refuse at plan time a part whose movement leaves the reach. Over a
+    // carrier the trunk is the carrier's (`overlay`: it claims only the
+    // parts it moves), so the part is worked by the arm alone, and one that
+    // would need a lean is refused there instead of leaned to.
+    const grounded: boolean = context.carrier === undefined;
+    // Both ends of a fixed affine stroke lie inside one shoulder's reach
+    // ball. Its interior and endpoint holds need no further reach samples.
+    if (!lean.uprightStroke) {
+      const strokeStart: number = clock.time("strokeStart");
+      const strokeEnd: number = clock.time("strokeEnd");
+      const progress: (t: number) => number = clock.ratio(
+        "strokeStart",
+        "strokeEnd",
+      );
+      // The live writer samples the stroke boundaries at zero weight. Only
+      // active contact follows the scene outside the stroke itself.
+      const samples: Set<number> = new Set();
+      if (grounded) {
+        const ready: number = clock.time("ready");
+        samples.add(ready);
+        samples.add((ready + strokeStart) / 2);
+      }
+      for (let k: number = 0; k <= 8; k++)
+        samples.add(grounded ? strokeStart + (strokeEnd - strokeStart) * (k / 8) : k / 8);
+      if (grounded) {
+        const relax: number = clock.time("relax");
+        samples.add((strokeEnd + relax) / 2);
+        samples.add(relax);
+      }
+      for (const sample of samples) {
+        const pitched: ReturnType<typeof lean.pitch> = grounded
+          ? lean.pitch(standing, progress(sample), sample)
+          : lean.pitch(standing, sample);
+        if (!pitched.success)
+          return withContactWarnings(pitched, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
+        pitchWarnings.push(...(pitched.warnings ?? []));
+        const needed: number = pitched.value;
+        if (!grounded && needed > 1e-6)
+          return withContactWarnings(refuseHumanMotion({
+            kind: "reach",
+            performer: context.subject,
+            axis: "at",
+            value: needed,
+            feasible: { kind: "range", minimum: 0, maximum: 0, unit: "deg" },
+            reason: `${context.subject}: the ${mechanism.kind} needs a lean of ${needed.toFixed(1)} degrees to reach, and the action it is performed over keeps the trunk for itself`,
+            fix: "operate it as an action of its own, or bring the body nearer first",
+          }, context.offset), route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
+      }
+    }
+    const balanced: ReturnType<typeof readBalanceWindow> = readBalanceWindow(
+      context.params,
+      { balance: operateBalance },
+      context.offset,
+      { end, events: clock.events() },
+      context.time,
+    );
+    if (!balanced.success) return withContactWarnings(
+      balanced, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings },
+    );
+    pitchWarnings.push(...(balanced.warnings ?? []));
+    const window: IAutoMovieMotionHumanBalance.Window = balanced.value;
+    const reachLean: IAutoMovieMotionHumanPrimitive | undefined = grounded
+      ? lean.primitive(clock)
+      : undefined;
+    const correction: ReturnType<typeof operateCorrection> | undefined =
+      window === null
+        ? undefined
+        : operateCorrection(body, window, base, clock, end, reachLean);
+    if (correction?.success === false) return withContactWarnings(
+      correction, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings },
+    );
+    pitchWarnings.push(...(correction?.warnings ?? []));
+    if (pitchErrors.length !== 0) return withContactWarnings(
+      { success: false, value: null, errors: pitchErrors },
+      route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings },
+    );
+    const adjusted: IAutoMovieMotionHumanPrimitive | undefined = correction?.value ?? reachLean;
+    const envelope: (t: number) => number = clock.envelope(
+      ["start", "ready"],
+      ["relax", "end"],
+    );
+    const relaxedContact = humanHandPrepareOffset(
+      body,
+      side,
+      surface,
+      "relaxed",
+    )().point;
+    const stroke: IAutoMovieMotionHumanArmPhrase.IStrokeProps & IPlanStroke = {
+      body,
+      clock,
+      side,
+      origin,
+      contact: {
+        kind: "grip",
+        support:
+          mechanism.kind === "insert"
+            ? { kind: "prop", subject: mechanism.prop }
+            : at.kind === "prop"
+              ? { kind: "prop", subject: at.subject, carries: false }
+              : { kind: "ground" },
+      },
+      // The part read at the write's own second: a moving part is
+      // intercepted where it is, from the ready pose on. Blend the hand
+      // contact offset from the relaxed entry shape as the fingers shape
+      // so the wrist leaves and returns cleanly to the entry arm pose.
+      path: (
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+        ratio: number,
+      ): IAutoMovieMotionHumanArmTarget.ITarget => {
+        const placed: IAutoMovieMotionHumanArmTarget.ITarget = target(
+          posture,
+          ratio,
+          t,
+        );
+        const w: number = Math.min(1, Math.max(0, envelope(t)));
+        if (w >= 1 || placed.offset !== undefined) return placed;
+        const shapeContact = humanHandPrepareOffset(
+          body,
+          side,
+          placed.surface,
+          placed.shape,
+        )().point;
+        return {
+          ...placed,
+          offset: AutoMovieCoreVector3.prepareLerp(
+            relaxedContact,
+            shapeContact,
+          )(w),
+        };
+      },
+    };
+    function compose(
+      arm: IAutoMovieMotionHumanPrimitive,
+    ): ReturnType<typeof composeMotionHumanAction> {
+      return composeMotionHumanAction({
+        base,
+        clock,
+        contact: "strokeEnd",
+        primitives: [...(adjusted === undefined ? [] : [adjusted]), arm],
+      });
+    }
+    const strokePrimitive: IAutoMovieMotionHumanPrimitive =
+      humanArmPhraseStroke(stroke);
+    const composed: ReturnType<typeof composeMotionHumanAction> = compose({
+      ...strokePrimitive,
+      write: (posture, t, before, projection, evaluation) =>
+        envelope(t) <= 0
+          ? posture
+          : strokePrimitive.write(posture, t, before, projection, evaluation),
+    });
+    planning = false;
+    if (pitchErrors.length !== 0) return withContactWarnings({
+      success: false, value: null,
+      errors: [...pitchErrors, ...(composed.success ? [] : composed.errors)],
+    }, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings }, composed);
+    if (!composed.success) return withContactWarnings(composed, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
+    const declared: Pick<
+      IAutoMovieMotionHumanActionPlan, "balanceWindow" | "variations" | "drives"
+    > = {
+      ...humanPhysicsDeclared(context.params, window),
+      variations,
+      ...(part === undefined
+        ? {}
+        : { drives: [operateDriveDrive(part, clock)] }),
+    };
+    const motion: IAutoMovieMotionHumanActionPlan = composed.value;
+    const value: IAutoMovieMotionHumanActionPlan = {
+      ...motion,
+      ...declared,
+      ...(motion.prepare === undefined
+        ? {}
+        : {
+            prepare: (): ReturnType<typeof mapPreparedHumanPlan> =>
+              mapPreparedHumanPlan(motion, (prepared: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan => ({
+                ...prepared,
+                ...declared,
+              })),
+          }),
+    };
+    return withContactWarnings(
+      { ...composed, value },
+      route,
+      styled,
+      aimed,
+      drive,
+      hinged,
+      timed,
+      phrase,
+      preparedHand,
+      { warnings: pitchWarnings },
+    );
+  };
+  const initial: IOperationResult = fit(part);
+  if (initial.success || part?.around === undefined ||
+    !initial.errors.every(({ kind }) => kind === "reach")) return initial;
+  // Keep one material grip for the entire swing, including both holds.
+  for (const roll of [45, -45, 90, -90, 135, -135, 180]) {
+    const trial: IOperationResult = fit(part.around(roll));
+    if (trial.success || !trial.errors.every(({ kind }) => kind === "reach"))
+      return trial;
   }
-  const strokePrimitive: IAutoMovieMotionHumanPrimitive =
-    humanArmPhraseStroke(stroke);
-  const composed: ReturnType<typeof composeMotionHumanAction> = compose({
-    ...strokePrimitive,
-    write: (posture, t, before, projection, evaluation) =>
-      envelope(t) <= 0
-        ? posture
-        : strokePrimitive.write(posture, t, before, projection, evaluation),
-  });
-  planning = false;
-  if (pitchErrors.length !== 0) return withContactWarnings({
-    success: false, value: null,
-    errors: [...pitchErrors, ...(composed.success ? [] : composed.errors)],
-  }, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings }, composed);
-  if (!composed.success) return withContactWarnings(composed, route, styled, aimed, drive, hinged, timed, phrase, preparedHand, { warnings: pitchWarnings });
-  const declared: Pick<
-    IAutoMovieMotionHumanActionPlan, "balanceWindow" | "variations" | "drives"
-  > = {
-    ...humanPhysicsDeclared(context.params, window),
-    variations,
-    ...(part === undefined
-      ? {}
-      : { drives: [operateDriveDrive(part, clock)] }),
-  };
-  const motion: IAutoMovieMotionHumanActionPlan = composed.value;
-  const value: IAutoMovieMotionHumanActionPlan = {
-    ...motion,
-    ...declared,
-    ...(motion.prepare === undefined
-      ? {}
-      : {
-          prepare: (): ReturnType<typeof mapPreparedHumanPlan> =>
-            mapPreparedHumanPlan(motion, (prepared: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan => ({
-              ...prepared,
-              ...declared,
-            })),
-        }),
-  };
-  return withContactWarnings(
-    { ...composed, value },
-    route,
-    styled,
-    aimed,
-    drive,
-    hinged,
-    timed,
-    phrase,
-    preparedHand,
-    { warnings: pitchWarnings },
-  );
+  return initial;
 }
 
 type IOperationResult = IAutoMovieResult<

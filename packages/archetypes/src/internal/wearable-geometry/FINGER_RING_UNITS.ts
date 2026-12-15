@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeFingerRing } from "../../props/AutoMovieArchetypeFingerRing";
+import type { AutoMovieArchetypeFingerRing } from "../../props/equipment/AutoMovieArchetypeFingerRing";
 
 /** Each dimension's unit, which its band shares. */
 export const FINGER_RING_UNITS: Readonly<

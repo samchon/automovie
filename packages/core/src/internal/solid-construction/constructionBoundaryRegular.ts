@@ -3,8 +3,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftSectionNative } from "../../geometry/AutoMovieCoreLoftSectionNative";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreLoftSectionNative } from "../../geometry/loft/AutoMovieCoreLoftSectionNative";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import type { ConstructionBoundaryNative } from "./ConstructionBoundaryNative";

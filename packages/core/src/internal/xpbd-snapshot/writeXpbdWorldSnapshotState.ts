@@ -1,8 +1,8 @@
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
-import type { AutoMovieCoreXpbdSnapshot } from "../../physics/AutoMovieCoreXpbdSnapshot";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdSnapshot } from "../../physics/solver/AutoMovieCoreXpbdSnapshot";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { toTuple as toTupleVector3 } from "../vectors/vector3/toTuple";
 import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
 import { quaternionXpbdWorldSnapshotState } from "./quaternionXpbdWorldSnapshotState";

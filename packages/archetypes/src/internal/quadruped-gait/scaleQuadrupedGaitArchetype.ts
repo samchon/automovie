@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 
 /** Computes the speed and time scale for a query at a given height. */
 export function scaleQuadrupedGaitArchetype(species: AutoMovieArchetypeQuadrupedGait.ClockSource, withers: number): number {

@@ -12,15 +12,19 @@ import type {
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
+import type { IHumanJawTargets } from "./IHumanJawTargets";
+import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
+import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { humanToothLabialProfile } from "../head/mouth-construction/humanToothLabialProfile";
+import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
-import { readHumanJawPose } from "./readHumanJawPose";
 
 const NO_FOLLOWERS: IHumanFaceUnitsFollowers = {
   vertices: new Int32Array(0),
@@ -137,10 +141,6 @@ const POSITIONS: number[] = [0.09, 1.47, 0.01, 0.1, 1.5, -0.02, 0.08, 1.46, 0];
 const WEIGHTS: Float64Array = Float64Array.of(1, 0.5, 0);
 
 describe("the jaw share across the oral patch", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations Two translated sheets have the same area and the same material paths when the endpoints are exchanged. Reversing a uniform opening must reverse the transferred displacement.
-   * @evidence contracts/development/testing.md#behavioral-verification Fit a near-contact pair both from the closed state and from the separated state. Compare the stored motion at each corner.
-   */
   test("opening and closing use the same material neighbours", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace(1);
     const x: number = mouth.vestibule.x / 1000;
@@ -171,10 +171,6 @@ describe("the jaw share across the oral patch", (): void => {
       assert.ok(Math.abs(forward[k]! + backward[k]!) < 1e-12);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations Two quarter shares of one joint outweigh every other influence even when the jaw keeps its current share.
-   * @evidence contracts/development/testing.md#behavioral-verification Combine a repeated primary entry and inspect all four influence slots.
-   */
   test("keeps the dominant joint first when merging a split influence", (): void => {
     const bones: number[] = [2, 0, 0, 1];
     const weights: number[] = [0.375, 0.25, 0.25, 0.125];
@@ -221,10 +217,6 @@ const about = (
 };
 
 describe("prepareHumanJawTargets", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Pull a chin triangle over a raised point of the attached lining. Repeat the same tissue load under speech, each jaw excursion and a direct skin shape at two anatomical scales.
-   * @evidence contracts/development/testing.md#independent-expectations The three equally spaced corners surround the peak. Their barycentre must remain in front of the peak after subtracting the common rigid slide. The attached peak follows the slide exactly.
-   */
   test.each([
     ["viseme_FF", 0, 0],
     ["jawForward", 1, 0],
@@ -277,14 +269,6 @@ describe("prepareHumanJawTargets", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification
-   * Carry two shapes on the same detached forehead, one combined with a
-   * lower facial shift. Only the mixed shape needs a new normal fan.
-   * @evidence contracts/development/testing.md#independent-expectations
-   * A point above the entire oral patch must retain its prescribed shift
-   * regardless of the motion applied to the lip triangle.
-   */
   test("direct targets retain their support outside the oral field", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const x: number = mouth.front / 1000;
@@ -314,10 +298,6 @@ describe("prepareHumanJawTargets", (): void => {
     assert.equal(face[1], forehead);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations A fixed upper lip has no jaw translation. Its first lining edge retains its rest vector under an upper shift and when a second target omits that shift.
-   * @evidence contracts/development/testing.md#behavioral-verification Store two channels in order from one rim with a welded copy, no jaw weight and no free interior.
-   */
   test("a stationary upper rim clears the preceding channel on every lining copy", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const positions: number[] = [
@@ -398,10 +378,6 @@ describe("prepareHumanJawTargets", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations At halfway along VocalTractLab's rational quadratic the three homogeneous weights are 1, 3 and 1. Only the corner is common to the lips. Four fifths of the central opening remain.
-   * @evidence contracts/development/testing.md#behavioral-verification Measure separation after turning the lower lip. Only one upper midpoint occurs in the donor. Both must follow the common path even with zero jaw weight.
-   */
   test("the two lip arcs retain their separation halfway to each corner", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const front: number = mouth.front / 1000;
@@ -435,10 +411,6 @@ describe("prepareHumanJawTargets", (): void => {
       `halfway gaps ${gaps.join(", ")} m, expected ${expectedGap} m`);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations Adding a lateral jaw channel should require no extra reads of a stationary upper lip outside its donor support.
-   * @evidence contracts/development/testing.md#behavioral-verification Count reads of the same fixed rest point with and without a lateral channel. Give that channel its own donor and check the stored displacement.
-   */
   test("a lateral shift visits a fixed lip only for its own carried target", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const x: number = mouth.front / 1000;
@@ -471,10 +443,6 @@ describe("prepareHumanJawTargets", (): void => {
     assert.ok(Math.abs(shiftOf(side, 0)[2]! - 0.001) < 1e-10);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Open a lower rim and the next vertex on its outer surface with the same jaw. Offset the fitted slit by a quarter millimetre so that the construction line lies below both vertices.
-   * @evidence contracts/development/testing.md#independent-expectations An edge one tenth of a lining thickness beside the lower rim should remain shorter than one thickness as the mouth opens.
-   */
   test("skin immediately below the fitted slit travels with the lower rim", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const contact: number = mouth.contact[0]! + 0.25;
@@ -510,9 +478,6 @@ describe("prepareHumanJawTargets", (): void => {
    * The lower free edge should track its own incisors when the mouth opens.
    * At 20 degrees, adding this donor's extra 10 mm of downward travel
    * used to carry the rim 10.058 mm farther down than the incisor.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations A 10 mm soft-tissue pull on a 10 mm lip consumes its full height. The neutral central rim lies over the lower incisors, and their difference in travel should stay within a mucosal thickness.
-   * @evidence contracts/development/testing.md#behavioral-verification The test evaluates the target after the jaw turn, with a donor displacement directed through the lower vestibule.
    */
   test("the lower rim follows the incisor without folding through the vestibule", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
@@ -545,10 +510,6 @@ describe("prepareHumanJawTargets", (): void => {
     assert.ok(miss < HUMAN_MOUTH_PRIOR_MUCOSA, `lower lip drifted ${miss} mm from the incisor`);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Pull two free lining layers back through the placed incisor with the same speech shift, at two different face sizes.
-   * @evidence contracts/development/testing.md#independent-expectations The labial extreme of a held crown section bounds the lip from behind. The inner and outer points must stay ordered and the donor still compresses the tissue.
-   */
   test("the inner lip compresses against the placed upper incisor in speech", (): void => {
     for (const scale of [0.9, 1.1]) {
       const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace(scale);
@@ -578,10 +539,6 @@ describe("prepareHumanJawTargets", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification A moving lower vestibule carries its attached mucosa. The same speech shape pulls the outer skin inward by three tissue thicknesses.
-   * @evidence contracts/development/testing.md#independent-expectations Measure the two layers against the translated triangle. Neither may reach it, reverse their depth order or lose the donor's compression.
-   */
   test("speech cannot pull the chin through the moving lower lining", (): void => {
     const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
     const x: number = mouth.vestibule.x / 1000;
@@ -897,20 +854,7 @@ describe("prepareHumanJawTargets", (): void => {
     );
   });
 
-  test("mouthClose = 1 preserves the mandibular angle of jawOpen = 1 within 1e-9 rad", (): void => {
-    const preparedJaw = {
-      reach: 95,
-      protrusion: 6,
-      lateral: 8,
-    };
-    const openOnly = readHumanJawPose(preparedJaw, { opening: 36 });
-    const withMouthClose = readHumanJawPose(preparedJaw, { opening: 36 });
-    const openRad: number = (openOnly.flexion * Math.PI) / 180;
-    const closeRad: number = (withMouthClose.flexion * Math.PI) / 180;
-    assert.ok(
-      Math.abs(openRad - closeRad) < 1e-9,
-      `mandibular angle shifted by ${Math.abs(openRad - closeRad)} rad`,
-    );
+  test("mouthClose remains an undriven direct facial morph alongside jaw_open_corrective", (): void => {
     // Applying a mouthClose morph target alongside jaw_open_corrective must keep
     // mouthClose as a direct facial morph (in `face`) rather than altering the
     // mandibular opening corrective in `articulation`.
@@ -1040,5 +984,271 @@ describe("prepareHumanJawTargets", (): void => {
       Math.abs(gapMm - expectedGapMm) < 0.05,
       `open lip gap 1 mm medial of commissure is ${gapMm.toFixed(3)} mm, expected elliptical ${expectedGapMm.toFixed(3)} mm`,
     );
+  });
+
+  test("viseme_PP keeps bilabial rim separation within 2 * HUMAN_MOUTH_CLOSED at adult head height after U16 weights and Float32 compaction", (): void => {
+    // At y = 1.508 m, Float32 ULP is 2^-23 ~= 119.2 nm so Float32 rest
+    // coordinates alone widen a 0.040000 mm fissure to 0.040054 mm (> 0.04 mm).
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> =
+      createHumanSkinTubeFace();
+    const x: number = mouth.front / 1000;
+    const y: number = mouth.stomion / 1000;
+    const halfGap: number = HUMAN_MOUTH_CLOSED / 1000;
+    const positions: number[] = [
+      // Pair 0 (midline rim, moved by carried shift)
+      x, y + halfGap, 0,
+      x, y - halfGap, 0,
+      // Pair 1 (lateral rim, zero carried shift)
+      x, y + halfGap, 0.01,
+      x, y - halfGap, 0.01,
+      // Inner lining vertices giving coupled oral transfer two valid triangles
+      x - 0.002, y + 0.004, 0.005,
+      x - 0.002, y - 0.004, 0.005,
+    ];
+    const restPositions: Float32Array = Float32Array.from(positions);
+    assert.ok(
+      (restPositions[1]! - restPositions[4]!) * 1000 > 2 * HUMAN_MOUTH_CLOSED,
+      "fixture must reproduce Float32 rest gap widening above 0.04 mm",
+    );
+
+    const boneIndices: number[] = [
+      0, 1, 0, 0,
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      1, 0, 0, 0,
+    ];
+    const weights: number[] = [
+      0.7, 0.3, 0, 0,
+      0.7, 0.3, 0, 0,
+      0.8, 0.2, 0, 0,
+      0.8, 0.2, 0, 0,
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+    ];
+    for (let v: number = 0; v < 6; ++v)
+      quantizeSkinWeightRowU16(weights, weights, 4 * v, 4);
+    function readJawWeight(v: number): number {
+      let sum: number = 0;
+      for (let k: number = 0; k < 4; ++k)
+        if (boneIndices[4 * v + k] === 1) sum += weights[4 * v + k]!;
+      return sum;
+    }
+    const jawWeights: Float64Array = Float64Array.from(
+      { length: 6 },
+      (_: unknown, v: number): number => readJawWeight(v),
+    );
+    const redistributeBase: (vertex: number, share: number) => number =
+      prepareHumanJawRedistribution(0, 1, boneIndices, weights, 4);
+    let writes: number = 0;
+    let writesAtDispatch: number = 0;
+    let completed: boolean = false;
+    const redistributeJaw: (vertex: number, share: number) => number = (
+      vertex: number,
+      share: number,
+    ): number => {
+      ++writes;
+      redistributeBase(vertex, share);
+      quantizeSkinWeightRowU16(weights, weights, 4 * vertex, 4);
+      return readJawWeight(vertex);
+    };
+
+    const ppRot: AutoMovieQuaternionTuple = turn([0, 0, -1], 2);
+    const ppChannel: IHumanJawRig.IMotion = {
+      ...JAW.channels[0]!,
+      channel: "viseme_PP",
+      flexion: 2,
+      rotation: ppRot,
+      residual: [0, 0, 0],
+      incisorShift: [0, -0.003, 0],
+    };
+    const result: IHumanJawTargets =
+      prepareHumanJawTargets({
+        jaw: { ...JAW, channels: [JAW.channels[0]!, ppChannel] },
+        method: "linear",
+        mouth,
+        positions,
+        restPositions,
+        indices: [0, 2, 4, 1, 5, 3],
+        jawWeights,
+        redistributeJaw,
+        carried: [
+          {
+            name: "viseme_PP",
+            indices: [0, 1],
+            positions: [0, -0.002, 0, 0, 0.001, 0],
+            normals: null,
+          },
+        ],
+        motions: new Map(),
+        lining: [4, 5],
+        rimSides: Int8Array.of(1, -1, 1, -1, 0, 0),
+        followers: NO_FOLLOWERS,
+        shape,
+        onSubStage(entry: IHumanSkinSubStageProfile): void {
+          if (entry.subStage === "jawArticulation") completed = true;
+        },
+      }, (finish, advance): IHumanJawTargets => {
+        assert.equal(completed, false);
+        writesAtDispatch = writes;
+        advance((): boolean => false);
+        assert.equal(completed, false);
+        let budget: number = 1;
+        advance((): boolean => budget-- > 0);
+        assert.equal(completed, false);
+        advance((): boolean => true);
+        assert.equal(completed, true);
+        const remaining: IHumanJawTargets = finish();
+        assert.equal(remaining.articulation.filter(
+          (target): boolean => target.name === "viseme_PP",
+        ).length, 1);
+        assert.equal(completed, true);
+        return remaining;
+      });
+    assert.ok(writesAtDispatch > 0);
+    assert.equal(writes, writesAtDispatch);
+    const openTarget: IAutoMovieMeshMorphTarget | undefined =
+      result.articulation.find(
+        (t: IAutoMovieMeshMorphTarget): boolean =>
+          t.name === "jaw_open_corrective",
+      );
+    const ppTarget: IAutoMovieMeshMorphTarget = result.articulation.find(
+      (t: IAutoMovieMeshMorphTarget): boolean => t.name === "viseme_PP",
+    )!;
+    const openWeight: number = ppChannel.flexion / JAW.channels[0]!.flexion;
+
+    function posedAt(v: number): number[] {
+      const dPp: number[] = shiftOf(ppTarget, v);
+      const dOpen: number[] =
+        openTarget === undefined ? [0, 0, 0] : shiftOf(openTarget, v);
+      const moved: number[] = [0, 1, 2].map(
+        (a: number): number =>
+          restPositions[3 * v + a]! +
+          Math.fround(dPp[a]!) +
+          openWeight * Math.fround(dOpen[a]!),
+      );
+      const turned: number[] = about(ppRot, [0, 0, 0], moved);
+      const w: number = readJawWeight(v);
+      return [0, 1, 2].map(
+        (a: number): number => (1 - w) * moved[a]! + w * turned[a]!,
+      );
+    }
+
+    for (const [upper, lower] of [
+      [0, 1],
+      [2, 3],
+    ] as const) {
+      const pu: number[] = posedAt(upper);
+      const pl: number[] = posedAt(lower);
+      const separation: number = Math.hypot(
+        pu[0]! - pl[0]!,
+        pu[1]! - pl[1]!,
+        pu[2]! - pl[2]!,
+      );
+      const roundedMm: number = Math.round(1e9 * separation) / 1e6;
+      assert.ok(
+        roundedMm <= 2 * HUMAN_MOUTH_CLOSED,
+        `pair (${upper}, ${lower}) separation ${roundedMm} mm exceeds ${2 * HUMAN_MOUTH_CLOSED} mm`,
+      );
+    }
+  });
+
+  test("work-count guard: unrelated direct facial channels outside oral support skip oral transfer, harmonic solves, and redundant shape calls", (): void => {
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> =
+      createHumanSkinTubeFace();
+    // Vertices 0..3 form a small lip patch; vertices 4..6 sit on the distant forehead.
+    const positions: number[] = [
+      mouth.front / 1000, mouth.stomion / 1000, 0,
+      mouth.front / 1000, (mouth.stomion - 2) / 1000, 0,
+      mouth.front / 1000, mouth.stomion / 1000, 0.01,
+      (mouth.front - 2) / 1000, mouth.stomion / 1000, 0,
+      0, (mouth.subnasale + 120) / 1000, 0,
+      0.01, (mouth.subnasale + 120) / 1000, 0,
+      0, (mouth.subnasale + 130) / 1000, 0.01,
+    ];
+    const indices: number[] = [0, 1, 2, 0, 2, 3, 4, 5, 6];
+    const unrelatedWithNormals: IAutoMovieMeshMorphTarget = {
+      name: "browInnerUp",
+      indices: [4, 5],
+      positions: [0, 0.002, 0, 0, 0.002, 0],
+      normals: [0, 0, 0, 0, 0, 0],
+    };
+    const unrelatedNoNormals: IAutoMovieMeshMorphTarget = {
+      name: "browOuterUpLeft",
+      indices: [4],
+      positions: [0, 0.001, 0],
+      normals: null,
+    };
+
+    function runDirect(
+      faceTargets: readonly IAutoMovieMeshMorphTarget[],
+      liningField: IHumanJawTargetInput["liningField"],
+    ): {
+      directShapeCalls: number;
+      directOralTransferApplies: number;
+      directHarmonicSolves: number;
+      faceOut: readonly IAutoMovieMeshMorphTarget[];
+    } {
+      let directShapeCalls: number = 0;
+      let directOralTransferApplies: number = 0;
+      let directHarmonicSolves: number = 0;
+      const harmonicProfile: {
+        patches: number;
+        unknowns: number;
+        edges: number;
+        solves: number;
+        iterations: number;
+      } = {
+        patches: 0,
+        unknowns: 0,
+        edges: 0,
+        solves: 0,
+        iterations: 0,
+      };
+      const result: ReturnType<typeof prepareHumanJawTargets> =
+        prepareHumanJawTargets({
+        jaw: { ...JAW, channels: [JAW.channels[0]!] },
+        method: "dual-quaternion",
+        positions,
+        indices,
+        mouth,
+        jawWeights: Float64Array.of(0, 1, 0, 1, 0, 0, 0),
+        carried: [],
+        motions: new Map(),
+        lining: [3],
+        liningField,
+        followers: NO_FOLLOWERS,
+        shape,
+        face: faceTargets,
+        harmonicProfile,
+        onSubStage: (entry: IHumanSkinSubStageProfile): void => {
+          if (entry.subStage === "jawDirectFace" && entry.counts !== undefined) {
+            directShapeCalls = entry.counts.shapeCalls ?? 0;
+            directOralTransferApplies = entry.counts.oralTransferApplies ?? 0;
+            directHarmonicSolves = entry.counts.harmonicSolves ?? 0;
+          }
+        },
+      });
+      return {
+        directShapeCalls,
+        directOralTransferApplies,
+        directHarmonicSolves,
+        faceOut: result.face,
+      };
+    }
+
+    for (const emptyField of [undefined, null] as const) {
+      const withUnrelated: ReturnType<typeof runDirect> = runDirect(
+        [unrelatedWithNormals, unrelatedNoNormals],
+        emptyField,
+      );
+      // Both unrelated channels are outside oral transfer support: zero oral transfers
+      // and zero harmonic solves; only the channel lacking normals invokes `shape`.
+      assert.equal(withUnrelated.directOralTransferApplies, 0);
+      assert.equal(withUnrelated.directHarmonicSolves, 0);
+      assert.equal(withUnrelated.directShapeCalls, 1);
+      assert.equal(withUnrelated.faceOut[0], unrelatedWithNormals);
+    }
   });
 });

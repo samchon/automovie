@@ -33,12 +33,13 @@ const bounded: IAutoMovieViewOutline.IOutline = (() => {
 
 describe("value", () => {
   test("reads a line's value, exactly at its knots", () => {
-    assert.equal(requireGeometryValue(value(line, 0, "shoulder")), 2);
-    assert.equal(requireGeometryValue(value(line, 10, "shoulder")), 4);
-    assert.ok(Math.abs(requireGeometryValue(value(line, 6.5, "shoulder")) - 3.3) < 1e-12);
+    const unexpected = (): never => assert.fail("unexpected label");
+    assert.equal(requireGeometryValue(value(line, 0, unexpected, 0)), 2);
+    assert.equal(requireGeometryValue(value(line, 10, unexpected, 0)), 4);
+    assert.ok(Math.abs(requireGeometryValue(value(line, 6.5, unexpected, 0)) - 3.3) < 1e-12);
   });
 
   test("names the outline in a refusal outside its domain", () => {
-    assert.match(readMissingGeometryRefusal(value(bounded, -1.5, "touch 1")), /^touch 1: /);
+    assert.match(readMissingGeometryRefusal(value(bounded, -1.5, (q: number): string => `touch ${q}`, 1)), /^touch 1: /);
   });
 });

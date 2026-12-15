@@ -1,4 +1,4 @@
-import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
+import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "./humanPathRunsIdentity";
 
 /**
@@ -13,13 +13,6 @@ import { humanPathRunsIdentity } from "./humanPathRunsIdentity";
  * @param from The reference run ends, mm.
  * @param to The person's run ends, mm.
  * @param halves The half length of each interior run end's window on the reference path, mm: the turn's own half length.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The derivative is the two run ratios blended by `10 t^3 - 15 t^4 + 6 t^5`, whose first two derivatives vanish at both window ends; its integral is closed form, and the ratios follow from the run lengths by the Thomas sweep.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One solve at creation; each read finds its run or window and evaluates one polynomial.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Overlapping windows, mismatched runs and a nonpositive solved ratio (a map that would not be monotone) are refused; nothing is clamped.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear solve in the run count; constant work per read after a linear run search.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Equal runs share one identity; otherwise the solved ratios serve value and jet.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains the two run arrays, the halves and the ratios.
  */
 export function humanPathRunsSmooth(from: AutoMovieHumanPathRuns.IRuns, to: AutoMovieHumanPathRuns.IRuns, halves: readonly number[]): AutoMovieHumanPathRuns.IMap {
   const n: number = from.length - 1;

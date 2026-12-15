@@ -5,7 +5,7 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 import { planKick } from "./kick/planKick";
 

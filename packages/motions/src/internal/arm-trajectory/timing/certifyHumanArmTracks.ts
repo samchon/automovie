@@ -22,11 +22,13 @@ import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPl
  * Parameter context: The complete coupled context, including its pace and swept
  * pairs.
  * Parameter tracks: Each candidate arm's clinical-angle reader in context order.
+ * Parameter keep: Carry the certified knots forward for a later solve.
  * Returns: The coupled interpolant when it meets the full model.
  */
 export function certifyHumanArmTracks(
   context: IHumanArmTrajectoryModelContext,
   tracks: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
+  keep?: (state: IAutoMovieMotionHumanArmTrajectory.IState) => void,
 ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
   const ranged: readonly ReturnType<
     typeof humanArmTrajectoryModelPrepareRanged
@@ -61,6 +63,7 @@ export function certifyHumanArmTracks(
   );
   if (evaluate(coordinates).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
     return undefined;
+  keep?.({ times: context.times, x: coordinates, penalty: 0 });
   const rates: IHumanArmTrajectoryKnotRates = prepareBoundedHumanArmKnotRates(context)(
     coordinates,
   );

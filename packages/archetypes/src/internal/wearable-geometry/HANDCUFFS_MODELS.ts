@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeHandcuffs } from "../../props/AutoMovieArchetypeHandcuffs";
+import type { AutoMovieArchetypeHandcuffs } from "../../props/equipment/AutoMovieArchetypeHandcuffs";
 import { HANDCUFFS_CUFF_LENGTH } from "./HANDCUFFS_CUFF_LENGTH";
 
 /**

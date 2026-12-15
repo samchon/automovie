@@ -7,10 +7,6 @@ import { colliderCaseInside } from "./colliderCaseInside";
 /**
  * Decide containment by the parity of a ray's crossings, the Jordan curve
  * theorem's rule.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines mesh containment for capture fixtures.
- * @evidence contracts/development/testing.md#behavioral-verification Queries a unit cube at its centre and beyond one face.
- * @evidence contracts/development/testing.md#independent-expectations Cube bounds independently distinguish inside and outside.
  */
 test("places the unit cube's centre inside and a point 1 m off its side outside", () => {
   const corner = (x: number, y: number, z: number): THREE.Vector3 =>

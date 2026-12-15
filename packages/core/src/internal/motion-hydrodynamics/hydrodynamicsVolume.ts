@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 
-import { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 
 /**
  * Sum solid collider volumes in cubic metres. Overlaps contribute once per

@@ -12,9 +12,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBody } from "../../../../body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanEvaluator } from "../../../../perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanPosture } from "../../../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanBody } from "../../../../primitives/human/body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanEvaluator } from "../../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPosture } from "../../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFootSockets } from "../../../foot-support/prepareHumanFootSockets";
 import { humanFixture } from "../../../test/human/fixtures/humanFixture";
 import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";

@@ -7,7 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { SCULL_CATCH_LEAN as PREPARE_SCULL_STATION_SCULL_CATCH_LEAN } from "../aquatic-ensemble/prepare-scull-station/SCULL_CATCH_LEAN";
 import { SCULL_FINISH_LEAN as PREPARE_SCULL_STATION_SCULL_FINISH_LEAN } from "../aquatic-ensemble/prepare-scull-station/SCULL_FINISH_LEAN";
 import { prepareScullStretcher } from "../aquatic-ensemble/prepare-scull-station/prepareScullStretcher";

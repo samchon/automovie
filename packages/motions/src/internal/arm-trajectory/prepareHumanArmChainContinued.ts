@@ -19,7 +19,6 @@ import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPl
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { captureHumanArmFitInput } from "../arm-targeting/captureHumanArmFitInput";
-import { sameHumanArmFitInput } from "../arm-targeting/sameHumanArmFitInput";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
 import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajectoryHumanElbowPathSeed";
@@ -180,8 +179,8 @@ export function prepareHumanArmChainContinued(
     before?: IInstant,
   ): IInstant {
     const input: ReturnType<typeof captureHumanArmFitInput> =
-      captureHumanArmFitInput(goaled);
-    return before !== undefined && sameHumanArmFitInput(input, before.input)
+      captureHumanArmFitInput(goaled, before?.input);
+    return before !== undefined && input === before.input
       ? before
       : { ...fit(goaled, before === undefined ? {} : before.near), input };
   }

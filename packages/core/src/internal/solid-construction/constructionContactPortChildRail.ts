@@ -1,6 +1,6 @@
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
 import { CONSTRUCTION_CONTACT_PORT_TURN } from "./CONSTRUCTION_CONTACT_PORT_TURN";

@@ -1,6 +1,7 @@
 export * from "./animals";
 export * from "./architecture";
 export * from "./core";
+export * from "./environments";
 export * from "./furniture";
 export * from "./gym";
 export * from "./music";

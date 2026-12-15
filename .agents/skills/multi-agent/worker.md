@@ -1,32 +1,31 @@
 # Worker
 
-## Role
+Do the work yourself. Delegate only when the brief authorizes it. Check decisions, research and failures against current sources. Resolve gaps in facts, goals, rules and routing. Choose the design and method.
 
-A worker is a subagent. It does its work itself and starts no subagent unless its brief says to.
+Compact when context runs low. Recover the assignment from the brief and verified work.
 
-Within its scope, a worker decides everything: sources, design, method and each gap in its brief, such as a missing rule, goal or routing fact. It then edits, verifies, and lands its work under [commits and pushes](#commits-and-pushes) without asking any agent to approve or confirm.
+## Verification
+
+Fix [type errors](../development/testing/SKILL.md#type-checking) first. Read all diagnostics and resolve every owned error by cause before other work. Use only the existing watch without polling. Verify against a completed pass covering the revision and files. Report uncovered edits as unverified.
+
+Run independent checks as soon as inputs and phase permit. For other failures, collect the round's findings before repairing related causes together. Retain deferred checks and repairs.
+
+## Delivery
+
+When authorized, commit promptly with `git commit --only -- <owned-paths>`. Retry if Git locks the index.
+
+Push only your assigned independent branch when authorized, following [pull request](../pull-request/SKILL.md) and CI rules.
 
 ## Reports
 
-A worker sends its supervisor only these reports:
+Report required progress, check results, blockers and reserved decisions to the supervisor.
 
-- its completion, with every decision it made, gaps in its brief included;
-- a decision the project's instructions reserve for the user.
+Once every exit condition holds, request permission to stop. Give completed scope, decisions, resolved gaps, revisions, results, limits and remaining work.
 
-State each report as a result or a needed user decision. A report phrased as a question to the supervisor, such as "proceed?", is a violation.
-
-A worker waits for no reply. A missing reply means continue.
-
-## Commits and pushes
-
-When the user's order authorizes commits, commit your own paths with `git commit --only -- <paths>` without waiting for other workers. Otherwise changes another worker staged in the shared index enter your commit. Retry when another git process holds `.git/index.lock`.
-
-When the user's order authorizes pushes, push your own commits without waiting on another agent, within the session's branch and CI rules.
+End the turn only after explicit supervisor permission.
 
 ## Shared checkout
 
-When workers share a checkout, each keeps its source code and packages only in committed files, and writes no scratch, log or overlay anywhere.
-
-On a shared machine, workers may run targeted tests and experiments concurrently. Limit each search to your own paths and exclude dependency folders.
-
-When a change of yours that moves results or cost sat in the tree during another worker's measurement, tell that worker at once.
+- Keep source and packages in committed files. Write no scratch files, logs or overlays anywhere.
+- Search only owned paths, relevant references and callers. Exclude dependency directories.
+- Immediately notify anyone whose measurements your concurrent changes could affect.

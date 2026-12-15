@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalIcpPlannerCmps } from "../../physics/AutoMovieCorePhysicalIcpPlannerCmps";
+import type { AutoMovieCorePhysicalIcpPlannerCmps } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerCmps";
 import { preparePhysicalIcpPlannerCmpsPivots } from "./preparePhysicalIcpPlannerCmpsPivots";
 
 export function preparePhysicalIcpPlannerCmpsStep(foot: AutoMovieCorePhysicalIcpPlannerCmps.IFoot, parameters: AutoMovieCorePhysicalIcpPlannerCmps.IParameters): AutoMovieCorePhysicalIcpPlannerCmps.IPreparedStep {

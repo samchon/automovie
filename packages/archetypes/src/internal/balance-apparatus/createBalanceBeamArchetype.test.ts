@@ -15,24 +15,26 @@ function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
 
-function band(name: keyof typeof WAG3, measure: (beam: Extract<ReturnType<typeof createBalanceBeamArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"]) => number) {
-  return { name, minimum: WAG3[name][0], maximum: WAG3[name][1], source: "WAG 3 §2.1", measure: (s: number): number => measure(requireArchetypeFixture(createBalanceBeamArchetype({}, s))) };
+type Beam = Extract<ReturnType<typeof createBalanceBeamArchetype>, IAutoMovieResult.ISuccess<unknown>>["value"];
+
+function band(name: keyof typeof WAG3, measure: (beam: Beam) => number): archetypeBandSweep.IRow<Beam> {
+  return { name, minimum: WAG3[name][0], maximum: WAG3[name][1], source: "WAG 3 §2.1", measure };
 }
 
 describe("createBalanceBeamArchetype", (): void => {
   test("draws the beam's length, height and section across the WAG norms", (): void => {
     assert.deepEqual(
-      archetypeBandSweep([
-        band("length", (beam) => archetypeExtent(beam, "z", ["beam"]).size),
-        band("height", (beam) => archetypeExtent(beam, "y", ["beam"]).high),
-        band("sectionWidth", (beam) => archetypeExtent(beam, "x", ["beam"]).size),
-        band("sectionDepth", (beam) => archetypeExtent(beam, "y", ["beam"]).size),
-        band("width", (beam) => {
+      archetypeBandSweep.measure([
+        band("length", (beam: Beam): number => archetypeExtent(beam, "z", ["beam"]).size),
+        band("height", (beam: Beam): number => archetypeExtent(beam, "y", ["beam"]).high),
+        band("sectionWidth", (beam: Beam): number => archetypeExtent(beam, "x", ["beam"]).size),
+        band("sectionDepth", (beam: Beam): number => archetypeExtent(beam, "y", ["beam"]).size),
+        band("width", (beam: Beam): number => {
           const width: number | undefined = beam.affordance("surface").width;
           assert(width !== undefined, "surface width");
           return width;
         }),
-      ]),
+      ], (seed: number): Beam => requireArchetypeFixture(createBalanceBeamArchetype({}, seed))),
       [],
     );
   });

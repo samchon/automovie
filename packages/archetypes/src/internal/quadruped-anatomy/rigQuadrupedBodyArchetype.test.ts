@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { HORSE_BODY } from "./HORSE_BODY";
@@ -40,10 +40,6 @@ describe("rigQuadrupedBodyArchetype", (): void => {
     assert.ok(near(rig.dock, { x: 0, y: rig.quarters.y + dock, z: rig.quarters.z - dock }, 1e-12));
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Builds the stock pet dog and reads the hindquarters collider and coat vertices in their model frame.
-   * @evidence contracts/development/testing.md#independent-expectations The cap reaches the measured rump landmark, its shoulder stays rearward of the trunk join, and the tail retains the measured cohort height.
-   */
   test("fits the stock dog's rump cap behind the trunk on both coat and collider", (): void => {
     const dog = requireArchetypeFixture(AutoMovieArchetypeDog.create({ ...AutoMovieArchetypeDog.REFERENCE, cohort: "pet", tempo: 0 }));
     const body = buildDogBody("pet");

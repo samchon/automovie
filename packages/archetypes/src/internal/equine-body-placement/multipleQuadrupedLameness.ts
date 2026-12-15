@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedLameness } from "../../animals/AutoMovieArchetypeQuadrupedLameness";
+import type { AutoMovieArchetypeQuadrupedLameness } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLameness";
 
 /**
    * The grade's multiple of the detection threshold: 1, 2 and 4, authored and

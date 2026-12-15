@@ -1,4 +1,7 @@
+import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { vclose } from "@automovie/config";
 import type {
+  IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
@@ -12,6 +15,23 @@ import { ORIGIN } from "../reference-frames/ORIGIN";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareCatchGlovePocket } from "./prepareCatchGlovePocket";
+import { catchGloveOrigin } from "./catch-object/catchGloveOrigin";
+import { prepareCatchPocketPoint } from "./catch-object/prepareCatchPocketPoint";
+
+test("the eccentric pocket follows the wrist through a turn and reverse playback", () => {
+  const turn = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const pocket = { x: 0.1, y: 0, z: 0 };
+  const palmAt = prepareCatchPocketPoint(pocket);
+  for (const angle of [90, -90, 90]) {
+    const palm: IAutoMovieMotionHumanArmTarget.IOrigin = {
+      point: { x: 0, y: 1, z: 0 }, rotation: turn(angle),
+    };
+    const origin = catchGloveOrigin(palm, pocket);
+    assert.ok(vclose(origin.point, { x: 0, y: 1, z: angle > 0 ? -0.1 : 0.1 }, Number.EPSILON));
+    assert.ok(vclose(palmAt(origin.point, origin.rotation), palm.point, Number.EPSILON));
+    assert.equal(catchGloveOrigin(palm, undefined), palm);
+  }
+});
 
 test("a blocked worn pocket retains its findings without admitting a catch at the prop origin", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext =

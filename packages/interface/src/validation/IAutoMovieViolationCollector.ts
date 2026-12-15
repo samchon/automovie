@@ -1,5 +1,5 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieViolationKind } from "./AutoMovieViolationKind";
 import type { IAutoMovieConstraintValidation } from "./IAutoMovieConstraintValidation";
 import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolation";

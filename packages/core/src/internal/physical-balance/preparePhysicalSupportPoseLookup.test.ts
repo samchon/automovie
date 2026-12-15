@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalProfile, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { PhysicalModelFixtures } from "../test/engine/PhysicalModelFixtures";
-import { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { preparePhysicalSupportPoseLookup } from "./preparePhysicalSupportPoseLookup";
 
 describe("preparePhysicalSupportPoseLookup", () => {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreEntity } from "@automovie/core";
 import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionPose } from "@automovie/interface";
-import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
+import type { AutoMovieMotionBird } from "../../../primitives/entity/animal/AutoMovieMotionBird";
 import { flight as birdFlight } from "./flight";
 
 /** Assert a condition, naming the check. */

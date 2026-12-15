@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanWardrobeSide,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -27,7 +28,6 @@ import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { wardrobeCollar } from "../../wardrobe/wardrobeCollar";
 import { wardrobeSleeve } from "../../wardrobe/wardrobeSleeve";
 import type { HumanThreadInput } from "../overhead/HumanThreadInput";
-import type { IHumanThreadMeasure } from "../overhead/IHumanThreadMeasure";
 import { refuseHumanThreadTimes as threadTimes } from "../overhead/refuseHumanThreadTimes";
 import type { IThreadPlan } from "./prepare-human-thread-sleeve/IThreadPlan";
 import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
@@ -158,14 +158,14 @@ function prepareSleeve(
           keeper,
         ),
   );
-  const measure: IHumanThreadMeasure = {
+  const measure: IAutoMovieMotionHumanReach.IThreadMeasure = {
     opening: approach + pass * crossing,
     clear: approach + pass,
     end: approach + pass + 0.18,
   };
   const value: IThreadPlan = {
     measure,
-    plan: ({ opening, clear, end }: IHumanThreadMeasure) => {
+    plan: ({ opening, clear, end }: IAutoMovieMotionHumanReach.IThreadMeasure) => {
       const duration: number = (clear - opening) / (1 - crossing);
       const ready: number = clear - duration;
       if (ready <= 0) return threadTimes(opening);

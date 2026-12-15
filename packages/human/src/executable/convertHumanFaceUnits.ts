@@ -374,7 +374,7 @@ function main(dir: string): void {
     Buffer.from(new Uint8Array(values)).toString("base64");
 
   const lines: string[] = [
-    `import type { IHumanFaceUnitsSource } from "./IHumanFaceUnitsSource";`,
+    `import type { IHumanFaceUnitsSource } from "../internal/face-units/IHumanFaceUnitsSource";`,
     ``,
     `/**`,
     ` * MakeHuman's face targets on the HM08 base mesh, converted by`,

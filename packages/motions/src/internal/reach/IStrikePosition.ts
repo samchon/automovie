@@ -8,5 +8,11 @@ export interface IStrikePosition {
   through: number;
   direction: IAutoMovieVector3;
   profile: IStrikeProfile;
+  shin?: IShinDrive;
   chamber?: (time: number) => IAutoMovieVector3;
+}
+
+interface IShinDrive {
+  share: number;
+  speed: number;
 }

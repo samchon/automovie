@@ -16,16 +16,17 @@ function tent(seed: number): Extract<ReturnType<typeof createTentArchetype>, IAu
 
 describe("createTentArchetype", (): void => {
   test("draws the relief family tent inside UNHCR's sizes and weight", (): void => {
+    type Samples = ReturnType<typeof tent>;
     assert.deepEqual(
-      archetypeBandSweep(
+      archetypeBandSweep.measure(
         (
           [
-            ["frame width", 4, 4, (s: number) => archetypeExtent(tent(s), "x", ["walls"]).size],
-            ["frame length", 4, 4, (s: number) => archetypeExtent(tent(s), "z", ["walls"]).size],
-            ["side wall", 1.25, 1.4, (s: number) => archetypeExtent(tent(s), "y", ["walls"]).size],
-            ["vestibule to vestibule", 6.6, 6.6, (s: number) => archetypeExtent(tent(s), "z").size],
-            ["mass", 49, 53, (s: number) => tent(s).body.mass],
-          ] satisfies [string, number, number, (s: number) => number][]
+            ["frame width", 4, 4, (samples: Samples): number => archetypeExtent(samples, "x", ["walls"]).size],
+            ["frame length", 4, 4, (samples: Samples): number => archetypeExtent(samples, "z", ["walls"]).size],
+            ["side wall", 1.25, 1.4, (samples: Samples): number => archetypeExtent(samples, "y", ["walls"]).size],
+            ["vestibule to vestibule", 6.6, 6.6, (samples: Samples): number => archetypeExtent(samples, "z").size],
+            ["mass", 49, 53, (samples: Samples): number => samples.body.mass],
+          ] satisfies [string, number, number, (samples: Samples) => number][]
         ).map(([name, minimum, maximum, measure]) => ({
           name,
           minimum,
@@ -33,6 +34,7 @@ describe("createTentArchetype", (): void => {
           source: SOURCE,
           measure,
         })),
+        tent,
       ),
       [],
     );

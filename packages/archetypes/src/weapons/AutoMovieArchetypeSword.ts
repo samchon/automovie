@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SWORD_BANDS } from "../internal/blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../internal/blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_KINDS } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
@@ -60,9 +61,9 @@ export namespace AutoMovieArchetypeSword {
    */
   export type Kind = CreateSwordShapesKind;
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: typeof CREATE_SWORD_SHAPES_KINDS = CREATE_SWORD_SHAPES_KINDS;
+  export const KINDS: readonly Kind[] = CREATE_SWORD_SHAPES_KINDS;
   /** Each kind's readable name, such as `arming sword`. */
-  export const NAMES: typeof CREATE_SWORD_SHAPES_NAMES = CREATE_SWORD_SHAPES_NAMES;
+  export const NAMES: Readonly<Record<Kind, string>> = CREATE_SWORD_SHAPES_NAMES;
   /**
    * What a kind of blade is beyond its drawn dimensions: its hands, edges,
    * curve, guard, pommel and hilt mass split.
@@ -74,7 +75,7 @@ export namespace AutoMovieArchetypeSword {
    * for a sori of about 18 mm and a sabre's for the 1796 pattern's pronounced
    * curve.
    */
-  export const SHAPES: typeof CREATE_SWORD_SHAPES_SHAPES = CREATE_SWORD_SHAPES_SHAPES;
+  export const SHAPES: Readonly<Record<Kind, IShape>> = CREATE_SWORD_SHAPES_SHAPES;
 
   /** How many boxes a blade is laid as. */
   export const SEGMENTS: number = SWORD_SEGMENTS;
@@ -219,5 +220,7 @@ export namespace AutoMovieArchetypeSword {
   }> = SWORD_MODELS;
 
   /** The band of each free dimension a model leaves, by kind. */
-  export const BANDS: typeof SWORD_BANDS = SWORD_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = SWORD_BANDS;
 }

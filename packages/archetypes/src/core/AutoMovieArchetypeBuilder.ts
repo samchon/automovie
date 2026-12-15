@@ -294,10 +294,8 @@ export class AutoMovieArchetypeBuilder<
     id: string,
     point: IAutoMovieVector3,
   ): AutoMovieArchetypeSpan.IPartEnd {
-    const result: ReturnType<typeof archetypeSpanAnchor> = this.anchorResult(
-      id,
-      point,
-    );
+    const result: AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IPartEnd> =
+      this.anchorResult(id, point);
     if (!result.success) throw result.errors[0]!;
     return result.value;
   }

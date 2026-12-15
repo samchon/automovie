@@ -22,6 +22,5 @@ test("weighs between the read wooden and polycarbonate batons and grips one hand
     const grip = baton.affordance("grip");
     assert.equal(grip.frame.translation.y, 0.08);
     assert.equal(grip.length, 0.12);
-    assert.equal(grip.grip, "power");
   }
 });

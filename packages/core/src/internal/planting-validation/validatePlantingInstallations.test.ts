@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type {
+  AutoMovieViolationKind,
   IAutoMovieBuiltEnvironment,
   IAutoMovieFluidDomain,
   IAutoMoviePlantingCluster,
@@ -10,6 +11,11 @@ import type {
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
+import { hasViolation } from "../test/archetypes/hasViolation";
+import { plantingCluster } from "../test/render/plantingCluster";
+import { plantingInstallation } from "../test/render/plantingInstallation";
+import { plantingRecipe } from "../test/render/plantingRecipe";
+import { roomEnvironment } from "../test/render/roomEnvironment";
 import { validatePlantingInstallations } from "./validatePlantingInstallations";
 
 /** A room bounded by one box cell, |x|, |z| <= 2 and 0 <= y <= `top`. */
@@ -406,6 +412,111 @@ test("refuses an aquatic member rooted above, or beside, the free surface", () =
       ],
     ],
   );
+});
+
+describe("the lobby fern bed in its room", () => {
+  type Irrigation = NonNullable<IAutoMoviePlantingInstallation["irrigation"]>;
+  interface ICheck {
+    installations?: IAutoMoviePlantingInstallation[];
+    clusters?: IAutoMoviePlantingCluster[];
+    domains?: IAutoMoviePlantingDomain[];
+    fluidDomains?: IAutoMovieFluidDomain[];
+    semantic?: boolean;
+    ceiling?: number;
+    half?: number;
+  }
+  const check = (input: ICheck): IAutoMovieConstraintValidation =>
+    validatePlantingInstallations({
+      environment: roomEnvironment({ semantic: input.semantic, ceiling: input.ceiling, half: input.half }),
+      installations: input.installations ?? [plantingInstallation()],
+      clusters: input.clusters ?? [plantingCluster()],
+      domains: input.domains ?? [plantingRecipe()],
+      fluidDomains: input.fluidDomains,
+    });
+  const refuses = (input: ICheck, kind: AutoMovieViolationKind, path: string): void => assert.ok(hasViolation(check(input), kind, path), `${kind} at ${path}`);
+  const installed = (patch: Partial<IAutoMoviePlantingInstallation>): ICheck => ({ installations: [plantingInstallation(patch)] });
+  const supply = (patch: Partial<Irrigation>): Irrigation => ({ port: "stand-pipe", demandLitresPerDay: 4, medium: "potable", fluidDomain: null, ...patch });
+  /** A 4 x 4 pond, 1.5 m deep over a flat bed at y = -1, its corner at (-2, -2): the free surface is at y = 0.5. */
+  const water = (overrides: Partial<IAutoMovieFluidDomain> = {}): IAutoMovieFluidDomain => ({
+    version: 1,
+    id: "atrium-pond",
+    units: "meter",
+    grid: { columns: 4, rows: 4, cellX: 1, cellZ: 1, origin: { x: -2, y: -1, z: -2 } },
+    solver: { fixedStepDuration: 0.03125, gravity: 8, drag: 0, dryDepth: 0, referenceDepth: 2, maxSteps: 100 },
+    boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+    bed: new Array<number>(16).fill(0),
+    depth: new Array<number>(16).fill(1.5),
+    solid: new Array<boolean>(16).fill(false),
+    sources: [],
+    drains: [],
+    sprays: [],
+    ...overrides,
+  });
+  /** One fixed, unscaled, unturned member at the cluster's anchor. */
+  const SINGLE: Partial<IAutoMoviePlantingCluster> = { count: 1, extent: { x: 0, z: 0 }, minSpacing: 0, yawJitter: 0, scale: { min: { x: 1, y: 1, z: 1 }, max: { x: 1, y: 1, z: 1 } } };
+
+  test("admits a green wall on a boundary and two installations of distinct clusters", () => {
+    assert.ok(check(installed({ irrigation: null })).success);
+    assert.ok(check(installed({ kind: "green-wall", support: { kind: "boundary", boundary: "window-wall" } })).success);
+    assert.ok(check({ installations: [plantingInstallation(), plantingInstallation({ id: "roof-planting", cluster: "roof-bed" })], clusters: [plantingCluster(), plantingCluster({ id: "roof-bed" })] }).success);
+  });
+
+  test("re-paths a recipe whose foliage outgrows its leaf cap instead of throwing", () => {
+    refuses(
+      { domains: [plantingRecipe({ foliage: { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 }, budget: { maxBranches: 64, maxLeaves: 2 } })] },
+      "range",
+      "$input.domains[0].budget.maxLeaves",
+    );
+  });
+
+  test("names an aquatic member past the pond's last column or row, or over a depth array that stops short", () => {
+    const aquatic = (anchor: { x: number; y: number; z: number }, domain: IAutoMovieFluidDomain = water()): ICheck => ({
+      ...installed({ kind: "aquatic", irrigation: supply({ medium: "pond", fluidDomain: "atrium-pond" }) }),
+      clusters: [plantingCluster({ count: 3, anchor, extent: { x: 0.5, z: 0.5 } })],
+      fluidDomains: [domain],
+    });
+    assert.ok(check(aquatic({ x: 0, y: 0, z: 0 })).success);
+    refuses(aquatic({ x: 0, y: 1, z: 0 }), "range", "$input.installations[0].irrigation.fluidDomain");
+    refuses(aquatic({ x: 5, y: 0, z: 0 }), "type", "$input.installations[0].irrigation.fluidDomain");
+    refuses(aquatic({ x: 0, y: 0, z: 5 }), "type", "$input.installations[0].irrigation.fluidDomain");
+    refuses(aquatic({ x: 0, y: 0, z: 0 }, water({ depth: [] })), "type", "$input.installations[0].irrigation.fluidDomain");
+  });
+
+  test("checks the grown canopy, not the root, against the ceiling", () => {
+    const upright: ICheck = { clusters: [plantingCluster(SINGLE)] };
+    assert.ok(check({ ...upright, ceiling: 4 }).success);
+    refuses({ ...upright, ceiling: 1 }, "type", "$input.installations[0].cluster");
+    assert.ok(check({ ...upright, ceiling: 1, domains: [plantingRecipe({ growth: { stage: 0, onset: 0.25 } })] }).success, "dormant");
+    const away: ICheck = { clusters: [plantingCluster({ anchor: { x: 40, y: 0, z: 0 }, count: 2 })] };
+    refuses(away, "type", "$input.installations[0].cluster");
+    assert.ok(check({ ...away, semantic: true }).success);
+  });
+
+  test("measures stem radius and leaf-card width, scaled per axis, against the walls", () => {
+    // A vertical trunk at x = 0 in a room of half-width 1/5, its cards unrolled.
+    const recipe = (radius: number, width: number | null, stage: number = 1): IAutoMoviePlantingDomain =>
+      plantingRecipe({
+        structure: { ...plantingRecipe().structure, levels: 1, radius },
+        growth: { stage, onset: 0 },
+        foliage: width === null ? null : { density: 2, minLevel: 0, size: { x: width, y: 1 / 8, z: 1 / 16 }, scaleJitter: 0, rollJitter: 0 },
+      });
+    const fit = (domain: IAutoMoviePlantingDomain, xScale: number = 1, semantic: boolean = false): IAutoMovieConstraintValidation =>
+      check({
+        installations: [plantingInstallation({ irrigation: null })],
+        clusters: [plantingCluster({ ...SINGLE, scale: { min: { x: xScale, y: 1, z: 1 }, max: { x: xScale, y: 1, z: 1 } } })],
+        domains: [domain],
+        half: 1 / 5,
+        semantic,
+      });
+    const crosses = (result: IAutoMovieConstraintValidation): boolean => hasViolation(result, "type", "$input.installations[0].cluster");
+    assert.ok(crosses(fit(recipe(1 / 4, null))), "a 1/4 m stem");
+    assert.ok(fit(recipe(1 / 8, null)).success, "a 1/8 m stem");
+    assert.ok(crosses(fit(recipe(1 / 16, 1 / 2))), "a 1/2 m card on an inside trunk");
+    assert.ok(fit(recipe(1 / 16, 1 / 4)).success, "a 1/4 m card");
+    assert.ok(crosses(fit(recipe(1 / 16, 1 / 4), 2)), "the 1/4 m card doubled along x");
+    assert.ok(fit(recipe(1 / 4, 1 / 2, 0)).success, "no growth, no volume");
+    assert.ok(fit(recipe(1 / 4, 1 / 2), 1, true).success, "a semantic room");
+  });
 });
 
 test("inspects no arrangement for an invalid cluster", () => {

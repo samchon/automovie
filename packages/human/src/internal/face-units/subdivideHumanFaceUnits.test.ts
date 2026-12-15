@@ -109,4 +109,99 @@ describe("subdivideHumanFaceUnits", (): void => {
         );
     }
   });
+
+  test("reuses cached static topology across distinct warped buffers without aliasing positions", (): void => {
+    const shifted: Float64Array = Float64Array.from(
+      UNITS.positions,
+      (value: number, idx: number): number =>
+        2 * value + (idx % 3 === 0 ? 0.5 : idx % 3 === 1 ? -0.25 : 0.125),
+    );
+    const second: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      UNITS,
+      shifted,
+      LEVELS,
+    );
+    assert.notEqual(second.positions, SUBDIVISION.positions);
+    assert.equal(second.vertexCount, SUBDIVISION.vertexCount);
+    assert.deepEqual(second.quads, SUBDIVISION.quads);
+    assert.deepEqual(second.stencilStarts, SUBDIVISION.stencilStarts);
+    for (let v: number = 0; v < second.vertexCount; ++v) {
+      const o: number = 3 * v;
+      assert.ok(
+        Math.abs(second.positions[o]! - (2 * SUBDIVISION.positions[o]! + 0.5)) <= 1e-12,
+      );
+      assert.ok(
+        Math.abs(second.positions[o + 1]! - (2 * SUBDIVISION.positions[o + 1]! - 0.25)) <= 1e-12,
+      );
+      assert.ok(
+        Math.abs(second.positions[o + 2]! - (2 * SUBDIVISION.positions[o + 2]! + 0.125)) <= 1e-12,
+      );
+    }
+    const zeroLevel: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      UNITS,
+      Float64Array.from(UNITS.positions),
+      0,
+    );
+    assert.equal(zeroLevel.vertexCount, UNITS.vertexCount);
+    assert.equal(zeroLevel.quads.length, 4 * N * N);
+  });
+
+  test("work-count guard: WeakMap stencil cache skips polygon topology rebuild on repeated units and rebuilds on distinct units", (): void => {
+    let polygonReads: number = 0;
+    function trackedUnits(source: IHumanFaceUnits): IHumanFaceUnits {
+      return {
+        ...source,
+        get polygons(): Uint16Array {
+          ++polygonReads;
+          return source.polygons;
+        },
+      };
+    }
+
+    const firstUnits: IHumanFaceUnits = trackedUnits(grid(4, H));
+    const warpedA: Float64Array = Float64Array.from(firstUnits.positions);
+    const warpedB: Float64Array = Float64Array.from(
+      firstUnits.positions,
+      (v: number, i: number): number => v + (i % 3 === 0 ? 0.1 : -0.05),
+    );
+    const subA: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      firstUnits,
+      warpedA,
+      LEVELS,
+    );
+    const readsAfterCold: number = polygonReads;
+    assert.ok(readsAfterCold > 0);
+
+    // Repeated call on the same units object with changed warped coordinates
+    // must hit the static stencil cache without touching source polygons again.
+    const subB: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      firstUnits,
+      warpedB,
+      LEVELS,
+    );
+    assert.equal(polygonReads, readsAfterCold);
+    assert.ok(Math.abs(subB.positions[0]! - (subA.positions[0]! + 0.1)) <= 1e-12);
+
+    // Interleaved level switch (0 then back to LEVELS) caches each level independently
+    // and reverts exact positions when warpedA is supplied again.
+    subdivideHumanFaceUnits(firstUnits, warpedA, 0);
+    const readsAfterLevel0: number = polygonReads;
+    const subARepeat: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      firstUnits,
+      warpedA,
+      LEVELS,
+    );
+    assert.equal(polygonReads, readsAfterLevel0);
+    for (let i: number = 0; i < subA.positions.length; ++i)
+      assert.ok(Math.abs(subARepeat.positions[i]! - subA.positions[i]!) <= 1e-12);
+
+    // A distinct units instance must rebuild its own stencil without stale reuse.
+    const secondUnits: IHumanFaceUnits = trackedUnits(grid(4, H));
+    subdivideHumanFaceUnits(
+      secondUnits,
+      Float64Array.from(secondUnits.positions),
+      LEVELS,
+    );
+    assert.ok(polygonReads > readsAfterLevel0);
+  });
 });

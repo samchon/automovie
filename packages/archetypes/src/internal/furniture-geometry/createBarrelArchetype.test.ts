@@ -16,25 +16,32 @@ const MM: number = 1e-3;
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 test("draws Pipeline Packaging's drums and KegLand's 50 L DIN keg at their sizes and masses", (): void => {
-  const size = (kind: AutoMovieArchetypeBarrel.Kind, axis: "x" | "y", minimum: number, maximum: number, source: string) => ({
+  type Barrel = NonNullable<ReturnType<typeof createBarrelArchetype>["value"]>;
+  type Barrels = Readonly<Record<"steelDrum" | "keg", Barrel>>;
+  const drawn: Barrels[] = [];
+  const barrels = (seed: number): Barrels => (drawn[seed] ??= {
+    steelDrum: requireArchetypeFixture(createBarrelArchetype({ kind: "steelDrum" }, seed)),
+    keg: requireArchetypeFixture(createBarrelArchetype({ kind: "keg" }, seed)),
+  });
+  const size = (kind: keyof Barrels, axis: "x" | "y", minimum: number, maximum: number, source: string): archetypeBandSweep.IRow<Barrels> => ({
     name: `${kind} ${axis === "x" ? "diameter" : "height"}`,
-    measure: (seed: number): number => archetypeExtent(requireArchetypeFixture(createBarrelArchetype({ kind }, seed)), axis).size,
+    measure: (samples: Barrels): number => archetypeExtent(samples[kind], axis).size,
     minimum,
     maximum,
     source,
   });
   assert.deepEqual(
     [
-      ...archetypeBandSweep([
+      ...archetypeBandSweep.measure([
         size("steelDrum", "x", 22.5 * INCH, 22.5 * INCH, "Pipeline Packaging, 22.5 in"),
         size("keg", "x", 0.379, 0.383, "KegLand 50 L DIN, 381 +/- 2 mm"),
         size("keg", "y", 0.597, 0.603, "KegLand 50 L DIN, 600 +/- 3 mm"),
-      ]),
-      ...archetypeModelSweep([
+      ], barrels),
+      ...archetypeModelSweep.measure([
         {
           name: "steel drum height and mass",
-          measure: (seed: number): readonly number[] => {
-            const drum = requireArchetypeFixture(createBarrelArchetype({ kind: "steelDrum" }, seed));
+          measure: (samples: Barrels): readonly number[] => {
+            const drum: Barrel = samples.steelDrum;
             return [archetypeExtent(drum, "y").size, drum.properties.mass];
           },
           models: [
@@ -43,7 +50,7 @@ test("draws Pipeline Packaging's drums and KegLand's 50 L DIN keg at their sizes
           ],
           source: "Pipeline Packaging DWG20459 and DWG20443",
         },
-      ]),
+      ], barrels),
     ],
     [],
   );

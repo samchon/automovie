@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Metres for flight and rail lengths, kilograms per riser for `mass`. */

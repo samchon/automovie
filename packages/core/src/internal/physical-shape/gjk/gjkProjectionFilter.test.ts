@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 import { preparePhysicalShapeGjk } from "./preparePhysicalShapeGjk";
 import { preparePhysicalShapeGjkPair } from "./preparePhysicalShapeGjkPair";
 import { preparePhysicalShapeGjkSolid } from "./preparePhysicalShapeGjkSolid";

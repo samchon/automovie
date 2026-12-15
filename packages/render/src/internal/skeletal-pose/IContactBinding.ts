@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 
 /** Bind one shared mesh projector to the axes of a pose reader. */
 export interface IContactBinding {

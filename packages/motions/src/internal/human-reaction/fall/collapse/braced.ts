@@ -8,7 +8,7 @@ import type {
 
 import {
   AutoMovieMotionHumanPose,
-} from "../../../../authoring/AutoMovieMotionHumanPose";
+} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { BRACE } from "./BRACE";
 import type { CollapseInstant } from "./CollapseInstant";
 

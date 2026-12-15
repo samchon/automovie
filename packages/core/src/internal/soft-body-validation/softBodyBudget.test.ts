@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieSoftBodyDomain } from "@automovie/interface";
 
+import { sewnSoftPanel } from "../test/engine/sewnSoftPanel";
+import { XPBD_SOFT_COIL_TURNS, xpbdSoftCoil } from "../test/engine/xpbdSoftCord";
 import { softBodyBudget } from "./softBodyBudget";
 
 /** A 3 x 2 sheet on a one-metre grid. */
@@ -61,6 +63,18 @@ test("replaces distance bends with dihedral hinges when declared", () => {
   assert.equal(budget.dihedral, 3);
   assert.equal(budget.bend, 0);
   assert.equal(budget.worstCaseGathers, (2 * 11 + 4 * 3) * 2 * 10);
+});
+
+test("counts an indexed panel's faces, edges and hinges around its openings", () => {
+  const budget = softBodyBudget(sewnSoftPanel());
+  // 15 quads minus 2 openings = 13 quads: 26 faces, 51 edges, 27 hinges.
+  assert.deepEqual([budget.particles, budget.triangles, budget.structural, budget.dihedral], [24, 26, 51, 27]);
+});
+
+test("budgets every non-adjacent segment pair of a self-colliding cord per sweep and step", () => {
+  const coil: IAutoMovieSoftBodyDomain = xpbdSoftCoil();
+  const turns: number = XPBD_SOFT_COIL_TURNS;
+  assert.equal(softBodyBudget(coil).worstCaseSelfContactPairs, (((turns - 1) * (turns - 2)) / 2) * coil.solver.iterations * coil.solver.maxSteps);
 });
 
 test("counts every self-contact candidate pair of a colliding sheet", () => {

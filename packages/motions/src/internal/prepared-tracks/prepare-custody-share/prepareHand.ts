@@ -5,6 +5,7 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -15,8 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanContactFreedom } from "../../../authoring/AutoMovieMotionHumanContactFreedom";
+import { AutoMovieMotionHumanContactFreedom } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanContactFreedom";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { humanContactFreedom } from "../../contact-freedom/humanContactFreedom";
 import type { IHelmetHandApproach } from "../../apparel/overhead/IHelmetHandApproach";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { verifyHumanDrivenGripKeys } from "../../object-articulation/verifyHumanDrivenGripKeys";
@@ -44,10 +46,20 @@ export function prepareHand<Instant extends string>(
     setup.approach?.hand(side, site, bound.wrist);
   const times: readonly number[] = holder.times;
   const instants: IShareFitKey[] = times.map(setup.at);
+  const allowed: IAutoMovieMotionContactFreedom | undefined = holder.freedom ?? (props.approach === "together"
+    ? humanContactFreedom({
+        body: context.body,
+        side,
+        affordance: site,
+        grip: site.grip ?? "power",
+        axis: AutoMovieCoreQuaternion.rotateVector(site.frame.rotation, { x: 1, y: 0, z: 0 }),
+        hand: bound.wrist.rotation,
+      })
+    : undefined);
   const freedom: AutoMovieMotionHumanContactFreedom.Read | undefined =
-    holder.freedom === undefined || holder.freedom.type === "fixed"
+    allowed === undefined || allowed.type === "fixed"
       ? undefined
-      : AutoMovieMotionHumanContactFreedom.prepareAt(context, holder.freedom);
+      : AutoMovieMotionHumanContactFreedom.prepareAt(context, allowed);
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];
   const keys: IHumanLimbKey[] = [];

@@ -5,6 +5,9 @@ import type {
   IAutoMoviePlantingDomain,
 } from "@automovie/interface";
 
+import { growPlanting } from "../planting-growth/growPlanting";
+import { plantingCluster } from "../test/render/plantingCluster";
+import { plantingRecipe } from "../test/render/plantingRecipe";
 import { plantingBudget } from "./plantingBudget";
 
 /** Three levels of two children, foliage from level 1 at four leaves a metre. */
@@ -79,6 +82,15 @@ test("multiplies by a cluster's members", () => {
   assert.equal(budget.members, 3);
   assert.equal(budget.worstCaseBranchInstances, 21);
   assert.equal(budget.worstCaseLeafInstances, 24);
+});
+
+test("counts exactly the leaves an unjittered recipe grows", () => {
+  const leafed: IAutoMoviePlantingDomain = plantingRecipe({
+    foliage: { density: 4, minLevel: 1, size: { x: 0.05, y: 0.1, z: 0.05 }, scaleJitter: 0, rollJitter: 0 },
+  });
+  assert.equal(plantingBudget({ domain: leafed }).worstCaseLeaves, growPlanting(leafed).leaves.length);
+  assert.equal(plantingBudget({ domain: leafed, cluster: plantingCluster() }).worstCaseLeafInstances, 8 * 6);
+  assert.equal(plantingBudget({ domain: plantingRecipe(), cluster: plantingCluster() }).worstCaseBranchInstances, 7 * 6);
 });
 
 test("bears no leaves without foliage", () => {

@@ -10,6 +10,8 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieJointPose,
+  IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -26,21 +28,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanClearance } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanClearance";
+import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { prepareHumanArmTrajectoryContext } from "../arm-trajectory/prepareHumanArmTrajectoryContext";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { LEFT } from "../reference-frames/LEFT";
 import { UP } from "../reference-frames/UP";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareHumanMountRiderWrist } from "../rider-placement/mount-transfers/prepareHumanMountRiderWrist";
+import { prepareHumanMountRiderGrip } from "../rider-placement/mount-transfers/prepareHumanMountRiderGrip";
 import { point as seatedPoint } from "../seated-placement/seated/point";
+import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
+import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 import type { ISupportTrajectoryTrajectory } from "../support-contacts/ISupportTrajectoryTrajectory";
 import { planSupport } from "../support-contacts/planSupport";
 import { prepareSupportContactOnFloors } from "../support-contacts/prepareSupportContactOnFloors";
@@ -58,6 +62,7 @@ import { HUMAN_TRAVEL_CAR_STAND } from "./HUMAN_TRAVEL_CAR_STAND";
 import { HUMAN_TRAVEL_CAR_STEP } from "./HUMAN_TRAVEL_CAR_STEP";
 import { HUMAN_TRAVEL_CAR_SWING } from "./HUMAN_TRAVEL_CAR_SWING";
 import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
+import { prepareSteeringArm } from "./prepareSteeringArm";
 
 /**
  * Get into a car seat through its door leg first: the nearer leg in, the
@@ -196,11 +201,11 @@ export const humanTravelCarGetIn =
       const standing: IAutoMovieMotionHumanSupport.IStance["prefer"] =
         standQuietKey(body);
       // Seated on the car's seat as on a chair (`sit`): the trunk upright,
-      // the arms hanging relaxed, the thighs level and the knees at a right
+      // free arms hanging relaxed, the thighs level and the knees at a right
       // angle, the seated reference posture of ISO 7250-1 (the subject
       // erect, thighs horizontal, lower legs vertical); the feet's rests
       // and the seat's socket then fit the legs.
-      const sitting: IAutoMovieMotionHumanSupport.IStance["prefer"] = {
+      const sitting: NonNullable<IAutoMovieMotionHumanSupport.IStance["prefer"]> = {
         pitch: SIT_PLACE_BACKS.upright.pitch,
         roll: 0,
         joints: {
@@ -244,25 +249,33 @@ export const humanTravelCarGetIn =
       const hold: IAutoMovieMotionHumanSeated.IHandhold | undefined =
         seat.handholds?.[lead];
       const held: IAutoMovieMotionHumanSupport.IContact[] = [];
+      let steeringGrip: Parameters<typeof prepareSteeringArm>[4] | undefined;
+      const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+        prepareResolveHumanPosture(body);
       if (hold !== undefined) {
         const normal: IAutoMovieVector3 =
           AutoMovieCoreQuaternion.rotateVector(hold.rotation, UP);
-        const wrist: ReturnType<ReturnType<typeof prepareHumanMountRiderWrist>> =
-          prepareHumanMountRiderWrist(body)(
-            { ...context.entry.posture, yaw: seat.yaw, pitch: 0, roll: 0 },
-            {
-              point: hold.position,
-              normal,
-              axis: AutoMovieCoreQuaternion.rotateVector(hold.rotation, LEFT),
-              ...(hold.aperture === undefined
-                ? {}
-                : { radius: hold.aperture / 2 }),
-            },
-          );
-        const rotation: IAutoMovieQuaternion = prepareRotation(lead)({
-          fingers: wrist.fingers,
-          palm: AutoMovieCoreVector3.scale(normal, -1),
+        const seated: IAutoMovieMotionHumanPosture = {
+          ...sitting,
+          yaw: seat.yaw,
+          root: seatedPrepareRoot(body)(socket, { ...sitting, yaw: seat.yaw }),
+          limbs: {},
+        };
+        const wrist: IAutoMovieHumanLimbGoal = prepareHumanMountRiderGrip(
+          body,
+          lead,
+        )(seated, {
+          point: hold.position,
+          normal,
+          axis: AutoMovieCoreQuaternion.rotateVector(hold.rotation, LEFT),
+          ...(hold.aperture === undefined ? {} : { radius: hold.aperture / 2 }),
         });
+        const rotation: IAutoMovieQuaternion = wrist.rotation!;
+        const contact: IAutoMovieVector3 = humanHandPrepareOffset(body, lead, "grip")().point;
+        steeringGrip = { ...wrist, contact, rotation, reach: "exact" };
+        // The two stances have different headings. Keep the neutral arm
+        // preference when locating their roots and fit the steering elbow
+        // on the displayed trunk after the opening has set its flexion.
         // The contact holds the hand's grip datum, so the target is that
         // datum where the ride's wrist and turn carry it.
         held.push({
@@ -275,7 +288,7 @@ export const humanTravelCarGetIn =
               wrist.point,
               AutoMovieCoreQuaternion.rotateVector(
                 rotation,
-                humanHandPrepareOffset(body, lead, "grip")().point,
+                contact,
               ),
             ),
           },
@@ -371,9 +384,6 @@ export const humanTravelCarGetIn =
         entered.posture;
       const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
         AutoMovieCoreMotionSampling.prepareMinimumJerk();
-      const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-        prepareResolveHumanPosture(body);
-
       // The duck each sampled instant needs, by bisection on the share of
       // the bowing joints' remaining flexion it takes (`bowed`).
       const top: number = through.at.y + through.height - HUMAN_TRAVEL_CAR_CLEAR;
@@ -392,6 +402,12 @@ export const humanTravelCarGetIn =
           (window: IAutoMovieMotionHumanContactWindow): boolean =>
             window.part === `${lead}Hand`,
         );
+      // Recover the support key before comparing event seconds. Dividing
+      // by the duration and multiplying back can move a boundary by one ulp.
+      const firstGrip: number = holding === undefined ? 0 :
+        entered.events.find((event: IAutoMovieMotionEvent): boolean =>
+          event.time / end === holding.start,
+        )?.time ?? holding.start * end;
       const reaches: number =
         holding === undefined
           ? 0
@@ -399,15 +415,15 @@ export const humanTravelCarGetIn =
               0,
               ...entered.events
                 .map((event: IAutoMovieMotionEvent): number => event.time)
-                .filter((time: number): boolean => time < holding.start * end),
+                .filter((time: number): boolean => time < firstGrip),
             );
       const handWindow = holding === undefined
         ? undefined
         : {
             reachStart: reaches,
-            start: holding.start * end,
+            start: firstGrip,
             end: holding.end * end,
-            reachLength: holding.start * end - reaches,
+            reachLength: firstGrip - reaches,
           };
       const arm: AutoMovieHumanLimb = lead === "left" ? "leftArm" : "rightArm";
       const hand: AutoMovieHumanoidBone =
@@ -490,36 +506,6 @@ export const humanTravelCarGetIn =
               : { ...bent.limbs, rightArm: goal },
         };
       };
-      const duck: ReturnType<typeof AutoMovieMotionHumanClearance.prepareCrownOpening> =
-        AutoMovieMotionHumanClearance.prepareCrownOpening({
-        body,
-        position: through.at,
-        out,
-        top,
-        outside: HUMAN_TRAVEL_CAR_HEAD,
-        end,
-        samples: HUMAN_TRAVEL_CAR_SAMPLES,
-        lead: HUMAN_TRAVEL_CAR_LEAD,
-        read: undocked,
-        bow: bowed,
-        refuse: (t: number, excess: number): ReturnType<typeof humanValidationFailure> =>
-          humanValidationFailure(context, [{
-            kind: "reach",
-            axis: "aperture",
-            value: through.height,
-            feasible: {
-              kind: "range",
-              minimum: through.height + excess,
-              maximum: null,
-              unit: "m",
-            },
-            reason: `the door's opening is ${through.height.toFixed(3)} m high, and the crown stays ${(excess * 1000).toFixed(0)} mm above its top even with the trunk, the neck and the head flexed to the end of their range at ${t.toFixed(2)} s`,
-            fix: "get in by a higher door, or into a lower seat",
-          }], t),
-      });
-      if (!duck.success)
-        return { ...duck, warnings: [...(support.warnings ?? []), ...(duck.warnings ?? [])] };
-
       // A foot left on its rest bears on the car's own rest when the seat
       // names its carrier and that rest, and on the rest's place in the
       // world when the car stays put and names no carrier.
@@ -604,23 +590,163 @@ export const humanTravelCarGetIn =
                 ];
           },
         );
-      const prepareDuck = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
-        (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
-          const clamped: number = Math.min(end, Math.max(0, t));
-          return ducked(
-            read(clamped, projection, evaluation),
-            duck.value(clamped),
-            clamped,
-          );
+      type Read = IAutoMovieMotionHumanActionPlan.Read;
+      type Shift = readonly [flexion: number, twist: number, early: boolean];
+      const seatedAt: number = entered.events.find(
+        (event: IAutoMovieMotionEvent): boolean => event.name === "seated",
+      )?.time ?? end;
+      const steeringContext: ReturnType<typeof prepareHumanArmTrajectoryContext> | undefined =
+        steeringGrip === undefined || handWindow?.end !== end
+          ? undefined
+          : prepareHumanArmTrajectoryContext(body, [lead]);
+      // The crown solver requests the same support keys for each trial.
+      // This table is local to preparation and never read by playback.
+      const samples: Map<number, IAutoMovieMotionHumanPosture> = new Map();
+      function supportAt(t: number): IAutoMovieMotionHumanPosture {
+        const prior: IAutoMovieMotionHumanPosture | undefined = samples.get(t);
+        if (prior !== undefined) return prior;
+        const posture: IAutoMovieMotionHumanPosture = undocked(t);
+        samples.set(t, posture);
+        return posture;
+      }
+      // If the grip is already obstructed before landing, the free lumbar
+      // joint must reach its offset with the hand, then retain it.
+      function fit(shift?: Shift): ReturnType<typeof planSupport> {
+        function adjusted(read: Read): Read {
+          if (shift === undefined || handWindow === undefined) return read;
+          const [flexion, twist, early]: Shift = shift;
+          const start: number = early ? handWindow.reachStart : Math.max(seatedAt, handWindow.start);
+          const length: number = early ? handWindow.reachLength : end - start;
+          return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+            const base: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+            if (t <= start) return base;
+            const [x, y, z] = base.joints.spine ?? [0, 0, 0];
+            const weight: number = share(Math.min(1, (t - start) / length));
+            const joint: IAutoMovieJointPose = body.projection.values(
+              "spine", x + flexion * weight, y, z + twist * weight,
+            );
+            return {
+              ...base,
+              joints: {
+                ...base.joints,
+                spine: [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
+              },
+            };
+          };
+        }
+        const duck: ReturnType<typeof AutoMovieMotionHumanClearance.prepareCrownOpening> =
+          AutoMovieMotionHumanClearance.prepareCrownOpening({
+          body,
+          position: through.at,
+          out,
+          top,
+          outside: HUMAN_TRAVEL_CAR_HEAD,
+          end,
+          samples: HUMAN_TRAVEL_CAR_SAMPLES,
+          lead: HUMAN_TRAVEL_CAR_LEAD,
+          read: adjusted(supportAt),
+          bow: bowed,
+          refuse: (t: number, excess: number): ReturnType<typeof humanValidationFailure> =>
+            humanValidationFailure(context, [{
+              kind: "reach",
+              axis: "aperture",
+              value: through.height,
+              feasible: {
+                kind: "range",
+                minimum: through.height + excess,
+                maximum: null,
+                unit: "m",
+              },
+              reason: `the door's opening is ${through.height.toFixed(3)} m high, and the crown stays ${(excess * 1000).toFixed(0)} mm above its top even with the trunk, the neck and the head flexed to the end of their range at ${t.toFixed(2)} s`,
+              fix: "get in by a higher door, or into a lower seat",
+            }], t),
+        });
+        if (!duck.success)
+          return { ...duck, warnings: [...(support.warnings ?? []), ...(duck.warnings ?? [])] };
+
+        const prepareDuck = (source: Read): Read => {
+          const read: Read = adjusted(source);
+          return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+            const clamped: number = Math.min(end, Math.max(0, t));
+            return ducked(
+              read(clamped, projection, evaluation),
+              duck.value(clamped),
+              clamped,
+            );
+          };
         };
-      const plan: IAutoMovieMotionHumanActionPlan = {
-        end,
-        events: entered.events,
-        contacts,
-        base: { kind: "seated", seat },
-        posture: prepareDuck(undocked),
-        preparePosture: (channels) => prepareDuck(entered.preparePosture?.(channels) ?? undocked),
-      };
-      return { ...support, value: plan, warnings: [...(support.warnings ?? []), ...(duck.warnings ?? [])] };
+        const plan: IAutoMovieMotionHumanActionPlan = {
+          end,
+          events: entered.events,
+          contacts,
+          base: { kind: "seated", seat },
+          posture: prepareDuck(undocked),
+          preparePosture: (channels) => prepareDuck(entered.preparePosture?.(channels) ?? undocked),
+        };
+        const warnings: IAutoMovieMotionError[] = [
+          ...(support.warnings ?? []),
+          ...(duck.warnings ?? []),
+        ];
+        if (handWindow === undefined || steeringContext === undefined || steeringGrip === undefined)
+          return { ...support, value: plan, warnings };
+        const steering: ReturnType<typeof prepareSteeringArm> =
+          prepareSteeringArm(
+            body, lead, plan, handWindow.start,
+            steeringGrip, resolve, readArm, handWindow.reachStart, steeringContext,
+          );
+        return { ...steering, warnings: [...warnings, ...(steering.warnings ?? [])] };
+      }
+      const original: ReturnType<typeof planSupport> = fit();
+      if (original.success || steeringGrip === undefined || handWindow === undefined ||
+          seatedAt >= end || handWindow.start >= end || handWindow.end !== end ||
+          original.errors.some((error: IAutoMovieMotionError): boolean => error.axis === "aperture"))
+        return original;
+      // Keep the one-axis trials first. A rim can require both pitch for
+      // clearance and twist for wrist alignment at the same support.
+      const limit: ReturnType<typeof prepareHumanRangeLimit> = prepareHumanRangeLimit("spine");
+      const [x, , z] = supportAt(end).joints.spine ?? [0, 0, 0];
+      const errors: IAutoMovieMotionError[] = [...original.errors];
+      const tried: Set<string> = new Set();
+      // A blocked final key can mask an earlier obstruction. Once a trial
+      // exposes one, later-only shifts cannot change that part of the path.
+      const canStartEarly: boolean = handWindow.reachLength > 0 && handWindow.start < seatedAt;
+      function beforeSeat(error: IAutoMovieMotionError): boolean {
+        return canStartEarly && error.axis !== "aperture" && (error.location?.filmTime ?? end) <= seatedAt;
+      }
+      let early: boolean = original.errors.some(beforeSeat);
+      const extension: number = (limit("extension") ?? x) - x;
+      const flexion: number = (limit("flexion") ?? x) - x;
+      const internal: number = (limit("internal") ?? z) - z;
+      const external: number = (limit("external") ?? z) - z;
+      const axes: readonly (readonly [number, number])[] = [
+        [extension, 0], [0, internal], [flexion, 0], [0, external],
+      ];
+      const coupled: readonly (readonly [number, number])[] = [
+        [extension, internal], [extension, external],
+        [flexion, internal], [flexion, external],
+      ];
+      for (const directions of [axes, coupled])
+        for (const ratio of [0.25, 0.5, 1]) {
+          for (const [pitch, turn] of directions) {
+            const dx: number = ratio * pitch;
+            const dz: number = ratio * turn;
+            if (dx === 0 && dz === 0) continue;
+            for (;;) {
+              const key: string = dx + "/" + dz + "/" + early;
+              if (tried.has(key)) break;
+              tried.add(key);
+              const candidate: ReturnType<typeof planSupport> = fit([dx, dz, early]);
+              if (candidate.success) return candidate;
+              for (const error of candidate.errors)
+                errors.push({
+                  ...error,
+                  reason: `Steering with spine flexion ${dx} degrees and twist ${dz} degrees from ${early ? "reach" : "seat landing"}. ${error.reason}`,
+                });
+              if (early || !candidate.errors.some(beforeSeat)) break;
+              early = true;
+            }
+          }
+        }
+      return { ...original, errors };
     },
   };

@@ -2,10 +2,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   AutoMovieCoreMotionKeyCurve as Curve,
-} from "../../../motion/AutoMovieCoreMotionKeyCurve";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import type {
   IAutoMovieCoreMotionKeyChannelVector as Vector,
-} from "../../../motion/IAutoMovieCoreMotionKeyChannelVector";
+} from "../../../motion/interpolation/IAutoMovieCoreMotionKeyChannelVector";
 import { motionKeyBox } from "../prepareMotionKeyBounds";
 import {
   bindMotionKeyMeasure,

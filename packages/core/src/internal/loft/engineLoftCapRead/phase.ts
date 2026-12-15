@@ -12,7 +12,7 @@ import type {
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { place } from "../../surface-frame/engineLoftFrame/place";
 import { at as capAt } from "../engineLoftCapSource/at";
-import { phase as reliefPhase } from "../engineLoftReliefCompose/phase";
+import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";
 import { values } from "../engineLoftViewRead/values";
 
@@ -51,6 +51,8 @@ export function phase(
   const local: ReturnType<typeof nativePhase> | null =
     collapsed ? null : nativePhase(inputs);
   if (local?.success === false) return local;
+  const applyRelief: ReturnType<typeof prepareReliefPhaseStation> =
+    prepareReliefPhaseStation(chain.reliefs ?? [], station, collapsed);
   return { ...result, value(phi: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
     let p: [number, number, number];
     let t: [number, number, number];
@@ -62,11 +64,14 @@ export function phase(
       if (!read.success) return read;
       const at = read.value;
       p = place(frame, at.p[0], at.p[1]);
-      t = [0, 1, 2].map(
-        (k: number): number => at.t[0] * frame.u[k]! + at.t[1] * frame.v[k]!,
-      ) as [number, number, number];
+      t = [
+        at.t[0] * frame.u[0] + at.t[1] * frame.v[0],
+        at.t[0] * frame.u[1] + at.t[1] * frame.v[1],
+        at.t[0] * frame.u[2] + at.t[1] * frame.v[2],
+      ];
     }
-    const relieved: ReturnType<typeof reliefPhase> = reliefPhase({ p, t }, chain.reliefs ?? [], station, phi, collapsed);
+    if (applyRelief === null) return { success: true, value: { p, t } };
+    const relieved: ReturnType<NonNullable<typeof applyRelief>> = applyRelief({ p, t }, phi);
     return relieved.success ? { ...relieved, value: { p, t } } : relieved;
   } };
 }

@@ -1,0 +1,64 @@
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import type * as Playwright from "playwright-core";
+
+import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
+import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
+import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
+import { serveProductionDrawPage } from "../page/serveProductionDrawPage";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
+import { beginCaptureStage } from "./beginCaptureStage";
+import { launchCaptureChromium } from "./launchCaptureChromium";
+
+/** Acquire the production draw page and browser for a capture host. */
+export async function openCaptureHost(
+  props: AutoMovieHostCaptureSession.IOpenProps,
+): Promise<IOpenedCaptureHost> {
+  const { observe }: AutoMovieHostCaptureSession.IOpenProps = props;
+  const timeout: number = (props.timeout ?? 120_000);
+
+  const render: AutoMovieHostCaptureSession.IRender =
+    loadProductionDependency<AutoMovieHostCaptureSession.IRender>(
+      props.root,
+      "@automovie/render",
+    );
+  const chromium: IAutoMovieHostChromium = loadProductionDependency<
+    typeof Playwright
+  >(props.root, "playwright-core").chromium;
+
+  const page: AutoMovieHostPage.IServeDrawPageHandle = await serveProductionDrawPage({
+    root: props.root,
+    module: props.module,
+    vite: loadProductionDependency(props.root, "vite"),
+    ...(props.reuseSkinArchives === true ? { reuseSkinArchives: true } : {}),
+    ...(observe === undefined
+      ? {}
+      : { begin: beginCaptureStage.bind(undefined, observe) }),
+  });
+  try {
+    const launchedChromium: (() => void) | undefined = beginCaptureStage(
+      observe,
+      "chromium-launch",
+    );
+    const launched: AutoMovieHostCapture.IChromiumLaunch =
+      await launchCaptureChromium({
+        chromium,
+        backend: props.backend,
+        env: props.env,
+      });
+    launchedChromium?.();
+    return {
+      render,
+      backend: props.supersample === 1 ? `${launched.backend}; supersample 1` : launched.backend,
+      ...(props.supersample === undefined ? {} : { supersample: props.supersample }),
+      root: props.root,
+      timeout,
+      browser: launched.browser,
+      page,
+      observe,
+    };
+  } catch (error) {
+    await page.close();
+    throw error;
+  }
+}

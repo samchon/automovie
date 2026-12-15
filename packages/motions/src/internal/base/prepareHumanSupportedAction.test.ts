@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";

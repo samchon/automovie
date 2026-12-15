@@ -103,11 +103,13 @@ export function preparePutDownTravel(
     0,
   );
   const back: number = nominal(distance(home.position, opening.position));
-  if (mouth === undefined)
+  if (mouth === undefined) {
+    const tempo: number = context.tempo ?? 1;
     return {
-      carry: transport(entry, rest, approach, setback),
-      retreat: transport(home, rest, back, setback),
+      carry: transport(entry, rest, approach * tempo, setback),
+      retreat: transport(home, rest, back * tempo, setback),
     };
+  }
 
   // An aligned hand enters and leaves along the same straight corridor.
   const insertion: IAutoMovieMotionHumanPrehension.ITransport = transport(

@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { assertSparseKeyIndexes } from "../../test/engine/motion/assertSparseKeyIndexes";
 import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareSampleMotion } from "./prepareSampleMotion";
 
@@ -77,6 +78,10 @@ describe("prepareSampleMotion", () => {
       assert.equal(forward.segment, 0);
       assert.equal(reverse.segment, 1);
     }
+  });
+
+  test("indexes each participating key once while preserving its output, expressions and endpoint ownership", () => {
+    assertSparseKeyIndexes((clip: IAutoMovieMotion) => prepareSampleMotion(clip), true);
   });
 
   test("refuses a motion with no keys", () => {

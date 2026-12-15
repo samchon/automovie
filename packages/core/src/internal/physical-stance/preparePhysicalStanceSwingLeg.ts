@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalStanceSwing } from "../../physics/AutoMovieCorePhysicalStanceSwing";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCorePhysicalStanceSwing } from "../../physics/dynamics/AutoMovieCorePhysicalStanceSwing";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
 import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 import { length as lengthVector3, subtract } from "../vectors/vector3";

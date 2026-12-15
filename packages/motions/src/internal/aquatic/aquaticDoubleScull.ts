@@ -5,9 +5,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAquaticCrew } from "../../authoring/AutoMovieMotionHumanAquaticCrew";
-import { AutoMovieMotionHumanCue } from "../../perform/index";
-import type { AutoMovieMotionHumanAquatic } from "../../sport/AutoMovieMotionHumanAquatic";
+import { AutoMovieMotionHumanAquaticCrew } from "../../primitives/human/authoring/group/AutoMovieMotionHumanAquaticCrew";
+import { AutoMovieMotionHumanCue } from "../../primitives/human/perform/index";
+import type { AutoMovieMotionHumanAquatic } from "../../templates/activity/sport/AutoMovieMotionHumanAquatic";
 
 /**
  * Stage the contact timing for two rowers on one placed hull stroke.

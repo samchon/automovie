@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTrack } from "@automovie/interface";
 
-import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { buildLiftEnvironment } from "./buildLiftEnvironment";
 import { liftObjectMotion } from "./liftObjectMotion";
@@ -54,7 +54,6 @@ test("keys landing leaves only at the stops the schedule opens", (): void => {
     ["lobby", "roof"].flatMap((stop) => ["leftDoor", "rightDoor"].map((door) => `atrium/lift/stops/${stop}/doors/${door}`)).sort(),
   );
   assert.equal(CLIP.duration, 9);
-  assert.equal(CLIP.id, "atrium/lift/motion");
 });
 
 test("slides each open leaf its slider's whole travel from where it stands closed", (): void => {

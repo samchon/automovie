@@ -4,7 +4,7 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import type { AutoMovieArchetypeLongTool } from "../../props/tool/AutoMovieArchetypeLongTool";
 import { FIELD_IMPLEMENTS_SPONGE_RAMMER } from "./FIELD_IMPLEMENTS_SPONGE_RAMMER";
 import { buildSpongeRammerFieldImplement } from "./buildSpongeRammerFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";

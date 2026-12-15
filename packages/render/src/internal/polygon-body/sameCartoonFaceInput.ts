@@ -1,4 +1,4 @@
-import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import type { ICartoonFaceInputSnapshot } from "./ICartoonFaceInputSnapshot";
 
 /**

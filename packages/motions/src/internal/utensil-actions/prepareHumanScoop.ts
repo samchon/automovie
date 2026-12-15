@@ -1,3 +1,8 @@
+import {
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -10,11 +15,14 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
-import type { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanUtensilTasks } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Fit the spoon's course in the authored frame while holding the entry base. */
 export function prepareHumanScoop(
@@ -61,14 +69,44 @@ export function prepareHumanScoop(
         location: { ...error.location, subject: context.subject, filmTime: context.offset },
       })),
     };
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"loading" | "scooped" | "lifted">> =
+  // A preceding grip may leave the spoon off the course's first key.
+  // Split the authored loading time in proportion to the two aimed moves,
+  // preserving the scoop, mount and lift instants and the rigid grip.
+  const entered: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> | undefined =
+    context.entry.holds[side] === spoon
+      ? AutoMovieMotionHumanFrame.prepareRelative(context, {
+          target: { type: "root", entity: spoon },
+          in: frame,
+        })(0)
+      : undefined;
+  if (entered?.success === false) return entered;
+  let approach: number = 0;
+  if (entered !== undefined) {
+    const gap: number = AutoMovieCoreVector3.distance(entered.value.position, ready.position);
+    const turn: number = AutoMovieCoreQuaternion.angle(entered.value.rotation, ready.rotation);
+    if (gap > AutoMovieCoreFilmTolerance.REFINEMENT ||
+        turn * 180 / Math.PI > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE) {
+      const aimed: (distance: number) => number = prepareHumanTimingAimed(0);
+      const before: number = aimed(gap);
+      const after: number = aimed(AutoMovieCoreVector3.distance(ready.position, loaded.position));
+      approach = scoop.value * before / (before + after);
+    }
+  }
+  type Cue = "loading" | "ready" | "scooped" | "lifted";
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Cue>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
           name: "loading",
-          length: scoop.value,
+          length: approach > 0 ? approach : scoop.value,
           fixed: true,
         },
+        ...(approach > 0 ? [{
+          name: "ready" as const,
+          length: scoop.value - approach,
+          fixed: true,
+          event: false,
+        }] : []),
         {
           name: "scooped",
           length: lift.value,
@@ -77,8 +115,8 @@ export function prepareHumanScoop(
         { name: "lifted", length: 0, fixed: true },
       ],
     });
-  if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "loading" | "scooped" | "lifted" | "end"> = clock.value;
+  if (!clock.success) return withContactWarnings(clock, { warnings: entered?.warnings ?? [] });
+  const phases: IAutoMovieMotionHumanPhases<"start" | Cue | "end"> = clock.value;
   const move: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(
     context,
     {
@@ -87,7 +125,7 @@ export function prepareHumanScoop(
       lead: side,
       frame,
       path: [
-        { time: "start", pose: ready },
+        { time: approach > 0 ? "ready" : "start", pose: ready },
         { time: "scooped", pose: loaded },
         { time: "lifted", pose: lifted },
       ],
@@ -127,6 +165,7 @@ export function prepareHumanScoop(
     },
   );
   const warnings: readonly IAutoMovieMotionError[] = [
+    ...(entered?.warnings ?? []),
     ...(mount !== undefined && !mount.success ? (mount.warnings ?? []) : []),
     ...(prepared.warnings ?? []),
   ];

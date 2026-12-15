@@ -8,8 +8,8 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
-} from "../../authoring";
-import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+} from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**

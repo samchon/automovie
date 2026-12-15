@@ -6,8 +6,11 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 
 /**
  * The chart points and places of a port's collar rings on its host
@@ -85,19 +88,34 @@ export function collarConstructionPortRings(
       "construction",
       `a creased collar pairs its ${n} columns across the slit, so it needs an even count`,
     );
+  const readHost1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(host);
   // The slit's two ends, where its sides turn into each other.
   const ends: AutoMovieVector3Tuple[] = [];
   for (const c of [Math.PI / 2, (3 * Math.PI) / 2]) {
-    const sampled: ReturnType<typeof host.jet> = host.jet(...curve.at(c).point);
+    const pt: readonly [number, number] = curve.at(c).point;
+    const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+      host,
+      pt[0],
+      pt[1],
+    );
     if (!sampled.success) return sampled;
-    ends.push(sampled.value.p);
+    ends.push(sampled.value);
   }
   const columns: IColumn[] = [];
   for (let k: number = 0; k < n; ++k) {
     const [s, p]: [number, number] = curve.addresses[k]!;
-    const jetResult: ReturnType<typeof host.jet> = host.jet(s, p);
+    const jetResult: IAutoMovieResult<
+      ISolidSurfaceJet1,
+      IAutoMovieGeometryError,
+      null
+    > = readHost1 !== undefined ? readHost1(s, p) : host.jet(s, p);
     if (!jetResult.success) return jetResult;
-    const jet: IAutoMovieSolidSurface.IJet = jetResult.value;
+    const jet: ISolidSurfaceJet1 = jetResult.value;
     const [ts, tp]: [number, number] = curve.at((2 * Math.PI * k) / n).first;
     const [is, ip]: [number, number] = curve.inward[k]!;
     const away: 1 | -1 = tp * is - ts * ip > 0 ? -1 : 1;
@@ -144,12 +162,16 @@ export function collarConstructionPortRings(
       t += w - (r === 0 ? 0 : widths[r - 1]! * share);
       let solved: boolean = false;
       for (let i: number = 0; i < 32 && !solved; ++i) {
-        const atResult: ReturnType<typeof host.jet> = host.jet(
-          s + t * du,
-          p + t * dv,
-        );
+        const atResult: IAutoMovieResult<
+          ISolidSurfaceJet1,
+          IAutoMovieGeometryError,
+          null
+        > =
+          readHost1 !== undefined
+            ? readHost1(s + t * du, p + t * dv)
+            : host.jet(s + t * du, p + t * dv);
         if (!atResult.success) return atResult;
-        const at: IAutoMovieSolidSurface.IJet = atResult.value;
+        const at: ISolidSurfaceJet1 = atResult.value;
         const chord: AutoMovieVector3Tuple = V.sub(at.p, jet.p);
         const length: number = V.norm(chord);
         const rate: number =
@@ -179,9 +201,13 @@ export function collarConstructionPortRings(
     for (const ring of charts) {
       const row: AutoMovieVector3Tuple[] = [];
       for (const [s, p] of ring) {
-        const sampled: ReturnType<typeof host.jet> = host.jet(s, p);
+        const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+          host,
+          s,
+          p,
+        );
         if (!sampled.success) return sampled;
-        const at: AutoMovieVector3Tuple = sampled.value.p;
+        const at: AutoMovieVector3Tuple = sampled.value;
         row.push([at[0], at[1], at[2]]);
       }
       ringPoints.push(row);
@@ -353,12 +379,13 @@ export function collarConstructionPortRings(
     }
     for (let i: number = straight > 0 ? 0 : 1; i <= HOST; ++i) {
       const t: number = turn.t + ((c.last - turn.t) * i) / HOST;
-      const sampled: ReturnType<typeof host.jet> = host.jet(
+      const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+        host,
         c.s + t * c.du,
         c.p + t * c.dv,
       );
       if (!sampled.success) return sampled;
-      profile.push(sampled.value.p);
+      profile.push(sampled.value);
     }
     const lengths: number[] = [0];
     for (let i: number = 1; i < profile.length; ++i)

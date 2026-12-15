@@ -45,4 +45,7 @@ export interface IPutDownWrist {
    * The placing wrist.
    */
   chosen: IAutoMovieMotionHumanHand.IWrist;
+
+  /** Remaining reachable headings for this stance, in fitted cost order. */
+  alternatives?: IterableIterator<IAutoMovieMotionHumanHand.IWrist>;
 }

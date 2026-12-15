@@ -26,7 +26,7 @@ import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
  * its sparse displacement (#5086). A finished target also stores the
  * affected normal fan (`prepareHumanSkinTargetShape`).
  *
- * Reference: MakeHuman community, MPFB2 d9648f3,
+ * Reference: MakeHuman community, MPFB2 `d9648f3257`,
  * `src/mpfb/services/faceservice.py` (GPL-3, read as an algorithm only):
  * `interpolate_targets`.
  *
@@ -59,6 +59,15 @@ export function carryHumanFaceUnits(
   const count: number = binding.vertices.length;
   const vertexCount: number = coincident.length;
   const linear: readonly number[] = spline.linear;
+  const l00: number = linear[0]!;
+  const l01: number = linear[1]!;
+  const l02: number = linear[2]!;
+  const l10: number = linear[3]!;
+  const l11: number = linear[4]!;
+  const l12: number = linear[5]!;
+  const l20: number = linear[6]!;
+  const l21: number = linear[7]!;
+  const l22: number = linear[8]!;
 
   // Coincident groups among the bound vertices.
   const groupOf: Int32Array = new Int32Array(count);
@@ -73,176 +82,275 @@ export function carryHumanFaceUnits(
   // A fixed side of a seam fixes every copy. Apply the same share to
   // all incident targets before recomputing their displaced normals.
   const mobility: Float64Array = new Float64Array(groupCount).fill(1);
-  if (binding.mobility !== undefined)
+  if (binding.mobility !== undefined) {
     for (let n: number = 0; n < count; ++n) {
       const g: number = groupOf[n]!;
-      mobility[g] = Math.min(mobility[g]!, binding.mobility[n]!);
+      const m: number = binding.mobility[n]!;
+      if (m < mobility[g]!) mobility[g] = m;
     }
+  }
   const groupStarts: Int32Array = new Int32Array(groupCount + 1);
-  for (let n: number = 0; n < count; ++n) ++groupStarts[groupOf[n]! + 1]!;
+  for (let n: number = 0; n < count; ++n) {
+    const idx: number = groupOf[n]! + 1;
+    groupStarts[idx] = groupStarts[idx]! + 1;
+  }
   for (let g: number = 0; g < groupCount; ++g)
-    groupStarts[g + 1]! += groupStarts[g]!;
+    groupStarts[g + 1] = groupStarts[g + 1]! + groupStarts[g]!;
   const groupMembers: Int32Array = new Int32Array(count);
   const groupNext: Int32Array = groupStarts.slice(0, groupCount);
-  for (let n: number = 0; n < count; ++n)
-    groupMembers[groupNext[groupOf[n]!]!++] = n;
-
-  // Each region vertex's stencil entries, so a target spreads its shifts only
-  // over the subdivided vertices they reach.
-  const { stencilStarts, stencilSources, stencilWeights } = subdivision;
-  const stencilCount: number = stencilStarts[subdivision.vertexCount]!;
-  const spreadStarts: Int32Array = new Int32Array(units.vertexCount + 1);
-  for (let k: number = 0; k < stencilCount; ++k)
-    ++spreadStarts[stencilSources[k]! + 1]!;
-  for (let u: number = 0; u < units.vertexCount; ++u)
-    spreadStarts[u + 1]! += spreadStarts[u]!;
-  const spreadVertex: Int32Array = new Int32Array(stencilCount);
-  const spreadWeight: Float64Array = new Float64Array(stencilCount);
-  const spreadNext: Int32Array = spreadStarts.slice(0, units.vertexCount);
-  for (let v: number = 0; v < subdivision.vertexCount; ++v)
-    for (let k: number = stencilStarts[v]!; k < stencilStarts[v + 1]!; ++k) {
-      const at: number = spreadNext[stencilSources[k]!]!++;
-      spreadVertex[at] = v;
-      spreadWeight[at] = stencilWeights[k]!;
-    }
+  for (let n: number = 0; n < count; ++n) {
+    const g: number = groupOf[n]!;
+    const pos: number = groupNext[g]!;
+    groupNext[g] = pos + 1;
+    groupMembers[pos] = n;
+  }
 
   // Each subdivided vertex's binding entries, so a target visits only the
-  // bound vertices its moved vertices reach.
+  // bound vertices its moved vertices reach. Build this first so the stencil
+  // transpose below skips subdivided vertices that no bound vertex references.
   const sourceCount: number = subdivision.vertexCount;
   const entryCount: number = binding.starts[count]!;
   const bySourceStarts: Int32Array = new Int32Array(sourceCount + 1);
-  for (let k: number = 0; k < entryCount; ++k)
-    ++bySourceStarts[binding.sources[k]! + 1]!;
+  for (let k: number = 0; k < entryCount; ++k) {
+    const idx: number = binding.sources[k]! + 1;
+    bySourceStarts[idx] = bySourceStarts[idx]! + 1;
+  }
   for (let u: number = 0; u < sourceCount; ++u)
-    bySourceStarts[u + 1]! += bySourceStarts[u]!;
+    bySourceStarts[u + 1] = bySourceStarts[u + 1]! + bySourceStarts[u]!;
   const bySourceVertex: Int32Array = new Int32Array(entryCount);
   const bySourceWeight: Float64Array = new Float64Array(entryCount);
   const sourceNext: Int32Array = bySourceStarts.slice(0, sourceCount);
-  for (let n: number = 0; n < count; ++n)
-    for (let k: number = binding.starts[n]!; k < binding.starts[n + 1]!; ++k) {
-      const at: number = sourceNext[binding.sources[k]!]!++;
+  for (let n: number = 0; n < count; ++n) {
+    const end: number = binding.starts[n + 1]!;
+    for (let k: number = binding.starts[n]!; k < end; ++k) {
+      const src: number = binding.sources[k]!;
+      const at: number = sourceNext[src]!;
+      sourceNext[src] = at + 1;
       bySourceVertex[at] = n;
       bySourceWeight[at] = binding.weights[k]!;
     }
+  }
+
+  // Each region vertex's stencil entries restricted to subdivided vertices
+  // that at least one bound skin vertex references, preserving exact
+  // accumulation order on every bound vertex while skipping unbound stencils.
+  const { stencilStarts, stencilSources, stencilWeights } = subdivision;
+  const spreadStarts: Int32Array = new Int32Array(units.vertexCount + 1);
+  for (let v: number = 0; v < sourceCount; ++v) {
+    if (bySourceStarts[v + 1] === bySourceStarts[v]) continue;
+    const end: number = stencilStarts[v + 1]!;
+    for (let k: number = stencilStarts[v]!; k < end; ++k) {
+      const idx: number = stencilSources[k]! + 1;
+      spreadStarts[idx] = spreadStarts[idx]! + 1;
+    }
+  }
+  for (let u: number = 0; u < units.vertexCount; ++u)
+    spreadStarts[u + 1] = spreadStarts[u + 1]! + spreadStarts[u]!;
+  const spreadTotal: number = spreadStarts[units.vertexCount]!;
+  const spreadVertex: Int32Array = new Int32Array(spreadTotal);
+  const spreadWeight: Float64Array = new Float64Array(spreadTotal);
+  const spreadNext: Int32Array = spreadStarts.slice(0, units.vertexCount);
+  for (let v: number = 0; v < sourceCount; ++v) {
+    if (bySourceStarts[v + 1] === bySourceStarts[v]) continue;
+    const end: number = stencilStarts[v + 1]!;
+    for (let k: number = stencilStarts[v]!; k < end; ++k) {
+      const src: number = stencilSources[k]!;
+      const at: number = spreadNext[src]!;
+      spreadNext[src] = at + 1;
+      spreadVertex[at] = v;
+      spreadWeight[at] = stencilWeights[k]!;
+    }
+  }
 
   const spread: Float64Array = new Float64Array(3 * sourceCount);
   const spreadMarks: Uint8Array = new Uint8Array(sourceCount);
-  const spreadVertices: number[] = [];
+  const spreadVertices: Int32Array = new Int32Array(sourceCount);
   const carried: Float64Array = new Float64Array(3 * count);
   const reached: Uint8Array = new Uint8Array(count);
-  const reachedVertices: number[] = [];
+  const reachedVertices: Int32Array = new Int32Array(count);
   const sums: Float64Array = new Float64Array(3 * groupCount);
   const grouped: Uint8Array = new Uint8Array(groupCount);
-  const groups: number[] = [];
-  const shift: Float64Array = new Float64Array(3 * vertexCount);
+  const groups: Int32Array = new Int32Array(groupCount);
+  // Skip the whole-body 3 * vertexCount shift buffer when neither `shape` nor
+  // `followers` reads global vertex offsets.
+  const needGlobalShift: boolean = shape !== undefined || followers !== null;
+  const shift: Float64Array | null = needGlobalShift
+    ? new Float64Array(3 * vertexCount)
+    : null;
   const targets: IAutoMovieMeshMorphTarget[] = [];
+
   for (const target of units.targets) {
     if (keep !== undefined && !keep(target.name)) continue;
     // Spread each moved region vertex's shift over the subdivided vertices.
-    target.indices.forEach((u: number, r: number): void => {
-      const x: number = target.deltas[3 * r]!;
-      const y: number = target.deltas[3 * r + 1]!;
-      const z: number = target.deltas[3 * r + 2]!;
-      for (let k: number = spreadStarts[u]!; k < spreadStarts[u + 1]!; ++k) {
+    let spreadCount: number = 0;
+    const tIndices: Uint16Array = target.indices;
+    const tDeltas: Float32Array = target.deltas;
+    for (let r: number = 0; r < tIndices.length; ++r) {
+      const u: number = tIndices[r]!;
+      const dOff: number = 3 * r;
+      const x: number = tDeltas[dOff]!;
+      const y: number = tDeltas[dOff + 1]!;
+      const z: number = tDeltas[dOff + 2]!;
+      const end: number = spreadStarts[u + 1]!;
+      for (let k: number = spreadStarts[u]!; k < end; ++k) {
         const v: number = spreadVertex[k]!;
         const w: number = spreadWeight[k]!;
         if (spreadMarks[v] === 0) {
           spreadMarks[v] = 1;
-          spreadVertices.push(v);
+          spreadVertices[spreadCount++] = v;
         }
-        spread[3 * v]! += w * x;
-        spread[3 * v + 1]! += w * y;
-        spread[3 * v + 2]! += w * z;
+        const sOff: number = 3 * v;
+        spread[sOff] = spread[sOff]! + w * x;
+        spread[sOff + 1] = spread[sOff + 1]! + w * y;
+        spread[sOff + 2] = spread[sOff + 2]! + w * z;
       }
-    });
+    }
     // Carry each subdivided shift to the bound vertices it reaches.
-    for (const u of spreadVertices) {
-      const x: number = spread[3 * u]!;
-      const y: number = spread[3 * u + 1]!;
-      const z: number = spread[3 * u + 2]!;
-      spread.fill(0, 3 * u, 3 * u + 3);
+    let reachedCount: number = 0;
+    for (let i: number = 0; i < spreadCount; ++i) {
+      const u: number = spreadVertices[i]!;
+      const sOff: number = 3 * u;
+      const x: number = spread[sOff]!;
+      const y: number = spread[sOff + 1]!;
+      const z: number = spread[sOff + 2]!;
+      spread[sOff] = 0;
+      spread[sOff + 1] = 0;
+      spread[sOff + 2] = 0;
       spreadMarks[u] = 0;
-      for (
-        let k: number = bySourceStarts[u]!;
-        k < bySourceStarts[u + 1]!;
-        ++k
-      ) {
+      const end: number = bySourceStarts[u + 1]!;
+      for (let k: number = bySourceStarts[u]!; k < end; ++k) {
         const n: number = bySourceVertex[k]!;
         const w: number = bySourceWeight[k]!;
         if (reached[n] === 0) {
           reached[n] = 1;
-          reachedVertices.push(n);
+          reachedVertices[reachedCount++] = n;
         }
-        carried[3 * n]! += w * x;
-        carried[3 * n + 1]! += w * y;
-        carried[3 * n + 2]! += w * z;
+        const cOff: number = 3 * n;
+        carried[cOff] = carried[cOff]! + w * x;
+        carried[cOff + 1] = carried[cOff + 1]! + w * y;
+        carried[cOff + 2] = carried[cOff + 2]! + w * z;
       }
     }
-    spreadVertices.length = 0;
     // Turn by the spline's affine part, then average over coincident copies.
-    for (const n of reachedVertices) {
-      const sx: number = carried[3 * n]!;
-      const sy: number = carried[3 * n + 1]!;
-      const sz: number = carried[3 * n + 2]!;
+    let touchedGroups: number = 0;
+    for (let i: number = 0; i < reachedCount; ++i) {
+      const n: number = reachedVertices[i]!;
+      const cOff: number = 3 * n;
+      const sx: number = carried[cOff]!;
+      const sy: number = carried[cOff + 1]!;
+      const sz: number = carried[cOff + 2]!;
+      carried[cOff] = 0;
+      carried[cOff + 1] = 0;
+      carried[cOff + 2] = 0;
+      reached[n] = 0;
       const g: number = groupOf[n]!;
       if (grouped[g] === 0) {
         grouped[g] = 1;
-        groups.push(g);
+        groups[touchedGroups++] = g;
       }
-      sums[3 * g]! += linear[0]! * sx + linear[1]! * sy + linear[2]! * sz;
-      sums[3 * g + 1]! += linear[3]! * sx + linear[4]! * sy + linear[5]! * sz;
-      sums[3 * g + 2]! += linear[6]! * sx + linear[7]! * sy + linear[8]! * sz;
-      carried.fill(0, 3 * n, 3 * n + 3);
-      reached[n] = 0;
+      const gOff: number = 3 * g;
+      sums[gOff] = sums[gOff]! + l00 * sx + l01 * sy + l02 * sz;
+      sums[gOff + 1] = sums[gOff + 1]! + l10 * sx + l11 * sy + l12 * sz;
+      sums[gOff + 2] = sums[gOff + 2]! + l20 * sx + l21 * sy + l22 * sz;
     }
-    reachedVertices.length = 0;
+
+    if (shift === null) {
+      const movedVertices: number[] = [];
+      const positions: number[] = [];
+      for (let i: number = 0; i < touchedGroups; ++i) {
+        const g: number = groups[i]!;
+        const gStart: number = groupStarts[g]!;
+        const gEnd: number = groupStarts[g + 1]!;
+        const size: number = gEnd - gStart;
+        const gOff: number = 3 * g;
+        const mob: number = mobility[g]!;
+        const dx: number = (sums[gOff]! * mob) / size;
+        const dy: number = (sums[gOff + 1]! * mob) / size;
+        const dz: number = (sums[gOff + 2]! * mob) / size;
+        sums[gOff] = 0;
+        sums[gOff + 1] = 0;
+        sums[gOff + 2] = 0;
+        grouped[g] = 0;
+        if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+        for (let q: number = gStart; q < gEnd; ++q) {
+          movedVertices.push(binding.vertices[groupMembers[q]!]!);
+          positions.push(dx, dy, dz);
+        }
+      }
+      if (movedVertices.length === 0) continue;
+      targets.push({
+        name: target.name,
+        indices: movedVertices,
+        positions,
+        normals: null,
+      });
+      continue;
+    }
+
     const movedVertices: number[] = [];
-    for (const g of groups) {
-      const size: number = groupStarts[g + 1]! - groupStarts[g]!;
-      const dx: number = sums[3 * g]! * mobility[g]! / size;
-      const dy: number = sums[3 * g + 1]! * mobility[g]! / size;
-      const dz: number = sums[3 * g + 2]! * mobility[g]! / size;
-      sums.fill(0, 3 * g, 3 * g + 3);
+    for (let i: number = 0; i < touchedGroups; ++i) {
+      const g: number = groups[i]!;
+      const gStart: number = groupStarts[g]!;
+      const gEnd: number = groupStarts[g + 1]!;
+      const size: number = gEnd - gStart;
+      const gOff: number = 3 * g;
+      const mob: number = mobility[g]!;
+      const dx: number = (sums[gOff]! * mob) / size;
+      const dy: number = (sums[gOff + 1]! * mob) / size;
+      const dz: number = (sums[gOff + 2]! * mob) / size;
+      sums[gOff] = 0;
+      sums[gOff + 1] = 0;
+      sums[gOff + 2] = 0;
       grouped[g] = 0;
       if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
-      for (let q: number = groupStarts[g]!; q < groupStarts[g + 1]!; ++q) {
+      for (let q: number = gStart; q < gEnd; ++q) {
         const v: number = binding.vertices[groupMembers[q]!]!;
-        shift[3 * v] = dx;
-        shift[3 * v + 1] = dy;
-        shift[3 * v + 2] = dz;
+        const vOff: number = 3 * v;
+        shift[vOff] = dx;
+        shift[vOff + 1] = dy;
+        shift[vOff + 2] = dz;
         movedVertices.push(v);
       }
     }
-    groups.length = 0;
-    followers?.vertices.forEach((v: number, n: number): void => {
-      let dx: number = 0;
-      let dy: number = 0;
-      let dz: number = 0;
-      for (
-        let k: number = followers.starts[n]!;
-        k < followers.starts[n + 1]!;
-        ++k
-      ) {
-        const leader: number = followers.leaders[k]!;
-        const w: number = followers.weights[k]!;
-        dx += w * shift[3 * leader]!;
-        dy += w * shift[3 * leader + 1]!;
-        dz += w * shift[3 * leader + 2]!;
+    if (followers !== null) {
+      const fVerts: Int32Array = followers.vertices;
+      const fStarts: Int32Array = followers.starts;
+      const fLeaders: Int32Array = followers.leaders;
+      const fWeights: Float64Array = followers.weights;
+      for (let n: number = 0; n < fVerts.length; ++n) {
+        const v: number = fVerts[n]!;
+        let dx: number = 0;
+        let dy: number = 0;
+        let dz: number = 0;
+        const end: number = fStarts[n + 1]!;
+        for (let k: number = fStarts[n]!; k < end; ++k) {
+          const leaderOff: number = 3 * fLeaders[k]!;
+          const w: number = fWeights[k]!;
+          dx += w * shift[leaderOff]!;
+          dy += w * shift[leaderOff + 1]!;
+          dz += w * shift[leaderOff + 2]!;
+        }
+        if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+        const vOff: number = 3 * v;
+        shift[vOff] = dx;
+        shift[vOff + 1] = dy;
+        shift[vOff + 2] = dz;
+        movedVertices.push(v);
       }
-      if (dx * dx + dy * dy + dz * dz < 1e-10) return;
-      shift[3 * v] = dx;
-      shift[3 * v + 1] = dy;
-      shift[3 * v + 2] = dz;
-      movedVertices.push(v);
-    });
+    }
     if (movedVertices.length === 0) continue;
 
-    if (shape) targets.push({ name: target.name, ...shape(shift, movedVertices) });
-    else {
+    if (shape !== undefined) {
+      targets.push({ name: target.name, ...shape(shift, movedVertices) });
+    } else {
       const positions: number[] = new Array<number>(3 * movedVertices.length);
-      movedVertices.forEach((v: number, i: number): void => {
-        for (let a: number = 0; a < 3; ++a) positions[3 * i + a] = shift[3 * v + a]!;
-      });
+      for (let i: number = 0; i < movedVertices.length; ++i) {
+        const vOff: number = 3 * movedVertices[i]!;
+        const pOff: number = 3 * i;
+        positions[pOff] = shift[vOff]!;
+        positions[pOff + 1] = shift[vOff + 1]!;
+        positions[pOff + 2] = shift[vOff + 2]!;
+      }
       targets.push({
         name: target.name,
         indices: movedVertices,
@@ -252,7 +360,12 @@ export function carryHumanFaceUnits(
     }
 
     // Clear the target's shifts.
-    for (const v of movedVertices) shift.fill(0, 3 * v, 3 * v + 3);
+    for (let i: number = 0; i < movedVertices.length; ++i) {
+      const vOff: number = 3 * movedVertices[i]!;
+      shift[vOff] = 0;
+      shift[vOff + 1] = 0;
+      shift[vOff + 2] = 0;
+    }
   }
   return targets;
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
-import type { IAutoMovieRenderSectionRenderer } from "../../scene/IAutoMovieRenderSectionRenderer";
+import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderSectionRenderer } from "../../scene/inspection/IAutoMovieRenderSectionRenderer";
 import type { IDialogueMouthRecord } from "../dialogue-audio/IDialogueMouthRecord";
 import type { IDrawFraming } from "./IDrawFraming";
 import type { IDrawMarkSelection } from "./IDrawMarkSelection";

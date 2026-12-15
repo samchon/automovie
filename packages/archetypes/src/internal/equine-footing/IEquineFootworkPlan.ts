@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
-import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
+import { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
+import { AutoMovieArchetypeEquineScramble } from "../../animals/equine/AutoMovieArchetypeEquineScramble";
 import type { IEquineEdgeEdge } from "../equine-body-placement/IEquineEdgeEdge";
 import type { IEquineLateralWindow } from "../equine-body-placement/IEquineLateralWindow";
 import type { IEquineJumpRequest } from "../equine-flight/IEquineJumpRequest";

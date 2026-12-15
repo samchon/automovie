@@ -4,8 +4,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConicLoft } from "../../../generation/AutoMovieHumanConicLoft";
-import { AutoMovieHumanConicSection } from "../../../generation/AutoMovieHumanConicSection";
+import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
+import { AutoMovieHumanConicSection } from "../../../generation/body/surface/AutoMovieHumanConicSection";
 
 /** Build a circular cylinder loft part along an arbitrary straight segment. */
 export function makeCylinderPart(

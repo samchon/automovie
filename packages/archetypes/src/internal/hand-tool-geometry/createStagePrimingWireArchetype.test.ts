@@ -47,7 +47,6 @@ test("pinches the ring in a precision grip and points the face out of the stem's
   const grip: IAutoMovieAffordance = wire.affordance("grip");
   near(grip.frame.translation, { x: 0, y: RING / 2, z: 0 });
   near(AutoMovieCoreQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 1, y: 0, z: 0 });
-  assert.equal(grip.grip, "precision");
   assert.equal(grip.aperture, WIRE);
   assert.equal(grip.length, RING);
   const face: IAutoMovieAffordance = wire.affordance("face");

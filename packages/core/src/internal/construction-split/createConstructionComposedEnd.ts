@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { CreateConstructionComposedEndV2 } from "./CreateConstructionComposedEndV2";
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";

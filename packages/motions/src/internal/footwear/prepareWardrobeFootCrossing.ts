@@ -21,7 +21,7 @@ import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepar
 import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import type { IWardrobeFootCrossing } from "./prepare-wardrobe-foot-crossing/IWardrobeFootCrossing";
 
-/** Bind the supporting thigh and shank the crossing arm passes above. */
+/** Bind both legs under the crossing path and the trunk beside it. */
 export function prepareWardrobeFootCrossing(
   context: IAutoMovieMotionHumanActionContext<object>,
   hand: AutoMovieHumanSide,
@@ -33,7 +33,10 @@ export function prepareWardrobeFootCrossing(
   const workingShoulder = preparePickUpPostureShoulder(context, hand);
   const oppositeShoulder = preparePickUpPostureShoulder(context, other);
   const trunk: readonly AutoMovieHumanoidBone[] = ["hips", "spine", "chest"];
-  const obstacles: readonly AutoMovieHumanoidBone[] = [thigh, shank, ...trunk];
+  const legs: readonly AutoMovieHumanoidBone[] = [
+    thigh, shank, `${other}UpperLeg`, `${other}LowerLeg`,
+  ];
+  const obstacles: readonly AutoMovieHumanoidBone[] = [...legs, ...trunk];
   const segments = body.colliders.segments.filter(({ bone }) =>
     obstacles.some((part) => part === bone),
   );
@@ -66,7 +69,7 @@ export function prepareWardrobeFootCrossing(
       const lateral: IAutoMovieRigidTransform = frame(pose);
       for (const bounds of prepared) {
         outside = Math.max(outside, bounds(lateral).max.x);
-        if (bone === thigh || bone === shank)
+        if (legs.some((leg: AutoMovieHumanoidBone): boolean => bone === leg))
           top = Math.max(top, bounds(pose).max.y);
       }
     }

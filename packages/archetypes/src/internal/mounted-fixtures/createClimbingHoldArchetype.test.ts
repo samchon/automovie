@@ -20,7 +20,6 @@ describe("createClimbingHoldArchetype", (): void => {
     const grip = hold.affordance("grip");
     near(grip.frame.translation, { x: 0, y: 0.05, z: 0.1 });
     assert.equal(grip.length, 0.2);
-    assert.equal(grip.grip, "hook");
     const toe = hold.affordance("toe");
     near(toe.frame.translation, { x: 0, y: 0.05, z: 0.05 });
     assert.equal(toe.width, 0.2);

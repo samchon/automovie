@@ -3,7 +3,7 @@ import type {
   IAutoMovieConstructionSplitSeam,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 /*
  * A seam at an arclength share that runs at `rate` shares per radian of clock,

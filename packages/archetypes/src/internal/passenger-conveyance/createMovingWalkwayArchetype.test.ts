@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeMovingWalkway } from "../../architecture/building/AutoMovieArchetypeMovingWalkway";
 import { MOVING_WALKWAY_LANDING } from "./MOVING_WALKWAY_LANDING";
 import { createMovingWalkwayArchetype } from "./createMovingWalkwayArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

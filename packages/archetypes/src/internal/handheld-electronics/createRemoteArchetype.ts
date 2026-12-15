@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeRemote } from "../../props/AutoMovieArchetypeRemote";
+import { AutoMovieArchetypeRemote } from "../../props/instrument/AutoMovieArchetypeRemote";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
 import { drawHandheldDevice } from "./drawHandheldDevice";

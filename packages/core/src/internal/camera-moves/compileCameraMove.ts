@@ -7,8 +7,8 @@ import {
   type IAutoMovieCompileCameraMove,
 } from "@automovie/interface";
 
-import { AutoMovieCoreFramingAimFraction } from "../../film/AutoMovieCoreFramingAimFraction";
-import { AutoMovieCoreFramingHeightFraction } from "../../film/AutoMovieCoreFramingHeightFraction";
+import { AutoMovieCoreFramingAimFraction } from "../../film/camera/AutoMovieCoreFramingAimFraction";
+import { AutoMovieCoreFramingHeightFraction } from "../../film/camera/AutoMovieCoreFramingHeightFraction";
 import { prepareEase } from "../keyframes/motionSampling";
 import { canonicalProductionFrameRate } from "../production-clock/canonicalProductionFrameRate";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";

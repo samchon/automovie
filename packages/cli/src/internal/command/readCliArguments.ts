@@ -1,11 +1,9 @@
-import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
+import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { readScaffoldAddArguments } from "../scaffold/readScaffoldAddArguments";
 import { readScaffoldCreateArguments } from "../scaffold/readScaffoldCreateArguments";
 
 /** Route command tokens to their declared CLI input form. */
-export function readCliArguments(
-  args: readonly string[],
-): AutoMovieCommand {
+export function readCliArguments(args: readonly string[]): IAutoMovieCommand {
   if (args.length === 0) return { command: "help" };
   const [command, ...rest]: readonly string[] = args;
   if (command === "-h" || command === "--help")
@@ -26,6 +24,9 @@ export function readCliArguments(
   if (command === "inspect") return { command: "inspect", args: [...rest] };
   if (command === "render") return { command: "render", args: [...rest] };
   if (command === "review") return { command: "review", args: [...rest] };
+  if (command === "doctor") return { command, args: rest };
+  if (command === "check" && rest[0] === "--preflight")
+    return { command: "doctor", args: rest.slice(1) };
   if (command === "check") return { command: "check", args: [...rest] };
   if (command === "physics") return { command: "physics", args: [...rest] };
   if (command === "candidate") return { command: "candidate", args: [...rest] };
@@ -49,6 +50,7 @@ const COMMANDS: ReadonlySet<string> = new Set([
   "render",
   "review",
   "check",
+  "doctor",
   "physics",
   "candidate",
   "test",
@@ -62,8 +64,8 @@ const COMMANDS: ReadonlySet<string> = new Set([
 function standalone(
   flag: string,
   rest: readonly string[],
-  request: AutoMovieCommand,
-): AutoMovieCommand {
+  request: IAutoMovieCommand,
+): IAutoMovieCommand {
   if (rest.length !== 0) throw new Error(`${flag} must be the only argument.`);
   return request;
 }

@@ -13,10 +13,6 @@ function near(actual: number, expected: number, label: string): void {
 }
 
 describe("createPuttingGreenArchetype", (): void => {
-  test("keeps the cup a socket, not an aperture", (): void => {
-    assert.equal(requireArchetypeFixture(createPuttingGreenArchetype()).affordance("cup").kind, "socket");
-  });
-
   test("lays the turf level with the green, the drawn side square", (): void => {
     const green = requireArchetypeFixture(createPuttingGreenArchetype({}, 4));
     const side: number | undefined = green.dimensions.side;

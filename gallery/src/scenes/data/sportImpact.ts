@@ -18,7 +18,6 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 
 const BASEBALL_RADIUS: number = radius("baseball");
 const GOLF_RADIUS: number = radius("golf");
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const ACROSS_CLUB: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
 const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const SUPPORT: AutoMovieMotionHumanSport.IImplementImpact["support"] = {
@@ -29,6 +28,11 @@ const SUPPORT: AutoMovieMotionHumanSport.IImplementImpact["support"] = {
 /** The scene's actual pitch, aimed from its release to the plate mark. */
 const RELEASE: IAutoMovieVector3 = { x: 0.18, y: 1.53, z: 5.65 };
 const PLATE: IAutoMovieVector3 = { x: 0.24, y: 1.05, z: 0.63 };
+const BAT_NORMAL: IAutoMovieVector3 = { x: -0.3, y: 0, z: 1 };
+// Roll about the impact normal so the handle rises toward the hands at
+// address. The strike frame's +Z points from the barrel toward the knob.
+const BAT_TANGENT: IAutoMovieVector3 = { x: -0.4, y: 1, z: -0.12 };
+const BAT_TRAVEL: number = 0.27;
 const PITCH: IAutoMovieBallisticSolution | null =
   AutoMovieCoreAir.prepareSolveBallisticLaunch(RELEASE, 14)(PLATE);
 if (PITCH === null) throw new Error("The authored pitch cannot pass the plate");
@@ -49,6 +53,19 @@ export const BASEBALL_PITCH: AutoMovieMotionHumanThrowing.IThrow = {
   follow: 0.18,
 };
 
+// Drive the ball into the turf. With a 1.05 m plate crossing and 0.34
+// restitution, it rises to glove height on the first hop.
+const GROUND_DRIVE: IAutoMovieVector3 = { x: -6.1, y: -8.5, z: 20.7 };
+
+/** Seconds from impact to the fielding crouch, just past the first hop's apex. */
+export const GROUND_CATCH_TIME: number = 0.47;
+
+/** The staged ball has no tangential loss, so its horizontal velocity persists. */
+export const GROUND_CATCH: Pick<IAutoMovieVector3, "x" | "z"> = {
+  x: PLATE.x + GROUND_DRIVE.x * GROUND_CATCH_TIME,
+  z: PLATE.z + GROUND_DRIVE.z * GROUND_CATCH_TIME,
+};
+
 /** The batter drives the pitch low through the shortstop's side of the field. */
 export const BASEBALL_HIT: AutoMovieMotionHumanSport.IDrivenHit = {
   kind: "baseballHit",
@@ -56,14 +73,28 @@ export const BASEBALL_HIT: AutoMovieMotionHumanSport.IDrivenHit = {
   tool: "bat",
   hand: "right",
   support: SUPPORT,
-  target: contact("baseball", PLATE, BASEBALL_RADIUS, { x: -0.3, y: 0, z: 1 }, UP),
+  target: contact("baseball", PLATE, BASEBALL_RADIUS, BAT_NORMAL, BAT_TANGENT),
   ready: 0.38,
   swing: 0.25,
   recovery: 0.55,
   speed: 31,
-  follow: 0.27,
-  velocity: { x: -6.1, y: -0.55, z: 20.7 },
-  windup: {},
+  follow: BAT_TRAVEL,
+  velocity: GROUND_DRIVE,
+  // Load the barrel as far behind contact as it carries through. The long
+  // trip from an upright address includes a turn that the hands never travel.
+  windup: {
+    target: {
+      type: "world",
+      transform: {
+        position: AutoMovieCoreVector3.addScaled(
+          PLATE,
+          AutoMovieCoreVector3.normalize(BAT_NORMAL),
+          -BASEBALL_RADIUS - BAT_TRAVEL,
+        ),
+        rotation: UPRIGHT,
+      },
+    },
+  },
   turn: { backswing: -25, finish: 44, finishAfter: 0.35 },
 };
 

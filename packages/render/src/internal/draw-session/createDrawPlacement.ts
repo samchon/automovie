@@ -1,5 +1,5 @@
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { IAutoMovieRenderSectionRenderer } from "../../scene/IAutoMovieRenderSectionRenderer";
+import type { IAutoMovieRenderSectionRenderer } from "../../scene/inspection/IAutoMovieRenderSectionRenderer";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import { countDrawSeeks } from "./countDrawSeeks";
 

@@ -11,9 +11,9 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreConstructionPortCurve } from "../../geometry/AutoMovieCoreConstructionPortCurve";
-import { AutoMovieCoreSolidBlendChain } from "../../geometry/AutoMovieCoreSolidBlendChain";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { AutoMovieCoreConstructionPortCurve } from "../../geometry/construction/AutoMovieCoreConstructionPortCurve";
+import { AutoMovieCoreSolidBlendChain } from "../../geometry/solid/AutoMovieCoreSolidBlendChain";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { correspondenceConstructionPortCurve } from "../construction-port/correspondenceConstructionPortCurve";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";

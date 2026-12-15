@@ -10,7 +10,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadSourceAxis } from "../../../generation/AutoMovieHumanHeadSourceAxis";
+import { AutoMovieHumanHeadSourceAxis } from "../../../generation/head/face/AutoMovieHumanHeadSourceAxis";
 import { HUMAN_REFERENCE_OUTLINES_SHIN_UPPER_LID } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_SHIN_UPPER_LID";
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
@@ -19,14 +19,6 @@ import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf
 /**
  * Draw both external globes and fissures in their shared pupil frames,
  * calibration mm.
- *
- * @evidence contracts/common.md#principled-implementation Fixes en-ex as a 3D chord and en-en between shared-height nasal endpoints, maps the source photo's pupil by the same affine function as the upper cubic, and closes supplied pupil-aligned margin separation with the stated MRD split. Each outside globe uses its three external dimensions in that own-side pupil frame.
- * @evidence contracts/common.md#clear-and-simple-design Publishes two globe and two fissure views only. Common cubic controls define each fissure's parallel origin and signed guides; realization and lid/tree connection remain separate.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Imports published controls directly; there is no private FISSURE completion, reference fit, fake lid thickness or substitution of globe diameters for supplied fissure dimensions.
- * @evidence contracts/common.md#meaningful-documentation States endpoint mapping, exact normalized cubic jets, template pupil, lower-curve convention, outside diameters, AP allowance and unconnected-study scope.
- * @evidence contracts/performance.md#efficient-algorithms One bounded sixty-step source-pupil inversion and two thirteen-site globes precede at most thirty-four fissure evaluation sites per side. Three value/first/second-jet knots declare each cubic without a sampled refit.
- * @evidence contracts/performance.md#reuse-equivalent-work Linear combinations of the same four controls supply upper/lower guides and origin; the resulting own-side pupil places its globe. No cross-input cache changes identity or invalidation.
- * @evidence contracts/performance.md#bound-retention-and-release-resources All source arrays and frame functions belong to the returned four parts; no person, source image or asynchronous handle is retained globally.
  */
 export function humanHeadEyePartsOf(plan: IAutoMovieHumanHeadLayout): IAutoMovieViewPart[] {
   const k: number = plan.scale;

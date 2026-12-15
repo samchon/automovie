@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   AutoMovieCoreMotionKeyCurve as Curve,
-} from "../../../motion/AutoMovieCoreMotionKeyCurve";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import type { IMotionKeyHull } from "./IMotionKeyHull";
 
 /** Build the frozen box spanned by the x, y and z key hulls. */

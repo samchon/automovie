@@ -27,11 +27,11 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
-import type { AutoMovieRenderInspection } from "../scene/AutoMovieRenderInspection";
-import type { AutoMovieRenderInspectionCamera } from "../scene/AutoMovieRenderInspectionCamera";
-import type { IAutoMovieRenderMaterialLibrary } from "../scene/IAutoMovieRenderMaterialLibrary";
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/IAutoMovieRenderObservePlacedSceneCheck";
-import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/IAutoMovieRenderSelectPlacedChecksContinuity";
+import type { AutoMovieRenderInspection } from "../scene/inspection/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspectionCamera } from "../scene/inspection/AutoMovieRenderInspectionCamera";
+import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
 
 /**
  * A mounted film's scene, camera and exact-time performance.

@@ -1,4 +1,4 @@
-import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 
 /** FACS names in the order the cartoon driver reads them. */
 export const CARTOON_ACTION_UNITS = Object.freeze([

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCoreMotionOrbit } from "../../motion/AutoMovieCoreMotionOrbit";
+import type { AutoMovieCoreMotionOrbit } from "../../motion/trajectory/AutoMovieCoreMotionOrbit";
 import { orbitLand } from "./orbitLand";
 
 describe("orbitLand", () => {

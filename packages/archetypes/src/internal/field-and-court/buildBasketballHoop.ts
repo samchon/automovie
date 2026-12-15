@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 import { BASKETBALL_HOOP_ARC_RODS } from "./BASKETBALL_HOOP_ARC_RODS";
 import { BASKETBALL_HOOP_BOARD_BELOW_RING } from "./BASKETBALL_HOOP_BOARD_BELOW_RING";
 import { BASKETBALL_HOOP_RING_RODS } from "./BASKETBALL_HOOP_RING_RODS";

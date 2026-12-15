@@ -19,6 +19,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import type { ArmFitInput } from "../arm-pose-planning/ArmFitInput";
+import { captureHumanArmFitInput } from "../arm-targeting/captureHumanArmFitInput";
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import {
@@ -30,6 +32,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
 import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajectoryHumanElbowPathSeed";
 import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbowPathLaid";
+import type { IPlacedLegFit } from "./IPlacedLegFit";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
 import type { SwivelFitSnapshot } from "./SwivelFitSnapshot";
@@ -151,6 +154,7 @@ export function trajectoryLimbSwivelsSwivels(
     (_: AutoMovieHumanLimb, place: number): boolean =>
       !members.some((member: IMember): boolean => member.place === place),
   );
+  let legTrial: number = 0;
   function fit(
     t: number,
     posture: IAutoMovieMotionHumanPosture,
@@ -200,6 +204,26 @@ export function trajectoryLimbSwivelsSwivels(
         holds,
       };
     }
+    // The two legs follow live supports, so their goals can change after
+    // placement. Reuse only an identical knot and its incoming continuation.
+    // A stride trial and a dense step can reach the same time differently.
+    const trial: number = props.legFits === undefined ? 0 : legTrial++;
+    const prior: IPlacedLegFit | undefined = props.legFits?.[trial];
+    const input: ArmFitInput | undefined = props.legFits === undefined
+      ? undefined
+      : captureHumanArmFitInput(
+          [t, posture, from?.placed, from?.holds, near === nearPrescribed, steps, planned],
+          prior?.input,
+        );
+    if (prior !== undefined && prior.body === body && input === prior.input)
+      return {
+        time: t,
+        seeds: recorded(prior.placed),
+        placed: prior.placed,
+        others: [],
+        held: traced,
+        holds,
+      };
     const prescribed: Places<IAutoMovieSwivelNear> =
       planned === undefined ? [] : nearPrescribed(planned, 1);
     const refined: Places<IAutoMovieSwivelNear> =
@@ -311,7 +335,7 @@ export function trajectoryLimbSwivelsSwivels(
           : (from?.placed[place] ?? shown(solved.pose)));
       if (seed !== undefined && seed !== null) seeds[place] = seed;
     }
-    return {
+    const fitted: IFit = {
       time: t,
       admission: solved.admission,
       seeds: recorded(seeds),
@@ -326,6 +350,9 @@ export function trajectoryLimbSwivelsSwivels(
       held: traced,
       holds,
     };
+    if (props.legFits !== undefined && input !== undefined && solved.admission === undefined)
+      props.legFits[trial] = { body, input, placed: fitted.placed };
+    return fitted;
   }
   // Which limbs, by place, are traced and have a goal.
   function held(goal: Places<IAutoMovieHumanLimbGoal>): readonly boolean[] {

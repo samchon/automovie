@@ -19,14 +19,6 @@ import { HUMAN_HEAD_TREE_METRES } from "./HUMAN_HEAD_TREE_METRES";
  * leaves. Factory parallel-axis metadata is preserved; the legacy fallback
  * for other axes is a declaration adapter and does not preserve opaque
  * callbacks.
- *
- * @evidence contracts/common.md#principled-implementation Converts original scalar knots, available jets and known axis declarations to the existing metre schema.
- * @evidence contracts/common.md#clear-and-simple-design One explicit adapter serves source()'s caliper/study boundary; leaf() serves actual production.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Opaque custom callbacks are not claimed as exact declarations and production never uses this adapter for their replay.
- * @evidence contracts/common.md#meaningful-documentation States units, factory metadata and the limited legacy fallback.
- * @evidence contracts/performance.md#efficient-algorithms Linear copies of the original knot arrays and any explicit source-axis records.
- * @evidence contracts/performance.md#reuse-equivalent-work Uses original factory metadata when available rather than a second sampled axis.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Returns new caller-owned numeric declaration arrays with no source registry.
  */
 export function humanHeadTreeView(part: IAutoMovieViewPart): IAutoMovieConstructionView {
   return {

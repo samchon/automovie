@@ -12,7 +12,7 @@ import type {
   IAutoMovieTrajectoryIntegrationError,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
 import { bindEntityRootMotion } from "../../nonhuman-transport/bindEntityRootMotion";
 import { holdEntityPlan } from "../../nonhuman-transport/holdEntityPlan";
 import { describePropMotionFinding } from "./describePropMotionFinding";

@@ -13,23 +13,24 @@ const MASS: number = 0.05;
 
 describe("createRelayBatonArchetype", (): void => {
   test("draws length and outside diameter across the rule's bands", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createRelayBatonArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         {
           name: "relay baton length",
           minimum: LENGTH[0],
           maximum: LENGTH[1],
           source: "World Athletics Technical Rule 24.5",
-          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createRelayBatonArchetype({}, s)), "y").size,
+          measure: (sample: Sample): number => archetypeExtent(sample, "y").size,
         },
         {
           name: "relay baton diameter",
           minimum: DIAMETER[0],
           maximum: DIAMETER[1],
           source: "World Athletics Technical Rule 24.5",
-          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createRelayBatonArchetype({}, s)), "x").size,
+          measure: (sample: Sample): number => archetypeExtent(sample, "x").size,
         },
-      ]),
+      ], (seed: number): Sample => requireArchetypeFixture(createRelayBatonArchetype({}, seed))),
       [],
     );
   });
@@ -45,9 +46,7 @@ describe("createRelayBatonArchetype", (): void => {
     const grip = baton.affordance("grip");
     assert.deepEqual(grip.frame.translation, { x: 0, y: y.size / 2, z: 0 });
     assert.equal(grip.length, y.size);
-    assert(grip.aperture !== undefined && Math.abs(grip.aperture - archetypeExtent(baton, "x").size) <= 1e-12);
-    assert.equal(grip.grip, "power");
-  });
+    assert(grip.aperture !== undefined && Math.abs(grip.aperture - archetypeExtent(baton, "x").size) <= 1e-12);  });
 
   test("puts the front and back faces on the tube's two ends", (): void => {
     const baton = requireArchetypeFixture(createRelayBatonArchetype({}, 4));

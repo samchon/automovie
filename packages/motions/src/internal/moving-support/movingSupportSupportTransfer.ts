@@ -12,8 +12,8 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanMovingSupport } from "../../carrier/AutoMovieMotionHumanMovingSupport";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanMovingSupport } from "../../templates/carrier/AutoMovieMotionHumanMovingSupport";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { TRANSFER_CUTS } from "./TRANSFER_CUTS";

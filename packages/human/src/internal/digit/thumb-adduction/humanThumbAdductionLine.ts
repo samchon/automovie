@@ -1,7 +1,7 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanThumbAdduction } from "../../../generation/AutoMovieHumanThumbAdduction";
+import type { AutoMovieHumanThumbAdduction } from "../../../generation/hand/finger/AutoMovieHumanThumbAdduction";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 import { HUMAN_THUMB_ADDUCTION_STEP } from "./HUMAN_THUMB_ADDUCTION_STEP";
 

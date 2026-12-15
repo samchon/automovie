@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewOutline } from "../../../geometry/AutoMovieCoreViewOutline";
+import { AutoMovieCoreViewOutline } from "../../../geometry/surface/AutoMovieCoreViewOutline";
 import { copy } from "./copy";
 import { create } from "./create";
 

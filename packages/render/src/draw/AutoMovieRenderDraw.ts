@@ -1,4 +1,5 @@
 import type {
+  AutoMovieGuidePass,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureLayout,
   IAutoMovieCaptureSubject,
@@ -7,8 +8,11 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionRequest,
+  IAutoMovieInspectionTrail,
   IAutoMoviePlaybackLayer,
   IAutoMovieRenderSoftPropFrame,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
 import { appendInspectionMarkFindings } from "../internal/diagnostic-overlays/appendInspectionMarkFindings";
@@ -27,12 +31,21 @@ import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
 import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
 import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
+import type { AutoMovieRenderDrawSubjects } from "./AutoMovieRenderDrawSubjects";
+import type { IAutoMovieRenderDrawGlobal } from "./IAutoMovieRenderDrawGlobal";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 
 /** Public capture and picture planning operations owned by Render's draw topic. */
 export namespace AutoMovieRenderDraw {
   /** Add the original refusal of a requested inspection mark to a sample. */
-  export const reportMarkFindings: typeof appendInspectionMarkFindings = appendInspectionMarkFindings;
+  export function reportMarkFindings(
+    packet: IAutoMovieInspectionDiagnostics | undefined,
+    scope: string,
+    time: IAutoMovieInspectionDiagnostics.ITime,
+    findings: readonly IAutoMovieConstraintError[],
+  ): IAutoMovieInspectionDiagnostics | undefined {
+    return appendInspectionMarkFindings(packet, scope, time, findings);
+  }
   /**
    * Bind a subject's marks to the request before sampling.
    *
@@ -59,7 +72,11 @@ export namespace AutoMovieRenderDraw {
   /** Admit control passes in requested order. */
   export function admitControlPasses(
     passes: readonly string[],
-  ): ReturnType<typeof admitDrawControlPasses> {
+  ): IAutoMovieResult<
+    Exclude<AutoMovieGuidePass, "beauty">[],
+    IAutoMovieVideoEncodingError,
+    null
+  > {
     return admitDrawControlPasses(passes);
   }
 
@@ -185,7 +202,15 @@ export namespace AutoMovieRenderDraw {
    * An optional current check stops obsolete work between placements and
    * discards its results.
    */
-  export const samplePlayedTrails: typeof samplePlayedTrailsInternal = samplePlayedTrailsInternal;
+  export function samplePlayedTrails(
+    name: string,
+    scene: IAutoMovieRenderDrawScene<never>,
+    request: IAutoMovieInspectionRequest,
+    seconds: number,
+    current?: () => boolean,
+  ): Promise<IAutoMovieInspectionTrail[]> {
+    return samplePlayedTrailsInternal(name, scene, request, seconds, current);
+  }
 
   /**
    * Read producer-owned soft props after each placement.
@@ -275,7 +300,12 @@ export namespace AutoMovieRenderDraw {
    * AutoMovieRenderDraw.installAutoMovieDraw(subjects);
    * ```
    */
-  export const installAutoMovieDraw: typeof installDraw = installDraw;
+  export function installAutoMovieDraw<Props = unknown>(
+    subjects: AutoMovieRenderDrawSubjects<Props | null>,
+    target?: IAutoMovieRenderDrawGlobal<Props | null>,
+  ): void {
+    installDraw<Props>(subjects, target);
+  }
 
   /**
    * Recognize beauty requests without inspection changes.
@@ -349,7 +379,14 @@ export namespace AutoMovieRenderDraw {
    *   trail's.
    * @returns The subject's placement promise.
    */
-  export const placeAutoMovieDrawLayer: typeof placeDrawLayer = placeDrawLayer;
+  export function placeAutoMovieDrawLayer(
+    name: string,
+    scene: Pick<IAutoMovieRenderDrawScene, "cut" | "seek" | "seekShot">,
+    layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
+    seconds: number,
+  ): Promise<void> {
+    return placeDrawLayer(name, scene, layer, seconds);
+  }
 
   /**
    * Select the named subject, or the only subject when no name is supplied.

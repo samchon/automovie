@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 
 /**
  * The influence of a command that prepares a later movement, opened earlier by

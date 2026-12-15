@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
-import { AutoMovieCoreConstructionRelativeTolerance } from "../../../geometry/AutoMovieCoreConstructionRelativeTolerance";
+import { AutoMovieCoreConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieCoreConstructionRelativeTolerance";
 
 /**
  * Tell whether a station lies in the parameter's domain.

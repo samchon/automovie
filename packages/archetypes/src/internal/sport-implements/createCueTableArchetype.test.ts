@@ -27,26 +27,26 @@ function near(actual: number | undefined, expected: number, label: string): void
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
-function band(name: string, range: readonly [number, number], measure: (table: Table) => number) {
+function band(name: string, range: readonly [number, number], measure: (table: Table) => number): archetypeBandSweep.IRow<Table> {
   return {
     name,
     minimum: range[0],
     maximum: range[1],
     source: "WPA Recommended Equipment Specifications",
-    measure: (s: number): number => measure(requireArchetypeFixture(createCueTableArchetype({}, s))),
+    measure,
   };
 }
 
 describe("createCueTableArchetype", (): void => {
   test("draws the surface, bed height, nose and rail across the WPA bands", (): void => {
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         band("playing length", LENGTH, (t) => archetypeExtent(t, "z", BED).size),
         band("playing width", WIDTH, (t) => archetypeExtent(t, "x", BED).size),
         band("bed height", HEIGHT, (t) => archetypeExtent(t, "y", BED).high),
         band("nose over the ball", NOSE, (t) => (archetypeExtent(t, "y", ["rail-head"]).high - archetypeExtent(t, "y", BED).high) / BALL),
         band("rail width", RAIL, (t) => archetypeExtent(t, "x", ["rail-left"]).size),
-      ]),
+      ], (seed: number): Table => requireArchetypeFixture(createCueTableArchetype({}, seed))),
       [],
     );
   });

@@ -24,12 +24,12 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
 import { reachArm } from "./reachArm";
@@ -348,30 +348,41 @@ describe("reachArm", async () => {
           margin: { type: "share", share: 1 },
         },
       };
-      const fixed: IAutoMovieMotionHumanPreparedPart = requireMotionValue(reachArm(
-        AutoMovieMotionHumanAuthoring.over(context, [outbound]),
-        { phases, side: "right", start: "start", recourse: [], stages: [stage] },
-      ));
-      const read = AutoMovieMotionHumanEvaluator.prepareRead(
-        body,
-        requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: outbound, parts: [fixed] })),
-      );
-      const palm = surface.read(
-        palmDemand.map(
-          display(
-            read(
-              AutoMovieCoreMath.adjacentFloat64(phases.end, false),
-              [],
-              undefined,
-              context.entry.posture,
+      const staged: IAutoMovieMotionHumanActionContext =
+        AutoMovieMotionHumanAuthoring.over(context, [outbound]);
+      for (const [base, beneath] of [
+        [staged, undefined],
+        [context, outbound],
+        [staged, outbound],
+      ] as const) {
+        const fixed: IAutoMovieMotionHumanPreparedPart = requireMotionValue(reachArm(
+          base,
+          {
+            phases, side: "right", start: "start", recourse: [], stages: [stage],
+            ...(beneath === undefined ? {} : { beneath }),
+          },
+        ));
+        const read = AutoMovieMotionHumanEvaluator.prepareRead(
+          body,
+          requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base: outbound, parts: [fixed] })),
+        );
+        const palm = surface.read(
+          palmDemand.map(
+            display(
+              read(
+                AutoMovieCoreMath.adjacentFloat64(phases.end, false),
+                [],
+                undefined,
+                context.entry.posture,
+              ),
             ),
           ),
-        ),
-      );
-      const limit: number = AutoMovieCoreFilmTolerance.REFINEMENT;
-      assert.ok(AutoMovieCoreVector3.distance(palm.point, terminal) <= limit);
-      assert.ok(AutoMovieCoreVector3.distance(palm.normal, contact.normal) <= limit);
-      assert.ok(AutoMovieCoreVector3.distance(palm.forward, contact.forward) <= limit);
+        );
+        const limit: number = AutoMovieCoreFilmTolerance.REFINEMENT;
+        assert.ok(AutoMovieCoreVector3.distance(palm.point, terminal) <= limit);
+        assert.ok(AutoMovieCoreVector3.distance(palm.normal, contact.normal) <= limit);
+        assert.ok(AutoMovieCoreVector3.distance(palm.forward, contact.forward) <= limit);
+      }
 
       // A fixed contact cannot replace the continuous entry pose at its own start.
       const coincident: ReturnType<typeof readMotionFinding> = readMotionFinding(

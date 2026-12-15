@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanLimits,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { forward } from "./forward";
 import { prepareRocked } from "./prepareRocked";

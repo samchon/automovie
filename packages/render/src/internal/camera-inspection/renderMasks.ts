@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { ICameraOcclusionMasks } from "./ICameraOcclusionMasks";

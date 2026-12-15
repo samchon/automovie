@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
-/** Cold inputs shared by tongue reconstruction and the consonant bake. */
+/** Cold inputs for baking consonant tongue contacts in `prepareHumanSkin`. */
 export interface IHumanTongueRest {
   mouth: IAutoMovieHumanOralAnatomy;
 

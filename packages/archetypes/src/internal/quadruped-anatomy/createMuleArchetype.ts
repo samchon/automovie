@@ -1,7 +1,7 @@
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
+import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeMule } from "../../animals/domestic/AutoMovieArchetypeMule";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";

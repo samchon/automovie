@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 import { drawGoalBuild } from "./drawGoalBuild";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
@@ -21,18 +21,10 @@ describe("drawGoalBuild", (): void => {
     assert.equal(d.height, 2.44);
   });
 
-  test("lays the picked net's figures over the drawn dimensions and names the goal after it", (): void => {
+  test("lays the picked net's figures over the drawn dimensions", (): void => {
     // FIVB: the net's top 2.43 m for men and 2.24 m for women.
-    const men = built("volleyballNet", { net: "men" }, 1);
-    assert.equal(men.d.height, 2.43);
-    assert.equal(men.archetype.name, "men's volleyball net");
+    assert.equal(built("volleyballNet", { net: "men" }, 1).d.height, 2.43);
     assert.equal(built("volleyballNet", { net: "women" }, 1).d.height, 2.24);
-  });
-
-  test("names a goal without nets by its kind, sounding as metal", (): void => {
-    const { archetype } = built("handballGoal", {}, 2);
-    assert.equal(archetype.name, "handball goal");
-    assert.equal(archetype.acoustic, "metal");
   });
 
   test("refuses a dimension only another kind draws", (): void => {

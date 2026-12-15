@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
+import type { AutoMovieArchetypeLariat } from "../../sport/equipment/AutoMovieArchetypeLariat";
 
 /** Each dimension's unit. */
 export const LARIAT_UNITS: Readonly<

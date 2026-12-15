@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieResult, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { EQUINE_BREATHING_NOSTRILS } from "../quadruped-anatomy/EQUINE_BREATHING_NOSTRILS";
 import { widenedEquineBreathing } from "../quadruped-anatomy/widenedEquineBreathing";
 import { prepareQuadrupedFootingArchetype } from "./prepareQuadrupedFootingArchetype";
@@ -193,5 +193,45 @@ describe("prepareQuadrupedFootingArchetype", (): void => {
     assert(verify({ parts: [ball(0.5)] }, PLACEMENT).success);
     assert.equal(refuse(verify({ parts: [ball(0.05)] }, PLACEMENT)).value, "floor");
     assert.equal(refuse(verify({ parts: [ball(1)] }, PLACEMENT)).value, "rail");
+  });
+
+  // Work-count guard: a source model fixes every rigid part's solid at
+  // preparation, so verifying its poses reads only their transforms. The
+  // sourceless reader, which must rebuild each solid, is the positive control
+  // and the independent verdict.
+  test("verifies a source model's interleaved poses from prepared solids without reading pose geometry", (): void => {
+    const scene: AutoMovieArchetypeQuadrupedFooting.IScene = {
+      planes: [FLOOR],
+      poles: [{ id: "rail", from: { x: -1, y: 1, z: 0 }, to: { x: 1, y: 1, z: 0 }, radius: 0.05 }],
+    };
+    const aside: IAutoMovieModelPart = { ...ball(0.5), id: "aside", transform: { ...ball(0.5).transform!, translation: { x: 3, y: 0.5, z: 0 } } };
+    const prepared = requireArchetypeFixture(
+      prepareQuadrupedFootingArchetype("horse", scene, false, { parts: [ball(0.5), aside], convexCells: new Map(), spans: [] }),
+    );
+    assert.ok(prepared !== undefined);
+    let geometryReads: number = 0;
+    function counted(part: IAutoMovieModelPart): IAutoMovieModelPart {
+      return {
+        ...part,
+        get geometry(): IAutoMovieModelPart["geometry"] {
+          ++geometryReads;
+          return part.geometry;
+        },
+      };
+    }
+    const verdict = (result: AutoMovieArchetype.IAdmission<null>): unknown =>
+      result.success ? "clear" : refuse(result).value;
+    // Clear, into the floor, into the rail's clearance, clear again.
+    const heights: readonly number[] = [0.5, 0.05, 1, 0.4, 0.05, 0.5, 1];
+    const expected: readonly unknown[] = ["clear", "floor", "rail", "clear", "floor", "clear", "rail"];
+    const fresh = plan(scene);
+    for (const [k, y] of [...heights.entries(), ...[...heights.entries()].reverse()]) {
+      const pose = { parts: [counted(ball(y)), counted(aside)] };
+      const before: number = geometryReads;
+      assert.equal(verdict(prepared.verify(pose, PLACEMENT)), expected[k], `${y}`);
+      assert.equal(geometryReads, before, `${y}`);
+      assert.equal(verdict(fresh.verify(pose, PLACEMENT)), expected[k], `${y}`);
+      assert.ok(geometryReads > before, `${y}`);
+    }
   });
 });

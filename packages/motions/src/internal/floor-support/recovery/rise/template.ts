@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanAuthoring } from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { placeHumanActionResult } from "../../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
 import { withContactWarnings } from "../../../partner-contact/withContactWarnings";

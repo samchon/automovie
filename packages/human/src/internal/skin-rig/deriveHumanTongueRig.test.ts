@@ -97,10 +97,6 @@ function tipAt(
 describe("deriveHumanTongueRig", (): void => {
   const rig: IHumanTongueRig = deriveHumanTongueRig(rest(), 0, JAW);
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations The tongue controls scale translations by length and keep joint angles. At fixed length, adding dorsal soft tissue around a chain that still fits cannot change its lever arms.
-   * @evidence contracts/development/testing.md#behavioral-verification Raise the dorsum without moving the tip, root or jaw. Compare the actual tip excursions under the engine's helper composition for both protrusion and retraction.
-   */
   test("dorsal thickness alone does not change the chain's reach", (): void => {
     const thicker: IHumanTongueRig = deriveHumanTongueRig({ ...rest(), dorsum: 24 }, 0, JAW);
     const neutral: AutoMovieVector3Tuple = tipAt(rig, {});
@@ -115,10 +111,6 @@ describe("deriveHumanTongueRig", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification At either end a tongue section collapses to one point. The same helper slide must move all approaches to this point together.
-   * @evidence contracts/development/testing.md#independent-expectations Sample the upper and lower centre lines one micrometre short of the end and again a tenth as far away. For a continuous field with a finite derivative their weight difference decreases at least linearly near the end. Allow twice that leading-order change for curvature and packing.
-   */
   test("the two sides of a closing section share one limiting motion", (): void => {
     const tongue: IAutoMovieHumanTongueRest = rest();
     const sections: ReturnType<typeof humanTongueSections> = humanTongueSections(tongue);
@@ -146,10 +138,6 @@ describe("deriveHumanTongueRig", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations Five identical nonzero shares projected onto four slots must split equally among the retained helpers. No jaw weight was supplied.
-   * @evidence contracts/development/testing.md#behavioral-verification A flat section with equally strong helpers must follow a common tongue translation even when the packing limit breaks a tie.
-   */
   test("a tie across every slot preserves common tongue motion", (): void => {
     const helpers: AutoMovieSkinJoint[] = [
       "tongueRoot", "tongueBody", "tongueBodyDorsum", "tongueBladeDorsum", "tongueTip",
@@ -173,10 +161,6 @@ describe("deriveHumanTongueRig", (): void => {
       assert.ok(nclose(weight, 0.25, Number.EPSILON));
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations A smooth bilateral field has a horizontal tangent at the centre. Halving the distance then quarters the departure to leading order. Allow a third for higher terms, which still excludes a cusp's half.
-   * @evidence contracts/development/testing.md#behavioral-verification Sample the central helper's dorsal share beside the midline, where a V in the weights cuts a longitudinal groove when the tongue curls.
-   */
   test("a symmetric slide has no crease at the dorsal midline", (): void => {
     const dorsal = (z: number): number => {
       const binding = truncateAndNormalizeWeights(
@@ -190,10 +174,6 @@ describe("deriveHumanTongueRig", (): void => {
     assert.ok(near <= far / 3 + 1e-12, `dorsal change ${near} vs ${far}`);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Follow the four retained influences across the dorsum where the margin overtakes the jaw or root. A discontinuity moves a whole strip when either helper turns.
-   * @evidence contracts/development/testing.md#independent-expectations On a 50 mm tongue a 0.001 mm step should transfer less than 0.1 mm of a 50 mm slide, even with one moving helper. A finite jump violates continuity as the step tends to zero.
-   */
   test("the fourth influence leaves the dorsum continuously", (): void => {
     for (const x of [32, 40]) {
       let previous: Map<AutoMovieSkinJoint, number> = new Map();

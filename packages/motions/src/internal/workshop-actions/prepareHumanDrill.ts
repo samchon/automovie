@@ -11,10 +11,10 @@ import {
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanTrace,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanUtensilTasks,
-} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+} from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 
 /**

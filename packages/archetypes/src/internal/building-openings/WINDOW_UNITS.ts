@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Units used for window sizes, sash motion and assembled mass. */

@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanPlaying } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
-import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
-import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
-import { AutoMovieMotionHumanUtensilTasks } from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import type { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
+import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
+import { AutoMovieMotionHumanUtensilTasks } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 
 /** Append the named work phases with custody carried between their templates. */
 export function playHumanWheelService(
@@ -34,11 +34,9 @@ export function playHumanWheelService(
       params: { ...kneel, rise: false },
     })
     .play(takeWrench)
-    .play({
-      name: "turnFastener",
-      template: AutoMovieMotionHumanUtensilTasks.turnFastener,
-      params: { ...loosen, fastener, wrench: wrench.site, side: hand },
-    })
+    .play(AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying({
+      ...loosen, fastener, wrench: wrench.site, side: hand,
+    }))
     .play(restWrench);
   const raised: AutoMovieMotionHumanChain = atStation(loosened, "jack")
     .play({
@@ -66,11 +64,9 @@ export function playHumanWheelService(
     });
   return atStation(lowered, "wheel")
     .play(takeWrench)
-    .play({
-      name: "turnFastener",
-      template: AutoMovieMotionHumanUtensilTasks.turnFastener,
-      params: { ...tighten, fastener, wrench: wrench.site, side: hand },
-    })
+    .play(AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying({
+      ...tighten, fastener, wrench: wrench.site, side: hand,
+    }))
     .play(restWrench);
 
   function atStation(

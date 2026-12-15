@@ -4,7 +4,7 @@ import type {
 
 import type {
   AutoMovieMotionHumanUtensilTasks,
-} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+} from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { prepareHumanCleaningStroke } from "./prepareHumanCleaningStroke";
 
 /**
@@ -13,10 +13,10 @@ import { prepareHumanCleaningStroke } from "./prepareHumanCleaningStroke";
  * @see https://obis.osha.gov/SLTC/etools/hospital/hazards/ergo/ergo.html
  */
 export function prepareHumanMop(
-  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.ITwoHandFloorStroke>,
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IMop>,
 ): ReturnType<typeof prepareHumanCleaningStroke> {
   return prepareHumanCleaningStroke(context, "mop", "pushed", [
     { side: "left", site: context.params.leftGrip },
     { side: "right", site: context.params.rightGrip },
-  ]);
+  ], context.params.approachSeconds);
 }

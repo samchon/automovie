@@ -10,7 +10,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import {

@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 import { personContactSupport } from "../law/personContactSupport";
 import type { IFootCommandFrame } from "./IFootCommandFrame";

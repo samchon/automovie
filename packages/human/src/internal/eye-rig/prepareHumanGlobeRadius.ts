@@ -1,3 +1,6 @@
+import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
+import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
+
 /**
  * Prepare the radius of a globe along a direction from its centre.
  *
@@ -14,7 +17,7 @@
  */
 export function prepareHumanGlobeRadius(
   positions: ArrayLike<number>,
-): (x: number, y: number, z: number) => number {
+): IHumanGlobeRadius {
   const rings: Map<string, [number, number]> = new Map();
   for (let v: number = 0; v < positions.length; v += 3) {
     const x: number = positions[v]!;
@@ -30,32 +33,109 @@ export function prepareHumanGlobeRadius(
     .sort((a, b): number => a[0] - b[0]);
   if (meridian.length < 2)
     throw new Error("prepareHumanGlobeRadius: the globe has fewer than two rings");
-  const angles: Float64Array = Float64Array.from(meridian, (p) => p[0]);
-  return (x: number, y: number, z: number): number => {
+  const segCount: number = meridian.length - 1;
+  const angles: Float64Array = Float64Array.from(
+    meridian,
+    (p: [number, number, number]): number => p[0],
+  );
+  const segNegDr: Float64Array = new Float64Array(segCount);
+  const segNegDx: Float64Array = new Float64Array(segCount);
+  const segNum: Float64Array = new Float64Array(segCount);
+  const segFallback: Float64Array = new Float64Array(segCount);
+  const segMaxR: Float64Array = new Float64Array(segCount);
+  let meridianMaxR: number = 0;
+  for (let i: number = 0; i < segCount; ++i) {
+    const [, x0, r0]: [number, number, number] = meridian[i]!;
+    const [, x1, r1]: [number, number, number] = meridian[i + 1]!;
+    const negDr: number = -(r1 - r0);
+    const negDx: number = -(x1 - x0);
+    segNegDr[i] = negDr;
+    segNegDx[i] = negDx;
+    segNum[i] = x0 * negDr - r0 * negDx;
+    const rad0: number = Math.hypot(x0, r0);
+    const rad1: number = Math.hypot(x1, r1);
+    segFallback[i] = rad0;
+    const sm: number = rad0 > rad1 ? rad0 : rad1;
+    segMaxR[i] = sm;
+    if (sm > meridianMaxR) meridianMaxR = sm;
+  }
+  const lastAngleIndex: number = angles.length - 1;
+  const firstAngle: number = angles[0]!;
+  const lastAngle: number = angles[lastAngleIndex]!;
+  const closedMeridian: boolean =
+    firstAngle === 0 && lastAngle === Math.PI;
+  let lastLo: number = 0;
+  function radius(x: number, y: number, z: number): number {
     const rho: number = Math.hypot(y, z);
     const length: number = Math.hypot(x, rho);
     const a: number = Math.atan2(rho, x);
     // The segment whose end angles bracket `a`, clamped to the meridian.
-    let lo: number = 0;
-    let hi: number = angles.length - 1;
-    if (a <= angles[0]!) hi = 1;
-    else if (a >= angles[hi]!) lo = hi - 1;
-    else
+    let lo: number;
+    if (a <= firstAngle) {
+      lo = 0;
+    } else if (a >= lastAngle) {
+      lo = lastAngleIndex - 1;
+    } else if (a >= angles[lastLo]! && a < angles[lastLo + 1]!) {
+      lo = lastLo;
+    } else {
+      lo = 0;
+      let hi: number = lastAngleIndex;
       while (hi - lo > 1) {
         const mid: number = (lo + hi) >> 1;
         if (angles[mid]! <= a) lo = mid;
         else hi = mid;
       }
-    const [, x0, r0] = meridian[lo]!;
-    const [, x1, r1] = meridian[hi]!;
+      lastLo = lo;
+    }
     // The ray t (ux, ur) meets p0 + s (p1 - p0): solve the 2x2 system.
     const ux: number = x / length;
     const ur: number = rho / length;
-    const dx: number = x1 - x0;
-    const dr: number = r1 - r0;
-    const det: number = ux * -dr - ur * -dx;
-    return Math.abs(det) < 1e-18
-      ? Math.hypot(x0, r0)
-      : (x0 * -dr - r0 * -dx) / det;
+    const det: number = ux * segNegDr[lo]! - ur * segNegDx[lo]!;
+    return Math.abs(det) < 1e-18 ? segFallback[lo]! : segNum[lo]! / det;
+  }
+  const bound: IHumanGlobeRadiusBound = {
+    maxRadius: closedMeridian ? meridianMaxR : Infinity,
+    maxAlongSegment(
+      px: number,
+      py: number,
+      pz: number,
+      qx: number,
+      qy: number,
+      qz: number,
+    ): number {
+      // Chord directions trace the shorter great-circle arc. The angular
+      // distances to both ends sum to alpha. Adding the two triangle
+      // inequalities for the polar angle gives the interval below.
+      // atan2 retains the small separation of nearly parallel directions.
+      const cross: number = Math.hypot(
+        py * qz - pz * qy,
+        pz * qx - px * qz,
+        px * qy - py * qx,
+      );
+      const dot: number = px * qx + py * qy + pz * qz;
+      if (dot <= 0) return closedMeridian ? meridianMaxR : Infinity;
+      const alpha: number = Math.atan2(cross, dot);
+      const aP: number = Math.atan2(Math.hypot(py, pz), px);
+      const aQ: number = Math.atan2(Math.hypot(qy, qz), qx);
+      // Pad outwards by a picoradian. Extrapolated segments have no
+      // endpoint bound. On an interpolated segment the norm is convex.
+      const aLo: number = Math.max(0, 0.5 * (aP + aQ - alpha) - 1e-12);
+      const aHi: number = Math.min(Math.PI, 0.5 * (aP + aQ + alpha) + 1e-12);
+      if (aLo < firstAngle || aHi > lastAngle) return Infinity;
+      let lo: number = 0;
+      let hi: number = lastAngleIndex;
+      while (hi - lo > 1) {
+        const mid: number = (lo + hi) >> 1;
+        if (angles[mid]! <= aLo) lo = mid;
+        else hi = mid;
+      }
+      let best: number = segMaxR[lo]!;
+      for (let i: number = lo + 1; i < segCount && angles[i]! <= aHi; ++i) {
+        const v: number = segMaxR[i]!;
+        if (v > best) best = v;
+      }
+      return best;
+    },
   };
+  return Object.assign(radius, { bound });
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieStepPlanner } from "./IAutoMovieStepPlanner";
 
 /** Recovery-swing sampling inputs and requested world support position/velocity. */

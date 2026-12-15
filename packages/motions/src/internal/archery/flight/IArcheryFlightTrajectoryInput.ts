@@ -34,7 +34,7 @@ export interface IArcheryFlightTrajectoryInput {
   /** Optional release rotation whose local `+X` sets the flight's constant roll angle. */
   readonly roll?: IAutoMovieQuaternion;
 
-  /** Constant gravity acceleration, world m/s²; `AutoMovieCoreGravity.DOWN` when absent. */
+  /** Constant gravity acceleration, world m/s²; `AutoMovieCoreGravity.down()` when absent. */
   readonly gravity?: IAutoMovieVector3;
 
   /** Optional level ground height in world metres; arrows hitting it stick as `"ground"`. */

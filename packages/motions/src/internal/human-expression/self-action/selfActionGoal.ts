@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import type { IHumanSelfActionPlace } from "./IHumanSelfActionPlace";
 
 /**

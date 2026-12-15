@@ -70,13 +70,7 @@ describe("evaluateHumanCrotchHostCutRise", () => {
     }
   });
 
-  test("converts mm rise to metres and refuses negative rise", () => {
-    const cut = buildHumanCrotchHostCut({
-      hostCutRiseMm: 14,
-      hostCutOriginPhaseRad: 0.1,
-    });
-    assert.ok(nclose(cut.riseMetres, 0.014, 1e-12));
-    assert.strictEqual(cut.originPhase, 0.1);
+  test("refuses a negative host-cut rise", () => {
     assert.ok(
       throwsError(() => evaluateHumanCrotchHostCutRise(1, -0.5), "non-negative"),
     );

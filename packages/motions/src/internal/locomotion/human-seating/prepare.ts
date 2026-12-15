@@ -50,6 +50,7 @@ import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
 import { prepareWriteStandFeet } from "../../foot-support/prepareWriteStandFeet";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
@@ -96,6 +97,7 @@ import type { IThighSample as IHumanSeatingThighSample } from "./IThighSample";
 import { REACHING as HUMAN_SEATING_REACHING } from "./REACHING";
 import { admitCommit as humanSeatingAdmitCommit } from "./admitCommit";
 import { fitHeight as humanSeatingFitHeight } from "./fitHeight";
+import { heldAbduction } from "./heldAbduction";
 import { seatFloor as humanSeatingSeatFloor } from "./seatFloor";
 
 /*
@@ -692,9 +694,7 @@ export function prepare(
   };
   const heldShare: (u: number) => number =
     AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
-  let heldClearance: Partial<Record<AutoMovieHumanSide, number>> | undefined;
   function readHeldClearance(): Partial<Record<AutoMovieHumanSide, number>> {
-    if (heldClearance !== undefined) return heldClearance;
     const offsets: Partial<Record<AutoMovieHumanSide, number>> = {};
     if (heldSides.length > 0) {
       const sample: IAutoMovieMotionHumanPosture = supportAt(descent);
@@ -731,11 +731,16 @@ export function prepare(
         const clearedAbd: number =
           cleared.joints[upperKey]?.[1] ?? baseAbd;
         const delta: number = Math.max(0, clearedAbd - baseAbd);
-        offsets[side] = delta > 0 ? delta + 4 : 0;
+        offsets[side] = heldAbduction(
+          context,
+          side,
+          cleared,
+          baseAbd,
+          delta > 0 ? delta + 4 : 0,
+        );
       }
     }
-    heldClearance = offsets;
-    return heldClearance;
+    return offsets;
   }
   function lowering(hanging: boolean): IAutoMovieMotionHumanActionPlan {
     return {
@@ -762,8 +767,6 @@ export function prepare(
           },
         );
         if (heldSides.length === 0) return basePosture;
-        const offsets: Partial<Record<AutoMovieHumanSide, number>> =
-          readHeldClearance();
         const u: number =
           descent <= 0 ? 1 : heldShare(Math.min(1, clamped / descent));
         const joints: IAutoMovieMotionHumanPosture["joints"] = {
@@ -772,7 +775,7 @@ export function prepare(
         for (const side of heldSides) {
           const armAngles: IAutoMovieMotionHumanArmAngles.IAngles =
             enteredArms[side];
-          const addAbd: number = (offsets[side] ?? 0) * u;
+          const addAbd: number = (heldClearance[side] ?? 0) * u;
           joints[`${side}UpperArm`] = [
             armAngles.upper[0],
             armAngles.upper[1] + addAbd,
@@ -942,6 +945,10 @@ export function prepare(
   if (!scheduled.success) return interrupted(scheduled);
   warnings.push(...(scheduled.warnings ?? []));
   const spans: ISitHandSpansSpans = scheduled.value;
+  const clearance: ReturnType<typeof readHumanValidation<ReturnType<typeof readHeldClearance>>> =
+    readHumanValidation(context, readHeldClearance);
+  if (!clearance.success) return interrupted(clearance);
+  const heldClearance: Partial<Record<AutoMovieHumanSide, number>> = clearance.value;
   const armrests: Readonly<Record<AutoMovieHumanSide, HumanSeatingArmGoal | undefined>> = {
     left: armrest("left"),
     right: armrest("right"),

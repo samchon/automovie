@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieQuarters, IAutoMovieViewSection } from "@automovie/interface";
+import type { IAutoMovieQuarters, IAutoMovieViewConic, IAutoMovieViewSection } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
@@ -29,6 +29,31 @@ test("measures the circle and the ellipse", (): void => {
   assert.ok(Math.abs(length(prepare({ extents: [1, 1, 1, 1] }, shoulders))! - 2 * Math.PI) < 1e-7);
   assert.ok(Math.abs(length(prepare(box, shoulders))! - perimeter(3, 2)) < 1e-7);
   assert.ok(Math.abs(length(prepare(box, shoulders), [1, 3])! - perimeter(3, 6)) < 1e-7);
+  // An axis scale is a metric, so its sign does not change a length.
+  assert.ok(Math.abs(length(prepare(box, shoulders), [-2, 1])! - perimeter(6, 2)) < 1e-7);
+});
+
+test("reads each circle partition once and respects independent quarter edits", (): void => {
+  const { conics } = prepare({ extents: [2, 2, 2, 2] }, shoulders);
+  let reads: number = 0;
+  const quarters: IAutoMovieViewConic.IQuarter[] = conics.quarters.map((arc: IAutoMovieViewConic.IQuarter): IAutoMovieViewConic.IQuarter => ({
+    ...arc,
+    get parameters(): readonly number[] {
+      ++reads;
+      return arc.parameters;
+    },
+  }));
+  const section: Pick<IAutoMovieViewSection.ISection, "conics"> = { conics: { ...conics, quarters } };
+  assert.ok(Math.abs(length(section)! - 4 * Math.PI) < 1e-7);
+  assert.equal(reads, 4);
+  assert.notEqual(conics.quarters[0]!.parameters, conics.quarters[3]!.parameters);
+  const last: number[] = [...conics.quarters[3]!.parameters];
+  last[2] = last[1]!;
+  conics.quarters[3]!.parameters = last;
+  assert.equal(length(section), null);
+  assert.ok(conics.quarters[0]!.parameters[2]! > last[2]!);
+  const fresh = prepare({ extents: [2, 2, 2, 2] }, shoulders);
+  assert.ok(Math.abs(length(fresh)! - 4 * Math.PI) < 1e-7);
 });
 
 test("measures conic and G2 pieces together like a dense polyline", (): void => {

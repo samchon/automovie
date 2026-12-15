@@ -64,9 +64,6 @@ describe("gatePerformShotCompiledMotions", (): void => {
     assert.deepEqual(out.pushed, []);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations The authored elbow is 160 degrees against a declared 150-degree limit, so the overshoot is 10 degrees, and only the rigged actor is validated.
-   */
   test("refuses a rigged actor's joint beyond its range beneath the compiled motion", (): void => {
     const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
     const rig: IAutoMovieSkeleton = createSkeleton();

@@ -12,8 +12,9 @@ export function ring(
   chain: IAutoMovieLoftChain,
   s: number,
   phases: readonly number[],
+  phaseWeights?: Map<number, number[]>,
 ): IAutoMovieResult<AutoMovieVector3Tuple[], IAutoMovieGeometryError, null> {
-  const point: ReturnType<typeof sampler> = sampler(chain, s);
+  const point: ReturnType<typeof sampler> = sampler(chain, s, phaseWeights);
   if (!point.success) return point;
   const points: AutoMovieVector3Tuple[] = [];
   let warnings: IAutoMovieGeometryError[] | undefined;

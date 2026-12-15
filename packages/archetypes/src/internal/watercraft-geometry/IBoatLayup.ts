@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 
 /**
  * The read layup the draw picked for the hull, as its figures.

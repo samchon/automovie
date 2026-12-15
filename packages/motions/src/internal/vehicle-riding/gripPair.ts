@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../authoring/index";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/index";
 
 /** Take two distinct sites with no custody of the steering or tow prop. */
 export function gripPair<Instant extends string>(

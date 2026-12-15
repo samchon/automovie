@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/AutoMovieArchetypeEquineJointLimits";
+import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/equine/AutoMovieArchetypeEquineJointLimits";
 import { EQUINE_JOINT_LIMIT_STUDIES } from "./EQUINE_JOINT_LIMIT_STUDIES";
 
 /**

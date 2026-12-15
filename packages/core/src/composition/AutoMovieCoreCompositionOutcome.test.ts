@@ -21,10 +21,6 @@ describe("AutoMovieCoreCompositionOutcome.audit", (): void => {
    *    N s touch satisfies it.
    * 5. The expectation as forbidden reports the matching contact, while a contact on
    *    another region (`a.foot`) does not match it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names reversed contacts, the closed time window, the minimum impulse, wildcard regions and forbidden matches.
-   * @evidence contracts/development/testing.md#behavioral-verification Passes authored outcome expectations and measured contact records to CompositionOutcome.audit and compares its findings, including their details.
-   * @evidence contracts/development/testing.md#independent-expectations The 0.5 s endpoint belongs to the window and 0.6 s does not. The greater weak impulse is 0.5 N s, below 1 N s. The wildcard admits a foot contact with zero impulse, while only the matching hand pair produces a forbidden finding.
    */
   test("auditOutcome reports every required contact that was not measured or carried too little impulse, and every forbidden contact that was, without rewriting either list", (): void => {
     const expectation: IAutoMovieAuditOutcome.IExpectation = {
@@ -95,10 +91,6 @@ describe("AutoMovieCoreCompositionOutcome.resolve", (): void => {
    * 2. A guard and a dodge together still decide by `dodged`, the first rule.
    * 3. A guard alone decides `blocked` by `guarded`.
    * 4. A lone reach falls to the default with no rule.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation States the single-match, overlap, second-rule and default outcome cases and whether a rule id accompanies each result.
-   * @evidence contracts/development/testing.md#behavioral-verification Passes prepared intent lists and two predicate rules directly to CompositionOutcome.resolve and compares the returned pairs of outcome and rule.
-   * @evidence contracts/development/testing.md#independent-expectations Literal rule order places dodged before guarded when both hold. Single matches identify their own rules, and neither predicate holds on reach alone, leaving only the lands default.
    */
   test("resolveOutcome decides by the first rule whose condition holds, naming that rule, and otherwise by the table's default, naming none", (): void => {
     function act(capability: string): IAutoMovieIntent {

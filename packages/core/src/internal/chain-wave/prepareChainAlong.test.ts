@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCoreMotionPath } from "../../motion/AutoMovieCoreMotionPath";
+import type { AutoMovieCoreMotionPath } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import { prepareChainAlong } from "./prepareChainAlong";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

@@ -1,7 +1,7 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieMotionPose } from "../motion/IAutoMovieMotionPose";
-import type { IAutoMovieMotionSlot } from "../motion/IAutoMovieMotionSlot";
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieMotionPose } from "../motion/schedule/IAutoMovieMotionPose";
+import type { IAutoMovieMotionSlot } from "../motion/schedule/IAutoMovieMotionSlot";
 import type { IAutoMovieArticulatedRig } from "../skeleton/IAutoMovieArticulatedRig";
 import type { IAutoMovieEffector } from "./IAutoMovieEffector";
 import type { IAutoMovieLinkBody } from "./IAutoMovieLinkBody";

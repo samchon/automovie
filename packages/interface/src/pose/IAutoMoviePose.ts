@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieHelperPose } from "./IAutoMovieHelperPose";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
 

@@ -5,9 +5,12 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
+import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
+import { expandSparseMorphLayout } from "../scene-assembly/expandSparseMorphLayout";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
+import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { WEAR_EDGE_TEXTURE_ROW } from "./WEAR_EDGE_TEXTURE_ROW";
@@ -54,6 +57,20 @@ export function applyWearShading(
   );
   const worn: THREE.BufferGeometry =
     geometry.index === null ? geometry.clone() : geometry.toNonIndexed();
+  worn.userData = { ...geometry.userData };
+  const sourceLayout: ISparseMorphLayout | undefined =
+    readSparseMorphLayout(geometry);
+  if (sourceLayout !== undefined) {
+    // Expand or clone the CSR sparse morph layout onto the non-indexed worn
+    // geometry with independent texture ownership so disposing the source
+    // geometry leaves the worn layout live.
+    const expanded: ISparseMorphLayout = expandSparseMorphLayout(
+      sourceLayout,
+      geometry.index?.array ?? null,
+    );
+    worn.userData.automovieMorphLayout = expanded;
+    worn.addEventListener("dispose", expanded.dispose);
+  }
   const list: Float32Array = new Float32Array(
     worn.getAttribute("position").count * 2,
   );
@@ -106,7 +123,7 @@ export function applyWearShading(
       : `smoothstep( 1.0 - ${prefix}Amount, 1.0, clamp( 1.0 - ${distance} / ${prefix}Width, 0.0, 1.0 ) ) * ( 0.5 + 0.5 * autoMovieProceduralFractal( uWearSeed, vWearPoint / ${prefix}Width ) )`;
   }
   material.userData.wear = wear;
-  addRenderShaderPatch(material, {
+  addReadableVertexPatch(material, {
     key: `automovie-wear-${wear.edge === undefined ? "" : "e"}${wear.grime === undefined ? "" : "g"}`,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);

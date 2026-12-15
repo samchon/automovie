@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../primitives/entity/prop/AutoMovieMotionProp";
 import { holdEntityPlan } from "../nonhuman-transport/holdEntityPlan";
 import type { IResult } from "./prepareVegetationPose-operations/IResult";
 import type { IScene } from "./prepareVegetationPose-operations/IScene";

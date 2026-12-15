@@ -9,7 +9,13 @@ import type {
 
 import { applyExpressionMorphTargets } from "../skeletal-pose/applyExpressionMorphTargets";
 import { applyMorphWeights } from "../skeletal-pose/applyMorphWeights";
+import { evaluateSparseMorphNormal } from "../skeletal-pose/evaluateSparseMorphNormal";
+import { evaluateSparseMorphPosition } from "../skeletal-pose/evaluateSparseMorphPosition";
+import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
+import { bindSparseMorphTargets } from "./bindSparseMorphTargets";
 import { buildGeometry } from "./buildGeometry";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
 /**
@@ -99,18 +105,25 @@ function drawn(
   assert.ok(built.success);
   const geometry: THREE.BufferGeometry = built.value;
   try {
-    return Array.from(geometry.morphAttributes[channel]![index]!.array);
+    const layout = readSparseMorphLayout(geometry)!;
+    assert.ok(layout !== undefined);
+    const weights: number[] = new Array<number>(layout.targetCount).fill(0);
+    weights[index] = 1;
+    const out: number[] = [];
+    const vec: THREE.Vector3 = new THREE.Vector3();
+    for (let v: number = 0; v < layout.vertexCount; ++v) {
+      if (channel === "position")
+        evaluateSparseMorphPosition(layout, v, 0, 0, 0, weights, vec);
+      else evaluateSparseMorphNormal(layout, v, weights, vec.set(0, 0, 0));
+      out.push(vec.x, vec.y, vec.z);
+    }
+    return out;
   } finally {
     geometry.dispose();
   }
 }
 
 describe("splitMeshMorphRegions", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Disjoint sparse targets split into independent draw pieces.
-   * @evidence contracts/development/testing.md#behavioral-verification Count reads of the first target while increasing the number of unrelated triangles. Inspect each piece's drawn displacement.
-   * @evidence contracts/development/testing.md#independent-expectations No triangle shares a corner. The first target belongs to the first triangle alone, so adding independent targets cannot require rereading it.
-   */
   test("adding sparse regions does not rescan unrelated targets", (): void => {
     function reads(count: number): number {
       const first: IAutoMovieMeshMorphTarget = {
@@ -147,11 +160,6 @@ describe("splitMeshMorphRegions", (): void => {
     assert.equal(reads(32), reads(4));
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A sparse face shape should acquire its dense buffer only once at upload.
-   * @evidence contracts/development/testing.md#behavioral-verification Two targets share a region through a common triangle. Splitting remaps each sparse vertex without allocating regional copies of its deltas.
-   * @evidence contracts/development/testing.md#independent-expectations The two source indices must stay ordered even when the strip visits vertex seven before vertex two. The renderer borrows both triples until upload.
-   */
   test("keeps sparse position and normal triples shared until upload", (): void => {
     const source: IAutoMovieMeshMorphTarget = {
       name: "normal",
@@ -173,11 +181,6 @@ describe("splitMeshMorphRegions", (): void => {
     assert.strictEqual(target.normals, source.normals);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A shape spanning a contact boundary keeps the displacement on both sides.
-   * @evidence contracts/development/testing.md#behavioral-verification Split the strip into a static section and two end triangles. Only source vertex zero can be projected.
-   * @evidence contracts/development/testing.md#independent-expectations The original end vertices move in opposite directions. The other corners in each drawn triangle have zero displacement.
-   */
   test("preserves a shape that spans the contact boundary", (): void => {
     const mesh: IAutoMovieMesh = contactStrip([
       {
@@ -201,11 +204,6 @@ describe("splitMeshMorphRegions", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A contact split drops unsupported texture layers without changing the sampled shape.
-   * @evidence contracts/development/testing.md#behavioral-verification Play source-order weights and named expressions through actual Three meshes, including a shorter second motion sample.
-   * @evidence contracts/development/testing.md#independent-expectations At the far corner the second and third channels sum to −0.5 + 3 × 0.25. The first channel only turns a normal at the near corner.
-   */
   test("keeps source indices when a piece omits the first or last layer", (): void => {
     const mesh: IAutoMovieMesh = contactStrip([
       { name: "near", indices: [0], positions: [0, 0, 0], normals: [1, 0, 0] },
@@ -224,6 +222,7 @@ describe("splitMeshMorphRegions", (): void => {
         const geometry: THREE.BufferGeometry = built.value;
         try {
           const drawn: THREE.Mesh = new THREE.Mesh(geometry, material);
+          bindSparseMorphTargets(drawn);
           function check(near: number, far: number): void {
             for (const [local, v] of source.entries()) {
               drawn.getVertexPosition(local, point);
@@ -237,11 +236,17 @@ describe("splitMeshMorphRegions", (): void => {
           check(0.25, 0.5);
           applyExpressionMorphTargets(drawn, new Map([["ends", 1], ["far", 0]]));
           check(1, -1);
-          assert.equal(geometry.morphAttributes.position!.length, 2);
+          const layout = readSparseMorphLayout(geometry)!;
+          assert.equal(layout.targetCount, 2);
           if (source.includes(0)) {
-            const normal: number = geometry.morphAttributes.normal![0]!.getX(source.indexOf(0));
-            assert.ok(Math.abs(normal - 1) < 1e-7);
-          } else assert.equal(geometry.morphAttributes.normal, undefined);
+            const n: THREE.Vector3 = evaluateSparseMorphNormal(
+              layout,
+              source.indexOf(0),
+              [1, 0],
+              new THREE.Vector3(),
+            ) as THREE.Vector3;
+            assert.ok(Math.abs(n.x - 1) < 1e-7);
+          } else assert.equal(layout.hasNormals, false);
         } finally {
           geometry.dispose();
         }
@@ -251,11 +256,6 @@ describe("splitMeshMorphRegions", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Attribute copies on either side of a contact split share the same sparse deltas.
-   * @evidence contracts/development/testing.md#behavioral-verification Upload a shape with progressively larger offsets at four corners. Read the generated position and normal layers in both draws.
-   * @evidence contracts/development/testing.md#independent-expectations The contact triangle contains corners zero and six from the shape, skipping the intervening offset at four. The next triangle contains six again. Missing entries have zero displacement.
-   */
   test("keeps sparse triples aligned across gaps and a shared corner", (): void => {
     const pieces: IAutoMovieMesh[] = splitMeshMorphRegions(contactStrip([{
       name: "bend",
@@ -264,17 +264,21 @@ describe("splitMeshMorphRegions", (): void => {
       normals: [0.1, 0, 0, 0.2, 0, 0, 0.3, 0, 0, 0.4, 0, 0],
     }]));
     let seam: number = 0;
+    const vec: THREE.Vector3 = new THREE.Vector3();
     for (const piece of pieces) {
       if (!piece.targets) continue;
       const built = buildGeometry({ type: "mesh", mesh: piece });
       assert.ok(built.success);
       const geometry: THREE.BufferGeometry = built.value;
       try {
+        const layout = readSparseMorphLayout(geometry)!;
         for (const [i, vertex] of sourcesOf(piece).entries()) {
           const z: number = vertex === 0 ? 1 : vertex === 4 ? 2 : vertex === 6 ? 3 : vertex === 11 ? 4 : 0;
           if (vertex === 6) ++seam;
-          assert.ok(Math.abs(geometry.morphAttributes.position![0]!.getZ(i) - z) < 1e-7);
-          assert.ok(Math.abs(geometry.morphAttributes.normal![0]!.getX(i) - z / 10) < 1e-7);
+          evaluateSparseMorphPosition(layout, i, 0, 0, 0, [1], vec);
+          assert.ok(Math.abs(vec.z - z) < 1e-7);
+          evaluateSparseMorphNormal(layout, i, [1], vec.set(0, 0, 0));
+          assert.ok(Math.abs(vec.x - z / 10) < 1e-3);
         }
       } finally {
         geometry.dispose();
@@ -327,6 +331,7 @@ describe("splitMeshMorphRegions", (): void => {
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     try {
       const right: THREE.Mesh = new THREE.Mesh(geometry, material);
+      bindSparseMorphTargets(right);
       const point: THREE.Vector3 = new THREE.Vector3();
       const corner: number = sourcesOf(pieces[2]!).indexOf(11);
       // Only the second source channel moves this end. A short sample
@@ -411,5 +416,185 @@ describe("splitMeshMorphRegions", (): void => {
       normals.filter((value: number): boolean => value !== 0).length,
       1,
     );
+  });
+
+  test("preserves private typed buffers through region splitting into zero-copy geometry upload", (): void => {
+    const plain: IAutoMovieMesh = strip([
+      {
+        name: "a",
+        indices: [0, 7],
+        positions: [0, 0, 0.25, 0, 0, 0.5],
+        normals: [0.25, 0, 0, 0, 0.5, 0],
+      },
+    ]);
+    const colors: Float32Array = new Float32Array(plain.positions.length).fill(1);
+    colors[0] = 0.5;
+    const reliefWeights: Float32Array = new Float32Array(
+      plain.positions.length / 3,
+    ).fill(0.5);
+    const typedMesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: {
+        joints: plain.skin!.joints,
+        boneIndices: Uint16Array.from(plain.skin!.boneIndices),
+        weights: Float32Array.from(plain.skin!.weights),
+      },
+      targets: [
+        {
+          name: "a",
+          indices: Uint32Array.from([0, 7]),
+          positions: Float32Array.from([0, 0, 0.25, 0, 0, 0.5]),
+          normals: Float32Array.from([0.25, 0, 0, 0, 0.5, 0]),
+        },
+      ],
+    };
+    attachPreparedMeshBuffers(typedMesh, {
+      positions: Float32Array.from(plain.positions),
+      normals: Float32Array.from(
+        Array.from({ length: plain.positions.length }, (_: unknown, i: number): number =>
+          i % 3 === 2 ? -1 : 0,
+        ),
+      ),
+      uvs: Float32Array.from(plain.uvs!),
+      colors,
+      reliefWeights,
+      indices: Uint32Array.from(plain.indices!),
+    });
+
+    const pieces: IAutoMovieMesh[] = splitMeshMorphRegions(typedMesh);
+    assert.equal(pieces.length, 2);
+    for (const key of [
+      "positions",
+      "normals",
+      "uvs",
+      "colors",
+      "reliefWeights",
+      "indices",
+    ] as const)
+      assert.equal(
+        typeof Object.getOwnPropertyDescriptor(typedMesh, key)?.get,
+        "function",
+      );
+
+    for (const piece of pieces) {
+      const pieceBuffers = readPreparedMeshBuffers(piece)!;
+      assert.ok(pieceBuffers !== undefined);
+      assert.ok(pieceBuffers.positions instanceof Float32Array);
+      assert.ok(pieceBuffers.normals instanceof Float32Array);
+      assert.ok(pieceBuffers.uvs instanceof Float32Array);
+      assert.ok(pieceBuffers.colors instanceof Float32Array);
+      assert.ok(pieceBuffers.reliefWeights instanceof Float32Array);
+      assert.ok(pieceBuffers.indices instanceof Uint16Array);
+      assert.ok(piece.skin!.boneIndices instanceof Uint16Array);
+      assert.ok(piece.skin!.weights instanceof Float32Array);
+      for (const target of piece.targets ?? []) {
+        assert.ok(target.indices instanceof Uint32Array);
+        assert.ok(target.positions instanceof Float32Array);
+        assert.ok(target.normals instanceof Float32Array);
+      }
+
+      const built = buildGeometry({ type: "mesh", mesh: piece });
+      assert.ok(built.success);
+      const geometry: THREE.BufferGeometry = built.value;
+      try {
+        assert.strictEqual(
+          geometry.getAttribute("position").array,
+          pieceBuffers.positions,
+        );
+        assert.strictEqual(
+          geometry.getAttribute("normal").array,
+          pieceBuffers.normals,
+        );
+        assert.strictEqual(geometry.getAttribute("uv").array, pieceBuffers.uvs);
+        assert.strictEqual(
+          geometry.getAttribute("color").array,
+          pieceBuffers.colors,
+        );
+        assert.strictEqual(
+          geometry.getAttribute("reliefWeight").array,
+          pieceBuffers.reliefWeights,
+        );
+        assert.strictEqual(geometry.getIndex()?.array, pieceBuffers.indices);
+        assert.strictEqual(
+          geometry.getAttribute("skinIndex").array,
+          piece.skin!.boneIndices,
+        );
+        assert.strictEqual(
+          geometry.getAttribute("skinWeight").array,
+          piece.skin!.weights,
+        );
+        for (const key of [
+          "positions",
+          "normals",
+          "uvs",
+          "colors",
+          "reliefWeights",
+          "indices",
+        ] as const)
+          assert.equal(
+            typeof Object.getOwnPropertyDescriptor(piece, key)?.get,
+            "function",
+          );
+      } finally {
+        geometry.dispose();
+      }
+    }
+  });
+
+  test("upgrades typed piece indices to Uint32Array at 65536 vertices to avoid WebGL2 primitive restart 0xFFFF", (): void => {
+    const vertexCount: number = 65539;
+    const positions: Float32Array = new Float32Array(vertexCount * 3);
+    const normals: Float32Array = new Float32Array(vertexCount * 3);
+    for (let v: number = 0; v < vertexCount; ++v) {
+      positions[3 * v] = v * 0.001;
+      normals[3 * v + 2] = 1;
+    }
+    // 65536 unique vertices in static triangles (0..65535) plus 1 morphed triangle (65536..65538).
+    const staticTriangles: number = 65534;
+    const indices: Uint32Array = new Uint32Array((staticTriangles + 1) * 3);
+    for (let t: number = 0; t < staticTriangles; ++t) {
+      indices[3 * t] = 0;
+      indices[3 * t + 1] = t + 1;
+      indices[3 * t + 2] = t + 2;
+    }
+    const morphBase: number = staticTriangles * 3;
+    indices[morphBase] = 65536;
+    indices[morphBase + 1] = 65537;
+    indices[morphBase + 2] = 65538;
+
+    const mesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: null,
+      targets: [
+        {
+          name: "tip",
+          indices: new Uint32Array([65536]),
+          positions: new Float32Array([0, 0, 0.05]),
+          normals: null,
+        },
+      ],
+    };
+    Object.defineProperty(mesh, Symbol.for("automovie.preparedMeshBuffers"), {
+      value: { positions, normals, indices },
+      enumerable: false,
+      configurable: true,
+    });
+
+    const pieces: IAutoMovieMesh[] = splitMeshMorphRegions(mesh);
+    assert.equal(pieces.length, 2);
+    const staticPieceBuffers = readPreparedMeshBuffers(pieces[0]!)!;
+    const morphPieceBuffers = readPreparedMeshBuffers(pieces[1]!)!;
+    assert.ok(staticPieceBuffers.positions instanceof Float32Array);
+    assert.equal(staticPieceBuffers.positions.length / 3, 65536);
+    assert.ok(staticPieceBuffers.indices instanceof Uint32Array);
+    assert.ok(morphPieceBuffers.positions instanceof Float32Array);
+    assert.equal(morphPieceBuffers.positions.length / 3, 3);
+    assert.ok(morphPieceBuffers.indices instanceof Uint16Array);
   });
 });

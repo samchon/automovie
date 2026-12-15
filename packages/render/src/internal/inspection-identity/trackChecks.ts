@@ -4,10 +4,10 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
-import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../../scene/IAutoMovieRenderSelectPlacedChecksContinuity";
-import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/IAutoMovieRenderSelectPlacedChecksProps";
-import type { IAutoMovieRenderSelectPlacedChecksTrack } from "../../scene/IAutoMovieRenderSelectPlacedChecksTrack";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
+import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
+import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
+import type { IAutoMovieRenderSelectPlacedChecksTrack } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksTrack";
 import type { IEnvelope } from "./IEnvelope";
 import type { IObservation } from "./IObservation";
 import type { ITrackChecksStep } from "./ITrackChecksStep";

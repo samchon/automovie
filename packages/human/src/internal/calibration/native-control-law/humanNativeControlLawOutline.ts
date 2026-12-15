@@ -8,7 +8,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeControlLaw } from "../../../generation/AutoMovieHumanNativeControlLaw";
+import type { AutoMovieHumanNativeControlLaw } from "../../../generation/body/surface/AutoMovieHumanNativeControlLaw";
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**
@@ -19,14 +19,6 @@ import { humanResultReason } from "../../result/humanResultReason";
  * original's reading at its knot, which that tolerance keeps from bending the wall. A junction written over a disagreeing changed
  * source spans only the gap to the nearest changed knot, so a step of δ there makes a second derivative of about 5.8 δ / gap²:
  * 0.9 mm across f1's 1 mm source stations made a -3.5 /mm ridge at the bust site. An interval's two ends are not checked this way.
- *
- * @evidence contracts/development/implementation.md#principled-implementation Retains every original knot in the protected interval and its actual parameter2, transferred analytically into the changed source parameter and normalized by its new whole span. Shared endpoint jets preserve the original cubic spans and C2 joins. A junction compares the two sources' value and station jets at its station (transferred parameter jets at a singular endpoint) and refuses a disagreement instead of writing it.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure Original and changed sources are admitted once; one sorted union supplies every explicit native knot jet.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Reads original scalar functions rather than a loft, refuses unavailable parameter transfer and retains source pole/parameter ownership.
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes actual source interpolation from held knot values.
- * @evidence contracts/development/implementation.md#efficient-algorithms O(n log n) union ordering plus native O(n) preparation and O(log n) scalar reads; storage is O(n).
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Identical source identity is borrowed only after request/domain admission and actual native parameter/pole-binding equivalence; a different valid junction binding uses the same analytic transfer.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources No source or evaluator is retained beyond the caller-owned result.
  */
 export function humanNativeControlLawOutline(
   original: IAutoMovieViewPart.IOutline,

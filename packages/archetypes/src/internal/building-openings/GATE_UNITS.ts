@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Metres for physical gate dimensions and kilograms for mass. */

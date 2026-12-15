@@ -1,19 +1,24 @@
-import { AutoMovieCoreLoftPoint } from "@automovie/core";
+import { AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanNail,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewLoft,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
-import { humanCalibratedSection } from "../../result/humanCalibratedSection";
+import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
+import { humanConicLoftPart } from "../../conic/conic-loft/humanConicLoftPart";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
 import type { IHumanDigitNailRow } from "./IHumanDigitNailRow";
 import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
+import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import { buildHumanNail } from "./buildHumanNail";
 import { humanNailNames } from "./humanNailNames";
+import { prepareHumanNailSkinGrid } from "./prepareHumanNailSkinGrid";
+import { sampleSplineLoftGrid } from "./sampleSplineLoftGrid";
+import { sampleViewPartGrid } from "./sampleViewPartGrid";
 
 /**
  * Construct one digit's nail unit from its placed conic-loft family, segment
@@ -23,7 +28,8 @@ import { humanNailNames } from "./humanNailNames";
  * - Maps the distal segment frame into `(distal, dorsal)` coordinates per ISB
  *   phalanx convention (`hand`: `-Y` distal, `-X` dorsal; `foot`: `+X` distal,
  *   `+Y` dorsal).
- * - Lofts the distal digit skin once and caches a bilinear sampling grid of
+ * - Samples the distal digit skin directly when possible. Reports a fallback
+ *   loft through `onLoft` only when constructed. Caches a bilinear grid of
  *   step `params.skinSampling.stationStepMm` by `2pi / params.skinSampling.phaseSamples`
  *   starting `params.skinSampling.beforeJointMm` proximal of the last joint.
  * - Delegates plate, bed, strip, and frame synthesis to `buildHumanNail` with
@@ -34,6 +40,8 @@ export function buildHumanDigitNail(
   family: IAutoMovieHumanConicLoft.IFamily,
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   params: IHumanDigitNailsParams,
+  resolver?: IHumanConicLoftResolver,
+  onLoft?: () => void,
 ): IHumanDigitNailResult {
   if (params.chordMm <= 0)
     throw new Error("digit nail builder requires positive chordMm");
@@ -94,17 +102,23 @@ export function buildHumanDigitNail(
     joint - params.skinSampling.beforeJointMm,
   );
   const count: number = Math.ceil(to - first) + 1;
-  const loft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
-    family,
-    Array.from(
-      { length: count },
-      (_: unknown, i: number): number =>
-        first + ((to - first) * i) / (count - 1),
-    ),
+  const requestedStations: number[] = Array.from(
+    { length: count },
+    (_: unknown, i: number): number =>
+      first + ((to - first) * i) / (count - 1),
   );
-  if (loft.chain === null)
-    throw new Error("digit " + family.name + " does not loft for its nail");
-  const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
+  // `buildHumanDigitNail` only evaluates uniform `phaseAngles` across the
+  // distal skin grid, never `chain.phases`, so stripping `turn` avoids
+  // redundant phase-turn scans bit-identically and sampling directly from
+  // `AutoMovieCoreLoftViewSource` + `part.axis` bypasses throwaway B-spline
+  // loft creation (`AutoMovieCoreViewLoft.create`) altogether.
+  const loftFamily: IAutoMovieHumanConicLoft.IFamily =
+    family.turn === undefined ? family : { ...family, turn: undefined };
+  const part: IAutoMovieViewPart = humanConicLoftPart(
+    loftFamily,
+    requestedStations,
+    resolver,
+  );
   const { plate, bed }: { readonly plate: string; readonly bed: string } =
     humanNailNames(family.name);
 
@@ -112,43 +126,39 @@ export function buildHumanDigitNail(
   const rows: number =
     Math.ceil((end - first) / params.skinSampling.stationStepMm) + 1;
   const pitch: number = (end - first) / (rows - 1);
-  const net: AutoMovieVector3Tuple[][] = Array.from(
-    { length: rows },
-    (_: unknown, i: number): AutoMovieVector3Tuple[] => {
-      const station: number = i === rows - 1 ? end : first + pitch * i;
-      const at: (phase: number) => AutoMovieVector3Tuple =
-        humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, station));
-      return Array.from(
-        { length: phaseSamples },
-        (_: unknown, j: number): AutoMovieVector3Tuple =>
-          at((2 * Math.PI * j) / phaseSamples),
-      );
-    },
+  const directNet: Float64Array | null = sampleViewPartGrid(
+    part,
+    first,
+    end,
+    rows,
+    pitch,
+    phaseSamples,
+    family.tips?.[1] !== null && family.tips?.[1] !== undefined,
   );
-  function point(station: number, phase: number): AutoMovieVector3Tuple {
-    const a: number = Math.max(
-      0,
-      Math.min(rows - 1, (station - first) / pitch),
+  let net: Float64Array;
+  if (directNet !== null) {
+    net = directNet;
+  } else {
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);
+    if (loft.chain === null)
+      throw new Error("digit " + family.name + " does not loft for its nail");
+    onLoft?.();
+    net = sampleSplineLoftGrid(
+      loft.chain,
+      first,
+      end,
+      rows,
+      pitch,
+      phaseSamples,
     );
-    const i: number = Math.min(rows - 2, Math.floor(a));
-    const turn: number = phase / (2 * Math.PI);
-    const b: number = (turn - Math.floor(turn)) * phaseSamples;
-    const j: number = Math.floor(b) % phaseSamples;
-    const [s, t]: [number, number] = [a - i, b - Math.floor(b)];
-    const [p, q, r, w]: AutoMovieVector3Tuple[] = [
-      net[i]![j]!,
-      net[i]![(j + 1) % phaseSamples]!,
-      net[i + 1]![j]!,
-      net[i + 1]![(j + 1) % phaseSamples]!,
-    ];
-    function blend(k: 0 | 1 | 2): number {
-      return (
-        (1 - s) * ((1 - t) * p[k] + t * q[k]) +
-        s * ((1 - t) * r[k] + t * w[k])
-      );
-    }
-    return [blend(0), blend(1), blend(2)];
   }
+  const skinGrid: IHumanNailSkinGrid = {
+    net,
+    rows,
+    phaseSamples,
+    first,
+    pitch,
+  };
 
   return {
     row: { ...row },
@@ -156,11 +166,12 @@ export function buildHumanDigitNail(
       plate,
       bed,
       segment,
-      { point, first, tip: end },
+      { point: prepareHumanNailSkinGrid(skinGrid), first, tip: end },
       row.proportions,
       3 * params.chordMm,
       params.rollPriorSpreadRad,
       params.solver,
+      skinGrid,
     ),
   };
 }

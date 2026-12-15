@@ -13,10 +13,10 @@ import type {
 
 import {
   AutoMovieCoreDefaultJointAxes,
-} from "../../kinematics/AutoMovieCoreDefaultJointAxes";
+} from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import {
   AutoMovieCoreHumanoidJointAxes,
-} from "../../kinematics/AutoMovieCoreHumanoidJointAxes";
+} from "../../kinematics/joint/AutoMovieCoreHumanoidJointAxes";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 import { inverse, multiply, rotateVector } from "../rotation/quaternion";

@@ -1,3 +1,7 @@
+import type { IAutoMovieConstraintError } from "../errors/IAutoMovieConstraintError";
+import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieBuildupState } from "./IAutoMovieBuildupState";
+
 /**
  * The stages a film assembles a set through, and the stage at which each part
  * enters and leaves.
@@ -18,6 +22,17 @@ export interface IAutoMovieBuildup {
 
 /** Stages and staged parts of a build-up. */
 export namespace IAutoMovieBuildup {
+  /** An admitted build-up, read stage by stage. */
+  export interface IPrepared {
+    /** Completion indices of the admitted stages. */
+    readonly positions: ReadonlyMap<string, number>;
+
+    /** Resolve one stage using the prepared part intervals. */
+    at(
+      stage: string,
+    ): IAutoMovieResult<IAutoMovieBuildupState, IAutoMovieConstraintError, null>;
+  }
+
   /** One stage of a build-up. */
   export interface IStage {
     /** Stable stage identity, unique within the build-up. */

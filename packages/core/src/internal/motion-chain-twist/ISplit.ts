@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionChainTwist } from "../../motion/AutoMovieCoreMotionChainTwist";
+import type { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
 
 /**
  * Read one fitted pose with the requested orientation and optional seed.

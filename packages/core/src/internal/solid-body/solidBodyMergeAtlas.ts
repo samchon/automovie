@@ -5,10 +5,13 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { ISolidCyclePrepared } from "../solid-cycle/ISolidCyclePrepared";
+import { prepareSolidCycleChart } from "../solid-cycle/prepareSolidCycleChart";
 import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
 import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
 import { solidCycleHeld } from "../solid-cycle/solidCycleHeld";
 import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ISolidBodyMergeAtlasBest } from "./ISolidBodyMergeAtlasBest";
 import { solidBodyMergeKept } from "./solidBodyMergeKept";
 
@@ -53,6 +56,20 @@ export function solidBodyMergeAtlas(
   function face(i: number): IAutoMovieSolidBody.IFace {
     return frozen[i]!;
   }
+  const preparedFaces: (readonly ISolidCyclePrepared[] | undefined)[] =
+    new Array<readonly ISolidCyclePrepared[] | undefined>(frozen.length);
+  function preparedOf(i: number): readonly ISolidCyclePrepared[] {
+    let prepared: readonly ISolidCyclePrepared[] | undefined = preparedFaces[i];
+    if (prepared === undefined) {
+      const f: IAutoMovieSolidBody.IFace = frozen[i]!;
+      prepared = f.cycles.map(
+        (c: IAutoMovieSolidCycle.ICycle): ISolidCyclePrepared =>
+          prepareSolidCycleChart(c, f.surface.period),
+      );
+      preparedFaces[i] = prepared;
+    }
+    return prepared;
+  }
   return {
     index,
     atlas: {
@@ -61,11 +78,18 @@ export function solidBodyMergeAtlas(
       faces: index.map((k: number): IAutoMovieSolidSurface => {
         const { surface, inverted }: IAutoMovieSolidBody.IFace =
           body.faces[k]!;
-        return inverted === true
-          ? { ...surface, orientation: surface.orientation === 1 ? -1 : 1 }
-          : surface;
+        if (inverted !== true) return surface;
+        const flipped: IAutoMovieSolidSurface = {
+          ...surface,
+          orientation: surface.orientation === 1 ? -1 : 1,
+        };
+        const jet1Reader: ReturnType<typeof solidSurfaceJet1.get> =
+          solidSurfaceJet1.get(surface);
+        if (jet1Reader !== undefined) solidSurfaceJet1.set(flipped, jet1Reader);
+        return flipped;
       }),
-      kept: (i: number, u: number, v: number): ReturnType<IAutoMovieSolidAtlas["kept"]> => solidBodyMergeKept(face(i), u, v),
+      kept: (i: number, u: number, v: number): ReturnType<IAutoMovieSolidAtlas["kept"]> =>
+        solidBodyMergeKept(face(i), u, v, preparedOf(i)),
       across: (i, u, v) => {
         // The nearest segment of a cycle the point lies past.
 
@@ -94,8 +118,16 @@ export function solidBodyMergeAtlas(
          * Nearest violated-cycle chart foot encountered so far.
          */
         let best: ISolidBodyMergeAtlasBest | null = null;
-        for (const c of f.cycles) {
-          const held = solidCycleHeld(c, u, v, f.surface.period);
+        const preparedCycles: readonly ISolidCyclePrepared[] = preparedOf(i);
+        for (let k: number = 0; k < f.cycles.length; k++) {
+          const c: IAutoMovieSolidCycle.ICycle = f.cycles[k]!;
+          const held = solidCycleHeld(
+            c,
+            u,
+            v,
+            f.surface.period,
+            preparedCycles[k],
+          );
           if (!held.success) return held;
           if (held.value) continue;
 

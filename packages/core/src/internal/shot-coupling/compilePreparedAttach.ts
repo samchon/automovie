@@ -1,6 +1,6 @@
 import { IAutoMovieClip } from "@automovie/interface";
 
-import type { AutoMovieCoreFilmTypes } from "../../film/AutoMovieCoreFilmTypes";
+import type { AutoMovieCoreFilmTypes } from "../../film/composition/AutoMovieCoreFilmTypes";
 import type { ICoupleContext } from "./ICoupleContext";
 import { compileAttach } from "./compileAttach";
 

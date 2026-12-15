@@ -1,6 +1,7 @@
 import { Camera, Mesh, Object3D } from "three";
 
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isLine } from "../three-kinds/isLine";
 import { isMesh } from "../three-kinds/isMesh";
@@ -66,7 +67,7 @@ export function listCameraSubjectMeshes(
         object.constructor === Mesh &&
         object.onBeforeRender === Object3D.prototype.onBeforeRender,
       ) ||
-      object.geometry.morphAttributes.position?.length ||
+      hasGeometryMorphTargets(object.geometry) ||
       !keepsVertices(object.material, runtimes)
     ) {
       supported = false;

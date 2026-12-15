@@ -144,3 +144,49 @@ test("indexes rest affordances only at preparation and keeps interleaved project
     }
   }
 });
+
+// Work-count guard on each captured contact rather than the outer list: a
+// projection may read ids for its travels and the spindle's rest frame, but
+// never re-derive a kind, a coupling, a carrier or a range from the contact.
+test("reads no static contact field while projecting interleaved states and reads the spindle frame at most twice per projection", (): void => {
+  const reads: Map<string, number> = new Map();
+  function counted(raw: IAutoMovieAffordance): IAutoMovieAffordance {
+    const view: IAutoMovieAffordance = { ...raw };
+    for (const key of Object.keys(raw) as (keyof IAutoMovieAffordance)[])
+      Object.defineProperty(view, key, {
+        enumerable: true,
+        get: (): unknown => {
+          reads.set(key, (reads.get(key) ?? 0) + 1);
+          return raw[key];
+        },
+      });
+    return view;
+  }
+  const STATIC: readonly string[] = ["kind", "travel", "extent", "parts", "follows", "rides", "materialPart"];
+  const total = (keys: readonly string[]): number =>
+    keys.reduce((sum: number, key: string): number => sum + (reads.get(key) ?? 0), 0);
+  const model = prepareModelArticulation("rig", {
+    parts: [],
+    affordances: [CRANK, LEVER, PEDAL, GRIP].map(counted),
+  });
+  // Preparation must read the declarations it indexes.
+  assert.ok(total(STATIC) > 0);
+  const prepared: number = total(STATIC);
+
+  const crank: readonly number[] = [90, 0, 30, 120, 60];
+  const order: readonly number[] = [...crank, ...[...crank].reverse(), 30, 90, 0, 120, 60, 90];
+  for (const degrees of order) {
+    const framesBefore: number = reads.get("frame") ?? 0;
+    const posed = requireArchetypeFixture(model.project(new Map([["crank", degrees]])));
+    // The lever follows a quarter of the crank.
+    assert.ok(Math.abs((posed.travels.get("lever") ?? Number.NaN) - degrees / 4) <= ROUNDING, `${degrees}`);
+    for (let place: number = 3; place >= 0; --place) posed.motion(place);
+    for (let place: number = 0; place < 4; ++place) posed.motion(place);
+    // The crank carries the pedal upright: (2, 1, 0) turned about +Y.
+    const pedal = AutoMovieArchetypeFrame.move(posed.motion(2), PEDAL.frame).translation;
+    const radians: number = (degrees * Math.PI) / 180;
+    assert.ok(Math.hypot(pedal.x - 2 * Math.cos(radians), pedal.y - 1, pedal.z + 2 * Math.sin(radians)) <= ROUNDING, `${degrees}`);
+    assert.ok((reads.get("frame") ?? 0) - framesBefore <= 2, `${degrees}`);
+  }
+  assert.equal(total(STATIC), prepared);
+});

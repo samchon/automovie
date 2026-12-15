@@ -26,7 +26,3 @@ test("draws one read ashtray whole: its diameter, height and weight", (): void =
     [],
   );
 });
-
-test("lifts the ashtray in a precision grip", (): void => {
-  assert.equal(requireArchetypeFixture(ashtrayVesselConstruction({}, 1)).affordance("body").grip, "precision");
-});

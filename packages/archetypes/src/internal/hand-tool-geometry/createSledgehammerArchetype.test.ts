@@ -23,13 +23,14 @@ function close(actual: number, expected: number, label: string): void {
 
 test("draws the length, the head, its weight and the whole weight inside their bands", (): void => {
   const B = SLEDGEHAMMER_BANDS;
+  type Sample = NonNullable<ReturnType<typeof createSledgehammerArchetype>["value"]>;
   assert.deepEqual(
-    archetypeBandSweep([
-      { name: "length", minimum: B.length.minimum, maximum: B.length.maximum, source: B.length.source, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createSledgehammerArchetype({}, s)), "y").high },
-      { name: "head", minimum: B.head.minimum, maximum: B.head.maximum, source: B.head.source, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createSledgehammerArchetype({}, s)), "z", ["head"]).size },
-      { name: "head mass", minimum: B.headMass.minimum, maximum: B.headMass.maximum, source: B.headMass.source, measure: (s: number): number => requireArchetypeFixture(createSledgehammerArchetype({}, s)).masses.head ?? NaN },
-      { name: "mass", minimum: B.mass.minimum, maximum: B.mass.maximum, source: B.mass.source, measure: (s: number): number => requireArchetypeFixture(createSledgehammerArchetype({}, s)).body.mass },
-    ]),
+    archetypeBandSweep.measure([
+      { name: "length", minimum: B.length.minimum, maximum: B.length.maximum, source: B.length.source, measure: (sample: Sample): number => archetypeExtent(sample, "y").high },
+      { name: "head", minimum: B.head.minimum, maximum: B.head.maximum, source: B.head.source, measure: (sample: Sample): number => archetypeExtent(sample, "z", ["head"]).size },
+      { name: "head mass", minimum: B.headMass.minimum, maximum: B.headMass.maximum, source: B.headMass.source, measure: (sample: Sample): number => sample.masses.head ?? NaN },
+      { name: "mass", minimum: B.mass.minimum, maximum: B.mass.maximum, source: B.mass.source, measure: (sample: Sample): number => sample.body.mass },
+    ], (seed: number): Sample => requireArchetypeFixture(createSledgehammerArchetype({}, seed))),
     [],
   );
 });
@@ -54,8 +55,6 @@ test("strikes with the head's +Z face and holds the handle two-handed above the 
   const shaft: IAutoMovieAffordance = hammer.affordance("shaft");
   near(shaft.frame.translation, { x: 0, y: (0.08 + 0.9) / 2, z: 0 });
   close(shaft.length ?? NaN, 0.82, "shaft");
-  assert.equal(shaft.grip, "two-hand");
-  assert.equal(hammer.name, "a sledgehammer");
 });
 
 test("draws a pickaxe's 56 cm pick head with its point reaching 28 cm forward", (): void => {
@@ -63,5 +62,4 @@ test("draws a pickaxe's 56 cm pick head with its point reaching 28 cm forward", 
   close(archetypeExtent(pick, "z", ["head"]).size, 0.56, "pick");
   near(pick.affordance("face").frame.translation, { x: 0, y: 0.04, z: 0.28 });
   assert.equal(pick.affordance("face").width, 0.02);
-  assert.equal(pick.name, "a pickaxe");
 });

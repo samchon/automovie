@@ -7,7 +7,7 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../math/AutoMovieCoreVector3";
+import { AutoMovieCoreVector3 } from "../math/algebra/AutoMovieCoreVector3";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import { refuseGeometry } from "./geometry-result/refuseGeometry";
 

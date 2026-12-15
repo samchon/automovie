@@ -71,7 +71,7 @@ const CARDIO_ROPE = {
 };
 
 /** A weighted workout sled's first frame, aligned with the athlete's lane. */
-const WORK_SLED = { x: -1, z: -2, model: "Echo Dog" } as const;
+const WORK_SLED = { x: -1, z: -1.81, model: "Echo Dog" } as const;
 
 /**
  * Leg day's plyo box, its footprint centred on (`x`, `z`): placed with these
@@ -495,7 +495,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
     },
     "sled-and-carry",
     [
-      // The closer floor mark and narrow poles keep both real grips within reach.
+      // Leave room to lean into the poles with both wrists aligned.
       person("yul", "m2", -1, -2.2, 0, [
         act("pushPull", {
           prop: "sled",
@@ -525,8 +525,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           { to: to(1, -2), stride: 0.85 },
           { over: [act("carryHang", { left: "bellL", right: "bellR", duration: 3 })] },
         ),
-        act("putDown", { prop: "bellL", to: { x: 0.75, y: 0, z: -2.3 } }),
-        act("putDown", { prop: "bellR", to: { x: 1.25, y: 0, z: -2.3 } }),
+        act("putDown", { prop: "bellL", hand: "left", to: { x: 0.75, y: 0, z: -2.3 } }),
+        act("putDown", { prop: "bellR", hand: "right", to: { x: 1.25, y: 0, z: -2.3 } }),
         act("selfAction", { kind: "shoulderRoll" }),
       ]),
     ],

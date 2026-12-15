@@ -40,10 +40,6 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
  *    Each pelvis lowers by the larger of its two constant airborne claims,
  *    with two claim evaluations per swing during preparation.
  * 3. A right swing exposed during the first left stance read still refuses.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Explains the swing order, reentrant preparation, double-flight playback, and missing-claim refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the ground preparation owner with a two-swing schedule and reenters it through the authored root reader.
- * @evidence contracts/development/testing.md#independent-expectations The scheduled toe-offs fix the first stance reads. With both feet in flight and rounding disabled, the pelvis lowers by the maximum of the supplied claims and zero.
  */
 describe("prepareWalkLocomoteGround", () => {
   test("reads only completed swing claims and keeps each plan independent", async () => {

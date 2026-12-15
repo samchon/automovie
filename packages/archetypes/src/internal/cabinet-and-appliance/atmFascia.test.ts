@@ -4,8 +4,8 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
-import { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
+import type { AutoMovieArchetypeAtm } from "../../architecture/structure/AutoMovieArchetypeAtm";
+import { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";

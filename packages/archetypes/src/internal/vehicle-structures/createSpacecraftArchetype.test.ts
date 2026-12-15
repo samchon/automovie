@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import { createSpacecraftArchetype } from "./createSpacecraftArchetype";
-import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/AutoMovieArchetypeSpacecraft";
+import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/air/AutoMovieArchetypeSpacecraft";
 import { AutoMovieCoreModelValidation, AutoMovieCoreQuaternion } from "@automovie/core";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -122,7 +122,6 @@ describe("createSpacecraftArchetype staging", (): void => {
       const rail: IAutoMovieAffordance = set.affordance(id);
       const grip: IAutoMovieVector3 = rail.frame.translation;
       assert.equal(rail.kind, "bar");
-      assert.equal(rail.grip, "power");
       assert.equal(rail.rides, undefined);
       close(grip.z, station, `${id} station`);
       close(grip.y, 1.63, `${id} height`);

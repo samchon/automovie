@@ -3,7 +3,7 @@ import { AutoMovieCorePhysicalGeometry } from "@automovie/core";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
 import { POLYGON_CONTACT_PARTS } from "../inspection-identity/POLYGON_CONTACT_PARTS";
 import { inspectFilmProduction } from "./inspectFilmProduction";

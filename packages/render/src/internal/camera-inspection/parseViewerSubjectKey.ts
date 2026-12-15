@@ -1,5 +1,5 @@
-import type { AutoMovieRenderViewerSubjectKind } from "../../scene/AutoMovieRenderViewerSubjectKind";
-import type { IAutoMovieRenderViewerSubject } from "../../scene/IAutoMovieRenderViewerSubject";
+import type { AutoMovieRenderViewerSubjectKind } from "../../scene/viewer/AutoMovieRenderViewerSubjectKind";
+import type { IAutoMovieRenderViewerSubject } from "../../scene/viewer/IAutoMovieRenderViewerSubject";
 import { SUBJECT_KINDS } from "./SUBJECT_KINDS";
 
 /**

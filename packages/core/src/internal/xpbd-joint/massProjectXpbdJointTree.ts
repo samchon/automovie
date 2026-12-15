@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
 
 /**

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { IBuildXpbdArticulationTreePreparedEdge } from "./IBuildXpbdArticulationTreePreparedEdge";
 import type { IBuildXpbdArticulationTreeVisit } from "./IBuildXpbdArticulationTreeVisit";
 import { prepareBuildXpbdArticulationTreeAxes } from "./prepareBuildXpbdArticulationTreeAxes";

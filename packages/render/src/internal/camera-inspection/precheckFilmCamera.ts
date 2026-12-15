@@ -8,7 +8,7 @@ import type {
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { placeDrawLayer } from "../draw-session/placeDrawLayer";
 import { updateInspectionTransforms } from "../draw-session/updateInspectionTransforms";
 import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";

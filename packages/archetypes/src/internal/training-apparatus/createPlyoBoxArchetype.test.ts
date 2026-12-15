@@ -14,15 +14,17 @@ function near(actual: number, expected: number, label: string): void {
 
 describe("createPlyoBoxArchetype", (): void => {
   test("draws a wooden box 20 to 30 in on each side, its kind wood by default", (): void => {
+    type Box = NonNullable<ReturnType<typeof createPlyoBoxArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep(
-        (["x", "y", "z"] satisfies ("x" | "y" | "z")[]).map((axis) => ({
+      archetypeBandSweep.measure(
+        (["x", "y", "z"] satisfies ("x" | "y" | "z")[]).map((axis): archetypeBandSweep.IRow<Box> => ({
           name: `box ${axis}`,
           minimum: 20 * INCH,
           maximum: 30 * INCH,
           source: "plyometric box sizes",
-          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createPlyoBoxArchetype({}, s)), axis).size,
+          measure: (box: Box): number => archetypeExtent(box, axis).size,
         })),
+        (seed: number): Box => requireArchetypeFixture(createPlyoBoxArchetype({}, seed)),
       ),
       [],
     );

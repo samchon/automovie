@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import type { AutoMovieMotionHumanDarts } from "../../sport/AutoMovieMotionHumanDarts";
+import type { AutoMovieMotionHumanDarts } from "../../templates/activity/sport/AutoMovieMotionHumanDarts";
 import { prepareDartThrow } from "./prepareDartThrow";
 
 function dartParams(): AutoMovieMotionHumanDarts.IThrow {

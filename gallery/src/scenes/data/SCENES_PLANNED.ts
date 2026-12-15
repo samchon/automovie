@@ -285,12 +285,11 @@ const VAN_HANDLE: Readonly<IFootPair> =
     right: parked(VAN, PARKED.van, "cargoRightDoorHandle"),
   };
 
-/** The van's rear face: the line its rear doors hinge on. */
+/** The cargo floor starts at the inner face of the closed rear doors. */
 const VAN_REAR: number = parked(VAN, PARKED.van, "cargoLeftDoor").z;
 
 /**
- * The loader's stance behind the van's rear face to take the case up,
- * metres: the scene's choice, behind the opened doors' free edges.
+ * Loader's stance behind the cargo threshold to take the case up, metres.
  */
 const CASE_STANCE: number = 0.7;
 
@@ -331,17 +330,16 @@ function vanDoorStance(
 }
 
 /**
- * A bag on the floor where a standing hand picks it up: beside the right foot
- * and a little ahead, its handle along the heading, as the porter's cases
- * stand (`SCENES_LABOUR`), metres to the right and ahead.
+ * Keep the handle outboard of the crouching thigh. Turn the approach
+ * toward the side at about the same standing reach, metres right and ahead.
  */
 const AT_HAND: Readonly<IRacketStance> = {
-  side: 0.3,
-  ahead: 0.35,
+  side: 0.4,
+  ahead: 0.23,
 };
 
 /**
- * The loader's stance behind the van's rear face to set the case on the cargo
+ * The loader's stance behind the cargo threshold to set the case on the cargo
  * floor, and the case's place in from the floor's rear edge, metres: the
  * scene's choice, the case set where a slight lean reaches.
  */
@@ -360,15 +358,14 @@ const TAILGATE_GRIP: IAutoMovieVector3 = parked(
   "tailgateGrip",
 );
 
-/** How far the tailgate reaches behind the pickup lowered level, metres. */
-const TAILGATE_LENGTH: number = TAILGATE_GRIP.y - TAILGATE.y;
-
-/**
- * The tailgate's top face lowered level, world metres: half its thickness (the
- * grip's aperture) above its hinge.
- */
-const TAILGATE_TOP: number =
-  TAILGATE.y + PICKUP.affordance("tailgateGrip").aperture! / 2;
+/** The lowered grip marks the free edge of the horizontal loading surface. */
+const TAILGATE_END: IAutoMovieVector3 = parked(
+  ArchetypeRegistry.requireValue(PICKUP.articulate({
+    tailgate: PICKUP.affordance("tailgate").travel!,
+  })),
+  PARKED.pickup,
+  "tailgateGrip",
+);
 
 /**
  * The tailgate opener's clearance behind the lowered tailgate's end, metres:
@@ -377,12 +374,18 @@ const TAILGATE_TOP: number =
  */
 const TAILGATE_CLEAR: number = 0.155;
 
-/** The tailgate opener's stance behind the pickup, world metres along Z. */
+/** Clear the outer corner's full arc, which peaks just before the gate is level. */
 const TAILGATE_STANCE: number =
-  TAILGATE_GRIP.z - TAILGATE_LENGTH - TAILGATE_CLEAR;
+  TAILGATE.z - Math.hypot(TAILGATE_GRIP.y - TAILGATE.y, TAILGATE_GRIP.z - TAILGATE.z) - TAILGATE_CLEAR;
+
+/** Leave the shoulder room to lean over the lowered grip before stepping in to load. */
+const TAILGATE_OPENING: number = TAILGATE_STANCE - TAILGATE_CLEAR;
+
+/** Shift roughly one shoulder half-width to put the right wrist above the load, metres. */
+const TOOLBOX_STANCE: number = 0.2;
 
 /** Turn the free left shoulder toward the closed grip from the stance. */
-const TAILGATE_HEADING: number = -10;
+const TAILGATE_HEADING: number = -25;
 
 /**
  * The walk the tailgate opener carries the toolbox to the pickup over,
@@ -802,12 +805,12 @@ export const SCENES_PLANNED: readonly IScene[] = [
         "ben",
         "m2",
         TAILGATE_GRIP.x,
-        TAILGATE_STANCE - TOOLBOX_CARRY,
+        TAILGATE_OPENING - TOOLBOX_CARRY,
         0,
         [
           act("pickUp", { prop: "toolbox", handle: "handle", hand: "right" }),
           act("walk", {
-            to: to(TAILGATE_GRIP.x, TAILGATE_STANCE),
+            to: to(TAILGATE_GRIP.x, TAILGATE_OPENING),
             face: TAILGATE_HEADING,
           }),
           act("operate", {
@@ -818,12 +821,21 @@ export const SCENES_PLANNED: readonly IScene[] = [
               swing: PICKUP.affordance("tailgate").travel!,
             },
           }),
+          // Shift the carrying shoulder over the loading line once the left
+          // hand releases the gate. Stay behind the same swept clearance.
+          act("walk", {
+            to: to(TAILGATE_GRIP.x + TOOLBOX_STANCE, TAILGATE_STANCE),
+            facing: { type: "yaw", yaw: 0 },
+            face: 0,
+            pace: "slow",
+          }),
           act("putDown", {
             prop: "toolbox",
+            // Let the carrying grip turn to a reachable resting heading.
             to: {
               x: TAILGATE_GRIP.x,
-              y: TAILGATE_TOP,
-              z: TAILGATE_GRIP.z - TAILGATE_LENGTH / 2,
+              y: TAILGATE.y,
+              z: (TAILGATE.z + TAILGATE_END.z) / 2,
             },
           }),
         ],
@@ -859,7 +871,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         "createBag",
         "toolbox",
         TAILGATE_GRIP.x - AT_HAND.side,
-        TAILGATE_STANCE - TOOLBOX_CARRY + AT_HAND.ahead,
+        TAILGATE_OPENING - TOOLBOX_CARRY + AT_HAND.ahead,
         90,
       ),
     ],
@@ -1151,7 +1163,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
 function heavyHaul(): IScene {
   const load = 12;
   const cargo = ArchetypeRegistry.build("createBox", { load });
-  const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley" });
+  const trolleyParams = { handleHeight: 1 };
+  const trolley = ArchetypeRegistry.build("createCart", { kind: "trolley", ...trolleyParams });
   // Use the upper end of the door model's mass and opening force bands.
   const doorParams = { mass: 45, force: 22.2 };
   const door = ArchetypeRegistry.requireValue(
@@ -1213,10 +1226,10 @@ function heavyHaul(): IScene {
       ]),
     ],
     [
-      object("cart", "createCart", "trolley", 0, 0),
+      object("cart", "createCart", "trolley", 0, 0, 0, 0, trolleyParams),
       { ...object("cart-crate", "createBox", undefined, 0, 0, 0, 0, { load }), mounted: mount("cart", "load") },
-      object("skid", "createSled", undefined, 2.05, -0.08, 180, 0, { model: "Slice", spacing: 0.45 }),
-      { ...object("skid-crate", "createBox", undefined, 2.05, -0.08), mounted: mount("skid", "deck") },
+      object("skid", "createSled", undefined, 2.05, -0.25, 180, 0, { model: "Slice", spacing: 0.45 }),
+      { ...object("skid-crate", "createBox", undefined, 2.05, -0.25), mounted: mount("skid", "deck") },
       { ...object("door", "createDoor", "hinged", doorX, doorZ, 0, 0, doorParams), fixed: true },
     ],
   );
@@ -1306,14 +1319,21 @@ function rowing(): IScene {
 /** Serve the dish on one cue and bring the spoon's mounted portion to the mouth. */
 function dinner(): IScene {
   const table: number = 0.736;
-  // The 20 mm side plate supports the spoon's bowl, face up ahead of Cam.
+  // Cam faces -Z. Leave the handle out on his right (+X), with the bowl
+  // pointing back toward his midline. Draw the scoop along the shaft.
   const ready: IAutoMovieRigidTransform = {
-    position: { x: -0.22, y: table + 0.021, z: 0.39 },
-    rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+    position: { x: -0.08, y: table + 0.021, z: 0.35 },
+    rotation: AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
+      { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+    ),
   };
   const loaded: IAutoMovieRigidTransform = {
     ...ready,
-    position: { ...ready.position, z: 0.36 },
+    position: AutoMovieCoreVector3.add(
+      ready.position,
+      AutoMovieCoreQuaternion.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
+    ),
   };
   const lifted: IAutoMovieRigidTransform = {
     ...loaded,
@@ -1344,23 +1364,25 @@ function dinner(): IScene {
     },
     "dinner",
     [
-      person("ade", "m1", -0.36, -0.63, 0, [
+      person("ade", "m1", -0.36, -0.58, 0, [
         act("everydaySit", { seat: seat("seatA"), hold: 0.4 }, { anchor: "dinner-seated" }),
-        act("pickUp", { prop: "platter", handle: "rightRim", hand: "right" }),
+        // Turn the near rim toward each seated hand. Square the platter
+        // between them for the change of grip.
+        act("pickUp", { prop: "platter", handle: "rightRim", hand: "left" }),
         act(
           "putDown",
-          { prop: "platter", to: { x: 0, y: table, z: -0.27 }, yaw: 0, hand: "right" },
+          { prop: "platter", to: { x: 0, y: table, z: -0.3 }, yaw: 0, hand: "left" },
           { anchor: "dinner-pass" },
         ),
       ]),
-      person("ben", "f1", 0.36, -0.63, 0, [
+      person("ben", "f1", 0.36, -0.58, 0, [
         act("everydaySit", { seat: seat("seatB"), hold: 0.4 }),
         act(
           "pickUp",
           { prop: "platter", handle: "leftRim", hand: "right" },
           { sync: { of: "dinner-pass", event: "release" } },
         ),
-        act("putDown", { prop: "platter", to: { x: 0.29, y: table, z: -0.25 }, yaw: 0, hand: "right" }),
+        act("putDown", { prop: "platter", to: { x: 0.1, y: table, z: -0.235 }, yaw: 35, hand: "right" }),
       ]),
       person("cam", "m2", -0.36, 0.63, 180, [
         act("everydaySit", { seat: seat("seatC"), hold: 0.4 }),
@@ -1390,12 +1412,12 @@ function dinner(): IScene {
     ],
     [
       object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2 }),
-      object("seatA", "createSeat", "dining", -0.36, -0.66),
-      object("seatB", "createSeat", "dining", 0.36, -0.66),
+      object("seatA", "createSeat", "dining", -0.36, -0.61),
+      object("seatB", "createSeat", "dining", 0.36, -0.61),
       object("seatC", "createSeat", "dining", -0.36, 0.66, 180),
       object("seatD", "createSeat", "dining", 0.36, 0.66, 180),
-      object("platter", "createTableware", "platter", -0.31, -0.27, 0, table),
-      object("plate", "createTableware", "plate", -0.22, 0.22, 0, table),
+      object("platter", "createTableware", "platter", -0.1, -0.235, -35, table),
+      object("plate", "createTableware", "plate", morsel.x, morsel.z, 0, table),
       {
         ...object("spoon", "createSpoon", undefined, ready.position.x, ready.position.z, 0, ready.position.y),
         rotation: ready.rotation,

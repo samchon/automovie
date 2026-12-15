@@ -1,0 +1,118 @@
+import { AutoMovieCoreMeshCrossingQuery } from "@automovie/core";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieRecoveryResult,
+} from "@automovie/interface";
+
+import { completeRecovery } from "../operation-results/completeRecovery";
+import { terminateRecovery } from "../operation-results/terminateRecovery";
+import type { IMetaballSurface } from "./IMetaballSurface";
+import { admitMetaballRegistration } from "./admitMetaballRegistration";
+import { measureMetaballDeviation } from "./measureMetaballDeviation";
+import { metaballTriples } from "./metaballTriples";
+import { prepareMetaballSurface } from "./prepareMetaballSurface";
+
+/** Match by component ID so a nearby surface cannot cover a missing part. */
+export function compareMetaballs(
+  source: Artifact.ISource,
+  replay: Artifact.IReplay,
+  toleranceMm: number,
+): IAutoMovieRecoveryResult<Artifact.IComparison[]> {
+  const operator: IAutoMovieRecoveryResult<never>["operator"] = "metaball-comparison-v1";
+  const rows: Artifact.IComparison[] = [];
+  const diagnostics: string[] = [];
+  const { artifact } = replay;
+  const { exactCoordinateAliases, sourceOrientationSign } = artifact.policy;
+  const components: Map<string, Artifact.IComponent> =
+    new Map(source.components.map(c => [c.id, c]));
+  const outputs: Map<string, Artifact.ISurface> = new Map(replay.parts.map(p => [p.id, p]));
+  try {
+    const registration: ReturnType<typeof admitMetaballRegistration> =
+      admitMetaballRegistration(source.source, source.registration, source.components.map(c => c.id));
+    const expected: ReturnType<typeof admitMetaballRegistration> =
+      admitMetaballRegistration(artifact.source, artifact.registration, artifact.parts.map(p => p.id));
+    if (source.source !== artifact.source || JSON.stringify(registration) !== JSON.stringify(expected) ||
+        toleranceMm <= 0 || outputs.size !== replay.parts.length)
+      return terminateRecovery(operator, "refused", ["Registration, tolerance or output IDs disagree."]);
+    interface IGeometry {
+      row: Artifact.IComparison;
+      mesh: IAutoMovieMesh;
+      low: number[];
+      high: number[];
+      query?: AutoMovieCoreMeshCrossingQuery;
+    }
+    function apart(a: IGeometry, b: IGeometry): boolean {
+      for (let axis: number = 0; axis < 3; ++axis)
+        if (a.high[axis]! < b.low[axis]! || b.high[axis]! < a.low[axis]!) return true;
+      return false;
+    }
+    const geometries: IGeometry[] = [];
+    const saved: Map<string, Artifact.IPart> = new Map();
+    for (const part of artifact.parts) saved.set(part.id, part);
+    const ids: Set<string> = new Set([...components.keys(), ...outputs.keys(), ...saved.keys()]);
+    for (const id of ids) {
+      const component: Artifact.IComponent | undefined = components.get(id);
+      const part: Artifact.IPart | undefined = saved.get(id);
+      const output: Artifact.ISurface | undefined = outputs.get(id);
+      const topology: string[] = [];
+      let original: IMetaballSurface | undefined;
+      let generated: IMetaballSurface | undefined;
+      if (!part) topology.push("Missing saved component.");
+      else if (part.field === null) topology.push("Missing saved field.");
+      if (!component) topology.push("Unexpected component.");
+      else {
+        try {
+          original = prepareMetaballSurface(component.verticesMm, component.triangles,
+            exactCoordinateAliases, sourceOrientationSign, 0.001);
+          topology.push(...original.diagnostics.map(s => "Source: " + s));
+        } catch (error) {
+          topology.push("Source: " + String(error));
+        }
+      }
+      if (!output?.mesh?.indices?.length) topology.push("Missing mesh.");
+      else {
+        try {
+          generated = prepareMetaballSurface(metaballTriples(output.mesh.positions, 1),
+            metaballTriples(output.mesh.indices, 1), false, 1, 1);
+          topology.push(...generated.diagnostics);
+          if (original && generated.euler !== original.euler)
+            topology.push("Euler characteristic changed from " + original.euler + " to " + generated.euler);
+        } catch (error) {
+          topology.push("Mesh: " + String(error));
+        }
+      }
+      const row: Artifact.IComparison = {
+        id, topology,
+        sourceToMesh: measureMetaballDeviation(original, generated, toleranceMm),
+        meshToSource: measureMetaballDeviation(generated, original, toleranceMm),
+      };
+      if (generated && output?.mesh) {
+        // Bounds belong to this comparison only. Re-read mutable replays on
+        // the next call. Equal endpoints still require the strict predicate.
+        const current: IGeometry = {
+          row, mesh: output.mesh, low: generated.low, high: generated.high,
+        };
+        for (const other of geometries) {
+          if (apart(other, current))
+            continue;
+          other.query ??= AutoMovieCoreMeshCrossingQuery.prepare(other.mesh);
+          current.query ??= AutoMovieCoreMeshCrossingQuery.prepare(current.mesh);
+          if (other.query.crosses(current.query)) {
+            other.row.topology.push("Intersects " + id);
+            topology.push("Intersects " + other.row.id);
+          }
+        }
+        geometries.push(current);
+      }
+      rows.push(row);
+      if (row.sourceToMesh?.uncoveredMm2 || row.meshToSource?.uncoveredMm2)
+        diagnostics.push(id + ": sampled deviation exceeds tolerance.");
+      if (output?.extraction.length) diagnostics.push(id + ": incomplete extraction.");
+    }
+    for (const row of rows) for (const s of row.topology) diagnostics.push(row.id + ": " + s);
+    return completeRecovery(operator, diagnostics.length ? "partial" : "complete", rows, diagnostics);
+  } catch (error) {
+    return terminateRecovery(operator, "refused", [String(error)]);
+  }
+}

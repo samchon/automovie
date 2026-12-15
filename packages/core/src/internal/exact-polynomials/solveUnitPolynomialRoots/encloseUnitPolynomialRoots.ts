@@ -14,6 +14,7 @@ import type { ISturmPoint } from "./ISturmPoint";
 import { binary64TimeGrid } from "./binary64TimeGrid";
 import { openRootCount } from "./openRootCount";
 import { prepareSturm } from "./prepareSturm";
+import { prepareUnitSign } from "./prepareUnitSign";
 import { signAt } from "./signAt";
 import { trim } from "./trim";
 
@@ -40,12 +41,17 @@ export function encloseUnitPolynomialRoots(
   const atEnd: number = signAt(polynomial, MOTION_KEY_ONE);
   const interior: IGridRoot[] = [];
   if (polynomial.length > 1) {
-    const { at } = prepareSturm(polynomial, true);
+    const { at, squareFree } = prepareSturm(polynomial, true);
     const low: ISturmPoint = at(MOTION_KEY_ZERO);
     const high: ISturmPoint = at(MOTION_KEY_ONE);
     if (openRootCount(low, high) > 0) {
       const grid: IBinary64TimeGrid = binary64TimeGrid();
+      const unit: boolean =
+        start === 0 && end === 1 && epoch.numerator === 0n &&
+        duration.numerator === duration.denominator;
+      let unitSign: ((t: number) => number) | undefined;
       function fraction(t: number): IMotionKeyFraction {
+        if (unit) return toMotionKeyFraction(t);
         return divideMotionKeyFractions(
           subtractMotionKeyFractions(toMotionKeyFraction(t), epoch),
           duration,
@@ -60,10 +66,36 @@ export function encloseUnitPolynomialRoots(
       ): void {
         const count: number = openRootCount(lo, hi);
         if (count === 0) return;
-        if (b - a === 1n) {
-          const end: number = grid.time(b);
+        let left: bigint = a;
+        let right: bigint = b;
+        if (unit && count === 1 && right - left > 1n) {
+          // One distinct open root is a simple crossing of the square-free
+          // part. An endpoint root needs the sign immediately to its right.
+          unitSign ??= prepareUnitSign(squareFree);
+          const before: number = lo.root
+            ? signAt(squareFree, fraction(grid.time(left)), 1)
+            : unitSign(grid.time(left));
+          while (right - left > 1n) {
+            const middle: bigint = (left + right) >> 1n;
+            const time: number = grid.time(middle);
+            const sign: number = unitSign(time);
+            if (sign === 0) {
+              interior.push({
+                start: time,
+                end: time,
+                count: 1,
+                after: signAt(polynomial, fraction(time), 1),
+              });
+              return;
+            }
+            if (sign === before) left = middle;
+            else right = middle;
+          }
+        }
+        if (right - left === 1n) {
+          const end: number = grid.time(right);
           interior.push({
-            start: grid.time(a),
+            start: grid.time(left),
             end,
             count,
             // Use the left side when the upper second is itself a root.

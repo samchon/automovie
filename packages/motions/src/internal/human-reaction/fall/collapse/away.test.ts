@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionActionContext } from "../../../test/motions/motionActionContext";
-import { AutoMovieMotionHumanBody } from "../../../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanBody } from "../../../../primitives/human/body/AutoMovieMotionHumanBody";
 import { humanFixture } from "../../../test/human/fixtures/humanFixture";
 import { requireMotionValue } from "../../../test/motions/requireMotionValue";
 import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";

@@ -20,6 +20,7 @@ import { whole } from "./whole";
 export function sampler(
   chain: IAutoMovieLoftChain,
   s: number,
+  phaseWeights?: Map<number, number[]>,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
   if (chain.solid !== undefined) {
     const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
@@ -37,6 +38,6 @@ export function sampler(
       },
     };
   }
-  if (chain.basis !== "spline" || present(chain)) return whole(chain, s);
-  return lazy(chain, s);
+  if (chain.basis !== "spline" || present(chain)) return whole(chain, s, phaseWeights);
+  return lazy(chain, s, phaseWeights);
 }

@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import { buildBoatConstruction } from "./buildBoatConstruction";
 import { outfitCanoeHull } from "./outfitCanoeHull";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

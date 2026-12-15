@@ -1,5 +1,6 @@
 import { BufferGeometry, Mesh } from "three";
 
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { STOCK_ATTRIBUTE } from "./STOCK_ATTRIBUTE";
 import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
 import { STOCK_ATTRIBUTE_Y } from "./STOCK_ATTRIBUTE_Y";
@@ -13,7 +14,7 @@ export function hasStockPositions(mesh: Mesh): boolean {
     Object.getOwnPropertyDescriptor(mesh, "getVertexPosition") !== undefined ||
     mesh.getVertexPosition !== STOCK_VERTEX_POSITION ||
     mesh.geometry.getAttribute !== STOCK_ATTRIBUTE ||
-    mesh.geometry.morphAttributes.position?.length
+    hasGeometryMorphTargets(mesh.geometry)
   )
     return false;
   const position: BufferGeometry["attributes"]["position"] =

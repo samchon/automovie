@@ -12,8 +12,8 @@ import {
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanThrowing";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanThrowing } from "../../templates/activity/sport/AutoMovieMotionHumanThrowing";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";

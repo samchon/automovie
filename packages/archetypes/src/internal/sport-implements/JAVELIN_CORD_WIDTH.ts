@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeJavelin } from "../../sport/AutoMovieArchetypeJavelin";
+import type { AutoMovieArchetypeJavelin } from "../../sport/equipment/AutoMovieArchetypeJavelin";
 
 /**
  * The javelin cord's width along the shaft, metres, by category: the rule's

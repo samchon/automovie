@@ -9,6 +9,25 @@ const CUBE_INDICES: number[] = [
 const CUBE: number[] = Array.from({ length: 24 }, (_: unknown, at: number): number => (Math.floor(at / 3) >> at % 3) & 1);
 const mesh = (positions: number[], indices: number[] | null) => ({ positions, normals: null, uvs: null, indices, skin: null });
 
+/*
+ * A planar grid of unit quads in row order; each listed hole index skips one
+ * quad.
+ */
+function grid(columns: number, rows: number, holes: readonly number[] = []) {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let row: number = 0; row < rows; ++row)
+    for (let column: number = 0; column < columns; ++column) positions.push(column, row, 0);
+  for (let row: number = 0; row + 1 < rows; ++row)
+    for (let column: number = 0; column + 1 < columns; ++column) {
+      if (holes.includes(row * (columns - 1) + column)) continue;
+      const first: number = row * columns + column;
+      const next: number = first + columns;
+      indices.push(first, next, first + 1, first + 1, next, next + 1);
+    }
+  return mesh(positions, indices);
+}
+
 describe("measureMeshPieces", () => {
   test("summarizes a closed cube as one orientable genus-zero piece with no boundary", () => {
     assert.deepEqual(measureMeshPieces(mesh(CUBE, CUBE_INDICES), true), [{
@@ -26,6 +45,45 @@ describe("measureMeshPieces", () => {
     // Raw vertices A B C A C D: the second copies of A and C weld to the first.
     const [piece] = measureMeshPieces(mesh([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0], null), true);
     assert.deepEqual([piece!.vertices, piece!.edges, piece!.boundaryCycles], [4, 5, [[0, 1, 4, 5]]]);
+  });
+
+  test("emits one directed source rim only when requested", () => {
+    const ordinary = measureMeshPieces(grid(3, 2));
+    assert.equal(ordinary.length, 1);
+    assert.equal(Object.hasOwn(ordinary[0]!, "boundaryCycles"), false);
+    const [piece] = measureMeshPieces(grid(3, 2), true);
+    assert.deepEqual([piece!.boundaryLoops, piece!.boundaryCycles], [1, [[0, 3, 4, 5, 2, 1]]]);
+  });
+
+  test("orients two hole rims opposite the outer boundary", () => {
+    const pieces = measureMeshPieces(grid(6, 4, [6, 8]), true);
+    assert.equal(pieces.length, 1);
+    assert.equal(pieces[0]!.boundaryLoops, 3);
+    assert.deepEqual(pieces[0]!.boundaryCycles, [
+      [0, 6, 12, 18, 19, 20, 21, 22, 23, 17, 11, 5, 4, 3, 2, 1],
+      [7, 8, 14, 13],
+      [9, 10, 16, 15],
+    ]);
+  });
+
+  test("keeps coincident rims distinct when material vertex identities differ", () => {
+    const face: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const vertices: number[] = [0, 1, 2, 3, 4, 5];
+    const pieces = measureMeshPieces({
+      ...mesh([...face, ...face], vertices),
+      physicalVertices: {
+        sources: vertices.map((id: number) => ({ domain: "fabric", id })),
+        vertices,
+      },
+    }, true);
+    assert.deepEqual(pieces.map((piece) => piece.boundaryCycles), [[[0, 1, 2]], [[3, 4, 5]]]);
+  });
+
+  test("counts a flipped face's rim but refuses it a directed cycle", () => {
+    const flipped = grid(3, 2);
+    [flipped.indices![0], flipped.indices![1]] = [flipped.indices![1]!, flipped.indices![0]!];
+    const [piece] = measureMeshPieces(flipped, true);
+    assert.deepEqual([piece!.boundaryLoops, piece!.consistentlyWound, piece!.boundaryCycles], [1, false, null]);
   });
 
   test("withholds boundary cycles from an inconsistently wound piece", () => {

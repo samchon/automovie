@@ -27,6 +27,8 @@ import { RAMP } from "./RAMP";
 export function handShape<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanHand.IShaping<Instant>,
+  /** For a contact, the named window is the plateau between the two journeys. */
+  windowKind: "gesture" | "contact" = "gesture",
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const influence: ReturnType<typeof props.phases.influence> =
     props.end === undefined
@@ -36,7 +38,15 @@ export function handShape<Instant extends string>(
         }
       : props.phases.influence({ start: props.start, end: props.end });
   if (!influence.success) return influence;
-  const window: IHumanTrackKeys = humanInfluenceKeys(influence.value);
+  const window: IHumanTrackKeys = humanInfluenceKeys(windowKind === "gesture"
+    ? influence.value
+    : {
+        start: 0,
+        end: props.phases.end,
+        rise: influence.value.start,
+        fall: props.phases.end - influence.value.end,
+        peak: 1,
+      });
   // A copy: the curl replaces entries of the shape's own table.
   const target: IAutoMovieMotionHumanPosture["joints"] = {
     ...HumanHandShape(props.side, props.shape),

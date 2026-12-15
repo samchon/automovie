@@ -1,6 +1,7 @@
 import {
   AutoMovieCoreAir,
   AutoMovieCorePhysicalProjectile,
+  AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
@@ -88,8 +89,9 @@ import { prepareProp as humanPropSweepPrepareProp } from "./prepareProp";
  * body a pass goes through) and the collider whose existing support or
  * rebound contact the projectile is leaving, the first meeting, or null when
  * it meets nothing before the horizon, with the flight used to find it.
- * Only the engine's certificate can defer a departing collider's initial
- * contact, and it continues to check later entry.
+ * The engine checks later entry on a departing collider. A fixed level
+ * roll resolves its supporting faces separately up to the edge. After
+ * that instant it excludes only faces proven to recede for the whole fall.
  */
 export function prepareSweep(
   self: IHumanPerformanceState,
@@ -104,6 +106,7 @@ export function prepareSweep(
   horizon: number,
   leave: string | undefined,
   departing?: string,
+  supporting?: ReadonlySet<string>,
 ) => IHumanPropSweepResult {
   const ground: IHumanPropSweepMet = {
     collider: AutoMovieCorePhysicalProjectile.planeCollider(
@@ -159,6 +162,8 @@ export function prepareSweep(
     );
   const tip: IAutoMovieVector3 | undefined =
     radius === undefined ? prop.points["tip"]?.point : undefined;
+  // Every orientation of the tail fits in this sphere about the leading end.
+  const envelope: number = tip === undefined ? radius ?? 0 : AutoMovieCoreVector3.length(tip);
   const thinnest: ReturnType<typeof prepareThinnest> =
     prepareThinnest(self, launcher);
   return (
@@ -167,14 +172,12 @@ export function prepareSweep(
     horizon: number,
     leave: string | undefined,
     departing?: string,
+    supporting?: ReadonlySet<string>,
   ): IHumanPropSweepResult => {
     const span: IHumanPropSweepSpan = {
       zero,
       horizon,
-      clear:
-        radius === undefined
-          ? undefined
-          : prepareHumanProjectileWindow(projectile, horizon, radius),
+      clear: prepareHumanProjectileWindow(projectile, horizon, envelope),
     };
     const met: readonly IHumanPropSweepMet[] = [
       ground,
@@ -182,7 +185,8 @@ export function prepareSweep(
       ...props.flatMap((collide: HumanPropSweepCollide): readonly IHumanPropSweepMet[] => collide(span)),
     ].filter(
       ({ collider }: IHumanPropSweepMet): boolean =>
-        collider.id !== leave || collider === ground.collider,
+        collider === ground.collider ||
+        (collider.id !== leave && !supporting?.has(collider.id)),
     );
     const contact: AutoMovieCorePhysicalProjectile.IFlightContact =
       AutoMovieCorePhysicalProjectile.firstContactFlight(

@@ -36,12 +36,13 @@ export function aim(
   kind: Kind,
   row: (typeof PHRASES)[Kind],
   target: IAutoMovieVector3 | undefined,
+  entry?: IAutoMovieRigidTransform,
 ): IAutoMovieResult<IAutoMovieMotionHumanCustody.IAim<BallCourtInstant>, IAutoMovieMotionError, null> {
   if (kind === "dribbleRelease" || target === undefined) {
     const g: number = AutoMovieCoreGravity.STANDARD;
     const opening: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
       readHumanValidation(context, (): IAutoMovieRigidTransform =>
-        ball.reader.frame(context.offset),
+        entry ?? ball.reader.frame(context.offset),
       );
     if (!opening.success) return opening;
     const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(

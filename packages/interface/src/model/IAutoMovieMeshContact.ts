@@ -1,4 +1,4 @@
-import type { IAutoMovieImplicitRegion } from "../geometry/IAutoMovieImplicitRegion";
+import type { IAutoMovieImplicitRegion } from "../geometry/surface/IAutoMovieImplicitRegion";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 
 /**
@@ -21,8 +21,11 @@ export interface IAutoMovieMeshContact {
   /** Each region's carrier bone, laid out as `regions`. */
   carriers: AutoMovieHumanoidBone[];
 
-  /** Each vertex's region, an index into `regions`, or -1 for none. */
-  vertexRegions: number[];
+  /**
+   * Each vertex's region, an index into `regions`, or -1 for none. A decoded
+   * skin may carry an `Int8Array` view instead.
+   */
+  vertexRegions: number[] | Int8Array;
 
   /** The region pairs whose contact is resolved, as indices into `regions`. */
   pairs: [number, number][];

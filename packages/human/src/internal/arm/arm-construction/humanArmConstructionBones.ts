@@ -4,8 +4,8 @@ import type {
   IAutoMovieHumanHandForm,
 } from "@automovie/interface";
 
-import "../../../generation/AutoMovieHumanHandEvents";
-import "../../../generation/AutoMovieHumanHandSide";
+import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
+import "../../../generation/hand/palm/AutoMovieHumanHandSide";
 import { humanHandForm } from "../../hand/hand-form/humanHandForm";
 import { humanArmConstructionLimb } from "./humanArmConstructionLimb";
 

@@ -4,7 +4,7 @@ import type {
   IAutoMovieServiceNode,
 } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import { serviceMaintenanceBounds } from "./serviceMaintenanceBounds";
 
 /** Find the ordered node maintenance envelopes overlapping a world box. */

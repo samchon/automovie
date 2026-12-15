@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { preparePoseResolution } from "../kinematics/forward-kinematics/preparePoseResolution";
 import { lastChainJoints } from "../motion-chain/lastChainJoints";
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";

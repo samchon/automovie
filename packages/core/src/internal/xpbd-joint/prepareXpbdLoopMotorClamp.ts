@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
 import { prepareXpbdJointMotorCap } from "./prepareXpbdJointMotorCap";
 

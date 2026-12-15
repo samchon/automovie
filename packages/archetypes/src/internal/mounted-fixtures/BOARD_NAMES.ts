@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
+import type { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
 
 /**
  * The readable name of each kind.

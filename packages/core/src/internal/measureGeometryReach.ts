@@ -12,10 +12,10 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHumanoidJointAxes } from "../kinematics/AutoMovieCoreHumanoidJointAxes";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreTransform } from "../math/AutoMovieCoreTransform";
-import { AutoMovieCoreVector3 } from "../math/AutoMovieCoreVector3";
+import { AutoMovieCoreHumanoidJointAxes } from "../kinematics/joint/AutoMovieCoreHumanoidJointAxes";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreTransform } from "../math/algebra/AutoMovieCoreTransform";
+import { AutoMovieCoreVector3 } from "../math/algebra/AutoMovieCoreVector3";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import { refuseGeometry } from "./geometry-result/refuseGeometry";
 import { prepareValidatePose } from "./pose-admission/prepareValidatePose";

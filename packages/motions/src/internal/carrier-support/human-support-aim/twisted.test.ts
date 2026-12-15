@@ -30,6 +30,15 @@ describe("twisted", () => {
     assert.deepEqual([out.chest![0], out.chest![1]], [0, 0]);
   });
 
+  test("adds the chest's and the spine's shares of the yaw and keeps the rest", () => {
+    const joints = { chest: [1, 2, 3] as [number, number, number], hips: [4, 5, 6] as [number, number, number] };
+    assert.deepEqual(twisted(joints, 10), {
+      chest: [1, 2, 9],
+      spine: [0, 0, 4],
+      hips: [4, 5, 6],
+    });
+  });
+
   test("returns the joints themselves for no yaw", () => {
     const joints: IAutoMovieMotionHumanPosture["joints"] = { chest: [1, 2, 3] };
     assert.equal(twisted(joints, 0), joints);

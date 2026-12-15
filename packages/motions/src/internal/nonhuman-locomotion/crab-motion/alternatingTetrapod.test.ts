@@ -1,7 +1,7 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieMotionCrab } from "../../../legged/AutoMovieMotionCrab";
+import type { AutoMovieMotionCrab } from "../../../primitives/legged/invertebrate/AutoMovieMotionCrab";
 import { alternatingTetrapod } from "./alternatingTetrapod";
 
 /** Four pairs, front first, on a one-hertz clock from 3 to 5 s. */

@@ -2741,7 +2741,7 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
     }
     if (workload === "collision-sync") {
       assert(diagnostics !== undefined, "The collision-sync workload reads its probe");
-      const canonical = fromRoot("./packages/human/src/skeleton/AutoMovieHumanCanonicalBody.ts") as {
+      const canonical = fromRoot("./packages/human/src/skeleton/body/AutoMovieHumanCanonicalBody.ts") as {
         AutoMovieHumanCanonicalBody: ICollisionSyncSource["canonical"];
       };
       const peopleModule = benchmark("../../internal/people/MOTION_HUMAN_PEOPLE.ts") as {
@@ -2758,7 +2758,7 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
     }
     if (workload === "packed-display") {
       const motions: typeof Motions = fromRoot("./packages/motions/src/index.ts");
-      const canonical = fromRoot("./packages/human/src/skeleton/AutoMovieHumanCanonicalBody.ts") as {
+      const canonical = fromRoot("./packages/human/src/skeleton/body/AutoMovieHumanCanonicalBody.ts") as {
         AutoMovieHumanCanonicalBody: {
           prepare(
             params: IAutoMovieHumanParameters,

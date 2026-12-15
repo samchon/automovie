@@ -23,13 +23,15 @@ const KONE: { car: [number, number, number, number]; door: [number, number, numb
 };
 
 test("draws ADA's clear door width and every KONE car and lower door height pair", (): void => {
+  type Car = NonNullable<ReturnType<typeof createElevatorArchetype>["value"]>;
+  const drawn: Car[] = [];
+  const cars = (seed: number): Car => (drawn[seed] ??= requireArchetypeFixture(createElevatorArchetype({}, seed)));
   assert.deepEqual(
     [
-      ...archetypeBandSweep([
+      ...archetypeBandSweep.measure([
         {
           name: "lift car door clear width",
-          measure: (seed: number): number =>
-            stated(requireArchetypeFixture(createElevatorArchetype({}, seed)).affordance("entrance").width, "entrance width"),
+          measure: (car: Car): number => stated(car.affordance("entrance").width, "entrance width"),
           minimum: ADA.door[0],
           maximum: ADA.door[1],
           source: "ADA Table 407.4.1",
@@ -37,28 +39,25 @@ test("draws ADA's clear door width and every KONE car and lower door height pair
         {
           // ADA 308's 15 to 48 in reach.
           name: "landing call button height",
-          measure: (seed: number): number => requireArchetypeFixture(createElevatorArchetype({}, seed)).affordance("call").frame.translation.y,
+          measure: (car: Car): number => car.affordance("call").frame.translation.y,
           minimum: 0.38,
           maximum: 1.22,
           source: "ADA 407.2.1.1 and 308.2.1",
         },
-      ]),
-      ...archetypeModelSweep([
+      ], cars),
+      ...archetypeModelSweep.measure([
         {
           name: "lift car and door heights",
-          measure: (seed: number): readonly number[] => {
-            const car = requireArchetypeFixture(createElevatorArchetype({}, seed));
-            return [
-              archetypeExtent(car, "y", ["roof"]).low,
-              stated(car.affordance("entrance").height, "entrance height"),
-            ];
-          },
+          measure: (car: Car): readonly number[] => [
+            archetypeExtent(car, "y", ["roof"]).low,
+            stated(car.affordance("entrance").height, "entrance height"),
+          ],
           models: KONE.car.flatMap((car: number): number[][] =>
             KONE.door.filter((door: number): boolean => door < car).map((door: number): number[] => [car, door]),
           ),
           source: "KONE MonoSpace planning guide",
         },
-      ]),
+      ], cars),
     ],
     [],
   );

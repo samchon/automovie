@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
 import { createWindowArchetype } from "./createWindowArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";

@@ -133,6 +133,13 @@ export interface IAutoMovieMaterial {
   thickness?: number;
 
   /**
+   * Absorption along the rasterizer's estimated path through a transmissive
+   * volume. Requires positive transmission and thickness. Omit for a clear
+   * medium. This does not trace arbitrary refracted paths.
+   */
+  volumeAttenuation?: IAutoMovieMaterial.IVolumeAttenuation;
+
+  /**
    * Linear texture whose green channel, `[0, 1]`, multiplies {@link thickness}
    * per texel, so one surface can vary in volume thickness. Like `thickness`,
    * it changes the render only where `transmission` is above zero.
@@ -226,6 +233,19 @@ export interface IAutoMovieMaterial {
 
 /** Specular, sheen and subsurface lobes of a material. */
 export namespace IAutoMovieMaterial {
+  /** Beer-Lambert transmittance of white light at a reference distance. */
+  export interface IVolumeAttenuation {
+    /** Linear RGB fractions in [0, 1]. Alpha has no effect. */
+    color: IAutoMovieColor;
+
+    /**
+     * Positive reference distance in world metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    distance: number;
+  }
+
   /**
    * Anisotropic specular lobe: strength, direction and an optional direction
    * map.

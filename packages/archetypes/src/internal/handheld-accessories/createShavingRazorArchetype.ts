@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
-import { AutoMovieArchetypeShavingRazor } from "../../props/AutoMovieArchetypeShavingRazor";
+import type { AutoMovieArchetypeCareItem } from "../../props/equipment/AutoMovieArchetypeCareItem";
+import { AutoMovieArchetypeShavingRazor } from "../../props/tool/AutoMovieArchetypeShavingRazor";
 import { GROOMING_PROP_DRAW_CARTRIDGE } from "./GROOMING_PROP_DRAW_CARTRIDGE";
 import { addHeadGroomingPropDraw } from "./addHeadGroomingPropDraw";
 import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";

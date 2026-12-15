@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalRecoverySupportGoals } from "../../physics/AutoMovieCorePhysicalRecoverySupportGoals";
+import type { AutoMovieCorePhysicalRecoverySupportGoals } from "../../physics/contact/AutoMovieCorePhysicalRecoverySupportGoals";
 import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
 import { preparePhysicalRecoveryLimbSwing } from "../physical-recovery-steps/preparePhysicalRecoveryLimbSwing";
 import { prepareSamplePhysicalRecoveryGoal } from "../physical-recovery-steps/prepareSamplePhysicalRecoveryGoal";

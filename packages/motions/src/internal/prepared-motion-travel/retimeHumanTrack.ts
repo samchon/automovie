@@ -50,6 +50,9 @@ export function retimeHumanTrack(
             }),
         position: retimeHumanCurve(track.position, offset, scale),
         rotation: retimeHumanCurve(track.rotation, offset, scale),
+        ...(track.wrist === undefined
+          ? {}
+          : { wrist: retimeHumanCurve(track.wrist, offset, scale) }),
         swivel: retimeHumanCurve(track.swivel, offset, scale),
         twist: retimeHumanCurve(track.twist, offset, scale),
       };

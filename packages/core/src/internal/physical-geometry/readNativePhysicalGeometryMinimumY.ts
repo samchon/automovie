@@ -1,6 +1,6 @@
 import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
 
-import { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 
 /** Read the lowest world height of a collider's shape in its current placement. */
 export function readNativePhysicalGeometryMinimumY(

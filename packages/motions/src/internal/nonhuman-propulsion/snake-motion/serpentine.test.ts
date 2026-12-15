@@ -2,7 +2,7 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
-import type { AutoMovieMotionSnake } from "../../../entity/AutoMovieMotionSnake";
+import type { AutoMovieMotionSnake } from "../../../primitives/entity/animal/AutoMovieMotionSnake";
 import { serpentine as snakeSerpentine } from "./serpentine";
 
 /** Assert a condition, naming the check. */

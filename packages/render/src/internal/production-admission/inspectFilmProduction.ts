@@ -5,17 +5,14 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
 import { isDisplayed } from "../camera-inspection/isDisplayed";
 import { observePlacedInspectionCamera } from "../camera-inspection/observePlacedInspectionCamera";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
-import { createPersistentCollisionWorld } from "../collision-inspection/createPersistentCollisionWorld";
 import { createVersionedGeometryReadings } from "../collision-inspection/createVersionedGeometryReadings";
-import { observePersistentLayerCollisions } from "../collision-inspection/observePersistentLayerCollisions";
 import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
-import { syncPersistentCollisionWorld } from "../collision-inspection/syncPersistentCollisionWorld";
 import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionMotionInstant";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { PLACED_CONTACT_ROLES } from "../inspection-identity/PLACED_CONTACT_ROLES";
@@ -150,15 +147,16 @@ export function inspectFilmProduction(
     cache = {
       readings: createVersionedGeometryReadings(),
       pairCache: new Map(),
+      worlds: new Map(),
     };
     FILM_COLLISION_CACHES.set(production, cache);
   }
   const sweep: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined =
-    prepareFilmCollisionMotion(props, layersAt);
-  const canReuseSettled: boolean =
-    sample.mode !== "viewer" && production.inspectionLayers === undefined;
+    prepareFilmCollisionMotion(props, (seconds: number) =>
+      seconds === sample.time.filmTime ? layers : layersAt(seconds),
+    );
+  const canReuseSettled: boolean = sample.mode !== "viewer";
   const collectSettled =
-    production.inspectionLayers === undefined &&
     sweep?.continuous === true &&
     sweep.fromSeconds < sample.time.filmTime
       ? prepareSettledCollisionPartsReader(cache.readings)
@@ -185,55 +183,8 @@ export function inspectFilmProduction(
     limits: PLACED_COLLISION_LIMITS[sample.mode],
   };
 
-  let collision: Pick<
-    IAutoMovieInspectionDiagnostics,
-    "findings" | "coverage"
-  >;
-  const singleLayer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer | undefined =
-    canReuseSettled && layers.length === 1 ? layers[0] : undefined;
-  const canUsePersistentWorld: boolean =
-    singleLayer !== undefined &&
-    singleLayer.opaque === undefined &&
-    singleLayer.ownership === undefined &&
-    (singleLayer.allowances?.length ?? 0) === 0 &&
-    (singleLayer.filmContactAllowances?.length ?? 0) === 0 &&
-    (singleLayer.sweeps?.length ?? 0) === 0;
-
-  if (canUsePersistentWorld && singleLayer !== undefined) {
-    if (
-      cache.world === undefined ||
-      cache.world.root !== singleLayer.root ||
-      cache.world.layerId !== singleLayer.id ||
-      !syncPersistentCollisionWorld(cache.world)
-    )
-      cache.world = createPersistentCollisionWorld(
-        singleLayer.root,
-        singleLayer.id,
-        cache.readings,
-      );
-    if (!cache.world.unsupportedForPersistent) {
-      const observed: ReturnType<typeof observePersistentLayerCollisions> =
-        observePersistentLayerCollisions(
-          cache.world,
-          collisionProps,
-          singleLayer,
-        );
-      collision = observed.result;
-      settledEnd?.set(observed.settled.layerId, observed.settled);
-    } else {
-      collision = observePlacedSceneCollisions(
-        collisionProps,
-        collectSettled,
-        settledEnd === undefined
-          ? undefined
-          : (settled: IObserveLayerSettled): void => {
-              settledEnd.set(settled.layerId, settled);
-            },
-        cache.pairCache,
-      );
-    }
-  } else {
-    collision = observePlacedSceneCollisions(
+  const collision: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+    observePlacedSceneCollisions(
       collisionProps,
       collectSettled,
       settledEnd === undefined
@@ -242,8 +193,8 @@ export function inspectFilmProduction(
             settledEnd.set(settled.layerId, settled);
           },
       canReuseSettled ? cache.pairCache : undefined,
+      canReuseSettled ? cache : undefined,
     );
-  }
 
   const previous: IFilmProductionCollisionCache["previous"] = cache.previous;
   const previousInstant: ICollisionMotionInstant | undefined =
@@ -276,10 +227,11 @@ export function inspectFilmProduction(
               }
             : {}),
         });
+  // A separately placed transition shot cannot seed the main timeline.
   if (
     canReuseSettled &&
+    sweep !== undefined &&
     endInstant === undefined &&
-    props.fps !== undefined &&
     settledEnd !== undefined &&
     settledEnd.size === layers.length
   )
@@ -296,6 +248,7 @@ export function inspectFilmProduction(
     );
   cache.previous =
     canReuseSettled &&
+    sweep !== undefined &&
     props.fps !== undefined &&
     endInstant !== undefined &&
     isSnapshottedInstant(endInstant)

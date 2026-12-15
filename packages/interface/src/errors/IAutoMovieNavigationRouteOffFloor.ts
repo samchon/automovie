@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A supplied endpoint lies off the prepared navigation mesh. */

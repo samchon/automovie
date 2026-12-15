@@ -2,7 +2,7 @@ import type { IAutoMovieMinimumJerk } from "@automovie/interface";
 
 import type {
   AutoMovieCoreMotionSampling,
-} from "../../../motion/AutoMovieCoreMotionSampling";
+} from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 
 /**
  * Prepare the minimum-jerk normalized profile and its first two derivatives:

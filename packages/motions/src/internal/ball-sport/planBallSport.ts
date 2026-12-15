@@ -18,13 +18,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanPhases,
-} from "../../authoring/AutoMovieMotionHumanPhases";
+} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanCourt,
-} from "../../sport/AutoMovieMotionHumanCourt";
+} from "../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import {
   prepareHumanArmAnglesAngles,
 } from "../arm-placement/prepareHumanArmAnglesAngles";

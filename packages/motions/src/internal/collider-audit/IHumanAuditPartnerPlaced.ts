@@ -21,6 +21,6 @@ export interface IHumanAuditPartnerPlaced {
    */
   frames: readonly (IEnteringFrame | undefined)[];
 
-  /** Each segment's travel from the first sample, per sample, metres. */
+  /** Travel from the first retained placement, metres, at retained samples only. */
   travelled: readonly Float64Array[];
 }

@@ -10,8 +10,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { humanJointsAdd } from "../action-channels/humanJointsAdd";
 import { humanArmPhraseSwing } from "../arm-motion-phrases/humanArmPhraseSwing";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";

@@ -1,7 +1,7 @@
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 as Vector } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreWind } from "../../physics/AutoMovieCoreWind";
+import { AutoMovieCoreVector3 as Vector } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreWind } from "../../physics/dynamics/AutoMovieCoreWind";
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";

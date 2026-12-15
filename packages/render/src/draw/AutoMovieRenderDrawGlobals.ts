@@ -10,10 +10,6 @@ import { DRAW_GLOBALS } from "../internal/draw-session/DRAW_GLOBALS";
  * Both start with `__automovie` so they cannot collide with a page's own
  * globals.
  */
-export const AutoMovieRenderDrawGlobals: AutoMovieRenderDrawGlobals.INames =
-  DRAW_GLOBALS;
-
-/** Named shapes and data of `AutoMovieRenderDrawGlobals`. */
 export namespace AutoMovieRenderDrawGlobals {
   /** The two global names a draw page and its host share. */
   export interface INames {
@@ -21,5 +17,14 @@ export namespace AutoMovieRenderDrawGlobals {
     readonly props: "__automovieDrawProps";
     /** Global holding the draw function. */
     readonly draw: "__automovieDraw";
+  }
+
+  /**
+   * The two global names a draw page and its host share.
+   *
+   * @returns A new record on each call.
+   */
+  export function names(): INames {
+    return { ...DRAW_GLOBALS };
   }
 }

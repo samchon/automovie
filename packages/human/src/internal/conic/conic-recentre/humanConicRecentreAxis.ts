@@ -12,13 +12,6 @@ import type {
  * The base path with its origin moved along the origin line, every section plane and chart direction kept: at a station the origin
  * is `o + cu u + cv v`, `cu` and `cv` the natural cubics through the line's knot shifts. Where the base gives its jet, the moved
  * path gives its own by the product rule.
- *
- * @evidence contracts/development/implementation.md#principled-implementation `o' = o + cu u + cv v`, so `o'_1 = o_1 + cu_1 u + cu u_1 + cv_1 v + cv v_1` and `o'_2 = o_2 + cu_2 u + 2 cu_1 u_1 + cu u_2 + cv_2 v + 2 cv_1 v_1 + cv v_2`; `u`, `v` and their derivatives are the base's.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One wrapper over the base's `at` and `jet`.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A base without a jet yields none; a selected coordinate is converted by the engine's own jet conversion from the station jet.
- * @evidence contracts/development/implementation.md#efficient-algorithms One base read and two spline reads per query.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Both callbacks share the two prepared splines.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The axis retains the base and two knot-sized splines.
  */
 export function humanConicRecentreAxis(
   base: IAutoMovieViewAxis.IAxis,

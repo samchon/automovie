@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import { admitQuadrupedGaitArchetype } from "./admitQuadrupedGaitArchetype";
 
 /** Reads the table of a gait that the caller already admitted. */

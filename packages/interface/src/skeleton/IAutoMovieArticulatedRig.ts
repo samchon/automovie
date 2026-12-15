@@ -1,5 +1,5 @@
 import type { IAutoMovieJoint } from "../entity/IAutoMovieJoint";
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 
 /**
  * A rigid articulated tree in its owner's bone vocabulary: links joined by

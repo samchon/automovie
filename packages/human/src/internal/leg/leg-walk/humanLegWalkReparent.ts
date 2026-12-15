@@ -11,14 +11,6 @@ import { humanLegProximalCreate } from "../leg-proximal/humanLegProximalCreate";
  * Author one actual trial from the immutable base preparation. Reusing that
  * base avoids solving the identical five tapes again for every parent trial.
  * A previous trial is not a new base and cannot accumulate shape changes.
- *
- * @evidence contracts/common.md#principled-implementation The original named thigh supplies its station and actual chart; the parent local transfer changes only the unsupported outward prefix and preserves the original ankle station and other complete functions.
- * @evidence contracts/common.md#clear-and-simple-design The same operation serves define(parent) and the coupled parent/leg tape caller.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Rejects an already reparented trial, missing canonical view or failed contact; it neither reuses a different parent as final nor falls back to the old cap.
- * @evidence contracts/common.md#meaningful-documentation Identifies immutable base versus actual trial ownership and the complete source preservation below the thigh.
- * @evidence contracts/performance.md#efficient-algorithms One source contact and O(n log n) emission-station union replace repeated unchanged girth preparation.
- * @evidence contracts/performance.md#reuse-equivalent-work Shares the prepared base axis, unchanged edge/fullness objects and canonical metre declaration across trials.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns each trial result; this operation retains no old trial or global cache.
  */
 export function humanLegWalkReparent(
   base: IAutoMovieHumanLegWalk.IDefinition,

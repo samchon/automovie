@@ -179,4 +179,38 @@ describe("insertSolidMeshPoints", () => {
       ),
     );
   });
+
+  test("locates periodic interior point across shifted sheets while rejecting disjoint u bands", (): void => {
+    const period: number = 6;
+    const vertices: Map<number, Readonly<AutoMovieVector2Tuple>> = new Map([
+      [0, [0, 5]],
+      [1, [2, 5]],
+      [2, [2, 1]],
+      [3, [0, 1]],
+      [4, [4, 5]],
+      [5, [6, 5]],
+      [6, [6, 1]],
+      [7, [4, 1]],
+      [8, [5, 0.25]],
+    ]);
+    const triangles: Triangle[] = [
+      { vertices: [0, 1, 2], lifts: [0, 0, 1] },
+      { vertices: [0, 2, 3], lifts: [0, 1, 1] },
+      { vertices: [4, 5, 6], lifts: [0, 0, 1] },
+      { vertices: [4, 6, 7], lifts: [0, 1, 1] },
+    ];
+    const inserted: IAutoMovieResult<Triangle[], IAutoMovieGeometryError, null> =
+      insertSolidMeshPoints(vertices, [], triangles, keepAll, period);
+    assert.ok(
+      inserted.success,
+      inserted.success ? "" : readGeometryFailureReason(inserted),
+    );
+    if (!inserted.success) return;
+    assert.equal(inserted.value.length, 6);
+    assert.ok(
+      inserted.value.some((triangle: Triangle): boolean =>
+        triangle.vertices.includes(8),
+      ),
+    );
+  });
 });

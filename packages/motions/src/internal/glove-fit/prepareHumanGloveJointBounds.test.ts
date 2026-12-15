@@ -36,6 +36,11 @@ describe("prepareHumanGloveJointBounds", () => {
       stopTrack("leftIndexProximal", { x: -80, y: 0, z: 0 }, { x: 30, y: 0, z: 0 }),
     ]);
     assert.equal(invalidFinger(0, 1), false);
+    const blocked: string[] = [];
+    assert.equal(invalidFinger(0, 1, true,
+      (bone: IAutoMovieMotionHumanPreparedJoint["bone"]): void => { blocked.push(bone); },
+    ), false);
+    assert.deepEqual(blocked, ["leftIndexProximal"]);
 
     const wideShoulder = prepareHumanGloveJointBounds(body, [
       stopTrack("leftUpperArm", { x: 5, y: 10, z: -5 }, { x: 95, y: 65, z: 45 }),

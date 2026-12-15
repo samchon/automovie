@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import type { IOrbitAscentFlight } from "./IOrbitAscentFlight";
 

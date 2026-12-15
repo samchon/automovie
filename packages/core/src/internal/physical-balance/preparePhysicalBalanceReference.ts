@@ -6,7 +6,7 @@ import type {
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalTargetInterval } from "../../physics/AutoMovieCorePhysicalTargetInterval";
+import type { AutoMovieCorePhysicalTargetInterval } from "../../physics/constraint/AutoMovieCorePhysicalTargetInterval";
 import { preparePhysicalTargetSampler } from "../physical-contact-targets/preparePhysicalTargetSampler";
 import { preparePhysicalTargetIntervalSample } from "../physical-target-interval/preparePhysicalTargetIntervalSample";
 

@@ -141,7 +141,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         }, { anchor: "push-firm" }),
         act("gesture", { kind: "shakeHead" }),
         // Reach the far sides of the poles from a closer standing mark.
-        act("walk", { to: to(0, 0.14) }),
+        act("walk", { to: to(0, 0.08) }),
         act("pushPull", {
           prop: "sled",
           way: "pull",
@@ -152,11 +152,11 @@ export const SCENES_INTERACTION: readonly IScene[] = [
           duration: 2,
         }, { anchor: "pull-light" }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
-        act("look", { target: point(0, 0.5, 0.35), duration: 1.6 }),
+        act("look", { target: point(0, 0.5, 0.2), duration: 1.6 }),
         act("gesture", { kind: "shrug" }),
       ]),
     ],
-    [{ ...object("sled", "createSled", undefined, 0, 0.35), fixed: true }],
+    [{ ...object("sled", "createSled", undefined, 0, 0.2), fixed: true }],
   ),
   scene(
     {
@@ -182,7 +182,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act("stand", { hold: 0.6 }),
       ]),
     ],
-    [object("sled", "createSled", undefined, 0, -0.08, 180, 0, { model: "Slice", spacing: 0.45 })],
+    [object("sled", "createSled", undefined, 0, -0.22, 180, 0, { model: "Slice", spacing: 0.45 })],
   ),
   scene(
     {

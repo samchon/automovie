@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeQuadruped } from "../animals/AutoMovieArchetypeQuadruped";
-import type { AutoMovieArchetypeCloth } from "../props/AutoMovieArchetypeCloth";
-import type { AutoMovieArchetypeCord } from "../props/AutoMovieArchetypeCord";
+import type { AutoMovieArchetypeQuadruped } from "../animals/domestic/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeCloth } from "../props/household/AutoMovieArchetypeCloth";
+import type { AutoMovieArchetypeCord } from "../props/equipment/AutoMovieArchetypeCord";
 import type { AutoMovieArchetypeArmour } from "../weapons/AutoMovieArchetypeArmour";
 
 /**

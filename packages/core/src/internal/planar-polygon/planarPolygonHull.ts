@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { PLANAR_POLYGON_EPSILON } from "./PLANAR_POLYGON_EPSILON";
 import { walkFloorHull } from "./walkFloorHull";
 

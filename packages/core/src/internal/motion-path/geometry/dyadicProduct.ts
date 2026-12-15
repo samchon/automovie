@@ -1,6 +1,6 @@
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 
 /**
  * The exact product of doubles as a dyadic.

@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeClipboard } from "../../props/AutoMovieArchetypeClipboard";
+import { AutoMovieArchetypeClipboard } from "../../props/equipment/AutoMovieArchetypeClipboard";
 import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
 import { prepareStationeryDraw } from "./prepareStationeryDraw";
 

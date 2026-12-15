@@ -1,5 +1,5 @@
 // After IHMC Robotics, PolygonWiggler.convertToInequalityConstraints l.287-420.
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { IPlanarPolygonPointRow } from "./IPlanarPolygonPointRow";
 
 /**

@@ -20,6 +20,5 @@ test("builds the drawn atlatl at its drawn length and weight under its scene id"
     close(archetypeExtent(atlatl, "y").size, figure(atlatl.dimensions, "length"), `length ${seed}`);
     close(atlatl.body.mass, figure(atlatl.dimensions, "mass"), `mass ${seed}`);
     assert.equal(atlatl.id, "camp/atlatl");
-    assert.equal(atlatl.name, "atlatl");
   }
 });

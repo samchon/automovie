@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionSample,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import { preparePlantedJoints } from "./preparePlantedJoints";
 
 /**

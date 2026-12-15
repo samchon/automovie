@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
-import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/IAutoMovieRenderSelectPlacedChecksGripWindow";
+import { AutoMovieRenderSkinnedMesh } from "../../scene/skeletal/AutoMovieRenderSkinnedMesh";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { IAutoMovieRenderSelectPlacedChecksGripWindow } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksGripWindow";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { select } from "../diagnostic-overlays/select";
+import { FILM_COLLISION_CACHES } from "./FILM_COLLISION_CACHES";
+import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import { inspectFilmProduction } from "./inspectFilmProduction";
 import { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
@@ -77,6 +79,62 @@ test("retains one prepared rhythm episode and draws its measured point only at i
 });
 
 describe("inspectFilmProduction collision reuse", (): void => {
+  test("a separately placed shot cannot supply the next timeline sweep", async (): Promise<void> => {
+    const geometry: IInspectFilmProductionProps["geometry"] =
+      await AutoMovieCorePhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const prop: THREE.Mesh = new THREE.Mesh(box, material);
+    prop.name = "prop";
+    scene.add(prop);
+    const seeks: number[] = [];
+    function place(at: number): void {
+      seeks.push(at);
+      prop.position.x = at;
+      scene.updateMatrixWorld(true);
+    }
+    const production: IInspectFilmProductionProps["production"] = {
+      scene, camera, seek: place, dispose: (): void => {},
+    };
+    function read(
+      source: IInspectFilmProductionProps["production"],
+      outputFrame: number,
+      byShot: boolean,
+    ): IAutoMovieInspectionDiagnostics {
+      return inspectFilmProduction({
+        name: "film", production: source, fps: 24, geometry,
+        sample: {
+          scene, camera, width: 320, height: 320, mode: "delivery",
+          time: { filmTime: outputFrame / 24, outputFrame },
+          ...(byShot ? {} : { place }),
+        },
+      });
+    }
+    try {
+      place(0);
+      read(production, 0, false);
+      assert.ok(FILM_COLLISION_CACHES.get(production)?.previous);
+      prop.position.x = 8;
+      scene.updateMatrixWorld(true);
+      read(production, 1, true);
+      assert.equal(FILM_COLLISION_CACHES.get(production)?.previous, undefined);
+      place(2 / 24);
+      seeks.length = 0;
+      const warm: IAutoMovieInspectionDiagnostics = read(production, 2, false);
+      assert.ok(seeks.includes(1 / 24));
+      assert.equal(prop.position.x, 2 / 24);
+      const warmSeeks: number[] = seeks.slice();
+      seeks.length = 0;
+      assert.deepEqual(read({ ...production }, 2, false), warm);
+      assert.deepEqual(seeks, warmSeeks);
+    } finally {
+      box.dispose();
+      material.dispose();
+    }
+  });
+
   test("carries active fitted support and grip roles into their exact collision pairs", async (): Promise<void> => {
     const geometry = await AutoMovieCorePhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();

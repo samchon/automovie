@@ -3,7 +3,7 @@ import type {
   IAutoMovieSceneCollision,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import type { IFindCollisionWitnessProps } from "../collision-inspection/IFindCollisionWitnessProps";
 import type { IAtOutcome } from "./IAtOutcome";

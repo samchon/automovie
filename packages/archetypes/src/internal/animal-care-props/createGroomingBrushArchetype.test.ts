@@ -16,30 +16,31 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: str
 
 describe("createGroomingBrushArchetype", (): void => {
   test("draws the length, width and bristle depth of the two body brushes read", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createGroomingBrushArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         {
           name: "length",
-          measure: (seed: number): number => archetypeExtent(requireArchetypeFixture(createGroomingBrushArchetype({}, seed)), "z").size,
+          measure: (sample: Sample): number => archetypeExtent(sample, "z").size,
           minimum: 0.17,
           maximum: 0.2,
           source: GROOMING_BRUSH_SOURCE,
         },
         {
           name: "width",
-          measure: (seed: number): number => archetypeExtent(requireArchetypeFixture(createGroomingBrushArchetype({}, seed)), "x").size,
+          measure: (sample: Sample): number => archetypeExtent(sample, "x").size,
           minimum: 0.08,
           maximum: 0.085,
           source: GROOMING_BRUSH_SOURCE,
         },
         {
           name: "bristle",
-          measure: (seed: number): number => archetypeExtent(requireArchetypeFixture(createGroomingBrushArchetype({}, seed)), "y", ["bristles"]).size,
+          measure: (sample: Sample): number => archetypeExtent(sample, "y", ["bristles"]).size,
           minimum: 0.025,
           maximum: 0.03,
           source: GROOMING_BRUSH_SOURCE,
         },
-      ]),
+      ], (seed: number): Sample => requireArchetypeFixture(createGroomingBrushArchetype({}, seed))),
       [],
     );
   });

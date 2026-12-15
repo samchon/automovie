@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionLegged } from "../../legged/AutoMovieMotionLegged";
+import type { AutoMovieMotionLegged } from "../../primitives/legged/quadruped/AutoMovieMotionLegged";
 import { finishImprintPreparation } from "../nonhuman-transport/imprint-refusal/finishImprintPreparation";
 import { refuseImprintContact } from "../nonhuman-transport/imprint-refusal/refuseImprintContact";
 

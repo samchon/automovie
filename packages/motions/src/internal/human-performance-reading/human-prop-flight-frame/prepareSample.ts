@@ -50,13 +50,14 @@ export function prepareSample(
     let contact: IRested = first;
     for (const leg of legs) {
       if (local < leg.start) break;
-      if (local < leg.end || leg.contact === undefined) {
+      if (local < leg.end || (leg.contact === undefined && leg === legs.at(-1))) {
         const state: IAutoMovieProjectileState = leg.at(
           Math.min(local, leg.end),
         );
         return origin(state.position, state.rotation ?? contact.rotation);
       }
-      contact = leg.contact;
+      // Leaving the edge of a support starts a free flight without impact.
+      if (leg.contact !== undefined) contact = leg.contact;
     }
     return contact.frame(t);
   };

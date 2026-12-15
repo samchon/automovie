@@ -1,10 +1,10 @@
-import { AutoMovieTemplateScaffold } from "@automovie/template";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { AutoMovieCliScaffold } from "../../scaffold";
 import { runCliCommand } from "./runCliCommand";
 
 describe("runCliCommand", () => {
@@ -17,7 +17,7 @@ describe("runCliCommand", () => {
         root,
       );
       assert.equal(status, 0);
-      const files: Record<string, string> = AutoMovieTemplateScaffold.create({ kind: "production", name: "demo-film" });
+      const files: Record<string, string> = AutoMovieCliScaffold.create({ kind: "production", name: "demo-film" });
       assert.deepEqual(listFiles(directory), Object.keys(files).sort());
       assert.equal(fs.readFileSync(path.join(directory, "package.json"), "utf8"), files["package.json"]);
     });

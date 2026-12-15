@@ -1,5 +1,5 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";

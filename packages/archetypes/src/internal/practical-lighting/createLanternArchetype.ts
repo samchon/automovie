@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLantern } from "../../props/AutoMovieArchetypeLantern";
+import type { AutoMovieArchetypeLantern } from "../../props/equipment/AutoMovieArchetypeLantern";
 import { lanternPracticalLightConstruction } from "./lanternPracticalLightConstruction";
 
 /** Build a hurricane lantern standing at model Y zero with its bail raised. */

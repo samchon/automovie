@@ -3,8 +3,8 @@ import type {
   IAutoMovieSceneCollision,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollectCollisionPartsBudget } from "../collision-inspection/ICollectCollisionPartsBudget";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";

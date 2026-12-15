@@ -26,21 +26,23 @@ export interface IAutoMovieMeshMorphTarget {
   /**
    * Vertices the deltas belong to, strictly increasing integers in
    * `[0, vertexCount)`; `null` or omission stores one triple per mesh vertex.
+   * A prepared or decoded skin may carry a `Uint32Array` view instead.
    */
-  indices?: number[] | null;
+  indices?: number[] | Uint32Array | null;
 
   /**
    * Flat position deltas `[dx,dy,dz,...]` in metres, in the mesh's own frame:
    * one triple per entry of `indices`, or per mesh vertex when `indices` is
-   * `null`.
+   * `null`. A prepared or decoded skin may carry a quantized `Float32Array`.
    */
-  positions: number[];
+  positions: number[] | Float32Array;
 
   /**
    * Flat normal deltas `[dx,dy,dz,...]`, laid out as `positions`; `null`
-   * leaves normals unchanged by this target.
+   * leaves normals unchanged by this target. A prepared or decoded skin may
+   * carry a quantized `Float32Array`.
    */
-  normals: number[] | null;
+  normals: number[] | Float32Array | null;
 
   /**
    * Pose-driven weight; `null` or omission leaves the weight to expressions. A

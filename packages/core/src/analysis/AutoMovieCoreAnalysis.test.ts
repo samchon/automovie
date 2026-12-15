@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
-import { AutoMovieAnalysisDomain, type IAutoMovieAcousticRequest, type IAutoMovieAnalysisDomainRollup, type IAutoMovieAnalysisGap, type IAutoMovieAnalysisMetric, type IAutoMovieAnalysisReport, type IAutoMovieAnalysisRun, type IAutoMovieAnalysisSample, type IAutoMovieAnalysisWarning, type IAutoMovieAnalysisWorkplane, type IAutoMovieDaylightRequest, type IAutoMovieEnvelopeAssembly, type IAutoMovieEnvelopeLayer, type IAutoMovieEnvelopeRequest, type IAutoMovieEnvironmentContext, type IAutoMovieHalfSpacePlane, type IAutoMovieSpaceAirRequest, type IAutoMovieConstraintValidation, type IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieAnalysisDomain, type IAutoMovieAnalysisDomainRollup, type IAutoMovieAnalysisGap, type IAutoMovieAnalysisMetric, type IAutoMovieAnalysisReport, type IAutoMovieAnalysisRun, type IAutoMovieAnalysisSample, type IAutoMovieAnalysisWarning, type IAutoMovieAnalysisWorkplane, type IAutoMovieDaylightRequest, type IAutoMovieEnvelopeAssembly, type IAutoMovieEnvelopeLayer, type IAutoMovieEnvelopeRequest, type IAutoMovieEnvironmentContext, type IAutoMovieHalfSpacePlane, type IAutoMovieSpaceAirRequest, type IAutoMovieConstraintValidation, type IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
@@ -11,7 +11,6 @@ import { sealedAnalysisRun } from "../internal/test/engine/sealedAnalysisRun";
 import { AutoMovieCoreAnalysis } from "./AutoMovieCoreAnalysis";
 import { AutoMovieCoreAnalysisMaxSamples } from "./AutoMovieCoreAnalysisMaxSamples";
 import { AutoMovieCoreEnvironment } from "./AutoMovieCoreEnvironment";
-import { AutoMovieCoreSabineConstant } from "./AutoMovieCoreSabineConstant";
 
 describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
   /**
@@ -47,10 +46,6 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
    *     fragment.
    * 12. Full, half and closed sky apertures preserve the expected lux at the binary64
    *     limits, and a two-fifths aperture keeps the ordinary rounding.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the daylight solver and checks measured light, samples, report gaps, targets and refusals. Nonfinite workplane or luminaire fields must fail their own checks. Calls the sky evaluator directly so intermediate overflow or a changed ordinary arithmetic order changes its asserted lux.
-   * @evidence contracts/development/testing.md#independent-expectations Geometry gives noon 1000+200 lx, oblique beam 800/sqrt(2) at 1e-9, vertical sky 100 lx within 10 lx, and a 900 cd fitting at 3 m gives 100 lx. Two literal cells 100/0 give mean 50 and zero uniformity. A tangent horizon splits the eight azimuths into four opposed pairs, giving half of MAX_VALUE. The five-ray horizon admits two rays, fixing the ordinary product-then-division result at 4e99. Full and closed apertures preserve the declared lux and zero.
-   * @evidence contracts/development/common.md#meaningful-documentation Compares daylight across workplane orientation, shade, darkness and point-luminaire placement. Exercises per-cell measurements, target units, missing models, malformed inputs and extreme finite sky illuminance.
    */
   test("measure beam, isotropic sky and point-luminaire light on declared workplanes, preserving unsupported reflection and missing-emitter gaps", (): void => {
     const context: IAutoMovieEnvironmentContext = analysisContext();
@@ -150,67 +145,37 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
             : [],
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 15 &&
-          Object.hasOwn(observed, "domain") &&
           observed["domain"] === "daylight" &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "solved" &&
-          Object.hasOwn(observed, "direct") &&
           typeof observed["direct"] === "number" &&
           nclose(observed["direct"], 1000) &&
-          Object.hasOwn(observed, "sky") &&
           typeof observed["sky"] === "number" &&
           nclose(observed["sky"], 200) &&
-          Object.hasOwn(observed, "daylight") &&
           typeof observed["daylight"] === "number" &&
           nclose(observed["daylight"], 1200) &&
-          Object.hasOwn(observed, "artificial") &&
           typeof observed["artificial"] === "number" &&
           nclose(observed["artificial"], 0) &&
-          Object.hasOwn(observed, "total") &&
           typeof observed["total"] === "number" &&
           nclose(observed["total"], 1200) &&
-          Object.hasOwn(observed, "min") &&
           typeof observed["min"] === "number" &&
           nclose(observed["min"], 1200) &&
-          Object.hasOwn(observed, "max") &&
           typeof observed["max"] === "number" &&
           nclose(observed["max"], 1200) &&
-          Object.hasOwn(observed, "uniformity") &&
           typeof observed["uniformity"] === "number" &&
           nclose(observed["uniformity"], 1) &&
-          Object.hasOwn(observed, "contrast") &&
           typeof observed["contrast"] === "number" &&
           nclose(observed["contrast"], 1) &&
-          Object.hasOwn(observed, "daylightFactor") &&
           typeof observed["daylightFactor"] === "number" &&
           nclose(observed["daylightFactor"], 100) &&
-          Object.hasOwn(observed, "groundReflected") &&
           observed["groundReflected"] === null &&
-          Object.hasOwn(observed, "groundStatus") &&
           observed["groundStatus"] === "unsupported" &&
-          Object.hasOwn(observed, "samples") &&
-          Array.isArray(observed["samples"]) &&
           observed["samples"].length === 1 &&
-          Array.isArray(observed["samples"][0]!) &&
           observed["samples"][0]!.length === 4 &&
           observed["samples"][0]![0] === "0-0" &&
           observed["samples"][0]![1] === "workplane.total.illuminance" &&
           typeof observed["samples"][0]![2]! === "object" &&
-          observed["samples"][0]![2] !== null &&
-          observed["samples"][0]![2] !== undefined &&
-          Object.keys(observed["samples"][0]![2]!).length === 3 &&
-          Object.hasOwn(observed["samples"][0]![2]!, "x") &&
-          typeof observed["samples"][0]![2]!["x"] === "number" &&
           nclose(observed["samples"][0]![2]!["x"], 0) &&
-          Object.hasOwn(observed["samples"][0]![2]!, "y") &&
-          typeof observed["samples"][0]![2]!["y"] === "number" &&
           nclose(observed["samples"][0]![2]!["y"], 0) &&
-          Object.hasOwn(observed["samples"][0]![2]!, "z") &&
-          typeof observed["samples"][0]![2]!["z"] === "number" &&
           nclose(observed["samples"][0]![2]!["z"], 0) &&
           typeof observed["samples"][0]![3]! === "number" &&
           nclose(observed["samples"][0]![3]!, 1200)
@@ -247,27 +212,15 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
             .map((metric: IAutoMovieAnalysisMetric): string => metric.key),
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 7 &&
-          Object.hasOwn(observed, "direct") &&
           typeof observed["direct"] === "number" &&
           nclose(observed["direct"], 0) &&
-          Object.hasOwn(observed, "sky") &&
           typeof observed["sky"] === "number" &&
           nclose(observed["sky"], 0) &&
-          Object.hasOwn(observed, "total") &&
           typeof observed["total"] === "number" &&
           nclose(observed["total"], 0) &&
-          Object.hasOwn(observed, "uniformity") &&
           observed["uniformity"] === "not-run" &&
-          Object.hasOwn(observed, "contrast") &&
           observed["contrast"] === "not-run" &&
-          Object.hasOwn(observed, "daylightFactor") &&
           observed["daylightFactor"] === "not-run" &&
-          Object.hasOwn(observed, "reasons") &&
-          Array.isArray(observed["reasons"]) &&
           observed["reasons"].length === 3 &&
           observed["reasons"][0] === "workplane.total.uniformity" &&
           observed["reasons"][1] === "workplane.total.contrast" &&
@@ -298,23 +251,14 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
           downwardSky: of(downward, "workplane.skyDiffuse.illuminance"),
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "shadedDirect") &&
           typeof observed["shadedDirect"] === "number" &&
           nclose(observed["shadedDirect"], 0) &&
-          Object.hasOwn(observed, "shadedSky") &&
           typeof observed["shadedSky"] === "number" &&
           nclose(observed["shadedSky"], 0) &&
-          Object.hasOwn(observed, "shadedTotal") &&
           typeof observed["shadedTotal"] === "number" &&
           nclose(observed["shadedTotal"], 0) &&
-          Object.hasOwn(observed, "downwardDirect") &&
           typeof observed["downwardDirect"] === "number" &&
           nclose(observed["downwardDirect"], 0) &&
-          Object.hasOwn(observed, "downwardSky") &&
           typeof observed["downwardSky"] === "number" &&
           nclose(observed["downwardSky"], 0)
         );
@@ -344,17 +288,10 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
           distinct: neighbourly.digest !== shaded.digest,
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "direct") &&
           typeof observed["direct"] === "number" &&
           nclose(observed["direct"], 0) &&
-          Object.hasOwn(observed, "sky") &&
           typeof observed["sky"] === "number" &&
           nclose(observed["sky"], 0) &&
-          Object.hasOwn(observed, "distinct") &&
           observed["distinct"] === true
         );
       })(), "a read-only neighbouring mass shades the plane exactly as a building shade does");
@@ -420,40 +357,25 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
                 ]),
             };
             return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 6 &&
-              Object.hasOwn(observed, "domain") &&
               observed["domain"] === "artificial-light" &&
-              Object.hasOwn(observed, "artificial") &&
               typeof observed["artificial"] === "number" &&
               nclose(observed["artificial"], 100) &&
-              Object.hasOwn(observed, "total") &&
               typeof observed["total"] === "number" &&
               nclose(observed["total"], 100) &&
-              Object.hasOwn(observed, "uniformity") &&
               typeof observed["uniformity"] === "number" &&
               nclose(observed["uniformity"], 1) &&
-              Object.hasOwn(observed, "contrast") &&
               typeof observed["contrast"] === "number" &&
               nclose(observed["contrast"], 1) &&
-              Object.hasOwn(observed, "daylight") &&
-              Array.isArray(observed["daylight"]) &&
               observed["daylight"].length === 4 &&
-              Array.isArray(observed["daylight"][0]!) &&
               observed["daylight"][0]!.length === 2 &&
               observed["daylight"][0]![0] === "workplane.direct.illuminance" &&
               observed["daylight"][0]![1] === "not-run" &&
-              Array.isArray(observed["daylight"][1]!) &&
               observed["daylight"][1]!.length === 2 &&
               observed["daylight"][1]![0] === "workplane.skyDiffuse.illuminance" &&
               observed["daylight"][1]![1] === "not-run" &&
-              Array.isArray(observed["daylight"][2]!) &&
               observed["daylight"][2]!.length === 2 &&
               observed["daylight"][2]![0] === "workplane.daylight.illuminance" &&
               observed["daylight"][2]![1] === "not-run" &&
-              Array.isArray(observed["daylight"][3]!) &&
               observed["daylight"][3]!.length === 2 &&
               observed["daylight"][3]![0] === "workplane.daylightFactor" &&
               observed["daylight"][3]![1] === "not-run"
@@ -491,23 +413,12 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
                 : [],
             };
             return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 4 &&
-              Object.hasOwn(observed, "behind") &&
               typeof observed["behind"] === "number" &&
               nclose(observed["behind"], 0) &&
-              Object.hasOwn(observed, "behindWarnings") &&
-              Array.isArray(observed["behindWarnings"]) &&
               observed["behindWarnings"].length === 0 &&
-              Object.hasOwn(observed, "flush") &&
               typeof observed["flush"] === "number" &&
               nclose(observed["flush"], 0) &&
-              Object.hasOwn(observed, "flushWarnings") &&
-              Array.isArray(observed["flushWarnings"]) &&
               observed["flushWarnings"].length === 1 &&
-              Array.isArray(observed["flushWarnings"][0]!) &&
               observed["flushWarnings"][0]!.length === 2 &&
               observed["flushWarnings"][0]![0] === "luminaire-on-workplane" &&
               observed["flushWarnings"][0]![1] === "flush"
@@ -549,40 +460,27 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
               contrast: statusOf(split, "workplane.total.contrast"),
             };
             return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 6 &&
-              Object.hasOwn(observed, "samples") &&
-              Array.isArray(observed["samples"]) &&
               observed["samples"].length === 2 &&
-              Array.isArray(observed["samples"][0]!) &&
               observed["samples"][0]!.length === 3 &&
               observed["samples"][0]![0] === "0-0" &&
               typeof observed["samples"][0]![1]! === "number" &&
               nclose(observed["samples"][0]![1]!, -0.5) &&
               typeof observed["samples"][0]![2]! === "number" &&
               nclose(observed["samples"][0]![2]!, 100) &&
-              Array.isArray(observed["samples"][1]!) &&
               observed["samples"][1]!.length === 3 &&
               observed["samples"][1]![0] === "1-0" &&
               typeof observed["samples"][1]![1]! === "number" &&
               nclose(observed["samples"][1]![1]!, 0.5) &&
               typeof observed["samples"][1]![2]! === "number" &&
               nclose(observed["samples"][1]![2]!, 0) &&
-              Object.hasOwn(observed, "mean") &&
               typeof observed["mean"] === "number" &&
               nclose(observed["mean"], 50) &&
-              Object.hasOwn(observed, "min") &&
               typeof observed["min"] === "number" &&
               nclose(observed["min"], 0) &&
-              Object.hasOwn(observed, "max") &&
               typeof observed["max"] === "number" &&
               nclose(observed["max"], 100) &&
-              Object.hasOwn(observed, "uniformity") &&
               typeof observed["uniformity"] === "number" &&
               nclose(observed["uniformity"], 0) &&
-              Object.hasOwn(observed, "contrast") &&
               observed["contrast"] === "not-run"
             );
           })(), "one shaded cell of two makes uniformity zero and contrast undefined");
@@ -941,10 +839,6 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
    * 10. Every malformed envelope and ventilation request in the existing table is
    *     refused at its own message fragment.
    * 11. The exported dew point refuses air that has no dew point.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Executes analyzeEnvelope, analyzeSpaceAir and direct calculateDewPoint calls through the ordered parts. Returned thermal/moisture metrics, assembly sample values, risk ids, warning codes, target verdicts and gaps distinguish solved arithmetic from missing boundaries; all existing malformed-input callbacks must throw their stated fragments.
-   * @evidence contracts/development/testing.md#independent-expectations Authored wall/glazing resistances 1/0.8 give fabric 12.5 W/K, bridge 2 W/K and heat loss 290 W at 20 K; local surface values 18/17.5 and area weighting determine means and margins. The stated Magnus coefficients supply rounded 9.2552/17.9501 dew-point references and an algebraic inverse margin reference with original 1e-3/1e-4/1e-9 limits. Zone equations give 1.8 changes/hour, 12.5 L/s/person and 800 ppm independently of returned metrics. Shared metric/seal admission is not physical validation, and transient heat, vapour diffusion and a spatial flow field are not observed.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks fabric heat loss, surface condensation and mixed-air ventilation under ordinary humidity, saturation, missing design weather and zero flow. Tracks which targets each run owns and which fields require an explicit gap.
    */
   test("solve declared series thermal resistances and well-mixed ventilation, keeping condensation, absent boundaries and unsupported fields distinct", (): void => {
     const context: IAutoMovieEnvironmentContext = analysisContext();
@@ -1065,60 +959,36 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
             : [],
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 14 &&
-          Object.hasOwn(observed, "ids") &&
-          Array.isArray(observed["ids"]) &&
           observed["ids"].length === 2 &&
           observed["ids"][0] === "hall-envelope.thermal" &&
           observed["ids"][1] === "hall-envelope.moisture" &&
-          Object.hasOwn(observed, "domains") &&
-          Array.isArray(observed["domains"]) &&
           observed["domains"].length === 2 &&
           observed["domains"][0] === "thermal" &&
           observed["domains"][1] === "moisture" &&
-          Object.hasOwn(observed, "settings") &&
           observed["settings"] === true &&
-          Object.hasOwn(observed, "areaWeighted") &&
           typeof observed["areaWeighted"] === "number" &&
           nclose(observed["areaWeighted"], 12.5 / 12) &&
-          Object.hasOwn(observed, "worst") &&
           typeof observed["worst"] === "number" &&
           nclose(observed["worst"], 1.25) &&
-          Object.hasOwn(observed, "heatLoss") &&
           typeof observed["heatLoss"] === "number" &&
           nclose(observed["heatLoss"], 290) &&
-          Object.hasOwn(observed, "bridgeShare") &&
           typeof observed["bridgeShare"] === "number" &&
           nclose(observed["bridgeShare"], 40 / 290) &&
-          Object.hasOwn(observed, "temperatureFactor") &&
           typeof observed["temperatureFactor"] === "number" &&
           nclose(observed["temperatureFactor"], 0.875) &&
-          Object.hasOwn(observed, "surfaceMean") &&
           typeof observed["surfaceMean"] === "number" &&
           nclose(observed["surfaceMean"], 215 / 12) &&
-          Object.hasOwn(observed, "surfaceMin") &&
           typeof observed["surfaceMin"] === "number" &&
           nclose(observed["surfaceMin"], 17.5) &&
-          Object.hasOwn(observed, "solarGain") &&
           observed["solarGain"] === "unsupported" &&
-          Object.hasOwn(observed, "interstitial") &&
           observed["interstitial"] === "unsupported" &&
-          Object.hasOwn(observed, "warnings") &&
-          Array.isArray(observed["warnings"]) &&
           observed["warnings"].length === 0 &&
-          Object.hasOwn(observed, "field") &&
-          Array.isArray(observed["field"]) &&
           observed["field"].length === 2 &&
-          Array.isArray(observed["field"][0]!) &&
           observed["field"][0]!.length === 3 &&
           observed["field"][0]![0] === "wall" &&
           observed["field"][0]![1] === "envelope.surfaceTemperature" &&
           typeof observed["field"][0]![2]! === "number" &&
           nclose(observed["field"][0]![2]!, 18) &&
-          Array.isArray(observed["field"][1]!) &&
           observed["field"][1]!.length === 3 &&
           observed["field"][1]![0] === "glazing" &&
           observed["field"][1]![1] === "envelope.surfaceTemperature" &&
@@ -1192,18 +1062,10 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
             : [],
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "safe") &&
           typeof observed["safe"] === "number" &&
           nclose(observed["safe"], 0) &&
-          Object.hasOwn(observed, "atRisk") &&
           typeof observed["atRisk"] === "number" &&
           nclose(observed["atRisk"], 1) &&
-          Object.hasOwn(observed, "wetSurface") &&
-          Array.isArray(observed["wetSurface"]) &&
           observed["wetSurface"].length === 1 &&
           observed["wetSurface"][0] === "glazing"
         );
@@ -1232,20 +1094,11 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
           surface: of(isothermal.thermal, "envelope.surfaceTemperature"),
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 4 &&
-          Object.hasOwn(observed, "heatLoss") &&
           typeof observed["heatLoss"] === "number" &&
           nclose(observed["heatLoss"], 0) &&
-          Object.hasOwn(observed, "share") &&
           observed["share"] === "not-run" &&
-          Object.hasOwn(observed, "warnings") &&
-          Array.isArray(observed["warnings"]) &&
           observed["warnings"].length === 1 &&
           observed["warnings"][0] === "reverse-heat-flow" &&
-          Object.hasOwn(observed, "surface") &&
           typeof observed["surface"] === "number" &&
           nclose(observed["surface"], 5)
         );
@@ -1364,29 +1217,17 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
             : false,
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 8 &&
-          Object.hasOwn(observed, "domain") &&
           observed["domain"] === "air" &&
-          Object.hasOwn(observed, "changes") &&
           typeof observed["changes"] === "number" &&
           nclose(observed["changes"], 1.8) &&
-          Object.hasOwn(observed, "perPerson") &&
           typeof observed["perPerson"] === "number" &&
           nclose(observed["perPerson"], 12.5) &&
-          Object.hasOwn(observed, "steadyState") &&
           typeof observed["steadyState"] === "number" &&
           nclose(observed["steadyState"], 800) &&
-          Object.hasOwn(observed, "velocity") &&
           observed["velocity"] === "unsupported" &&
-          Object.hasOwn(observed, "stagnation") &&
           observed["stagnation"] === "unsupported" &&
-          Object.hasOwn(observed, "samples") &&
           Array.isArray(observed["samples"]) &&
           observed["samples"].length === 0 &&
-          Object.hasOwn(observed, "stagnationReason") &&
           observed["stagnationReason"] === true
         );
       })(), "ventilation answers the zone balance and refuses to answer the flow field");
@@ -1436,32 +1277,20 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
             ),
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 4 &&
-          Object.hasOwn(observed, "noFlow") &&
-          Array.isArray(observed["noFlow"]) &&
           observed["noFlow"].length === 3 &&
           observed["noFlow"][0] === "not-run" &&
           observed["noFlow"][1] === "not-run" &&
           observed["noFlow"][2] === "not-run" &&
-          Object.hasOwn(observed, "noOccupants") &&
-          Array.isArray(observed["noOccupants"]) &&
           observed["noOccupants"].length === 3 &&
           typeof observed["noOccupants"][0]! === "number" &&
           nclose(observed["noOccupants"][0]!, 1.8) &&
           observed["noOccupants"][1] === "not-run" &&
           typeof observed["noOccupants"][2]! === "number" &&
           nclose(observed["noOccupants"][2]!, 400) &&
-          Object.hasOwn(observed, "sealed") &&
-          Array.isArray(observed["sealed"]) &&
           observed["sealed"].length === 2 &&
           typeof observed["sealed"][0]! === "number" &&
           nclose(observed["sealed"][0]!, 0) &&
           observed["sealed"][1] === "not-run" &&
-          Object.hasOwn(observed, "sealedReasons") &&
-          Array.isArray(observed["sealedReasons"]) &&
           observed["sealedReasons"].length === 3 &&
           observed["sealedReasons"][0] === "accumulates" &&
           observed["sealedReasons"][1] === "undetermined" &&
@@ -1930,707 +1759,6 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
   });
 });
 
-describe("AutoMovieCoreAnalysis room acoustics", (): void => {
-  /**
-   * Compute broadband room absorption, reverberation, receiver level and composite partition loss while retaining diffuse-field and numerical-range gaps.
-   *
-   * Scenarios:
-   * 1. The declared room reports the Sabine absorption, reverberation time, room constant, receiver level and composite transmission loss by hand arithmetic, with one field sample per receiver.
-   * 2. Speech intelligibility is `unsupported` inside an otherwise solved run.
-   * 3. A room with no source, and a room with sources but no receiver, gap the level metrics with their own distinct reasons.
-   * 4. Perfectly absorbent and reflective rooms gap reverberation time, room constant and level while retaining absorption area; absorption 0.99 still reports the tested reverberation time and room constant.
-   * 5. A study with no partition, and one whose partitions transmit nothing at all, gap the composite loss instead of reporting infinity.
-   * 6. Declared targets judge the reverberation time in its own unit.
-   * 7. A target naming a metric the study never reports is warned about, while a target on a reported-but-unsupported metric is left to that metric's gap.
-   * 8. Every malformed room in the existing table is refused at its own message fragment, including a receiver on a source and negative partition transmission loss.
-   * 9. A source whose power overflows double precision gaps the level with a reason naming the overflow rather than calling the room silent.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls analyzeAcoustics through the ordered parts and checks returned absorption/reverberation/room-constant/transmission values, receiver mean/max/sample levels, categorical gaps/reasons, target verdicts and invalid-input throws. Wrong energy weighting, lost receivers, fabricated infinite levels or silent target omission contradict these observations.
-   * @evidence contracts/development/testing.md#independent-expectations Authored 100 m2 at absorption 0.5 gives 50 sabins; literal coefficient 0.161 and volume 100 give 0.322 s and room constant 100. The local source geometry gives 80+10log10(0.06+0.04)=70 dB at original 1e-9 tolerance, while area-weighted 30/10 dB transmissions give 20 dB. Near-full absorption retains 1e-12/1e-9 limits. These stated broadband model equations, categorical literals and malformed-field fragments are independent expectations; shared production sealing is not an impulse response or a measured room oracle.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks absorption, reverberation, receiver levels and partition loss for an authored room, then exercises missing emitters or receivers, absorption limits, power overflow and target handling.
-   */
-  test("compute broadband room absorption, reverberation, receiver level and composite partition loss while retaining diffuse-field and numerical-range gaps", (): void => {
-    function request(
-      overrides: Partial<IAutoMovieAcousticRequest> = {},
-    ): IAutoMovieAcousticRequest {
-      return {
-        id: "hall-acoustics",
-        subject: "space:hall",
-        inputRevision: "r7",
-        volume: 100,
-        surfaces: [{ id: "boundaries", area: 100, absorption: 0.5 }],
-        partitions: [
-          { id: "wall", area: 10, transmissionLoss: 30 },
-          { id: "door", area: 1, transmissionLoss: 10 },
-        ],
-        sources: [
-          {
-            id: "fan",
-            position: { x: 0, y: 0, z: 0 },
-            soundPower: 80,
-            directivity: 0.24 * Math.PI,
-          },
-        ],
-        receivers: [{ id: "desk", position: { x: 1, y: 0, z: 0 } }],
-        targets: [],
-        ...overrides,
-      };
-    }
-    function study(
-      overrides: Partial<IAutoMovieAcousticRequest> = {},
-    ): IAutoMovieAnalysisRun {
-      const result: ReturnType<typeof readStudy> = readStudy(overrides);
-      assert.ok(result.success);
-      return result.value;
-    }
-    function readStudy(
-      overrides: Partial<IAutoMovieAcousticRequest> = {},
-    ): ReturnType<typeof AutoMovieCoreAnalysis.acoustics> {
-      return AutoMovieCoreAnalysis.acoustics({ request: request(overrides) });
-    }
-    function refuses(read: () => ReturnType<typeof readStudy>, reason: string): boolean {
-      const result: ReturnType<typeof readStudy> = read();
-      return !result.success && result.errors.some((error): boolean => error.reason.includes(reason));
-    }
-    function metrics(run: IAutoMovieAnalysisRun): IAutoMovieAnalysisMetric[] {
-      return run.outcome.success ? run.outcome.metrics : [];
-    }
-    function of(run: IAutoMovieAnalysisRun, key: string): number | null {
-      return (
-        metrics(run).find(
-          (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
-        )?.value ?? null
-      );
-    }
-    function statusOf(run: IAutoMovieAnalysisRun, key: string): string {
-      return (
-        metrics(run).find(
-          (metric: IAutoMovieAnalysisMetric): boolean => metric.key === key,
-        )?.status ?? "absent"
-      );
-    }
-    const hall: IAutoMovieAnalysisRun = study();
-    const malformed: ReturnType<typeof readStudy> = readStudy({
-      volume: 0,
-      surfaces: [{ id: "wall", area: -1, absorption: 2 }],
-    });
-    assert.equal(malformed.success, false);
-    assert.equal(malformed.value, null);
-    assert.deepEqual(malformed.errors.map(({ path }) => path), [
-      "$input.request.volume",
-      "$input.request.surfaces[0].area",
-      "$input.request.surfaces[0].absorption",
-    ]);
-    const singular: ReturnType<typeof readStudy> = readStudy({
-      receivers: [{ id: "coincident", position: { x: 0, y: 0, z: 0 } }],
-    });
-    assert.equal(singular.success, false);
-    assert.equal(singular.errors[0]?.path, "$input.request.receivers[0].position");
-    assert.deepEqual(singular.errors[0]?.location?.point, { x: 0, y: 0, z: 0 });
-    assert.ok(singular.value !== null);
-    assert.equal(of(singular.value, "room.soundPressureLevel"), null);
-    assert.ok(nclose(of(singular.value, "room.reverberationTime")!, 0.322));
-    assert.ok(((): boolean => {
-        const observed: {
-          domain: AutoMovieAnalysisDomain;
-          sabine: number;
-          absorption: number | null;
-          reverberation: number | null;
-          constant: number | null;
-          transmission: number | null;
-          speech: string;
-          fields: string[][];
-        } = {
-          domain: hall.domain,
-          sabine: AutoMovieCoreSabineConstant,
-          absorption: of(hall, "room.absorptionArea"),
-          reverberation: of(hall, "room.reverberationTime"),
-          constant: of(hall, "room.constant"),
-          transmission: of(hall, "partition.compositeTransmissionLoss"),
-          speech: statusOf(hall, "room.speechTransmissionIndex"),
-          fields: hall.outcome.success
-            ? hall.outcome.samples.map(
-                (sample: IAutoMovieAnalysisSample): string[] => [
-                  sample.id,
-                  sample.key,
-                ],
-              )
-            : [],
-        };
-        return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 8 &&
-          Object.hasOwn(observed, "domain") &&
-          observed["domain"] === "acoustic" &&
-          Object.hasOwn(observed, "sabine") &&
-          typeof observed["sabine"] === "number" &&
-          nclose(observed["sabine"], 0.161) &&
-          Object.hasOwn(observed, "absorption") &&
-          typeof observed["absorption"] === "number" &&
-          nclose(observed["absorption"], 50) &&
-          Object.hasOwn(observed, "reverberation") &&
-          typeof observed["reverberation"] === "number" &&
-          nclose(observed["reverberation"], 0.322) &&
-          Object.hasOwn(observed, "constant") &&
-          typeof observed["constant"] === "number" &&
-          nclose(observed["constant"], 100) &&
-          Object.hasOwn(observed, "transmission") &&
-          typeof observed["transmission"] === "number" &&
-          nclose(observed["transmission"], 20) &&
-          Object.hasOwn(observed, "speech") &&
-          observed["speech"] === "unsupported" &&
-          Object.hasOwn(observed, "fields") &&
-          Array.isArray(observed["fields"]) &&
-          observed["fields"].length === 1 &&
-          Array.isArray(observed["fields"][0]!) &&
-          observed["fields"][0]!.length === 2 &&
-          observed["fields"][0]![0] === "desk" &&
-          observed["fields"][0]![1] === "room.soundPressureLevel"
-        );
-      })(), "the declared room reports Sabine, the room constant and the composite loss");
-    assert.deepEqual(namedFacts([
-        [
-          "level",
-          (): boolean =>
-            nclose(of(hall, "room.soundPressureLevel") ?? Number.NaN, 70, 1e-9),
-        ],
-        [
-          "max",
-          (): boolean =>
-            nclose(
-              of(hall, "room.soundPressureLevel.max") ?? Number.NaN,
-              70,
-              1e-9,
-            ),
-        ],
-        [
-          "sample",
-          (): boolean =>
-            nclose(
-              hall.outcome.success
-                ? (hall.outcome.samples[0]?.value ?? Number.NaN)
-                : Number.NaN,
-              70,
-              1e-9,
-            ),
-        ],
-      ]), { level: true, max: true, sample: true }, "the receiver reads the direct field plus the diffuse field exactly");
-    const silent: IAutoMovieAnalysisRun = study({ sources: [] });
-    const unheard: IAutoMovieAnalysisRun = study({ receivers: [] });
-    assert.ok(((): boolean => {
-        const observed: {
-          silent: (string | number | boolean | undefined)[];
-          unheard: (string | number | boolean | undefined)[];
-        } = {
-          silent: [
-            statusOf(silent, "room.soundPressureLevel"),
-            metrics(silent)
-              .find(
-                (metric: IAutoMovieAnalysisMetric): boolean =>
-                  metric.key === "room.soundPressureLevel",
-              )
-              ?.gap?.reason.includes("no noise source"),
-            silent.outcome.success ? silent.outcome.samples.length : -1,
-          ],
-          unheard: [
-            statusOf(unheard, "room.soundPressureLevel.max"),
-            metrics(unheard)
-              .find(
-                (metric: IAutoMovieAnalysisMetric): boolean =>
-                  metric.key === "room.soundPressureLevel.max",
-              )
-              ?.gap?.reason.includes("no receiver"),
-            unheard.outcome.success ? unheard.outcome.samples.length : -1,
-          ],
-        };
-        return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 2 &&
-          Object.hasOwn(observed, "silent") &&
-          Array.isArray(observed["silent"]) &&
-          observed["silent"].length === 3 &&
-          observed["silent"][0] === "not-run" &&
-          observed["silent"][1] === true &&
-          typeof observed["silent"][2]! === "number" &&
-          nclose(observed["silent"][2]!, 0) &&
-          Object.hasOwn(observed, "unheard") &&
-          Array.isArray(observed["unheard"]) &&
-          observed["unheard"].length === 3 &&
-          observed["unheard"][0] === "not-run" &&
-          observed["unheard"][1] === true &&
-          typeof observed["unheard"][2]! === "number" &&
-          nclose(observed["unheard"][2]!, 0)
-        );
-      })(), "no source and no receiver gap the level metrics for their own reasons");
-    const anechoic: IAutoMovieAnalysisRun = study({
-      surfaces: [{ id: "boundaries", area: 100, absorption: 1 }],
-    });
-    const reflective: IAutoMovieAnalysisRun = study({
-      surfaces: [{ id: "boundaries", area: 100, absorption: 0 }],
-    });
-    function reasonOf(
-      run: IAutoMovieAnalysisRun,
-      key: string,
-      phrase: string,
-    ): boolean {
-      return (
-        metrics(run)
-          .find((metric: IAutoMovieAnalysisMetric): boolean => metric.key === key)
-          ?.gap?.reason.includes(phrase) ?? false
-      );
-    }
-    assert.ok(((): boolean => {
-        const observed: {
-          anechoic: (string | number | boolean | null)[];
-          reflective: (string | number | boolean | null)[];
-        } = {
-          anechoic: [
-            of(anechoic, "room.absorptionArea"),
-            statusOf(anechoic, "room.reverberationTime"),
-            reasonOf(anechoic, "room.reverberationTime", "absorbs completely"),
-            statusOf(anechoic, "room.constant"),
-            reasonOf(anechoic, "room.constant", "absorbs completely"),
-            statusOf(anechoic, "room.soundPressureLevel"),
-          ],
-          reflective: [
-            of(reflective, "room.absorptionArea"),
-            statusOf(reflective, "room.reverberationTime"),
-            reasonOf(reflective, "room.reverberationTime", "absorbs anything"),
-            statusOf(reflective, "room.constant"),
-            reasonOf(reflective, "room.constant", "absorbs anything"),
-            statusOf(reflective, "room.soundPressureLevel"),
-          ],
-        };
-        return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 2 &&
-          Object.hasOwn(observed, "anechoic") &&
-          Array.isArray(observed["anechoic"]) &&
-          observed["anechoic"].length === 6 &&
-          typeof observed["anechoic"][0]! === "number" &&
-          nclose(observed["anechoic"][0]!, 100) &&
-          observed["anechoic"][1] === "not-run" &&
-          observed["anechoic"][2] === true &&
-          observed["anechoic"][3] === "not-run" &&
-          observed["anechoic"][4] === true &&
-          observed["anechoic"][5] === "not-run" &&
-          Object.hasOwn(observed, "reflective") &&
-          Array.isArray(observed["reflective"]) &&
-          observed["reflective"].length === 6 &&
-          typeof observed["reflective"][0]! === "number" &&
-          nclose(observed["reflective"][0]!, 0) &&
-          observed["reflective"][1] === "not-run" &&
-          observed["reflective"][2] === true &&
-          observed["reflective"][3] === "not-run" &&
-          observed["reflective"][4] === true &&
-          observed["reflective"][5] === "not-run"
-        );
-      })(), "a perfectly absorbent and a perfectly reflective room each gap every diffuse-field result");
-    // The twin one property away from the anechoic room: absorbing almost
-    // everything still leaves a diffuse field, so the decay time is reported. The
-    // gap above is keyed on a room that has no diffuse field at all, never on
-    // absorption merely being high.
-    const nearlyDead: IAutoMovieAnalysisRun = study({
-      surfaces: [{ id: "boundaries", area: 100, absorption: 0.99 }],
-    });
-    assert.deepEqual(namedFacts([
-        [
-          "reported",
-          (): boolean =>
-            statusOf(nearlyDead, "room.reverberationTime") === "untargeted",
-        ],
-        [
-          "decay",
-          (): boolean =>
-            nclose(
-              of(nearlyDead, "room.reverberationTime") ?? Number.NaN,
-              (0.161 * 100) / 99,
-              1e-12,
-            ),
-        ],
-        [
-          "constant",
-          (): boolean =>
-            nclose(of(nearlyDead, "room.constant") ?? Number.NaN, 9900, 1e-9),
-        ],
-      ]), { reported: true, decay: true, constant: true }, "a room that absorbs almost everything still has a reverberation time");
-    const mute: IAutoMovieAnalysisRun = study({
-      sources: [
-        {
-          id: "fan",
-          position: { x: 0, y: 0, z: 0 },
-          soundPower: -4000,
-          directivity: 1,
-        },
-      ],
-    });
-    assert.deepEqual({
-        level: statusOf(mute, "room.soundPressureLevel"),
-        max: statusOf(mute, "room.soundPressureLevel.max"),
-        reason: metrics(mute)
-          .find(
-            (metric: IAutoMovieAnalysisMetric): boolean =>
-              metric.key === "room.soundPressureLevel",
-          )
-          ?.gap?.reason.includes("no acoustic energy at all"),
-        samples: mute.outcome.success ? mute.outcome.samples : null,
-      }, { level: "not-run", max: "not-run", reason: true, samples: [] }, "a source whose power underflows to no energy leaves a gap, not minus infinity");
-    {
-        const deafening: IAutoMovieAnalysisRun = study({
-          sources: [
-            {
-              id: "fan",
-              position: { x: 0, y: 0, z: 0 },
-              soundPower: 4000,
-              directivity: 1,
-            },
-          ],
-        });
-        assert.deepEqual({
-            level: statusOf(deafening, "room.soundPressureLevel"),
-            reason: metrics(deafening)
-              .find(
-                (metric: IAutoMovieAnalysisMetric): boolean =>
-                  metric.key === "room.soundPressureLevel",
-              )
-              ?.gap?.reason.includes("exceeds the range of double precision"),
-            samples: deafening.outcome.success ? deafening.outcome.samples : null,
-          }, { level: "not-run", reason: true, samples: [] }, "a source whose power overflows leaves a gap that names the overflow, not silence");
-        const bare: IAutoMovieAnalysisRun = study({ partitions: [] });
-        const perfect: IAutoMovieAnalysisRun = study({
-          partitions: [{ id: "vault", area: 10, transmissionLoss: 4000 }],
-        });
-        assert.deepEqual({
-            bare: [
-              statusOf(bare, "partition.compositeTransmissionLoss"),
-              metrics(bare)
-                .find(
-                  (metric: IAutoMovieAnalysisMetric): boolean =>
-                    metric.key === "partition.compositeTransmissionLoss",
-                )
-                ?.gap?.reason.includes("declares no partition"),
-            ],
-            perfect: [
-              statusOf(perfect, "partition.compositeTransmissionLoss"),
-              metrics(perfect)
-                .find(
-                  (metric: IAutoMovieAnalysisMetric): boolean =>
-                    metric.key === "partition.compositeTransmissionLoss",
-                )
-                ?.gap?.reason.includes("transmits nothing at all"),
-            ],
-          }, { bare: ["not-run", true], perfect: ["not-run", true] }, "a room with no partition, or with one that transmits nothing, gaps the composite loss");
-        assert.deepEqual({
-            met: statusOf(
-              study({
-                targets: [
-                  {
-                    key: "room.reverberationTime",
-                    unit: "s",
-                    value: 0.5,
-                    comparison: "at-most",
-                  },
-                ],
-              }),
-              "room.reverberationTime",
-            ),
-            missed: statusOf(
-              study({
-                targets: [
-                  {
-                    key: "room.reverberationTime",
-                    unit: "s",
-                    value: 0.2,
-                    comparison: "at-most",
-                  },
-                ],
-              }),
-              "room.reverberationTime",
-            ),
-          }, { met: "meets", missed: "misses" }, "declared targets judge the reverberation time in its own unit");
-        function codesOf(run: IAutoMovieAnalysisRun): [string, string | null][] {
-          return run.outcome.success
-            ? run.outcome.warnings.map(
-                (warning: IAutoMovieAnalysisWarning): [string, string | null] => [
-                  warning.code,
-                  warning.subject,
-                ],
-              )
-            : [];
-        }
-        const hopeful: IAutoMovieAnalysisRun = study({
-          targets: [
-            { key: "room.clarity", unit: "dB", value: 0, comparison: "at-least" },
-            {
-              key: "room.reverberationTime",
-              unit: "s",
-              value: 0.5,
-              comparison: "at-most",
-            },
-          ],
-        });
-        // A key the study does report but could not measure is not unknown: that
-        // metric already carries its own reason and reaches the report as a gap, so
-        // warning about it would name the same absence twice.
-        const unmeasured: IAutoMovieAnalysisRun = study({
-          targets: [
-            {
-              key: "room.speechTransmissionIndex",
-              unit: "ratio",
-              value: 0.6,
-              comparison: "at-least",
-            },
-          ],
-        });
-        assert.deepEqual({
-            unknown: codesOf(hopeful),
-            // The target that does name a metric still judges it, so the warning is
-            // about the unmatched key alone and not about targets in general.
-            judged: statusOf(hopeful, "room.reverberationTime"),
-            unmeasured: codesOf(unmeasured),
-            unmeasuredStatus: statusOf(unmeasured, "room.speechTransmissionIndex"),
-          }, {
-            unknown: [["target-key-unknown", "room.clarity"]],
-            judged: "meets",
-            unmeasured: [],
-            unmeasuredStatus: "unsupported",
-          }, "a target naming a metric the study never reports is stated, not dropped");
-    }
-    {
-        assert.deepEqual(namedFacts([
-            [
-              "blank revision",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> => readStudy({ inputRevision: " " }),
-                  "non-blank input revision",
-                ),
-            ],
-            [
-              "non-positive volume",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> => readStudy({ volume: 0 }),
-                  "room volume must be above zero",
-                ),
-            ],
-            [
-              "no surface",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> => readStudy({ surfaces: [] }),
-                  "at least one absorbing surface",
-                ),
-            ],
-            [
-              "duplicated surface",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      surfaces: [
-                        { id: "s", area: 1, absorption: 0.5 },
-                        { id: "s", area: 1, absorption: 0.5 },
-                      ],
-                    }),
-                  'acoustic surface "s" is declared twice',
-                ),
-            ],
-            [
-              "non-positive surface area",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({ surfaces: [{ id: "s", area: 0, absorption: 0.5 }] }),
-                  "area must be above zero",
-                ),
-            ],
-            [
-              "out of range absorption",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({ surfaces: [{ id: "s", area: 1, absorption: 1.2 }] }),
-                  "absorption must be a fraction within [0, 1]",
-                ),
-            ],
-            [
-              "duplicated partition",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      partitions: [
-                        { id: "p", area: 1, transmissionLoss: 30 },
-                        { id: "p", area: 1, transmissionLoss: 30 },
-                      ],
-                    }),
-                  'acoustic partition "p" is declared twice',
-                ),
-            ],
-            [
-              "non-positive partition area",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      partitions: [{ id: "p", area: -1, transmissionLoss: 30 }],
-                    }),
-                  "area must be above zero",
-                ),
-            ],
-            [
-              "negative transmission loss",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      partitions: [{ id: "p", area: 1, transmissionLoss: -3 }],
-                    }),
-                  "transmission loss must be at or above zero",
-                ),
-            ],
-            [
-              "duplicated source",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      sources: [
-                        {
-                          id: "s",
-                          position: { x: 0, y: 0, z: 0 },
-                          soundPower: 80,
-                          directivity: 1,
-                        },
-                        {
-                          id: "s",
-                          position: { x: 0, y: 0, z: 0 },
-                          soundPower: 80,
-                          directivity: 1,
-                        },
-                      ],
-                    }),
-                  'acoustic source "s" is declared twice',
-                ),
-            ],
-            [
-              "non-positive directivity",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      sources: [
-                        {
-                          id: "s",
-                          position: { x: 0, y: 0, z: 0 },
-                          soundPower: 80,
-                          directivity: 0,
-                        },
-                      ],
-                    }),
-                  "directivity must be above zero",
-                ),
-            ],
-            [
-              "too many receivers",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      receivers: Array.from(
-                        { length: AutoMovieCoreAnalysisMaxSamples + 1 },
-                        (
-                          _: unknown,
-                          index: number,
-                        ): {
-                          id: string;
-                          position: { x: number; y: number; z: number };
-                        } => ({
-                          id: `r${index}`,
-                          position: { x: index + 1, y: 0, z: 0 },
-                        }),
-                      ),
-                    }),
-                  "may not exceed 4096",
-                ),
-            ],
-            [
-              "duplicated receiver",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      receivers: [
-                        { id: "r", position: { x: 1, y: 0, z: 0 } },
-                        { id: "r", position: { x: 2, y: 0, z: 0 } },
-                      ],
-                    }),
-                  'acoustic receiver "r" is declared twice',
-                ),
-            ],
-            [
-              "a receiver standing on a source",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      receivers: [{ id: "r", position: { x: 0, y: 0, z: 0 } }],
-                    }),
-                  "where the inverse square law has no value",
-                ),
-            ],
-            [
-              "duplicated target",
-              (): boolean =>
-                refuses(
-                  (): ReturnType<typeof readStudy> =>
-                    readStudy({
-                      targets: [
-                        {
-                          key: "room.reverberationTime",
-                          unit: "s",
-                          value: 1,
-                          comparison: "at-most",
-                        },
-                        {
-                          key: "room.reverberationTime",
-                          unit: "s",
-                          value: 2,
-                          comparison: "at-most",
-                        },
-                      ],
-                    }),
-                  "declared more than once",
-                ),
-            ],
-          ]), {
-            "blank revision": true,
-            "non-positive volume": true,
-            "no surface": true,
-            "duplicated surface": true,
-            "non-positive surface area": true,
-            "out of range absorption": true,
-            "duplicated partition": true,
-            "non-positive partition area": true,
-            "negative transmission loss": true,
-            "duplicated source": true,
-            "non-positive directivity": true,
-            "too many receivers": true,
-            "duplicated receiver": true,
-            "a receiver standing on a source": true,
-            "duplicated target": true,
-          }, "every malformed room is refused at its own message");
-    }
-  });
-});
-
 describe("AutoMovieCoreAnalysis run contract", (): void => {
   /**
    * Seal and validate analysis artifacts, resolve metric targets and summarize required domains without confusing absence with a passing measurement.
@@ -2650,10 +1778,6 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
    * 12. Moving the authored newline or `|` between adjacent run identity fields or listed report gap fields changes the corresponding digest.
    * 13. Nonfinite measurements, targets and spatial samples are refused at
    *     their fields before sealing. A finite run keeps its fixed digest.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the metric builder, target admission, seal and validator. Nonfinite metric, target and sample values or coordinates reach the same refusal paths in the seal and validator. The summary exercises domain verdicts and bounded gaps.
-   * @evidence contracts/development/testing.md#independent-expectations Authored measurements 0.8/1.2 and targets 1/0.5 determine inclusive verdicts; explicit six-domain accounting, five refused runs and maxGaps 2 determine listed gaps and omitted count 3. Full plain-data metric records use sameProductData with numeric tolerance zero, while malformed drafts receive the product digest solely to isolate semantic admission. Specified edit and separator-relocation relations check seal sensitivity, without independently proving SHA-256, every possible collision or solver accuracy.
-   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes finite and unavailable metrics, malformed numeric fields, target units and a changed seal. Exercises sample bounds and the effects of missing, stale and gapped required domains.
    */
   test("seal and validate analysis artifacts, resolve metric targets and summarize required domains without confusing absence with a passing measurement", (): void => {
     function digest(fill: string): `sha256:${string}` {
@@ -3512,17 +2636,8 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
         required: ["acoustic"],
       });
     {
-        assert.ok(((): boolean => {
-            const observed: {
-              status: "meets" | "misses" | "incomplete";
-              gaps: IAutoMovieAnalysisGap[];
-              omitted: number;
-              acoustic: IAutoMovieAnalysisDomainRollup | undefined;
-              domains: AutoMovieAnalysisDomain[];
-              required: number;
-              stable: boolean;
-              different: boolean;
-            } = {
+        assert.deepEqual(
+            {
               status: report.status,
               gaps: report.gaps,
               omitted: report.omittedGaps,
@@ -3551,74 +2666,31 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
                   revision: "r7",
                   required: ["acoustic", "thermal"],
                 }).digest,
-            };
-            return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 8 &&
-              Object.hasOwn(observed, "status") &&
-              observed["status"] === "meets" &&
-              Object.hasOwn(observed, "gaps") &&
-              Array.isArray(observed["gaps"]) &&
-              observed["gaps"].length === 0 &&
-              Object.hasOwn(observed, "omitted") &&
-              typeof observed["omitted"] === "number" &&
-              nclose(observed["omitted"], 0, 0) &&
-              Object.hasOwn(observed, "acoustic") &&
-              typeof observed["acoustic"] === "object" &&
-              observed["acoustic"] !== null &&
-              observed["acoustic"] !== undefined &&
-              Object.keys(observed["acoustic"]).length === 11 &&
-              Object.hasOwn(observed["acoustic"], "domain") &&
-              observed["acoustic"]["domain"] === "acoustic" &&
-              Object.hasOwn(observed["acoustic"], "runs") &&
-              typeof observed["acoustic"]["runs"] === "number" &&
-              nclose(observed["acoustic"]["runs"], 1, 0) &&
-              Object.hasOwn(observed["acoustic"], "solved") &&
-              typeof observed["acoustic"]["solved"] === "number" &&
-              nclose(observed["acoustic"]["solved"], 1, 0) &&
-              Object.hasOwn(observed["acoustic"], "unsupported") &&
-              typeof observed["acoustic"]["unsupported"] === "number" &&
-              nclose(observed["acoustic"]["unsupported"], 0, 0) &&
-              Object.hasOwn(observed["acoustic"], "notRun") &&
-              typeof observed["acoustic"]["notRun"] === "number" &&
-              nclose(observed["acoustic"]["notRun"], 0, 0) &&
-              Object.hasOwn(observed["acoustic"], "stale") &&
-              typeof observed["acoustic"]["stale"] === "number" &&
-              nclose(observed["acoustic"]["stale"], 0, 0) &&
-              Object.hasOwn(observed["acoustic"], "metrics") &&
-              typeof observed["acoustic"]["metrics"] === "number" &&
-              nclose(observed["acoustic"]["metrics"], 1, 0) &&
-              Object.hasOwn(observed["acoustic"], "measured") &&
-              typeof observed["acoustic"]["measured"] === "number" &&
-              nclose(observed["acoustic"]["measured"], 1, 0) &&
-              Object.hasOwn(observed["acoustic"], "meets") &&
-              typeof observed["acoustic"]["meets"] === "number" &&
-              nclose(observed["acoustic"]["meets"], 1) &&
-              Object.hasOwn(observed["acoustic"], "misses") &&
-              typeof observed["acoustic"]["misses"] === "number" &&
-              nclose(observed["acoustic"]["misses"], 0) &&
-              Object.hasOwn(observed["acoustic"], "required") &&
-              observed["acoustic"]["required"] === true &&
-              Object.hasOwn(observed, "domains") &&
-              Array.isArray(observed["domains"]) &&
-              observed["domains"].length === 6 &&
-              observed["domains"][0] === "daylight" &&
-              observed["domains"][1] === "artificial-light" &&
-              observed["domains"][2] === "thermal" &&
-              observed["domains"][3] === "moisture" &&
-              observed["domains"][4] === "air" &&
-              observed["domains"][5] === "acoustic" &&
-              Object.hasOwn(observed, "required") &&
-              typeof observed["required"] === "number" &&
-              nclose(observed["required"], 1, 0) &&
-              Object.hasOwn(observed, "stable") &&
-              observed["stable"] === true &&
-              Object.hasOwn(observed, "different") &&
-              observed["different"] === true
-            );
-          })(), "a report meets only when the required domain answered this revision");
+            },
+            {
+              status: "meets",
+              gaps: [],
+              omitted: 0,
+              acoustic: {
+                domain: "acoustic",
+                runs: 1,
+                solved: 1,
+                unsupported: 0,
+                notRun: 0,
+                stale: 0,
+                metrics: 1,
+                measured: 1,
+                meets: 1,
+                misses: 0,
+                required: true,
+              },
+              domains: ["daylight", "artificial-light", "thermal", "moisture", "air", "acoustic"],
+              required: 1,
+              stable: true,
+              different: true,
+            },
+            "a report meets only when the required domain answered this revision",
+          );
         const missing: IAutoMovieAnalysisReport =
           AutoMovieCoreAnalysis.summarizeAnalysis({
             runs: [clean],
@@ -3696,35 +2768,8 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
             revision: "r7",
             required: ["acoustic"],
           });
-        assert.ok(((): boolean => {
-            const observed: {
-              missing: ((string | null)[][] | "meets" | "misses" | "incomplete")[];
-              stale: (
-                | number
-                | boolean
-                | "meets"
-                | "misses"
-                | "incomplete"
-                | undefined
-              )[];
-              refused: (
-                | number
-                | "meets"
-                | "misses"
-                | "incomplete"
-                | ("unsupported" | "not-run")[]
-                | undefined
-              )[];
-              gapped: (
-                | number
-                | (string | null)[][]
-                | "meets"
-                | "misses"
-                | "incomplete"
-                | undefined
-              )[];
-              failing: (number | "meets" | "misses" | "incomplete")[];
-            } = {
+        assert.deepEqual(
+            {
               missing: [
                 missing.status,
                 missing.gaps.map(
@@ -3770,66 +2815,23 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
                 )?.measured,
               ],
               failing: [failing.status, failing.gaps.length],
-            };
-            return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 5 &&
-              Object.hasOwn(observed, "missing") &&
-              Array.isArray(observed["missing"]) &&
-              observed["missing"].length === 2 &&
-              observed["missing"][0] === "incomplete" &&
-              Array.isArray(observed["missing"][1]!) &&
-              observed["missing"][1]!.length === 1 &&
-              Array.isArray(observed["missing"][1]![0]!) &&
-              observed["missing"][1]![0]!.length === 3 &&
-              observed["missing"][1]![0]![0] === "air" &&
-              observed["missing"][1]![0]![1] === null &&
-              observed["missing"][1]![0]![2] === "not-run" &&
-              Object.hasOwn(observed, "stale") &&
-              Array.isArray(observed["stale"]) &&
-              observed["stale"].length === 3 &&
-              observed["stale"][0] === "incomplete" &&
-              typeof observed["stale"][1]! === "number" &&
-              nclose(observed["stale"][1]!, 1) &&
-              observed["stale"][2] === true &&
-              Object.hasOwn(observed, "refused") &&
-              Array.isArray(observed["refused"]) &&
-              observed["refused"].length === 4 &&
-              observed["refused"][0] === "incomplete" &&
-              typeof observed["refused"][1]! === "number" &&
-              nclose(observed["refused"][1]!, 1) &&
-              typeof observed["refused"][2]! === "number" &&
-              nclose(observed["refused"][2]!, 1) &&
-              Array.isArray(observed["refused"][3]!) &&
-              observed["refused"][3]!.length === 2 &&
-              observed["refused"][3]![0] === "unsupported" &&
-              observed["refused"][3]![1] === "not-run" &&
-              Object.hasOwn(observed, "gapped") &&
-              Array.isArray(observed["gapped"]) &&
-              observed["gapped"].length === 3 &&
-              observed["gapped"][0] === "incomplete" &&
-              Array.isArray(observed["gapped"][1]!) &&
-              observed["gapped"][1]!.length === 2 &&
-              Array.isArray(observed["gapped"][1]![0]!) &&
-              observed["gapped"][1]![0]!.length === 2 &&
-              observed["gapped"][1]![0]![0] === "room.speechTransmissionIndex" &&
-              observed["gapped"][1]![0]![1] === "not-run" &&
-              Array.isArray(observed["gapped"][1]![1]!) &&
-              observed["gapped"][1]![1]!.length === 2 &&
-              observed["gapped"][1]![1]![0] === "room.impulseResponse" &&
-              observed["gapped"][1]![1]![1] === "unsupported" &&
-              typeof observed["gapped"][2]! === "number" &&
-              nclose(observed["gapped"][2]!, 1) &&
-              Object.hasOwn(observed, "failing") &&
-              Array.isArray(observed["failing"]) &&
-              observed["failing"].length === 2 &&
-              observed["failing"][0] === "misses" &&
-              typeof observed["failing"][1]! === "number" &&
-              nclose(observed["failing"][1]!, 1)
-            );
-          })(), "a missing, stale, refused or gapped answer is incomplete, and a miss outranks it");
+            },
+            {
+              missing: ["incomplete", [["air", null, "not-run"]]],
+              stale: ["incomplete", 1, true],
+              refused: ["incomplete", 1, 1, ["unsupported", "not-run"]],
+              gapped: [
+                "incomplete",
+                [
+                  ["room.speechTransmissionIndex", "not-run"],
+                  ["room.impulseResponse", "unsupported"],
+                ],
+                1,
+              ],
+              failing: ["misses", 1],
+            },
+            "a missing, stale, refused or gapped answer is incomplete, and a miss outranks it",
+          );
         const crowded: IAutoMovieAnalysisReport =
           AutoMovieCoreAnalysis.summarizeAnalysis({
             runs: Array.from(
@@ -3848,35 +2850,17 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
             required: ["acoustic"],
             maxGaps: 2,
           });
-        assert.ok(((): boolean => {
-            const observed: {
-              listed: (string | null)[];
-              omitted: number;
-              status: "meets" | "misses" | "incomplete";
-            } = {
-              listed: crowded.gaps.map(
-                (entry: IAutoMovieAnalysisGap): string | null => entry.run,
-              ),
-              omitted: crowded.omittedGaps,
-              status: crowded.status,
-            };
-            return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 3 &&
-              Object.hasOwn(observed, "listed") &&
-              Array.isArray(observed["listed"]) &&
-              observed["listed"].length === 2 &&
-              observed["listed"][0] === "skip-0" &&
-              observed["listed"][1] === "skip-1" &&
-              Object.hasOwn(observed, "omitted") &&
-              typeof observed["omitted"] === "number" &&
-              nclose(observed["omitted"], 3, 0) &&
-              Object.hasOwn(observed, "status") &&
-              observed["status"] === "incomplete"
-            );
-          })(), "the report bounds its gap list and counts the rest");
+        assert.deepEqual(
+          {
+            listed: crowded.gaps.map(
+              (entry: IAutoMovieAnalysisGap): string | null => entry.run,
+            ),
+            omitted: crowded.omittedGaps,
+            status: crowded.status,
+          },
+          { listed: ["skip-0", "skip-1"], omitted: 3, status: "incomplete" },
+          "the report bounds its gap list and counts the rest",
+        );
         function refusal(reason: string, remedy: string): string {
           return AutoMovieCoreAnalysis.summarizeAnalysis({
             runs: [

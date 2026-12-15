@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
-import type { AutoMovieMotionSiege } from "../../siege/AutoMovieMotionSiege";
+import { AutoMovieMotionProp } from "../../primitives/entity/prop/AutoMovieMotionProp";
+import type { AutoMovieMotionSiege } from "../../templates/siege/AutoMovieMotionSiege";
 import { describePropMotionFinding } from "../entity-interaction/prop-motion/describePropMotionFinding";
 import { fractureBottom } from "../entity-interaction/prop-motion/fractureBottom";
 import { prepareFractureFloor } from "../entity-interaction/prop-motion/prepareFractureFloor";
@@ -216,7 +216,7 @@ export function prepareWallBreak<WallLink extends string>(
         projectile: {
           origin: frame.position,
           velocity,
-          gravity: AutoMovieCoreGravity.DOWN,
+          gravity: AutoMovieCoreGravity.down(),
           attitude: { kind: "fixed", rotation },
         },
         radius: 0,

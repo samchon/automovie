@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalSwingReference } from "../../physics/AutoMovieCorePhysicalSwingReference";
+import type { AutoMovieCorePhysicalSwingReference } from "../../physics/dynamics/AutoMovieCorePhysicalSwingReference";
 import { preparePhysicalJointRelativeRotation } from "../physical-joint-targets/preparePhysicalJointRelativeRotation";
 import {
   inverse,

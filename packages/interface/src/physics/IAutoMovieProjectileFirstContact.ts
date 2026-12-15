@@ -1,6 +1,6 @@
-import type { IAutoMovieResolveContactEvents } from "../geometry/IAutoMovieResolveContactEvents";
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieResolveContactEvents } from "../geometry/primitive/IAutoMovieResolveContactEvents";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieProjectile } from "./IAutoMovieProjectile";
 import type { IAutoMovieProjectileFirstContactContinuousPose } from "./IAutoMovieProjectileFirstContactContinuousPose";
 import type { IAutoMovieProjectileFirstContactShapePose } from "./IAutoMovieProjectileFirstContactShapePose";

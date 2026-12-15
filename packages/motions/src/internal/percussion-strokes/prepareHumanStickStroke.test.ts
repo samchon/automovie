@@ -15,8 +15,8 @@ import type {
 import { prepareHumanStickStroke } from "./prepareHumanStickStroke";
 import { PERCUSSION_STROKE_HEIGHT } from "./PERCUSSION_STROKE_HEIGHT";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import type { AutoMovieMotionHumanInstrumentStroke } from "../../authoring/AutoMovieMotionHumanInstrumentStroke";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import type { AutoMovieMotionHumanInstrumentStroke } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { testAffordance } from "../test/motions/testAffordance";
 import { motionActionContext } from "../test/motions/motionActionContext";

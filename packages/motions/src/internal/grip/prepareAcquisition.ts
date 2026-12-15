@@ -8,12 +8,13 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
@@ -21,52 +22,59 @@ import type { ISelectiveSetDownGripMeasure } from "../grasp/ISelectiveSetDownGri
 import { mapHumanGripGeometryFinding } from "../grasp/mapHumanGripGeometryFinding";
 import { prepareHumanGripMaterial } from "../grasp/prepareHumanGripMaterial";
 import { prepareSelectiveSetDownGripMeasure } from "../grasp/prepareSelectiveSetDownGripMeasure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IGrasp } from "./IGrasp";
 import { acquiredGrip } from "./acquiredGrip";
 import { readGripSocket } from "./readGripSocket";
 
-/** Verify the material digits on the wrist the prepared arm displays. */
+interface IAcquisition {
+  posture: IAutoMovieMotionHumanPosture;
+  grasp?: IGrasp;
+}
+
+interface IAcquisitionFrame {
+  local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative>;
+  rest: ReturnType<typeof readGripSocket>;
+  verify: (grasp: IGrasp, part: IAutoMovieMotionHumanPreparedPart) =>
+    IAutoMovieResult<IAcquisition, IAutoMovieMotionError, null>;
+}
+
+/** Bind one closure frame across candidate wrists and the pinned retry. */
 export function prepareAcquisition<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGrip.IOn<Instant>,
-  grasp: IGrasp,
   closed: number,
-): (part: IAutoMovieMotionHumanPreparedPart) => IAutoMovieResult<IGrasp | undefined, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAcquisitionFrame, IAutoMovieMotionError, null> {
   const { body } = context;
   const hand = `${props.side}Hand` as const;
   const index = AutoMovieCoreBoneIndex[hand];
   const read = body.poseResolution.prepareBones([hand]);
   const assemble = prepareAssembleHumanPosture(body);
-  const close = prepareCloseHumanGrip(body, props.side, grasp.kind);
-  const digits = props.digits?.close ?? HUMAN_GRIP_CLOSING[grasp.kind];
   const target: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
       closed,
     );
-  if (!target.success) return (): typeof target => target;
+  if (!target.success) return target;
   const local: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
     AutoMovieCoreRigidTransform.prepareRelative(target.value);
   const rest = readGripSocket(body, props.side);
-  const colliders = grasp.colliders ?? [];
-  const material = grasp.fixedWrist === true
-    ? prepareHumanGripMaterial(body, props.side, colliders)
-    : undefined;
-  const box =
-    grasp.opposedPads === true && colliders[0]?.shape.kind === "box"
-      ? colliders[0]
-      : undefined;
-  const measure =
-    box === undefined
-      ? undefined
-      : prepareSelectiveSetDownGripMeasure(body, props.side);
-  return (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieResult<IGrasp | undefined, IAutoMovieMotionError, null> => {
+  const second: number = humanOutgoingTrackSecond(closed, props.phases.end);
+  let measure: ReturnType<typeof prepareSelectiveSetDownGripMeasure> | undefined;
+  let kind: IGrasp["kind"] | undefined;
+  let close: ReturnType<typeof prepareCloseHumanGrip> | undefined;
+  return { ...target, value: { local, rest, verify } };
+
+  function verify(
+    grasp: IGrasp,
+    part: IAutoMovieMotionHumanPreparedPart,
+  ): IAutoMovieResult<IAcquisition, IAutoMovieMotionError, null> {
+    const colliders: NonNullable<IGrasp["colliders"]> = grasp.colliders ?? [];
+    const box = grasp.opposedPads === true ? colliders[0] : undefined;
     const posed: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> = prepareHumanBeneathObservation(
       AutoMovieMotionHumanAuthoring.over(context, [part]),
-    )(humanOutgoingTrackSecond(closed, props.phases.end));
-    if (!posed.success) return withContactWarnings(posed, target);
+    )(second);
+    if (!posed.success) return posed;
     const pose: ReturnType<typeof assemble>["pose"] = assemble(
       posed.value,
     ).pose;
@@ -74,10 +82,10 @@ export function prepareAcquisition<Instant extends string>(
     const wrist = { point: bone.worldPosition, rotation: bone.worldRotation };
     let held: IGrasp["fingers"];
     const warnings: IAutoMovieMotionError[] = [
-      ...(target.warnings ?? []),
       ...(posed.warnings ?? []),
     ];
-    if (box?.shape.kind === "box" && measure !== undefined) {
+    if (box?.shape.kind === "box") {
+      measure ??= prepareSelectiveSetDownGripMeasure(body, props.side);
       const fingers = grasp.fingers ?? {};
       const bones = body.poseResolution.resolveMap({
         ...pose,
@@ -103,9 +111,14 @@ export function prepareAcquisition<Instant extends string>(
       if (!contact.success)
         return { success: false, value: null, errors: contact.errors.map((source: (typeof contact.errors)[number]): IAutoMovieMotionError => mapHumanGripGeometryFinding(source, context.offset + closed, context.subject)), warnings };
       if (!contact.value || !received.clear(box.shape, box.frame))
-        return { success: true, value: undefined, warnings };
+        return { success: true, value: { posture: posed.value }, warnings };
       held = fingers;
     } else {
+      if (close === undefined || kind !== grasp.kind) {
+        kind = grasp.kind;
+        close = prepareCloseHumanGrip(body, props.side, kind);
+      }
+      const digits = props.digits?.close ?? HUMAN_GRIP_CLOSING[grasp.kind];
       const fingers = close(wrist, colliders);
       const touches = (digit: IAutoMovieMotionHumanGrip.Digit): boolean =>
         (fingers.gaps[digit] ?? Infinity) <= AutoMovieCoreFilmTolerance.SITE;
@@ -114,20 +127,25 @@ export function prepareAcquisition<Instant extends string>(
           (fingers.gaps[digit] ?? -Infinity) < -AutoMovieCoreFilmTolerance.RIGID,
         )
       )
-        return { success: true, value: undefined, warnings };
-      if (digits.includes("Thumb") && !touches("Thumb")) return { success: true, value: undefined, warnings };
+        return { success: true, value: { posture: posed.value }, warnings };
+      if (digits.includes("Thumb") && !touches("Thumb")) return { success: true, value: { posture: posed.value }, warnings };
       if (
         digits.some((digit) => digit !== "Thumb") &&
         !digits.some((digit) => digit !== "Thumb" && touches(digit))
       )
-        return { success: true, value: undefined, warnings };
-      if (material?.(wrist, fingers.joints) === false) return { success: true, value: undefined, warnings };
+        return { success: true, value: { posture: posed.value }, warnings };
+      if (grasp.fixedWrist === true &&
+        !prepareHumanGripMaterial(body, props.side, colliders)(wrist, fingers.joints))
+        return { success: true, value: { posture: posed.value }, warnings };
       held = fingers.joints;
     }
     return {
       success: true,
-      value: acquiredGrip(grasp, props.target, local, rest, wrist, held),
+      value: {
+        posture: posed.value,
+        grasp: acquiredGrip(grasp, props.target, local, rest, wrist, held),
+      },
       warnings,
     };
-  };
+  }
 }

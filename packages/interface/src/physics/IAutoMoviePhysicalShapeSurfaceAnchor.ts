@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** World support-feature point and direction selected from an admitted collider. */
 export namespace IAutoMoviePhysicalShapeSurfaceAnchor {

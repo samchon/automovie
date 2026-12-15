@@ -22,8 +22,9 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import type { AutoMovieMotionHumanGuard } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IHumanGuardFoot } from "../guard-footwork/IHumanGuardFoot";
@@ -34,7 +35,6 @@ import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrac
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { HUMAN_GUARD_TURNED_JOINTS } from "./HUMAN_GUARD_TURNED_JOINTS";
 import { HUMAN_STANCE_STAY } from "./HUMAN_STANCE_STAY";
-import type { IHumanGuardPreparedPrefix } from "./IHumanGuardPreparedPrefix";
 import type { IHumanGuardStanceKey } from "./IHumanGuardStanceKey";
 import type { IHumanGuardStanceState } from "./IHumanGuardStanceState";
 import { prepareHumanGuardStanceRead } from "./prepareHumanGuardStanceRead";
@@ -49,7 +49,11 @@ import { readHumanGuardStance } from "./readHumanGuardStance";
 export function prepareHumanGuardTake<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanGuard.ITake<Instant>,
-): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IHumanGuardPreparedPrefix | null> {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionError,
+  AutoMovieMotionHumanGuard.IPreparedPrefix | null
+> {
   const start: number = props.phases.time(props.start);
   const formed: number = props.phases.time(props.end);
   const end: number =

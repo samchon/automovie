@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 
 /** A planted foot ranked by its distance from the capture point. */
 export interface IPhysicalDisturbanceResponseChooseRankedItem {

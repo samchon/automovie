@@ -3,7 +3,7 @@ import type {
   IAutoMovieJointPose,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKinematics } from "../../../motion/AutoMovieCoreMotionKinematics";
+import type { AutoMovieCoreMotionKinematics } from "../../../motion/evaluation/AutoMovieCoreMotionKinematics";
 
 /**
  * Hand an oriented effector's rotation and position to a capture.

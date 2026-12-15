@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeCigarette } from "../../props/AutoMovieArchetypeCigarette";
+import { AutoMovieArchetypeCigarette } from "../../props/equipment/AutoMovieArchetypeCigarette";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
 import { prepareSmokingPropDraw } from "./prepareSmokingPropDraw";
 

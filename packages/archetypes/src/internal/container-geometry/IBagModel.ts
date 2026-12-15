@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
 
 export interface IBagModel {
   name: AutoMovieArchetypeBag.Model | undefined;

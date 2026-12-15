@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHumanF1Centres";
+import type { AutoMovieHumanF1Centres } from "../f1/AutoMovieHumanF1Centres";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
@@ -15,13 +15,6 @@ import { humanF1CentresSection } from "./humanF1CentresSection";
 
 /**
  * How far a family's path stands from its sections' own centres and from its bone line, at every knot.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The section's centre is the mean of its four guide extremes in the chart about the path point (zero when the path is the section's centre line); the bone distance is the path point's distance to the polyline through the joint centres.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One section read and one point-to-polyline distance per knot.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Reads the stored fields only, no loft; a family with fewer than two joint centres reports no bone distance.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the knots times the bone line's segments.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure measurement coordinates no shared work.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
  */
 export function humanF1CentresOffsets(family: IAutoMovieHumanConicLoft.IFamily): IOffset[] {
   const names: readonly string[] =

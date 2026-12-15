@@ -13,7 +13,27 @@ describe("determinantMatrix3", () => {
     assert.equal(determinantMatrix3([1, 1, 1, 1, 1 + e, 1, 1, 1, 1 + e]), 2 ** -104);
   });
 
+  test("keeps the orientation of a cancelling determinant under a row swap", () => {
+    const delta: number = 2 ** -40;
+    // Subtracting the first row from the others leaves two diagonal delta terms.
+    const rows: number[] = [1, 1, 1, 1, 1 + delta, 1, 1, 1, 1 + delta];
+    assert.ok(Math.abs(determinantMatrix3(rows) - delta ** 2) <= delta ** 2 * 1e-12);
+    assert.ok(Math.abs(determinantMatrix3(swapFirstRows(rows)) + delta ** 2) <= delta ** 2 * 1e-12);
+  });
+
+  test("returns finite determinants whose factors span the exponent range", () => {
+    const product: number = determinantMatrix3([2 ** 800, 0, 0, 0, 2 ** 800, 0, 0, 0, 2 ** -1000]);
+    assert.ok(Math.abs(product - 2 ** 600) <= 2 ** 600 * 1e-12);
+    // a^2 d - a b c with a = 2^-800, b = 2^300, c = 2^-101, d = 2^1000 is
+    // 2^-600 - 2^-601, though a^2 alone underflows to zero.
+    const underflow: number[] = [2 ** -800, 0, 2 ** 300, 0, 2 ** -800, 0, 2 ** -101, 0, 2 ** 1000];
+    assert.equal(determinantMatrix3(underflow), 2 ** -601);
+    assert.equal(determinantMatrix3(swapFirstRows(underflow)), -(2 ** -601));
+    assert.throws(() => determinantMatrix3([2 ** -400, 0, 0, 0, 2 ** -400, 0, 0, 0, 2 ** -400]));
+  });
+
   test("returns zero for a singular matrix", () => {
+    assert.equal(determinantMatrix3([1, 2, 3, 1, 2, 3, 4, 5, 6]), 0);
     assert.equal(determinantMatrix3([1, 2, 3, 2, 4, 6, 7, 8, 9]), 0);
   });
 
@@ -25,3 +45,7 @@ describe("determinantMatrix3", () => {
     );
   });
 });
+
+function swapFirstRows(flat: readonly number[]): number[] {
+  return [...flat.slice(3, 6), ...flat.slice(0, 3), ...flat.slice(6)];
+}

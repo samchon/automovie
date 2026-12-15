@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMoviePose,
 } from "@automovie/interface";
@@ -11,9 +12,10 @@ import type { IHumanGoalKey } from "./IHumanGoalKey";
  */
 export function prepareDisplayHumanGoalKey(
   context: IAutoMovieMotionHumanActionContext,
+  requested: readonly AutoMovieHumanoidBone[],
 ): (key: IHumanGoalKey) => IAutoMoviePose {
   const display: ReturnType<typeof prepareDisplayHumanPosture> =
-    prepareDisplayHumanPosture(context.body, context.entry.pose);
+    prepareDisplayHumanPosture(context.body, context.entry.pose, requested);
   return (key: IHumanGoalKey): IAutoMoviePose => {
     context.work?.({
       kind: "fit",

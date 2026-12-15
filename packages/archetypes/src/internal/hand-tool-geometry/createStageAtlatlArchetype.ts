@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageAtlatl } from "../../props/AutoMovieArchetypeStageAtlatl";
+import { AutoMovieArchetypeStageAtlatl } from "../../props/equipment/AutoMovieArchetypeStageAtlatl";
 import { atlatlThrowers } from "../handheld-accessories/atlatlThrowers";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";

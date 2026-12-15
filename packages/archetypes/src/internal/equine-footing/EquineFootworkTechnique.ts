@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
-import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
+import { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
+import { AutoMovieArchetypeEquineScramble } from "../../animals/equine/AutoMovieArchetypeEquineScramble";
 import type { EquineLateralTechnique } from "../equine-body-placement/EquineLateralTechnique";
 import type { EquineJumpTechnique } from "../equine-flight/EquineJumpTechnique";
 import type { IEquineFootworkReinBack } from "./IEquineFootworkReinBack";

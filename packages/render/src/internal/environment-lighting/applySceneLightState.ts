@@ -5,6 +5,7 @@ import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTran
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
+import { applyLightShadow } from "./applyLightShadow";
 
 /**
  * Write one {@link IAutoMovieLight}'s value onto the `three.js` light that plays
@@ -38,6 +39,7 @@ export function applySceneLightState(
   light: IAutoMovieLight,
 ): void {
   applySceneObjectTransform(target, light.transform);
+  if (light.type === "directional") applyLightShadow(target, light);
   target.color.setRGB(light.color.r, light.color.g, light.color.b);
   target.intensity = light.intensity;
   if (light.type === "point" && isPointLight(target))

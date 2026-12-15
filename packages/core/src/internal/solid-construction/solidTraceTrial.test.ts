@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieSolidAtlas, IAutoMovieSolidSurface } from "@automovie/interface";
 
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
 import { solidTraceTrial } from "./solidTraceTrial";
 
 describe("solidTraceTrial", () => {

@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionChain } from "@automovie/core";
 
-import type { AutoMovieMotionFish } from "../../../entity/AutoMovieMotionFish";
+import type { AutoMovieMotionFish } from "../../../primitives/entity/aquatic/AutoMovieMotionFish";
 
 /**
  * Prepare a transverse body wave in the XZ plane.

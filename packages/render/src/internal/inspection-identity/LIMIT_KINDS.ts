@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 
 /**
  * Every kind of work an observation may spend.

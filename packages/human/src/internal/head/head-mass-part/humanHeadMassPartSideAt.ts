@@ -11,14 +11,6 @@ import { humanHeadMassPartSectionAt } from "./humanHeadMassPartSectionAt";
  * A lateral line is the explicit geometric direction used for the ear's
  * p2 datum; Cho Figure 1 does not specify a world-space normal formula.
  * This evaluates the authored section, never a realized parent mesh.
- *
- * @evidence contracts/common.md#principled-implementation Solves the selected side of the common original conic section at fixed world X and Y.
- * @evidence contracts/common.md#clear-and-simple-design Shares source/fullness preparation with frontAt and returns the named scalp endpoint.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not translate a finished ear onto a skin or substitute a local normal projection for the scalp endpoint.
- * @evidence contracts/common.md#meaningful-documentation States the lateral-line convention and original-section boundary.
- * @evidence contracts/performance.md#efficient-algorithms A bounded fifty-step monotone quarter inversion follows one source preparation.
- * @evidence contracts/performance.md#reuse-equivalent-work Uses the same source section as other head attachments.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Returns one tuple and retains no part or source globally.
  */
 export function humanHeadMassPartSideAt(
   part: IAutoMovieViewPart,

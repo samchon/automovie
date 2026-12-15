@@ -24,9 +24,6 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
  * 3. From one planted foot, the other lifted, a step with no length covers
  *    its share of the performer's own fighting stance, read through
  *    `guard.stance.length`, since a lone foot stands no length.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Plans the steps through the guard step's owner on a real body's standing entry.
- * @evidence contracts/development/testing.md#independent-expectations Computes the longest step from Perry and Burnfield's hip angles and the body's hip height.
  */
 describe("prepareHumanGuardStep", () => {
   test("admits a side step past the stance's width and refuses one that opens the stance past the legs' longest step", async () => {

@@ -12,7 +12,7 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConstructionView } from "../../../generation/AutoMovieHumanConstructionView";
+import { AutoMovieHumanConstructionView } from "../../../generation/anatomy/AutoMovieHumanConstructionView";
 import { humanBendArcHalf } from "../../kinematics/bend-arc/humanBendArcHalf";
 import { humanResultContext } from "../../result/humanResultContext";
 import { humanResultFailure } from "../../result/humanResultFailure";

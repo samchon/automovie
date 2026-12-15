@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeAshtray } from "../../props/AutoMovieArchetypeAshtray";
+import { AutoMovieArchetypeAshtray } from "../../props/household/AutoMovieArchetypeAshtray";
 import { ashtrayVesselConstruction } from "./ashtrayVesselConstruction";
 
 /** Build an open glass ashtray resting at model Y zero. */

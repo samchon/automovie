@@ -26,8 +26,24 @@ describe("collectSpatialQueryCandidates", () => {
     assert.deepEqual(found.map((e) => e.ordinal), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
+  test("returns the prepared entries themselves, ordered by first shared cell before ordinal", () => {
+    // Ordinals deliberately disagree with position: ordinal 3 sits at x = 0.
+    const entries = [entry(3, [0, 0, 0], [1, 1, 1]), entry(0, [1.5, 0, 0], [2.5, 1, 1]), entry(1, [2.2, 0, 0], [3.2, 1, 1]), entry(2, [5, 0, 0], [6, 1, 1])];
+    const tree = buildMeshQueryHierarchy(entries.slice());
+    // The subject spans x cells 1 and 2. Ordinals 3 (touching) and 0 overlap it
+    // and both first share cell 1, so the ordinal breaks the tie; ordinal 1
+    // only shares cell 2 and ordinal 2 shares no cell.
+    const subject = entry(-1, [1, 0, 0], [2, 1, 1]);
+    const overlap = collectSpatialQueryCandidates(tree, subject, 1, "overlap");
+    assert.equal(overlap[0], entries[1]);
+    assert.deepEqual(overlap.map((e) => e.ordinal), [0, 3]);
+    assert.deepEqual(collectSpatialQueryCandidates(tree, subject, 1, "shared-cell").map((e) => e.ordinal), [0, 3, 1]);
+    assert.deepEqual(collectSpatialQueryCandidates(tree, subject, Infinity, "shared-cell").map((e) => e.ordinal), [0, 1, 2, 3]);
+  });
+
   test("refuses a nonpositive cell width", () => {
     const tree = buildMeshQueryHierarchy(ENTRIES.slice());
-    assert.throws(() => collectSpatialQueryCandidates(tree, ENTRIES[0]!, 0, "overlap"), /positive cell width/);
+    for (const cell of [0, -1])
+      assert.throws(() => collectSpatialQueryCandidates(tree, ENTRIES[0]!, cell, "overlap"), /positive cell width/);
   });
 });

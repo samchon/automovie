@@ -24,13 +24,6 @@ import { humanHeadLanePrepare } from "./humanHeadLanePrepare";
  * @param neck The pure generating source shared with the transitional trunk
  *   adapter; its bottom mean locates the head mass's internal overlap.
  * @returns The subtree and its fold.
- * @evidence contracts/common.md#principled-implementation Consumes the analytic neck layout, applies the same published tragion, ear-top and face-fullness laws as the debug consumers, and seats globes on the orbit cutters' profile/recess definition.
- * @evidence contracts/common.md#clear-and-simple-design Returns the head tree together with the small records needed by actual body, skeleton and appearance consumers.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Each eye and ear reads its own dimensions. The measured old-to-new eye displacement is a deliberate definition change, not an output-preserving optimization.
- * @evidence contracts/common.md#meaningful-documentation Names the consumed input context and records, their calibration units and the pending eye-part boundary.
- * @evidence contracts/performance.md#efficient-algorithms Builds one layout and one set of bare view lofts; the body's engine realization remains the single composed skin.
- * @evidence contracts/performance.md#reuse-equivalent-work One plan and one seat supply both globe records and attachment readers without rebuilding an old head.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The returned source intentionally retains actual millimetre parts, invocation map and raw lofts; these and the tree, lip curve and canonical records share the caller's definition lifetime.
  */
 export function humanHeadLaneCreate(
   inputs: IAutoMovieHumanHeadInputs,

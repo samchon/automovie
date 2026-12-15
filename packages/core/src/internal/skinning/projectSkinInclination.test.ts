@@ -3,11 +3,6 @@ import { test } from "vitest";
 
 import { projectSkinInclination } from "./projectSkinInclination";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A surface can trade tangential compression for a smaller slope correction while preserving its in-plane skew.
- * @evidence contracts/development/testing.md#behavioral-verification In an identity frame with floor 1/2 and slope 3/4, supply a pure skew plus a diagonal whose first entry is zero. Check the floor, one active eigenvalue and two equal active eigenvalues.
- * @evidence contracts/development/testing.md#independent-expectations For normal length ρ and k active zero eigenvalues, minimize k t² + (ρ − 3t/4)². The minimum above the floor occurs at 12ρ/(16k+9). The residual vanishes on the skew. A 1e−12 tolerance covers floating-point rounding.
- */
 test("projects both the in-plane differential and its normal row", (): void => {
   const frame: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
   const residual: Float64Array = new Float64Array(6);

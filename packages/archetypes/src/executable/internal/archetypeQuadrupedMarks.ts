@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/domestic/AutoMovieArchetypeQuadrupedSkeleton";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IQuadrupedBarrelBar } from "../../internal/quadruped-anatomy/IQuadrupedBarrelBar";
 import { findQuadrupedBarrel } from "../../internal/quadruped-anatomy/findQuadrupedBarrel";

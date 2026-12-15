@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
 import type { IFilmProbeBake } from "./IFilmProbeBake";
 
@@ -55,6 +56,17 @@ export interface IFilmIndirectStage {
 
   /** The double-sided view-space normal material of the occlusion prepass. */
   readonly normal: THREE.MeshNormalMaterial;
+
+  /**
+   * Cached view-space normal materials patched for formation cycles,
+   * dual-quaternion or eight-slot skinning, and CSR sparse morph targets,
+   * keyed by cycle, deformation mode and mask identity. The prepass keeps
+   * only the variants used by its latest scene.
+   */
+  readonly normalVariants: Map<
+    IAutoMovieRenderFormationCycle | null,
+    Map<string, THREE.MeshNormalMaterial>
+  >;
 
   /** The horizon search program. */
   readonly occlusion: THREE.RawShaderMaterial;

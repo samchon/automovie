@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTorch } from "../../props/AutoMovieArchetypeTorch";
+import type { AutoMovieArchetypeTorch } from "../../props/equipment/AutoMovieArchetypeTorch";
 
 /** A drawn torch model and the figures it fixes. */
 export interface ITorchModel {

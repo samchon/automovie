@@ -1,6 +1,6 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
-import { SKILLS_ROOT } from "../SKILLS_ROOT";
+import { PACKAGE_DOCS_ROOT } from "../manuscript/PACKAGE_DOCS_ROOT";
 import { STORY_CONTRACTS } from "../STORY_CONTRACTS";
 
 /**
@@ -8,8 +8,8 @@ import { STORY_CONTRACTS } from "../STORY_CONTRACTS";
  * principles.
  *
  * Each study in `docs/research/`, apart from its index, answers every item of
- * `contracts/story/principles/research.md`, read from the skills tree at
- * `skills`, by default the production's own `.agents/skills`. The citation
+ * `contracts/story/principles/research.md`, read from the directory at
+ * `skills`, by default the production's own `docs`. The citation
  * address, `principles/research.md`, is the same wherever that tree lives. Like
  * the other story layers, the answers live apart from the study, in
  * `docs/evidence/construction/files/research/`, under an H1 naming the study's
@@ -27,7 +27,7 @@ export function createResearchClaims(
       symbol: "file",
       reference: {
         type: "markdown",
-        root: `${props.skills ?? SKILLS_ROOT}/${STORY_CONTRACTS}`,
+        root: `${props.skills ?? PACKAGE_DOCS_ROOT}/${STORY_CONTRACTS}`,
         files: ["principles/research.md"],
         symbol: "h2",
         checklist: true,
@@ -38,7 +38,7 @@ export function createResearchClaims(
 
 interface ICreateResearchClaimsProps {
   /**
-   * Reference root of the skills tree holding the story contracts, relative
+   * Reference root of the directory holding the story contracts, relative
    * to the directory of `evidence.config.ts` with `/` separators; `..`
    * segments reach a workspace's shared tree.
    */

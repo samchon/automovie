@@ -61,6 +61,23 @@ test("keeps the lowest id per domain and reports the rest at their rows, domains
   });
 });
 
+test("refuses one domain drawn across environments, in the same order whatever the authoring order", () => {
+  const elsewhere = (id: string, domain: string): IAutoMovieSoftFurnishing => ({ ...drawing(id, domain), environment: "other" });
+  assert.equal(validateAutoMovieSoftFurnishingDomainOwnership([drawing("a", "d0"), elsewhere("b", "d0")]).success, false);
+  assert.ok(validateAutoMovieSoftFurnishingDomainOwnership([drawing("a", "d0"), elsewhere("b", "d1")]).success);
+  const shared: IAutoMovieSoftFurnishing[] = [drawing("zeta", "z-domain"), elsewhere("alpha", "z-domain"), drawing("omega", "a-domain"), elsewhere("beta", "a-domain")];
+  const facts = (furnishings: IAutoMovieSoftFurnishing[]): [unknown, string][] => {
+    const validation = validateAutoMovieSoftFurnishingDomainOwnership(furnishings);
+    return validation.success ? [] : validation.errors.map((violation) => [violation.value, violation.expected]);
+  };
+  const expected: [unknown, string][] = [
+    ["a-domain", 'soft body domain "a-domain" is already drawn by furnishing "beta"'],
+    ["z-domain", 'soft body domain "z-domain" is already drawn by furnishing "alpha"'],
+  ];
+  assert.deepEqual(facts(shared), expected);
+  assert.deepEqual(facts([...shared].reverse()), expected);
+});
+
 test("orders ids by code unit and ties by source row", () => {
   // "B" (0x42) precedes "a" (0x61); the two "a" rows keep their source order.
   const validation = validateAutoMovieSoftFurnishingDomainOwnership([

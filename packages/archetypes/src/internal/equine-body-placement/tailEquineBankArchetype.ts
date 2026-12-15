@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import type { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
 import type { IQuadrupedTailBar } from "../quadruped-anatomy/IQuadrupedTailBar";
 import { readQuadrupedTailBars } from "../quadruped-anatomy/readQuadrupedTailBars";
 

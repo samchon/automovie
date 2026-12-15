@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { IConstructionPortBandJet2 } from "./IConstructionPortBandJet2";
 
 /** Sum two 2-jets. */

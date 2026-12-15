@@ -4,7 +4,7 @@ import {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import type { AutoMovieRenderMaterial } from "../../scene/material/AutoMovieRenderMaterial";
 import { isDrawn } from "../three-kinds/isDrawn";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";

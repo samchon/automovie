@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdSnapshot } from "../../physics/AutoMovieCoreXpbdSnapshot";
+import type { AutoMovieCoreXpbdSnapshot } from "../../physics/solver/AutoMovieCoreXpbdSnapshot";
 import { readXpbdWorldSnapshotState } from "../xpbd-snapshot/readXpbdWorldSnapshotState";
 import { reviveXpbdSnapshotJsonValue } from "../xpbd-snapshot/reviveXpbdSnapshotJsonValue";
 import type { IXpbdWorldBinding } from "./IXpbdWorldBinding";

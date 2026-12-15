@@ -1,5 +1,5 @@
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
-import type { IAutoMovieAssetProvenance } from "../production/IAutoMovieAssetProvenance";
+import type { IAutoMovieAssetProvenance } from "../production/subject/IAutoMovieAssetProvenance";
 import type { IAutoMovieSceneEnvironmentUse } from "./IAutoMovieSceneEnvironmentUse";
 import type { IAutoMovieSurfaceGraphicImageUse } from "./IAutoMovieSurfaceGraphicImageUse";
 import type { IAutoMovieTextureImageFacts } from "./IAutoMovieTextureImageFacts";

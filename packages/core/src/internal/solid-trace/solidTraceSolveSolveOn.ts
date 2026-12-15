@@ -7,16 +7,20 @@ import type {
   IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
+import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { ISolidTraceSolveSolveOnBudget } from "./ISolidTraceSolveSolveOnBudget";
 import { SOLID_TRACE_SOLVE_STEPS } from "./SOLID_TRACE_SOLVE_STEPS";
 import { holdSolidTraceMeeting } from "./holdSolidTraceMeeting";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { rejectSolidTraceTrial } from "./rejectSolidTraceTrial";
 import { solidDomainJet } from "./solidDomainJet";
+import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
 import { solidTraceSolvePoint } from "./solidTraceSolvePoint";
 
@@ -42,6 +46,176 @@ export function solidTraceSolveSolveOn(
   budget: ISolidTraceSolveSolveOnBudget,
   observation?: AutoMovieCoreSolidTraceSolve.IObservation,
 ): IAutoMovieSolidIntersection.IPoint | null {
+  if (observation === undefined) {
+    let x1: AutoMovieSolidChartVector4 = [
+      guess[0],
+      guess[1],
+      guess[2],
+      guess[3],
+    ];
+    const partStart1: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+      part,
+      x1[0],
+      x1[1],
+    );
+    if (!partStart1.success || partStart1.value === null) return null;
+    const initialB1: ISolidTraceTrial1 | null = solidTraceTrial1(
+      host,
+      face,
+      x1[2],
+      x1[3],
+      budget.left > 0,
+    );
+    if (initialB1 === null) return null;
+    if (initialB1.crossed) budget.left--;
+    let currentFace1: number = initialB1.face;
+    x1 = [x1[0], x1[1], initialB1.u, initialB1.v];
+    let a1: ISolidSurfaceJet1 = partStart1.value;
+    let b1: ISolidSurfaceJet1 = initialB1.jet;
+    function residual1(
+      aj: ISolidSurfaceJet1,
+      bj: ISolidSurfaceJet1,
+      xs: AutoMovieSolidChartVector4,
+    ): [number, number, number, number] {
+      return [
+        aj.p[0] - bj.p[0],
+        aj.p[1] - bj.p[1],
+        aj.p[2] - bj.p[2],
+        law.g(aj.p, xs[1], t),
+      ];
+    }
+    let r1: [number, number, number, number] = residual1(a1, b1, x1);
+    let gap1: number = Math.hypot(r1[0], r1[1], r1[2], r1[3]);
+
+    for (
+      let step: number = 0;
+      step < SOLID_TRACE_SOLVE_STEPS && gap1 > tolerance;
+      step++
+    ) {
+      const J: number[][] = solidTraceSolveJacobian(a1, b1, law, t);
+      const dx: number[] | null = AutoMovieCoreMath.solveLinearSystem(J, [
+        -r1[0],
+        -r1[1],
+        -r1[2],
+        -r1[3],
+      ]);
+      if (dx === null) return null;
+      let k: number = 1;
+      let moved: boolean = false;
+      for (let halving: number = 0; halving < 20; halving++, k /= 2) {
+        const y: AutoMovieSolidChartVector4 = [
+          x1[0] + k * dx[0]!,
+          x1[1] + k * dx[1]!,
+          x1[2] + k * dx[2]!,
+          x1[3] + k * dx[3]!,
+        ];
+        const partTrial1: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+          part,
+          y[0],
+          y[1],
+        );
+        if (!partTrial1.success || partTrial1.value === null) continue;
+        const ay1: ISolidSurfaceJet1 = partTrial1.value;
+        const by1: ISolidTraceTrial1 | null = solidTraceTrial1(
+          host,
+          currentFace1,
+          y[2],
+          y[3],
+          budget.left > 0,
+        );
+        if (by1 === null) continue;
+        const mapped: AutoMovieSolidChartVector4 = [y[0], y[1], by1.u, by1.v];
+        const ry1: [number, number, number, number] = residual1(
+          ay1,
+          by1.jet,
+          mapped,
+        );
+        const candidateGap: number = Math.hypot(ry1[0], ry1[1], ry1[2], ry1[3]);
+        if (candidateGap < gap1) {
+          if (by1.crossed) budget.left--;
+          currentFace1 = by1.face;
+          x1 = mapped;
+          a1 = ay1;
+          b1 = by1.jet;
+          r1 = ry1;
+          gap1 = candidateGap;
+          moved = true;
+          break;
+        }
+      }
+      if (!moved) return null;
+    }
+    if (gap1 > tolerance) return null;
+
+    const polish1: number[] | null = AutoMovieCoreMath.solveLinearSystem(
+      solidTraceSolveJacobian(a1, b1, law, t),
+      [-r1[0], -r1[1], -r1[2], -r1[3]],
+    );
+    if (polish1 !== null) {
+      const y: AutoMovieSolidChartVector4 = [
+        x1[0] + polish1[0]!,
+        x1[1] + polish1[1]!,
+        x1[2] + polish1[2]!,
+        x1[3] + polish1[3]!,
+      ];
+      const ay1: ISolidSurfaceJet1 | null = solidDomainJet1(
+        part,
+        y[0],
+        y[1],
+      ).value;
+      if (ay1 !== null) {
+        const by1: ISolidTraceTrial1 | null = solidTraceTrial1(
+          host,
+          currentFace1,
+          y[2],
+          y[3],
+          budget.left > 0,
+        );
+        if (by1 !== null) {
+          const mapped: AutoMovieSolidChartVector4 = [y[0], y[1], by1.u, by1.v];
+          const polishedR: [number, number, number, number] = residual1(
+            ay1,
+            by1.jet,
+            mapped,
+          );
+          const polishedGap: number = Math.hypot(
+            polishedR[0],
+            polishedR[1],
+            polishedR[2],
+            polishedR[3],
+          );
+          if (polishedGap <= gap1) {
+            if (by1.crossed) budget.left--;
+            currentFace1 = by1.face;
+            x1 = mapped;
+          }
+        }
+      }
+    }
+    const finalPart: ReturnType<typeof solidDomainJet> = solidDomainJet(
+      part,
+      x1[0],
+      x1[1],
+    );
+    if (!finalPart.success || finalPart.value === null) return null;
+    const hostSurface: IAutoMovieSolidSurface | undefined =
+      host.faces[currentFace1];
+    if (hostSurface === undefined) return null;
+    const finalHost: ReturnType<typeof solidDomainJet> = solidDomainJet(
+      hostSurface,
+      x1[2],
+      x1[3],
+    );
+    if (!finalHost.success || finalHost.value === null) return null;
+    return solidTraceSolvePoint(
+      finalPart.value,
+      finalHost.value,
+      law,
+      t,
+      x1,
+      currentFace1,
+    );
+  }
   if (observation !== undefined) {
     observation.meeting = null;
     observation.trial = null;
@@ -89,8 +263,9 @@ export function solidTraceSolveSolveOn(
 
   for (let step: number = 0; step < SOLID_TRACE_SOLVE_STEPS && gap > tolerance; step++) {
     const J: number[][] = solidTraceSolveJacobian(a, b, law, t);
-    if (observation?.meeting !== undefined && observation.meeting !== null)
-      observation.meeting.jacobian = J;
+    const currentMeeting: AutoMovieCoreSolidTraceSolve.IObservation["meeting"] =
+      observation.meeting;
+    if (currentMeeting !== null) currentMeeting.jacobian = J;
     const dx: number[] | null = AutoMovieCoreMath.solveLinearSystem(
       J,
       r.map((v: number): number => -v),

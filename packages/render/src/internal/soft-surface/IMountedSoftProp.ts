@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
+import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
 import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
 
 /** The mounted mesh and the topology of its last visible cord frame. */

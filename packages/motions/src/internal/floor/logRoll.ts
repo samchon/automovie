@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanLogRoll,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 
 /** Roll a lying performer toward the chosen side and cut after settling. */

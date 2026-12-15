@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { donkeyEquineEarProfiles } from "../equine-animation-data/donkeyEquineEarProfiles";
 import { EQUINE_SEGMENTS_BREEDS } from "../equine-body-placement/EQUINE_SEGMENTS_BREEDS";
 import { lengthsEquineSegments as equineSegmentsLengths } from "../equine-body-placement/lengthsEquineSegments";

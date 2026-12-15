@@ -25,14 +25,6 @@ import { humanHeadTreeSource } from "../head-tree/humanHeadTreeSource";
 
 /**
  * Author the plate and its named source/scalp endpoints together.
- *
- * @evidence contracts/common.md#principled-implementation Constructs c-j as B*q, with q perpendicular to the independently closed sa-sba chord; places p2 from the identical head source on a declared lateral line.
- * @evidence contracts/common.md#clear-and-simple-design Axis coordinates and support records are the authoritative original curves, evaluated through the engine owner.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Never identifies a tilted-axis pole with a world-height extremum or treats a local vector projection as a scalp distance.
- * @evidence contracts/common.md#meaningful-documentation States horizontal authoring, cross-station measurement and retained fairing conventions.
- * @evidence contracts/performance.md#efficient-algorithms Fixed named-input interpolation and linear section assembly/admission follow two original scalp reads at their owners' costs. Deferred section/guide queries retain prepared scalar/axis lookup costs and fixed native-quarter work.
- * @evidence contracts/performance.md#reuse-equivalent-work One prepared original width serves each point reader.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Source closures belong to the returned plate and are released with it.
  */
 export function humanHeadEarPlateOf(
   plan: IAutoMovieHumanHeadLayout,

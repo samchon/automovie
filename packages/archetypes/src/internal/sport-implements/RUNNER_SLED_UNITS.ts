@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeRunnerSled } from "../../sport/AutoMovieArchetypeRunnerSled";
+import type { AutoMovieArchetypeRunnerSled } from "../../sport/equipment/AutoMovieArchetypeRunnerSled";
 
 /** Each runner sled dimension's unit, which any model's figure for it shares. */
 export const RUNNER_SLED_UNITS: Readonly<

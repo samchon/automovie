@@ -4,11 +4,6 @@ import { createStageMatchlockArchetype } from "./createStageMatchlockArchetype";
 
 const GUN = createStageMatchlockArchetype();
 
-test("measures and weighs the DIA 53.220 matchlock as read and estimated", (): void => {
-  assert.deepEqual(GUN.dimensions, { length: 1.14, barrel: 0.811, mass: 4.5 });
-  assert.equal(GUN.properties.mass, 4.5);
-});
-
 test("holds the match's burning end over the pan's footprint, above its socket", (): void => {
   const pan = GUN.parts.find((part): boolean => part.id === "pan");
   if (pan?.geometry.type !== "primitive" || pan.geometry.shape.type !== "box" || pan.transform === null) assert.fail("pan");

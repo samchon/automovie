@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionFoothold } from "../../motion/AutoMovieCoreMotionFoothold";
+import type { AutoMovieCoreMotionFoothold } from "../../motion/evaluation/AutoMovieCoreMotionFoothold";
 import type { IContact } from "./IContact";
 
 /** Return the accepted position and normal that stride reads. */

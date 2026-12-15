@@ -4,6 +4,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import { createSwordArchetype } from "./createSwordArchetype";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -70,7 +71,7 @@ test("keeps every sword inside its cited dimensions over 200 seeds", (): void =>
     measure,
     tolerance: 1e-6,
   });
-  const sword = (kind: AutoMovieArchetypeSword.Kind, seed: number) => requireArchetypeFixture(createSwordArchetype({ kind }, seed));
+  const sword = archetypeDrawOnce((kind: AutoMovieArchetypeSword.Kind, seed: number) => requireArchetypeFixture(createSwordArchetype({ kind }, seed)));
   assert.deepEqual(
     archetypeBandSweep([
       row("longsword length", 1.137, 1.22, ALBION, (s) => archetypeExtent(sword("longsword", s), "y").size),

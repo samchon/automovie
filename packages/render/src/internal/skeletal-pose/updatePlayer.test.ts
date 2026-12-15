@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieExpression,
   IAutoMovieMotion,
   IAutoMovieSkeleton,
@@ -9,7 +10,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderViewerFrame } from "../../scene/IAutoMovieRenderViewerFrame";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderViewerFrame } from "../../scene/viewer/IAutoMovieRenderViewerFrame";
 import { createPlayer } from "./createPlayer";
 import type { IPlayer } from "./IPlayer";
 import { readPlayerExpression } from "./readPlayerExpression";
@@ -258,5 +260,124 @@ describe("the player's read cursor", (): void => {
       assert.equal(carried.player.cursor.segment, seg);
       assert.ok(Object.is(carried.object.position.x, 12.25 * 0.5));
     }
+  });
+
+  test("updatePlayer performs zero scene traversals and zero bone parent re-reads across varied playback frames", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const hips: THREE.Bone = new THREE.Bone();
+    const face: THREE.SkinnedMesh = new THREE.SkinnedMesh();
+    face.morphTargetDictionary = { jawOpen: 0, mouthSmileLeft: 1 };
+    face.morphTargetInfluences = [0, 0];
+
+    let sentinelVisits: number = 0;
+    const sentinel: THREE.Object3D = new THREE.Object3D();
+    const emptyChildren: THREE.Object3D[] = [];
+    Object.defineProperty(sentinel, "children", {
+      configurable: true,
+      get(): THREE.Object3D[] {
+        sentinelVisits += 1;
+        return emptyChildren;
+      },
+    });
+    object.add(hips, face, sentinel);
+
+    let skeletonBonesReads: number = 0;
+    let boneParentReads: number = 0;
+    const rawBone: IAutoMovieBone = SKELETON.bones[0]!;
+    const countedBones: IAutoMovieBone[] = [
+      {
+        bone: rawBone.bone,
+        rest: rawBone.rest,
+        constraint: rawBone.constraint,
+        get parent(): IAutoMovieBone["parent"] {
+          boneParentReads += 1;
+          return rawBone.parent;
+        },
+      },
+    ];
+    const countedSkeleton: IAutoMovieSkeleton = {
+      id: SKELETON.id,
+      get bones(): IAutoMovieSkeleton["bones"] {
+        skeletonBonesReads += 1;
+        return countedBones;
+      },
+    };
+
+    const sinkValues: Map<string, number> = new Map();
+    const replacedSinkValues: Map<string, number> = new Map();
+    let initialSinkCalls: number = 0;
+    let replacedSinkCalls: number = 0;
+    const playerTarget: IAutoMovieRenderModelObject = {
+      object,
+      bones: new Map<AutoMovieHumanoidBone, THREE.Object3D>([["hips", hips]]),
+      parts: new Map<string, THREE.Object3D>(),
+      expressionTargets: [
+        {
+          setExpressionValue: (name: string, weight: number): void => {
+            initialSinkCalls += 1;
+            sinkValues.set(name, weight);
+          },
+        },
+      ],
+    };
+    const player: IPlayer = createPlayer(
+      playerTarget,
+      countedSkeleton,
+      motion("walk", 0, 2),
+      undefined,
+      false,
+      undefined,
+    );
+
+    // Prepare traverses once for pose binding + once for expression binding.
+    assert.equal(sentinelVisits, 2);
+    assert.ok(skeletonBonesReads > 0);
+    assert.ok(boneParentReads > 0);
+    const bonesReadsAfterPrepare: number = skeletonBonesReads;
+    const parentReadsAfterPrepare: number = boneParentReads;
+
+    for (let step: number = 0; step < 30; ++step) {
+      face.boundingBox = new THREE.Box3();
+      face.boundingSphere = new THREE.Sphere();
+      const t: number = step % 2 === 0 ? (step % 10) * 0.2 : 2 - (step % 10) * 0.2;
+      const aa: number = 0.2 + (step % 4) * 0.2;
+      updatePlayer(player, t, { aa });
+
+      assert.ok(Math.abs(object.position.x - t) <= 1e-12);
+      assert.ok(Math.abs(face.morphTargetInfluences[0]! - aa) <= 1e-12);
+      assert.ok(Math.abs(face.morphTargetInfluences[1]! - 1) <= 1e-12);
+      assert.ok(Math.abs((sinkValues.get("jawOpen") ?? -1) - aa) <= 1e-12);
+      assert.equal(face.boundingBox, null);
+      assert.equal(face.boundingSphere, null);
+    }
+
+    // Replacing and then removing target.expressionTargets takes effect on the
+    // next updatePlayer frame with zero extra scene traversals or bone reads.
+    const initialCallsBeforeSwap: number = initialSinkCalls;
+    playerTarget.expressionTargets = [
+      {
+        setExpressionValue: (name: string, weight: number): void => {
+          replacedSinkCalls += 1;
+          replacedSinkValues.set(name, weight);
+        },
+      },
+    ];
+    updatePlayer(player, 1, { aa: 0.55 });
+    assert.equal(initialSinkCalls, initialCallsBeforeSwap);
+    assert.ok(replacedSinkCalls > 0);
+    assert.ok(
+      Math.abs((replacedSinkValues.get("jawOpen") ?? -1) - 0.55) <= 1e-12,
+    );
+
+    const replacedCallsBeforeRemove: number = replacedSinkCalls;
+    playerTarget.expressionTargets = undefined;
+    updatePlayer(player, 1.5, { aa: 0.35 });
+    assert.equal(initialSinkCalls, initialCallsBeforeSwap);
+    assert.equal(replacedSinkCalls, replacedCallsBeforeRemove);
+    assert.ok(Math.abs(face.morphTargetInfluences[0]! - 0.35) <= 1e-12);
+
+    assert.equal(sentinelVisits, 2);
+    assert.equal(skeletonBonesReads, bonesReadsAfterPrepare);
+    assert.equal(boneParentReads, parentReadsAfterPrepare);
   });
 });

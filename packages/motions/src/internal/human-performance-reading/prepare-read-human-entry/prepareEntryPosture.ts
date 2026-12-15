@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../part-composition/orderHumanTracks";
 import { prepareReadHumanEntryPosture } from "../../part-composition/prepareReadHumanEntryPosture";
@@ -28,7 +28,8 @@ export function prepareEntryPosture(
       (
         each: IAutoMovieMotionHumanPreparedTrack,
       ): each is IAutoMovieMotionHumanPreparedPosture =>
-        each.type === "posture",
+        each.type === "posture" && !each.over && each.channels.includes("root") &&
+        each.channels.includes("leftLeg") && each.channels.includes("rightLeg"),
     );
   if (track === undefined) return (): undefined => undefined;
   const readPosture: ReturnType<typeof prepareReadHumanEntryPosture> =

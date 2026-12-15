@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareGraspUse } from "../../grasp/prepareGraspUse";
-import { prepareHumanGraspPlacements } from "../../grasp/prepareHumanGraspPlacements";
 import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
 
 /**
@@ -26,9 +25,9 @@ export interface ISearched {
    */
   stance: IPickUpPostureStance;
 
+  /** Whether the chosen wrist lies within this stance's shoulder reach. */
+  withinReach: boolean;
+
   /** The use reader once a candidate first reached that key. */
   readUse: ReturnType<typeof prepareGraspUse> | undefined;
-
-  /** The wider wrist family once a preceding search needed it. */
-  expanded: ReturnType<typeof prepareHumanGraspPlacements> | undefined;
 }

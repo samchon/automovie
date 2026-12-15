@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { ORIGIN } from "../../internal/reference-frames/ORIGIN";
 import { readHumanPostureRootFrame } from "../../internal/reference-frames/readHumanPostureRootFrame";
-import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
-import { AutoMovieMotionHumanStageFight } from "../../striking/AutoMovieMotionHumanStageFight";
+import { AutoMovieMotionHumanReaction } from "../../templates/expression/reaction/AutoMovieMotionHumanReaction";
+import { AutoMovieMotionHumanStageFight } from "../../templates/activity/striking/AutoMovieMotionHumanStageFight";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";

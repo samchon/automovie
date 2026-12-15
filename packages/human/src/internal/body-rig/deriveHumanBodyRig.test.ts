@@ -91,11 +91,6 @@ function build(
   };
 }
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Two rings share one arm family through different helpers.
- * @evidence contracts/development/testing.md#behavioral-verification Measure the palette on two geometrically similar limbs.
- * @evidence contracts/development/testing.md#independent-expectations A planar mode one diameter long has unit screening and unit gradient penalties at the cutoff. Head influences remain anchored.
- */
 test("uses one measured cross section for a family's helpers", (): void => {
   for (const scale of [1, 2]) {
     const { rig, body }: IBody = build(scale);
@@ -146,11 +141,6 @@ test("the arm station follows bone length and the radial offset follows skin dep
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The skin behind a joint can end before a reflected segment reaches its full length. A surface station must preserve the fraction of the available span.
- * @evidence contracts/development/testing.md#behavioral-verification Place a helper three quarters of the way behind each arm joint. Move the box ceiling from beyond the reflected segment to its midpoint without altering the skeleton.
- * @evidence contracts/development/testing.md#independent-expectations The arm descends 240 mm and moves 140 mm outwards. A ceiling 120 mm above its origin halves the available interval. The helper must rise 90 mm instead of 180 mm, with half the inward travel and unchanged transverse depth.
- */
 test("a proximal helper uses the part of the reflected segment inside the skin", (): void => {
   const law: IHumanBodyHelperLaw = {
     name: "UpperArmFront", metahuman: "synthetic", segment: "upperArm",
@@ -362,11 +352,6 @@ test("a roll helper rejoins the arm before truncation and all seam copies use th
   }
 });
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A family's shares are a smooth function of position, including on its segment's axis, where a polar angle is undefined.
- * @evidence contracts/development/testing.md#behavioral-verification Share each measured family's weight at two points a nanometre to either side of its segment axis, halfway along the segment, in both transverse directions.
- * @evidence contracts/development/testing.md#independent-expectations The two points are two nanometres apart. A field whose gradient is bounded near the axis changes each share there by far less than a millionth.
- */
 test("every family shares continuously across its segment axis", (): void => {
   const { body }: IBody = build(1);
   for (const law of HUMAN_BODY_WEIGHTS_METAHUMAN) {

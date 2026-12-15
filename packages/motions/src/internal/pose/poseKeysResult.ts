@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -30,8 +30,8 @@ import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareR
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
 import { prepareHumanGoalTracks } from "../prepared-tracks/prepareHumanGoalTracks";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { encodeHumanPolynomial } from "../prepared-tracks/encodeHumanPolynomial";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IViaPoints } from "./IViaPoints";
@@ -159,48 +159,24 @@ export function poseKeysResult<Instant extends string>(
       posture: keyed(x),
     }),
   );
-  // The rotation at each key, and at even seconds between two keys whose
-  // heading, tips or turn move more than a quarter turn, so no rotation
-  // segment turns half a turn, where the short way is undefined.
-  const rotations: readonly AutoMovieCoreMotionKeyCurve.IRotationKey[] =
-    coordinates.flatMap(
-      (
-        x: readonly number[],
-        k: number,
-      ): AutoMovieCoreMotionKeyCurve.IRotationKey[] => {
-        const next: readonly number[] = coordinates[k + 1] ?? x;
-        const start: number = times[k]!;
-        const duration: number = (times[k + 1] ?? start) - start;
-        const pieces: number = Math.max(
-          1,
-          Math.ceil(
-            Math.max(
-              ...[3, 4, 5].map((c: number): number =>
-                Math.abs(next[c]! - x[c]!),
-              ),
-            ) / QUARTER_TURN,
-          ),
-        );
-        return Array.from(
-          { length: pieces },
-          (
-            _unused: unknown,
-            j: number,
-          ): AutoMovieCoreMotionKeyCurve.IRotationKey => {
-            const time: number = start + (duration * j) / pieces;
-            return {
-              type: j === 0 ? types[k]! : "pass",
-              time,
-              value: turnHumanPosture({
-                ...postures[k]!.posture,
-                ...attitude(j === 0 ? x : spline.at(time)),
-                limbs: {},
-              }).rotation,
-            };
-          },
-        );
-      },
+  // The range check has already admitted each lane. Retain its original
+  // coordinate even when a preceding joint has no requested track.
+  function vector(offset: number): IAutoMovieMotionHumanPreparedCurve {
+    const lanes: readonly AutoMovieCoreMotionKeyCurve.IPrepared[] =
+      spline.curves.slice(offset, offset + 3);
+    return encodeHumanPolynomial(
+      times,
+      postures,
+      3,
+      (_: number, index: number): readonly number[] =>
+        coordinates[index]!.slice(offset, offset + 3),
+      (time: number, incoming: boolean): readonly number[] =>
+        lanes.map((lane: AutoMovieCoreMotionKeyCurve.IPrepared): number =>
+          incoming ? lane.rateBefore(time) : lane.rate(time),
+        ),
+      offset === 0,
     );
+  }
   const start: number = times[0]!;
   const end: number = times[last]!;
   const roots: IAutoMovieMotionHumanPreparedRoot[] = [];
@@ -209,18 +185,61 @@ export function poseKeysResult<Instant extends string>(
     ...(ranged.warnings ?? []),
   ];
   if (channels.includes("root")) {
-    const root: IAutoMovieMotionHumanPreparedRoot = prepareHumanRootTrack({
+    const turned: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [];
+    // The rotation at each key, and at even seconds between two keys whose
+    // heading, tips or turn move more than a quarter turn, so no rotation
+    // segment turns half a turn, where the short way is undefined.
+    const rotations: readonly AutoMovieCoreMotionKeyCurve.IRotationKey[] =
+      coordinates.flatMap(
+        (
+          x: readonly number[],
+          k: number,
+        ): AutoMovieCoreMotionKeyCurve.IRotationKey[] => {
+          const next: readonly number[] = coordinates[k + 1] ?? x;
+          const start: number = times[k]!;
+          const duration: number = (times[k + 1] ?? start) - start;
+          const pieces: number = Math.max(
+            1,
+            Math.ceil(
+              Math.max(
+                ...[3, 4, 5].map((c: number): number =>
+                  Math.abs(next[c]! - x[c]!),
+                ),
+              ) / QUARTER_TURN,
+            ),
+          );
+          return Array.from(
+            { length: pieces },
+            (
+              _unused: unknown,
+              j: number,
+            ): AutoMovieCoreMotionKeyCurve.IRotationKey => {
+              const time: number = start + (duration * j) / pieces;
+              const pose: ReturnType<typeof turnHumanPosture> = turnHumanPosture({
+                ...postures[k]!.posture,
+                ...attitude(j === 0 ? x : spline.at(time)),
+                limbs: {},
+              });
+              if (j === 0 && first.rotation !== undefined)
+                turned.push({ type: types[k]!, time, value: pose.position });
+              return {
+                type: j === 0 ? types[k]! : "pass",
+                time,
+                value: pose.rotation,
+              };
+            },
+          );
+        },
+      );
+    const root: IAutoMovieMotionHumanPreparedRoot = {
+      type: "root",
       start,
       end,
-      position: postures.map(
-        (key: IHumanGoalKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
-          type: key.type,
-          time: key.time,
-          value: turnHumanPosture({ ...key.posture, limbs: {} }).position,
-        }),
-      ),
-      rotation: rotations,
-    });
+      position: first.rotation === undefined
+        ? vector(0)
+        : prepareHumanCurve({ type: "vector", keys: turned }, true),
+      rotation: prepareHumanCurve({ type: "rotation", keys: rotations }),
+    };
     if (props.support !== undefined || props.pivot !== undefined) {
       const keyedBones: readonly AutoMovieHumanoidBone[] = bones.filter(
         (bone: AutoMovieHumanoidBone): boolean =>
@@ -287,40 +306,16 @@ export function poseKeysResult<Instant extends string>(
     roots.push(root);
   }
   const goals: readonly IAutoMovieMotionHumanPreparedTrack[] =
-    prepareHumanGoalTracks(context, postures, times[0]!, times[last]!);
-  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-    tracks: [
-      ...roots,
-      ...bones
-        .map((bone: AutoMovieHumanoidBone, i: number): IAutoMovieMotionHumanPreparedJoint =>
-          prepareHumanJointTrack({
-            start: times[0]!,
-            end: times[last]!,
-            bone,
-            blend: "replace",
-            angles: coordinates.map(
-              (
-                x: readonly number[],
-                k: number,
-              ): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
-                type: types[k]!,
-                time: times[k]!,
-                value: { x: x[6 + 3 * i]!, y: x[7 + 3 * i]!, z: x[8 + 3 * i]! },
-              }),
-            ),
-          }),
-        )
-        .filter((track: IAutoMovieMotionHumanPreparedJoint): boolean =>
-          channels.includes(motionHumanChannel(track.bone)),
-        ),
-      ...goals.filter((track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-        track.type === "limb"
-          ? channels.includes(track.limb)
-          : track.type === "joint" &&
-            channels.includes(motionHumanChannel(track.bone)),
-      ),
-    ],
-  });
+    prepareHumanGoalTracks(context, postures, start, end, channels);
+  const tracks: IAutoMovieMotionHumanPreparedTrack[] = [...roots];
+  for (const [i, bone] of bones.entries())
+    if (channels.includes(motionHumanChannel(bone)))
+      tracks.push({
+        type: "joint", start, end, bone, blend: "replace",
+        angles: vector(6 + 3 * i),
+      });
+  tracks.push(...goals);
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({ tracks });
   return {
     success: true,
     value,

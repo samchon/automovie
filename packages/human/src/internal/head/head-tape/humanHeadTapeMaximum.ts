@@ -3,20 +3,12 @@ import type {
   IAutoMovieHumanHeadTapeSource,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadTapeSource } from "../../../generation/AutoMovieHumanHeadTapeSource";
+import { AutoMovieHumanHeadTapeSource } from "../../../generation/head/face/AutoMovieHumanHeadTapeSource";
 import { humanHeadTapeSourceMeasure } from "../head-tape-source/humanHeadTapeSourceMeasure";
 import { humanHeadTapeSourcePlane } from "../head-tape-source/humanHeadTapeSourcePlane";
 
 /**
  * Numerically maximize regular front-higher/no-side-tilt cranial paths.
- *
- * @evidence contracts/common.md#principled-implementation Actual plane anchors range above glabella and within the retained cranial region; both ear attachment inequalities are checked in world sagittal coordinates before original-source integration.
- * @evidence contracts/common.md#clear-and-simple-design The best admitted coarse start at each posterior-coordinate column receives simplex refinement under one shared evaluation budget, avoiding a single basin selected only by the longest coarse sample.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Only explicit range/anatomical exclusions and the original crown-pole endpoint are skipped. All producer, callback, getter, source/frame and quadrature errors propagate unchanged. An active artificial boundary or exhausted search resolution is refused; numerical search is not a global certificate.
- * @evidence contracts/common.md#meaningful-documentation States region, protocol inequalities, regular-path restriction and explicit numerical resolution.
- * @evidence contracts/performance.md#efficient-algorithms At most512 attempted plane measurements, each reusing the same admitted source and shared quadrature.
- * @evidence contracts/performance.md#reuse-equivalent-work Scalar closure can supply the previous optimum as an additional seed; all members borrow identical original scalar preparations.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The call retains only its best witness, source reader and scalar counters; no evaluated-plane or geometry cache survives.
  */
 export function humanHeadTapeMaximum(
   reader: IAutoMovieHumanHeadTapeSource.IReader,

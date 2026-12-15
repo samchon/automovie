@@ -1,12 +1,14 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { CYCLE_NORMAL } from "./CYCLE_NORMAL";
 import { CYCLE_PARS } from "./CYCLE_PARS";
 import { CYCLE_POSITION } from "./CYCLE_POSITION";
 import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
+import { FORMATION_CYCLE_PATCHES } from "./FORMATION_CYCLE_PATCHES";
 
 /**
  * Teach one material to place its vertices at each member's own cycle
@@ -35,7 +37,7 @@ export function applyFormationCycleMaterial(
   material: THREE.Material,
   cycle: IAutoMovieRenderFormationCycle,
 ): void {
-  addRenderShaderPatch(material, {
+  const patch: IAutoMovieRenderMaterialShaderPatch = {
     key: FORMATION_CYCLE_PATCH_KEY,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, cycle.uniforms);
@@ -50,10 +52,7 @@ export function applyFormationCycleMaterial(
           `#include <begin_vertex>\n${CYCLE_POSITION}`,
         );
     },
-  });
-  // The patch's key enters the program cache key: without it three would hand
-  // this material the program it already compiled for the same material class
-  // without the injection, and the crowd would freeze for reasons invisible in
-  // the source.
-  material.needsUpdate = true;
+  };
+  FORMATION_CYCLE_PATCHES.add(patch);
+  addRenderShaderPatch(material, patch);
 }

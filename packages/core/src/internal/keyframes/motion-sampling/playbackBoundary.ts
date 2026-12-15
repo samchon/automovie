@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionSampling } from "../../../motion/AutoMovieCoreMotionSampling";
+import type { AutoMovieCoreMotionSampling } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 import type { IPlaybackBoundary } from "./IPlaybackBoundary";
 
 /** The reads at a window boundary from its inward approach. */

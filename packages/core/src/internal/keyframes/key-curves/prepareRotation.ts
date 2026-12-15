@@ -5,7 +5,7 @@ import type {
 
 import type {
   AutoMovieCoreMotionKeyCurve,
-} from "../../../motion/AutoMovieCoreMotionKeyCurve";
+} from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepareMotionKeyRotation } from "../key-segments/prepareMotionKeyRotation";
 import { prepareMotionKeyClock } from "../prepareMotionKeyClock";

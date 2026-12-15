@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
-import type { AutoMovieArchetypeWashingMachine } from "../../architecture/AutoMovieArchetypeWashingMachine";
+import type { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetypeWashingMachine } from "../../architecture/interior/AutoMovieArchetypeWashingMachine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
 import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";

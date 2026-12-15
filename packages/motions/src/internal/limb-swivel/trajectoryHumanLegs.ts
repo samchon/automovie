@@ -47,6 +47,7 @@ export function trajectoryHumanLegs(
       return { ...posture, limbs: legsOf(posture) };
     },
     limbs: LEGS,
+    ...(props.legFits === undefined ? {} : { legFits: props.legFits }),
     span: props.span,
     ...(props.instants === undefined ? {} : { instants: props.instants }),
     entry: {

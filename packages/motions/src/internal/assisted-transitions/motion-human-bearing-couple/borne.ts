@@ -97,7 +97,8 @@ export function borne(
     return carried(bearer(film), second?.(film));
   }
   const lifting: ReturnType<typeof prepareLift> | undefined = at.reach < at.start
-    ? prepareLift(context, props, coupling, at, first, ridden)
+    ? prepareLift(context, props, coupling, at,
+        coupling.bearer === "second" ? members.second!.reader! : first, ridden)
     : undefined;
   if (lifting?.success === false) return lifting;
   const lift: ILift | undefined = lifting?.value;

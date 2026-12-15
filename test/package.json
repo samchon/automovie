@@ -2,13 +2,12 @@
   "private": true,
   "name": "@automovie/test",
   "version": "0.5.1",
-  "description": "automovie cross-package and host E2E scenarios, benchmarks and the no-emit test type-check program",
+  "description": "AutoMovie host E2E scenarios, benchmarks and the no-emit test type-check program",
   "main": "src/index.ts",
   "scripts": {
-    "test": "ttsx src/index.ts",
+    "test": "ttsx --no-plugins --noCheck src/index.ts",
     "build": "ttsc --noEmit",
-    "start": "ttsx src/index.ts",
-    "evidence": "evidence"
+    "start": "ttsx --no-plugins --noCheck src/index.ts"
   },
   "author": "Samchon",
   "license": "MIT",
@@ -23,19 +22,18 @@
     "@automovie/motions": "workspace:^",
     "@automovie/recovery": "workspace:^",
     "@automovie/render": "workspace:^",
-    "@automovie/template": "workspace:^",
     "@automovie/viewer": "workspace:^",
     "@nestia/e2e": "catalog:samchon",
     "automovie": "workspace:^",
     "three": "catalog:three"
   },
   "devDependencies": {
+    "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
     "@ttsc/evidence": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@types/three": "catalog:three",
-    "@wrtnlabs/evidence": "catalog:samchon",
     "chalk": "catalog:utils",
     "esbuild": "catalog:vite",
     "playwright": "catalog:media",

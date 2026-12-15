@@ -4,6 +4,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import type { IHumanArmObstacle } from "./IHumanArmObstacle";
+
 /**
  * A pose and external collider placements used to construct one arm frame.
  */
@@ -16,13 +18,13 @@ export interface IHumanArmBase {
   /**
    * Other bodies' placed colliders in world coordinates.
    */
-  others: readonly IAutoMovieMotionHumanColliders.IPlaced[];
+  others: readonly IHumanArmObstacle[];
 
   /**
    * The ones among `others` the hand rests on, whose contact with the hand is
    * not a collision; none when absent.
    */
-  rests?: readonly IAutoMovieMotionHumanColliders.IPlaced[];
+  rests?: readonly IHumanArmObstacle[];
 
   /**
    * The performer's own segments the hand rests on, whose contact with the

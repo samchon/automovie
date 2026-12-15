@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
 import { applyXpbdPositionPair } from "./applyXpbdPositionPair";
 import { readXpbdConstraintWeight } from "./readXpbdConstraintWeight";

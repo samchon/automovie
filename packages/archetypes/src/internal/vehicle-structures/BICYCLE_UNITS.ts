@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BICYCLE_UNITS: Readonly<

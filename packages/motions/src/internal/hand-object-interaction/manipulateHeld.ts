@@ -222,7 +222,7 @@ export function manipulateHeld(
       prop.point !== undefined ||
       (prop.articulate !== undefined &&
         (affordance.rides !== undefined ||
-          AutoMovieCoreAffordanceArticulation.KINDS.includes(
+          AutoMovieCoreAffordanceArticulation.kinds().includes(
             affordance.kind,
           )))
     )

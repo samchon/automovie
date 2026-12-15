@@ -35,6 +35,7 @@ import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory"
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 import type { IHumanArmTrajectoryHeldWaypoints } from "./IHumanArmTrajectoryHeldWaypoints";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model
@@ -101,43 +102,47 @@ export function prepareLaidHumanArmTrajectory(
   // rounds at most, every detour of a transport kept as it is laid again.
   // A transport's region grows by the optimiser's own factor after a
   // detour that made the transport shallower, and a detour that did not is
-  // taken back and ends that transport's detours: the trust region's rule
+  // taken back. A partner crossing can then try the shoulder side once
+  // within the same budget. All other stalls end that transport's detours.
+  // This is the trust region's rule
   // (Nocedal and Wright, Algorithm 4.1) on the detour's own steps.
   function transport(
     from: number,
     to: number,
     coordinates: readonly (readonly (readonly number[])[])[],
+    needPace: boolean,
   ): ITransport {
     const lay: ReturnType<typeof prepareHumanArmTrajectoryLay> =
       prepareHumanArmTrajectoryLay(
-        { context: canonical, read, times },
+        { context: canonical, read, times, x: coordinates },
         from,
         to,
+        needPace,
       );
     return {
       from,
       to,
       lay,
-      detour: prepareHumanArmTrajectoryDetour(canonical, from, to),
       detours: [],
-      laid: lay(coordinates, []),
+      laid: lay(),
       region: HUMAN_ARM_DETOUR_REGION,
       last: 0,
-      done: false,
+      done: to - from <= 1,
     };
   }
-  const reach: ITransport = transport(0, first, start);
+  const needPace: boolean = earlier === undefined && inheritedPace === undefined;
+  const reach: ITransport = transport(0, first, start, needPace);
   let x: number[][][] = laidInto(start, reach);
   const transports: ITransport[] = [reach];
   for (let i: number = 1; i < hold.length; ++i) {
     const from: number = hold[i - 1]!;
     const to: number = hold[i]!;
     if (to - from <= 1) continue;
-    const gap: ITransport = transport(from, to, x);
+    const gap: ITransport = transport(from, to, x, false);
     transports.push(gap);
     x = laidInto(x, gap);
   }
-  const back: ITransport = transport(last, n - 1, x);
+  const back: ITransport = transport(last, n - 1, x, needPace);
   transports.push(back);
   x = laidInto(x, back);
 
@@ -190,21 +195,8 @@ export function prepareLaidHumanArmTrajectory(
   // windows that use it.
   let kept: Parameters<typeof evaluate>[1] = undefined;
   if (earlier?.evaluation !== undefined) {
-    const coordinates: number[][][] = x;
-    const laid: boolean[] = times.map((_: number, k: number): boolean =>
-      coordinates.some((arm: number[][], a: number): boolean => {
-        const before: number[] = earlier.x[a]![k]!;
-        const after: number[] = arm[k]!;
-        return (
-          before.length !== after.length ||
-          after.some(
-            (value: number, d: number): boolean =>
-              !Object.is(value, before[d]),
-          )
-        );
-      }),
-    );
-    if (laid.some((changed: boolean): boolean => !changed))
+    const laid: boolean[] | undefined = readHumanArmTrajectoryChanges(earlier.x, x);
+    if (laid !== undefined)
       kept = { reading: earlier.evaluation, laid };
   }
   let reading: IHumanArmTrajectoryModelEvaluation = evaluate(
@@ -220,7 +212,7 @@ export function prepareLaidHumanArmTrajectory(
       !reading.placementFailing.slice(t.from + 1, t.to).some(Boolean)
     )
       continue;
-    const again: ITransport = { ...t, laid: t.lay(x, [], t.laid.pace) };
+    const again: ITransport = { ...t, laid: t.lay([]) };
     transports[i] = again;
     x = laidInto(x, again);
     if (t.from + 1 < t.to) relaid.fill(true, t.from + 1, t.to);
@@ -242,11 +234,14 @@ export function prepareLaidHumanArmTrajectory(
       if (t.done) continue;
       // One detour per arm still inside; the transport's depth is the
       // deepest of them, the progress the rule below reads.
-      const found: IHumanArmTrajectoryDetour[] = t.detour(
+      const detour: ReturnType<typeof prepareHumanArmTrajectoryDetour> =
+        (t.detour ??= prepareHumanArmTrajectoryDetour(canonical, t.from, t.to));
+      const found: IHumanArmTrajectoryDetour[] = detour(
         x,
         reading,
         t.laid.ratios,
         t.region,
+        t.route,
       );
       if (found.length === 0) {
         transports[i] = { ...t, done: true };
@@ -257,13 +252,15 @@ export function prepareLaidHumanArmTrajectory(
         ...found.map((d: IHumanArmTrajectoryDetour): number => d.depth),
       );
       const taken: boolean = t.depth === undefined || depth < t.depth;
+      const reroute: boolean = !taken && !t.route &&
+        t.detours.slice(-t.last).some((d: IHumanArmTrajectoryDetour): boolean => d.partner === true);
       const detours: readonly IHumanArmTrajectoryDetour[] = taken
         ? [...t.detours, ...found]
         : t.detours.slice(0, t.detours.length - t.last);
       const again: ITransport = {
         ...t,
         detours,
-        laid: t.lay(x, detours, t.laid.pace),
+        laid: t.lay(detours),
         ...(taken
           ? {
               region:
@@ -276,7 +273,9 @@ export function prepareLaidHumanArmTrajectory(
               depth,
               last: found.length,
             }
-          : { done: true }),
+          : reroute
+            ? { route: true, depth: undefined, last: 0, region: HUMAN_ARM_DETOUR_REGION }
+            : { done: true }),
       };
       transports[i] = again;
       x = laidInto(x, again);
@@ -335,6 +334,8 @@ type IPrepared = Pick<IHumanArmLaidTrajectoryRead, "problem" | "mirrored" | "of"
  * A transport of the trajectory, the reach or the return, as it is laid.
  */
 interface ITransport {
+  /** Use a common support plane after a local partner step was rolled back. */
+  route?: boolean;
   /**
    * Its first waypoint.
    */
@@ -353,7 +354,7 @@ interface ITransport {
   /**
    * Finds the detours of its deepest waypoints.
    */
-  detour: ReturnType<typeof prepareHumanArmTrajectoryDetour>;
+  detour?: ReturnType<typeof prepareHumanArmTrajectoryDetour>;
 
   /**
    * The detours laid on it.
@@ -373,7 +374,7 @@ interface ITransport {
   /**
    * How deep it lay before its last detours; none before the first.
    */
-  depth?: number;
+  depth?: number | undefined;
 
   /**
    * How many of its detours its last round laid.
@@ -391,16 +392,18 @@ interface ITransport {
  * them.
  */
 function laidInto(
-  x: readonly (readonly (readonly number[])[])[],
+  x: number[][][],
   { from, to, laid: { poses } }: ITransport,
 ): number[][][] {
-  return x.map((arm: readonly (readonly number[])[], a: number): number[][] =>
-    arm.map((row: readonly number[], k: number): number[] =>
-      poses !== undefined && k > from && k < to
-        ? poses[a]![k - from - 1]!
-        : [...row],
-    ),
-  );
+  if (poses === undefined) return x;
+  // Rows are immutable throughout admission. Keep the prior reading's
+  // arrays intact and replace only the interior rows of this transport.
+  return x.map((arm: number[][], a: number): number[][] => {
+    const rows: number[][] = arm.slice();
+    for (let k: number = from + 1; k < to; ++k)
+      rows[k] = poses[a]![k - from - 1]!;
+    return rows;
+  });
 }
 
 /**

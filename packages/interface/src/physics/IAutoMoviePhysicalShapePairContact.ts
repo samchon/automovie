@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Signed distance and surface witnesses between two convex colliders. */
 export interface IAutoMoviePhysicalShapePairContact {

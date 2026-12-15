@@ -14,8 +14,8 @@ import {
   type IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/AutoMovieCoreBoneIndex";
-import type { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
+import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
 import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";

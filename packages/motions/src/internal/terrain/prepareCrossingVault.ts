@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanCrossing } from "../../authoring/AutoMovieMotionHumanCrossing";
+import type { AutoMovieMotionHumanCrossing } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanCrossing";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";

@@ -14,11 +14,12 @@ function near(actual: number | undefined, expected: number, label: string): void
 
 describe("createClimbingRope", (): void => {
   test("draws the anchor height and the rope's diameter across their provisional bands", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createClimbingRope>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
-        { name: "anchor", minimum: 4, maximum: 12, source: "estimate", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createClimbingRope({}, s)), "y").high },
-        { name: "diameter", minimum: 0.03, maximum: 0.045, source: "estimate", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createClimbingRope({}, s)), "x").size },
-      ]),
+      archetypeBandSweep.measure([
+        { name: "anchor", minimum: 4, maximum: 12, source: "estimate", measure: (sample: Sample): number => archetypeExtent(sample, "y").high },
+        { name: "diameter", minimum: 0.03, maximum: 0.045, source: "estimate", measure: (sample: Sample): number => archetypeExtent(sample, "x").size },
+      ], (seed: number): Sample => requireArchetypeFixture(createClimbingRope({}, seed))),
       [],
     );
   });

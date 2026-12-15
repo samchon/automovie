@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import type { IHumanObjectAffordanceReader } from "./IHumanObjectAffordanceReader";
 import { readHumanObjectArticulation } from "./readHumanObjectArticulation";
 

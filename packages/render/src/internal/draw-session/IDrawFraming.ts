@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
-import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 
 /**
  * One measured framing of a fitted view: copies of the selection and span of

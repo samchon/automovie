@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1Centres } from "../../../generation/AutoMovieHumanF1Centres";
+import type { AutoMovieHumanF1Centres } from "../f1/AutoMovieHumanF1Centres";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanResultReason } from "../../result/humanResultReason";
@@ -15,13 +15,6 @@ import { humanF1CentresSection } from "./humanF1CentresSection";
 /**
  * A family's turns, measured: each interior centre's stored half length beside the turn's angle, set-back, distance from its centre and
  * the section's mean guide reach at the turn's middle.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The angle, set-back and station are the engine's own path preparation; the gap is the path point's distance to the centre at the turn's middle.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One path preparation and one section read per turn.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts An inadmissible path is refused with the engine's reason; a turn outside the family's knots reports a null section radius.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the turns.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure measurement coordinates no shared work.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
  */
 export function humanF1CentresTurns(family: IAutoMovieHumanConicLoft.IFamily): ITurn[] {
   const preparedResult = AutoMovieCoreViewJointedPath.prepare(

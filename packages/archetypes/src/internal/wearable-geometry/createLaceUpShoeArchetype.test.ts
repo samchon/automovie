@@ -1,15 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeLaceUpShoe } from "../../props/AutoMovieArchetypeLaceUpShoe";
+import { AutoMovieArchetypeLaceUpShoe } from "../../props/equipment/AutoMovieArchetypeLaceUpShoe";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The lace enters real rear eyelet bores above the sole.
- * @evidence contracts/development/testing.md#behavioral-verification Checks both eyelet centres, their upper mouths and the sole's table contact.
- * @evidence contracts/development/testing.md#independent-expectations Measures rod placements and radius directly from the generated primitive parts.
- */
 test("exposes both lace apertures on the material ring bores", () => {
   const shoe = requireArchetypeFixture(AutoMovieArchetypeLaceUpShoe.create());
   assert.equal(archetypeExtent(shoe, "y", ["sole"]).low, 0);

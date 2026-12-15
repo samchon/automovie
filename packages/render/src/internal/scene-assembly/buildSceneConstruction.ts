@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
+import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
 import type { IOwnedResource } from "./IOwnedResource";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { createResourceRetirement } from "./createResourceRetirement";

@@ -9,34 +9,34 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanBase,
-} from "../../../authoring/AutoMovieMotionHumanBase";
+} from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanHand,
-} from "../../../authoring/AutoMovieMotionHumanHand";
+} from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import {
   AutoMovieMotionHumanLimits,
-} from "../../../authoring/AutoMovieMotionHumanLimits";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import {
   AutoMovieMotionHumanPhases,
-} from "../../../authoring/AutoMovieMotionHumanPhases";
+} from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanPose,
-} from "../../../authoring/AutoMovieMotionHumanPose";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import {
   AutoMovieMotionHumanReach,
-} from "../../../authoring/AutoMovieMotionHumanReach";
+} from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import {
   AutoMovieMotionHumanTrunk,
-} from "../../../authoring/AutoMovieMotionHumanTrunk";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../../authoring/AutoMovieMotionHumanVariation";
+} from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";

@@ -6,45 +6,100 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { CONSTRUCTION_SEEDS_GRID } from "./CONSTRUCTION_SEEDS_GRID";
+import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 
 /** Find the coarse grid chart point nearest a world point. */
 export function createConstructionSeedsNearest(
   surface: IAutoMovieSolidSurface,
   p: Readonly<AutoMovieVector3Tuple>,
+  cache?: Map<IAutoMovieSolidSurface, IConstructionSeedGrid>,
 ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> {
-  const [u0, u1]: [number, number] = surface.domain ?? [0, 1];
-  const period: number = surface.period ?? 1;
-  let best: AutoMovieVector2Tuple | null = null;
-  let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null = null;
-  let distance: number = Infinity;
-  for (let i: number = 0; i <= CONSTRUCTION_SEEDS_GRID[0]; i++)
-    for (let j: number = 0; j < CONSTRUCTION_SEEDS_GRID[1]; j++) {
-      const u: number = u0 + ((u1 - u0) * i) / CONSTRUCTION_SEEDS_GRID[0];
-      const v: number = (period * j) / CONSTRUCTION_SEEDS_GRID[1];
-      const read: ReturnType<typeof solidDomainJet> = solidDomainJet(
-        surface,
-        u,
-        v,
-      );
-      if (!read.success) {
-        failure ??= read;
-        continue;
-      }
-      const at: IAutoMovieSolidSurface.IJet | null = read.value;
-      if (at === null) continue;
-      const d: number = AutoMovieCoreSolidVector.norm(
-        AutoMovieCoreSolidVector.sub(at.p, p),
-      );
-      if (d < distance) {
-        distance = d;
-        best = [u, v];
+  let grid: IConstructionSeedGrid | undefined = cache?.get(surface);
+  if (grid === undefined) {
+    const [u0, u1]: [number, number] = surface.domain ?? [0, 1];
+    const period: number = surface.period ?? 1;
+    const rows: number = CONSTRUCTION_SEEDS_GRID[0];
+    const cols: number = CONSTRUCTION_SEEDS_GRID[1];
+    const capacity: number = (rows + 1) * cols;
+    const us: Float64Array = new Float64Array(capacity);
+    const vs: Float64Array = new Float64Array(capacity);
+    const px: Float64Array = new Float64Array(capacity);
+    const py: Float64Array = new Float64Array(capacity);
+    const pz: Float64Array = new Float64Array(capacity);
+    let count: number = 0;
+    let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null =
+      null;
+    const pointReader: IAutoMovieSolidSurface["point"] | undefined =
+      surface.point;
+    for (let i: number = 0; i <= rows; i++) {
+      const u: number = u0 + ((u1 - u0) * i) / rows;
+      for (let j: number = 0; j < cols; j++) {
+        const v: number = (period * j) / cols;
+        let pt: AutoMovieVector3Tuple;
+        if (pointReader !== undefined) {
+          const read: ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =
+            pointReader(u, v);
+          if (!read.success) {
+            failure ??= read;
+            continue;
+          }
+          pt = read.value;
+        } else {
+          const read: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+            surface,
+            u,
+            v,
+          );
+          if (!read.success) {
+            failure ??= read;
+            continue;
+          }
+          if (read.value === null) continue;
+          pt = read.value.p;
+        }
+        us[count] = u;
+        vs[count] = v;
+        px[count] = pt[0];
+        py[count] = pt[1];
+        pz[count] = pt[2];
+        count += 1;
       }
     }
-  return best === null
-    ? (failure ?? refuseGeometry("construction", "The host chart has no samples for a coarse seed."))
-    : { success: true, value: best };
+    grid = { count, u: us, v: vs, px, py, pz, failure };
+    cache?.set(surface, grid);
+  }
+  const count: number = grid.count;
+  if (count === 0)
+    return (
+      grid.failure ??
+      refuseGeometry(
+        "construction",
+        "The host chart has no samples for a coarse seed.",
+      )
+    );
+  const qx: number = p[0];
+  const qy: number = p[1];
+  const qz: number = p[2];
+  const px: Float64Array = grid.px;
+  const py: Float64Array = grid.py;
+  const pz: Float64Array = grid.pz;
+  let bestIndex: number = -1;
+  let distance: number = Infinity;
+  for (let k: number = 0; k < count; k++) {
+    const d: number = Math.hypot(px[k]! - qx, py[k]! - qy, pz[k]! - qz);
+    if (d < distance) {
+      distance = d;
+      bestIndex = k;
+    }
+  }
+  return bestIndex < 0
+    ? (grid.failure ??
+        refuseGeometry(
+          "construction",
+          "The host chart has no samples for a coarse seed.",
+        ))
+    : { success: true, value: [grid.u[bestIndex]!, grid.v[bestIndex]!] };
 }

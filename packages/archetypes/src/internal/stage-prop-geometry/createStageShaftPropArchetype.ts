@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeStageShaftProp } from "../../props/AutoMovieArchetypeStageShaftProp";
+import { AutoMovieArchetypeStageShaftProp } from "../../props/equipment/AutoMovieArchetypeStageShaftProp";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { STAGE_SHAFT_PROP_KINDS } from "./STAGE_SHAFT_PROP_KINDS";
 import { buildStageShaftConstruction } from "./buildStageShaftConstruction";

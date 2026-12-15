@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { IHumanReachSample } from "../IHumanReachSample";
 import type { IHumanReachTrajectoryGoal } from "../IHumanReachTrajectoryGoal";
 import { prepareHumanReachPole } from "../prepareHumanReachPole";

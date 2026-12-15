@@ -14,36 +14,38 @@ import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole"
  * for `duration` seconds' distance, 2 s when absent (provisional); helping a
  * frail or injured person walk.
  */
-export const humanCoupledSupportWalk: IAutoMovieMotionHumanMutual<
+export function humanCoupledSupportWalk(): IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanCoupled.ISupportWalk,
   HumanCoupledSupportWalkRole
-> = {
-  name: "supportWalk",
-  roles: ["helped", "helper", "second"],
-  act: (
-    role: HumanCoupledSupportWalkRole,
-    params: IAutoMovieMotionHumanCoupled.ISupportWalk,
-    cast: Readonly<Record<HumanCoupledSupportWalkRole, string>>,
-  ): IAutoMovieMotionHumanMutual.IAct => {
-    const duration: IAutoMovieMotionHumanCoupled.ISupportWalk =
-      params?.duration === undefined ? {} : { duration: params.duration };
-    if (role === "helped")
+> {
+  return {
+    name: "supportWalk",
+    roles: ["helped", "helper", "second"],
+    act: (
+      role: HumanCoupledSupportWalkRole,
+      params: IAutoMovieMotionHumanCoupled.ISupportWalk,
+      cast: Readonly<Record<HumanCoupledSupportWalkRole, string>>,
+    ): IAutoMovieMotionHumanMutual.IAct => {
+      const duration: IAutoMovieMotionHumanCoupled.ISupportWalk =
+        params?.duration === undefined ? {} : { duration: params.duration };
+      if (role === "helped")
+        return {
+          name: "supportedWalk",
+          params: {
+            ...duration,
+            helper: cast.helper,
+            second: cast.second,
+          } satisfies IAutoMovieMotionHumanCoupled.ISupportedWalk,
+        };
       return {
-        name: "supportedWalk",
+        name: "supportingWalk",
         params: {
           ...duration,
-          helper: cast.helper,
-          second: cast.second,
-        } satisfies IAutoMovieMotionHumanCoupled.ISupportedWalk,
+          of: cast.helped,
+          beside: role === "helper" ? cast.second : cast.helper,
+          side: role === "helper" ? "left" : "right",
+        } satisfies IAutoMovieMotionHumanCoupled.ISupportingWalk,
       };
-    return {
-      name: "supportingWalk",
-      params: {
-        ...duration,
-        of: cast.helped,
-        beside: role === "helper" ? cast.second : cast.helper,
-        side: role === "helper" ? "left" : "right",
-      } satisfies IAutoMovieMotionHumanCoupled.ISupportingWalk,
-    };
-  },
-};
+    },
+  };
+}

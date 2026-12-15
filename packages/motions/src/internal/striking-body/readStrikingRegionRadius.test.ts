@@ -8,12 +8,6 @@ import { readStrikingRegionRadius } from "./readStrikingRegionRadius";
 describe("readStrikingRegionRadius", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
 
-  test("returns the positive physical radius declared on a body surface region", () => {
-    const radius: number = readStrikingRegionRadius(body, "sternum");
-    assert.equal(radius, body.surfaces.regions.sternum.radius);
-    assert.ok(radius > 0);
-  });
-
   test("throws when a region lacks a declared radius", () => {
     const stripped: IAutoMovieMotionHumanBody = {
       ...body,

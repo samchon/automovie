@@ -15,7 +15,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalTracking } from "../../physics/AutoMovieCorePhysicalTracking";
+import type { AutoMovieCorePhysicalTracking } from "../../physics/solver/AutoMovieCorePhysicalTracking";
 import { prepareSamplePhysicalContactRelease } from "../physical-contact-release/prepareSamplePhysicalContactRelease";
 import { preparePhysicalSpanPosePlay } from "../physical-span/preparePhysicalSpanPosePlay";
 import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";

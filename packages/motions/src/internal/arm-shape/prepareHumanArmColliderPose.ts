@@ -1,6 +1,7 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanArmJacobian,
   IAutoMovieMotionHumanColliders,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -14,12 +15,12 @@ import type {
 export function prepareHumanArmColliderPose(
   collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider,
 ): (
-  placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  placed: IAutoMovieMotionHumanArmJacobian.IChain,
 ) => IAutoMovieMotionHumanColliders.IPlaced["pose"] {
   const { owner, pose }: IAutoMovieMotionHumanArmGeometry.IFrameCollider =
     collider;
   return (
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    placed: IAutoMovieMotionHumanArmJacobian.IChain,
   ): IAutoMovieMotionHumanColliders.IPlaced["pose"] => {
     const o: IAutoMovieVector3 =
       owner === "upper"

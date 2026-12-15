@@ -1,7 +1,7 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { RIGID_SURFACE_SNAPSHOTS } from "./RIGID_SURFACE_SNAPSHOTS";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";

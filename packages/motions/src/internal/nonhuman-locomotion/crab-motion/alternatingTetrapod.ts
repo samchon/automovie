@@ -1,4 +1,4 @@
-import type { AutoMovieMotionCrab } from "../../../legged/AutoMovieMotionCrab";
+import type { AutoMovieMotionCrab } from "../../../primitives/legged/invertebrate/AutoMovieMotionCrab";
 import { metachronal } from "./metachronal";
 
 /**

@@ -81,22 +81,43 @@ export function prepareSupportContactForm(
     handBearing: /^right(Hand|Thumb|Index|Middle|Ring|Little)/,
   };
   const trunk: Partial<Record<"seat" | "back" | "front", ReturnType<typeof prepareTrunk>>> = {};
-  return (c: IAutoMovieMotionHumanSupport.IContact) => {
-    const side: ISide = c.part.startsWith("left") ? left : right;
-    const form: (aimed: IAimed) => ISupportContactForm = c.part.endsWith("Foot")
-      ? c.socket === "heel"
-        ? prepareSoleSocket(side.heel, normals ? heelOutward : undefined)
-        : c.target === "on"
-          // A named surface constrains height as well as plan position.
-          // Bearing on the toe pad leaves the heel free during a half kneel.
-          ? prepareSoleSocket(
-              c.part === "leftFoot"
-                ? body.surfaces.sockets.toeLeft
-                : body.surfaces.sockets.toeRight,
-              normals ? { x: 0, y: 1, z: 0 } : undefined,
-            )
-          : prepareFoot(side, c, normals)
-      : c.part === "seat"
+  type Form = (aimed: IAimed) => ISupportContactForm;
+  type Select = (contact: IAutoMovieMotionHumanSupport.IContact) => Form;
+  function bind(side: ISide): Select {
+    const hand: Select = prepareHand(body, side, normals);
+    let knee: Form | undefined;
+    let heel: Form | undefined;
+    let toe: Form | undefined;
+    let sole: Form | undefined;
+    return (c: IAutoMovieMotionHumanSupport.IContact): Form => {
+      if (c.part.endsWith("Knee")) {
+        knee ??= prepareBone(side.shin, side.knee, side.shinBearing, normals);
+        return knee;
+      }
+      if (!c.part.endsWith("Foot")) return hand(c);
+      if (c.socket === "heel") {
+        heel ??= prepareSoleSocket(side.heel, normals ? heelOutward : undefined);
+        return heel;
+      }
+      // A named surface holds the toe pad and leaves the heel free.
+      if (c.target === "on") {
+        toe ??= prepareSoleSocket(
+          c.part === "leftFoot" ? body.surfaces.sockets.toeLeft : body.surfaces.sockets.toeRight,
+          normals ? { x: 0, y: 1, z: 0 } : undefined,
+        );
+        return toe;
+      }
+      // An authored world normal belongs to the current placement alone.
+      if (normals && c.target?.kind === "point" && c.target.frame === "world" && c.target.normal !== undefined)
+        return prepareFoot(side, c, true);
+      sole ??= prepareFoot(side, c, normals);
+      return sole;
+    };
+  }
+  const leftForm: Select = bind(left);
+  const rightForm: Select = bind(right);
+  return (c: IAutoMovieMotionHumanSupport.IContact): ReturnType<SupportContactForm> => {
+    const form: Form = c.part === "seat"
         ? trunk.seat ??= prepareTrunk(
             body.surfaces.regions.seat,
             /^(hips|leftUpperLeg|rightUpperLeg)$/,
@@ -114,10 +135,8 @@ export function prepareSupportContactForm(
                 /^(hips|spine|chest)$/,
                 normals,
               )
-            : c.part.endsWith("Knee")
-              ? prepareBone(side.shin, side.knee, side.shinBearing, normals)
-              : prepareHand(body, side, c, normals);
-    return (aimed) => {
+            : (c.part.startsWith("left") ? leftForm : rightForm)(c);
+    return (aimed: IAutoMovieVector3 | null): ISupportContactForm => {
       const point: IAutoMovieVector3 = aimed ?? { x: 0, y: 0, z: 0 };
       const floor: boolean = supportContactOnFloor(point);
       return form({

@@ -10,7 +10,7 @@ import type {
   IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1PathLaw } from "../../../generation/AutoMovieHumanF1PathLaw";
+import type { AutoMovieHumanF1PathLaw } from "../f1/AutoMovieHumanF1PathLaw";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanConicSectionChain } from "../../conic/conic-section/humanConicSectionChain";
@@ -21,13 +21,6 @@ import { humanF1PathLawHalfLeast } from "./humanF1PathLawHalfLeast";
 /**
  * Every turn of a family against the turn rule: the reach is the family's own section read toward the centre of curvature at the
  * turn's middle, where the curvature is greatest.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The concave direction is the path's curvature vector in the section's chart; the reach is the section's polar radius at that phase.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One path jet and one section read per turn.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts The mean reach or a guide's reach is not used in place of the concave side's; an inadmissible path or section is refused.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the turns.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure measurement coordinates no shared work.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
  */
 export function humanF1PathLawFolds(family: IAutoMovieHumanConicLoft.IFamily): IFold[] {
   const preparedResult = AutoMovieCoreViewJointedPath.prepare(

@@ -14,14 +14,6 @@ import { humanResultReason } from "../../result/humanResultReason";
 
 /**
  * Author root contact and retained distal depth together; unavailable parent jets are not invented.
- *
- * @evidence contracts/common.md#principled-implementation Transfers regular physical chord jets through the actual angle Jacobian and authors every final knot's value/two normalized jets by the same linear combination.
- * @evidence contracts/common.md#clear-and-simple-design Two admitted scalar originals determine four final curves and a shared reading closure.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Range admission refuses incompatible source inputs; it never clamps coordinates or treats singular pole derivatives as finite physical2.
- * @evidence contracts/common.md#meaningful-documentation Identifies root/hidden authority, nonnegative absolute floor and physical-versus-parameter derivative units.
- * @evidence contracts/performance.md#efficient-algorithms The fixed five-station family needs six small scalar preparations plus O(n) knot reads, no mesh or repeated loft.
- * @evidence contracts/performance.md#reuse-equivalent-work Original radial and plantar preparations supply all final values/jets; final preparations are reused by every downstream station reading.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The returned toe owner retains only its finite original curves/readers and actual parent contact records.
  */
 export function humanToeVerticalCreate(
   stations: readonly number[],

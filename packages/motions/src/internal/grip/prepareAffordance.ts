@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
@@ -18,9 +19,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
 import type { IHumanGripChoiceChosen } from "../grasp/IHumanGripChoiceChosen";
@@ -55,6 +56,7 @@ export function prepareAffordance<Instant extends string>(
   start: number,
   take: boolean,
   t: number,
+  posture?: IAutoMovieMotionHumanPosture,
 ): IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> {
   const prop: string = reader.prop.subject;
   const declared: IAutoMovieAffordance | undefined = (
@@ -151,15 +153,27 @@ export function prepareAffordance<Instant extends string>(
   const carried: ReturnType<typeof placements> = placements(t);
   if (!carried.success) return withContactWarnings(carried, support, placedAlong, fitting);
   const rides: IAutoMovieRigidTransform[] = carried.value;
+  const demands: IAutoMovieMotionHumanActionContext.Demands | undefined =
+    take && props.use === undefined && props.place === undefined
+      ? context.prepareDemands?.(prop, props.side)
+      : undefined;
   const options: IHumanGripChoiceProps = {
     prop,
     site: props.target.site,
     side: props.side,
+    // Only a stationary support seats the rod directly in the socket. A
+    // placement also releases the prop, but must carry its grasp to release.
+    ...(props.take === false && props.place === undefined && rides.length === 0 &&
+      supporting === undefined && declared.length !== undefined &&
+      declared.symmetry === "round" ? { socket: true } : {}),
     ...(props.grip === undefined ? {} : { grip: props.grip }),
     ...(props.use === undefined ? {} : { use: props.use }),
-    ...(fitted === undefined ? {} : { posture: fitted.posture }),
+    ...(fitted === undefined
+      ? posture === undefined ? {} : { posture }
+      : { posture: fitted.posture }),
     time: t,
     ...(rides.length === 0 ? {} : { rides }),
+    ...(demands === undefined ? {} : { demands }),
   };
   const choice: ReturnType<typeof prepareHumanGripChoice> = prepareHumanGripChoice(
     choosing,
@@ -174,13 +188,17 @@ export function prepareAffordance<Instant extends string>(
   ];
   if (!choice.success) return { ...choice, warnings };
   let chosen: IHumanGripChoiceChosen = choice.value;
-  const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(
-    context.body,
-    props.side,
-    chosen.grip,
-  );
+  // Only an unscreened wrist or capsule correction needs another closure.
+  let readerOfDigits: ReturnType<typeof prepareCloseHumanGrip> | undefined;
+  function close(
+    wrist: IHumanGripChoiceChosen["wrist"],
+    colliders: Parameters<ReturnType<typeof prepareCloseHumanGrip>>[1],
+  ): IAutoMovieMotionHumanGrip.ICloseResult {
+    readerOfDigits ??= prepareCloseHumanGrip(context.body, props.side, chosen.grip);
+    return readerOfDigits(wrist, colliders);
+  }
   let closure: IAutoMovieMotionHumanGrip.ICloseResult =
-    close(chosen.wrist, chosen.colliders);
+    chosen.closure ?? close(chosen.wrist, chosen.colliders);
   const calibrated: ReturnType<typeof calibrateGripCapsule> = calibrateGripCapsule(
     view,
     placed,

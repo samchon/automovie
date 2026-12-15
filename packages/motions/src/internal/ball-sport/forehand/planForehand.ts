@@ -21,7 +21,7 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanWeapon,
-} from "../../../authoring/index";
+} from "../../../primitives/human/authoring/index";
 import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";

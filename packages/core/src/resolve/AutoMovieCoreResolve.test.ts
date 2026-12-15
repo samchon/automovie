@@ -12,10 +12,10 @@ import { keyframe } from "../internal/test/engine/keyframe";
 import { makeMotion } from "../internal/test/engine/makeMotion";
 import { makePose } from "../internal/test/engine/makePose";
 import { resolveScene } from "../internal/test/resolve/resolveScene";
-import { AutoMovieCoreKinematics } from "../kinematics/AutoMovieCoreKinematics";
-import { AutoMovieCoreMatrix4 } from "../math/AutoMovieCoreMatrix4";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionClip } from "../motion/AutoMovieCoreMotionClip";
+import { AutoMovieCoreKinematics } from "../kinematics/forward/AutoMovieCoreKinematics";
+import { AutoMovieCoreMatrix4 } from "../math/algebra/AutoMovieCoreMatrix4";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMotionClip } from "../motion/schedule/AutoMovieCoreMotionClip";
 import { AutoMovieCoreResolve } from "./AutoMovieCoreResolve";
 
 function readShotLighting(
@@ -66,10 +66,6 @@ describe("AutoMovieCoreResolve.applyLightOverride", (): void => {
    *    and scale.
    * 3. A directional light receives the intensity override and retains its type
    *    and identifier when a range also appears in the override.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the observed point-light intensity, range and position overrides, retained transform fields, and directional-light identity.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `applyLightOverride` with typed point and directional lights. It reads the replaced scalars, the Y coordinate of the replacement position, and retained color, transform, rotation, and scale references where asserted.
-   * @evidence contracts/development/testing.md#independent-expectations The point light receives intensity 0.25 and range 9. A separate position override supplies Y 5 with the same rotation and scale, and a directional light named sun retains its type and ID with intensity 3.
    */
   test("light overrides replace selected point light fields and preserve the tested identity and transform fields", (): void => {
     const dimmed: IAutoMovieLight = AutoMovieCoreResolve.applyLightOverride(
@@ -153,10 +149,6 @@ describe("AutoMovieCoreResolve.applyLightOverride shadow folding", (): void => {
    * 3. Calling the direct helper with an empty override rebuilds the same staged
    *    field values. Untouched whole-light identity is a shot-resolver contract
    *    tested by test_resolve_shot_lighting, not this direct helper.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls applyLightOverride and checks intensity/cone values, staged shadow reference preservation, optional-key absence and all staged field values under an empty override.
-   * @evidence contracts/development/testing.md#independent-expectations A dimmer writes only intensity, so unrelated staged shadow/cone policy remains; absent optional keys stay absent and an empty override preserves authored numerical fields. This is output semantics, not a serialization digest experiment.
-   * @evidence contracts/development/common.md#meaningful-documentation Animating intensity retains authored shadow settings. Omitted options stay absent, and a direct empty override retains the original staged values.
    */
   test("folding animated light values preserves staged shadow policy", (): void => {
     const dimmed: IAutoMovieLight = AutoMovieCoreResolve.applyLightOverride(
@@ -292,10 +284,6 @@ describe("AutoMovieCoreResolve.composeScene", (): void => {
    *    the memo cache. With an override on the child only (parent falls back to
    *    its rest transform), the child's world x is parent(10) + childOverride(2)
    *    = 12.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls composeScene on parent-local nodes and explicit overrides, observing world coefficients and graph refusals rather than checking source arrangement.
-   * @evidence contracts/development/testing.md#independent-expectations A root translation gives world x=1, and parent x=10 plus overridden child x=2 gives12 independently of composeScene output; these translation-only examples do not establish rotated/scaled/sheared hierarchies or arbitrary depth/overflow behavior.
-   * @evidence contracts/development/common.md#meaningful-documentation An unoverridden root keeps its rest transform. A child listed before its parent still receives the parent's world composition.
    */
   test("compose flat nodes into world matrices, resolving and memoizing each parent before its children", (): void => {
     // 1. lone root, no overrides
@@ -394,10 +382,6 @@ describe("AutoMovieCoreResolve.resolveDrivers weights", (): void => {
    * 3. Negative twin: sampled three-morph weights refuse the scalar write, naming
    *    the narrowing.
    * 4. Negative twin: a TRS output still rejects with the NaN-poisoning rationale.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs resolveDrivers and resolveFrame, observing scalar weights creation/replacement and refusal of narrowing a three-weight channel or writing one scalar into TRS.
-   * @evidence contracts/development/testing.md#independent-expectations An absent source uses the authored input `from` endpoint, which maps to outRange.from=0.6; a width-one morph channel can carry that scalar while three-component scale cannot.
-   * @evidence contracts/development/common.md#meaningful-documentation An absent or scalar weights sample accepts the driven value through frame resolution. A three-morph sample and a transform channel reject the scalar write.
    */
   test("A driven scalar may create or replace singleton node weights, which resolveFrame publishes as morph output", (): void => {
     // 1. unsampled weights: the driver creates the scalar channel and it folds
@@ -518,10 +502,6 @@ describe("AutoMovieCoreResolve.resolveFrame", (): void => {
    *    clamp), producing no violation.
    * 5. The morph-weights channel populates the weights map for that node only; the
    *    static and TRS nodes never appear in it.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs resolveFrame and observes clamped world translation, scale/rest fallback, morph output and original overshoot diagnostics; missing sampled nodes and non-scalar driven outputs must reject.
-   * @evidence contracts/development/testing.md#independent-expectations Authored endpoint x=100 exceeds max50, so projection yields world x=50 while reporting actual100; the scale and singleton-weight endpoints are literal input values, independent of resolver output.
-   * @evidence contracts/development/common.md#meaningful-documentation Rest and sampled transform frames distinguish the clip path. Limits clamp sampled overshoot, skip a dormant channel and leave the weights map keyed to the authored morph target.
    */
   test("resolve a frame through sampling, constraints and composition, including morph weights and a null-clip rest pose", (): void => {
     const nodes: IAutoMovieNode[] = [
@@ -698,10 +678,6 @@ describe("AutoMovieCoreResolve.resolveFrame drivers", (): void => {
    *    translation in its world matrix.
    * 2. A twoBone descriptor with only two chain nodes remains deferred because the
    *    analytic solve needs three.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls resolveFrame with a rest-pose copy driver and short twoBone chain, observing the copied translation in world output and one deferred descriptor.
-   * @evidence contracts/development/testing.md#independent-expectations Full translation influence copies source x=5; a two-node chain lacks the mid/tip structure required by the analytic three-node solve. The count alone does not assert deferred descriptor identity.
-   * @evidence contracts/development/common.md#meaningful-documentation A local copy reaches world composition without a clip. The short two-bone chain remains deferred.
    */
   test("frame resolution applies value drivers before composition, then applies supported world drivers and returns the remaining descriptors", (): void => {
     const nodes: IAutoMovieNode[] = [node("a", 1), node("b", 5)];
@@ -841,10 +817,6 @@ describe("AutoMovieCoreResolve.resolveFrame profile drivers", (): void => {
    *    target while a direct aim driver on the same owner points it at a −X
    *    target: the direct driver applies after and wins (X basis `(-1, 0, 0)`);
    *    with only the profile aim the X basis stays `(1, 0, 0)` toward +X.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Resolves frames with a prefixed profile rotation-copy driver and profile/direct aim drivers, observing copied X-basis columns, the no-profile rest neighbor and direct aim precedence.
-   * @evidence contracts/development/testing.md#independent-expectations A quarter-turn about Y maps X to negative Z, rest leaves X unchanged and literal positive/negative X targets determine aim direction; the later direct aim must win over the profile aim, independently of resolver output.
-   * @evidence contracts/development/common.md#meaningful-documentation A bound copy reaches prefixed scene nodes, while omitting the profile leaves rest orientation. A profile aim checks world-pass precedence.
    */
   test("bound profile drivers reach prefixed node channels, and directly supplied world drivers apply after profile drivers on the same owner", (): void => {
     const nodes: IAutoMovieNode[] = [
@@ -1027,10 +999,6 @@ describe("AutoMovieCoreResolve.resolveFrame profile limits", (): void => {
    * 4. Empty and omitted profiles yield the same empty diagnostics and world x
    *    within the existing numerical predicate; full serialized bytes are not
    *    checked.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs resolveFrame with semantic profile limits and caller limits, observing concrete world clamps and profile-tagged diagnostics, then compares the empty-profile neighbor with direct resolution.
-   * @evidence contracts/development/testing.md#independent-expectations Authored intervals project the sampled translations onto their bounds and direct limits apply afterward; literal semantic/concrete ids determine diagnostic provenance. Empty-profile parity compares two product paths rather than supplying an independent numerical oracle.
-   * @evidence contracts/development/common.md#meaningful-documentation Overshooting and in-range samples exercise bound limits. A direct limit changes the outcome, and an empty and an omitted profile produce the same observed frame.
    */
   test("bound profile limits clamp sampled channels and report their profile ids; directly supplied limits apply afterward", (): void => {
     const clamped: IAutoMovieResolveOutput = AutoMovieCoreResolve.resolveFrame({
@@ -1202,10 +1170,6 @@ describe("AutoMovieCoreResolve.resolveFrame door profile", (): void => {
    *    per-component corner): world X basis `(cos110°, 0, -sin110°)`, with the
    *    y-max and w-min breaches reported as violations tagged `profile:
    *    "door-profile"` on the hinge's rotation channel.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the real frame resolver with a door profile and boneMap, observing allowed swing, copy-driver world orientation and profile-tagged clamping of an excessive swing.
-   * @evidence contracts/development/testing.md#independent-expectations Quarter-turn basis mapping gives (0,0,-1); authored quaternion bounds at sin55/cos55 produce the 110-degree corner, whose world X basis follows cosine110/negative sine110 independently of resolver output.
-   * @evidence contracts/development/common.md#meaningful-documentation The in-range hinge swing and copied follower reach the expected world axes. A larger swing clamps to the authored 110-degree rotation.
    */
   test("resolve a conventional door profile's admitted and excessive swings, checking bound remapping, profile diagnostics and the copy driver's in-range result", (): void => {
     const open: IAutoMovieResolveOutput = AutoMovieCoreResolve.resolveFrame({
@@ -1304,10 +1268,6 @@ describe("AutoMovieCoreResolve.sceneToNodes prop guards", (): void => {
    *    union rule, not a silent partial lowering.
    * 4. Both registries omitted → placements-only lowering, no throw (the legacy
    *    twin).
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls sceneToNodes with model/prop registries and observes accepted placement/articulation lowering plus refusal of contradictory or missing registry joins.
-   * @evidence contracts/development/testing.md#independent-expectations Authored placement.model identifies exactly one source registry, so a duplicate resolution contradicts ownership and an unresolved required reference cannot supply a subtree; expected names come from the existing door fixture.
-   * @evidence contracts/development/common.md#meaningful-documentation A mixed prop and model scene resolves both registries. Overlapping IDs and missing references refuse, while omitting both registries preserves placements-only lowering.
    */
   test("with either registry supplied, each placement must resolve in the model/prop union without contradictory ownership", (): void => {
     const door: IAutoMoviePropSpec = createDoorPropSpec();
@@ -1404,10 +1364,6 @@ describe("AutoMovieCoreResolve.sceneToNodes prop lowering", (): void => {
    *    translation), and the node kind carries too.
    * 3. A rigid prop (`articulation: null`) lowers only its placement group: the
    *    negative twin of the subtree.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Lowers an existing articulated door prop and rigid neighbor through sceneToNodes, observing prefixed ids, parent references, hinge rest translation/kind and the rigid singleton count; articulated subtree cardinality is not asserted.
-   * @evidence contracts/development/testing.md#independent-expectations Literal articulation nodes are rooted beneath their placement and other parent ids take the same prefix; a rigid prop contributes only its placement. Expected ids/counts and offsets are authored fixture facts.
-   * @evidence contracts/development/common.md#meaningful-documentation The articulated door creates its named joint hierarchy and keeps local transforms. A rigid prop contributes only its placement root.
    */
   test("lower articulated prop nodes beneath their placement with prefixed ids and parents, checking parent references, hinge translation and node kind", (): void => {
     const base: IAutoMoviePropSpec = createDoorPropSpec();
@@ -1515,10 +1471,6 @@ describe("AutoMovieCoreResolve.sceneToNodes guards", (): void => {
    *    always pass both).
    * 6. Mutating one returned synthetic root cannot change another lowered root or
    *    later default roots.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual sceneToNodes/lowerSkeletonNodes/composeScene; checks registry/namespace refusal and root defaults, then mutates returned root vectors to reject escaped shared private identity storage.
-   * @evidence contracts/development/testing.md#independent-expectations Missing registries permit placement-only output, present registries must resolve every model, and duplicate concrete ids are ambiguous. A synthetic motion root starts at zero translation, identity quaternion and unit scale; mutating one owned result must not change independently created results.
-   * @evidence contracts/development/common.md#meaningful-documentation Registry presence determines whether skeletons lower and missing references fail. Named collisions, bare defaults and independent synthetic roots exercise identity and ownership.
    */
   test("A supplied model registry must resolve each placement; an omitted registry permits placement-only lowering", (): void => {
     const model: IAutoMovieModel = { ...createModel(), id: "hero" };
@@ -1732,10 +1684,6 @@ describe("AutoMovieCoreResolve.resolveShotLighting", (): void => {
    *    cannot write: a node channel, a pointer that is not a light pointer, a
    *    light the scene does not stage, and `range` on a directional light (a kind
    *    that carries no falloff). Each throws instead of skipping.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Resolves real light clips and observes cue values, untouched reference identity, color/range/cone writes, per-light accumulation and loud refusal of unsupported or absent targets.
-   * @evidence contracts/development/testing.md#independent-expectations Authored STEP keys hold1.4 before the1.6-second cue and0.04 from the cue; linear endpoint means give the color midpoint, while untouched staged objects and kind-specific parameters supply identity/preservation expectations.
-   * @evidence contracts/development/common.md#meaningful-documentation The cue-time intensity, unchanged unaddressed lights and combined tracks exercise light application. Malformed destinations or values are refused in the authored cases.
    */
   test("Shot-lighting resolution applies authored cue values and preserves unaddressed staged light references", (): void => {
     // 1. S-03, at the instants that decide the beat.
@@ -2006,10 +1954,6 @@ describe("AutoMovieCoreResolve.sceneToNodes", (): void => {
    * 4. The actor's synthetic root world position matches `placement ∘ pose.root`
    *    (the fold contract), not the placement alone: the negative twin
    *    distinguishes the two whenever `pose.root` is non-identity.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Lowers existing scene placements/camera/light/skeleton nodes, composes rest worlds and plays a held-pose bridge, observing expected positions/rotations and a nonidentity root fold.
-   * @evidence contracts/development/testing.md#independent-expectations Authored scene transforms give rest translations; placement multiplied by specialized resolvePose supplies a parity oracle for held bones, sharing product math rather than an external FK reference. Camera/light assertions here check positions, not every transform coefficient.
-   * @evidence contracts/development/common.md#meaningful-documentation The placement group retains its authored world transform. An empty prop group and an articulated pose exercise distinct lowering paths and placement composition.
    */
   test("lower scene rest structure into placement groups, camera/light payloads and prefixed skeleton subtrees, then play a held pose through clip overrides", (): void => {
     const skeleton: IAutoMovieSkeleton = createSkeleton();
@@ -2217,10 +2161,6 @@ describe("AutoMovieCoreResolve.recompose", (): void => {
    *
    * 1. A child at (1, 2, 3) of an identity root lands at (1, 2, 3).
    * 2. A grandchild at (0, 1, 0) of that child lands at (1, 3, 3).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names world composition through a child and a grandchild under an identity root.
-   * @evidence contracts/development/testing.md#behavioral-verification Supplies a world map, typed local transforms, and a child index to `recompose`, then reads the updated child and grandchild translation entries.
-   * @evidence contracts/development/testing.md#independent-expectations Identity parent plus child offset (1, 2, 3) yields (1, 2, 3). Adding the grandchild's local (0, 1, 0) yields (1, 3, 3), where a traversal that skipped parent accumulation would give (0, 1, 0).
    */
   test("recompose writes each descendant's world matrix as its parent's world matrix times its own local matrix, walking the children map", (): void => {
     const world: Map<string, number[]> = new Map([
@@ -2297,10 +2237,6 @@ describe("AutoMovieCoreResolve.resolveFrame matrices", (): void => {
    *    tip to (0, 2, 0).
    * 5. A two-bone IK over two nodes is deferred.
    * 6. A clip addressing a node that is not in the scene is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names static, clipped, clamped, aimed, and deferred-chain frames plus an invalid clip target.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls `resolveFrame` on the same small typed arm scene with prepared clips, limits, and drivers. It compares world node positions, the whole limit violation, and the deferred short two-bone chain.
-   * @evidence contracts/development/testing.md#independent-expectations Two unit links along +X put the tip at (2, 0, 0). Halfway through the slide the ball reaches X 2, then a cap at 1 both moves it to X 1 and records actual 2. Aiming at +Y rotates the unit links to (0, 1, 0) and (0, 2, 0).
    */
   test("resolveFrame resolves one frame of a scene: it samples the clip, applies the value drivers and the limits, composes the node hierarchy into world matrices, applies the world drivers and defers the ones it cannot apply", (): void => {
     const still: IAutoMovieResolveOutput = AutoMovieCoreResolve.resolveFrame({
@@ -2525,10 +2461,6 @@ describe("AutoMovieCoreResolve.resolveShotLighting transform channels", (): void
    *    infinitely distant and carries no `position`, a point light radiates every
    *    way and carries no `rotation`. Each throws rather than resolving to
    *    something plausible.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Resolves authored position/rotation tracks and observes transform values, orientation, retained scale/reference ownership and property-kind refusals through the real shot-lighting pass.
-   * @evidence contracts/development/testing.md#independent-expectations Linear endpoint arithmetic determines translated positions and sine/cosine of the authored half-angle determines the rotation midpoint; a symmetric midpoint also matches normalized lerp, so this case alone does not distinguish constant speed over the entire arc.
-   * @evidence contracts/development/common.md#meaningful-documentation Rotation and position tracks drive the applicable light kinds and accumulate with other properties. Unsupported kind/property combinations refuse.
    */
   test("light position and rotation tracks change placement while retaining unaddressed staged values", (): void => {
     // 1. the declared amount, at two times.

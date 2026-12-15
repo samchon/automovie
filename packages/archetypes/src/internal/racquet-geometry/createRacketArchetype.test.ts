@@ -58,21 +58,6 @@ describe("createRacketArchetype", (): void => {
     }
   });
 
-  test("names each kind and sounds a table tennis bat as wood", (): void => {
-    assert.equal(requireArchetypeFixture(createRacketArchetype({ kind: "tableTennis" }, 1)).acoustic, "wood");
-    assert.equal(requireArchetypeFixture(createRacketArchetype({ kind: "tableTennis" }, 1)).name, "table tennis bat");
-    assert.equal(requireArchetypeFixture(createRacketArchetype({ kind: "tennis" }, 1)).acoustic, "plastic");
-  });
-
-  test("draws the tennis head as a rim and a string bed over a hidden collider", (): void => {
-    const racket = requireArchetypeFixture(createRacketArchetype({ kind: "tennis" }, 1));
-    for (const id of ["head-rim", "head-strings"]) assert(racket.parts.some((part) => part.id === id), id);
-  });
-
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the support frame, grip size and authored placement from the stock tennis fork.
-   * @evidence contracts/development/testing.md#independent-expectations Checks the selected arm slopes toward the left shoulder and the site is absent from the fixed-head table tennis bat.
-   */
   test("places the tennis support grip on a solid fork arm", (): void => {
     const tennis = requireArchetypeFixture(createRacketArchetype({ kind: "tennis" }));
     const throat = tennis.affordance("throat");

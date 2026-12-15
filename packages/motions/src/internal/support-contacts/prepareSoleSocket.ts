@@ -21,7 +21,7 @@ export function prepareSoleSocket(
       point: socket.point,
       goal: point,
       axes,
-      ...(world === undefined ? {} : { normal: { local: socket.normal, world } }),
+      ...(world === undefined ? {} : { normal: { local: socket.normal, world: { ...world } } }),
     },
   });
 }

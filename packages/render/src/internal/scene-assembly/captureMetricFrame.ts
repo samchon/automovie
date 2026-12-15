@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
+import type { AutoMovieRenderSceneLayout } from "../../scene/assembly/AutoMovieRenderSceneLayout";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { assertMetricRasterBudget } from "../render-budget/assertMetricRasterBudget";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";

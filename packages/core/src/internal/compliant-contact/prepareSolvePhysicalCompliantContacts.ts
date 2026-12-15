@@ -6,13 +6,13 @@ import type {
 
 import type {
   AutoMovieCoreXpbdBody,
-} from "../../physics/AutoMovieCoreXpbdBody";
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type {
   AutoMovieCoreXpbdCollider,
-} from "../../physics/AutoMovieCoreXpbdCollider";
+} from "../../physics/collision/AutoMovieCoreXpbdCollider";
 import type {
   AutoMovieCoreXpbdWorld,
-} from "../../physics/AutoMovieCoreXpbdWorld";
+} from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import {
   prepareShapePairContact,
 } from "../physical-pair-contact/prepareShapePairContact";

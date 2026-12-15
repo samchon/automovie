@@ -28,17 +28,19 @@ import {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareHumanGripChoice } from "./prepareHumanGripChoice";
 
@@ -150,6 +152,43 @@ function inWrist(
 }
 
 describe("motionHumanGripChoice", () => {
+  test("seats a driven rod at either grip socket before ranking wrist turns", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    for (const side of ["left", "right"] as const) {
+      const site: "right" | "left" = side === "left" ? "right" : "left";
+      const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+        body,
+        {},
+        {
+          at: { x: side === "left" ? -at.x : at.x, y: 0, z: 0 },
+          props: [prop],
+        },
+      );
+      const cartonProp: ReturnType<typeof context.prop> = context.prop("carton");
+      const target: IAutoMovieMotionHumanGrasp.ITarget = requireMotionValue(
+        prepareHumanGraspTargetModel(cartonProp.prop, site, context.offset),
+      ).at(cartonProp.frame(context.offset));
+      const chosen: IHumanGripChoiceChosen = requireMotionValue(
+        prepareHumanGripChoice(context, {
+          prop: "carton",
+          site,
+          side,
+          socket: true,
+          time: 0,
+        }),
+      );
+      const wrist: IAutoMovieMotionHumanHand.IWrist = chosen.wrist;
+      assert.deepEqual(chosen.closure,
+        prepareCloseHumanGrip(body, side, chosen.grip)(wrist, target.colliders));
+      const socket: IAutoMovieVector3 =
+        body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"].point;
+      const placed: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
+        position: wrist.point,
+        rotation: wrist.rotation,
+      })(socket);
+      assert.ok(AutoMovieCoreVector3.distance(placed, target.point) < 1e-12);
+    }
+  });
   const at: IAutoMovieVector3 = { x: 0.57, y: 0, z: 0 };
   const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
     "carton",

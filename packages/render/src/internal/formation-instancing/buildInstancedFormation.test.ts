@@ -13,9 +13,9 @@ import { AutoMovieRenderFormation } from "../../index";
 
 import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
 import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
-import type { IAutoMovieRenderFormationViewerObject } from "../../scene/IAutoMovieRenderFormationViewerObject";
+import type { IAutoMovieRenderBuildInstancedFormationProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedFormationProps";
+import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
 
-import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import { buildInstancedFormation } from "./buildInstancedFormation";
 
 describe("buildInstancedFormation sparse matrices", (): void => {
@@ -190,7 +190,7 @@ describe("buildInstancedFormation sparse matrices", (): void => {
 
   test("scales 100 and 300 slots across advance, progressing reform, held reform and sparse exceptions with identical tiers", (): void => {
     for (const total of [100, 300]) {
-      const input: IBuildInstancedFormationProps = createFormationShadowInputs(
+      const input: IAutoMovieRenderBuildInstancedFormationProps = createFormationShadowInputs(
         total,
         false,
       );
@@ -352,7 +352,7 @@ interface IFormationFixture {
 }
 
 function prepareFixture(): IFormationFixture {
-  const input: IBuildInstancedFormationProps = createFormationShadowInputs(
+  const input: IAutoMovieRenderBuildInstancedFormationProps = createFormationShadowInputs(
     4,
     false,
   );

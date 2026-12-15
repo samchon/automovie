@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/AutoMovieHumanBodySurfaceContact";
+import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/body/surface/AutoMovieHumanBodySurfaceContact";
 import { humanBodyWebBuild } from "../../body-anatomy/body-web/humanBodyWebBuild";
 import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
 import { humanLoftMeshVertices } from "../../loft-sampling/loft-mesh/humanLoftMeshVertices";

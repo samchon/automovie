@@ -1,8 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { parseJsonFile } from "../file/parseJsonFile";
-
 /**
  * Read the package name of a production already installed in a directory.
  *
@@ -18,7 +16,13 @@ import { parseJsonFile } from "../file/parseJsonFile";
 export function readInstalledProjectName(directory: string): string | undefined {
   const file: string = path.join(directory, "package.json");
   if (!fs.existsSync(file)) return undefined;
-  const manifest: unknown = parseJsonFile(fs.readFileSync(file, "utf8"), file);
+  const text: string = fs.readFileSync(file, "utf8");
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(text);
+  } catch (cause) {
+    throw new Error(`${file} is not JSON`, { cause });
+  }
   if (
     typeof manifest !== "object" ||
     manifest === null ||

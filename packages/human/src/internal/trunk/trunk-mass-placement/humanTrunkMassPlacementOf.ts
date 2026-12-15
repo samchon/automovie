@@ -21,14 +21,6 @@ import { humanTrunkSectionCrossing } from "./humanTrunkSectionCrossing";
  * contract. Its existing sampled fault check rejects detected defects but is
  * not a continuous convexity certificate. The Illinois result's residual is
  * checked after its iteration limit; unsupported premises remain failures.
- *
- * @evidence contracts/common.md#principled-implementation Uses the production source's four signed edges, original fullness and fixed world-X/Z frame, then the same native Cartesian point and bracketed root owner.
- * @evidence contracts/common.md#clear-and-simple-design Returns the exact wall/axis/amplitude record or a named premise failure.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not force an out-of-box target, assume a sparse knot is a full surface, or reinterpret an oblique normal as an AP extreme.
- * @evidence contracts/common.md#meaningful-documentation Defines facing, target units, the source owner's convexity premise and sampled admission limit, and the 1e-9 mm scalar residual boundary.
- * @evidence contracts/performance.md#efficient-algorithms After original source preparation, Illinois reads two endpoints and at most one hundred iterative point residuals; successful return adds one residual check and one final point read, at most 104 point calls in total.
- * @evidence contracts/performance.md#reuse-equivalent-work Reuses the same native point closure throughout the root, residual check and final wall query; no full derivative capability is requested.
- * @evidence contracts/performance.md#bound-retention-and-release-resources All prepared sources and closures are call-local; only fixed-size placement data escapes.
  */
 export function humanTrunkMassPlacementOf(
   part: IAutoMovieViewPart,

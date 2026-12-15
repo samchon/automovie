@@ -12,21 +12,17 @@ describe("beginServiceCabinet", (): void => {
     assert.deepEqual([cabinet.width, cabinet.height, cabinet.depth], [1.18, 1.83, 0.813]);
     assert.ok(cabinet.mass >= 250 && cabinet.mass <= 350, `${cabinet.mass}`);
     const machine = cabinet.builder.build(cabinet.mass);
-    assert.equal(machine.name, "vending machine Merchant 6");
     const box: IAutoMovieModelPart | undefined = machine.parts.find((part): boolean => part.id === "cabinet");
     assert.ok(box && box.geometry.type === "primitive" && box.geometry.shape.type === "box");
     assert.deepEqual([box.geometry.shape.width, box.geometry.shape.height, box.geometry.shape.depth], [1.18, 1.83, 0.813]);
     near(box.transform?.translation, { x: 0, y: 0.915, z: 0 });
   });
 
-  test("keeps the plain name of a kind with no model table and its fixed NCR sizes", (): void => {
+  test("keeps a kind with no model table at its fixed NCR sizes", (): void => {
     const cabinet = requireArchetypeFixture(beginServiceCabinet<"front">("atm", "cash machine", "#b3202a", { id: "teller" }));
     assert.deepEqual([cabinet.width, cabinet.height, cabinet.depth], [0.77, 1.575, 0.8]);
     // Unseeded, the mass takes its 250 to 400 kg band's midpoint.
     assert.equal(cabinet.mass, 325);
-    const machine = cabinet.builder.build(cabinet.mass);
-    assert.equal(machine.name, "cash machine");
-    assert.equal(machine.id, "teller");
   });
 });
 

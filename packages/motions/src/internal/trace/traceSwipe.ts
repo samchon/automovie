@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
+import type { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { prepareHumanTraceSwipe } from "../trace-placement/prepareHumanTraceSwipe";
 
 /**

@@ -26,26 +26,50 @@ export function prepareRegionSurface(
   restFieldGrad: (x: number, y: number, z: number, out: Float64Array) => number,
   indices?: ArrayLike<number> | null,
   restNormals?: ArrayLike<number> | null,
+  regionTris?: Int32Array,
 ): (() => IRegionSurfaceQuery) | null {
   if (members.length === 0) return null;
 
   if (indices !== undefined && indices !== null && indices.length >= 3) {
-    const triA: number[] = [];
-    const triB: number[] = [];
-    const triC: number[] = [];
-    for (let t: number = 0; t < indices.length; t += 3) {
-      const a: number = indices[t]!;
-      const b: number = indices[t + 1]!;
-      const c: number = indices[t + 2]!;
-      if (
-        vertexRegions[a] === region &&
-        vertexRegions[b] === region &&
-        vertexRegions[c] === region
-      ) {
-        triA.push(a);
-        triB.push(b);
-        triC.push(c);
+    let triA: ArrayLike<number>;
+    let triB: ArrayLike<number>;
+    let triC: ArrayLike<number>;
+    if (regionTris !== undefined) {
+      // The caller's fused scan already bucketed the region's triangles in
+      // buffer order; de-interleaving repacks the identical sequence.
+      const triCount: number = regionTris.length / 3;
+      const a: Int32Array = new Int32Array(triCount);
+      const b: Int32Array = new Int32Array(triCount);
+      const c: Int32Array = new Int32Array(triCount);
+      for (let t: number = 0; t < triCount; ++t) {
+        a[t] = regionTris[3 * t]!;
+        b[t] = regionTris[3 * t + 1]!;
+        c[t] = regionTris[3 * t + 2]!;
       }
+      triA = a;
+      triB = b;
+      triC = c;
+    } else {
+      const scanA: number[] = [];
+      const scanB: number[] = [];
+      const scanC: number[] = [];
+      for (let t: number = 0; t < indices.length; t += 3) {
+        const a: number = indices[t]!;
+        const b: number = indices[t + 1]!;
+        const c: number = indices[t + 2]!;
+        if (
+          vertexRegions[a] === region &&
+          vertexRegions[b] === region &&
+          vertexRegions[c] === region
+        ) {
+          scanA.push(a);
+          scanB.push(b);
+          scanC.push(c);
+        }
+      }
+      triA = scanA;
+      triB = scanB;
+      triC = scanC;
     }
     if (triA.length > 0) {
       return prepareTriangleSurface(
@@ -201,41 +225,20 @@ function pointBoxDist2(
  * (Van Oosterom & Strackee 1983; SideFX `UTsignedSolidAngleTri`, MIT).
  */
 function signedSolidAngleTriangle(
-  ax: number,
-  ay: number,
-  az: number,
-  bx: number,
-  by: number,
-  bz: number,
-  cx: number,
-  cy: number,
-  cz: number,
-  qx: number,
-  qy: number,
-  qz: number,
+  vectors: Float64Array,
+  a: number,
+  b: number,
+  c: number,
 ): number {
-  let qax: number = ax - qx;
-  let qay: number = ay - qy;
-  let qaz: number = az - qz;
-  let qbx: number = bx - qx;
-  let qby: number = by - qy;
-  let qbz: number = bz - qz;
-  let qcx: number = cx - qx;
-  let qcy: number = cy - qy;
-  let qcz: number = cz - qz;
-  const al: number = Math.hypot(qax, qay, qaz);
-  const bl: number = Math.hypot(qbx, qby, qbz);
-  const cl: number = Math.hypot(qcx, qcy, qcz);
-  if (al === 0 || bl === 0 || cl === 0) return 0;
-  qax /= al;
-  qay /= al;
-  qaz /= al;
-  qbx /= bl;
-  qby /= bl;
-  qbz /= bl;
-  qcx /= cl;
-  qcy /= cl;
-  qcz /= cl;
+  const qax: number = vectors[a]!;
+  const qay: number = vectors[a + 1]!;
+  const qaz: number = vectors[a + 2]!;
+  const qbx: number = vectors[b]!;
+  const qby: number = vectors[b + 1]!;
+  const qbz: number = vectors[b + 2]!;
+  const qcx: number = vectors[c]!;
+  const qcy: number = vectors[c + 1]!;
+  const qcz: number = vectors[c + 2]!;
   const bax: number = qbx - qax;
   const bay: number = qby - qay;
   const baz: number = qbz - qaz;
@@ -276,9 +279,9 @@ const TRI_MOMENT_SCALE: number = 1 / 12;
 
 function prepareTriangleSurface(
   restPositions: ArrayLike<number>,
-  rawA: readonly number[],
-  rawB: readonly number[],
-  rawC: readonly number[],
+  rawA: ArrayLike<number>,
+  rawB: ArrayLike<number>,
+  rawC: ArrayLike<number>,
   restFieldGrad: (x: number, y: number, z: number, out: Float64Array) => number,
   restNormals?: ArrayLike<number> | null,
 ): () => IRegionSurfaceQuery {
@@ -504,6 +507,21 @@ function prepareTriangleSurface(
     }
   }
 
+  // Directions depend on the query and the posed vertex. Attribute copies
+  // welded for edge counting may move apart, so index the original ids.
+  const localSlots: Int32Array = new Int32Array(triVerts.length);
+  const slotOf: Map<number, number> = new Map();
+  for (let i: number = 0; i < triVerts.length; ++i) {
+    const v: number = triVerts[i]!;
+    let slot: number | undefined = slotOf.get(v);
+    if (slot === undefined) {
+      slot = slotOf.size;
+      slotOf.set(v, slot);
+    }
+    localSlots[i] = slot;
+  }
+  const localCount: number = slotOf.size;
+  const source: Int32Array = Int32Array.from(slotOf.keys());
   const bvh = buildStaticBvh(triCount, restBounds);
 
   return function instantiate(): IRegionSurfaceQuery {
@@ -512,13 +530,57 @@ function prepareTriangleSurface(
     const stack: Int32Array = new Int32Array(64);
     const closest: Float64Array = new Float64Array(4);
 
-    function refit(positions: ArrayLike<number>): void {
+    const positions: Float64Array = new Float64Array(3 * localCount);
+    const moved: Uint8Array = new Uint8Array(localCount);
+    const dirty: Uint8Array = new Uint8Array(bvh.nodeCount);
+    let initialized: boolean = false;
+
+    function refit(input: ArrayLike<number>): void {
+      // Partial refit as in Bullet btOptimizedBvh::refitPartial (d3afe76132).
+      // Here we know the exact moved vertices, even if their bounds did not
+      // change. A leaf's winding moments depend on each of its corners.
+      let changes: number = 0;
+      for (let slot: number = 0; slot < localCount; ++slot) {
+        const offset: number = 3 * source[slot]!;
+        const x: number = input[offset]!;
+        const y: number = input[offset + 1]!;
+        const z: number = input[offset + 2]!;
+        const at: number = 3 * slot;
+        if (initialized && Object.is(positions[at], x) &&
+            Object.is(positions[at + 1], y) && Object.is(positions[at + 2], z)) {
+          moved[slot] = 0;
+          continue;
+        }
+        positions[at] = x;
+        positions[at + 1] = y;
+        positions[at + 2] = z;
+        moved[slot] = 1;
+        ++changes;
+      }
+      if (changes === 0) return;
+      initialized = true;
+      const partial: boolean = changes < localCount;
+
       // Bottom-up refit in reverse linear preorder (Bullet GImpact) building
       // AABB bounds and order-2 UT_SolidAngle multipole moments in one pass.
       for (let i: number = bvh.nodeCount - 1; i >= 0; --i) {
         const bo: number = 6 * i;
         const fo: number = FWN_STRIDE * i;
         const c: number = bvh.count[i]!;
+        if (partial) {
+          let changed: number = 0;
+          if (c > 0) {
+            const first: number = bvh.start[i]!;
+            for (let k: number = first; k < first + c; ++k) {
+              const corner: number = 3 * bvh.order[k]!;
+              changed = moved[localSlots[corner]!]! |
+                moved[localSlots[corner + 1]!]! | moved[localSlots[corner + 2]!]!;
+              if (changed !== 0) break;
+            }
+          } else changed = dirty[bvh.left[i]!]! | dirty[bvh.right[i]!]!;
+          dirty[i] = changed;
+          if (changed === 0) continue;
+        }
         if (c > 0) {
           let minX: number = Infinity;
           let minY: number = Infinity;
@@ -536,9 +598,9 @@ function prepareTriangleSurface(
           const s: number = bvh.start[i]!;
           for (let k: number = s; k < s + c; ++k) {
             const t: number = bvh.order[k]!;
-            const a: number = triVerts[3 * t]!;
-            const b: number = triVerts[3 * t + 1]!;
-            const ci: number = triVerts[3 * t + 2]!;
+            const a: number = localSlots[3 * t]!;
+            const b: number = localSlots[3 * t + 1]!;
+            const ci: number = localSlots[3 * t + 2]!;
             const ax: number = positions[3 * a]!;
             const ay: number = positions[3 * a + 1]!;
             const az: number = positions[3 * a + 2]!;
@@ -617,9 +679,9 @@ function prepareTriangleSurface(
           let m2zzy: number = 0;
           for (let k: number = s; k < s + c; ++k) {
             const t: number = bvh.order[k]!;
-            const a: number = triVerts[3 * t]!;
-            const b: number = triVerts[3 * t + 1]!;
-            const ci: number = triVerts[3 * t + 2]!;
+            const a: number = localSlots[3 * t]!;
+            const b: number = localSlots[3 * t + 1]!;
+            const ci: number = localSlots[3 * t + 2]!;
             const ax: number = positions[3 * a]!;
             const ay: number = positions[3 * a + 1]!;
             const az: number = positions[3 * a + 2]!;
@@ -886,12 +948,42 @@ function prepareTriangleSurface(
       }
     }
 
+    const directions: Float64Array = new Float64Array(3 * localCount);
+    const stamps: Uint32Array = new Uint32Array(localCount);
+    let query: number = 0;
+    function direction(
+      corner: number,
+      positions: ArrayLike<number>,
+      px: number,
+      py: number,
+      pz: number,
+    ): number {
+      const slot: number = localSlots[corner]!;
+      const offset: number = 3 * slot;
+      if (stamps[slot] === query) return offset;
+      const v: number = 3 * triVerts[corner]!;
+      const x: number = positions[v]! - px;
+      const y: number = positions[v + 1]! - py;
+      const z: number = positions[v + 2]! - pz;
+      const length: number = Math.hypot(x, y, z);
+      if (length === 0) return -1;
+      directions[offset] = x / length;
+      directions[offset + 1] = y / length;
+      directions[offset + 2] = z / length;
+      stamps[slot] = query;
+      return offset;
+    }
+
     function windingNumber(
       px: number,
       py: number,
       pz: number,
       positions: ArrayLike<number>,
     ): number {
+      if (++query > 0xffffffff) {
+        stamps.fill(0);
+        query = 1;
+      }
       let omega: number = 0;
       let sp: number = 0;
       stack[sp++] = 0;
@@ -968,23 +1060,11 @@ function prepareTriangleSurface(
           const s: number = bvh.start[node]!;
           for (let k: number = s; k < s + c; ++k) {
             const t: number = bvh.order[k]!;
-            const a: number = triVerts[3 * t]!;
-            const b: number = triVerts[3 * t + 1]!;
-            const ci: number = triVerts[3 * t + 2]!;
-            omega += signedSolidAngleTriangle(
-              positions[3 * a]!,
-              positions[3 * a + 1]!,
-              positions[3 * a + 2]!,
-              positions[3 * b]!,
-              positions[3 * b + 1]!,
-              positions[3 * b + 2]!,
-              positions[3 * ci]!,
-              positions[3 * ci + 1]!,
-              positions[3 * ci + 2]!,
-              px,
-              py,
-              pz,
-            );
+            const a: number = direction(3 * t, positions, px, py, pz);
+            const b: number = direction(3 * t + 1, positions, px, py, pz);
+            const ci: number = direction(3 * t + 2, positions, px, py, pz);
+            if (a >= 0 && b >= 0 && ci >= 0)
+              omega += signedSolidAngleTriangle(directions, a, b, ci);
           }
         } else {
           stack[sp++] = bvh.right[node]!;

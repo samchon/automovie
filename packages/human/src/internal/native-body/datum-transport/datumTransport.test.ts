@@ -1,14 +1,9 @@
-import { throwsError } from "@automovie/config";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieHumanSkinDatum } from "../../../generation/AutoMovieHumanSkinDatum";
+import type { AutoMovieHumanSkinDatum } from "../../../generation/body/surface/AutoMovieHumanSkinDatum";
 import { mapHumanSkinOrBoneDatum } from "./mapHumanSkinOrBoneDatum";
-import { readHumanBoneOrigin } from "./readHumanBoneOrigin";
 
 function vclose(
   a: readonly number[],
@@ -32,29 +27,6 @@ const WALL: AutoMovieHumanSkinDatum.IWall = {
 };
 
 describe("datum-transport", () => {
-  test("reads bone origin verbatim and refuses missing segment frame", () => {
-    const frames: Map<string, IAutoMovieHumanSegmentFrame> = new Map([
-      [
-        "femur",
-        {
-          origin: [10, 880, 95],
-          axes: [
-            [1, 0, 0],
-            [0, 1, 0],
-            [0, 0, 1],
-          ],
-        },
-      ],
-    ]);
-    assert.ok(vclose(readHumanBoneOrigin(frames, "femur"), [10, 880, 95], 1e-12));
-    assert.ok(
-      throwsError(
-        () => readHumanBoneOrigin(frames, "missing"),
-        "requires segment frame",
-      ),
-    );
-  });
-
   test("scales declared skin datums by wall ratios while holding bone datums invariant", () => {
     const registry: Readonly<Record<string, string>> = {
       skinLandmark: "thoracic surface landmark",

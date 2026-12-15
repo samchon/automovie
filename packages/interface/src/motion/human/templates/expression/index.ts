@@ -1,0 +1,13 @@
+export type * from "./IAutoMovieMotionHumanAffect";
+export type * from "./IAutoMovieMotionHumanBallet";
+export type * from "./IAutoMovieMotionHumanCurtsy";
+export type * from "./IAutoMovieMotionHumanDance";
+export type * from "./IAutoMovieMotionHumanDanceBeats";
+export type * from "./IAutoMovieMotionHumanDanceFootKey";
+export type * from "./IAutoMovieMotionHumanDanceTrajectory";
+export type * from "./IAutoMovieMotionHumanFlinch";
+export type * from "./IAutoMovieMotionHumanReaction";
+export type * from "./IAutoMovieMotionHumanRitual";
+export type * from "./IAutoMovieMotionHumanStagger";
+export type * from "./IAutoMovieMotionHumanStreetDance";
+export type * from "./IAutoMovieMotionHumanTapDance";

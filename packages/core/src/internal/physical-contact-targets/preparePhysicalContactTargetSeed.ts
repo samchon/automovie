@@ -9,7 +9,7 @@ import type {
 
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { prepareProjectPhysicalTargets } from "../physical-simulation/prepareProjectPhysicalTargets";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";

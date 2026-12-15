@@ -2,10 +2,10 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
-import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
+import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLateralRestPlan";
+import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/domestic/AutoMovieArchetypeQuadrupedRestPlan";
 import { planQuadrupedLateralRestArchetype } from "./planQuadrupedLateralRestArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";

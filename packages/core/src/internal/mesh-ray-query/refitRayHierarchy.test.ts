@@ -28,11 +28,11 @@ describe("refitRayHierarchy", (): void => {
     assert.notEqual(refit.box, tree.box);
   });
 
-  test("reproduces the initial bounds and edges at the initial positions", (): void => {
+  test("reproduces the initial bounds and corners at the initial positions", (): void => {
     const tree: IRayHierarchy = buildRayHierarchy(ROW, INDICES);
     const refit: IRayHierarchy = refitRayHierarchy(tree, ROW, INDICES);
     assert.deepEqual([...refit.box], [...tree.box]);
-    assert.deepEqual([...refit.edge], [...tree.edge]);
+    assert.deepEqual([...refit.corner], [...tree.corner]);
   });
 
   test("rescans leaves and merges parents over moved corners", (): void => {
@@ -53,13 +53,13 @@ describe("refitRayHierarchy", (): void => {
       ],
     );
     const at: number = [...refit.order].indexOf(7);
-    assert.deepEqual([...refit.edge.subarray(9 * at, 9 * at + 9)], [17, 0, 0, 0.5, 0, 0, 0, 1, 3]);
+    assert.deepEqual([...refit.corner.subarray(9 * at, 9 * at + 9)], [17, 0, 0, 17.5, 0, 0, 17, 1, 3]);
   });
 
   test("leaves an empty hierarchy empty", (): void => {
     const tree: IRayHierarchy = buildRayHierarchy([], []);
     const refit: IRayHierarchy = refitRayHierarchy(tree, [], []);
     assert.equal(refit.box.length, 0);
-    assert.equal(refit.edge.length, 0);
+    assert.equal(refit.corner.length, 0);
   });
 });

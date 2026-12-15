@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
-import { AutoMovieCorePhysicsCache } from "../../physics/AutoMovieCorePhysicsCache";
+import { AutoMovieCorePhysicsCache } from "../../physics/dynamics/AutoMovieCorePhysicsCache";
 import { physicalProfileWithoutHulls } from "../physical-geometry/physicalProfileWithoutHulls";
 import { byPhysicalSimulationStep } from "./byPhysicalSimulationStep";
 import { firstChangedDisturbance } from "./firstChangedDisturbance";

@@ -77,17 +77,12 @@ export function prepareHumanRideReach(
   }
   const left: (t: number) => number = prepareRatio(trajectory("left"));
   const right: (t: number) => number = prepareRatio(trajectory("right"));
-  const reaching: readonly ((t: number) => number)[] = sides.map(
-    (side: AutoMovieHumanSide): ((t: number) => number) =>
-      side === "left" ? left : right,
-  );
+  const reachesLeft: boolean = sides.includes("left");
+  const reachesRight: boolean = sides.includes("right");
   return {
     ratio: (side: AutoMovieHumanSide): ((t: number) => number) =>
       side === "left" ? left : right,
-    lean: (t: number): number =>
-      Math.min(
-        1,
-        ...reaching.map((ratio: (t: number) => number): number => ratio(t)),
-      ),
+    lean: (shares: Readonly<Record<AutoMovieHumanSide, number>>): number =>
+      Math.min(reachesLeft ? shares.left : 1, reachesRight ? shares.right : 1),
   };
 }

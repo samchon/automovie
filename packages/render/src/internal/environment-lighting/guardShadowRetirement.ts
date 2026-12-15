@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderShadowRetirement } from "../../scene/IAutoMovieRenderShadowRetirement";
-import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/IAutoMovieRenderShadowRetirementHost";
+import type { IAutoMovieRenderShadowRetirement } from "../../scene/lighting/IAutoMovieRenderShadowRetirement";
+import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/lighting/IAutoMovieRenderShadowRetirementHost";
 import type { IGuardSceneShadowRetirementAttempt } from "./IGuardSceneShadowRetirementAttempt";
 
 /** Guard retirement and later reads while shadow resources are uncertain. */

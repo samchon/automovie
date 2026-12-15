@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { prepareShapeContact } from "../physical-pair-contact/prepareShapeContact";
 
 /**

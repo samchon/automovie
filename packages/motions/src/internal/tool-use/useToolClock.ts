@@ -24,10 +24,12 @@ export function useToolClock(
 ): ReturnType<typeof motionClockSequence> {
   const { kind, work, travel, cycles, modifiers }: IToolClockInput =
     prepared;
-  const period: number =
+  const period: number = Math.max(
+    (prepared.minimumPeriod ?? 0) / modifiers.tempo,
     kind === "stir"
       ? (2 * Math.PI * work.radius) / TOOL_STROKE_SPEED
-      : TOOL_PERIODS[kind];
+      : TOOL_PERIODS[kind],
+  );
   const phases: IAutoMovieMotionClockPhase[] = [
     { name: "reaching", duration: travel },
   ];

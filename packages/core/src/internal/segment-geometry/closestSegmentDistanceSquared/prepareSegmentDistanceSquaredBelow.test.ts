@@ -24,7 +24,26 @@ describe("prepareSegmentDistanceSquaredBelow", () => {
     assert.equal(prepareSegmentDistanceSquaredBelow(1e160)(...far), false);
   });
 
-  test("never answers below for a zero radius", () => {
+  test("splits adjacent binary64 radii at power-of-two scales across the range", () => {
+    const axis = [v(0, 0, 0), v(1, 0, 0)] as const;
+    for (const radius of [2 ** -530, 1, 2 ** 520]) {
+      const below = prepareSegmentDistanceSquaredBelow(radius);
+      // Below a power of two the spacing is half the spacing above it.
+      for (const [offset, expected] of [
+        [radius * (1 - 2 ** -53), true],
+        [radius, false],
+        [radius * (1 + 2 ** -52), false],
+      ] as const)
+        assert.equal(below(...axis, v(0, offset, 0), v(1, offset, 0)), expected, `${radius} at ${offset}`);
+      // A diagonal offset of radius / 2 on two axes is radius / sqrt(2) away.
+      assert.equal(below(...axis, v(0, radius / 2, radius / 2), v(1, radius / 2, radius / 2)), true);
+    }
+  });
+
+  test("never answers below for a zero or negative radius and always for an infinite one", () => {
     assert.equal(prepareSegmentDistanceSquaredBelow(0)(v(0, 0, 0), v(1, 0, 0), v(0, 0, 0), v(0, 1, 0)), false);
+    const axis = [v(0, 0, 0), v(1, 0, 0)] as const;
+    for (const [radius, expected] of [[-1, false], [0, false], [Infinity, true]] as const)
+      assert.equal(prepareSegmentDistanceSquaredBelow(radius)(...axis, ...axis), expected);
   });
 });

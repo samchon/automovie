@@ -1,3 +1,3 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
 
 export type IXpbdArticulationFactorState = AutoMovieCoreXpbdArticulation.IState;

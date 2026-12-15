@@ -97,10 +97,6 @@ test("keeps hand grips off supports when a hanging segment also ends with plante
 
 /**
  * The closing foot's contact and its named footfall share a boundary on the film clock.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the last-footfall cut and the closing plant it should carry.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the same prepared support once before the footfall and once at the cut.
- * @evidence contracts/development/testing.md#independent-expectations The independently placed footfall is offset plus 0.245 seconds. The new foot must open at that instant.
  */
 test("a cut at the last footfall enters with the closing foot planted", () => {
   const offset: number = 0.1;

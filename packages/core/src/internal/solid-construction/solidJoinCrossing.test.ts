@@ -26,4 +26,18 @@ describe("solidJoinCrossing", () => {
   test("tests only the pairs the filter admits", () => {
     assert.equal(solidJoinCrossing([[0, 0], [2, 2], [2, 0], [0, 2]], true, () => false), null);
   });
+
+  test("rejects separated bounds before checking the chart of each edge", () => {
+    const pairs: [number, number][] = [];
+    const crossing: [number, number] | null = solidJoinCrossing(
+      [[0, 0], [0, 2], [2, 2], [2, 1], [-1, 1]],
+      false,
+      (i: number, j: number): boolean => {
+        pairs.push([i, j]);
+        return true;
+      },
+    );
+    assert.deepEqual(crossing, [0, 3]);
+    assert.deepEqual(pairs, [[0, 3]]);
+  });
 });

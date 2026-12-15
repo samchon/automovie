@@ -19,9 +19,11 @@ export function admitAssemblyCoupling<M extends Readonly<Record<string, AutoMovi
     props.affordances.find(
       (a: IAutoMovieAffordance): boolean => a.id === follower,
     );
+  const articulated: IAutoMovieAffordance["kind"][] =
+    AutoMovieArchetypeArticulation.kinds();
   if (
     found === undefined ||
-    !AutoMovieArchetypeArticulation.KINDS.includes(found.kind)
+    !articulated.includes(found.kind)
   )
     return refuseArchetypeOperation({
       kind: "articulation",
@@ -32,7 +34,7 @@ export function admitAssemblyCoupling<M extends Readonly<Record<string, AutoMovi
         kind: "alternatives",
         values: props.affordances
           .filter((a: IAutoMovieAffordance): boolean =>
-            AutoMovieArchetypeArticulation.KINDS.includes(a.kind),
+            articulated.includes(a.kind),
           )
           .map((a: IAutoMovieAffordance): string => a.id),
       },

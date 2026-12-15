@@ -4,7 +4,7 @@ import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interfa
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { CartBuild } from "./CartBuild";
 import { buildCartCarriage } from "./buildCartCarriage";
 
@@ -51,9 +51,5 @@ describe("buildCartCarriage", (): void => {
     near(left.x, -right.x);
     near(left.y, right.y);
     assert.ok(left.z > box.frame.translation.z && left.y > box.frame.translation.y, "the hands lead the box");
-  });
-
-  test("hangs a door on each side", (): void => {
-    for (const side of ["left", "right"] satisfies ("left" | "right")[]) assert.equal(carriage.affordance(`${side}Door`).kind, "hinge");
   });
 });

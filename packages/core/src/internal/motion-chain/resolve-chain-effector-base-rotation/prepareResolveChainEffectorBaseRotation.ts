@@ -6,7 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import type { IProps } from "./IProps";
 import { isDescendant as resolveChainEffectorBaseRotationIsDescendant } from "./isDescendant";
 import { prepareFromPrepared } from "./prepareFromPrepared";

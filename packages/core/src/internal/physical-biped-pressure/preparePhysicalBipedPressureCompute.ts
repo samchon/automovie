@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBipedPressure } from "../../physics/AutoMovieCorePhysicalBipedPressure";
-import type { AutoMovieCorePhysicalIcpController } from "../../physics/AutoMovieCorePhysicalIcpController";
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalBipedPressure } from "../../physics/contact/AutoMovieCorePhysicalBipedPressure";
+import type { AutoMovieCorePhysicalIcpController } from "../../physics/solver/AutoMovieCorePhysicalIcpController";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { preparePhysicalIcpControllerUpdate } from "../icp-controller/preparePhysicalIcpControllerUpdate";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 

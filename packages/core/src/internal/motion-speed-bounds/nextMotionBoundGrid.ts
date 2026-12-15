@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionBound } from "../../geometry/AutoMovieCoreMotionBound";
+import type { AutoMovieCoreMotionBound } from "../../geometry/intersection/AutoMovieCoreMotionBound";
 
 /**
  * The first grid index after `at` that a covered window's travel bound cannot

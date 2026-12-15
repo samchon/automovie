@@ -7,7 +7,6 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { standingTransitionCueSeconds as second } from "../test/motions/everyday/standingTransitionCueSeconds";
-import { everydayBrace } from "../everyday/everydayBrace";
 import { standingTransitionsBraceForImpact } from "./standingTransitionsBraceForImpact";
 
 describe("standingTransitionsBraceForImpact", async () => {
@@ -16,8 +15,6 @@ describe("standingTransitionsBraceForImpact", async () => {
   const braced: IAutoMovieMotionHumanPrepared = requireMotionValue(standingTransitionsBraceForImpact(entry));
 
   test("braces as the impact brace: set at half a second, done at one and a half", () => {
-    const impact: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayBrace({ ...entry, params: { kind: "impact" } }));
-    assert.ok(nclose(second(braced, "set"), second(impact, "set")));
     assert.ok(nclose(second(braced, "set"), 0.5));
     assert.ok(nclose(braced.end, 1.5));
   });

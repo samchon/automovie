@@ -1,7 +1,9 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
+import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
@@ -47,16 +49,23 @@ export function applyFilmIndirectPatch(
     )
   )
     return false;
-  if (material.userData.autoMovieFilmIndirect === true) return true;
+  const patches: readonly IAutoMovieRenderMaterialShaderPatch[] =
+    readMaterialShaderPatches(material);
+  if (
+    patches.some(
+      (patch: IAutoMovieRenderMaterialShaderPatch): boolean =>
+        patch.key === "automovie-film-indirect",
+    )
+  )
+    return true;
   if (
     material.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile &&
-    material.userData.shaderPatches === undefined
+    patches.length === 0
   )
     throw new Error(
       `Film shading cannot patch material "${material.name}": its compile hook was set outside AutoMovieRenderMaterial.addShaderPatch`,
     );
-  material.userData.autoMovieFilmIndirect = true;
-  addRenderShaderPatch(material, {
+  addReadableVertexPatch(material, {
     key: "automovie-film-indirect",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);

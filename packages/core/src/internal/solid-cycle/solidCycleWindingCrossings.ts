@@ -14,14 +14,30 @@ export function* solidCycleWindingCrossings(
 ): Generator<ISolidCycleWindingCrossing, void> {
   const p: number = period ?? 2 * Math.PI;
   const n: number = cycle.chart.length;
+  const ends: Float64Array | undefined = prepared?.ends;
+  if (ends !== undefined && p > 0) {
+    for (let k: number = 0; k < ends.length; k += 6) {
+      const image: number = -Math.round((ends[k + 3]! - v) / p);
+      const translation: number = image * p;
+      const av: number = ends[k]! + translation;
+      // Lift the original endpoint once. Re-adding to an already lifted
+      // phase would change which side of the ray a seam vertex occupies.
+      const bv: number = ends[k + 1]! + (ends[k + 2]! + image) * p;
+      if (av > v === bv > v) continue;
+      yield {
+        index: k / 6,
+        nativePhase: v - translation,
+        chordStation: ends[k + 4]! + ((v - av) * ends[k + 5]!) / (bv - av),
+      };
+    }
+    return;
+  }
   for (let index: number = 0; index < n; index++) {
     const a = cycle.chart[index]!;
-    const raw = cycle.chart[(index + 1) % n]!;
-    const b = prepared?.ends?.[index] ?? solidCycleWindingEnd(a, raw, p);
-    const end: number = b.v + b.turn * p;
-    const reference: number = (a[1] + end) / 2;
+    const b = solidCycleWindingEnd(a, cycle.chart[(index + 1) % n]!, p);
+    const reference: number = (a[1] + (b.v + b.turn * p)) / 2;
     let translation: number = 0;
-    let bv: number = end;
+    let bv: number;
     let w: number = v;
     // Move each segment to the query's cover so sub-ULP query phases
     // keep the two crossings adjacent to the closing vertex.
@@ -29,7 +45,10 @@ export function* solidCycleWindingCrossings(
       const image: number = -Math.round((reference - v) / p);
       translation = image * p;
       bv = b.v + (b.turn + image) * p;
-    } else w = solidCycleShift(v, reference, p);
+    } else {
+      bv = b.v + b.turn * p;
+      w = solidCycleShift(v, reference, p);
+    }
     const av: number = a[1] + translation;
     if (av > w === bv > w) continue;
     yield {

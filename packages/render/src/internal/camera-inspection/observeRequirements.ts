@@ -9,7 +9,7 @@ import type {
 import { Mesh, Object3D, type Vector3 } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { FRAMING_FAILURES } from "./FRAMING_FAILURES";
 import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
 import type { IObservePlacedCameraFailure } from "./IObservePlacedCameraFailure";

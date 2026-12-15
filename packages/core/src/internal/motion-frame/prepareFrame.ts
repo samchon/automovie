@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionFrame } from "../../motion/AutoMovieCoreMotionFrame";
+import type { AutoMovieCoreMotionFrame } from "../../motion/evaluation/AutoMovieCoreMotionFrame";
 import type { FrameTarget } from "./FrameTarget";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IFramePlan } from "./IFramePlan";

@@ -16,6 +16,9 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import type { ISupportContactForm } from "./ISupportContactForm";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { SupportContactForm } from "./SupportContactForm";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportKeySolved } from "./prepareSupportKeySolved";
@@ -91,5 +94,57 @@ describe("prepareSupportKeySolved", () => {
     const held: IAutoMovieMotionHumanPosture = lift(true);
     assert.ok(nclose(held.roll, quiet.roll));
     assert.ok(Math.abs(world(held)[AutoMovieCoreBoneIndex.leftToes]!.worldPosition.y - swing.goal.y) < 0.01);
+  });
+
+  // The last of two feet bears on a region without displayed geometry: the
+  // key is refused before any fit target, heel or merit is built from it.
+  test("refuses a bearing without geometry before reading any fit target and places each contact once per call", () => {
+    const real: SupportContactForm = prepareSupportContactForm(body);
+    let forms: number = 0;
+    let places: number = 0;
+    let targets: number = 0;
+    const form: SupportContactForm = (contact) => {
+      ++forms;
+      const aimed = real(contact);
+      return (point) => {
+        const prepared: ISupportContactForm = aimed(point);
+        return {
+          get target(): IAutoMovieMotionHumanBodyFitTypes.ITarget {
+            ++targets;
+            return prepared.target;
+          },
+          bearing: contact.part === "leftFoot" ? /^noDisplayedBone$/ : prepared.bearing!,
+        };
+      };
+    };
+    const contacts: ISupportContactPlaced[] = (["rightFoot", "leftFoot"] as const).map(
+      (part, identity): ISupportContactPlaced => ({
+        part,
+        kind: "bear",
+        target: { kind: "point", frame: "world", at: sole(part) },
+        placed: 0,
+        identity,
+        limb: identity,
+      }),
+    );
+    const solve = prepareSupportKeySolved(body, 10, form);
+    for (let call: number = 1; call <= 3; ++call) {
+      const refused = solve(
+        quiet,
+        quiet,
+        contacts,
+        (contact): IAutoMovieVector3 | null => {
+          ++places;
+          return pointOf(contact);
+        },
+        "stand",
+      );
+      assert.equal(refused.success, false);
+      assert.ok(!refused.success && refused.errors[0]!.reason.includes("leftFoot"));
+      // Each call places every contact anew; a contact's form may be kept.
+      assert.equal(places, 2 * call);
+      assert.ok(forms >= 2 && forms <= 2 * call, String(forms));
+      assert.equal(targets, 0);
+    }
   });
 });

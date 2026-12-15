@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 /** The last requirement for a subject path takes effect at its first position. */
 export function distinctCameraRequirements(

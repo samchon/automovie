@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import type { AutoMovieArchetypeEquineLunge } from "../../animals/equine/AutoMovieArchetypeEquineLunge";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { rideEquineLungeArchetype } from "../equine-body-placement/rideEquineLungeArchetype";
 import type { IEquineLungeLineHand } from "./IEquineLungeLineHand";
 import { layerEquineLungeLine } from "./layerEquineLungeLine";

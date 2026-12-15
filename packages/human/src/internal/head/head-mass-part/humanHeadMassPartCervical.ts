@@ -18,14 +18,6 @@ import { HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH } from "./HUMAN_HEAD_MASS_PART_HEIGHT
  *
  * @param plan The landmark skeleton.
  * @returns `[x, y]`, mm.
- *
- * @evidence contracts/common.md#principled-implementation Intersects the adopted clinical sagittal construction and applies its cohort segment ratio.
- * @evidence contracts/common.md#clear-and-simple-design A diagnostic datum is separate from production front-source authoring.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not impose that datum, a flat jet or cohort mean as an individual skin target; a singular intersection throws.
- * @evidence contracts/common.md#meaningful-documentation Names the primary clinical construction, population assumption and two-dimensional metric.
- * @evidence contracts/performance.md#efficient-algorithms Constant trigonometry and a two-line intersection.
- * @evidenceExclude contracts/performance.md#reuse-equivalent-work No prepared source is constructed.
- * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources Returns one fresh two-number diagnostic.
  */
 export function humanHeadMassPartCervical(
   plan: IAutoMovieHumanHeadLayout,

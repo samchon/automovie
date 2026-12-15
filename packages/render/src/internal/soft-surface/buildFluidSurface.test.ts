@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieFluidSurface } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/IAutoMovieRenderFluidSurfaceObject";
+import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/geometry/IAutoMovieRenderFluidSurfaceObject";
 import { buildFluidSurface } from "./buildFluidSurface";
 
 function surface(step: number, bounds: IAutoMovieFluidSurface["bounds"]): IAutoMovieFluidSurface {
@@ -27,9 +27,6 @@ const wet: IAutoMovieFluidSurface["bounds"] = { min: { x: -1, y: 0, z: -2 }, max
 describe("buildFluidSurface", (): void => {
   /**
    * Verify framing and culling of the wet mesh.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the mesh, bounding box and sphere the built surface supplies to the renderer.
-   * @evidence contracts/development/testing.md#independent-expectations The supplied corners define the box and the sphere radius is half their diagonal.
    */
   test("uploads the mesh, flow and step, and culls and frames by the wet bounds", (): void => {
     const built: IAutoMovieRenderFluidSurfaceObject = buildFluidSurface({ surface: surface(4, wet), mode: "flowing" });

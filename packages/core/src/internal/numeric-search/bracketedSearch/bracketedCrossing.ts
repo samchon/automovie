@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { searchBracketedCrossing } from "./searchBracketedCrossing";
 
 /**

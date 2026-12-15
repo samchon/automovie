@@ -13,7 +13,7 @@ import type {
   IAutoMovieNaturalCubicSpline,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanArmTube } from "../../../generation/AutoMovieHumanArmTube";
+import type { AutoMovieHumanArmTube } from "../../../generation/anatomy/AutoMovieHumanArmTube";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 
 /**

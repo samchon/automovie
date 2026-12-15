@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieMotionCloth } from "../../../entity/AutoMovieMotionCloth";
+import type { AutoMovieMotionCloth } from "../../../primitives/entity/prop/AutoMovieMotionCloth";
 import type { IClothCapsuleAttitude } from "../IClothCapsuleAttitude";
 
 /** Entry geometry in world axes with the root position as its origin. */

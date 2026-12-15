@@ -17,14 +17,6 @@
  * character map as format 4 or format 12; `omit` leaves a table out;
  * `locaPastGlyf` writes the last `loca` offset one byte past the end of `glyf`;
  * `selfComponent` makes `Ö` cite itself as a component.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States every glyph, metric and table the font carries and what each option changes.
- * @evidence contracts/development/implementation.md#principled-implementation Writes the tables in the field order and sizes of ISO/IEC 14496-22, big-endian, with 4-byte aligned table offsets and a sorted table directory.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One writer per table, assembled by one directory writer.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Coordinates are written as the format's flag-compressed deltas, so the decoder's flag, repeat and delta paths are exercised rather than bypassed.
- * @evidence contracts/development/implementation.md#efficient-algorithms Linear in the handful of glyphs and tables.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work Each call writes fresh bytes for its own options.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one owned byte array and retains nothing.
  */
 export function syntheticTrueTypeFont(
   options: {

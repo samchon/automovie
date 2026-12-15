@@ -10,6 +10,8 @@ import type { IJointedRecord } from "./IJointedRecord";
 export interface IPersistentSceneNode {
   readonly object: THREE.Object3D;
   readonly visible: boolean;
+  /** Opaque or visual-only subtrees own no collected descendants. */
+  readonly excluded: boolean;
   readonly name: string;
   readonly childCount: number;
   readonly children: readonly THREE.Object3D[];

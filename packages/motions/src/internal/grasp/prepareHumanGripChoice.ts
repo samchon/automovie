@@ -1,5 +1,7 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
   AutoMovieCoreRomTolerance,
   AutoMovieCoreVector3,
@@ -11,6 +13,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -21,16 +24,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanBendSearchStrainOf } from "../bend-search/prepareHumanBendSearchStrainOf";
-import { HUMAN_BEND_STRAIN_UNMADE } from "../bend-strain/HUMAN_BEND_STRAIN_UNMADE";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
+import { prepareOffset as prepareHandOffset } from "../hand-placement/human-hand/prepareOffset";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
@@ -41,13 +45,22 @@ import type { IHumanGraspPlacement } from "./IHumanGraspPlacement";
 import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
+import type { IHumanGripPriority } from "./IHumanGripPriority";
 import { graspPlacement } from "./graspPlacement";
+import { prepareAxialGripTurns } from "./prepareAxialGripTurns";
+import { prepareFixedGraspPlacements } from "./prepareFixedGraspPlacements";
+import { prepareGraspDemandGrip } from "./prepareGraspDemandGrip";
+import { prepareGraspDemandKey } from "./prepareGraspDemandKey";
+import { prepareGraspStroke } from "./prepareGraspStroke";
 import { prepareGraspUse } from "./prepareGraspUse";
 import { prepareGraspUseGeometry } from "./prepareGraspUseGeometry";
 import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
+import { prepareGripClosures } from "./prepareGripClosures";
+import { prepareHumanGraspPlacements } from "./prepareHumanGraspPlacements";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
 import { prepareHumanGripPalmClear } from "./prepareHumanGripPalmClear";
+import { rankCarriedGrip } from "./rankCarriedGrip";
 import { selectGripClosingWrist } from "./selectGripClosingWrist";
 
 /**
@@ -119,14 +132,23 @@ export function prepareHumanGripChoice(
     props.use === undefined ? family.tilts : GRASP_USE_TILTS;
   const around: (turn: number) => IHumanGraspFrame =
     prepareHumanGraspReachAround(target);
-  const wristAt: (
-    turn: number,
-    tilt: number,
-  ) => IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHandTurns(
+  const raw: ReturnType<typeof prepareHumanGraspHandTurns> = prepareHumanGraspHandTurns(
     body,
     side,
     target,
+    props.socket,
   );
+  // A general course can mutate the wrist it receives. Only immutable
+  // material turns may share a closure. A displayed wrist is always tested
+  // on its own, even when the requested wrist came from a symmetric family.
+  const representative: Map<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionHumanHand.IWrist> =
+    new Map();
+  const fixedCourse: boolean = props.course === undefined || props.stances !== undefined;
+  const wristAt: typeof raw =
+    turns.length > 1 && fixedCourse &&
+    props.demands === undefined && props.use === undefined
+      ? prepareAxialGripTurns(target, raw, representative)
+      : raw;
   // A footwear heel-counter pinch whose palm enters the wall it pinches is
   // taken with its palm moved onto the wall's surface
   // (`prepareHumanGripPalmClear`) and its wrist fixed: the footwear reach lays
@@ -135,6 +157,7 @@ export function prepareHumanGripChoice(
   // remain in the reachability search below so an unreachable declared wrist is
   // not forced fixed on a standing base.
   if (
+    !props.socket &&
     props.use === undefined &&
     grip === "precision" &&
     target.grip === "precision" &&
@@ -142,7 +165,7 @@ export function prepareHumanGripChoice(
     (props.site === "heelLeft" || props.site === "heelRight") &&
     affordances?.some(({ id, kind }) => id === "wear" && kind === "socket")
   ) {
-    const declaredWrist: IAutoMovieMotionHumanHand.IWrist = wristAt(0, 0);
+    const declaredWrist: IAutoMovieMotionHumanHand.IWrist = wristAt(0)(0);
     const peek: ReturnType<ReturnType<typeof prepareHumanGripPalmClear>> = prepareHumanGripPalmClear(body, side, target)(
       declaredWrist,
       closure,
@@ -153,10 +176,8 @@ export function prepareHumanGripChoice(
       return { ...admitted, value: { ...chosen(clearWrist, target), fixedWrist: true } };
   }
   const posture: IAutoMovieMotionHumanPosture = props.posture ?? context.entry.posture;
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
-    body,
-    side,
-  )(posture);
+  const bend: IAutoMovieVector3 =
+    props.openingBend ?? AutoMovieMotionHumanBend.prepareHang(body, side)(posture);
   const use: typeof props.use = props.use;
   const request: Parameters<typeof prepareGraspUse>[0] | undefined = use === undefined
     ? undefined
@@ -171,8 +192,17 @@ export function prepareHumanGripChoice(
     request === undefined || material === undefined
       ? undefined
       : () => prepareGraspUse(request, material);
+  const demands = props.demands;
+  const gripOf = demands === undefined
+    ? undefined
+    : prepareGraspDemandGrip(context, props.prop, side, context.entry.posture, frame);
+  const demanded = demands === undefined ? undefined : prepareGraspDemandKey(body, side);
+  const measure: ReturnType<typeof prepareGraspStroke> =
+    demands !== undefined && props.course === undefined
+      ? prepareGraspStroke(context, side)
+      : (key: IAutoMovieMotionHumanGrasp.IKey) => key;
   const required: IAutoMovieMotionHumanGrasp.IReachableRequired | undefined =
-    prepareUse === undefined
+    prepareUse === undefined && demands === undefined
       ? undefined
       : {
           bound: 1,
@@ -194,8 +224,13 @@ export function prepareHumanGripChoice(
               0,
             ),
         };
+  const fixedPlacements: ReturnType<typeof prepareFixedGraspPlacements> =
+    demands !== undefined && props.course === undefined &&
+    props.stances === undefined && props.use === undefined
+      ? prepareFixedGraspPlacements(context, side, posture, bend)
+      : {};
   const search: ReturnType<ReturnType<typeof prepareHumanGraspSearch>> =
-    prepareHumanGraspSearch(body, side, true)(posture, bend);
+    prepareHumanGraspSearch(body, side, true, props.stances)(posture, bend, required === undefined);
   const rides: readonly IAutoMovieRigidTransform[] = props.rides ?? [];
   // Each later placement the prop rides to, as the frame its wrist is placed in.
   const riders: readonly ((
@@ -209,11 +244,11 @@ export function prepareHumanGripChoice(
         shown: IAutoMovieMotionHumanHand.IWrist,
       ) => Generator<IAutoMovieMotionHumanGrasp.IKey>)
     | undefined =
-    rides.length === 0
+    rides.length === 0 && props.course === undefined && demands === undefined
       ? undefined
       : function* (
           wrist: IAutoMovieMotionHumanHand.IWrist,
-          _shown: IAutoMovieMotionHumanHand.IWrist,
+          shown: IAutoMovieMotionHumanHand.IWrist,
         ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
           // The prop rides the asked wrist rigidly to each later placement,
           // as an attached body rides its link (MoveIt `AttachedBody`): the
@@ -223,54 +258,49 @@ export function prepareHumanGripChoice(
               position: wrist.point,
               rotation: wrist.rotation,
             });
-            yield {
+            yield measure({
               posture,
               wrist: { point: carried.position, rotation: carried.rotation },
               bend,
-            };
+            });
           }
+          if (props.course !== undefined) yield* props.course(wrist, shown);
+          if (demands !== undefined && gripOf !== undefined && demanded !== undefined)
+            for (const pose of demands(gripOf(shown))) yield measure(demanded(pose), pose);
         };
   // Deduplicate digit closure by wrist coordinates within this preparation
   // call so candidate screening and search never close the same wrist twice.
-  const closedByKey: Map<string, boolean> = new Map();
-  const closes: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean = (
-    wrist: IAutoMovieMotionHumanHand.IWrist,
-  ): boolean => {
-    const key: string = `${wrist.point.x},${wrist.point.y},${wrist.point.z},${wrist.rotation.x},${wrist.rotation.y},${wrist.rotation.z},${wrist.rotation.w}`;
-    const known: boolean | undefined = closedByKey.get(key);
-    if (known !== undefined) return known;
-    const ok: boolean = family.closed(wrist) !== null;
-    closedByKey.set(key, ok);
-    return ok;
-  };
-  function rank(
-    tried: readonly number[],
-    turned: readonly number[],
-    nearest: boolean = false,
-  ): IAutoMovieMotionHumanGrasp.IReach {
-    if (prepareUse === undefined)
-      return search(
-        wristAt, tried, stroke, turned, required, closes,
-        nearest ? { carryTolerance: tolerance } : undefined,
-      );
-    const { use: _ready, ...reach } = search(
-      wristAt,
-      tried,
-      undefined,
-      turned,
-      required,
-      closes,
-      {
-        ...(stroke === undefined ? {} : { before: stroke }),
-        use: { read: undefined, prepare: prepareUse },
-      },
+  const socket: IAutoMovieVector3 | undefined = props.socket
+    ? prepareHandOffset(body, side, "grip")().point
+    : undefined;
+  // Clearing a phalanx can push the wrist off the handle. Test the socket
+  // after that shift, including when closing on a displayed wrist.
+  function socketMiss(wrist: IAutoMovieMotionHumanHand.IWrist): number {
+    return socket === undefined ? 0 : AutoMovieCoreVector3.distance(
+      target.point,
+      AutoMovieCoreVector3.add(
+        wrist.point,
+        AutoMovieCoreQuaternion.rotateVector(wrist.rotation, socket),
+      ),
     );
-    return reach;
+  }
+  const screen: ReturnType<typeof prepareGripClosures> = prepareGripClosures(family.admitted);
+  function closes(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
+    return socketMiss(wrist) <= AutoMovieCoreFilmTolerance.SITE &&
+      screen.accepts(representative.get(wrist) ?? wrist);
   }
   function rankPlacements(
     placements: readonly IHumanGraspPlacement[],
     nearest: boolean,
+    carryTier?: (placement: IHumanGraspPlacement) => 0 | 1 | 2,
   ): IAutoMovieMotionHumanGrasp.IReach {
+    if (prepareUse !== undefined)
+      return search(placements, [], undefined, [], required, closes, {
+        ...(stroke === undefined ? {} : { before: stroke }),
+        ...(props.course === undefined ? { handJudge: true } : {}),
+        ...(demands === undefined ? {} : { worstKey: true }),
+        use: { read: undefined, prepare: prepareUse },
+      });
     return search(
       placements,
       [],
@@ -278,7 +308,14 @@ export function prepareHumanGripChoice(
       [],
       required,
       closes,
-      nearest ? { carryTolerance: tolerance } : undefined,
+      required !== undefined
+        ? { ...fixedPlacements, worstKey: true, ...(props.course === undefined ? { handJudge: true } : {}) }
+        : nearest
+          ? {
+              carryTolerance: tolerance,
+              ...(carryTier === undefined ? {} : { carryTier }),
+            }
+          : undefined,
     );
   }
   // Without a use, the grasp as declared is taken where the arm holds it, and
@@ -289,96 +326,110 @@ export function prepareHumanGripChoice(
   // hold as declared.
   const tolerance: number =
     HUMAN_ARM_TRAJECTORY_TOLERANCE + AutoMovieCoreRomTolerance;
-  const leftSide: boolean = side === "left";
-  const upperBone: AutoMovieHumanoidBone = leftSide
-    ? "leftUpperArm"
-    : "rightUpperArm";
-  const lowerBone: AutoMovieHumanoidBone = leftSide
-    ? "leftLowerArm"
-    : "rightLowerArm";
-  const handBone: AutoMovieHumanoidBone = leftSide ? "leftHand" : "rightHand";
-  const upperIdx: number = AutoMovieCoreBoneIndex[upperBone];
-  const lowerIdx: number = AutoMovieCoreBoneIndex[lowerBone];
-  const handIdx: number = AutoMovieCoreBoneIndex[handBone];
-  const upperLen: number = AutoMovieCoreVector3.distance(
-    body.rest[upperIdx]!,
-    body.rest[lowerIdx]!,
-  );
-  const lowerLen: number = AutoMovieCoreVector3.distance(
-    body.rest[lowerIdx]!,
-    body.rest[handIdx]!,
-  );
-  const minReach: number = Math.abs(upperLen - lowerLen);
-  const maxReach: number = upperLen + lowerLen;
-  const shoulder: IAutoMovieVector3 = preparePoseBones(body, [upperBone])(
-    prepareResolveHumanPosture(body, [upperBone])(posture).pose,
-  )[upperIdx]!.worldPosition;
-  const targetAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-    target.axis,
-  );
-  const toShoulder: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-    shoulder,
-    target.point,
-  );
-  const perpShoulder: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-    toShoulder,
-    targetAxis,
-    -AutoMovieCoreVector3.dot(toShoulder, targetAxis),
-  );
-  const perpApproach: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-    target.approach,
-    targetAxis,
-    -AutoMovieCoreVector3.dot(target.approach, targetAxis),
-  );
-  const approachLen: number = AutoMovieCoreVector3.length(perpApproach);
-  const shoulderLen: number = AutoMovieCoreVector3.length(perpShoulder);
-  let thetaStar: number | undefined;
-  if (approachLen > 1e-6 && shoulderLen > 1e-6) {
-    const a0: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-      perpApproach,
-      1 / approachLen,
+  // Required tool poses bypass the reach tiers entirely. In that case
+  // even the shoulder's posture solve has no consumer.
+  const priority: IHumanGripPriority | undefined =
+    required === undefined ? preparePriority() : undefined;
+  function preparePriority(): IHumanGripPriority {
+    const leftSide: boolean = side === "left";
+    const upperBone: AutoMovieHumanoidBone = leftSide
+      ? "leftUpperArm"
+      : "rightUpperArm";
+    const lowerBone: AutoMovieHumanoidBone = leftSide
+      ? "leftLowerArm"
+      : "rightLowerArm";
+    const handBone: AutoMovieHumanoidBone = leftSide ? "leftHand" : "rightHand";
+    const upperIdx: number = AutoMovieCoreBoneIndex[upperBone];
+    const lowerIdx: number = AutoMovieCoreBoneIndex[lowerBone];
+    const handIdx: number = AutoMovieCoreBoneIndex[handBone];
+    const upperLen: number = AutoMovieCoreVector3.distance(
+      body.rest[upperIdx]!,
+      body.rest[lowerIdx]!,
     );
-    const a1: IAutoMovieVector3 = AutoMovieCoreVector3.cross(targetAxis, a0);
-    thetaStar =
-      (Math.atan2(
-        -AutoMovieCoreVector3.dot(perpShoulder, a1),
-        -AutoMovieCoreVector3.dot(perpShoulder, a0),
-      ) *
-        180) /
-      Math.PI;
-  }
-  function pointMissMm(point: IAutoMovieVector3): number {
-    const d: number = AutoMovieCoreVector3.distance(shoulder, point);
-    if (d > maxReach) return 1000 * (d - maxReach);
-    if (d < minReach) return 1000 * (minReach - d);
-    return 0;
-  }
-  function reachLowerBoundMm(wrist: IAutoMovieMotionHumanHand.IWrist): number {
-    let worst: number = pointMissMm(wrist.point);
-    for (const ride of riders) {
-      const carried: IAutoMovieRigidTransform = ride({
-        position: wrist.point,
-        rotation: wrist.rotation,
-      });
-      const miss: number = pointMissMm(carried.position);
-      if (miss > worst) worst = miss;
+    const lowerLen: number = AutoMovieCoreVector3.distance(
+      body.rest[lowerIdx]!,
+      body.rest[handIdx]!,
+    );
+    const minReach: number = Math.abs(upperLen - lowerLen);
+    const maxReach: number = upperLen + lowerLen;
+    // Arm rotation changes the upper arm's orientation, never its origin.
+    // Only the placed root and the shoulder's ancestors locate that origin.
+    const shoulder: IAutoMovieVector3 = prepareDirectPostureBones(body, [upperBone])(
+      posture,
+    )[upperIdx]!.worldPosition;
+    const targetAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      target.axis,
+    );
+    const toShoulder: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      shoulder,
+      target.point,
+    );
+    const perpShoulder: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+      toShoulder,
+      targetAxis,
+      -AutoMovieCoreVector3.dot(toShoulder, targetAxis),
+    );
+    const perpApproach: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+      target.approach,
+      targetAxis,
+      -AutoMovieCoreVector3.dot(target.approach, targetAxis),
+    );
+    const approachLen: number = AutoMovieCoreVector3.length(perpApproach);
+    const shoulderLen: number = AutoMovieCoreVector3.length(perpShoulder);
+    let thetaStar: number | undefined;
+    if (approachLen > 1e-6 && shoulderLen > 1e-6) {
+      const a0: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+        perpApproach,
+        1 / approachLen,
+      );
+      const a1: IAutoMovieVector3 = AutoMovieCoreVector3.cross(targetAxis, a0);
+      thetaStar =
+        (Math.atan2(
+          -AutoMovieCoreVector3.dot(perpShoulder, a1),
+          -AutoMovieCoreVector3.dot(perpShoulder, a0),
+        ) *
+          180) /
+        Math.PI;
     }
-    return worst;
+    function pointMissMm(
+      point: IAutoMovieVector3,
+      root: IAutoMovieVector3 = shoulder,
+    ): number {
+      const d: number = AutoMovieCoreVector3.distance(root, point);
+      if (d > maxReach) return 1000 * (d - maxReach);
+      if (d < minReach) return 1000 * (minReach - d);
+      return 0;
+    }
+    function reaches(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
+      if (pointMissMm(wrist.point) > tolerance) return false;
+      if (props.shoulders !== undefined)
+        for (const root of props.shoulders)
+          if (pointMissMm(wrist.point, root) > tolerance) return false;
+      for (const ride of riders) {
+        const carried: IAutoMovieRigidTransform = ride({
+          position: wrist.point,
+          rotation: wrist.rotation,
+        });
+        if (pointMissMm(carried.position) > tolerance) return false;
+      }
+      return true;
+    }
+    return { reaches, thetaStar };
   }
-  const declaredWrist0: IAutoMovieMotionHumanHand.IWrist | undefined =
+  const initial: IHumanGraspPlacement | undefined =
     prepareUse === undefined && stroke === undefined
-      ? wristAt(0, 0)
+      ? graspPlacement(0, 0, wristAt(0)(0))
       : undefined;
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
-    declaredWrist0 !== undefined &&
-    reachLowerBoundMm(declaredWrist0) <= tolerance &&
-    closes(declaredWrist0)
-      ? rank([0], [0])
+    initial !== undefined &&
+    priority?.reaches(initial.wrist) &&
+    closes(initial.wrist)
+      ? rankPlacements([initial], false)
       : undefined;
   const held: boolean =
     declared !== undefined && declared.miss <= tolerance;
   const reached: IAutoMovieMotionHumanGrasp.IReach =
-    prepareUse === undefined && rides.length > 0 && family.other.length > 0
+    required === undefined && rides.length > 0 && family.other.length > 0
       ? carried()
       : own().reach;
   // The grasp chosen without a carry.
@@ -398,19 +449,18 @@ export function prepareHumanGripChoice(
   function carried(): IAutoMovieMotionHumanGrasp.IReach {
     const { reach, other }: IFound = own();
     if (other) return reach;
-    const strained: (reach: IAutoMovieMotionHumanGrasp.IReach) => number =
-      prepareStrained();
-    const strain: number = strained(reach);
-    if (strain < HUMAN_BEND_STRAIN_UNMADE) return reach;
-    // One ranked search of the other end, its best taken only where it holds.
-    const far: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(
-      family.other,
-      turns,
-      false,
+    return rankCarriedGrip(
+      reach,
+      tolerance,
+      props.course !== undefined,
+      closes,
+      prepareStrained,
+      (): readonly IHumanGraspPlacement[] =>
+        prepareHumanGraspPlacements(turns, family.other, wristAt),
+      priority!.reaches,
+      (choices: readonly IHumanGraspPlacement[]): IAutoMovieMotionHumanGrasp.IReach =>
+        rankPlacements(choices, false),
     );
-    return far.miss <= tolerance && closes(far.wrist) && strained(far) < strain
-      ? far
-      : reach;
   }
   // The arm's strain over a grasp's carry: at each placement the prop rides
   // to, the arm fitted to the wrist it carries there, its elbow left to the
@@ -479,81 +529,54 @@ export function prepareHumanGripChoice(
   // when the ranked grasps fail (`src/EGPlanner/onLineGraspInterface.cpp`,
   // 83a6d4c). Then the grasp the arm holds is taken, else one whose closure
   // ends clear, else the one the arm misses least.
-  // Prune symmetric candidates by the arm's exact two-bone reach annulus
-  // across the grasp and all carried placements before running digit closure
-  // or 7-DOF IK (GraspIt reachability-first pruning, Miller et al. 2003). For
-  // admissible searches, query the shoulder-facing hemisphere first in one
-  // `prepareHumanGraspSearch` call with `carryTolerance` early exit so
-  // `complete()` runs once and natural approaches are preferred over back-side wraps.
+  // Prioritize the two-bone reach annulus across the grasp and its rides
+  // before digit closure or IK (GraspIt, Miller et al. 2003). Within that
+  // set, try the shoulder-facing hemisphere first. An outlying wrist can
+  // still win the unrestricted fallback.
   function searchOrdered(
     triedTilts: readonly number[],
-    turnedList: readonly number[],
-    stopOnAdmissible: boolean,
   ): IAutoMovieMotionHumanGrasp.IReach {
-    if (
-      prepareUse !== undefined ||
-      triedTilts.length * turnedList.length <= 1
-    )
-      return rank(triedTilts, turnedList, stopOnAdmissible);
-    const reachable: IHumanGraspPlacement[] = [];
-    const front: IHumanGraspPlacement[] = [];
-    for (const turn of turnedList) {
-      const facingFront: boolean =
-        thetaStar !== undefined &&
-        Math.abs(((((turn - thetaStar) % 360) + 540) % 360) - 180) <= 90;
-      for (const tilt of triedTilts) {
-        const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(turn, tilt);
-        if (reachLowerBoundMm(wrist) > tolerance) continue;
-        const placement: IHumanGraspPlacement = graspPlacement(
-          turn,
-          tilt,
-          wrist,
-        );
-        reachable.push(placement);
-        if (facingFront) front.push(placement);
-      }
-    }
-    if (reachable.length === 0)
-      return rank(triedTilts, turnedList, stopOnAdmissible);
-    if (
-      stopOnAdmissible &&
-      front.length > 0 &&
-      front.length < reachable.length
-    ) {
-      const near: IAutoMovieMotionHumanGrasp.IReach = rankPlacements(
-        front,
-        true,
-      );
-      if (near.miss <= tolerance && closes(near.wrist)) return near;
-    }
-    const batched: IAutoMovieMotionHumanGrasp.IReach = rankPlacements(
-      reachable,
-      stopOnAdmissible,
+    const all: readonly IHumanGraspPlacement[] = prepareHumanGraspPlacements(
+      turns, triedTilts, wristAt, initial === undefined ? [] : [initial],
+      fixedCourse && demands === undefined,
     );
-    if (
-      (batched.miss <= tolerance && closes(batched.wrist)) ||
-      reachable.length === triedTilts.length * turnedList.length
-    )
-      return batched;
-    return rank(triedTilts, turnedList, stopOnAdmissible);
+    if (priority === undefined || all.length <= 1)
+      return rankPlacements(all, true);
+    const { reaches, thetaStar }: IHumanGripPriority = priority;
+    function tier(placement: IHumanGraspPlacement): 0 | 1 | 2 {
+      if (!reaches(placement.wrist)) return 2;
+      // With no preferred hemisphere every reachable wrist is first.
+      return thetaStar === undefined ||
+        Math.abs(((((placement.turn - thetaStar) % 360) + 540) % 360) - 180) <= 90
+        ? 0 : 1;
+    }
+    if (fixedCourse) return rankPlacements(all, true, tier);
+    // A course callback can change live inputs. Finish the reach screen
+    // in authored order before running any such callback.
+    const prior: Map<IHumanGraspPlacement, 0 | 1 | 2> = new Map();
+    for (const placement of all) prior.set(placement, tier(placement));
+    return rankPlacements(all, true,
+      (placement: IHumanGraspPlacement): 0 | 1 | 2 => prior.get(placement)!,
+    );
   }
   function widened(): IFound {
-    const first: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(
-      tilts,
-      turns,
-      true,
-    );
+    const first: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(tilts);
     if (props.use !== undefined || family.other.length === 0)
       return { reach: first, other: false };
     const firstClosed: boolean = closes(first.wrist);
-    if (firstClosed && first.miss <= tolerance)
+    const firstMeasure: number = required?.measure(first.keys) ?? 0;
+    if (firstClosed && first.miss <= tolerance &&
+      (required === undefined || firstMeasure <= required.bound))
       return { reach: first, other: false };
-    const second: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(
-      family.other,
-      turns,
-      true,
-    );
+    const second: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(family.other);
     const secondClosed: boolean = closes(second.wrist);
+    if (required !== undefined && firstClosed === secondClosed) {
+      const secondMeasure: number = required.measure(second.keys);
+      if (firstMeasure > required.bound || secondMeasure > required.bound)
+        return secondMeasure < firstMeasure
+          ? { reach: second, other: true }
+          : { reach: first, other: false };
+    }
     return (secondClosed && second.miss <= tolerance) ||
       (secondClosed && !firstClosed) ||
       (secondClosed === firstClosed && second.miss < first.miss)
@@ -580,7 +603,22 @@ export function prepareHumanGripChoice(
     tolerance,
     closes,
   );
+  if (socket !== undefined && !closes(wrist))
+    return {
+      ...refuseHumanMotion({
+        kind: "reach",
+        axis: "affordance",
+        value: socketMiss(wrist),
+        feasible: { kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
+        reason: "the hand cannot close clear of the handle with its grip socket on the site",
+        fix: "choose another approach or handle",
+      }, closure, target.point),
+      warnings: [...(admitted.warnings ?? []), ...(geometry?.warnings ?? [])],
+    };
   const selected: IHumanGripChoiceChosen = chosen(wrist, around(reached.turn));
+  const digits: IAutoMovieMotionHumanGrip.ICloseResult | undefined =
+    screen.known(representative.get(wrist) ?? wrist);
+  if (digits !== undefined) selected.closure = digits;
   return geometry?.warnings === undefined
     ? { ...admitted, value: selected }
     : {

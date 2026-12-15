@@ -1,6 +1,6 @@
 import type {
   AutoMovieCoreXpbdBody,
-} from "../../physics/AutoMovieCoreXpbdBody";
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 
 export interface ITrackPhysicalBalanceTargetsRigid {
   bone: string;

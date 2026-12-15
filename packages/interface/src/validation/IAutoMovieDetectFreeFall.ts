@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieBody } from "../model/IAutoMovieBody";
 
 /** Declared support and initial trajectory facts for the free-fall adviser. */
@@ -60,7 +60,7 @@ export namespace IAutoMovieDetectFreeFall {
     margin?: number | undefined;
 
     /**
-     * World acceleration in m/s^2, default AutoMovieCoreGravity.DOWN; checked
+     * World acceleration in m/s^2, default AutoMovieCoreGravity.down(); checked
      * by trajectory generation only if a trajectory is requested.
      */
     gravity?: IAutoMovieVector3 | undefined;

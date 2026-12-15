@@ -3,7 +3,7 @@ import {
   type AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 
 /**
  * Read one span's Bernstein derivative in local t.

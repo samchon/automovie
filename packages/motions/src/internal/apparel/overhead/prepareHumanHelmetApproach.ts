@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";

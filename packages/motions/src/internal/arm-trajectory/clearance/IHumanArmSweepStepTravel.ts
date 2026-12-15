@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+
 /**
  * How far each probe and each shape travels on the way to the next read
  * waypoint, in world, at most: a probe's farthest place from its place at the
@@ -8,12 +10,15 @@
  */
 export interface IHumanArmSweepStepTravel {
   /**
-   * Each probe's farthest place on the way, metres; zero without one.
+   * Maximum displacement of any of this link's probes, in metres.
    */
-  probes: Float64Array;
+  probes(
+    placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
+    indices: readonly number[],
+  ): number;
 
   /**
-   * Each shape's farthest point's step on the way, metres.
+   * Each reachable shape's farthest point's step in metres, by original index.
    */
   shapes: Float64Array;
 }

@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.sdk.json",
+  "include": ["../packages/*/lib/**/*.d.ts", "../packages/*/lib/**/*.d.mts", "../packages/*/lib/**/*.d.cts"]
+}

@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
-import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
-import type { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
+import type { AutoMovieArchetypeAtm } from "../../architecture/structure/AutoMovieArchetypeAtm";
+import type { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";

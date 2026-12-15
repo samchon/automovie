@@ -6,7 +6,7 @@ import {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { AutoMovieCoreTransform } from "../../../math/AutoMovieCoreTransform";
+import { AutoMovieCoreTransform } from "../../../math/algebra/AutoMovieCoreTransform";
 import { prepareKey } from "./prepareKey";
 
 // A joint stop across the three articulation axes (unset axes stay null). The

@@ -5,104 +5,135 @@ import type {
   IAutoMovieLoftCoefficientSource,
   IAutoMovieResult,
   IAutoMovieStationHermite,
-  IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
 import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
+import { jet1 as readCapJet1 } from "../../loft/engineLoftCapRead/jet1";
 import { controls } from "../../loft/engineLoftCoefficientSource/controls";
 import { weights as readCoefficientWeights } from "../../loft/engineLoftCoefficientSource/weights";
 import { jet as prepareSectionJet } from "../../loft/engineLoftSection/jet";
+import { jet1 as prepareSectionJet1 } from "../../loft/engineLoftSection/jet1";
 import { admitLayerStation } from "../../loft/loftChainSampling/admitLayerStation";
-import { readLoftChainLayerBracket } from "../../loft/loftChainSampling/readLoftChainLayerBracket";
+import { locateLayerBracket } from "../../loft/loftChainSampling/locateLayerBracket";
+import { flattenSectionFrame } from "../../station-hermite/flattenSectionFrame";
 import { actual as readActualFrame } from "../engineLoftFrameSource/actual";
 import type { IStation } from "./IStation";
 import { liftFits } from "./liftFits";
 
-/** Prepare a station's part of a jet: section, plane and lift controls. */
+/** Prepare a station's part of a jet up to `maxOrder`: section, plane and lift controls. */
 export function stationOf(
   chain: IAutoMovieLoftChain,
   s: number,
+  maxOrder: 1 | 2 = 2,
 ): IAutoMovieResult<IStation, IAutoMovieGeometryError, null> {
-  const cap: ReturnType<typeof readCapJet> = readCapJet(chain, s);
-  if (!cap.success) return cap;
-  if (cap.value !== null)
-    return { ...cap, value: { controls: null, ...cap.value } };
+  if (maxOrder === 1) {
+    const cap1: ReturnType<typeof readCapJet1> = readCapJet1(chain, s);
+    if (!cap1.success) return cap1;
+    if (cap1.value !== null)
+      return {
+        ...cap1,
+        value: {
+          controls: null,
+          native: null,
+          native1: cap1.value.native1,
+          f: cap1.value.f,
+        },
+      };
+  } else {
+    const cap: ReturnType<typeof readCapJet> = readCapJet(chain, s);
+    if (!cap.success) return cap;
+    if (cap.value !== null)
+      return { ...cap, value: { controls: null, ...cap.value } };
+  }
   const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
     chain,
     s,
   );
   if (!admitted.success) return admitted;
-  const [lo, hi]: ReturnType<typeof readLoftChainLayerBracket> = readLoftChainLayerBracket(
-    chain,
-    s,
-  );
+  const bracket: [number, number] = locateLayerBracket(chain.layers, s);
+  const [lo, hi] = bracket;
   const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
   const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
   const H: number = b.y - a.y;
   const u: number = Math.min(1, Math.max(0, (s - a.y) / H));
-  const prepared: ReturnType<typeof prepareSectionJet> = prepareSectionJet(
-    chain,
-    s,
-  );
-  if (!prepared.success) return prepared;
-  const native: IStation["native"] = prepared.value;
-  const w: number[][] = [0, 1, 2].map((order: number): number[] =>
-    AutoMovieCoreStationHermite.weights(u, H, order as 0 | 1 | 2, true),
-  );
-
-  // Section coefficients and plane, each with its two station derivatives.
-  const source: IAutoMovieLoftCoefficientSource.IControls | null =
-    native === null ? controls(chain, s) : null;
-  const coefficientWeights: number[][] =
-    native !== null
-      ? []
-      : source === null
-        ? w
-        : [0, 1, 2].map((order: number): number[] =>
-            readCoefficientWeights(source, order as 0 | 1 | 2),
-          );
-  const ca: IAutoMovieStationHermite.IEnd = source?.a ?? {
-    value: a.coefficients,
-    slope: a.slopes,
-    curvature: a.curvatures!,
-  };
-  const cb: IAutoMovieStationHermite.IEnd = source?.b ?? {
-    value: b.coefficients,
-    slope: b.slopes,
-    curvature: b.curvatures!,
-  };
-  const n: number = chain.order;
-  const lazy: boolean =
-    native === null &&
-    chain.basis === "spline" &&
-    n > 0 &&
-    a.coefficients.length === 2 * n &&
-    b.coefficients.length === 2 * n &&
-    liftFits(a, n) &&
-    liftFits(b, n);
-  const c: number[][] = coefficientWeights.map((x: number[]): number[] =>
-    lazy
-      ? new Array<number>(2 * n)
-      : AutoMovieCoreStationHermite.combine(ca, cb, x),
-  );
+  let native: IStation["native"] = null;
+  let native1: IStation["native1"] = null;
+  let preparedWarnings: readonly IAutoMovieGeometryError[] | undefined;
+  if (maxOrder === 1) {
+    const prepared1: ReturnType<typeof prepareSectionJet1> = prepareSectionJet1(
+      chain,
+      s,
+      bracket,
+    );
+    if (!prepared1.success) return prepared1;
+    native1 = prepared1.value;
+    preparedWarnings = prepared1.warnings;
+  } else {
+    const prepared: ReturnType<typeof prepareSectionJet> = prepareSectionJet(
+      chain,
+      s,
+      bracket,
+    );
+    if (!prepared.success) return prepared;
+    native = prepared.value;
+    preparedWarnings = prepared.warnings;
+  }
+  const hasNative: boolean = native !== null || native1 !== null;
+  const orders: readonly (0 | 1 | 2)[] = maxOrder === 1 ? [0, 1] : [0, 1, 2];
   const frame: ReturnType<typeof readActualFrame> = readActualFrame(a, b, s);
   if (!frame.success)
-    return prepared.warnings === undefined ? frame : {
-      ...frame, warnings: [...prepared.warnings, ...(frame.warnings ?? [])],
+    return preparedWarnings === undefined ? frame : {
+      ...frame, warnings: [...preparedWarnings, ...(frame.warnings ?? [])],
     };
   const actual: typeof frame.value = frame.value;
-  let f: number[][];
-  if (actual !== null)
-    f = [actual.value, actual.first, actual.second].map(
-      (value: IAutoMovieViewAxisJet.IJet["value"]): number[] => [
-        ...value.origin,
-        ...value.u,
-        ...value.v,
-      ],
+  const w: number[][] = hasNative && actual !== null ? [] : orders.map((order: 0 | 1 | 2): number[] =>
+    AutoMovieCoreStationHermite.weights(u, H, order, true),
+  );
+
+  // Section coefficients and plane up to the requested station derivative order.
+  const n: number = chain.order;
+  let section: IStation["controls"] = null;
+  let lazy: boolean = false;
+  if (!hasNative) {
+    const source: IAutoMovieLoftCoefficientSource.IControls | null =
+      controls(chain, s, bracket);
+    const coefficientWeights: number[][] =
+      source === null
+          ? w
+          : orders.map((order: 0 | 1 | 2): number[] =>
+              readCoefficientWeights(source, order),
+            );
+    const ca: IAutoMovieStationHermite.IEnd = source?.a ?? {
+      value: a.coefficients,
+      slope: a.slopes,
+      curvature: a.curvatures!,
+    };
+    const cb: IAutoMovieStationHermite.IEnd = source?.b ?? {
+      value: b.coefficients,
+      slope: b.slopes,
+      curvature: b.curvatures!,
+    };
+    lazy =
+      chain.basis === "spline" &&
+      n > 0 &&
+      a.coefficients.length === 2 * n &&
+      b.coefficients.length === 2 * n &&
+      liftFits(a, n) &&
+      liftFits(b, n);
+    const c: number[][] = coefficientWeights.map((x: number[]): number[] =>
+      lazy
+        ? new Array<number>(2 * n)
+        : AutoMovieCoreStationHermite.combine(ca, cb, x),
     );
-  else {
+    section = { a: ca, b: cb, weights: coefficientWeights, c };
+  }
+  let f: number[][];
+  if (actual !== null) {
+    f = [flattenSectionFrame(actual.value), flattenSectionFrame(actual.first)];
+    if (maxOrder === 2) f.push(flattenSectionFrame(actual.second));
+  } else {
     const fa: IAutoMovieStationHermite.IEnd =
       AutoMovieCoreStationHermite.frameEnd(a);
     const fb: IAutoMovieStationHermite.IEnd =
@@ -112,11 +143,9 @@ export function stationOf(
     );
   }
   const station: IStation = {
-    controls:
-      native === null
-        ? { a: ca, b: cb, weights: coefficientWeights, c }
-        : null,
+    controls: section,
     native,
+    ...(native1 !== null ? { native1 } : {}),
     f,
   };
   if (lazy) station.filled = new Uint8Array(n);
@@ -134,8 +163,8 @@ export function stationOf(
       slope: b.liftSlopes ?? zero,
       ...(quintic ? { curvature: b.liftCurvatures! } : {}),
     };
-    const weights: number[][] = [0, 1, 2].map((order: number): number[] =>
-      AutoMovieCoreStationHermite.weights(u, H, order as 0 | 1 | 2, quintic),
+    const weights: number[][] = orders.map((order: 0 | 1 | 2): number[] =>
+      AutoMovieCoreStationHermite.weights(u, H, order, quintic),
     );
     const rows: number[][] = weights.map((x: number[]): number[] => {
       if (lazy) return new Array<number>(2 * n);
@@ -148,30 +177,37 @@ export function stationOf(
     const W: AutoMovieVector3Tuple[] = f.map(
       (x: number[]): AutoMovieVector3Tuple => [x[6]!, x[7]!, x[8]!],
     );
+    const directions: AutoMovieVector3Tuple[] = [
+      AutoMovieCoreSolidVector.cross(W[0]!, U[0]!),
+      AutoMovieCoreSolidVector.sum(
+        AutoMovieCoreSolidVector.cross(W[1]!, U[0]!),
+        AutoMovieCoreSolidVector.cross(W[0]!, U[1]!),
+      ),
+    ];
+    if (maxOrder === 2)
+      directions.push(
+        AutoMovieCoreSolidVector.sum(
+          AutoMovieCoreSolidVector.cross(W[2]!, U[0]!),
+          AutoMovieCoreSolidVector.scale(
+            AutoMovieCoreSolidVector.cross(W[1]!, U[1]!),
+            2,
+          ),
+          AutoMovieCoreSolidVector.cross(W[0]!, U[2]!),
+        ),
+      );
     station.lift = {
       a: ea,
       b: eb,
       weights,
       c: rows,
-      directions: [
-        AutoMovieCoreSolidVector.cross(W[0]!, U[0]!),
-        AutoMovieCoreSolidVector.sum(
-          AutoMovieCoreSolidVector.cross(W[1]!, U[0]!),
-          AutoMovieCoreSolidVector.cross(W[0]!, U[1]!),
-        ),
-        AutoMovieCoreSolidVector.sum(
-          AutoMovieCoreSolidVector.cross(W[2]!, U[0]!),
-          AutoMovieCoreSolidVector.scale(AutoMovieCoreSolidVector.cross(W[1]!, U[1]!), 2),
-          AutoMovieCoreSolidVector.cross(W[0]!, U[2]!),
-        ),
-      ],
+      directions,
     };
   }
-  return frame.warnings === undefined
-    ? { ...prepared, value: station }
-    : {
-        success: true,
-        value: station,
-        warnings: [...(prepared.warnings ?? []), ...frame.warnings],
-      };
+  if (frame.warnings === undefined && preparedWarnings === undefined)
+    return { success: true, value: station };
+  return {
+    success: true,
+    value: station,
+    warnings: [...(preparedWarnings ?? []), ...(frame.warnings ?? [])],
+  };
 }

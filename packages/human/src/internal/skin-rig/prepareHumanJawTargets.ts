@@ -11,11 +11,13 @@ import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
 import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanOralTransfer } from "./IHumanOralTransfer";
+import type { IHumanTargetSteps } from "./IHumanTargetSteps";
 import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 import { prepareHumanLipCompression } from "./prepareHumanLipCompression";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 import { prepareHumanMandibularClearance } from "./prepareHumanMandibularClearance";
 import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
+import { prepareHumanTargetSteps } from "./prepareHumanTargetSteps";
 import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
 
 /**
@@ -79,10 +81,17 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  *   carried targets, HM08's jaw motions by channel, the lining's vertices and
  *   its followers of the rims, and the target storer
  *   (`prepareHumanSkinTargetShape`).
+ * @param withBoundWeights Optionally resume remaining targets between
+ *   contact dispatches once jaw weights are final. Calling `finish` drains
+ *   any remaining channels and returns the completed targets.
  * @returns Direct face shapes in donor order and separate articulation targets.
  */
 export function prepareHumanJawTargets(
   input: IHumanJawTargetInput,
+  withBoundWeights?: (
+    finish: () => IHumanJawTargets,
+    advance: (pending?: () => boolean) => void,
+  ) => IHumanJawTargets,
 ): IHumanJawTargets {
   /** Read vertex `v` of `positions` into `out`. */
   function read(positions: ArrayLike<number>, v: number, out: number[]): void {
@@ -118,7 +127,42 @@ export function prepareHumanJawTargets(
     solve: (vector: readonly number[], out: number[]) => void;
   }
 
-  type BlendAt = (weight: number) => IBlend;
+  interface IBlendTable {
+    atWeight: (weight: number) => IBlend;
+    atSlot: (slot: number, weight: number) => IBlend;
+  }
+
+  const IDENTITY_BLEND: IBlend = {
+    apply: (point: readonly number[], out: number[]): void => {
+      out[0] = point[0]!;
+      out[1] = point[1]!;
+      out[2] = point[2]!;
+    },
+    solve: (vector: readonly number[], out: number[]): void => {
+      out[0] = vector[0]!;
+      out[1] = vector[1]!;
+      out[2] = vector[2]!;
+    },
+  };
+
+  function buildWeightSlots(weights: Float64Array): {
+    slotOf: Int32Array;
+    count: number;
+  } {
+    const slotOf: Int32Array = new Int32Array(weights.length);
+    const ids: Map<number, number> = new Map([[0, 0]]);
+    for (let v: number = 0; v < weights.length; ++v) {
+      const w: number = weights[v]!;
+      if (w === 0) continue;
+      let id: number | undefined = ids.get(w);
+      if (id === undefined) {
+        id = ids.size;
+        ids.set(w, id);
+      }
+      slotOf[v] = id;
+    }
+    return { slotOf, count: ids.size };
+  }
 
   /**
    * A motion blended with the identity at weight `w`, as the engine skins a
@@ -129,119 +173,196 @@ export function prepareHumanJawTargets(
   function prepareBlend(
     motion: IHumanRigidMotion,
     method: "linear" | "dual-quaternion",
-  ): BlendAt {
-    const cache: Map<number, IBlend> = new Map();
-    function memoize(build: BlendAt): BlendAt {
-      return (weight: number): IBlend => {
-        let value: IBlend | undefined = cache.get(weight);
-        if (!value) {
-          value = build(weight);
-          cache.set(weight, value);
-        }
-        return value;
-      };
-    }
+    slotCount: number,
+  ): IBlendTable {
+    const cache: Map<number, IBlend> = new Map([[0, IDENTITY_BLEND]]);
+    const slotCache: (IBlend | undefined)[] = new Array<IBlend | undefined>(
+      slotCount,
+    );
+    slotCache[0] = IDENTITY_BLEND;
     // The engine aligns each joint's quaternion with the vertex's heaviest
     // joint's; the identity's is (0, 0, 0, 1).
     const sign: number = motion.rotation[3] < 0 ? -1 : 1;
-    const [qx, qy, qz, qw]: AutoMovieQuaternionTuple = motion.rotation.map(
-      (c: number): number => sign * c,
-    ) as AutoMovieQuaternionTuple;
-    const [tx, ty, tz]: AutoMovieVector3Tuple = motion.translation;
+    const qx: number = sign * motion.rotation[0];
+    const qy: number = sign * motion.rotation[1];
+    const qz: number = sign * motion.rotation[2];
+    const qw: number = sign * motion.rotation[3];
+    const tx: number = motion.translation[0];
+    const ty: number = motion.translation[1];
+    const tz: number = motion.translation[2];
+    let build: (weight: number) => IBlend;
     if (method === "dual-quaternion") {
       // The dual part of x -> R x + t is (t, 0) q / 2.
       const dx: number = 0.5 * (tx * qw + ty * qz - tz * qy);
       const dy: number = 0.5 * (-tx * qz + ty * qw + tz * qx);
       const dz: number = 0.5 * (tx * qy - ty * qx + tz * qw);
       const dw: number = 0.5 * (-tx * qx - ty * qy - tz * qz);
-      return memoize((w: number): IBlend => {
+      build = (w: number): IBlend => {
         const rx0: number = w * qx;
         const ry0: number = w * qy;
         const rz0: number = w * qz;
         const rw0: number = 1 - w + w * qw;
         const length: number = Math.hypot(rx0, ry0, rz0, rw0);
-        const r: AutoMovieQuaternionTuple = [
-          rx0 / length,
-          ry0 / length,
-          rz0 / length,
-          rw0 / length,
-        ];
-        const [ex, ey, ez, ew]: AutoMovieQuaternionTuple = [dx, dy, dz, dw].map(
-          (c: number): number => (w * c) / length,
-        ) as AutoMovieQuaternionTuple;
+        const rx: number = rx0 / length;
+        const ry: number = ry0 / length;
+        const rz: number = rz0 / length;
+        const rw: number = rw0 / length;
+        const ex: number = (w * dx) / length;
+        const ey: number = (w * dy) / length;
+        const ez: number = (w * dz) / length;
+        const ew: number = (w * dw) / length;
         // translation = 2 (rw d - dw r + r x d), as the engine's blend reads it.
-        const slide: number[] = [
-          2 * (r[3] * ex - ew * r[0] + (r[1] * ez - r[2] * ey)),
-          2 * (r[3] * ey - ew * r[1] + (r[2] * ex - r[0] * ez)),
-          2 * (r[3] * ez - ew * r[2] + (r[0] * ey - r[1] * ex)),
-        ];
-        let inverse: AutoMovieQuaternionTuple | undefined;
+        const s0: number = 2 * (rw * ex - ew * rx + (ry * ez - rz * ey));
+        const s1: number = 2 * (rw * ey - ew * ry + (rz * ex - rx * ez));
+        const s2: number = 2 * (rw * ez - ew * rz + (rx * ey - ry * ex));
+        const irx: number = -rx;
+        const iry: number = -ry;
+        const irz: number = -rz;
         return {
           apply: (point: readonly number[], out: number[]): void => {
-            const turned: number[] = rotate(r, point);
-            out[0] = turned[0]! + slide[0]!;
-            out[1] = turned[1]! + slide[1]!;
-            out[2] = turned[2]! + slide[2]!;
+            const px: number = point[0]!;
+            const py: number = point[1]!;
+            const pz: number = point[2]!;
+            const t0: number = 2 * (ry * pz - rz * py);
+            const t1: number = 2 * (rz * px - rx * pz);
+            const t2: number = 2 * (rx * py - ry * px);
+            out[0] = px + rw * t0 + (ry * t2 - rz * t1) + s0;
+            out[1] = py + rw * t1 + (rz * t0 - rx * t2) + s1;
+            out[2] = pz + rw * t2 + (rx * t1 - ry * t0) + s2;
           },
           solve: (vector: readonly number[], out: number[]): void => {
-            inverse ??= [-r[0], -r[1], -r[2], r[3]];
-            const back: number[] = rotate(inverse, vector);
-            out[0] = back[0]!;
-            out[1] = back[1]!;
-            out[2] = back[2]!;
+            const vx: number = vector[0]!;
+            const vy: number = vector[1]!;
+            const vz: number = vector[2]!;
+            const t0: number = 2 * (iry * vz - irz * vy);
+            const t1: number = 2 * (irz * vx - irx * vz);
+            const t2: number = 2 * (irx * vy - iry * vx);
+            out[0] = vx + rw * t0 + (iry * t2 - irz * t1);
+            out[1] = vy + rw * t1 + (irz * t0 - irx * t2);
+            out[2] = vz + rw * t2 + (irx * t1 - iry * t0);
           },
         };
-      });
-    }
-    // (1 - w) x + w (R x + t), whose linear part is (1 - w) I + w R.
-    const rotation: number[] = [
-      1 - 2 * (qy * qy + qz * qz),
-      2 * (qx * qy - qz * qw),
-      2 * (qx * qz + qy * qw),
-      2 * (qx * qy + qz * qw),
-      1 - 2 * (qx * qx + qz * qz),
-      2 * (qy * qz - qx * qw),
-      2 * (qx * qz - qy * qw),
-      2 * (qy * qz + qx * qw),
-      1 - 2 * (qx * qx + qy * qy),
-    ];
-    return memoize((w: number): IBlend => {
-      const m: number[] = rotation.map((c: number, k: number): number => w * c + (k % 4 === 0 ? 1 - w : 0));
-      const shift: number[] = motion.translation.map((c: number): number => w * c);
-      let inverse: number[] | undefined;
-      function invert(): number[] {
-        const adjugate: number[] = [
-          m[4]! * m[8]! - m[5]! * m[7]!,
-          m[2]! * m[7]! - m[1]! * m[8]!,
-          m[1]! * m[5]! - m[2]! * m[4]!,
-          m[5]! * m[6]! - m[3]! * m[8]!,
-          m[0]! * m[8]! - m[2]! * m[6]!,
-          m[2]! * m[3]! - m[0]! * m[5]!,
-          m[3]! * m[7]! - m[4]! * m[6]!,
-          m[1]! * m[6]! - m[0]! * m[7]!,
-          m[0]! * m[4]! - m[1]! * m[3]!,
-        ];
-        const det: number = m[0]! * adjugate[0]! + m[1]! * adjugate[3]! + m[2]! * adjugate[6]!;
-        return adjugate.map((c: number): number => c / det);
-      }
-      return {
-        apply: (point: readonly number[], out: number[]): void => {
-          for (let a: number = 0; a < 3; ++a)
-            out[a] =
-              m[3 * a]! * point[0]! +
-              m[3 * a + 1]! * point[1]! +
-              m[3 * a + 2]! * point[2]! +
-              shift[a]!;
-        },
-        solve: (vector: readonly number[], out: number[]): void => {
-          inverse ??= invert();
-          const [x, y, z]: AutoMovieVector3Tuple = [vector[0]!, vector[1]!, vector[2]!];
-          for (let a: number = 0; a < 3; ++a)
-            out[a] =
-              inverse[3 * a]! * x + inverse[3 * a + 1]! * y + inverse[3 * a + 2]! * z;
-        },
       };
-    });
+    } else {
+      // (1 - w) x + w (R x + t), whose linear part is (1 - w) I + w R.
+      const r0: number = 1 - 2 * (qy * qy + qz * qz);
+      const r1: number = 2 * (qx * qy - qz * qw);
+      const r2: number = 2 * (qx * qz + qy * qw);
+      const r3: number = 2 * (qx * qy + qz * qw);
+      const r4: number = 1 - 2 * (qx * qx + qz * qz);
+      const r5: number = 2 * (qy * qz - qx * qw);
+      const r6: number = 2 * (qx * qz - qy * qw);
+      const r7: number = 2 * (qy * qz + qx * qw);
+      const r8: number = 1 - 2 * (qx * qx + qy * qy);
+      build = (w: number): IBlend => {
+        const oneMinusW: number = 1 - w;
+        const m0: number = w * r0 + oneMinusW;
+        const m1: number = w * r1;
+        const m2: number = w * r2;
+        const m3: number = w * r3;
+        const m4: number = w * r4 + oneMinusW;
+        const m5: number = w * r5;
+        const m6: number = w * r6;
+        const m7: number = w * r7;
+        const m8: number = w * r8 + oneMinusW;
+        const sh0: number = w * tx;
+        const sh1: number = w * ty;
+        const sh2: number = w * tz;
+        let hasInverse: boolean = false;
+        let i0: number = 0;
+        let i1: number = 0;
+        let i2: number = 0;
+        let i3: number = 0;
+        let i4: number = 0;
+        let i5: number = 0;
+        let i6: number = 0;
+        let i7: number = 0;
+        let i8: number = 0;
+        function ensureInverse(): void {
+          if (hasInverse) return;
+          const a0: number = m4 * m8 - m5 * m7;
+          const a1: number = m2 * m7 - m1 * m8;
+          const a2: number = m1 * m5 - m2 * m4;
+          const a3: number = m5 * m6 - m3 * m8;
+          const a4: number = m0 * m8 - m2 * m6;
+          const a5: number = m2 * m3 - m0 * m5;
+          const a6: number = m3 * m7 - m4 * m6;
+          const a7: number = m1 * m6 - m0 * m7;
+          const a8: number = m0 * m4 - m1 * m3;
+          const det: number = m0 * a0 + m1 * a3 + m2 * a6;
+          i0 = a0 / det;
+          i1 = a1 / det;
+          i2 = a2 / det;
+          i3 = a3 / det;
+          i4 = a4 / det;
+          i5 = a5 / det;
+          i6 = a6 / det;
+          i7 = a7 / det;
+          i8 = a8 / det;
+          hasInverse = true;
+        }
+        return {
+          apply: (point: readonly number[], out: number[]): void => {
+            const px: number = point[0]!;
+            const py: number = point[1]!;
+            const pz: number = point[2]!;
+            out[0] = m0 * px + m1 * py + m2 * pz + sh0;
+            out[1] = m3 * px + m4 * py + m5 * pz + sh1;
+            out[2] = m6 * px + m7 * py + m8 * pz + sh2;
+          },
+          solve: (vector: readonly number[], out: number[]): void => {
+            ensureInverse();
+            const x: number = vector[0]!;
+            const y: number = vector[1]!;
+            const z: number = vector[2]!;
+            out[0] = i0 * x + i1 * y + i2 * z;
+            out[1] = i3 * x + i4 * y + i5 * z;
+            out[2] = i6 * x + i7 * y + i8 * z;
+          },
+        };
+      };
+    }
+    function atWeight(weight: number): IBlend {
+      let value: IBlend | undefined = cache.get(weight);
+      if (value === undefined) {
+        value = build(weight);
+        cache.set(weight, value);
+      }
+      return value;
+    }
+    function atSlot(slot: number, weight: number): IBlend {
+      if (slot < slotCache.length) {
+        let value: IBlend | undefined = slotCache[slot];
+        if (value === undefined) {
+          value = atWeight(weight);
+          slotCache[slot] = value;
+        }
+        return value;
+      }
+      return atWeight(weight);
+    }
+    return { atWeight, atSlot };
+  }
+
+  /** Turn a vector by a unit quaternion `[x, y, z, w]` into `out` without allocating. */
+  function rotateInto(
+    q: AutoMovieQuaternionTuple,
+    p: readonly number[],
+    out: number[],
+  ): void {
+    const x: number = q[0];
+    const y: number = q[1];
+    const z: number = q[2];
+    const w: number = q[3];
+    const px: number = p[0]!;
+    const py: number = p[1]!;
+    const pz: number = p[2]!;
+    const tx: number = 2 * (y * pz - z * py);
+    const ty: number = 2 * (z * px - x * pz);
+    const tz: number = 2 * (x * py - y * px);
+    out[0] = px + w * tx + (y * tz - z * ty);
+    out[1] = py + w * ty + (z * tx - x * tz);
+    out[2] = pz + w * tz + (x * ty - y * tx);
   }
 
   /** Turn a vector by a unit quaternion `[x, y, z, w]`. */
@@ -249,21 +370,28 @@ export function prepareHumanJawTargets(
     q: AutoMovieQuaternionTuple,
     p: readonly number[],
   ): number[] {
-    const [x, y, z, w]: AutoMovieQuaternionTuple = q;
-    const tx: number = 2 * (y * p[2]! - z * p[1]!);
-    const ty: number = 2 * (z * p[0]! - x * p[2]!);
-    const tz: number = 2 * (x * p[1]! - y * p[0]!);
-    return [
-      p[0]! + w * tx + (y * tz - z * ty),
-      p[1]! + w * ty + (z * tx - x * tz),
-      p[2]! + w * tz + (x * ty - y * tx),
-    ];
+    const out: number[] = [0, 0, 0];
+    rotateInto(q, p, out);
+    return out;
   }
 
-  const { jaw, positions, jawWeights, followers }: typeof input = input;
+  const { jaw, positions, jawWeights, followers, onSubStage, harmonicProfile }: typeof input = input;
+  const track: boolean = onSubStage !== undefined;
+  const tArticulation: number = track ? performance.now() : 0;
+  const artBaseSolves: number = harmonicProfile?.solves ?? 0;
+  const artBaseIters: number = harmonicProfile?.iterations ?? 0;
+  let oralTransferApplies: number = 0;
+  let shapeCalls: number = 0;
+  const rest: ArrayLike<number> = input.restPositions ?? positions;
   const { liningField, rimSides, mouth, lipContact }: typeof input = input;
   const { redistributeJaw }: typeof input = input;
   let bound: Float64Array = jawWeights;
+  const jawWeightSlots: { slotOf: Int32Array; count: number } =
+    buildWeightSlots(jawWeights);
+  const jawSlotOf: Int32Array = jawWeightSlots.slotOf;
+  const jawSlotCount: number = jawWeightSlots.count;
+  let boundSlotOf: Int32Array = jawSlotOf;
+  let boundSlotCount: number = jawSlotCount;
   const vertexCount: number = positions.length / 3;
   const shift: Float64Array = new Float64Array(3 * vertexCount);
   const carried: Float64Array = new Float64Array(3 * vertexCount);
@@ -317,7 +445,6 @@ export function prepareHumanJawTargets(
   const hm: number[] = [0, 0, 0];
   let opening: IHumanJawTargetShape | undefined;
   let paths: ReturnType<typeof prepareHumanLipOpening> | null | undefined;
-  let rhs: Float64Array[] | undefined;
   let transfer: IHumanOralTransfer | null = null;
   const coupled: boolean = mouth !== undefined && input.indices !== undefined &&
     input.lining.length > 0 && open !== undefined;
@@ -345,41 +472,129 @@ export function prepareHumanJawTargets(
       );
   }
 
+  // Pre-extract lining crease pairs and harmonic boundary edges once so every
+  // channel extension runs over flat typed arrays with zero closure overhead.
+  const creaseCount: number = liningField?.crease.size ?? 0;
+  const creaseV3: Int32Array = new Int32Array(creaseCount);
+  const creaseH3: Int32Array = new Int32Array(creaseCount);
+  if (liningField !== undefined && liningField !== null) {
+    let ci: number = 0;
+    for (const [v, host] of liningField.crease) {
+      creaseV3[ci] = 3 * v;
+      creaseH3[ci] = 3 * host;
+      ++ci;
+    }
+  }
+  let liningBoundRow: Int32Array | null = null;
+  let liningBoundVert: Int32Array | null = null;
+  let liningBoundVert3: Int32Array | null = null;
+  let liningBoundWeight: Float64Array | null = null;
+  let liningRhs0: Float64Array | null = null;
+  let liningRhs1: Float64Array | null = null;
+  let liningRhs2: Float64Array | null = null;
+  if (liningField?.field !== undefined && liningField.field !== null) {
+    const field: IHumanHarmonicField = liningField.field;
+    const rowsList: number[] = [];
+    const vertsList: number[] = [];
+    const weightsList: number[] = [];
+    field.boundary((i: number, v: number, weight: number): void => {
+      rowsList.push(i);
+      vertsList.push(v);
+      weightsList.push(weight);
+    });
+    const edgeCount: number = rowsList.length;
+    liningBoundRow = Int32Array.from(rowsList);
+    liningBoundVert = Int32Array.from(vertsList);
+    liningBoundVert3 = new Int32Array(edgeCount);
+    for (let e: number = 0; e < edgeCount; ++e)
+      liningBoundVert3[e] = 3 * liningBoundVert[e]!;
+    liningBoundWeight = Float64Array.from(weightsList);
+    liningRhs0 = new Float64Array(field.nodes.length);
+    liningRhs1 = new Float64Array(field.nodes.length);
+    liningRhs2 = new Float64Array(field.nodes.length);
+  }
+
   /** Extend the skin motion with the fixed jaw or the jaw at this key. */
   function extendLining(posed?: Float64Array, harmonic: boolean = true): void {
     if (harmonic && liningField) {
       // Reconstruct the boundary displacement, including the rigid jaw.
       // The fixed head has no row in the compact channel vertex list.
-      for (const [v, host] of liningField.crease)
-        for (let a: number = 0; a < 3; ++a) {
-          const j: number = 3 * v + a;
-          const h: number = 3 * host + a;
-          soft[j] = posed ? posed[h]! + soft[h]! - positions[h]! + positions[j]! - posed[j]! : soft[h]!;
+      if (posed !== undefined) {
+        for (let ci: number = 0; ci < creaseCount; ++ci) {
+          const j: number = creaseV3[ci]!;
+          const h: number = creaseH3[ci]!;
+          soft[j] = posed[h]! + soft[h]! - positions[h]! + positions[j]! - posed[j]!;
+          soft[j + 1] = posed[h + 1]! + soft[h + 1]! - positions[h + 1]! + positions[j + 1]! - posed[j + 1]!;
+          soft[j + 2] = posed[h + 2]! + soft[h + 2]! - positions[h + 2]! + positions[j + 2]! - posed[j + 2]!;
         }
+      } else {
+        for (let ci: number = 0; ci < creaseCount; ++ci) {
+          const j: number = creaseV3[ci]!;
+          const h: number = creaseH3[ci]!;
+          soft[j] = soft[h]!;
+          soft[j + 1] = soft[h + 1]!;
+          soft[j + 2] = soft[h + 2]!;
+        }
+      }
       if (liningField.field) {
-        const { boundary, nodes, solve }: IHumanHarmonicField = liningField.field;
-        rhs ??= Array.from(
-          { length: 3 }, (): Float64Array => new Float64Array(nodes.length),
-        );
-        const sums: Float64Array[] = rhs;
-        boundary((i: number, v: number, weight: number): void => {
-          for (let a: number = 0; a < 3; ++a) {
-            const j: number = 3 * v + a;
-            const motion: number = posed && support[v]
-              ? posed[j]! - positions[j]!
-              : 0;
-            sums[a]![i]! += weight * (motion + soft[j]!);
+        const bRow: Int32Array = liningBoundRow!;
+        const bVert: Int32Array = liningBoundVert!;
+        const bVert3: Int32Array = liningBoundVert3!;
+        const bWeight: Float64Array = liningBoundWeight!;
+        const sum0: Float64Array = liningRhs0!;
+        const sum1: Float64Array = liningRhs1!;
+        const sum2: Float64Array = liningRhs2!;
+        const edgeCount: number = bRow.length;
+        if (posed !== undefined) {
+          for (let e: number = 0; e < edgeCount; ++e) {
+            const row: number = bRow[e]!;
+            const v: number = bVert[e]!;
+            const j: number = bVert3[e]!;
+            const w: number = bWeight[e]!;
+            if (support[v]) {
+              sum0[row] = sum0[row]! + w * (posed[j]! - positions[j]! + soft[j]!);
+              sum1[row] = sum1[row]! + w * (posed[j + 1]! - positions[j + 1]! + soft[j + 1]!);
+              sum2[row] = sum2[row]! + w * (posed[j + 2]! - positions[j + 2]! + soft[j + 2]!);
+            } else {
+              sum0[row] = sum0[row]! + w * soft[j]!;
+              sum1[row] = sum1[row]! + w * soft[j + 1]!;
+              sum2[row] = sum2[row]! + w * soft[j + 2]!;
+            }
           }
-        });
-        for (let a: number = 0; a < 3; ++a) {
-          const values: Float64Array = solve(sums[a]!);
-          for (let i: number = 0; i < liningField.vertices.length; ++i) {
-            const j: number = 3 * liningField.vertices[i]! + a;
-            const value: number = values[liningField.rows[i]!]!;
-            soft[j] = posed ? value + positions[j]! - posed[j]! : value;
+        } else {
+          for (let e: number = 0; e < edgeCount; ++e) {
+            const row: number = bRow[e]!;
+            const j: number = bVert3[e]!;
+            const w: number = bWeight[e]!;
+            sum0[row] = sum0[row]! + w * soft[j]!;
+            sum1[row] = sum1[row]! + w * soft[j + 1]!;
+            sum2[row] = sum2[row]! + w * soft[j + 2]!;
           }
-          sums[a]!.fill(0);
         }
+        const [v0, v1, v2]: [Float64Array, Float64Array, Float64Array] =
+          liningField.field.solve3(sum0, sum1, sum2);
+        const lVerts: readonly number[] | Int32Array = liningField.vertices;
+        const lRows: readonly number[] | Int32Array = liningField.rows;
+        if (posed !== undefined) {
+          for (let i: number = 0; i < lVerts.length; ++i) {
+            const j: number = 3 * lVerts[i]!;
+            const rIdx: number = lRows[i]!;
+            soft[j] = v0[rIdx]! + positions[j]! - posed[j]!;
+            soft[j + 1] = v1[rIdx]! + positions[j + 1]! - posed[j + 1]!;
+            soft[j + 2] = v2[rIdx]! + positions[j + 2]! - posed[j + 2]!;
+          }
+        } else {
+          for (let i: number = 0; i < lVerts.length; ++i) {
+            const j: number = 3 * lVerts[i]!;
+            const rIdx: number = lRows[i]!;
+            soft[j] = v0[rIdx]!;
+            soft[j + 1] = v1[rIdx]!;
+            soft[j + 2] = v2[rIdx]!;
+          }
+        }
+        sum0.fill(0);
+        sum1.fill(0);
+        sum2.fill(0);
       }
       return;
     }
@@ -396,6 +611,8 @@ export function prepareHumanJawTargets(
     }
   }
 
+  const carriedByName: Map<string, IAutoMovieMeshMorphTarget> = new Map();
+  for (const t of input.carried) carriedByName.set(t.name, t);
   const channels: readonly IHumanJawRig.IMotion[] =
     open === undefined || open === jaw.channels[0]
       ? jaw.channels
@@ -403,26 +620,30 @@ export function prepareHumanJawTargets(
           open,
           ...jaw.channels.filter((c: IHumanJawRig.IMotion): boolean => c !== open),
         ];
-  for (const channel of channels) {
+  function articulate(channel: IHumanJawRig.IMotion): void {
     const turn: IHumanRigidMotion = about(channel.rotation, pivot);
-    const placeTurn: BlendAt = prepareBlend(turn, input.method);
+    const placeTurn: IBlendTable = prepareBlend(turn, input.method, boundSlotCount);
     const [x, y, z]: AutoMovieVector3Tuple = turn.translation;
     const [dx, dy, dz]: AutoMovieVector3Tuple = channel.residual;
-    const placeJaw: BlendAt = dx === 0 && dy === 0 && dz === 0
-      ? placeTurn
-      : prepareBlend(
-          {
-            rotation: channel.rotation,
-            translation: [x + dx, y + dy, z + dz],
-          },
-          input.method,
-        );
+    const sameTurnJaw: boolean = dx === 0 && dy === 0 && dz === 0;
+    const placeJaw: IBlendTable =
+      sameTurnJaw && bound === jawWeights
+        ? placeTurn
+        : prepareBlend(
+            {
+              rotation: channel.rotation,
+              translation: [x + dx, y + dy, z + dz],
+            },
+            input.method,
+            jawSlotCount,
+          );
     const donor: IHumanRigidMotion | undefined = input.motions.get(
       channel.channel,
     );
-    const placeDonor: BlendAt | undefined = donor && prepareBlend(donor, input.method);
-    const source: IAutoMovieMeshMorphTarget | undefined = input.carried.find(
-      (t: IAutoMovieMeshMorphTarget): boolean => t.name === channel.channel,
+    const placeDonor: IBlendTable | undefined =
+      donor && prepareBlend(donor, input.method, jawSlotCount);
+    const source: IAutoMovieMeshMorphTarget | undefined = carriedByName.get(
+      channel.channel,
     );
     const speech: boolean = channel.channel.startsWith("viseme_");
     const active: boolean = channel === open || speech;
@@ -432,13 +653,19 @@ export function prepareHumanJawTargets(
         : null;
     const whole: boolean = active || coupled;
     const vertices: number[] = whole ? [...weighed] : weighed.slice(0, common);
-    if (source !== undefined)
-      (source.indices ?? []).forEach((v: number, r: number): void => {
-        carried[3 * v] = source.positions[3 * r]!;
-        carried[3 * v + 1] = source.positions[3 * r + 1]!;
-        carried[3 * v + 2] = source.positions[3 * r + 2]!;
+    if (source !== undefined && source.indices !== undefined && source.indices !== null) {
+      const sIdx: readonly number[] | Uint32Array = source.indices;
+      const sPos: readonly number[] | Float32Array = source.positions;
+      for (let r: number = 0; r < sIdx.length; ++r) {
+        const v: number = sIdx[r]!;
+        const vOff: number = 3 * v;
+        const rOff: number = 3 * r;
+        carried[vOff] = sPos[rOff]!;
+        carried[vOff + 1] = sPos[rOff + 1]!;
+        carried[vOff + 2] = sPos[rOff + 2]!;
         if (support[v] === 0 || (!whole && support[v] === oralOnly)) vertices.push(v);
-      });
+      }
+    }
 
     const seal: ReturnType<typeof closeHumanBilabialRim> =
       channel.channel === "viseme_PP" && rimSides
@@ -452,36 +679,52 @@ export function prepareHumanJawTargets(
       compress ? compression : undefined;
     const rigid: IBlend["apply"] | undefined =
       (speech || channel !== open) && relief && clearance
-        ? placeJaw(1).apply
+        ? placeJaw.atWeight(1).apply
         : undefined;
     // Read the soft component on the skin. Reuse the consumed donor
     // buffer for the jaw's posed positions until the lining has followed.
-    for (const v of vertices) {
-      read(positions, v, point);
-      placeJaw(jawWeights[v]!).apply(point, mh);
+    for (let k: number = 0; k < vertices.length; ++k) {
+      const v: number = vertices[k]!;
+      const vOff: number = 3 * v;
+      point[0] = positions[vOff]!;
+      point[1] = positions[vOff + 1]!;
+      point[2] = positions[vOff + 2]!;
+      const jw: number = jawWeights[v]!;
+      const jSlot: number = jawSlotOf[v]!;
+      placeJaw.atSlot(jSlot, jw).apply(point, mh);
       if (lining[v] !== 1) {
-        if (placeDonor) placeDonor(jawWeights[v]!).apply(point, hm);
-        for (let a: number = 0; a < 3; ++a)
-          soft[3 * v + a] = carried[3 * v + a]! - (placeDonor ? hm[a]! - point[a]! : 0);
+        if (placeDonor !== undefined) {
+          placeDonor.atSlot(jSlot, jw).apply(point, hm);
+          soft[vOff] = carried[vOff]! - (hm[0]! - point[0]!);
+          soft[vOff + 1] = carried[vOff + 1]! - (hm[1]! - point[1]!);
+          soft[vOff + 2] = carried[vOff + 2]! - (hm[2]! - point[2]!);
+        } else {
+          soft[vOff] = carried[vOff]!;
+          soft[vOff + 1] = carried[vOff + 1]!;
+          soft[vOff + 2] = carried[vOff + 2]!;
+        }
         lip?.(v, point, mh, soft);
         // The free lining must inherit any change to its rim's motion.
         if (rigid && clearance) clearance(v, point, mh, soft, rigid);
       }
-      for (let a: number = 0; a < 3; ++a) carried[3 * v + a] = mh[a]!;
+      carried[vOff] = mh[0]!;
+      carried[vOff + 1] = mh[1]!;
+      carried[vOff + 2] = mh[2]!;
     }
     extendLining(carried, coupled || lip !== undefined);
 
     // The oral field lives in posed space. Complete the displacement
     // before subtracting the joint or storing a sparse corrective.
     if (coupled) {
-      for (const v of vertices) {
+      for (let k: number = 0; k < vertices.length; ++k) {
+        const v: number = vertices[k]!;
         const i: number = 3 * v;
-        const x: number = carried[i]! + soft[i]!;
-        const y: number = carried[i + 1]! + soft[i + 1]!;
-        const z: number = carried[i + 2]! + soft[i + 2]!;
-        soft[i] = x + (relief?.(v, x, y, z) ?? 0) - positions[i]!;
-        soft[i + 1] = y - positions[i + 1]!;
-        soft[i + 2] = z - positions[i + 2]!;
+        const px: number = carried[i]! + soft[i]!;
+        const py: number = carried[i + 1]! + soft[i + 1]!;
+        const pz: number = carried[i + 2]! + soft[i + 2]!;
+        soft[i] = px + (relief?.(v, px, py, pz) ?? 0) - positions[i]!;
+        soft[i + 1] = py - positions[i + 1]!;
+        soft[i + 2] = pz - positions[i + 2]!;
       }
       if (channel === open)
         transfer = prepareHumanOralTransfer({
@@ -495,6 +738,10 @@ export function prepareHumanJawTargets(
             transfer.bind((v: number, share: number): void => {
               bound[v] = redistributeJaw(v, share);
             });
+            const rebuilt: { slotOf: Int32Array; count: number } =
+              buildWeightSlots(bound);
+            boundSlotOf = rebuilt.slotOf;
+            boundSlotCount = rebuilt.count;
           }
           // The opening determines the common support. A stationary head
           // vertex may acquire jaw weight even if no donor listed it.
@@ -504,40 +751,69 @@ export function prepareHumanJawTargets(
             include(v);
             if (extra.has(v)) continue;
             vertices.push(v);
-            for (let a: number = 0; a < 3; ++a)
-              carried[3 * v + a] = positions[3 * v + a]!;
+            const vOff: number = 3 * v;
+            carried[vOff] = positions[vOff]!;
+            carried[vOff + 1] = positions[vOff + 1]!;
+            carried[vOff + 2] = positions[vOff + 2]!;
           }
         }
-        transfer.apply(soft, placeTurn(1).apply);
+        if (onSubStage !== undefined) ++oralTransferApplies;
+        transfer.apply(soft, placeTurn.atWeight(1).apply);
         seal?.(soft);
       }
     }
+    // If `jawOpen` rebuilt `bound` via `redistributeJaw`, bind a fresh turn
+    // slot table aligned to `boundSlotOf` so slots match `bound[v]`.
+    const turnBound: IBlendTable =
+      bound !== jawWeights && channel === open
+        ? prepareBlend(turn, input.method, boundSlotCount)
+        : placeTurn;
     const base: ArrayLike<number> = coupled ? positions : carried;
     const moved: number[] = [];
-    for (const v of vertices) {
+    for (let k: number = 0; k < vertices.length; ++k) {
+      const v: number = vertices[k]!;
+      const vOff: number = 3 * v;
       const w: number = bound[v]!;
-      const blendTurn: IBlend = placeTurn(w);
-      if (placeTurn === placeJaw && w === jawWeights[v]) read(carried, v, joint);
-      else {
-        read(positions, v, point);
+      const blendTurn: IBlend = turnBound.atSlot(boundSlotOf[v]!, w);
+      if (rest === positions && sameTurnJaw && w === jawWeights[v]) {
+        joint[0] = carried[vOff]!;
+        joint[1] = carried[vOff + 1]!;
+        joint[2] = carried[vOff + 2]!;
+      } else {
+        point[0] = rest[vOff]!;
+        point[1] = rest[vOff + 1]!;
+        point[2] = rest[vOff + 2]!;
         blendTurn.apply(point, joint);
       }
-      for (let a: number = 0; a < 3; ++a)
-        target[a] = base[3 * v + a]! + soft[3 * v + a]!;
+      target[0] = base[vOff]! + soft[vOff]!;
+      target[1] = base[vOff + 1]! + soft[vOff + 1]!;
+      target[2] = base[vOff + 2]! + soft[vOff + 2]!;
       if (!coupled && relief !== undefined)
-        target[0]! += relief(v, target[0]!, target[1]!, target[2]!);
-      for (let a: number = 0; a < 3; ++a) target[a]! -= joint[a]!;
+        target[0] = target[0]! + relief(v, target[0]!, target[1]!, target[2]!);
+      target[0] = target[0]! - joint[0]!;
+      target[1] = target[1]! - joint[1]!;
+      target[2] = target[2]! - joint[2]!;
       blendTurn.solve(target, joint);
-      if (Math.hypot(joint[0]!, joint[1]!, joint[2]!) <= SIGNIFICANT_SHIFT)
-        continue;
-      shift[3 * v] = joint[0]!;
-      shift[3 * v + 1] = joint[1]!;
-      shift[3 * v + 2] = joint[2]!;
+      const magnitude: number = Math.hypot(joint[0]!, joint[1]!, joint[2]!);
+      const keepRim: boolean =
+        rest !== positions &&
+        seal !== undefined &&
+        rimSides !== undefined &&
+        rimSides[v] !== 0;
+      if (keepRim ? magnitude === 0 : magnitude <= SIGNIFICANT_SHIFT) continue;
+      shift[vOff] = joint[0]!;
+      shift[vOff + 1] = joint[1]!;
+      shift[vOff + 2] = joint[2]!;
       moved.push(v);
     }
-    for (const v of vertices) {
-      carried.fill(0, 3 * v, 3 * v + 3);
-      soft.fill(0, 3 * v, 3 * v + 3);
+    for (let k: number = 0; k < vertices.length; ++k) {
+      const vOff: number = 3 * vertices[k]!;
+      carried[vOff] = 0;
+      carried[vOff + 1] = 0;
+      carried[vOff + 2] = 0;
+      soft[vOff] = 0;
+      soft[vOff + 1] = 0;
+      soft[vOff + 2] = 0;
     }
     // The driver's two or three control points lie on the same line. It
     // holds the endpoint outputs outside the interval.
@@ -545,27 +821,34 @@ export function prepareHumanJawTargets(
       ? 0
       : Math.max(0, Math.min(channel.flexion, Math.max(open.flexion, jaw.flexionLimit))) /
         open.flexion;
-    if (moved.length === 0 && weight === 0) continue;
+    if (moved.length === 0 && weight === 0) return;
     moved.sort((a: number, b: number): number => a - b);
     // The target's surface is the posed one, and its normals turn back by the
     // skinning's inverse (`prepareHumanSkinTargetShape`).
+    if (onSubStage !== undefined) ++shapeCalls;
     const stored: IHumanJawTargetShape = input.shape(shift, moved, {
       at: (v: number, out: number[]): void => {
-        read(positions, v, point);
-        for (let a: number = 0; a < 3; ++a)
-          point[a] = point[a]! + shift[3 * v + a]!;
-        placeTurn(bound[v]!).apply(point, out);
+        const vOff: number = 3 * v;
+        point[0] = rest[vOff]! + shift[vOff]!;
+        point[1] = rest[vOff + 1]! + shift[vOff + 1]!;
+        point[2] = rest[vOff + 2]! + shift[vOff + 2]!;
+        turnBound.atSlot(boundSlotOf[v]!, bound[v]!).apply(point, out);
       },
       back: (v: number, normal: readonly number[], out: number[]): void =>
-        placeTurn(bound[v]!).solve(normal, out),
+        turnBound.atSlot(boundSlotOf[v]!, bound[v]!).solve(normal, out),
     });
-    for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
+    for (let k: number = 0; k < moved.length; ++k) {
+      const vOff: number = 3 * moved[k]!;
+      shift[vOff] = 0;
+      shift[vOff + 1] = 0;
+      shift[vOff + 2] = 0;
+    }
     if (channel.channel !== "jawOpen") {
       const residual: IHumanJawTargetShape = weight === 0
         ? stored
         : subtractHumanJawCorrective(stored, opening!, weight);
       targets.push({ name: channel.channel, ...residual });
-      continue;
+      return;
     }
     opening = stored;
     const full: number = open!.flexion;
@@ -591,57 +874,145 @@ export function prepareHumanJawTargets(
       },
     });
   }
-  // Direct facial channels have no jaw turn. Use the same wall and
-  // displacement field, computing the normal fan only on the final shape.
-  const face: IAutoMovieMeshMorphTarget[] = [];
-  if (transfer && input.face?.length) {
-    for (const v of weighed) support[v] = 0;
-    for (const v of transfer.vertices) support[v] = 1;
-  }
-  for (const source of input.face ?? []) {
-    // The HM08 carrier always returns a sparse list.
-    const indices: readonly number[] = source.indices!;
-    const field: IHumanOralTransfer | null = transfer && indices.some(
-      (v: number, row: number): boolean => support[v] === 1 && !lining[v] &&
-        (source.positions[3 * row] !== 0 || source.positions[3 * row + 1] !== 0 ||
-          source.positions[3 * row + 2] !== 0),
-    ) ? transfer : null;
-    if (!field && source.normals !== null) {
-      face.push(source);
-      continue;
+  // Only jawOpen can redistribute and re-quantize skin weights. After that
+  // row the contact field solver can run alongside the remaining targets.
+  const setup: number = track ? performance.now() - tArticulation : 0;
+  function* build(elapsed: () => number): Generator<undefined, IHumanJawTargets> {
+    if (open !== undefined) articulate(open);
+    yield;
+    for (let i: number = open === undefined ? 0 : 1; i < channels.length; ++i) {
+      articulate(channels[i]!);
+      yield;
     }
-    const vertices: number[] = field ? [...field.vertices] : [];
-    if (field) prepareWalls();
-    indices.forEach((v: number, row: number): void => {
-      if (field && lining[v]) return;
-      const i: number = 3 * v;
-      soft[i] = source.positions[3 * row]!;
-      soft[i + 1] = source.positions[3 * row + 1]!;
-      soft[i + 2] = source.positions[3 * row + 2]!;
-      if (!field || !support[v]) vertices.push(v);
-      else if (clearance) {
-        read(positions, v, point);
-        clearance(v, point, point, soft);
+    if (onSubStage !== undefined) {
+      onSubStage({
+        stage: "faceUnits",
+        subStage: "jawArticulation",
+        milliseconds: setup + elapsed(),
+        counts: {
+          articulationChannels: channels.length,
+          articulationTargets: targets.length,
+          oralTransferApplies,
+          harmonicSolves: (harmonicProfile?.solves ?? 0) - artBaseSolves,
+          harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - artBaseIters,
+          shapeCalls,
+        },
+      });
+    }
+    const tDirect: number = track ? elapsed() : 0;
+    const directBaseSolves: number = harmonicProfile?.solves ?? 0;
+    const directBaseIters: number = harmonicProfile?.iterations ?? 0;
+    let directOralTransferApplies: number = 0;
+    let directShapeCalls: number = 0;
+    // Direct facial channels have no jaw turn. Use the same wall and
+    // displacement field, computing the normal fan only on the final shape.
+    const face: IAutoMovieMeshMorphTarget[] = [];
+    if (transfer && input.face?.length) {
+      for (const v of weighed) support[v] = 0;
+      for (const v of transfer.vertices) support[v] = 1;
+    }
+    for (const source of input.face ?? []) {
+      yield;
+      // The HM08 carrier always returns a sparse list.
+      const indices: readonly number[] | Uint32Array = source.indices!;
+      const sPos: readonly number[] | Float32Array = source.positions;
+      let field: IHumanOralTransfer | null = null;
+      if (transfer !== null) {
+        for (let row: number = 0; row < indices.length; ++row) {
+          const v: number = indices[row]!;
+          if (support[v] === 1 && lining[v] === 0) {
+            const rOff: number = 3 * row;
+            if (sPos[rOff] !== 0 || sPos[rOff + 1] !== 0 || sPos[rOff + 2] !== 0) {
+              field = transfer;
+              break;
+            }
+          }
+        }
       }
-    });
-    if (field) {
-      extendLining();
-      for (const v of field.vertices) {
+      if (!field && source.normals !== null) {
+        face.push(source);
+        continue;
+      }
+      const vertices: number[] = field ? [...field.vertices] : [];
+      if (field) prepareWalls();
+      for (let row: number = 0; row < indices.length; ++row) {
+        const v: number = indices[row]!;
+        if (field && lining[v]) continue;
         const i: number = 3 * v;
-        if (soft[i] === 0 && soft[i + 1] === 0 && soft[i + 2] === 0) continue;
-        soft[i]! += compression!(
-          v, positions[i]! + soft[i]!, positions[i + 1]! + soft[i + 1]!,
-          positions[i + 2]! + soft[i + 2]!,
-        );
+        const rOff: number = 3 * row;
+        soft[i] = sPos[rOff]!;
+        soft[i + 1] = sPos[rOff + 1]!;
+        soft[i + 2] = sPos[rOff + 2]!;
+        if (!field || !support[v]) vertices.push(v);
+        else if (clearance) {
+          read(positions, v, point);
+          clearance(v, point, point, soft);
+        }
       }
-      field.apply(soft);
+      if (field) {
+        extendLining();
+        const fVerts: readonly number[] = field.vertices;
+        for (let k: number = 0; k < fVerts.length; ++k) {
+          const v: number = fVerts[k]!;
+          const i: number = 3 * v;
+          const sx: number = soft[i]!;
+          const sy: number = soft[i + 1]!;
+          const sz: number = soft[i + 2]!;
+          if (sx === 0 && sy === 0 && sz === 0) continue;
+          soft[i] =
+            sx +
+            compression!(
+              v,
+              positions[i]! + sx,
+              positions[i + 1]! + sy,
+              positions[i + 2]! + sz,
+            );
+        }
+        if (track) ++directOralTransferApplies;
+        field.apply(soft);
+      }
+      let moved: number[];
+      if (field) {
+        moved = [];
+        for (let k: number = 0; k < vertices.length; ++k) {
+          const v: number = vertices[k]!;
+          const i: number = 3 * v;
+          if (Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >= SIGNIFICANT_SHIFT)
+            moved.push(v);
+        }
+      } else {
+        moved = vertices;
+      }
+      if (track) ++directShapeCalls;
+      face.push({ name: source.name, ...input.shape(soft, moved) });
+      for (let k: number = 0; k < vertices.length; ++k) {
+        const vOff: number = 3 * vertices[k]!;
+        soft[vOff] = 0;
+        soft[vOff + 1] = 0;
+        soft[vOff + 2] = 0;
+      }
     }
-    const moved: number[] = field ? vertices.filter((v: number): boolean => {
-      const i: number = 3 * v;
-      return Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >= SIGNIFICANT_SHIFT;
-    }) : vertices;
-    face.push({ name: source.name, ...input.shape(soft, moved) });
-    for (const v of vertices) soft.fill(0, 3 * v, 3 * v + 3);
+    if (onSubStage !== undefined) {
+      onSubStage({
+        stage: "faceUnits",
+        subStage: "jawDirectFace",
+        milliseconds: elapsed() - tDirect,
+        counts: {
+          directFaceChannels: input.face?.length ?? 0,
+          directFaceTargets: face.length,
+          oralTransferApplies: directOralTransferApplies,
+          harmonicSolves: (harmonicProfile?.solves ?? 0) - directBaseSolves,
+          harmonicCgIterations:
+            (harmonicProfile?.iterations ?? 0) - directBaseIters,
+          shapeCalls: directShapeCalls,
+        },
+      });
+    }
+    return { face, articulation: targets };
   }
-  return { face, articulation: targets };
+  const { finish, advance }: IHumanTargetSteps<IHumanJawTargets> =
+    prepareHumanTargetSteps(build, track);
+  return withBoundWeights === undefined
+    ? finish()
+    : withBoundWeights(finish, advance);
 }

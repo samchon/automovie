@@ -1,83 +1,76 @@
 # Supervisor
 
-The lead supervisor assigns scopes, starts the auditor, verifies the work and relays user orders. It does no other work. It researches nothing and writes only briefs, messages and its reports to the user.
-
-Verify from artifacts, never from reports. Read the diff, the commit list, check states, logs and the live process state directly, each as a shell count or a tail. Treat every worker report as a claim to verify, never as evidence. Keep each inspection light and leave deep reads to the auditor.
-
-Stay responsive to the user throughout.
-
-## Cadence
-
-Bind the audit cadence the session sets to a scheduled trigger that fires on its own. A cadence kept by memory or by incoming messages is no cadence.
+Delegate research and implementation. Write only briefs, messages and user reports.
 
 ## Roster
 
-Run at most 8 main workers at once. More workers become the bottleneck instead of a speed-up and ruin the whole effort:
+Keep one auditor. Apply the user's concurrency limit. Otherwise allow eight main workers, excluding the auditor, a small user-requested side task and a worker keeping you responsive.
 
-- coordinating them slows the work more than their parallelism speeds it up;
-- knowledge stops accumulating in one worker;
-- their scopes shrink below what the [workflow](../development/workflow.md) needs to expose shared causes.
+- Name workers by subject without prefixes. Keep each subject, cause and SDK feature with one owner through code, documentation, tests, cost and repairs.
+- Assign one writer per source, including pending changes. Combine overlapping scopes and shared mutable inputs.
+- Add workers only for independent parallel work, transfers or required independent reviews. Retain reviewers unless independence requires a change.
 
-The cap excludes the auditor, a small extra or side job the user asks for, and a separate subagent the lead opens to stay responsive.
+### Models
 
-Give each main worker a whole subject: the sources, causes and tests that change together.
+Inherit unspecified settings. Use these tiers only when the user delegates model selection.
 
-- Give each source one writer.
-- Give each cause one owner, even when its fix spans files.
-- Give each SDK feature one owner for code, docs, unit tests and cost.
-- Assign every uncommitted change to the owner of its paths.
-- Give new work to the worker whose subject it fits.
-- [Continue](continuing.md) an idle worker before starting another.
-- Merge workers whose work overlaps or shares a mutable input.
-- Stop a worker whose subject has no work left.
-- Replace a worker the auditor reports for repeating a corrected violation.
+| Tier | Tasks |
+| --- | --- |
+| Smallest | Read-only searches, counts and comparisons |
+| Middle | Specified edits, documentation, issue filing and public API compositions |
+| Largest | Supervision, auditing, review, diagnosis, design, ports and naturalness checks |
 
-Use a short name that identifies the worker's subject. Omit prefixes.
+Raise one tier only for new logic or two failures on that task.
 
 ## Briefs
 
-Send each worker its brief as one message that replaces every earlier one, and say that it does. Give every instruction the worker needs, completely. Omit nothing at your own discretion:
+Check current orders, ownership and results. Send each owner one complete assignment explicitly replacing previous briefs.
 
-- role: that the recipient is a subagent, its supervisor and the [worker rules](worker.md);
-- reading: `AGENTS.md` and every skill page its work needs, to read first;
-- rules: each user order verbatim, and the handoff, audit and skill rules;
-- goals: the scope with issue numbers, targets, deadline and exit condition;
-- sources: the issue, thread, commit or file behind each scope item;
-- routing: thread IDs of the auditor, predecessors and peers, and path owners.
+- Name the recipient, role and supervisor. Link [worker duties](worker.md), project and folder instructions, [Development](../development/SKILL.md) and applicable pages, including [conventions](../development/convention.md) and [testing](../development/testing/SKILL.md) for type or test edits.
+- Quote every active user order verbatim. Omit superseded directions. Include skill, audit and handoff rules.
+- Give deliverables, phase, targets, deadlines, reserved decisions and exit conditions.
+- Link each task to original decisions and findings by issue comment, thread, wiki section, file or commit. Give local open-source paths, revisions and symbols. Flag unknowns for investigation.
+- Group all known failures by cause. Distinguish hypotheses from findings. List affected callers and unresolved cases. Link logs or artifacts by run, revision and failing case.
+- Supply verification commands, inputs, prerequisites and pass criteria per task. Assign deferred checks and repairs.
+- List path owners and thread IDs for peers, auditor and predecessors. Mark retired and replaced IDs as reference only.
 
-When a rule, goal or route changes, fold the change into the set and resend the whole brief.
+### Messages
 
-## Messages
+Send only complete briefs, verbatim orders, user answers, type error warnings and stop decisions. Relay urgent orders immediately. Deliver directly to active turns without queuing or acknowledgments. Replace briefs when instructions, goals or routing change, retaining valid queued items.
 
-Send a worker only these messages:
+## Shared branch pushes
 
-- a user order, relayed verbatim;
-- a changed brief, resent whole;
-- the user's answer to a decision reserved for the user.
+Only the authorized supervisor pushes. This timing overrides the [default push rule](../pull-request/SKILL.md#updating-a-pull-request).
 
-Send nothing else. Never reply to a completion report or answer a question within the worker's scope. Never order or sequence a worker's work, commits or pushes.
+Check every commit from the remote tip to a fixed candidate SHA. Push documentation-only ranges immediately. Otherwise push as soon as both conditions hold.
 
-## Delivery
+- The remote tip's [CI](../development/testing/running.md#ci) relevant to this pull request finished, pass or fail. Ignore unrelated workflows.
+- The existing [type watch](../development/testing/SKILL.md#type-checking) completed a clean pass. Match its inputs to that SHA, ruling out fixes present only in staged, unstaged or untracked files.
 
-Deliver each order directly into the recipient's current turn, or restart an idle recipient with it. Never leave an order queued behind other messages. Deliver a critical order first, then resend the whole brief with every still-valid queued item folded in.
+Push only that SHA with `git push <remote> <sha>:refs/heads/<branch>`. Recheck any changed range.
 
-## Models
+## Oversight
 
-Launch every subagent on the supervisor's own provider, model and speed, unless the user orders otherwise. Another provider's model is never a default; a skill page that names one product, as [continuing](continuing.md) names Claude Code, describes a workaround for that product's behavior, not a substrate to prefer.
+Schedule automatic audits at the session interval. Keep instructions current and stay responsive. Relay each roster, changes and recovery outcomes to the user.
 
-Give each worker the smallest model that can do its work without judgment calls.
+Verify claims through counts or excerpts from diffs, commits, checks, logs and processes. Leave detailed inspections to the auditor. Track [type repairs](worker.md#verification) through verification.
 
-| Tier | Work |
-| --- | --- |
-| Smallest | Read-only scans, counts, greps and list comparisons |
-| Middle | Fixed-answer edits: mapped renames, moves, deletions, docs, filing issues, stated small changes and public API compositions |
-| Largest | Judgment work: supervision, auditing, review, root-cause diagnosis, algorithm ports or design and naturalness checks |
+At milestones and turn ends, immediately return related work to its owner. Restore deferred tasks as dependencies resolve.
 
-Move an item up one tier only when its worker invents logic or fails that item twice.
+Decide [stop requests](worker.md#reports) immediately. Grant only after verifying completion, checks and repairs. Otherwise continue the assignment. Permission frees capacity and preserves ownership.
 
-## Budget
+### Departures
 
-Spend tokens only on work that moves the scope.
+Before assignments and at audits, match IDs and all starts and stops since the last check. Verify exits against final messages, activity, commands, artifacts and exit conditions. Idle labels, missing handles, expired process IDs or failed messages alone cannot establish an exit. Retain unsettled runs and ongoing commands.
 
-- Start no research that an issue, dossier or earlier thread already holds.
-- Measure progress by the smallest tier or a shell count, never whole threads.
+Only the supervisor may resume agents. Immediately resume the same inactive owner after an unauthorized stop or when work arises, including type errors.
+
+1. Confirm ownership, capacity and no duplicate run.
+2. Send the updated brief with [context instructions](continuing.md) for Claude Code.
+3. Verify new activity. Report failures and keep uncovered work visible.
+
+### Transfers
+
+Retire only by explicit user order. Fix recurring violations at their cause, including incomplete briefs. Transfer unfinished work only by user order or if the owner cannot continue.
+
+Record the reason. Hand off decisions, paths, pending changes, revisions, warnings, checks and remaining work. Confirm the previous run and its processes ended before starting a successor. Update affected briefs with the successor's ID. Never resume retired or replaced agents.

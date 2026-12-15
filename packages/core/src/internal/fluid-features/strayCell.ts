@@ -1,11 +1,9 @@
 import type {
-  IAutoMovieBuiltSpace,
   IAutoMovieFluidDomain,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
-import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";
+import { prepareSpaceSubtreeContainment } from "../built-space-volume/prepareSpaceSubtreeContainment";
 import type { IStrayCellProps } from "./IStrayCellProps";
 
 /**
@@ -25,12 +23,9 @@ import type { IStrayCellProps } from "./IStrayCellProps";
  */
 export function strayCell(props: IStrayCellProps): IAutoMovieVector3 | null {
   const domain: IAutoMovieFluidDomain = props.domain;
-  const included: string[] = builtSpaceSubtree(
+  const contains: (point: IAutoMovieVector3) => boolean = prepareSpaceSubtreeContainment(
     props.environment.spaces,
     props.space,
-  );
-  const basin: IAutoMovieBuiltSpace[] = props.environment.spaces.filter(
-    (space: IAutoMovieBuiltSpace): boolean => included.includes(space.id),
   );
   for (let row: number = 0; row < domain.grid.rows; ++row)
     for (let column: number = 0; column < domain.grid.columns; ++column) {
@@ -40,12 +35,7 @@ export function strayCell(props: IStrayCellProps): IAutoMovieVector3 | null {
           domain.grid.origin.y + domain.bed[row * domain.grid.columns + column],
         z: domain.grid.origin.z + (row + 0.5) * domain.grid.cellZ,
       };
-      if (
-        basin.some((space: IAutoMovieBuiltSpace): boolean =>
-          builtSpaceContainsPoint(space, point),
-        ) === false
-      )
-        return point;
+      if (!contains(point)) return point;
     }
   return null;
 }

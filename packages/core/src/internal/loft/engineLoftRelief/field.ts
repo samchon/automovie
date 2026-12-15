@@ -17,9 +17,10 @@ export function field(
 ): number[] {
   const s0: number = relief.stations.start;
   const s1: number = relief.stations.end;
+  if (s <= s0 || s >= s1) return [0, 0, 0, 0, 0, 0];
   const span: number = width(relief);
   const offset: number = wrap(t - relief.phases.start);
-  if (s <= s0 || s >= s1 || offset >= span) return [0, 0, 0, 0, 0, 0];
+  if (offset >= span) return [0, 0, 0, 0, 0, 0];
   const su: number = (relief.rows - 3) / (s1 - s0);
   const sv: number = (relief.columns - 3) / span;
   const [iu, wu, du, eu] = second(

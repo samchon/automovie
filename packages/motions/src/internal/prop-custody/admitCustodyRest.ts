@@ -14,7 +14,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import {
   prepareAssembleHumanPosture,

@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdSupportRows } from "../../physics/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
 
 /** Read each snapshot key into the matching solver place once. */
 export function readWarmLevel(

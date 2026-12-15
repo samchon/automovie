@@ -15,6 +15,8 @@ export interface ILocated {
    * The site's world point.
    */
   point: IAutoMovieVector3;
+  /** Contact already placed to choose a sliding point on this iterate. */
+  pad?: IAutoMovieVector3;
 
   /**
    * The touched collider's outward normal at the point; none for a site on

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/IAutoMovieRenderFilmIndirectRenderer";
+import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmProbeBake } from "./IFilmProbeBake";
 import { bakeFilmLightProbes } from "./bakeFilmLightProbes";

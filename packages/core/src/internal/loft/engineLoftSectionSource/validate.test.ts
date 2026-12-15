@@ -43,6 +43,20 @@ const base: IAutoMovieLoftChain = {
 const bound: IAutoMovieLoftChain = { ...base, nativeSource: { kind: "view", data, rows: [row(0), row(5), row(10)] } };
 
 describe("validate", () => {
+  test("finds shifted bindings and checks the first row at a repeated station", () => {
+    const clipped: IAutoMovieLoftChain = { ...bound, layers: [layer(5), layer(10)] };
+    assert.equal(requireGeometryValue(validate(clipped, 0, 1)), clipped.nativeSource);
+    const repeated: IAutoMovieLoftChain = {
+      ...bound,
+      layers: [layer(0), layer(5), layer(5), layer(10)],
+      nativeSource: {
+        ...bound.nativeSource!,
+        rows: [row(0), { ...row(5), value: [5, 2] }, row(5), row(10)],
+      },
+    };
+    assert.match(readGeometryRefusal(validate(repeated, 2, 3)), /rows of torso at 5 were rewritten/);
+  });
+
   test("returns nothing for a chain without a native source", () => {
     assert.equal(requireGeometryValue(validate(base, 0, 1)), null);
   });

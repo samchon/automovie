@@ -43,7 +43,6 @@ describe("createFieldHockeyStickArchetype", (): void => {
     near(grip.frame.translation.y, (y.low + y.high) / 2, "grip middle");
     near(grip.length,y.size, "grip length");
     near(grip.aperture,RING, "aperture");
-    assert.equal(grip.symmetry, "round");
     near(stick.affordance("blade").frame.translation.z, archetypeExtent(stick, "z", ["head"]).high, "face");
   });
 

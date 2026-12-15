@@ -1,20 +1,19 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieCoreGeometry, AutoMovieCoreText } from "@automovie/core";
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,
-  IAutoMovieMeshRayHit,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { InspectionSurfacesResult } from "../collision-inspection/InspectionSurfacesResult";
 import { drawsOpaque } from "../collision-inspection/drawsOpaque";
-import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionTriangleDrawn";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
 import type { IInspectionFrameRay } from "./IInspectionFrameRay";
 import type { IPickInspectionOrdered } from "./IPickInspectionOrdered";
 import type { IPickInspectionProps } from "./IPickInspectionProps";
 import { boneAt } from "./boneAt";
 import { frameInspectionRay } from "./frameInspectionRay";
+import { pickSurfaceHits } from "./pickSurfaceHits";
 
 /**
  * Report every drawn surface under one point of a camera's frame, nearest
@@ -23,9 +22,7 @@ import { frameInspectionRay } from "./frameInspectionRay";
  * The ray through the point runs from the near plane to the far plane. Each
  * visible mesh on the camera's layers whose posed world box the ray meets is
  * snapshotted by `snapshotInspectionSurfaces`, transparent triangles included,
- * and its hits are enumerated by asking the engine's ray caster for the nearest
- * triangle again with every triangle already hit excluded. A triangle its
- * material culls from the ray's side is not drawn there and is passed. A ray across an
+ * and its drawn sides are collected in one traversal. A ray across an
  * edge meets both triangles at one travel; two hits of one mesh within 32 ulps
  * of travel count once, keeping the first. Hits are ordered by view depth,
  * then path, then triangle, so every host reports one sequence.
@@ -49,11 +46,16 @@ export function pickInspection(
     new THREE.Vector3(...ray.origin),
     new THREE.Vector3(...ray.direction),
   );
+  const entry: (low: readonly number[], high: readonly number[]) => number | null =
+    AutoMovieCoreGeometry.prepareRayBoxQuery(ray.origin, ray.direction, ray.travel);
+  const low: number[] = [];
+  const high: number[] = [];
   const snapshot: InspectionSurfacesResult =
     snapshotInspectionSurfaces({
       scene,
       camera,
-      admit: (box: THREE.Box3): boolean => line.intersectsBox(box),
+      admit: (box: THREE.Box3): boolean => entry(box.min.toArray(low), box.max.toArray(high)) !== null,
+      singleRay: true,
       opaqueOnly: false,
       triangleBudget: Number.MAX_SAFE_INTEGER,
     });
@@ -63,30 +65,7 @@ export function pickInspection(
   const hits: IPickInspectionOrdered[] = [];
   const at: THREE.Vector3 = new THREE.Vector3();
   for (const surface of snapshot.value.surfaces) {
-    const excluded: Set<number> = new Set<number>();
-    let previous: number | null = null;
-    for (;;) {
-      const hit: IAutoMovieMeshRayHit | null = surface.caster.nearestHit(
-        ray.origin,
-        ray.direction,
-        ray.travel,
-        0,
-        { excludedTriangles: excluded },
-      );
-      if (hit === null) break;
-      excluded.add(hit.triangle);
-      // A triangle culled from this side is not drawn at the point.
-      if (
-        !isInspectionTriangleDrawn(surface, hit.triangle, ray.direction)
-      )
-        continue;
-      if (
-        previous !== null &&
-        hit.distance - previous <=
-          32 * Number.EPSILON * Math.max(1, hit.distance)
-      )
-        continue;
-      previous = hit.distance;
+    for (const hit of pickSurfaceHits(surface, ray)) {
       line.at(hit.distance, at);
       const material: THREE.Material = surface.materials[hit.triangle]!;
       hits.push({
@@ -94,7 +73,7 @@ export function pickInspection(
         hit: {
           path: surface.path,
           node: surface.node,
-          bone: boneAt(surface, hit.triangle, at),
+          bone: boneAt(surface, hit.triangle, at, hit.barycentric),
           material: material.name === "" ? null : material.name,
           materialType: material.type,
           opaque: drawsOpaque(material),

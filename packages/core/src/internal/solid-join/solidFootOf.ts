@@ -6,9 +6,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import type { ISolidFootJet } from "./ISolidFootJet";
 import { SOLID_FOOT_STEPS } from "./SOLID_FOOT_STEPS";
 
 export function solidFootOf(
@@ -16,6 +17,7 @@ export function solidFootOf(
   q: Readonly<AutoMovieVector3Tuple>,
   guess: readonly [number, number],
   tolerance: number,
+  outJet?: ISolidFootJet,
 ): IAutoMovieResult<IAutoMovieSolidFoot.IFoot | null, IAutoMovieGeometryError, null> {
   let u: number = guess[0];
   let v: number = guess[1];
@@ -34,8 +36,10 @@ export function solidFootOf(
     if (lu <= 0 || lv <= 0) return settled(null);
     const gu: number = AutoMovieCoreSolidVector.dot(r, j.u);
     const gv: number = AutoMovieCoreSolidVector.dot(r, j.v);
-    if (Math.abs(gu) / lu <= tolerance && Math.abs(gv) / lv <= tolerance)
+    if (Math.abs(gu) / lu <= tolerance && Math.abs(gv) / lv <= tolerance) {
+      if (outJet !== undefined) outJet.value = j;
       return settled({ u, v, point: j.p, distance: AutoMovieCoreSolidVector.norm(r) });
+    }
 
     // Newton on the full Hessian where it is positive definite, otherwise
     // Gauss-Newton on the first fundamental form.

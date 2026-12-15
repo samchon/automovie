@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionFrame } from "../../motion/AutoMovieCoreMotionFrame";
+import type { AutoMovieCoreMotionFrame } from "../../motion/evaluation/AutoMovieCoreMotionFrame";
 
 export interface IEntityBinding<Input> {
   entity: string;

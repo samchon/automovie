@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSnake } from "../../animals/AutoMovieArchetypeSnake";
+import type { AutoMovieArchetypeSnake } from "../../animals/wildlife/AutoMovieArchetypeSnake";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** The unit of each snake dimension. */

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
+import type { AutoMovieArchetypeLadder } from "../../architecture/structure/AutoMovieArchetypeLadder";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /**

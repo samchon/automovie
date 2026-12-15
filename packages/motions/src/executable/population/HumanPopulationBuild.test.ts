@@ -24,10 +24,6 @@ describe("executable human population", () => {
    * 0.5287. The tall case fixes stature at 2.326 deviations above its mean. The
    * average case checks body fat percentage, cephalic index and left palm length
    * in the published Human input.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the conditioning, bounds, tall measure and average parameter cases exercised by this runner entry.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the conditioning, end-limit, end-measure and parameter-build owners directly using a female stature deviation and the f-tall and f-average stock ends. Reads the resulting anatomy, head and left palm inputs from IAutoMovieHumanParameters.
-   * @evidence contracts/development/testing.md#independent-expectations The correlation gives the bivariate mean shift and conditional spread. The stature bound intersects the declared floor with the surveyed maximum, while mass keeps its survey bounds. Tall stature and mass follow the specified normal deviate and survey moments. Average fat uses Deurenberg's BMI-and-age formula. Head breadth over length and the ANSUR II 108.7/181.1 palm share set the remaining expectations. The tolerances cover the rounded inputs and arithmetic.
    */
   test("Exercise the stock capture population from its survey model through the Human input fields", () => {
     // 1. The conditioning.

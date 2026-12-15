@@ -5,9 +5,9 @@ import type {
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidClip } from "../../geometry/AutoMovieCoreSolidClip";
+import type { AutoMovieCoreSolidClip } from "../../geometry/solid/AutoMovieCoreSolidClip";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidClipSeamBest } from "./ISolidClipSeamBest";
 import type { ISolidClipStandoff } from "./ISolidClipStandoff";
 import { solidClipNearest } from "./solidClipNearest";
@@ -60,25 +60,25 @@ export function solidClipSeam(
 
   // The chord between the segment's two vertices, the first face's reading of its middle and the second face's.
   const { a, b, neighbour: n } = best;
-  const from: ReturnType<typeof solidDomainJet> = solidDomainJet(
+  const from: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
     f.surface,
     a[0],
     a[1],
   );
   if (!from.success) return from;
-  const to: ReturnType<typeof solidDomainJet> = solidDomainJet(
+  const to: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
     f.surface,
     b[0],
     b[1],
   );
   if (!to.success) return to;
-  const here: ReturnType<typeof solidDomainJet> = solidDomainJet(
+  const here: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
     f.surface,
     (a[0] + b[0]) / 2,
     (a[1] + b[1]) / 2,
   );
   if (!here.success) return here;
-  const there: ReturnType<typeof solidDomainJet> = solidDomainJet(
+  const there: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
     g.surface,
     (n.from[0] + n.to[0]) / 2,
     (n.from[1] + n.to[1]) / 2,

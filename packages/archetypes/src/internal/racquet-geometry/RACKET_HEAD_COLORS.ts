@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRacket } from "../../sport/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeRacket } from "../../sport/equipment/AutoMovieArchetypeRacket";
 
 /** Flat racket head colour by kind in sRGB. */
 export const RACKET_HEAD_COLORS: Readonly<

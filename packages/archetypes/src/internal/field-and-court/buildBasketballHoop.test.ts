@@ -6,7 +6,7 @@ import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVecto
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
 import { buildBasketballHoop } from "./buildBasketballHoop";
 
@@ -85,7 +85,6 @@ describe("buildBasketballHoop", (): void => {
     for (const [id, k] of [["rim", 0], ["rimLeft", 2], ["rimRight", -2]] satisfies ["rim" | "rimLeft" | "rimRight", number][]) {
       const grip = model.affordance(id);
       assert.equal(grip.kind, "bar");
-      assert.equal(grip.grip, "hook");
       near(grip.frame.translation.x, radius * Math.sin(k * step), `${id} across`);
       near(grip.frame.translation.z, D.offset + D.ring / 2 + radius * Math.cos(k * step), `${id} along`);
       assert(grip.length !== undefined, `${id} length`);

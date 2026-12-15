@@ -17,6 +17,7 @@ export function prepareHumanArmTargetTarget(
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
   shape: IAutoMovieMotionHumanHand.Shape,
+  point?: IAutoMovieVector3,
 ): (
   placement: Omit<
     IAutoMovieMotionHumanArmTarget.ITarget,
@@ -24,7 +25,7 @@ export function prepareHumanArmTargetTarget(
   >,
 ) => IAutoMovieMotionHumanArmTarget.ITarget {
   const offset: IAutoMovieVector3 = Object.freeze({
-    ...humanHandPrepareOffset(body, side, surface, shape)().point,
+    ...(point ?? humanHandPrepareOffset(body, side, surface, shape)().point),
   });
   return (
     placement: Omit<

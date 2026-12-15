@@ -20,7 +20,6 @@ test("pinches it at the middle and marks the torn end at the top", (): void => {
   const cartridge = requireArchetypeFixture(createStageCartridgePropArchetype());
   const grip = cartridge.affordance("grip");
   assert.ok(Math.abs(grip.frame.translation.y - 1.3 * INCH) <= 1e-15);
-  assert.equal(grip.grip, "precision");
   assert.ok(Math.abs((grip.aperture ?? Number.NaN) - 0.65 * INCH) <= 1e-15);
   assert.ok(Math.abs(cartridge.affordance("end").frame.translation.y - 2.6 * INCH) <= 1e-15);
 });

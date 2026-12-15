@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeScubaSet } from "../../props/AutoMovieArchetypeScubaSet";
+import type { AutoMovieArchetypeScubaSet } from "../../props/equipment/AutoMovieArchetypeScubaSet";
 import { SCUBA_SET_STAGED_SOURCE } from "./SCUBA_SET_STAGED_SOURCE";
 
 /** The band of each free dimension. */

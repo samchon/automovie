@@ -4,7 +4,7 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
 import type { ISplitRailVertices } from "./ISplitRailVertices";
 

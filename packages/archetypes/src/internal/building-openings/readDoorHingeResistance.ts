@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 

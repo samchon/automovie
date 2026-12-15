@@ -234,7 +234,7 @@ function layTransport(
   previous: IArmTrajectoryPlan,
   decision?: IHumanArmPlannedDecision,
 ): IArmTrajectoryPlan {
-  const { hold, held, ...span } = later[index]!;
+  const { hold, held, together, ...span } = later[index]!;
   return lay(
     {
       context: props.context,
@@ -242,6 +242,7 @@ function layTransport(
       plan: previous.goals ?? props.plan,
       base: previous,
       span,
+      ...(together === undefined ? {} : { together }),
       ...(hold === undefined ? {} : { hold }),
       ...(held === undefined ? {} : { held }),
       after: index === later.length - 1 ? (props.after ?? "goal") : "angles",

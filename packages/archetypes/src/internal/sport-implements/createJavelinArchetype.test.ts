@@ -31,32 +31,33 @@ function massCentre(javelin: Javelin): number {
 
 describe("createJavelinArchetype", (): void => {
   test("draws length, thickest diameter and centre of gravity across the rule's bands", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createJavelinArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep(
-        KINDS.flatMap((kind) => [
+      KINDS.flatMap((kind) =>
+        archetypeBandSweep.measure([
           {
             name: `${kind}'s javelin length`,
             minimum: RULE[kind].length[0],
             maximum: RULE[kind].length[1],
             source: "World Athletics Technical Rule 38.10",
-            measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createJavelinArchetype({ kind }, s)), "y").size,
+            measure: (sample: Sample): number => archetypeExtent(sample, "y").size,
           },
           {
             name: `${kind}'s javelin shaft diameter`,
             minimum: RULE[kind].diameter[0],
             maximum: RULE[kind].diameter[1],
             source: "World Athletics Technical Rule 38.10",
-            measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createJavelinArchetype({ kind }, s)), "x", ["shaft", "tail"]).size,
+            measure: (sample: Sample): number => archetypeExtent(sample, "x", ["shaft", "tail"]).size,
           },
           {
             name: `${kind}'s javelin centre of gravity`,
             minimum: RULE[kind].balance[0],
             maximum: RULE[kind].balance[1],
             source: "World Athletics Technical Rule 38.10",
-            measure: (s: number): number => massCentre(requireArchetypeFixture(createJavelinArchetype({ kind }, s))),
+            measure: (sample: Sample): number => massCentre(sample),
             tolerance: 1e-9,
           },
-        ]),
+        ], (seed: number): Sample => requireArchetypeFixture(createJavelinArchetype({ kind }, seed))),
       ),
       [],
     );

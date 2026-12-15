@@ -1,6 +1,6 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
-import { SKILLS_ROOT } from "../SKILLS_ROOT";
+import { PACKAGE_DOCS_ROOT } from "../manuscript/PACKAGE_DOCS_ROOT";
 
 /**
  * Creates fresh source/test claims against the project's own checklists.
@@ -12,11 +12,8 @@ import { SKILLS_ROOT } from "../SKILLS_ROOT";
  * realization under their own composition, films and catalog contracts;
  * exported types, interfaces and classes also answer the design checklist,
  * exported functions and class methods the implementation checklist, and
- * exported test functions the testing checklist. The paths are read from the
- * skills tree at `skills`, by default the production's own `.agents/skills`; a
- * workspace production names the shared tree at the workspace root instead,
- * such as `../../../.agents/skills`. By default the paths are the scaffold's
- * `contracts/development/{common,design,implementation,testing}.md`.
+ * exported test functions the testing checklist. Provide the four Markdown
+ * files under `docs/contracts/development` or set a shared reference root.
  *
  * Each claim selects exactly the declarations that owe its checklists, so tests
  * answer common and testing in one claim, while source types and functions,
@@ -40,7 +37,7 @@ export function createEngineeringClaims(
   function checklist(...files: string[]): IEvidenceClaim["reference"] {
     return {
       type: "markdown",
-      root: props.skills ?? SKILLS_ROOT,
+      root: props.skills ?? PACKAGE_DOCS_ROOT,
       files,
       symbol: "h2",
       checklist: true,
@@ -119,7 +116,7 @@ interface ICreateEngineeringClaimsProps {
   tests?: string;
 
   /**
-   * Reference root of the skills tree holding the checklists, relative to the
+   * Reference root of the directory holding the checklists, relative to the
    * directory of `evidence.config.ts` with `/` separators; `..` segments
    * reach a workspace's shared tree.
    */

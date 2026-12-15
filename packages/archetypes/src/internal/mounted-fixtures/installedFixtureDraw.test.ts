@@ -34,7 +34,6 @@ describe("installedFixtureDraw", (): void => {
     }));
     assert.deepEqual(seen, [{ width: 0.5, mass: 2 }]);
     assert.equal(fixture.id, "unit");
-    assert.equal(fixture.name, "test fixture");
     assert.equal(fixture.properties.mass, 2);
     const body: IAutoMovieModelPart | undefined = fixture.parts.find((part): boolean => part.id === "body");
     assert.ok(body && body.geometry.type === "primitive" && body.geometry.shape.type === "box");

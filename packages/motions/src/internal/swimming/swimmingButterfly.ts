@@ -7,8 +7,8 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanSwimming } from "../../sport/AutoMovieMotionHumanSwimming";
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanSwimming } from "../../templates/activity/sport/AutoMovieMotionHumanSwimming";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SURFACE_SWIM_CUTS } from "../surface-swim/SURFACE_SWIM_CUTS";
 import { admitSurfaceSwimEntry } from "../surface-swim/admitSurfaceSwimEntry";

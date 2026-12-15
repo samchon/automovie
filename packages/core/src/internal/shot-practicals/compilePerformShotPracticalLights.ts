@@ -10,7 +10,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreFlame } from "../../film/AutoMovieCoreFlame";
+import { AutoMovieCoreFlame } from "../../film/composition/AutoMovieCoreFlame";
 import { appendLightMotionsArtifact } from "../shot-artifacts/appendLightMotionsArtifact";
 import type { IPracticalLightBake } from "./IPracticalLightBake";
 import type { IPracticalLightPlan } from "./IPracticalLightPlan";

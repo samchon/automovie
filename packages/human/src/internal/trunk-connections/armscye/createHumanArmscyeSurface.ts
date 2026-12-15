@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
+import type { AutoMovieHumanLandmarkSurface } from "../../../generation/body/measurement/AutoMovieHumanLandmarkSurface";
 import { humanLandmarkSurfaceCreate } from "../../body-surface/landmark-surface/humanLandmarkSurfaceCreate";
 
 /**

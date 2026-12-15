@@ -1,6 +1,6 @@
 import type { IAutoMoviePinStanceTargets } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import type { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import { preparePinLegs } from "./preparePinLegs";
 
 /**

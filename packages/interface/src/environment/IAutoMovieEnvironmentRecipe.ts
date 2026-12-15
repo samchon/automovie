@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieEnvironmentItem } from "./IAutoMovieEnvironmentItem";
 
 /** Authoring inputs for composing one prepared environment. */

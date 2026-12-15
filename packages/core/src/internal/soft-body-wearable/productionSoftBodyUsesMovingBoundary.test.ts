@@ -23,6 +23,17 @@ test("finds no moving boundary in static anchors and colliders", () => {
   );
 });
 
+test("finds an actor-bone anchor but not an anchor at a fixed position", () => {
+  const shoulder = {
+    id: "shoulder",
+    particle: 0,
+    position: null,
+    binding: { kind: "actor-bone" as const, actor: "actor", bone: "leftShoulder" as const, offset: { x: 0, y: 0, z: 0 } },
+  };
+  assert.equal(productionSoftBodyUsesMovingBoundary({ anchors: [shoulder], colliders: [] }), true);
+  assert.equal(productionSoftBodyUsesMovingBoundary({ anchors: [{ id: "rail", particle: 0, position: { x: 0, y: 1, z: 0 } }], colliders: [] }), false);
+});
+
 test("finds a bound anchor, a body capsule or a skin", () => {
   assert.equal(
     productionSoftBodyUsesMovingBoundary({

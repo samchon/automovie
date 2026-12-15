@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanFingerActs } from "../../handling/AutoMovieMotionHumanFingerActs";
+import type { AutoMovieMotionHumanFingerActs } from "../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
 
 /** The four named instants for one tap. */
 export interface IStroke extends Omit<

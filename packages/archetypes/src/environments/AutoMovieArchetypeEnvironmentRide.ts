@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieEnvironmentItem,
+  IAutoMovieGeometryError,
   IAutoMovieModel,
+  IAutoMovieResult,
   IAutoMovieTrackPath,
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
@@ -35,7 +38,11 @@ export namespace AutoMovieArchetypeEnvironmentRide {
    */
   export function trackedPath(
     input: IAutoMovieTrackPath.IInput,
-  ): ReturnType<typeof createTrackedPath> {
+  ): IAutoMovieResult<
+    IAutoMovieTrackPath.IPrepared,
+    IAutoMovieArchetypeError | IAutoMovieGeometryError,
+    null
+  > {
     return createTrackedPath(input);
   }
 

@@ -3,11 +3,6 @@ import { test } from "vitest";
 
 import { prepareSkinPoisson } from "./prepareSkinPoisson";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A screened strip with fixed ends has long waves even when every free vertex has just two neighbours.
- * @evidence contracts/development/testing.md#behavioral-verification Load the middle of the strip and check the equilibrium of every row, including the two next to the fixed ends.
- * @evidence contracts/development/testing.md#independent-expectations Unit edge springs contribute the two differences with adjacent rows. Screening supplies the squared grid spacing. The unit load makes the residual norm its own relative error.
- */
 test("resolves a localized load along a finely sampled strip", (): void => {
   const n: number = 512;
   const h: number = 1 / (n + 1);

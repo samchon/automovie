@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
@@ -10,11 +11,13 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
-} from "../../authoring/index";
-import type { AutoMovieMotionHumanCarrying } from "../../carrying/AutoMovieMotionHumanCarrying";
+  AutoMovieMotionHumanTrunk,
+} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanCarrying } from "../../templates/interaction/carrying/AutoMovieMotionHumanCarrying";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { INTERRUPTS } from "./INTERRUPTS";
@@ -96,9 +99,35 @@ export function carryingTurn(
   return prepareHumanSupportedAction(context, phases, withContactWarnings(support, pose, clock), (
     base: IAutoMovieMotionHumanPreparedPart,
   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
+    // The turn's stepping base supplies a neutral trunk. Restore the forward
+    // bend supporting the load at entry, or the shoulders pull away from the
+    // grips as soon as the turn starts.
+    const overBase: ReturnType<typeof AutoMovieMotionHumanAuthoring.over> =
+      AutoMovieMotionHumanAuthoring.over(context, [base]);
+    const opening: ReturnType<ReturnType<typeof prepareReadHumanStanceObservation>> =
+      prepareReadHumanStanceObservation(overBase)(0);
+    if (!opening.success) return opening;
+    const angle: number = flexion(context.entry.posture) - flexion(opening.value);
+    const lean: ReturnType<typeof AutoMovieMotionHumanTrunk.lean<Instant>> | undefined =
+      angle > 0
+        ? AutoMovieMotionHumanTrunk.lean(overBase, {
+            phases,
+            start: "start",
+            end: "end",
+            rise: 0,
+            fall: 0,
+            toward: { type: "heading", azimuth: 0 },
+            angle,
+            share: "spine",
+          })
+        : undefined;
+    if (lean !== undefined && !lean.success)
+      return withContactWarnings({ ...lean, value: null }, opening);
     const carried: ReturnType<typeof AutoMovieMotionHumanCustody.share<Instant>> =
       AutoMovieMotionHumanCustody.share<Instant>(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
+        lean === undefined
+          ? overBase
+          : AutoMovieMotionHumanAuthoring.over(context, [base, lean.value]),
         {
           phases,
           prop,
@@ -116,11 +145,16 @@ export function carryingTurn(
           recourse: [],
         },
       );
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
       phases,
       base,
-      parts: [carried],
+      parts: lean === undefined ? [carried] : [lean, carried],
       interrupts: INTERRUPTS,
-    });
+    }), opening);
   });
+}
+
+/** Forward bend of the two spinal joints, in degrees. */
+function flexion(posture: IAutoMovieMotionHumanPosture): number {
+  return (posture.joints.spine?.[0] ?? 0) + (posture.joints.chest?.[0] ?? 0);
 }

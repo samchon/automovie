@@ -7,4 +7,7 @@ export interface IDigitTaskDescentProps extends Omit<
 > {
   /** Apply the secondary correction only after the primary is within tolerance. */
   secondaryAfterPrimary?: boolean;
+
+  /** Variable convergence threshold, independent of projection and differencing. */
+  convergenceStep?: (jacobian: readonly (readonly number[])[]) => number;
 }

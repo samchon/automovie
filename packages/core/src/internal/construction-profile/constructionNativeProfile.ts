@@ -13,9 +13,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftSectionNative } from "../../geometry/AutoMovieCoreLoftSectionNative";
-import { AutoMovieCoreLoftViewRead } from "../../geometry/AutoMovieCoreLoftViewRead";
-import { AutoMovieCoreLoftViewSource } from "../../geometry/AutoMovieCoreLoftViewSource";
+import { AutoMovieCoreLoftSectionNative } from "../../geometry/loft/AutoMovieCoreLoftSectionNative";
+import { AutoMovieCoreLoftViewRead } from "../../geometry/loft/AutoMovieCoreLoftViewRead";
+import { AutoMovieCoreLoftViewSource } from "../../geometry/loft/AutoMovieCoreLoftViewSource";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IConstructionNativeProfileStation } from "./IConstructionNativeProfileStation";
 

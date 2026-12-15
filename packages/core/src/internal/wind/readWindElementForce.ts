@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreWind } from "../../physics/AutoMovieCoreWind";
+import type { AutoMovieCoreWind } from "../../physics/dynamics/AutoMovieCoreWind";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { COS_TEN_DEGREES } from "./COS_TEN_DEGREES";
 

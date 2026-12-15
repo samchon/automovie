@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import { HUMAN_F1_NEUTRAL_SHOULDER_PARAMS } from "../../../generation/f1/HUMAN_F1_NEUTRAL_SHOULDER_PARAMS";
+import { HUMAN_F1_NEUTRAL_SHOULDER_PARAMS } from "../../native-body/f1/HUMAN_F1_NEUTRAL_SHOULDER_PARAMS";
 import type { IHumanNeutralShoulderParams } from "../../trunk-connections/neutral-shoulder/IHumanNeutralShoulderParams";
 import { computeHumanNeutralShoulderRotation } from "../../trunk-connections/neutral-shoulder/computeHumanNeutralShoulderRotation";
 

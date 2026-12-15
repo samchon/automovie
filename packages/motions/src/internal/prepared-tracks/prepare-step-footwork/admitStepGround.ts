@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanEntry } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "../../reference-frames/SIDES";
 

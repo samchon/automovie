@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { RUN_GAITS } from "../../internal/gait-admission/RUN_GAITS";
 import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";

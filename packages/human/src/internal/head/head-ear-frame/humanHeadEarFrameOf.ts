@@ -18,14 +18,6 @@ import { HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH } from "./HUMAN_HEAD_EAR_FRAME_PRIOR
  * Orient once at tragion and place the chosen highest/lowest endpoints.
  * The derivative belongs to the original side guide, not a finished scalp
  * normal or a published individual auricular orientation.
- *
- * @evidence contracts/common.md#principled-implementation Uses the actual source station derivative and closes endpoint height span from the public tilted chord length.
- * @evidence contracts/common.md#clear-and-simple-design Orientation and endpoint placement are explicit separate operations.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Rejects unavailable derivatives instead of choosing an epsilon normal.
- * @evidence contracts/common.md#meaningful-documentation Separates the orientation convention from measured dimensions and section planes.
- * @evidence contracts/performance.md#efficient-algorithms Bounded vector arithmetic follows one prepared source read.
- * @evidence contracts/performance.md#reuse-equivalent-work One frame serves the plate and all its reliefs.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Only returned vectors/scalars survive the call.
  */
 export function humanHeadEarFrameOf(
   plan: IAutoMovieHumanHeadLayout,

@@ -5,9 +5,9 @@ import { AutoMovieCoreFlame, AutoMovieCoreTransform } from "@automovie/core";
 import type { IAutoMovieFlameCue, IAutoMovieModel, IAutoMovieSceneNode, IAutoMovieTransform } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFlamesObject } from "../../scene/IAutoMovieRenderFlamesObject";
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
-import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/IAutoMovieRenderPrepareFlamesProps";
+import type { IAutoMovieRenderFlamesObject } from "../../scene/lighting/IAutoMovieRenderFlamesObject";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/lighting/IAutoMovieRenderPrepareFlamesProps";
 import { AutoMovieRenderFlame } from "../../index";
 import { vertexColourMesh } from "../test/render/vertexColourMesh";
 import { vertexColourModel } from "../test/render/vertexColourModel";

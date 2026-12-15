@@ -1,4 +1,4 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanAuditTangle,
@@ -52,11 +52,6 @@ describe("prepareArm", () => {
     assert.equal(prepareArm(body, "right")(tangled), 0);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Names the pose whose wrist enters the trunk and the untouched control.
-   * @evidence contracts/development/testing.md#behavioral-verification Reads the public pointwise inspection for an altered pose and an independent standing pose.
-   * @evidence contracts/development/testing.md#independent-expectations The left forearm and hand are translated by the exact displacement from the wrist to the chest. That makes the two parts share volume.
-   */
   test("reads the moved forearm's overlap at a single pose", () => {
     const read: ReturnType<typeof AutoMovieMotionHumanVerdicts.prepareTangle> =
       AutoMovieMotionHumanVerdicts.prepareTangle(body);
@@ -93,5 +88,26 @@ describe("prepareArm", () => {
     assert.ok(0 < first && first <= worst);
     // A decision never exceeded reads every pair and returns the maximum.
     assert.equal(left(tangled, undefined, (): boolean => false), worst);
+  });
+
+  test("reports the directed failing probe with the same allowance on cached pairs", () => {
+    const allowance: number = AutoMovieCoreFilmTolerance.SELF;
+    const left = prepareArm(body, "left", undefined, allowance);
+    const all = body.tangle.parts.map(({ bone }) => bone);
+    const filtered = prepareArm(body, "left", { segments: all, obstacles: all, allowance });
+    const exceeds = (value: number): boolean => value > 0;
+    let reports: number = 0;
+    const angle: number = left(tangled, undefined, exceeds, (probe, solid, base, excess) => {
+      ++reports;
+      assert.notEqual(probe, solid);
+      assert.ok(FOREARM.test(probe) || FOREARM.test(solid));
+      assert.ok(base >= 0 && excess > 0);
+      assert.equal(left(still, undefined, exceeds), 0);
+    });
+    assert.equal(reports, 1);
+    assert.equal(angle, filtered(tangled, undefined, exceeds));
+    assert.equal(left(tangled), filtered(tangled));
+    assert.equal(left(still, undefined, exceeds, () => ++reports), 0);
+    assert.equal(reports, 1);
   });
 });

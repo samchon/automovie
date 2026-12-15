@@ -3,24 +3,38 @@ on:
   pull_request:
     paths:
       - ".github/workflows/e2e.yml"
+      - ".github/workflows/test-run.yml"
       - ".agents/skills/**"
       - "config/**"
       - "experimental/e2e-template.ts"
       - "scripts/copy-package-files.ts"
-      - "test/src/fixtures/e2e-template-sdk/**"
-      - "test/src/internal/people/M_AVERAGE.ts"
-      - "test/src/internal/people/IMotionHumanPerson.ts"
       - "packages/*/src/**/*.ts"
       - "packages/*/src/**/*.tsx"
       - "packages/*/src/**/*.mts"
-      - "!packages/*/src/**/*.test.ts"
-      - "!packages/*/src/**/*.test.tsx"
-      - "!packages/*/src/**/*.test.mts"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
+      - "packages/*/vitest.config.ts"
+      - "packages/*/verifyHumanPreparation.ts"
       - "packages/*/package.json"
-      - "packages/template/build/**"
-      - "packages/template/scaffold/**"
+      - "packages/cli/build/**"
+      - "packages/cli/scaffold/**"
+      - "gallery/src/**/*.ts"
+      - "gallery/src/**/*.tsx"
+      - "gallery/vitest.config.ts"
+      - "gallery/tsconfig.json"
+      - "gallery/package.json"
+      - "test/src/**"
+      - "test/package.json"
+      - "test/tsconfig.json"
+      # The host scenario runs the website's motion profiler in a separate Node process.
+      - "website/build/profile*"
+      - "website/build/profile*/**"
+      - "website/src/motions/MotionUsage.ts"
+      - "website/src/motions/MOTION_SOLO_TRIALS.ts"
+      - "website/src/scenes/internal/scene-take-key/digestSceneComposition.ts"
+      - "website/package.json"
+      - "website/build/tsconfig.json"
+      - "website/tsconfig.json"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -38,28 +52,61 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  template:
-    name: Install and build a production
+  host:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install
+      - id: install
+        run: pnpm install
+      - id: browser
+        name: Install the browser for the capture scenarios
+        run: pnpm --filter @automovie/test exec playwright install --with-deps chromium-headless-shell
+      - name: Run workspace E2E scenarios
+        if: ${{ !cancelled() && (success() || failure()) && steps.browser.outcome == 'success' }}
+        timeout-minutes: 30
+        run: pnpm test
+      - name: Check the prepared skin, archive and cache digests
+        if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
+        timeout-minutes: 10
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: >-
+          pnpm --filter '@automovie/human' test
+          src/internal/skin-rig/prepareHumanSkin.test.ts
+          src/internal/skin-rig/archive/encodeHumanSkin.test.ts
+          src/internal/skin-rig/archive/digestHumanSkin.test.ts
+          src/internal/skin-rig/archive/digestHumanSkinSpec.test.ts
+      - name: Check fixed-F1 preparation, construction/rig breakdown, archive size and worker parity
+        if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
+        timeout-minutes: 20
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: node --experimental-strip-types test/src/executable/verifyHumanPreparation.mts
       - id: ttsc-cache
+        if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/ttsc
           key: ttsc-e2e-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm run build
-      - run: node experimental/e2e-template.ts
+      - id: build
+        name: Build workspace packages
+        if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
+        timeout-minutes: 15
+        run: pnpm run build
+      - name: Install and build a production
+        if: ${{ !cancelled() && (success() || failure()) && steps.build.outcome == 'success' }}
+        timeout-minutes: 15
+        run: node experimental/e2e-template.ts
       # ttsc builds its plugins before it checks a type, so a run that fails
       # still saves them; the next push then skips the minutes a plugin build
       # costs.
-      - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
+      - if: ${{ !cancelled() && (success() || failure()) && steps.ttsc-cache.outcome == 'success' && steps.ttsc-cache.outputs.cache-hit != 'true' && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

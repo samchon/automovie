@@ -12,10 +12,11 @@ export function jet(
   s: number,
   t: number,
 ): number[] {
-  const D: number[] =
-    relief.shift === undefined
-      ? [0, 0, 0, 0, 0, 0]
-      : field(relief, relief.shift, s, t);
+  const s0: number = relief.stations.start;
+  const s1: number = relief.stations.end;
+  if (s <= s0 || s >= s1) return [0, 0, 0, 0, 0, 0];
+  if (relief.shift === undefined) return field(relief, relief.heights, s, t);
+  const D: number[] = field(relief, relief.shift, s, t);
   const d: number[] = field(relief, relief.heights, s + D[0]!, t);
   const a: number = 1 + D[1]!;
   return [

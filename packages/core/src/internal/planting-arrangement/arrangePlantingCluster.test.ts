@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type {
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingCluster,
+  IAutoMoviePlantingPlacement,
 } from "@automovie/interface";
 
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
+import { plantingCluster } from "../test/render/plantingCluster";
 import { arrangePlantingCluster } from "./arrangePlantingCluster";
 
 /** Three members on a point region with a fixed scale and no yaw jitter. */
@@ -67,6 +69,64 @@ test("spreads x and z over the extent from the slot's first attempt", () => {
   ).placements;
   assert.equal(first!.translation.x, 1 + (2 * seededValue(6, 0, 0, 0x706c6378) - 1) * 4);
   assert.equal(first!.translation.z, 2 + (2 * seededValue(6, 0, 0, 0x706c637a) - 1) * 2);
+});
+
+/**
+ * The smallest horizontal distance between two members, by a sweep over
+ * members sorted by x that stops once the x gap alone reaches the best pair.
+ */
+function closestPair(placements: readonly IAutoMoviePlantingPlacement[]): number {
+  const sorted: IAutoMoviePlantingPlacement[] = [...placements].sort((a, b) => a.translation.x - b.translation.x);
+  let closest: number = Infinity;
+  for (let a: number = 0; a < sorted.length; ++a)
+    for (let b: number = a + 1; b < sorted.length && sorted[b]!.translation.x - sorted[a]!.translation.x < closest; ++b)
+      closest = Math.min(closest, Math.hypot(sorted[b]!.translation.x - sorted[a]!.translation.x, sorted[b]!.translation.z - sorted[a]!.translation.z));
+  return closest;
+}
+
+describe("the atrium fern bed", () => {
+  const arrangement: IAutoMoviePlantingArrangement = arrangePlantingCluster(plantingCluster());
+
+  test("places every member of an ordinary cluster inside its rectangle on the ground", () => {
+    assert.deepEqual([arrangement.placements.length, arrangement.rejected, arrangement.cluster, arrangement.domain], [6, 0, "atrium-bed", "fern"]);
+    assert.ok(arrangement.placements.every(({ translation }) => Math.abs(translation.x) <= 2 && Math.abs(translation.z) <= 2 && translation.y === 0));
+    assert.notEqual(arrangement.bounds, null);
+    assert.ok(arrangement.placements.every((placement, index: number): boolean => placement.slot === index && placement.id === `atrium-bed#${index}`));
+  });
+
+  test("keeps members a spacing apart and counts the slots it cannot honour", () => {
+    assert.ok(closestPair(arrangement.placements) >= 0.5);
+    const tight: IAutoMoviePlantingArrangement = arrangePlantingCluster(plantingCluster({ count: 8, minSpacing: 3 }));
+    assert.ok(closestPair(tight.placements) >= 3);
+    assert.ok(tight.rejected > 0 && tight.rejected === 8 - tight.placements.length);
+    // No rule refuses nothing, even when every member lands on one point.
+    const packed: IAutoMoviePlantingArrangement = arrangePlantingCluster(plantingCluster({ count: 12, minSpacing: 0, extent: { x: 0, z: 0 } }));
+    assert.deepEqual([packed.placements.length, packed.rejected, closestPair(packed.placements)], [12, 0, 0]);
+  });
+
+  test("gives each member a pure unit yaw and three scale axes drawn inside their ranges", () => {
+    for (const { rotation, scale } of arrangement.placements) {
+      assert.deepEqual([rotation.x, rotation.z], [0, 0]);
+      assert.ok(Math.abs(Math.hypot(rotation.y, rotation.w) - 1) <= 1e-12);
+      assert.ok(scale.x >= 0.75 && scale.x <= 1.25 && scale.y >= 0.5 && scale.y <= 1.5 && scale.z >= 0.75 && scale.z <= 1.25);
+    }
+    assert.ok(arrangement.placements.some(({ scale }) => scale.x !== scale.y && scale.y !== scale.z));
+    assert.ok(new Set(arrangement.placements.map(({ rotation }) => rotation.y)).size > 1);
+  });
+
+  test("is a pure function of the cluster that changes with its seed", () => {
+    assert.deepEqual(arrangePlantingCluster(plantingCluster()), arrangement);
+    assert.notEqual(arrangePlantingCluster(plantingCluster({ seed: 99 })).placements[0]!.translation.x, arrangement.placements[0]!.translation.x);
+  });
+
+  test("spaces and accounts for every slot of a 4,000-member meadow, reproducibly", () => {
+    const meadow = (): IAutoMoviePlantingArrangement => arrangePlantingCluster(plantingCluster({ id: "meadow", count: 4_000, extent: { x: 40, z: 40 }, minSpacing: 1, attempts: 16 }));
+    const crowd: IAutoMoviePlantingArrangement = meadow();
+    assert.ok(crowd.placements.length > 3_000);
+    assert.equal(crowd.placements.length + crowd.rejected, 4_000);
+    assert.ok(closestPair(crowd.placements) >= 1);
+    assert.deepEqual(meadow(), crowd);
+  });
 });
 
 test("bounds nothing for an empty cluster", () => {

@@ -1,4 +1,4 @@
-import type { IAutoMovieMeshRayCaster } from "@automovie/interface";
+import type { IAutoMovieDetailedMeshRayCaster } from "@automovie/interface";
 import * as THREE from "three";
 
 /**
@@ -45,5 +45,5 @@ export interface IInspectionSurface {
    * Ray queries over `positions`, whose triangle ordinals index the arrays
    * above.
    */
-  caster: IAutoMovieMeshRayCaster;
+  caster: IAutoMovieDetailedMeshRayCaster;
 }

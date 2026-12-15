@@ -23,7 +23,7 @@ import { prepareSupportContactForm } from "../support-contacts/prepareSupportCon
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IHold } from "./prepare-support-held-frames/IHold";
 import type { SurfacePoint } from "./prepare-support-held-frames/SurfacePoint";
-import { prepareDatum } from "./prepare-support-held-frames/prepareDatum";
+import { prepareHold } from "./prepare-support-held-frames/prepareHold";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
@@ -48,6 +48,7 @@ export function prepareSupportHeldFrames(
 ) => IPrepareSupportHeldFramesHeldFrames[] {
   if (demand?.size === 0) return (): IPrepareSupportHeldFramesHeldFrames[] => [];
   const form: SupportContactForm = prepareSupportContactForm(body, false);
+  const hold: ReturnType<typeof prepareHold> = prepareHold(form);
   // A held foot's heel and ball sockets, which ride the foot bone itself.
   const seed: Partial<Record<AutoMovieHumanLimb, ReturnType<typeof prepareSupportLimbSeed>>> = {};
   const feet: Partial<Record<AutoMovieHumanLimb, { heel: SurfacePoint; ball: SurfacePoint }>> = {};
@@ -64,22 +65,14 @@ export function prepareSupportHeldFrames(
       ),
     };
   }
+  type Readers = {
+    frames: IHumanPoseBones;
+    resolve: ReturnType<typeof prepareResolveHumanPosture>;
+  };
+  const demands: Map<string, Readers> = new Map();
   return (a, b, limbs) => {
     if (limbs.length === 0) return [];
-    const holds: readonly IHold[] = limbs.map(
-      (held: IPrepareSupportHeldFramesHeld): IHold => {
-        const contact: ReturnType<ReturnType<SupportContactForm>> = form(
-          held.contact,
-        )(held.at);
-        return {
-          held,
-          target:
-            contact.bearing !== undefined
-              ? undefined
-              : prepareDatum(contact.target),
-        };
-      },
-    );
+    const holds: readonly IHold[] = limbs.map(hold);
     const requested: readonly AutoMovieHumanoidBone[] = holds.flatMap(
       ({ held, target }: IHold): AutoMovieHumanoidBone[] => [
         held.limb.end,
@@ -87,9 +80,18 @@ export function prepareSupportHeldFrames(
         ...(target === undefined ? [] : [target.bone]),
       ],
     );
-    const frames: IHumanPoseBones = preparePoseBones(body, requested);
-    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-      prepareResolveHumanPosture(body, requested);
+    // A retained foot can switch from the floor to its toe socket. Keep
+    // the complete ordered bone demand, never the measured poses.
+    const key: string = requested.join(",");
+    let readers: Readers | undefined = demands.get(key);
+    if (readers === undefined) {
+      readers = {
+        frames: preparePoseBones(body, requested),
+        resolve: prepareResolveHumanPosture(body, requested),
+      };
+      demands.set(key, readers);
+    }
+    const { frames, resolve }: Readers = readers;
     const departed: IAutoMoviePose = resolve(a).pose;
     const arrived: IAutoMoviePose = a === b ? departed : resolve(b).pose;
     const before: IAutoMovieResolvedBones = frames(departed);

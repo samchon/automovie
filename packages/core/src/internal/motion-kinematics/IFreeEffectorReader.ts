@@ -1,4 +1,4 @@
-import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
 import type { IFreeEffector } from "./IFreeEffector";
 
 /**

@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionAirborneRotation } from "../../../motion/AutoMovieCoreMotionAirborneRotation";
-import { AutoMovieCoreMotionAirborneTakeoff } from "../../../motion/AutoMovieCoreMotionAirborneTakeoff";
+import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMotionAirborneRotation } from "../../../motion/trajectory/AutoMovieCoreMotionAirborneRotation";
+import { AutoMovieCoreMotionAirborneTakeoff } from "../../../motion/trajectory/AutoMovieCoreMotionAirborneTakeoff";
 import { prepareMotionTrajectoryPartition } from "../../motion-trajectory/partition/prepareMotionTrajectoryPartition";
 import { isNativeAirborneHistory } from "../isNativeAirborneHistory";
 import { prepareAirborneTakeoffJacobian } from "../prepareAirborneTakeoffJacobian";

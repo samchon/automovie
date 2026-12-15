@@ -31,7 +31,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
@@ -132,7 +132,7 @@ export function prepareHumanFootwork<Instant extends string>(
   const depthReader: ReturnType<typeof prepareHumanKeyReader> =
     prepareHumanKeyReader({ type: "scalar", keys: sink }, context);
   if (!depthReader.success) return { ...depthReader, value: entryAt };
-  const depthAt: (t: number) => readonly number[] = depthReader.value;
+  const depthAt: (t: number) => readonly number[] = depthReader.value.at;
   // A signed share of the way from the feet's centre to the right ankle
   // (positive) or the left (negative), keyed and eased like the sink.
   const shifting: ReturnType<typeof resolveWeight<Instant>> = resolveWeight(
@@ -145,7 +145,7 @@ export function prepareHumanFootwork<Instant extends string>(
   const shareReader: ReturnType<typeof prepareHumanKeyReader> =
     prepareHumanKeyReader({ type: "scalar", keys: weight }, context);
   if (!shareReader.success) return withContactWarnings({ ...shareReader, value: entryAt }, depthReader);
-  const shareAt: (t: number) => readonly number[] = shareReader.value;
+  const shareAt: (t: number) => readonly number[] = shareReader.value.at;
   const times: readonly number[] = [...new Set([
     start, end,
     ...sink.map((key: AutoMovieCoreMotionKeyCurve.IKey): number => key.time),

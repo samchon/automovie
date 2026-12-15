@@ -4,10 +4,13 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -19,7 +22,6 @@ import { HUMAN_BODY_FIT_MM } from "../body-fit/HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import type { HumanFloorBearing } from "../body-fit/HumanFloorBearing";
 import type { IHumanBodyFitMeritEvaluation } from "../body-fit/IHumanBodyFitMeritEvaluation";
-import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitMeritMisses } from "../body-fit/IHumanBodyFitMeritMisses";
 import type { IHumanBodyFitRowsReading } from "../body-fit/IHumanBodyFitRowsReading";
 import type { IHumanFitPairsGap } from "../body-fit/pairs/IHumanFitPairsGap";
@@ -30,11 +32,13 @@ import { prepareHumanBodyFitLowest } from "../body-fit/prepareHumanBodyFitLowest
 import { humanFitVariablesWeight } from "../body-fit/variables/humanFitVariablesWeight";
 import { prepareHumanFitVariablesWritten } from "../body-fit/variables/prepareHumanFitVariablesWritten";
 import type { ICandidate } from "../body-kinematics/prepare-human-floor-reading/ICandidate";
-import type { IOfBox } from "../body-kinematics/prepare-human-floor-reading/IOfBox";
 import type { IPad } from "../body-kinematics/prepare-human-floor-reading/IPad";
 import type { ITarget } from "../body-kinematics/prepare-human-floor-reading/ITarget";
+import { prepareAssembleSelectedHumanPosture } from "../body-kinematics/prepareAssembleSelectedHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanFitTargetsMisses } from "../fit-targets/prepareHumanFitTargetsMisses";
 import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
+import type { IFastSupportMerit } from "./IFastSupportMerit";
 
 /**
  * Prepare a fast active-segment floor merit for inner reduced-DOF LM steps.
@@ -57,13 +61,13 @@ export function prepareFastSupportMerit(
   positionTolerance: number,
   angleTolerance: number,
   seedEvaluation?: IHumanBodyFitMeritEvaluation,
-): IHumanBodyFitMeritMerit {
+): IFastSupportMerit {
   const n: number = variables.length;
   const BAND: number = Math.min(HUMAN_BODY_FIT_BAND, positionTolerance / 2);
   const MM: number = HUMAN_BODY_FIT_MM;
   const write: (x: Float64Array) => IAutoMovieMotionHumanPosture =
     prepareHumanFitVariablesWritten(variables, posture);
-  const { resolve, posing, segments: allSegments } = bodyShapes;
+  const { resolve, segments: allSegments } = bodyShapes;
 
   const matches: readonly HumanFloorBearing[] = bearing.map(
     (part: HumanFloorBearing): HumanFloorBearing =>
@@ -92,7 +96,7 @@ export function prepareFastSupportMerit(
     bears: number[];
     shapes: Array<{
       index: number;
-      sphere: boolean;
+      radius: number | undefined;
       transform: (typeof allSegments)[number]["shapes"][number]["transform"];
       hullCoords: Float64Array | undefined;
       bounds: (typeof allSegments)[number]["shapes"][number]["bounds"];
@@ -172,9 +176,6 @@ export function prepareFastSupportMerit(
     angleTolerance:
       target.required === true ? HUMAN_BODY_FIT_REQUIRED_TOLERANCE : angleTolerance,
   }));
-  const gapsAt = pairs.map((pair: IHumanFitPairsPair) =>
-    prepareHumanFitPairGap(pair),
-  );
   // Filter self-collision pairs at the seed to those within 15 cm of contact;
   // `runFastDescent` validates the converged pose once against the full merit
   // (checking every pair) before admitting it.
@@ -188,27 +189,93 @@ export function prepareFastSupportMerit(
       : seedEvaluation.gaps.map(
           (gap: IHumanFitPairsGap): boolean => gap.distance <= 0.15,
         );
+  const gapsAt: readonly (ReturnType<typeof prepareHumanFitPairGap> | undefined)[] =
+    pairs.map((pair: IHumanFitPairsPair, i: number): ReturnType<typeof prepareHumanFitPairGap> | undefined =>
+      activePairs === undefined || activePairs[i] ? prepareHumanFitPairGap(pair) : undefined,
+    );
 
+  // Only the seeded descent has a reduced demand. The full-body admission
+  // and its fallback solve keep the original reader.
+  const posing: ReturnType<typeof preparePoseBones> =
+    seedEvaluation === undefined ? bodyShapes.posing : prepareActiveFrames();
+  function prepareActiveFrames(): ReturnType<typeof preparePoseBones> {
+    const demand: Set<AutoMovieHumanoidBone> = new Set(owners);
+    for (const target of targets) demand.add(target.bone);
+    for (const variable of variables) {
+      if (variable.kind !== "angle") continue;
+      demand.add(variable.bone);
+      // FK computes ancestors, but only returns explicitly requested
+      // frames. The Jacobian reads the parent's rotation at each pivot.
+      const parent: AutoMovieHumanoidBone | null | undefined =
+        body.bones[AutoMovieCoreBoneIndex[variable.bone]]?.parent;
+      if (parent !== undefined && parent !== null) demand.add(parent);
+    }
+    for (const [i, pair] of pairs.entries()) {
+      if (activePairs !== undefined && !activePairs[i]) continue;
+      demand.add(pair.a.bone);
+      demand.add(pair.a.end);
+      demand.add(pair.b.bone);
+      demand.add(pair.b.end);
+    }
+    return preparePoseBones(body, [...demand]);
+  }
   const scratchRotated: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const scratchCentre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-  function floorAt(p: IAutoMovieMotionHumanPosture): IHumanFloorReadingReading {
-    const bones: IAutoMovieResolvedBones = posing(resolve(p).pose);
-    const lows: number[] = new Array<number>(ownerCount).fill(Infinity);
+  // The variable writer clears limb goals and only changes the named
+  // clinical joints, root and heading. Keep the first projection of every
+  // fixed joint private to this merit. Live digit goals still need a full
+  // fit, and a single evaluation never prepares the second reader.
+  let first: IAutoMoviePose | undefined;
+  let update: ((written: IAutoMovieMotionHumanPosture) => IAutoMoviePose) | undefined;
+  function projected(written: IAutoMovieMotionHumanPosture): IAutoMoviePose {
+    if (written.digits !== undefined) return resolve(written).pose;
+    if (first === undefined) return (first = resolve(written).pose);
+    if (update === undefined) {
+      const held: readonly IAutoMovieJointPose[] = first.joints;
+      const changing: Set<AutoMovieHumanoidBone> = new Set();
+      for (const variable of variables)
+        if (variable.kind === "angle") changing.add(variable.bone);
+      const indices: number[] = [];
+      const selected: IAutoMovieBone[] = [];
+      for (let i: number = 0; i < held.length; ++i) {
+        const bone: AutoMovieHumanoidBone = held[i]!.bone;
+        if (!changing.has(bone)) continue;
+        selected.push(body.bones[AutoMovieCoreBoneIndex[bone]]!);
+        indices.push(i);
+      }
+      const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+        prepareAssembleSelectedHumanPosture(body, selected);
+      update = (current: IAutoMovieMotionHumanPosture): IAutoMoviePose => {
+        const moved: IAutoMoviePose = assemble(current).pose;
+        const joints: IAutoMovieJointPose[] = held.slice();
+        for (let i: number = 0; i < indices.length; ++i)
+          joints[indices[i]!] = moved.joints[i]!;
+        return { ...moved, joints };
+      };
+    }
+    return update(written);
+  }
+
+  type FloorDetails = Pick<IHumanFloorReadingReading, "lows" | "spots" | "parts">;
+  type FloorSample = Omit<IHumanFloorReadingReading, keyof FloorDetails>;
+
+  /** Only full evaluations expose 3D witnesses and per-collider minima. */
+  function floorAt(p: IAutoMovieMotionHumanPosture, details?: FloorDetails): FloorSample {
+    const bones: IAutoMovieResolvedBones = posing(projected(p));
     const heights: number[] = [];
-    const spots: IAutoMovieVector3[] = [];
     const of: number[] = [];
-    const parts: number[] = new Array<number>(memberCount).fill(Infinity);
     for (let s: number = 0; s < activeSegments.length; ++s) {
-      const seg = activeSegments[s]!;
-      const bone = bones[seg.boneIndex]!;
+      const seg: (typeof activeSegments)[number] = activeSegments[s]!;
+      const bone: IAutoMovieResolvedBone = bones[seg.boneIndex]!;
       const posePos: IAutoMovieVector3 = bone.worldPosition;
       const poseRot: IAutoMovieQuaternion = bone.worldRotation;
       const bears: readonly number[] = seg.bears;
       const bearCount: number = bears.length;
-      const shapes = seg.shapes;
+      const shapes: typeof seg.shapes = seg.shapes;
       for (let j: number = 0; j < shapes.length; ++j) {
-        const { index, sphere, transform, hullCoords, bounds, candidates } = shapes[j]!;
+        const { index, radius, transform, hullCoords, bounds, candidates }: (typeof shapes)[number] =
+          shapes[j]!;
         AutoMovieCoreQuaternion.rotateVectorInto(
           poseRot,
           transform.position,
@@ -218,7 +285,13 @@ export function prepareFastSupportMerit(
         const cy: number = posePos.y + scratchRotated.y;
         const cz: number = posePos.z + scratchRotated.z;
         let minY: number;
-        if (candidates === undefined && hullCoords !== undefined) {
+        if (radius !== undefined) {
+          // A sphere has one support, independent of its orientation.
+          minY = cy - radius;
+          heights.push(minY);
+          details?.spots.push({ x: cx, y: cy, z: cz });
+          of.push(index);
+        } else if (hullCoords !== undefined) {
           // Compose quaternion scalars directly and project only Y across
           // flat packed hull vertices; materialize full 3D spots solely for
           // near-floor/penetrating vertices or the lowest bearing witness.
@@ -241,93 +314,79 @@ export function prepareFastSupportMerit(
           const len: number = hullCoords.length;
           minY = Infinity;
           let minO: number = -1;
-          let negCount: number = 0;
+          // Record each penetrating witness while we already have its height.
+          // The first lowest vertex represents a clear bearing hull.
+          const first: number = heights.length;
+          // Residuals and seed ranking use only the Y row. Keep the other
+          // rows in scalars, computed once per hull only for full witnesses.
+          let m00: number = 0;
+          let m01: number = 0;
+          let m02: number = 0;
+          let m20: number = 0;
+          let m21: number = 0;
+          let m22: number = 0;
+          if (details !== undefined) {
+            m00 = 1 - 2 * qy * qy - 2 * qz * qz;
+            m01 = 2 * qx * qy - 2 * qw * qz;
+            m02 = 2 * qx * qz + 2 * qw * qy;
+            m20 = 2 * qx * qz - 2 * qw * qy;
+            m21 = 2 * qy * qz + 2 * qw * qx;
+            m22 = 1 - 2 * qx * qx - 2 * qy * qy;
+          }
           for (let o: number = 0; o < len; o += 3) {
-            const y: number =
-              cy +
-              m10 * hullCoords[o]! +
-              m11 * hullCoords[o + 1]! +
-              m12 * hullCoords[o + 2]!;
+            const px: number = hullCoords[o]!;
+            const py: number = hullCoords[o + 1]!;
+            const pz: number = hullCoords[o + 2]!;
+            const y: number = cy + m10 * px + m11 * py + m12 * pz;
             if (y < minY) {
               minY = y;
               minO = o;
             }
-            if (y < 0) ++negCount;
-          }
-          // Emit only penetrating vertices (`y < 0`) plus the single lowest
-          // witness of each bearing shape; non-penetrating, non-lowest hull
-          // vertices have zero violation and are inactive in the LM Jacobian.
-          if (negCount > 0 || (bearCount > 0 && minO >= 0)) {
-            const xx: number = 2 * qx * qx;
-            const yy: number = 2 * qy * qy;
-            const zz: number = 2 * qz * qz;
-            const xy: number = 2 * qx * qy;
-            const xz: number = 2 * qx * qz;
-            const yz: number = 2 * qy * qz;
-            const wx: number = 2 * qw * qx;
-            const wy: number = 2 * qw * qy;
-            const wz: number = 2 * qw * qz;
-            const m00: number = 1 - yy - zz;
-            const m01: number = xy - wz;
-            const m02: number = xz + wy;
-            const m20: number = xz - wy;
-            const m21: number = yz + wx;
-            const m22: number = 1 - xx - yy;
-            if (negCount > 0) {
-              for (let o: number = 0; o < len; o += 3) {
-                const px: number = hullCoords[o]!;
-                const py: number = hullCoords[o + 1]!;
-                const pz: number = hullCoords[o + 2]!;
-                const y: number = cy + m10 * px + m11 * py + m12 * pz;
-                if (y < 0) {
-                  heights.push(y);
-                  spots.push({
-                    x: cx + m00 * px + m01 * py + m02 * pz,
-                    y,
-                    z: cz + m20 * px + m21 * py + m22 * pz,
-                  });
-                  of.push(index);
-                }
-              }
-            } else {
-              const px: number = hullCoords[minO]!;
-              const py: number = hullCoords[minO + 1]!;
-              const pz: number = hullCoords[minO + 2]!;
-              heights.push(minY);
-              spots.push({
+            if (y < 0) {
+              heights.push(y);
+              details?.spots.push({
                 x: cx + m00 * px + m01 * py + m02 * pz,
-                y: minY,
+                y,
                 z: cz + m20 * px + m21 * py + m22 * pz,
               });
               of.push(index);
             }
           }
-        } else {
-          let centre: IAutoMovieVector3;
-          if (sphere) {
-            centre = { x: cx, y: cy, z: cz };
-          } else {
-            scratchCentre.x = cx;
-            scratchCentre.y = cy;
-            scratchCentre.z = cz;
-            centre = scratchCentre;
+          if (bearCount > 0 && first === heights.length && minO >= 0) {
+            heights.push(minY);
+            if (details !== undefined) {
+              const px: number = hullCoords[minO]!;
+              const py: number = hullCoords[minO + 1]!;
+              const pz: number = hullCoords[minO + 2]!;
+              details.spots.push({
+                x: cx + m00 * px + m01 * py + m02 * pz,
+                y: minY,
+                z: cz + m20 * px + m21 * py + m22 * pz,
+              });
+            }
+            of.push(index);
           }
+        } else {
+          scratchCentre.x = cx;
+          scratchCentre.y = cy;
+          scratchCentre.z = cz;
           const rotation: IAutoMovieQuaternion =
             AutoMovieCoreQuaternion.multiply(poseRot, transform.rotation);
-          const box: IOfBox = bounds(centre, rotation, undefined);
-          const supports: readonly ICandidate[] = candidates!(centre, rotation);
+          minY = details === undefined ? Infinity : bounds(scratchCentre, rotation, undefined).min.y;
+          const supports: readonly ICandidate[] = candidates!(scratchCentre, rotation);
           for (let c: number = 0; c < supports.length; ++c) {
             const cand: ICandidate = supports[c]!;
             heights.push(cand.point.y - cand.lift);
-            spots.push(cand.point);
+            details?.spots.push(cand.point);
             of.push(index);
           }
-          minY = box.min.y;
         }
-        lows[index] = minY;
-        for (let b: number = 0; b < bearCount; ++b) {
-          const k: number = bears[b]!;
-          parts[k] = Math.min(parts[k]!, minY);
+        if (details !== undefined) {
+          details.lows[index] = minY;
+          for (let b: number = 0; b < bearCount; ++b) {
+            const k: number = bears[b]!;
+            details.parts[k] = Math.min(details.parts[k]!, minY);
+          }
         }
       }
     }
@@ -356,21 +415,20 @@ export function prepareFastSupportMerit(
     }
     for (const { target, owner, groups } of pads) {
       const pad: IAutoMovieVector3 = points[target]!;
-      spots.push(pad);
+      details?.spots.push(pad);
       heights.push(pad.y);
       of.push(owner);
-      lows[owner] = pad.y;
-      for (const k of groups) parts[k] = Math.min(parts[k]!, pad.y);
+      if (details !== undefined) {
+        details.lows[owner] = pad.y;
+        for (const k of groups) details.parts[k] = Math.min(details.parts[k]!, pad.y);
+      }
     }
     return {
-      parts,
       members,
       points,
       turns,
-      lows,
       owners,
       heights,
-      spots,
       of,
       bones,
     };
@@ -388,14 +446,52 @@ export function prepareFastSupportMerit(
     return true;
   }
 
+  /** Keep the same addition order and millimetre rounding as full evaluation. */
+  function goalCost(g: (typeof goals)[number], j: number, d: number): number {
+    return g.weight * (g.bounded && j === 0
+      ? Math.max(0, d)
+      : g.required
+        ? Math.abs(d)
+        : beyond(Math.abs(d)));
+  }
+
+  const monotone: boolean = goals.every((goal: (typeof goals)[number]): boolean => goal.weight >= 0);
+  let floorScratch: number[] | undefined;
+  function seedViolation(x: Float64Array, incumbent: number): number {
+    if (monotone && incumbent <= 0) return incumbent;
+    const r: FloorSample = floorAt(write(x));
+    const floor: number[] = floorScratch ??= [];
+    for (let i: number = 0; i < r.heights.length; ++i) floor[i] = -r.heights[i]!;
+    for (const i of lowestAt(r)) floor[i] = Math.abs(r.heights[i]!);
+    let violation: number = 0;
+    for (let i: number = 0; i < r.heights.length; ++i)
+      violation += beyond(floor[i]!);
+    for (let i: number = 0; i < gapsAt.length; ++i) {
+      if (monotone && violation * MM >= incumbent) return incumbent;
+      const gap: IHumanFitPairsGap = gapsAt[i] === undefined
+        ? clearGap!
+        : gapsAt[i]!(r.bones);
+      violation += beyond(-gap.distance);
+    }
+    for (const goal of goals) {
+      if (monotone && violation * MM >= incumbent) return incumbent;
+      const misses: number[] = goal.misses(r);
+      for (let j: number = 0; j < misses.length; ++j)
+        violation += goalCost(goal, j, misses[j]!);
+    }
+    const score: number = violation * MM;
+    return score < incumbent ? score : incumbent;
+  }
+
   return {
+    seedViolation,
     supportResidual: (x: Float64Array): number[] => {
-      const r: IHumanFloorReadingReading = floorAt(write(x));
+      const r: FloorSample = floorAt(write(x));
       const residual: number[] = [];
       for (const goal of goals) residual.push(...goal.misses(r));
       for (let i: number = 0; i < gapsAt.length; ++i)
         residual.push(
-          activePairs === undefined || activePairs[i]
+          gapsAt[i] !== undefined
             ? Math.min(0, gapsAt[i]!(r.bones).distance)
             : 0,
         );
@@ -406,9 +502,14 @@ export function prepareFastSupportMerit(
     },
     evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
       const written: IAutoMovieMotionHumanPosture = write(x);
-      const base: IHumanFloorReadingReading = floorAt(written);
+      const details: FloorDetails = {
+        lows: new Array<number>(ownerCount).fill(Infinity),
+        spots: [],
+        parts: new Array<number>(memberCount).fill(Infinity),
+      };
       const r: IHumanBodyFitRowsReading = {
-        ...base,
+        ...floorAt(written, details),
+        ...details,
         angles: [],
         written,
       };
@@ -418,7 +519,7 @@ export function prepareFastSupportMerit(
       );
       for (let i: number = 0; i < gapsAt.length; ++i)
         gaps[i] =
-          activePairs === undefined || activePairs[i]
+          gapsAt[i] !== undefined
             ? gapsAt[i]!(r.bones)
             : clearGap!;
       const floor: number[] = new Array<number>(r.heights.length);
@@ -461,13 +562,7 @@ export function prepareFastSupportMerit(
         const gm = goalMisses[k]!;
         for (let j: number = 0; j < gm.length; ++j) {
           const d: number = gm[j]!;
-          const t: number =
-            g.weight *
-            (g.bounded && j === 0
-              ? Math.max(0, d)
-              : g.required
-                ? Math.abs(d)
-                : beyond(Math.abs(d)));
+          const t: number = goalCost(g, j, d);
           violation += t;
           if (t > greatest) greatest = t;
         }

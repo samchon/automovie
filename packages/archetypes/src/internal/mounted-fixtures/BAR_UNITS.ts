@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
+import type { AutoMovieArchetypeBar } from "../../architecture/structure/AutoMovieArchetypeBar";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */

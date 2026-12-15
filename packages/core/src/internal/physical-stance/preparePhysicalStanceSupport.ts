@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalStanceSupport } from "../../physics/AutoMovieCorePhysicalStanceSupport";
+import type { AutoMovieCorePhysicalStanceSupport } from "../../physics/contact/AutoMovieCorePhysicalStanceSupport";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { preparePhysicalBalanceNearest } from "../physical-balance/preparePhysicalBalanceNearest";
 import { PHYSICAL_STANCE_BALANCE_MARGIN } from "./PHYSICAL_STANCE_BALANCE_MARGIN";

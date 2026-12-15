@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKeyCurve as Curve } from "../../../motion/AutoMovieCoreMotionKeyCurve";
-import type { IAutoMovieCoreMotionKeyChannelRotation as Rotation } from "../../../motion/IAutoMovieCoreMotionKeyChannelRotation";
+import type { AutoMovieCoreMotionKeyCurve as Curve } from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
+import type { IAutoMovieCoreMotionKeyChannelRotation as Rotation } from "../../../motion/interpolation/IAutoMovieCoreMotionKeyChannelRotation";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { dot as dotQuaternion } from "../../rotation/quaternion/dot";
 import { normalize as normalizeQuaternion } from "../../rotation/quaternion/normalize";

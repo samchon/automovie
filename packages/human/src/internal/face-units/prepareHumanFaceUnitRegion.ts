@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import { HUMAN_FACE_UNITS_HM08 } from "./HUMAN_FACE_UNITS_HM08";
@@ -54,7 +55,11 @@ export function prepareHumanFaceUnitRegion(input: {
   rimSides: Int8Array;
   lipContact: (z: number) => number;
   landmarks: IAutoMovieHumanFaceLandmarks;
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }): IHumanFaceUnitsRegion {
+  const onSubStage: ((entry: IHumanSkinSubStageProfile) => void) | undefined =
+    input.onSubStage;
+  const tWarp: number = onSubStage === undefined ? 0 : performance.now();
   const units: IHumanFaceUnits = decodeHumanFaceUnits(HUMAN_FACE_UNITS_HM08);
   const metres = (p: readonly number[], side: 1 | -1): number[] => [
     p[0]! / 1000,
@@ -91,63 +96,68 @@ export function prepareHumanFaceUnitRegion(input: {
     pairs.map(([, point]): number[] => point),
   );
   const warped: Float64Array = new Float64Array(3 * units.vertexCount);
+  const src: number[] = [0, 0, 0];
   const image: number[] = [0, 0, 0];
+  let lo0: number = Infinity;
+  let lo1: number = Infinity;
+  let lo2: number = Infinity;
+  let hi0: number = -Infinity;
+  let hi1: number = -Infinity;
+  let hi2: number = -Infinity;
   for (let v: number = 0; v < units.vertexCount; ++v) {
-    spline.map(
-      [
-        units.positions[3 * v]!,
-        units.positions[3 * v + 1]!,
-        units.positions[3 * v + 2]!,
-      ],
-      image,
-    );
-    warped[3 * v] = image[0]!;
-    warped[3 * v + 1] = image[1]!;
-    warped[3 * v + 2] = image[2]!;
+    const off: number = 3 * v;
+    src[0] = units.positions[off]!;
+    src[1] = units.positions[off + 1]!;
+    src[2] = units.positions[off + 2]!;
+    spline.map(src, image);
+    const wx: number = image[0]!;
+    const wy: number = image[1]!;
+    const wz: number = image[2]!;
+    warped[off] = wx;
+    warped[off + 1] = wy;
+    warped[off + 2] = wz;
+    if (wx < lo0) lo0 = wx;
+    if (wx > hi0) hi0 = wx;
+    if (wy < lo1) lo1 = wy;
+    if (wy > hi1) hi1 = wy;
+    if (wz < lo2) lo2 = wz;
+    if (wz > hi2) hi2 = wz;
   }
-  const lo: number[] = [Infinity, Infinity, Infinity];
-  const hi: number[] = [-Infinity, -Infinity, -Infinity];
-  for (let v: number = 0; v < units.vertexCount; ++v)
-    for (let a: number = 0; a < 3; ++a) {
-      lo[a] = Math.min(lo[a]!, warped[3 * v + a]!);
-      hi[a] = Math.max(hi[a]!, warped[3 * v + a]!);
-    }
 
   // The face's vertices and their binding classes.
-  const subtree: Set<number> = new Set(
-    (["head", "jaw", "leftEye", "rightEye"] as const)
-      .map((joint): number => input.palette.indexOf(joint))
-      .filter((index: number): boolean => index !== -1),
-  );
+  const subtreeMask: Uint8Array = new Uint8Array(input.palette.length);
+  for (const joint of ["head", "jaw", "leftEye", "rightEye"] as const) {
+    const index: number = input.palette.indexOf(joint);
+    if (index !== -1) subtreeMask[index] = 1;
+  }
+  const ownerLining: Uint8Array = new Uint8Array(input.owners.length);
+  for (let o: number = 0; o < input.owners.length; ++o)
+    if (HUMAN_MOUTH_LINING_OWNERS.has(input.owners[o]!)) ownerLining[o] = 1;
   const lidPlane = (side: 1 | -1): number[] => {
     const en: number[] = metres(l.endocanthion, side);
     const ex: number[] = metres(l.exocanthion, side);
     const globe: number[] = metres(l.globe, side);
-    const a: number[] = [0, 1, 2].map((k: number): number => ex[k]! - en[k]!);
-    const b: number[] = [0, 1, 2].map(
-      (k: number): number => globe[k]! - en[k]!,
-    );
-    const n: number[] = [
-      a[1]! * b[2]! - a[2]! * b[1]!,
-      a[2]! * b[0]! - a[0]! * b[2]!,
-      a[0]! * b[1]! - a[1]! * b[0]!,
-    ];
-    const up: number = n[1]! < 0 ? -1 : 1;
+    const ax: number = ex[0]! - en[0]!;
+    const ay: number = ex[1]! - en[1]!;
+    const az: number = ex[2]! - en[2]!;
+    const bx: number = globe[0]! - en[0]!;
+    const by: number = globe[1]! - en[1]!;
+    const bz: number = globe[2]! - en[2]!;
+    const nx: number = ay * bz - az * by;
+    const ny: number = az * bx - ax * bz;
+    const nz: number = ax * by - ay * bx;
+    const up: number = ny < 0 ? -1 : 1;
     return [
-      up * n[0]!,
-      up * n[1]!,
-      up * n[2]!,
-      -up * (n[0]! * en[0]! + n[1]! * en[1]! + n[2]! * en[2]!),
+      up * nx,
+      up * ny,
+      up * nz,
+      -up * (nx * en[0]! + ny * en[1]! + nz * en[2]!),
     ];
   };
-  const planes: Record<1 | -1, number[]> = {
-    1: lidPlane(1),
-    [-1]: lidPlane(-1),
-  };
-  const globes: Record<1 | -1, number[]> = {
-    1: metres(l.globe, 1),
-    [-1]: metres(l.globe, -1),
-  };
+  const planePos: number[] = lidPlane(1);
+  const planeNeg: number[] = lidPlane(-1);
+  const globePos: number[] = metres(l.globe, 1);
+  const globeNeg: number[] = metres(l.globe, -1);
   const orbit: number =
     Math.max(
       Math.hypot(
@@ -161,6 +171,10 @@ export function prepareHumanFaceUnitRegion(input: {
         l.exocanthion[2]! - l.globe[2]!,
       ),
     ) / 1000;
+  const tragionX: number = l.tragion[0]! / 1000;
+  const cheilionZ: number = l.cheilion[2]! / 1000;
+  const sublabialeY: number = l.sublabiale[1]! / 1000;
+  const subnasaleY: number = l.subnasale[1]! / 1000;
   const vertices: number[] = [];
   const classes: number[] = [];
   const lining: number[] = [];
@@ -170,63 +184,85 @@ export function prepareHumanFaceUnitRegion(input: {
     vertexCount > 0 ? input.boneIndices.length / vertexCount : 4;
   for (let v: number = 0; v < vertexCount; ++v) {
     let head: number = 0;
+    const bOff: number = stride * v;
     for (let k: number = 0; k < stride; ++k)
-      if (subtree.has(input.boneIndices[stride * v + k]!))
-        head += input.weights[stride * v + k]!;
+      if (subtreeMask[input.boneIndices[bOff + k]!] === 1)
+        head += input.weights[bOff + k]!;
+    const pOff: number = 3 * v;
+    const x: number = input.positions[pOff]!;
+    const y: number = input.positions[pOff + 1]!;
+    const z: number = input.positions[pOff + 2]!;
     if (
       head <= 0 &&
-      [0, 1, 2].some(
-        (a: number): boolean =>
-          input.positions[3 * v + a]! < lo[a]! ||
-          input.positions[3 * v + a]! > hi[a]!,
-      )
+      (x < lo0 || x > hi0 || y < lo1 || y > hi1 || z < lo2 || z > hi2)
     )
       continue;
-    if (
-      HUMAN_MOUTH_LINING_OWNERS.has(input.owners[input.coordinates[3 * v]!]!)
-    ) {
+    if (ownerLining[input.coordinates[pOff]!] === 1) {
       lining.push(v);
       continue;
     }
-    const x: number = input.positions[3 * v]!;
-    const y: number = input.positions[3 * v + 1]!;
-    const z: number = input.positions[3 * v + 2]!;
     let c: number = 0;
     const rim: number = input.rimSides[v]!;
     if (rim !== 0) rims.push(v);
     if (
-      x >= l.tragion[0]! / 1000 &&
-      Math.abs(z) <= l.cheilion[2]! / 1000 &&
-      y >= l.sublabiale[1]! / 1000 &&
-      y <= l.subnasale[1]! / 1000
+      x >= tragionX &&
+      Math.abs(z) <= cheilionZ &&
+      y >= sublabialeY &&
+      y <= subnasaleY
     ) {
       const side: number =
         rim !== 0 ? rim : 1000 * y >= input.lipContact(1000 * z) ? 1 : -1;
       c |= side > 0 ? 1 : 3;
     }
-    const eye: 1 | -1 = z >= 0 ? 1 : -1;
-    const globe: number[] = globes[eye];
+    const globe: number[] = z >= 0 ? globePos : globeNeg;
     if (Math.hypot(x - globe[0]!, y - globe[1]!, z - globe[2]!) <= orbit) {
-      const plane: number[] = planes[eye];
+      const plane: number[] = z >= 0 ? planePos : planeNeg;
       c |=
         plane[0]! * x + plane[1]! * y + plane[2]! * z + plane[3]! >= 0 ? 4 : 8;
     }
     vertices.push(v);
     classes.push(c);
   }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceBinding",
+      subStage: "tpsWarpAndClassify",
+      milliseconds: performance.now() - tWarp,
+      counts: {
+        hm08Vertices: units.vertexCount,
+        faceVertices: vertices.length,
+        liningVertices: lining.length,
+        rimVertices: rims.length,
+      },
+    });
+  }
   // Two subdivisions leave quads of about 2 mm, inside the binding's 32
   // closest samples, so what turns remain at their edges are averaged away.
+  const tSub: number = onSubStage === undefined ? 0 : performance.now();
   const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
     units,
     warped,
     2,
   );
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceBinding",
+      subStage: "subdivide",
+      milliseconds: performance.now() - tSub,
+      counts: {
+        subdividedVertices: subdivision.vertexCount,
+        subdividedQuads: subdivision.quads.length / 4,
+        stencilEntries: subdivision.stencilStarts[subdivision.vertexCount]!,
+      },
+    });
+  }
   const binding: IHumanFaceUnitsBinding = bindHumanFaceUnits(
     units,
     subdivision,
     input.positions,
     Int32Array.from(vertices),
     Uint8Array.from(classes),
+    onSubStage,
   );
   return {
     units,

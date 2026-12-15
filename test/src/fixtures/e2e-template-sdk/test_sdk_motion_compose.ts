@@ -39,10 +39,6 @@ import { sdkBody } from "./internal/sdkBody";
  * 3. Every pose read at 30 fps is the same in forward, reverse and shuffled
  *    order, the shipped verdict report is clean, and the real-time ratio is
  *    printed.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the operators, the actions and their expected placement.
- * @evidence contracts/development/testing.md#behavioral-verification The public chain places a cut, an overlay, a synced stand and two roles. Performance reads expose the realized spans and cue times.
- * @evidence contracts/development/testing.md#independent-expectations Half of a one-second stand is 0.5 s. The third beat starting at zero is two intervals of 60/90 s. The overlay and the paired roles must start on their respective shared boundaries.
  */
 export function test_sdk_motion_compose(): void {
   TestValidator.equals(

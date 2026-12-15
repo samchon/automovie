@@ -5,6 +5,7 @@ import {
   AutoMovieCoreSwingTwistRange,
 } from "@automovie/core";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPreparedJoint,
@@ -16,6 +17,7 @@ import { prepareTravelHumanCurve } from "../prepared-motion-travel/prepareTravel
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { degrees } from "./prepare-human-glove-joint-bounds/degrees";
 import { prepareRadiusAround } from "./prepare-human-glove-joint-bounds/prepareRadiusAround";
+import { refineGloveRange } from "./prepare-human-glove-joint-bounds/refineGloveRange";
 import { within } from "./prepare-human-glove-joint-bounds/within";
 
 /**
@@ -26,19 +28,26 @@ import { within } from "./prepare-human-glove-joint-bounds/within";
  * The twist comes from the quaternion projected onto its twist axis and scalar
  * component (the same decomposition as the engine's ROM clamp). A ball on
  * that two-dimensional projection bounds the change of its polar angle.
+ * At the finest cloth interval the caller may refine an unresolved joint
+ * independently and receive the first bone whose span still lacks a proof.
  */
 export function prepareHumanGloveJointBounds(
   body: IAutoMovieMotionHumanBody,
   tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
-): (start: number, end: number) => boolean {
-  const checks = tracks.map(({ bone, angles }) => {
+): (
+  start: number,
+  end: number,
+  refine?: boolean,
+  unresolved?: (bone: AutoMovieHumanoidBone) => void,
+) => boolean {
+  type Bound = (start: number, end: number) => boolean;
+  const checks: Bound[] = tracks.map(({ bone, angles }: IAutoMovieMotionHumanPreparedJoint): Bound => {
     const own = body.bones[AutoMovieCoreBoneIndex[bone]]!;
     const constraint = AutoMovieCoreKinematics.getConstraint(
       bone,
       own.constraint,
     );
     const read = prepareReadPreparedVector(angles);
-    const travel = prepareTravelHumanCurve(angles);
     function keeps({ x, y, z }: IAutoMovieVector3): boolean {
       const joint: IAutoMovieJointPose = body.projection.values(bone, x, y, z);
       return (joint.flexion ?? 0) === x &&
@@ -67,6 +76,7 @@ export function prepareHumanGloveJointBounds(
       body.poseResolution.jointAxes[bone],
     );
     if (axes === undefined) return (): boolean => false;
+    const travel: ReturnType<typeof prepareTravelHumanCurve> = prepareTravelHumanCurve(angles);
     const frame = AutoMovieCoreSwingTwistRange.prepare(bone, axes, constraint);
     const swing = AutoMovieCoreSwingTwistRange.prepareRead(frame);
     const radius = prepareRadiusAround(frame);
@@ -95,7 +105,19 @@ export function prepareHumanGloveJointBounds(
       );
     };
   });
-  return (start, end): boolean => checks.every((check): boolean =>
-    check(start, end),
-  );
+  return (
+    start: number,
+    end: number,
+    refine: boolean = false,
+    unresolved?: (bone: AutoMovieHumanoidBone) => void,
+  ): boolean => {
+    for (let i: number = 0; i < checks.length; ++i) {
+      const check: Bound = checks[i]!;
+      if (check(start, end)) continue;
+      if (refine && refineGloveRange(check, start, end)) continue;
+      unresolved?.(tracks[i]!.bone);
+      return false;
+    }
+    return true;
+  };
 }

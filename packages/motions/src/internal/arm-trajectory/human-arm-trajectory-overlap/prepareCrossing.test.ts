@@ -9,6 +9,8 @@ import { armTrajectoryReading as fixture } from "../../test/motions/armTrajector
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
+import { HUMAN_ARM_EXCESS_CROSSING } from "../solver/HUMAN_ARM_EXCESS_CROSSING";
+import { createHumanArmExcess } from "../solver/createHumanArmExcess";
 import { prepareEmbedded } from "./prepareEmbedded";
 import { prepareCrossing } from "./prepareCrossing";
 import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "./IEmbedded";
@@ -32,12 +34,172 @@ const GAP_ROUNDING_MM: number = 32 * 1000 * Number.EPSILON;
  *
  * The two corners of a modelled cluster share one solid clearance query
  * unless both have a declared rest, when only their exact corner gaps matter.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines signed obstruction per directed part pair, related-pair omission and directional grasp allowances.
- * @evidence contracts/development/testing.md#behavioral-verification Queries both directions of a fixture whose probe and corner depths differ, then tests allowed and unbounded grasp directions.
- * @evidence contracts/development/testing.md#independent-expectations Independent sphere depths and declared allowance subtraction give different directed results. An unbounded allowance excuses only its own direction.
  */
 describe("prepareCrossing", () => {
+  test("reverse clusters share one partition of the frame's solids", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(setup, 0, [0], 1 / 32);
+    let partReads: number = 0;
+    let pressureReads: number = 0;
+    const parts = body.tangle.parts.slice(0, 32);
+    frame.body = parts.map(({ bone }, part) => ({
+      bone, part, point: fixture.point(2), corner: 0,
+    }));
+    frame.shapes = parts.map(({ bone }, part) => ({
+      bone,
+      get part(): number {
+        ++partReads;
+        return part;
+      },
+      get pressed(): undefined {
+        ++pressureReads;
+        return undefined;
+      },
+      pose: { position: fixture.point(2), rotation: AutoMovieCoreQuaternion.identity() },
+      shape: fixture.sphere(1 / 32), radius: 1 / 32, centre: fixture.point(2),
+    }));
+    const context = fixture.context([setup], [[frame, frame]], [0, 1], true);
+    const placed = preparePlaceHumanArm(setup)(frame)(fixture.rest(setup));
+    const read = prepareEmbedded(context, 0, 1);
+    assert.deepEqual(read(0)(placed), []);
+    assert.deepEqual(read(1)(placed), []);
+    assert.equal(partReads, parts.length);
+    assert.equal(pressureReads, 0);
+  });
+
+  test("screens an unreachable hand shape once across a cluster of body corners", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const arm: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(arm, 0, [0], 1 / 32);
+    frame.body = [0, 1 / 128, 2 / 128, 3 / 128].map(
+      (x: number, corner: number): IAutoMovieMotionHumanArmGeometry.IFrameBodyItem => ({
+        point: fixture.point(x), part: 0, corner, bone: "hips",
+      }),
+    );
+    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
+      preparePlaceHumanArm(arm)(frame)(fixture.rest(arm));
+    const colliders: IPlacedHumanArmColliders = preparePlacedHumanArmColliders(frame)(placed);
+    const near: IAutoMovieMotionHumanArmGeometry.IShape = colliders.shapes[0]!;
+    let reads: number = 0;
+    const far: IAutoMovieMotionHumanArmGeometry.IShape = {
+      ...near,
+      pose: { ...near.pose, position: fixture.point(1) },
+      get centre(): IAutoMovieVector3 { ++reads; return fixture.point(1); },
+    };
+    const read: ReturnType<ReturnType<typeof prepareEmbedded>> =
+      prepareEmbedded(fixture.context([arm], [[frame]], [0], true), 0)(0);
+    assert.deepEqual(read(placed, undefined, { ...colliders, shapes: [far] }), []);
+    assert.equal(reads, 1);
+    const [hit] = read(placed, undefined, colliders);
+    assert.equal(hit?.corner, 0);
+    assert.ok(nclose(hit!.short, 1000 / 32, GAP_ROUNDING_MM));
+  });
+
+  test("only a surviving forward pair binds its pose and reuses the gap reader", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const arm: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(arm, 0, [0], 1 / 32);
+    let farPoses: number = 0;
+    frame.shapes = [2, 1 / 128].map(
+      (x: number): IAutoMovieMotionHumanArmGeometry.IShape => ({
+        bone: "hips",
+        part: 0,
+        get pose() {
+          if (x === 2) ++farPoses;
+          return { position: fixture.point(x), rotation: AutoMovieCoreQuaternion.identity() };
+        },
+        shape: fixture.sphere(1 / 32),
+        centre: fixture.point(x),
+        radius: 1 / 32,
+      }),
+    );
+    const context: IHumanArmTrajectoryModelContext = fixture.context([arm], [[frame]], [0], true);
+    const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
+      preparePlaceHumanArm(arm)(frame)(fixture.rest(arm));
+    let bindings: number = 0;
+    const read = humanArmTrajectoryPairsPrepareDeepest({
+      ...context,
+      gap: (shape) => {
+        ++bindings;
+        return context.gap(shape);
+      },
+    }, 0, 1)(0);
+    const hits = read(placed);
+    assert.deepEqual(read(placed), hits);
+    assert.deepEqual(hits.map((hit) => hit.shape), [1]);
+    assert.ok(nclose(hits[0]!.short, 1000 * (1 / 32 - 1 / 128), GAP_ROUNDING_MM));
+    assert.equal(farPoses, 0);
+    assert.equal(bindings, 1);
+  });
+
+  test("separated arms skip link placement but still report requested crossing margins", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const left = fixture.setup(body, "left");
+    const right = fixture.setup(body, "right");
+    const first = fixture.frame(left, 0, [0], 1 / 32);
+    const second = fixture.frame(right, 1, [0], 1 / 32);
+    const a = preparePlaceHumanArm(left)(first)(fixture.rest(left));
+    const b = preparePlaceHumanArm(right)(second)(fixture.rest(right));
+    const context = fixture.context([left, right], [[first], [second]], [0], true);
+    const read = prepareCrossing({
+      ...context,
+      linksOf: () => () => assert.fail("separated arms need no link placements"),
+    })(0);
+    assert.deepEqual(read(a, b), []);
+    const excess = createHumanArmExcess();
+    assert.deepEqual(prepareCrossing(context)(0)(a, b, excess), []);
+    assert.ok(nclose(
+      excess.values[HUMAN_ARM_EXCESS_CROSSING]!,
+      -1000 * (1 - 1 / 32),
+      GAP_ROUNDING_MM,
+    ));
+  });
+
+  test("a screened external pair never binds its convex geometry", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(setup, 0, [0], 1 / 32);
+    let reads: number = 0;
+    const shape = fixture.sphere(1 / 32);
+    frame.shapes = [{
+      bone: "fixture:ball", part: body.tangle.parts.length, external: true, rigid: true,
+      pose: { position: fixture.point(2), rotation: AutoMovieCoreQuaternion.identity() },
+      get shape(): typeof shape {
+        ++reads;
+        return shape;
+      },
+      radius: 1 / 32, centre: fixture.point(2),
+    }];
+    const context = fixture.context([setup], [[frame]], [0], true);
+    const placed = preparePlaceHumanArm(setup)(frame)(fixture.rest(setup));
+    reads = 0; // Exclude the fixture's forward distance readers.
+    const read = prepareEmbedded(context, 0)(0);
+    assert.deepEqual(read(placed), []);
+    assert.equal(reads, 0);
+  });
+
+  test("external contacts retain the moving witness and its separation direction", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");
+    for (const sign of [-1, 1]) {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
+        fixture.frame(setup, sign * 3 / 64, [0], 1 / 32);
+      frame.shapes = [{
+        bone: "fixture:ball", part: body.tangle.parts.length, external: true, rigid: true,
+        pose: { position: fixture.point(0), rotation: AutoMovieCoreQuaternion.identity() },
+        shape: fixture.sphere(1 / 32), radius: 1 / 32, centre: fixture.point(0),
+      }];
+      const context = fixture.context([setup], [[frame]], [0], true);
+      const placed = preparePlaceHumanArm(setup)(frame)(fixture.rest(setup));
+      const [hit] = prepareEmbedded(context, 0)(0)(placed);
+      assert.ok(hit?.direction);
+      // The fixed sphere ends at 2/64. The hand begins at 1/64.
+      assert.ok(nclose(hit.point.x, sign / 64, 1e-12));
+      assert.ok(nclose(hit.direction.x, sign, 1e-12));
+    }
+  });
+
   test("keeps one signed depth per directed pair, less each direction's allowances", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const left: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(
@@ -204,6 +366,7 @@ function readClusterCertificate(
   const bone: IAutoMovieMotionHumanArmGeometry.Segment =
     arm.body.tangle.parts[part]!.bone;
   const centre: IAutoMovieVector3 = fixture.point(0);
+  const distant: IAutoMovieVector3 = fixture.point(1 / 4);
   frame.shapes = [
     {
       bone,
@@ -214,6 +377,14 @@ function readClusterCertificate(
       },
       shape: fixture.sphere(1 / 64),
       centre,
+      radius: 1 / 64,
+    },
+    {
+      bone,
+      part,
+      pose: { position: distant, rotation: AutoMovieCoreQuaternion.identity() },
+      shape: fixture.sphere(1 / 64),
+      centre: distant,
       radius: 1 / 64,
     },
   ];
@@ -248,7 +419,13 @@ function readClusterCertificate(
     solids = 0;
     const pairs: IHumanArmTrajectoryOverlapEmbedded[] =
       prepareEmbedded(
-        { ...context, lying: (): boolean => rest },
+        {
+          ...context,
+          lying: (): boolean => rest,
+          fixedSolid: (shape) => shape.centre === distant
+            ? () => assert.fail("the first solid already prevented a clearance certificate")
+            : context.fixedSolid(shape),
+        },
         0,
         0,
       )(0)(placed, undefined, reads);

@@ -17,9 +17,9 @@ import {
   type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBeat } from "../../film/AutoMovieCoreBeat";
-import { AutoMovieCoreFraming } from "../../film/AutoMovieCoreFraming";
-import { AutoMovieCoreMotionSampling } from "../../motion/AutoMovieCoreMotionSampling";
+import { AutoMovieCoreBeat } from "../../film/grammar/AutoMovieCoreBeat";
+import { AutoMovieCoreFraming } from "../../film/camera/AutoMovieCoreFraming";
+import { AutoMovieCoreMotionSampling } from "../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { AutoMovieCorePopulationFormation } from "../../populationRuntime/AutoMovieCorePopulationFormation";
 import { AutoMovieCoreResolve } from "../../resolve/AutoMovieCoreResolve";
 import type { IPreparedClipSequence } from "../keyframes/clip-playback/IPreparedClipSequence";

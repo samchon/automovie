@@ -22,13 +22,14 @@ function close(actual: number, expected: number, label: string): void {
 }
 
 test("draws the carton's size and empty weight inside the read cartons' bands", (): void => {
+  type Sample = NonNullable<ReturnType<typeof createBoxArchetype>["value"]>;
   assert.deepEqual(
-    archetypeBandSweep([
-      { name: "width", ...BOX_BANDS.width, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createBoxArchetype({}, s)), "x", ["box"]).size },
-      { name: "height", ...BOX_BANDS.height, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createBoxArchetype({}, s)), "y", ["box"]).size },
-      { name: "depth", ...BOX_BANDS.depth, measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createBoxArchetype({}, s)), "z", ["box"]).size },
-      { name: "mass", ...BOX_BANDS.mass, measure: (s: number): number => requireArchetypeFixture(createBoxArchetype({}, s)).body.mass },
-    ]),
+    archetypeBandSweep.measure([
+      { name: "width", ...BOX_BANDS.width, measure: (sample: Sample): number => archetypeExtent(sample, "x", ["box"]).size },
+      { name: "height", ...BOX_BANDS.height, measure: (sample: Sample): number => archetypeExtent(sample, "y", ["box"]).size },
+      { name: "depth", ...BOX_BANDS.depth, measure: (sample: Sample): number => archetypeExtent(sample, "z", ["box"]).size },
+      { name: "mass", ...BOX_BANDS.mass, measure: (sample: Sample): number => sample.body.mass },
+    ], (seed: number): Sample => requireArchetypeFixture(createBoxArchetype({}, seed))),
     [],
   );
 });

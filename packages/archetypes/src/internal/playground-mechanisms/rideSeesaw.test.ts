@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
+import { AutoMovieArchetypeSeesaw } from "../../architecture/structure/AutoMovieArchetypeSeesaw";
 import { rideSeesaw } from "./rideSeesaw";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

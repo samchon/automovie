@@ -1,0 +1,11 @@
+export type * from "./IAutoMovieGait";
+export type * from "./IAutoMovieGaitCycle";
+export type * from "./IAutoMovieGaitLimb";
+export type * from "./IAutoMovieGaitRootBob";
+export type * from "./IAutoMovieGaitTable";
+export type * from "./IAutoMovieGaitTableFroude";
+export type * from "./IAutoMovieGaitTableMass";
+export type * from "./IAutoMovieGaitTableOverlap";
+export type * from "./IAutoMovieGaitTableSpeed";
+export type * from "./IAutoMovieMotionLegged";
+export type * from "./IAutoMovieMotionLeggedMoved";

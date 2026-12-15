@@ -3,10 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionBallistic } from "../../../motion/AutoMovieCoreMotionBallistic";
-import { AutoMovieCoreMotionTrajectory } from "../../../motion/AutoMovieCoreMotionTrajectory";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionBallistic } from "../../../motion/trajectory/AutoMovieCoreMotionBallistic";
+import { AutoMovieCoreMotionTrajectory } from "../../../motion/trajectory/AutoMovieCoreMotionTrajectory";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IMagnusLeg } from "./IMagnusLeg";
 import type { IMagnusLegInput } from "./IMagnusLegInput";

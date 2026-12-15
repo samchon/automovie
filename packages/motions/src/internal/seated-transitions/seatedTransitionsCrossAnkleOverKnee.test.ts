@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { ankleCrossFixture } from "../test/motions/fixtures/ankleCrossFixture";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { seatedTransitionsCrossAnkleOverKnee } from "./seatedTransitionsCrossAnkleOverKnee";
 import { seatedTransitionsSit } from "./seatedTransitionsSit";
 import { requireMotionValue } from "../test/motions/requireMotionValue";

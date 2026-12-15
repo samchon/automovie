@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieSoftBodySurface } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
+import type { IAutoMovieRenderSoftBodyObject } from "../../scene/geometry/IAutoMovieRenderSoftBodyObject";
 import { isInterleavedBufferAttribute } from "../three-kinds/isInterleavedBufferAttribute";
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
 

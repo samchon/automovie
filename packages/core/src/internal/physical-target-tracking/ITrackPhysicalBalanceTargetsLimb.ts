@@ -5,7 +5,7 @@ import type {
 
 import type {
   AutoMovieCorePhysicalSwingReference,
-} from "../../physics/AutoMovieCorePhysicalSwingReference";
+} from "../../physics/dynamics/AutoMovieCorePhysicalSwingReference";
 import type {
   ITrackPhysicalBalanceTargetsRigid,
 } from "./ITrackPhysicalBalanceTargetsRigid";

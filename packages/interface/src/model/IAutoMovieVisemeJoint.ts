@@ -1,5 +1,5 @@
 import type { IAutoMovieJointMotion } from "../pose/IAutoMovieJointMotion";
-import type { AutoMovieViseme } from "../production/AutoMovieViseme";
+import type { AutoMovieViseme } from "../production/timeline/AutoMovieViseme";
 
 /**
  * Moves a joint by a viseme's weight while the model speaks, such as the jaw

@@ -10,9 +10,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import { prepareHumanReachLegShift } from "../reach-placement/prepareHumanReachLegShift";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import type { ITrajectory } from "./ITrajectory";
@@ -90,9 +91,10 @@ export function reachLeg<Instant extends string>(
     (left ? context.entry.feet.left : context.entry.feet.right).ankle,
     uses,
     variations,
-    (goal) =>
+    (goal: Omit<IHumanReachTrajectoryGoal, "bend">): ReturnType<typeof prepareHumanReachTrajectoryLeg> =>
       prepareHumanReachTrajectoryLeg(context, {
         ...goal,
+        ...(props.shift === true ? { shift: true } : {}),
         ...(props.knee === undefined ? {} : { bend: props.knee }),
         ...(props.fold === undefined ? {} : { fold: props.fold }),
       }),

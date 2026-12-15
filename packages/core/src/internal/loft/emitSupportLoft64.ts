@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinAlgebra64 } from "../../geometry/AutoMovieCoreBernsteinAlgebra64";
+import { AutoMovieCoreBernsteinAlgebra64 } from "../../geometry/curve/AutoMovieCoreBernsteinAlgebra64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type {

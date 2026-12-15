@@ -7,7 +7,7 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
-} from "../../authoring/index";
+} from "../../primitives/human/authoring/index";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Place the selected public course on the authored climb clock. */

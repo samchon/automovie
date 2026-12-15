@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape } from "@automovie/interface";
 
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createMotorcycleArchetype } from "./createMotorcycleArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -64,9 +65,19 @@ describe("createMotorcycleArchetype models", (): void => {
     const IN: number = 0.0254;
     // A tyre's outer diameter: the rim plus twice the width times the aspect ratio.
     const tyre = (width: number, aspect: number, rim: number): number => rim * IN + (2 * width * aspect) / 100000;
+    // Each figure measured on the built bike: the seat's top, the wheels' centres and heights, the handlebar's span, the body's mass.
     const figures = (kind: "motorcycle" | "scooter") => (seed: number): number[] => {
-      const dimensions = requireArchetypeFixture(createMotorcycleArchetype({ kind }, seed)).dimensions;
-      return (["seatHeight", "wheelbase", "width", "frontWheelDiameter", "wheelDiameter", "mass"] as const).map((name): number => dimensions[name]!);
+      const bike = requireArchetypeFixture(createMotorcycleArchetype({ kind }, seed));
+      const front = archetypeExtent(bike, "z", ["wheel-front"]);
+      const rear = archetypeExtent(bike, "z", ["wheel-rear"]);
+      return [
+        archetypeExtent(bike, "y", ["seat"]).high,
+        (front.low + front.high) / 2 - (rear.low + rear.high) / 2,
+        archetypeExtent(bike, "x", ["handlebar"]).size,
+        archetypeExtent(bike, "y", ["wheel-front"]).size,
+        archetypeExtent(bike, "y", ["wheel-rear"]).size,
+        bike.body.mass,
+      ];
     };
     assert.deepEqual(
       archetypeModelSweep([

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries";
 import { add, scale } from "../vectors/vector3";
 import type { IPhysicalBalanceStepCandidate } from "./IPhysicalBalanceStepCandidate";

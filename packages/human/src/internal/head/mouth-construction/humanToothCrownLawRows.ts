@@ -14,7 +14,23 @@ import type { IHumanMouthCrownLaw } from "../mouth-prior/IHumanMouthCrownLaw";
  * @param law The kind's crown law.
  * @returns The sections by increasing height.
  */
-export function humanToothCrownLawRows(law: IHumanMouthCrownLaw): [number, number, number, number][] {
+const LAW_ROWS_CACHE: WeakMap<
+  IHumanMouthCrownLaw,
+  readonly (readonly [number, number, number, number])[]
+> = new WeakMap();
+
+export function humanToothCrownLawRows(
+  law: IHumanMouthCrownLaw,
+): [number, number, number, number][] {
+  const cached:
+    | readonly (readonly [number, number, number, number])[]
+    | undefined = LAW_ROWS_CACHE.get(law);
+  if (cached !== undefined)
+    return cached.map(
+      (
+        row: readonly [number, number, number, number],
+      ): [number, number, number, number] => [row[0], row[1], row[2], row[3]],
+    );
   const rows: [number, number, number, number][] = [
     [0, 1, 0.5, 0.5],
     ...law.shares.map((share: number, i: number): [number, number, number, number] => [
@@ -28,8 +44,8 @@ export function humanToothCrownLawRows(law: IHumanMouthCrownLaw): [number, numbe
     (row: [number, number, number, number]): boolean => row[0] >= law.contact,
   );
   if (after < 1) throw new Error(`crown law's contact ${law.contact} lies outside its sections`);
-  const [s0, , l0, g0] = rows[after - 1]!;
-  const [s1, , l1, g1] = rows[after]!;
+  const [s0, , l0, g0]: [number, number, number, number] = rows[after - 1]!;
+  const [s1, , l1, g1]: [number, number, number, number] = rows[after]!;
   const t: number = (law.contact - s0) / (s1 - s0);
   if (s1 > law.contact) rows.splice(after, 0, [law.contact, 1, l0 + t * (l1 - l0), g0 + t * (g1 - g0)]);
   // Below the contacts the crown narrows on a straight line to its neck
@@ -56,6 +72,19 @@ export function humanToothCrownLawRows(law: IHumanMouthCrownLaw): [number, numbe
   rows.push(...taper);
   rows.sort(
     (a: [number, number, number, number], b: [number, number, number, number]): number => a[0] - b[0],
+  );
+  LAW_ROWS_CACHE.set(
+    law,
+    rows.map(
+      (
+        row: [number, number, number, number],
+      ): readonly [number, number, number, number] => [
+        row[0],
+        row[1],
+        row[2],
+        row[3],
+      ],
+    ),
   );
   return rows;
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import type { AutoMovieHumanF1SourceScope } from "../../../generation/AutoMovieHumanF1SourceScope";
+import type { AutoMovieHumanF1SourceScope } from "../f1/AutoMovieHumanF1SourceScope";
 import { resolveHumanSourceScope } from "../source-scope/resolveHumanSourceScope";
 
 /** Resolve the same cap/kept-wall request for the source producer and its independent reader. */

@@ -4,7 +4,7 @@ import { test } from "vitest";
 import { AutoMovieCoreKinematics, AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieJoint, IAutoMovieTransform } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/domestic/AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedPoseAngles } from "./QuadrupedPoseAngles";
 
 // Frame decomposition and one rigid joint reconstruction.

@@ -1,4 +1,4 @@
-import type { AutoMovieRenderFilmOcclusionShaders } from "../../scene/AutoMovieRenderFilmOcclusionShaders";
+import type { AutoMovieRenderFilmOcclusionShaders } from "../../scene/lighting/AutoMovieRenderFilmOcclusionShaders";
 
 /**
  * The GLSL ES 3.00 sources of the film's ambient occlusion, documented on

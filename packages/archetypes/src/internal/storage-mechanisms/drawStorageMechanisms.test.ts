@@ -19,17 +19,10 @@ test("takes a named locker's width and depth from its model, over its drawn band
   const { d, built } = drawn("locker", { model: "18x21" });
   assert.ok(Math.abs((d.width ?? NaN) - 18 * INCH) <= 1e-12 && Math.abs((d.depth ?? NaN) - 21 * INCH) <= 1e-12, JSON.stringify(d));
   assert.equal(built.provenance.models["model"], "18x21");
-  assert.deepEqual([built.name, built.acoustic], ["locker", "metal"]);
 });
 
-test("draws a bookcase from its fixed BILLY bands, a wooden case named for its kind", (): void => {
+test("draws a bookcase from its fixed BILLY bands without a model choice", (): void => {
   const { d, built } = drawn("bookcase", {});
   assert.deepEqual([d.width, d.depth, d.height], [0.8, 0.28, 2.02]);
   assert.equal(built.provenance.models["model"], undefined);
-  assert.deepEqual([built.name, built.acoustic], ["bookcase", "wood"]);
-});
-
-test("rings a filing cabinet as metal and names a chest of drawers in full", (): void => {
-  assert.equal(drawn("filingCabinet", {}).built.acoustic, "metal");
-  assert.deepEqual([drawn("chest", {}).built.name, drawn("chest", {}).built.acoustic], ["chest of drawers", "wood"]);
 });

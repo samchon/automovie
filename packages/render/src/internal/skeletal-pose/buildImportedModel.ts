@@ -1,5 +1,5 @@
-import type { IAutoMovieRenderImportedModelOptions } from "../../scene/IAutoMovieRenderImportedModelOptions";
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderImportedModelOptions } from "../../scene/mesh/IAutoMovieRenderImportedModelOptions";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import { normalizeImportedBones } from "./normalizeImportedBones";
 import { wrapImportedObject } from "./wrapImportedObject";
 

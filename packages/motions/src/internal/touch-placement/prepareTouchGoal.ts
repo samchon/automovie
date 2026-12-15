@@ -84,6 +84,22 @@ export function prepareTouchGoal(
   const still: boolean = form.travel === 0;
   const cycles: number = Math.PI * props.count;
   const kept: IAutoMovieQuaternion | undefined = props.held;
+  // A held tool with two fixed material points can roll about their line.
+  // Express that roll in the wrist frame so heading changes carry it too.
+  const line: IAutoMovieVector3 | undefined =
+    turn !== undefined && kept !== undefined && props.limits?.length === 2
+      ? AutoMovieCoreVector3.subtract(
+          props.limits[1]!.contact,
+          props.limits[0]!.contact,
+        )
+      : undefined;
+  const roll: ((degrees: number) => IAutoMovieQuaternion) | undefined =
+    line !== undefined && AutoMovieCoreVector3.length(line) > 0
+      ? AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.normalize(line))
+      : undefined;
+  const contact: IAutoMovieVector3 =
+    roll === undefined ? rest.point : props.limits![0]!.contact;
+  const hasContact: boolean = AutoMovieCoreVector3.length(contact) >= 1e-9;
   const reference: Pick<IAutoMovieHumanLimbGoal, "reference"> =
     props.reference === undefined ? {} : { reference: props.reference };
   // The vessel as it is held at the lips: the arm is carried toward the
@@ -154,7 +170,7 @@ export function prepareTouchGoal(
         from === undefined ? undefined : carried(from);
       const bent: IAutoMovieVector3 = carried(hint);
       const turning: ((degrees: number) => IAutoMovieQuaternion) | undefined =
-        turn === undefined
+        turn === undefined || rotation !== undefined
           ? undefined
           : AutoMovieCoreQuaternion.prepareAxisAngle(normal);
       const goal: IAutoMovieHumanLimbGoal = laid(degrees);
@@ -174,6 +190,26 @@ export function prepareTouchGoal(
       // The goal with the effector's along axis turned about the region's
       // normal by `degrees` from the direction the travel's tangent gives it.
       function laid(degrees: number): IAutoMovieHumanLimbGoal {
+        if (rotation !== undefined) {
+          const turned: IAutoMovieQuaternion =
+            roll === undefined || degrees === 0
+              ? rotation
+              : AutoMovieCoreQuaternion.normalize(
+                  AutoMovieCoreQuaternion.multiply(rotation, roll(degrees)),
+                );
+          return {
+            point: AutoMovieCoreVector3.subtract(
+              point,
+              AutoMovieCoreQuaternion.rotateVector(turned, contact),
+            ),
+            rotation: turned,
+            bend: bent,
+            ...(hasContact ? { contact } : {}),
+            ...(props.limits === undefined ? {} : { limits: props.limits }),
+            ...reference,
+            ...others,
+          };
+        }
         const along: IAutoMovieVector3 =
           degrees === 0
             ? tangent
@@ -193,19 +229,6 @@ export function prepareTouchGoal(
         );
         return {
           ...laid,
-          ...(rotation === undefined
-            ? {}
-            : {
-                rotation,
-                ...(props.limits === undefined ? {} : { limits: props.limits }),
-                point: AutoMovieCoreVector3.subtract(
-                  point,
-                  AutoMovieCoreQuaternion.rotateVector(
-                    rotation,
-                    laid.contact ?? { x: 0, y: 0, z: 0 },
-                  ),
-                ),
-              }),
           ...reference,
           ...others,
         };

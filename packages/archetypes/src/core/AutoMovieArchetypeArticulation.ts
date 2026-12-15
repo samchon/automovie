@@ -33,9 +33,14 @@ import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
  * since a pedal turns freely on its spindle and the foot holds it level.
  */
 export namespace AutoMovieArchetypeArticulation {
-  /** The kinds whose travel moves parts and carried affordances. */
-  export const KINDS: readonly IAutoMovieAffordance["kind"][] =
-    AutoMovieCoreAffordanceArticulation.KINDS;
+  /**
+   * The kinds whose travel moves parts and carried affordances.
+   *
+   * @returns A fresh list of the kinds.
+   */
+  export function kinds(): IAutoMovieAffordance["kind"][] {
+    return AutoMovieCoreAffordanceArticulation.kinds();
+  }
 
   /**
    * A model's moving data: its parts and its affordances, both in the model's

@@ -8,7 +8,7 @@ import type {
 /** Admit stage ids and part intervals once before reading any stage. */
 export function prepareBuildup(
   buildup: IAutoMovieBuildup,
-): IAutoMovieResult<IPreparedBuildup, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<IAutoMovieBuildup.IPrepared, IAutoMovieConstraintError, null> {
   const stages: IAutoMovieBuildup.IStage[] = [...buildup.stages];
   const parts: IAutoMovieBuildup.IPart[] = [...buildup.parts];
   const positions: Map<string, number> = new Map();
@@ -77,13 +77,6 @@ export function prepareBuildup(
       },
     },
   };
-}
-
-interface IPreparedBuildup {
-  /** Completion indices of the admitted stages. */
-  readonly positions: ReadonlyMap<string, number>;
-  /** Resolve one stage using the prepared part intervals. */
-  at(stage: string): IAutoMovieResult<IAutoMovieBuildupState, IAutoMovieConstraintError, null>;
 }
 
 function refuse(

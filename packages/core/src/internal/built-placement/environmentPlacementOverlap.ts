@@ -6,7 +6,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import { environmentElementPartBounds } from "./environmentElementPartBounds";
 import { resolvePlacementBody } from "./resolvePlacementBody";
 

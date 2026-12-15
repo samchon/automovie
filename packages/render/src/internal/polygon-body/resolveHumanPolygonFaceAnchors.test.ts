@@ -4,7 +4,7 @@ import { AutoMovieCoreHumanoidSurfaceRegions } from "@automovie/core";
 import type { IAutoMovieHumanBindBone, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";
 
 function bone(name: string, position: [number, number, number]): [string, IAutoMovieHumanBindBone] {

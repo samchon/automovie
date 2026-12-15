@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../../physics/dynamics/AutoMovieCorePhysics";
 import { preparePhysicalShapePlacedQuery } from "./preparePhysicalShapePlacedQuery";
 
 /**

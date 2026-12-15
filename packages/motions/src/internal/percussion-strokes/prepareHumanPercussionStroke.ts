@@ -12,7 +12,7 @@ import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanCut,
   AutoMovieMotionHumanInstrumentStroke,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import { PERCUSSION_STROKE_HEIGHT } from "./PERCUSSION_STROKE_HEIGHT";
 

@@ -40,7 +40,7 @@ export function prepareArcheryFlightTrajectory(
     floor,
     targets = [],
   }: IArcheryFlightTrajectoryInput = input;
-  const gravity: IAutoMovieVector3 = input.gravity ?? AutoMovieCoreGravity.DOWN;
+  const gravity: IAutoMovieVector3 = input.gravity ?? AutoMovieCoreGravity.down();
   const length: number = input.length ?? 0;
   const embed: number =
     input.embed ?? Math.min(ARROW_DEFAULT_EMBED, length);

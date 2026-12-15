@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionFlight } from "@automovie/core";
 
-import type { AutoMovieMotionAircraft } from "../../../entity/AutoMovieMotionAircraft";
+import type { AutoMovieMotionAircraft } from "../../../primitives/entity/aircraft/AutoMovieMotionAircraft";
 import { PROPELLER_SPEEDS } from "./PROPELLER_SPEEDS";
 import { bindFlight } from "./bindFlight";
 

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieDialogueLipSync,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDialogueSpeakerBinding,
@@ -6,6 +7,8 @@ import type {
   IAutoMovieMixFilmSound,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionSoundPlan,
+  IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
 import { admitFilmDialogue } from "../internal/dialogue-audio/admitFilmDialogue";
@@ -32,7 +35,13 @@ export class AutoMovieRenderAudio {
       IAutoMovieMixFilmSound.IProps,
       "sound" | "frameRate" | "totalFrames" | "read"
     >,
-  ): ReturnType<typeof admitFilmDialogue> {
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieMixFilmSound.ILine[],
+      IAutoMovieVideoEncodingError,
+      IAutoMovieMixFilmSound.ILine[] | null
+    >
+  > {
     return admitFilmDialogue(props);
   }
 
@@ -70,7 +79,15 @@ export class AutoMovieRenderAudio {
    */
   public static mixFilmSound(
     props: IAutoMovieMixFilmSound.IProps,
-  ): ReturnType<typeof mixFilmSound> {
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieMixFilmSound.IResult,
+      IAutoMovieVideoEncodingError | IAutoMovieConstraintError,
+      | IAutoMovieMixFilmSound.IResult
+      | Pick<IAutoMovieMixFilmSound.IResult, "lines">
+      | null
+    >
+  > {
     return mixFilmSound(props);
   }
 

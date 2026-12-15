@@ -48,4 +48,47 @@ describe("solidJoinCompose", (): void => {
     assert.ok(Math.abs(read.quantities.lambda! - 8) <= 1e-6);
     assert.ok(Math.abs(read.rail.s - rail.s) <= 1e-12 && read.rail.hostFace === rail.hostFace);
   });
+
+  test("isolates returned column and ribbon arrays from caller mutation on repeated grid and non-grid t", (): void => {
+    const solved: IAutoMovieSolidJoin.IResult = merge({
+      part: { type: "sampled", width: (): number => 8 },
+      host: (): number => 8,
+    });
+    if (solved.join === null)
+      throw new Error(
+        solved.diagnostics
+          .map((d: IAutoMovieLoftContract.IDiagnostic): string => d.detail)
+          .join("; "),
+      );
+    const join: IAutoMovieSolidJoin.IJoin = solved.join;
+    const gridT: number = join.curve.points[0]!.t;
+    const nonGridT: number = gridT + 0.137;
+
+    // Rail-only queries before column queries must remain unaffected and retain no hidden jet cache.
+    const railOnly: IAutoMovieSolidRail.IRail | null = requireGeometryValue(
+      join.rail(nonGridT + 0.211),
+    );
+    assert.ok(railOnly !== null);
+
+    for (const t of [gridT, nonGridT]) {
+      const first: IAutoMovieSolidJoin.IColumn | null = requireGeometryValue(
+        join.column(t),
+      );
+      assert.ok(first !== null);
+      const snapshot: string = JSON.stringify(first);
+      first.start.point[0] = 999;
+      first.start.first[1] = -999;
+      first.start.second[2] = 777;
+      first.end.point[0] = -888;
+      first.outward[2] = 555;
+      first.rail.hostPoint[0] = 444;
+
+      const second: IAutoMovieSolidJoin.IColumn | null = requireGeometryValue(
+        join.column(t),
+      );
+      assert.ok(second !== null);
+      assert.notStrictEqual(second, first);
+      assert.equal(JSON.stringify(second), snapshot);
+    }
+  });
 });

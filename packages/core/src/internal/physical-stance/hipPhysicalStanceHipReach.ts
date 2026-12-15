@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalStanceHip } from "../../physics/AutoMovieCorePhysicalStanceHip";
+import type { AutoMovieCorePhysicalStanceHip } from "../../physics/dynamics/AutoMovieCorePhysicalStanceHip";
 
 export function hipPhysicalStanceHipReach(input: AutoMovieCorePhysicalStanceHip.IHipReachInput): number {
   if (input.torque <= 0 || input.inertia <= 0 || input.angle <= 0) return 0;

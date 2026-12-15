@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../animals/equine/AutoMovieArchetypeHorse";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { EQUINE_SURCINGLE_AHEAD } from "./EQUINE_SURCINGLE_AHEAD";
 import { EQUINE_SURCINGLE_HANDLE } from "./EQUINE_SURCINGLE_HANDLE";
@@ -45,7 +45,6 @@ describe("layEquineSurcingle", (): void => {
     const seat = horse.affordance("seat");
     assert.ok(AutoMovieCoreVector3.distance(seat.frame.translation, { x: 0, y: top, z: z - 0.08 }) <= 1e-9);
     assert.equal(seat.depth, EQUINE_SURCINGLE_SEAT);
-    assert.equal(seat.astride, true);
     // The seat lies no further forward than the pad's front edge.
     assert.ok(z - 0.08 <= middle + EQUINE_SURCINGLE_PAD.length / 2);
   });

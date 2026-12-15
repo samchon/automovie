@@ -15,14 +15,6 @@ import { humanResultReason } from "../../result/humanResultReason";
  * jets. Actual ankle contacts, the clinical half-length height and retained
  * forward named heights form one new natural dorsal source. Its intervening
  * function changes; lateral/medial outlines are never resampled here.
- *
- * @evidence contracts/common.md#principled-implementation Actual sagittal contacts, the clinical half-length height and unchanged forward named heights define one natural dorsal source; old natural jets depended on the discarded rear law and are not independent observations.
- * @evidence contracts/common.md#clear-and-simple-design Returns a single replacement dorsal outline with the original parameter owner.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Refuses reversed or out-of-region contacts instead of moving them; no new global site re-solves all four outlines.
- * @evidence contracts/common.md#meaningful-documentation Distinguishes preserved forward named heights from the newly authored complete dorsal function and independent emission-station responsibility.
- * @evidence contracts/performance.md#efficient-algorithms O(n) preparation and knot reading; no section or realized loft is built.
- * @evidence contracts/performance.md#reuse-equivalent-work The one prepared original supplies every retained value and jet.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Temporary source state dies with this call; only the authored outline survives.
  */
 export function humanFootDorsumCreate(
   input: IAutoMovieHumanFootDorsum.IInput,

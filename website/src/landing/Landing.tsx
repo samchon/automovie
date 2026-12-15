@@ -6,7 +6,7 @@ import { BakedClient } from "../baked/BakedClient";
 import { BakedManifest } from "../baked/BakedManifest";
 import type { IBakedManifest } from "../baked/IBakedManifest";
 import { CopyCommand } from "../components/landing/CopyCommand";
-import { EvidenceGraph } from "../components/landing/EvidenceGraph";
+import { SceneGraph } from "../components/landing/SceneGraph";
 import { Reveal } from "../components/landing/Reveal";
 import { ScriptStage } from "../components/landing/ScriptStage";
 import { SCENES } from "@automovie/gallery";
@@ -22,9 +22,7 @@ const [FIRST_EXCHANGE, SECOND_EXCHANGE] = landingFilmSource(SCENE, LANDING_FILM)
 /**
  * The landing page. It follows one scene from the decisions it rests on to the
  * frames it computes: the screenplay beside its take, the chain of documents
- * and code, the evidence graph that makes each layer state how it keeps the
- * decisions above it, the takes that vary one choice, how any action is
- * composed, and how to start.
+ * and code, the scene graph, variations on a take and how to start.
  *
  * @returns The page.
  */
@@ -92,14 +90,13 @@ export function Landing(): ReactElement {
       <section className="am-chain" aria-labelledby="am-chain-title">
         <header className="am-chain-head">
           <h2 id="am-chain-title" className="am-section-title">
-            Each stage cites
+            From a brief
             <br />
-            the one above it.
+            to a moving scene.
           </h2>
           <p>
-            A short runs brief to screenplay; a series runs settings, treatments
-            and scripts first. Each layer cites the decisions it keeps from the
-            layers above, and the code cites the screenplay beats it stages.{" "}
+            A short starts with a brief. A series starts with settings, treatments
+            and scripts. Both lead to a screenplay whose beats become actions.{" "}
             <Link
               className="am-text-link"
               href="/docs/screenplay/writing/"
@@ -115,9 +112,8 @@ export function Landing(): ReactElement {
               <h3>Decide</h3>
               <p>
                 The brief gives each character, place and recurring prop a
-                record, and settles every rule the premise depends on: a
-                fighter&apos;s stance, his temper, the ring. The screenplay must
-                answer each one.
+                record. For this scene it sets the boundaries of the ring and
+                describes each fighter&apos;s stance and temper.
               </p>
             </div>
             <div className="am-chain-panel">
@@ -147,10 +143,8 @@ export function Landing(): ReactElement {
               <span className="am-chain-number">3</span>
               <h3>Program</h3>
               <p>
-                The agent composes each performance from typed actions and
-                states, beside the code, how it plays each beat. An action the
-                vocabulary lacks does not type-check; a placement the body
-                cannot reach is refused with the reason and a fix.
+                The agent turns the beats into typed actions. If the performer
+                cannot reach a target, the engine explains why and suggests a fix.
               </p>
             </div>
             <div className="am-chain-panel">
@@ -163,22 +157,6 @@ export function Landing(): ReactElement {
           <Reveal as="li" className="am-chain-step">
             <div className="am-chain-text">
               <span className="am-chain-number">4</span>
-              <h3>Answer</h3>
-              <p>
-                Every beat answers in writing for each principle and decision it
-                keeps. <code>pnpm run evidence</code> fails while one is left
-                without its answer, so the agent cannot report a scene done
-                while one is open.
-              </p>
-            </div>
-            <div className="am-chain-panel">
-              <p className="am-panel-file">{LANDING_FILM.answer.file}</p>
-              <pre className="am-doc">{lines(LANDING_FILM.answer.text)}</pre>
-            </div>
-          </Reveal>
-          <Reveal as="li" className="am-chain-step">
-            <div className="am-chain-text">
-              <span className="am-chain-number">5</span>
               <h3>Render</h3>
               <p>
                 The engine computes each frame from the code and a seed. A
@@ -217,28 +195,26 @@ export function Landing(): ReactElement {
         </ol>
       </section>
 
-      {/* Evidence graph */}
+      {/* Scene graph */}
       <section className="am-room" aria-labelledby="am-room-title">
         <div className="am-room-inner">
           <header className="am-room-head">
             <h2 id="am-room-title" className="am-section-title">
-              Every decision, answered in writing.
+              Where does each beat play?
             </h2>
             <p>
-              The beat or the code that keeps a principle or a decision must say
-              how, or why it does not apply. Point at a node to see what it
-              answers to. Then delete one
-              statement.
+              Follow a detail from the brief to the beat it shapes and the code
+              that plays it. Remove the final beat from the second module to
+              see where the scene loses its ending.
             </p>
           </header>
-          <EvidenceGraph film={LANDING_FILM} />
+          <SceneGraph film={LANDING_FILM} />
           <ul className="am-room-facts">
             <li>
               <h3>Separate reviewers</h3>
               <p>
-                The author, the answerer and the reviewer work in separate
-                contexts, and the reviewer reads the screenplay without its
-                answers.
+                A fresh reviewer reads the screenplay before opening the brief
+                or the writer&apos;s notes.
               </p>
             </li>
             <li>
@@ -258,9 +234,9 @@ export function Landing(): ReactElement {
           </ul>
           <Link
             className="am-button am-button-light"
-            href="/docs/screenplay/evidence/"
+            href="/docs/screenplay/review/"
           >
-            How Evidence works
+            How review works
           </Link>
         </div>
       </section>
@@ -402,11 +378,7 @@ export function Landing(): ReactElement {
   );
 }
 
-/**
- * Lines of code, each `@evidence` tag and its reason marked so the citations
- * stand out, and each line holding one of the given fragments marked as the
- * line a passage points at.
- */
+/** Highlight the code lines named in the accompanying passage. */
 function lines(
   text: readonly string[],
   marked: readonly string[] = [],
@@ -416,13 +388,9 @@ function lines(
       <span
         key={index}
         className={
-          line.includes("@evidence") ||
-          line.startsWith(" *   ") ||
-          line.startsWith("## @")
-            ? "am-line-evidence"
-            : marked.some((m: string): boolean => line.includes(m))
-              ? "am-line-mark"
-              : undefined
+          marked.some((m: string): boolean => line.includes(m))
+            ? "am-line-mark"
+            : undefined
         }
       >
         {line}

@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+import type { IAutoMovieMotionHumanArmJacobian } from "@automovie/interface";
 
 /**
- * The alternatives of `LocatedPlaced`'s site.
+ * A site follows the joint chain without reading any collider probes.
  */
-export type LocatedPlaced = (arm: number) => IAutoMovieMotionHumanArmGeometry.IPlaced;
+export type LocatedPlaced = (arm: number) => IAutoMovieMotionHumanArmJacobian.IChain;

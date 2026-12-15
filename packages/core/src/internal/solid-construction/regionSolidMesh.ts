@@ -3,7 +3,7 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/AutoMovieCoreSolidMeshConstraints";
+import { AutoMovieCoreSolidMeshConstraints } from "../../geometry/solid/AutoMovieCoreSolidMeshConstraints";
 
 /**
  * Label each triangle with its region: the triangles joined across sides that
@@ -33,14 +33,48 @@ export function regionSolidMesh(
   triangles: readonly IAutoMovieSolidMeshPlan.ITriangle[],
   constraints: readonly IAutoMovieSolidMeshConstraints.ISegment[],
 ): number[] {
-  const fixed: Set<string> = new Set(
-    constraints.map((edge: IAutoMovieSolidMeshConstraints.ISegment): string =>
-      AutoMovieCoreSolidMeshConstraints.turnKey(edge.a, edge.b, edge.turn),
-    ),
-  );
-  const parent: number[] = triangles.map(
-    (_: IAutoMovieSolidMeshPlan.ITriangle, index: number): number => index,
-  );
+  const MAX_PACKED_TURN_BOUND: number = 54_794_158;
+  let maxId: number = -1;
+  for (let i: number = 0; i < constraints.length; ++i) {
+    const edge: IAutoMovieSolidMeshConstraints.ISegment = constraints[i]!;
+    if (edge.a > maxId) maxId = edge.a;
+    if (edge.b > maxId) maxId = edge.b;
+  }
+  for (let i: number = 0; i < triangles.length; ++i) {
+    const verts: readonly [number, number, number] = triangles[i]!.vertices;
+    if (verts[0] > maxId) maxId = verts[0];
+    if (verts[1] > maxId) maxId = verts[1];
+    if (verts[2] > maxId) maxId = verts[2];
+  }
+  const bound: number = maxId + 1;
+  const packable: boolean =
+    Number.isInteger(bound) && bound > 0 && bound <= MAX_PACKED_TURN_BOUND;
+  function edgeKey(a: number, b: number, turn: number): number | string {
+    const forward: boolean = a < b || (a === b && turn > 0);
+    const lo: number = forward ? a : b;
+    const hi: number = forward ? b : a;
+    const signedTurn: number = forward ? turn : -turn;
+    if (
+      packable &&
+      Number.isInteger(lo) &&
+      Number.isInteger(hi) &&
+      Number.isInteger(signedTurn) &&
+      lo >= 0 &&
+      hi < bound &&
+      signedTurn >= -1 &&
+      signedTurn <= 1
+    )
+      return (lo * bound + hi) * 3 + (signedTurn + 1);
+    return AutoMovieCoreSolidMeshConstraints.turnKey(a, b, turn);
+  }
+  const fixed: Set<number | string> = new Set();
+  for (let i: number = 0; i < constraints.length; ++i) {
+    const edge: IAutoMovieSolidMeshConstraints.ISegment = constraints[i]!;
+    fixed.add(edgeKey(edge.a, edge.b, edge.turn));
+  }
+  const count: number = triangles.length;
+  const parent: Int32Array = new Int32Array(count);
+  for (let i: number = 0; i < count; ++i) parent[i] = i;
 
   /**
    * The region's least index, halving the path on the way.
@@ -53,16 +87,21 @@ export function regionSolidMesh(
     }
     return at;
   }
-  const first: Map<string, number> = new Map();
-  for (let index: number = 0; index < triangles.length; index++)
-    for (let corner: number = 0; corner < 3; corner++) {
-      const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[index]!;
-      const next: number = (corner + 1) % 3;
-      const name: string = AutoMovieCoreSolidMeshConstraints.turnKey(
-        triangle.vertices[corner]!,
-        triangle.vertices[next]!,
-        triangle.lifts[next]! - triangle.lifts[corner]!,
-      );
+  const first: Map<number | string, number> = new Map();
+  for (let index: number = 0; index < count; ++index) {
+    const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[index]!;
+    const v0: number = triangle.vertices[0];
+    const v1: number = triangle.vertices[1];
+    const v2: number = triangle.vertices[2];
+    const l0: number = triangle.lifts[0];
+    const l1: number = triangle.lifts[1];
+    const l2: number = triangle.lifts[2];
+    for (let corner: number = 0; corner < 3; ++corner) {
+      const va: number = corner === 0 ? v0 : corner === 1 ? v1 : v2;
+      const vb: number = corner === 0 ? v1 : corner === 1 ? v2 : v0;
+      const turn: number =
+        corner === 0 ? l1 - l0 : corner === 1 ? l2 - l1 : l0 - l2;
+      const name: number | string = edgeKey(va, vb, turn);
       if (fixed.has(name)) continue;
       const other: number | undefined = first.get(name);
       if (other === undefined) {
@@ -74,8 +113,8 @@ export function regionSolidMesh(
       if (a < b) parent[b] = a;
       else parent[a] = b;
     }
-  return triangles.map(
-    (_: IAutoMovieSolidMeshPlan.ITriangle, index: number): number =>
-      find(index),
-  );
+  }
+  const out: number[] = new Array<number>(count);
+  for (let i: number = 0; i < count; ++i) out[i] = find(i);
+  return out;
 }

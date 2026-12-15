@@ -4,6 +4,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * One task point's current and asked places and its numerical bound.
  */
 export interface IHumanArmTrajectoryLimitsRead {
+  /** Zero-based index in the authored limits, absent for a skin distance. */
+  index?: number;
   /**
    * The effector-carried point, world metres.
    */

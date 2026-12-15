@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import { powBinary64 } from "../../binary64/binary64Operations";
 
 /** Read the angular velocity of one aerial leg by elapsed seconds. */

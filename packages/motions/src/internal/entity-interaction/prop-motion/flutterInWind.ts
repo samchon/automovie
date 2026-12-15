@@ -3,7 +3,7 @@ import {
   type AutoMovieCorePhysicalProp,
 } from "@automovie/core";
 
-import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
 import { bindPropResult } from "./bindPropResult";
 import { flutter } from "./flutter";
 

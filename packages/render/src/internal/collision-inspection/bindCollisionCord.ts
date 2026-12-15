@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import { KEY } from "./KEY";
 
 /** Record drawn cord particles and radius. Clear the record with null. */

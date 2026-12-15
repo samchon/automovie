@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeCargoPod } from "../../props/AutoMovieArchetypeCargoPod";
-import { AutoMovieArchetypeMoldedCrate } from "../../props/AutoMovieArchetypeMoldedCrate";
-import { AutoMovieArchetypePlankCoffer } from "../../props/AutoMovieArchetypePlankCoffer";
-import { AutoMovieArchetypeScenicBasket } from "../../props/AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeCargoPod } from "../../props/container/AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetypeMoldedCrate } from "../../props/container/AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypePlankCoffer } from "../../props/container/AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypeScenicBasket } from "../../props/container/AutoMovieArchetypeScenicBasket";
 import type { ICreateScenicContainerProducers } from "./ICreateScenicContainerProducers";
 
 /**

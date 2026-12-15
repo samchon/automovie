@@ -3,7 +3,7 @@ import {
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { admitQuadraticProgram } from "./admitQuadraticProgram";
 

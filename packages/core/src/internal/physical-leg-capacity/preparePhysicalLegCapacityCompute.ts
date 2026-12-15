@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalLegCapacity } from "../../physics/AutoMovieCorePhysicalLegCapacity";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCorePhysicalLegCapacity } from "../../physics/constraint/AutoMovieCorePhysicalLegCapacity";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
 import { multiply, rotateVector } from "../rotation/quaternion";
 import { add, cross, dot, subtract } from "../vectors/vector3";

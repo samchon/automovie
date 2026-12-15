@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 
+import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
+import { gridSolidMesh } from "../solid-chart-mesh/gridSolidMesh";
+import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
 import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
 
 // A tube of radius r(u) about the station axis y; v is the phase.
@@ -22,6 +25,57 @@ function tube(radius: (u: number) => number, slope: (u: number) => number): IAut
 }
 
 describe("solidBodyMergeReverses", (): void => {
+  test("draws checked grid nodes once and resamples only changed coordinates", (): void => {
+    const source: IAutoMovieSolidSurface = tube((): number => 2, (): number => 0);
+    let calls: number = 0;
+    const surface: IAutoMovieSolidSurface = {
+      ...source,
+      jet(u: number, v: number) {
+        ++calls;
+        return source.jet(u, v);
+      },
+    };
+    const readings = new WeakMap<IAutoMovieSolidSurface, ISolidGridReadings>();
+    assert.equal(solidBodyMergeReverses(surface, 3, 3, 8, readings).value, false);
+    assert.equal(calls, 7 * 16);
+    const phases: number[] = Array.from(
+      { length: 8 },
+      (_: unknown, k: number): number => (2 * Math.PI * k) / 8,
+    );
+    const face: IAutoMovieSolidMesh.IFace = {
+      surface, stations: [0, 1, 2, 3], phases, loops: [],
+    };
+    for (const [stations, expected] of [
+      [[0, 1, 2, 3], 0],
+      [[0, 1 + Number.EPSILON, 2, 3], 8],
+    ] satisfies [number[], number][]) {
+      const baseline = gridSolidMesh(solidMeshCreate(), { ...face, stations });
+      assert.ok(baseline.success && baseline.value !== null);
+      calls = 0;
+      const checked = gridSolidMesh(solidMeshCreate(), { ...face, stations }, readings.get(surface));
+      assert.equal(calls, expected);
+      assert.ok(checked.success && checked.value !== null);
+      const { source, residual, local, ...data } = checked.value;
+      const {
+        source: originalSource, residual: originalResidual, local: originalLocal, ...originalData
+      } = baseline.value;
+      assert.deepEqual(data, originalData);
+      for (const [u, v] of data.chart.values()) {
+        assert.equal(source(u, v), originalSource(u, v));
+        assert.equal(residual(u, v), originalResidual(u, v));
+      }
+      const ids: number[] = Array.from(data.chart.keys());
+      const charts = Array.from(data.chart.values());
+      assert.deepEqual(local(ids, charts), originalLocal(ids, charts));
+    }
+    calls = 0;
+    const changed = gridSolidMesh(
+      solidMeshCreate(), { ...face, phases: phases.slice(1) }, readings.get(surface),
+    );
+    assert.ok(changed.success && changed.value !== null);
+    assert.equal(calls, 7 * 4);
+  });
+
   test("a smooth tube keeps its normals coherent", (): void => {
     assert.equal(solidBodyMergeReverses(tube((): number => 1, (): number => 0), 2, 3, 8).value, false);
     assert.equal(solidBodyMergeReverses(tube((u: number): number => 1 + 0.25 * u, (): number => 0.25), 2, 3, 8).value, false);

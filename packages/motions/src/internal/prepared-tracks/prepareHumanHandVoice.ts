@@ -35,9 +35,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
@@ -458,11 +458,38 @@ function prepareHand(
   end: number,
   returns: boolean,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+  const initial: ReturnType<typeof fitHand> = fitHand(
+    context, side, binding, strokes, start, end, returns, "relaxed",
+  );
+  if (initial.success || !initial.errors.every(({ kind }) => kind === "reach") ||
+      new Set(strokes.map(({ digit }) => digit)).size < 2) return initial;
+  // A centered open hand can separate adjacent fingers that cross when
+  // reaching from flexion. Admit every played point and every span again.
+  const alternate: ReturnType<typeof fitHand> = fitHand(
+    context, side, binding, strokes, start, end, returns, "flat",
+  );
+  return alternate.success ? alternate : initial;
+}
+
+function fitHand(
+  context: IAutoMovieMotionHumanActionContext,
+  side: AutoMovieHumanSide,
+  binding: IVoiceTrackBinding,
+  strokes: readonly IPreparedStroke[],
+  start: number,
+  end: number,
+  returns: boolean,
+  form: "relaxed" | "flat",
+): ReturnType<typeof prepareHand> {
   const { body, entry } = context;
   const limb = side === "left" ? "leftArm" : "rightArm";
   const wrist = side === "left" ? "leftHand" : "rightHand";
   const elbow = side === "left" ? "leftLowerArm" : "rightLowerArm";
-  const frameBones = preparePoseBones(body, [wrist, elbow]);
+  const shoulder = side === "left" ? "leftUpperArm" : "rightUpperArm";
+  const frameBones = preparePoseBones(
+    body,
+    binding.type === "mounted" ? [wrist, elbow, shoulder] : [wrist, elbow],
+  );
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
     context,
   );
@@ -488,7 +515,7 @@ function prepareHand(
   // Measure the same seed used in the fit so it can extend or curl after wrist projection.
   const ready: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     side,
-    "relaxed",
+    form,
   );
   const offsets: ReadonlyMap<Surface, IAutoMovieVector3> = verify.offsets({
     skeleton: body.skeleton.id,
@@ -549,7 +576,12 @@ function prepareHand(
         {
           side,
           point: center,
-          from: posture.root,
+          // Across a lap the pelvis lies below the strings. Let each hand
+          // approach along the soundboard from its own shoulder, keeping the
+          // finger pad and the supported instrument at their material sites.
+          from: binding.type === "mounted"
+            ? bones[AutoMovieCoreBoneIndex[shoulder]]!.worldPosition
+            : posture.root,
           normal: close[0]!.normal,
         },
       );
@@ -568,7 +600,7 @@ function prepareHand(
         rotation,
         { x: side === "left" ? 1 : -1, y: 0, z: 0 },
       );
-      const advance: number = Math.max(0, ...wrists.map((point: IAutoMovieVector3): number =>
+      const advance: number = form === "flat" ? 0 : Math.max(0, ...wrists.map((point: IAutoMovieVector3): number =>
         AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(point, centerWrist), forward),
       ));
       wanted = relative({ position: AutoMovieCoreVector3.addScaled(centerWrist, forward, advance), rotation });
@@ -616,7 +648,6 @@ function prepareHand(
   let pointFit: ReturnType<typeof verify.preparePointFit> | undefined;
   function fitKeys(
     arm: IAutoMovieMotionHumanPreparedLimb,
-    previous?: readonly IFittedKey[],
   ): IAutoMovieResult<readonly IFittedKey[], IAutoMovieMotionError, null> {
     const placed: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
       {
@@ -631,13 +662,7 @@ function prepareHand(
       },
     );
     const fitted: IFittedKey[] = [];
-    for (const [index, key] of keys.entries()) {
-      const { limb: { time }, goals, settlesFrom }: IKey = key;
-      const prior: IFittedKey | undefined = previous?.[index];
-      if (prior !== undefined && prior.misses.length === 0 && settlesFrom === undefined) {
-        fitted.push(prior);
-        continue;
-      }
+    for (const { limb: { time }, goals } of keys) {
       const measured: ReturnType<typeof placed> = placed(time);
       if (!measured.success) return withContactWarnings(measured, { warnings });
       if (measured.warnings !== undefined) warnings.push(...measured.warnings);
@@ -653,7 +678,7 @@ function prepareHand(
             const digit: AutoMovieHumanDigit | undefined = joints.get(
               joint.bone,
             );
-            const angles = digit !== undefined && goals[digit] !== undefined
+            const angles = digit !== undefined && (form === "flat" || goals[digit] !== undefined)
               ? ready[joint.bone]
               : undefined;
             return angles === undefined
@@ -692,7 +717,15 @@ function prepareHand(
   const initial: ReturnType<typeof fitKeys> = fitKeys(arm.value);
   if (!initial.success) return initial;
   let fitted: readonly IFittedKey[] = initial.value;
-  if (fitted.some((key: IFittedKey): boolean => key.misses.length !== 0)) {
+  // At most one translation update per Cartesian degree of freedom.
+  // Replacing an arm curve can change even a previously successful key.
+  let previous: number = Infinity;
+  for (let pass: number = 0; pass < 3; ++pass) {
+    let worst: number = 0;
+    for (const key of fitted)
+      for (const miss of key.misses) worst = Math.max(worst, miss.distance);
+    if (worst === 0 || worst >= previous) break;
+    previous = worst;
     // The laid arm may clamp the requested wrist rotation. Translate the
     // wrist by the remaining playing-point error measured on that actual arm,
     // then close the corrected arm before fitting the fingers again.
@@ -713,7 +746,7 @@ function prepareHand(
     arm = prepareArm(limbKeys);
     if (!arm.success) return withContactWarnings(arm, { warnings });
     if (arm.warnings !== undefined) warnings.push(...arm.warnings);
-    const adjusted: ReturnType<typeof fitKeys> = fitKeys(arm.value, fitted);
+    const adjusted: ReturnType<typeof fitKeys> = fitKeys(arm.value);
     if (!adjusted.success) return adjusted;
     fitted = adjusted.value;
   }

@@ -11,7 +11,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
+import type { AutoMovieMotionSpacecraft } from "../../../primitives/entity/aircraft/AutoMovieMotionSpacecraft";
 import { bindEntityRootMotion } from "../bindEntityRootMotion";
 import { holdEntityPlan } from "../holdEntityPlan";
 

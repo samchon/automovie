@@ -1,4 +1,4 @@
-import type { AutoMovieCorePlanarSupport } from "../../kinematics/AutoMovieCorePlanarSupport";
+import type { AutoMovieCorePlanarSupport } from "../../kinematics/inverse/AutoMovieCorePlanarSupport";
 import type { PlanarSupportBox } from "./PlanarSupportBox";
 import { boundPlanarSupportCosine } from "./boundPlanarSupportCosine";
 

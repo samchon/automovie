@@ -106,7 +106,7 @@ export function prepareHumanArmSwivelKey(
           AutoMovieCoreQuaternion.rotateVector(turn, key.wrist),
         );
         const aimed: IAutoMovieHingedArmSwivel.IPreparedTarget = target(
-          resolve(reference).shoulder,
+          resolve.origin,
           wrist,
         );
         let theta: number | undefined;
@@ -134,7 +134,7 @@ export function prepareHumanArmSwivelKey(
           encode({ ...arm, lower: [angle, arm.lower[1], arm.lower[2]] }),
         );
         return distal(
-          resolve.proximal(q).upper,
+          resolve.upperAt(q),
           AutoMovieCoreQuaternion.multiply(turn, key.hand),
           q,
         );

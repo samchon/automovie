@@ -7,7 +7,7 @@ import {
   type IAutoMovieSequence,
 } from "@automovie/interface";
 
-import { AutoMovieCorePlayback } from "../../film/AutoMovieCorePlayback";
+import { AutoMovieCorePlayback } from "../../film/composition/AutoMovieCorePlayback";
 import { exactPlaybackHardCut } from "../film-shared/exactPlaybackHardCut";
 import { prepareFirstAtOrAfter } from "../keyframes/keyframeSearch";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";

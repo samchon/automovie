@@ -10,8 +10,8 @@ import type {
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { HORSE_PROFILE } from "./HORSE_PROFILE";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { layQuadrupedBodyArchetype } from "./layQuadrupedBodyArchetype";
@@ -101,11 +101,17 @@ describe("layQuadrupedBodyArchetype", (): void => {
     assert.equal(skin.boneIndices.length, 4 * vertices);
     assert.equal(skin.weights.length, 4 * vertices);
     for (let v = 0; v < vertices; v++) {
-      const weights: number[] = skin.weights.slice(4 * v, 4 * v + 4);
-      for (const weight of weights) assert.ok(weight >= 0 && weight <= 1, `vertex ${v} weight ${weight}`);
-      assert.ok(Math.abs(weights.reduce((a: number, b: number): number => a + b, 0) - 1) < 1e-12, `vertex ${v} sums to one`);
-      for (const index of skin.boneIndices.slice(4 * v, 4 * v + 4))
+      let sum: number = 0;
+      for (let k = 0; k < 4; ++k) {
+        const weight: number = skin.weights[4 * v + k]!;
+        assert.ok(weight >= 0 && weight <= 1, `vertex ${v} weight ${weight}`);
+        sum += weight;
+      }
+      assert.ok(Math.abs(sum - 1) < 1e-12, `vertex ${v} sums to one`);
+      for (let k = 0; k < 4; ++k) {
+        const index: number = skin.boneIndices[4 * v + k]!;
         assert.ok(Number.isInteger(index) && index >= 0 && index < skin.joints.length, `vertex ${v} joint ${index}`);
+      }
     }
     assert.equal(new Set(skin.joints).size, skin.joints.length);
     assert.equal(skin.binds.length, skin.joints.length);
@@ -190,9 +196,6 @@ describe("layQuadrupedBodyArchetype", (): void => {
     assert.ok((built.masses["trunk"] ?? 0) > 0);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations The rest glenoid and elbow give the collar plane. The fixture's upper limb gauge at 1.6 m withers gives its section radius independently of the mesh.
-   */
   test("keeps the fore collar at the upper bone's anatomical section", (): void => {
     const { positions, skin } = skinOf(built);
     const [root, elbow] = rig.limbs.leftFore;

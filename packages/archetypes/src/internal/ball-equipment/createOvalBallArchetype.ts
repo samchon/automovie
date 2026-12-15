@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeOvalBall } from "../../sport/AutoMovieArchetypeOvalBall";
+import { AutoMovieArchetypeOvalBall } from "../../sport/equipment/AutoMovieArchetypeOvalBall";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { contactsBallBuild } from "./contactsBallBuild";

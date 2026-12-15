@@ -1,4 +1,4 @@
-import type { AutoMovieMotionHumanWardrobe } from "../../../dressing/AutoMovieMotionHumanWardrobe";
+import type { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import type { IThreadRow } from "./IThreadRow";
 
 // Preserve the passage modes and cue names of 7c7029e77's wardrobe.

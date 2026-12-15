@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedRoot } from "@automovie/interface";
 
+import type { IHumanKeyReader } from "./IHumanKeyReader";
 import type { IHumanRootTrackKeys } from "./IHumanRootTrackKeys";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
@@ -7,8 +8,8 @@ import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 /** Prepare the body's keyed place and rotation as a world or live-frame root track. */
 export function prepareHumanRootTrack(
   keys: IHumanRootTrackKeys,
-  position?: (t: number) => readonly number[],
-  rotation?: (t: number) => readonly number[],
+  position?: IHumanKeyReader,
+  rotation?: IHumanKeyReader,
 ): IAutoMovieMotionHumanPreparedRoot {
   return {
     type: "root",

@@ -1,0 +1,225 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionRealization,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
+
+import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
+
+/**
+ * Analytic closed-form cylinder with an optional localized radial bump
+ * `bump(u)` (millimetres) so sagitta bounds can be checked independently.
+ */
+function syntheticTube(
+  name: string,
+  radiusMm: (u: number) => number,
+  domain: [number, number],
+): IAutoMovieSolidSurface {
+  const point = (
+    u: number,
+    v: number,
+  ): { success: true; value: [number, number, number] } => {
+    const r: number = radiusMm(u);
+    return { success: true, value: [r * Math.cos(v), u, r * Math.sin(v)] };
+  };
+  return {
+    name,
+    period: 2 * Math.PI,
+    domain,
+    orientation: 1,
+    point,
+    jet: (u: number, v: number) => {
+      const r: number = radiusMm(u);
+      const eps: number = 1e-4;
+      const dr: number = (radiusMm(u + eps) - radiusMm(u - eps)) / (2 * eps);
+      return {
+        success: true,
+        value: {
+          p: [r * Math.cos(v), u, r * Math.sin(v)],
+          u: [dr * Math.cos(v), 1, dr * Math.sin(v)],
+          v: [-r * Math.sin(v), 0, r * Math.cos(v)],
+          uu: [0, 0, 0],
+          uv: [-dr * Math.sin(v), 0, dr * Math.cos(v)],
+          vv: [-r * Math.cos(v), 0, -r * Math.sin(v)],
+        },
+      };
+    },
+  };
+}
+
+describe("thinConstructionFaceStations", (): void => {
+  const phases: number[] = Array.from(
+    { length: 32 },
+    (_: unknown, k: number): number => (2 * Math.PI * k) / 32,
+  );
+
+  test("thins a flat cylinder down to maxStationStep while keeping exact endpoints", (): void => {
+    const surface: IAutoMovieSolidSurface = syntheticTube(
+      "cyl",
+      (): number => 50,
+      [0, 200],
+    );
+    const dense: number[] = Array.from(
+      { length: 201 },
+      (_: unknown, i: number): number => i,
+    );
+    const result = thinConstructionFaceStations(surface, dense, phases, {
+      stationChord: 0.002,
+      maxStationStep: 0.025,
+    });
+    assert.equal(result.success, true);
+    if (!result.success) return;
+    const kept: number[] = result.value;
+    assert.equal(kept[0], 0);
+    assert.equal(kept[kept.length - 1], 200);
+    assert.equal(kept.length, 9);
+    for (let i: number = 1; i < kept.length; ++i) {
+      const gap: number = kept[i]! - kept[i - 1]!;
+      assert.ok(gap > 0);
+      assert.ok(gap <= 25 + 1e-9);
+    }
+  });
+
+  test("preserves dense rings across a localized high-curvature window while relaxing the surrounding wall", (): void => {
+    const radius = (u: number): number => {
+      if (u < 120 || u > 160) return 50;
+      const t: number = (u - 120) / 40;
+      return 50 + 8 * Math.sin(Math.PI * t);
+    };
+    const surface: IAutoMovieSolidSurface = syntheticTube(
+      "trunk",
+      radius,
+      [0, 200],
+    );
+    const dense: number[] = Array.from(
+      { length: 201 },
+      (_: unknown, i: number): number => i,
+    );
+    const result = thinConstructionFaceStations(surface, dense, phases, {
+      stationChord: 0.004,
+      maxStationStep: 0.025,
+      windows: [
+        {
+          start: 0.12,
+          end: 0.16,
+          stationChord: 0.00025,
+          maxStationStep: 0.005,
+        },
+      ],
+    });
+    assert.equal(result.success, true);
+    if (!result.success) return;
+    const kept: number[] = result.value;
+    assert.equal(kept[0], 0);
+    assert.equal(kept[kept.length - 1], 200);
+    const outside: number[] = kept.filter((u: number): boolean => u < 120);
+    const inside: number[] = kept.filter(
+      (u: number): boolean => u >= 120 && u <= 160,
+    );
+    assert.ok(outside.length <= 7, `expected coarse outside wall, got ${outside.length}`);
+    assert.ok(inside.length >= 9, `expected fine feature window, got ${inside.length}`);
+
+    // Verify independent sagitta bound inside the feature window (0.25 mm).
+    for (let i: number = 1; i < kept.length; ++i) {
+      const a: number = kept[i - 1]!;
+      const b: number = kept[i]!;
+      if (b <= 120 || a >= 160) continue;
+      const mid: number = (a + b) / 2;
+      const interp: number = (radius(a) + radius(b)) / 2;
+      const err: number = Math.abs(radius(mid) - interp);
+      assert.ok(err <= 0.25 + 1e-6, `sagitta ${err} mm exceeded 0.25 mm window budget`);
+    }
+  });
+
+  test("subdivides an overly long flat interval to satisfy maxStationStep", (): void => {
+    const surface: IAutoMovieSolidSurface = syntheticTube(
+      "bar",
+      (): number => 20,
+      [0, 100],
+    );
+    const result = thinConstructionFaceStations(surface, [0, 100], phases, {
+      maxStationStep: 0.025,
+    });
+    assert.equal(result.success, true);
+    if (!result.success) return;
+    assert.deepEqual(result.value, [0, 25, 50, 75, 100]);
+  });
+
+  test("reuses exact matching bisect ring probes without calling surface.point while matching fresh sampling bit-identically", (): void => {
+    const radius = (u: number): number =>
+      40 + 6 * Math.sin((Math.PI * u) / 100);
+    const baseSurface: IAutoMovieSolidSurface = syntheticTube(
+      "reused",
+      radius,
+      [0, 100],
+    );
+    let pointCalls: number = 0;
+    const countedSurface: IAutoMovieSolidSurface = {
+      ...baseSurface,
+      point: (
+        u: number,
+        v: number,
+      ): IAutoMovieResult<
+        AutoMovieVector3Tuple,
+        IAutoMovieGeometryError,
+        null
+      > => {
+        pointCalls += 1;
+        return baseSurface.point!(u, v);
+      },
+    };
+    const dense: number[] = Array.from(
+      { length: 51 },
+      (_: unknown, i: number): number => i * 2,
+    );
+    // 48 uniform phases (exact bisect probe grid) -> every selected probe matches bitwise.
+    const uniform48: number[] = Array.from(
+      { length: 48 },
+      (_: unknown, k: number): number => (2 * Math.PI * k) / 48,
+    );
+    const cachedRings: Map<number, AutoMovieVector3Tuple[]> = new Map();
+    for (const u of dense) {
+      const ring: AutoMovieVector3Tuple[] = uniform48.map(
+        (v: number): AutoMovieVector3Tuple => {
+          const read: IAutoMovieResult<
+            AutoMovieVector3Tuple,
+            IAutoMovieGeometryError,
+            null
+          > = baseSurface.point!(u, v);
+          assert.equal(read.success, true);
+          return read.success ? read.value : [0, 0, 0];
+        },
+      );
+      cachedRings.set(u, ring);
+    }
+    const spec: IAutoMovieConstructionRealization.IFaceGrid = {
+      stationChord: 0.001,
+      minStationStep: 0.004,
+      maxStationStep: 0.02,
+    };
+    const fresh: ReturnType<typeof thinConstructionFaceStations> =
+      thinConstructionFaceStations(
+        baseSurface,
+        dense,
+        uniform48,
+        spec,
+      );
+    const reused: ReturnType<typeof thinConstructionFaceStations> =
+      thinConstructionFaceStations(
+        countedSurface,
+        dense,
+        uniform48,
+        spec,
+        cachedRings,
+      );
+    assert.equal(fresh.success, true);
+    assert.equal(reused.success, true);
+    if (!fresh.success || !reused.success) return;
+    assert.deepEqual(reused.value, fresh.value);
+    assert.equal(pointCalls, 0);
+  });
+});

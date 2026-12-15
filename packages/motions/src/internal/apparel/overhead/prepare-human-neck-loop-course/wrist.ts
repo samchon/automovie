@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 
 /** Read the wrist already carrying the prop, in world space. */
 export function wrist(context: IAutoMovieMotionHumanActionContext, side: AutoMovieHumanSide): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 import type { IQuadrupedRootRangeConstraint } from "./IQuadrupedRootRangeConstraint";
 import { QUADRUPED_PELVIS_RANGE } from "./QUADRUPED_PELVIS_RANGE";

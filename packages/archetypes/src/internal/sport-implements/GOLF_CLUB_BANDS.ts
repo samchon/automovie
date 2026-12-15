@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeGolfClub } from "../../sport/AutoMovieArchetypeGolfClub";
+import type { AutoMovieArchetypeGolfClub } from "../../sport/equipment/AutoMovieArchetypeGolfClub";
 import { GOLF_CLUB_GRIP } from "./GOLF_CLUB_GRIP";
 import { GOLF_CLUB_RANDA_SOURCE } from "./GOLF_CLUB_RANDA_SOURCE";
 import { MAKER_UNREAD_SOURCE } from "./MAKER_UNREAD_SOURCE";

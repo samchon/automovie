@@ -34,6 +34,14 @@ describe("tetrahedralizeDelaunay", () => {
     assert.ok(volume6(mesh.points, mesh.tetrahedra[0]!) > 0);
   });
 
+  test("splits a simplex at an interior point into four that keep its volume", () => {
+    const corners: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+    const mesh = tetrahedralizeDelaunay([...corners, { x: 0.25, y: 0.25, z: 0.25 }]);
+    assert.equal(mesh.tetrahedra.length, 4);
+    const total: number = mesh.tetrahedra.reduce((sum: number, t) => sum + Math.abs(volume6(mesh.points, t)) / 6, 0);
+    assert.ok(Math.abs(total - 1 / 6) <= 1e-9);
+  });
+
   test("tiles the unit cube's cospherical corners with positive tetrahedra", () => {
     const mesh = tetrahedralizeDelaunay(cube);
     const volumes = mesh.tetrahedra.map((t) => volume6(mesh.points, t) / 6);

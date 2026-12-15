@@ -2,10 +2,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   AutoMovieCorePhysicalTracking,
-} from "../../physics/AutoMovieCorePhysicalTracking";
+} from "../../physics/solver/AutoMovieCorePhysicalTracking";
 import type {
   AutoMovieCorePhysicsTrackingTypes,
-} from "../../physics/AutoMovieCorePhysicsTrackingTypes";
+} from "../../physics/solver/AutoMovieCorePhysicsTrackingTypes";
 import { preparePhysicalTrackingForce } from "../physical-tracking/preparePhysicalTrackingForce";
 import { add, length, scale, subtract } from "../vectors/vector3";
 

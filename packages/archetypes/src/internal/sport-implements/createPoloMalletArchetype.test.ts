@@ -24,25 +24,25 @@ function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
 }
 
-function band(name: string, range: readonly [number, number], measure: (mallet: Mallet) => number) {
+function band(name: string, range: readonly [number, number], measure: (mallet: Mallet) => number): archetypeBandSweep.IRow<Mallet> {
   return {
     name,
     minimum: range[0],
     maximum: range[1],
     source: "provisional",
-    measure: (s: number): number => measure(requireArchetypeFixture(createPoloMalletArchetype({}, s))),
+    measure,
   };
 }
 
 describe("createPoloMalletArchetype", (): void => {
   test("draws the length, head and grip across their bands", (): void => {
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         band("mallet length", LENGTH, (m) => archetypeExtent(m, "y", ["grip"]).high),
         band("head length", HEAD_LENGTH, (m) => archetypeExtent(m, "x", ["head"]).size),
         band("head diameter", HEAD_DIAMETER, (m) => archetypeExtent(m, "y", ["head"]).size),
         band("grip diameter", GRIP_DIAMETER, (m) => archetypeExtent(m, "x", ["grip"]).size),
-      ]),
+      ], (seed: number): Mallet => requireArchetypeFixture(createPoloMalletArchetype({}, seed))),
       [],
     );
   });

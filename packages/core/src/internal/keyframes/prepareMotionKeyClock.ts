@@ -13,6 +13,10 @@ import type { IMotionKeyClock } from "./key-clock/IMotionKeyClock";
 import type { IMotionKeyLocation } from "./key-clock/IMotionKeyLocation";
 import { prepareSegment } from "./keyframeSearch/prepareSegment";
 
+const SUBNORMAL_SCALE: number = powBinary64(2, 512);
+const MAX_DIRECT_STEP: number = powBinary64(2, 1022);
+const MIN_NORMAL_STEP: number = powBinary64(2, -1022);
+
 /** Prepare one clock for all channels and snapshot the key seconds. */
 export function prepareMotionKeyClock(
   input: readonly number[],
@@ -69,14 +73,14 @@ export function prepareMotionKeyClock(
       // The binary64 subtraction rounds the same exact difference. The
       // widened span still comes from the rational where subtraction may overflow.
       const step: number = times[index + 1]! - start;
-      if (step > powBinary64(2, 1022)) {
+      if (step > MAX_DIRECT_STEP) {
         const scale: number = 1 / 8;
         const reciprocal: number = 1 / roundMotionKeyFraction(scaleMotionKeyFraction(span, 1n, 8n));
         const origin: number = start * scale;
         return (t: number): number => (t * scale - origin) * reciprocal;
       }
-      if (step < powBinary64(2, -1022)) {
-        const scale: number = powBinary64(2, 512);
+      if (step < MIN_NORMAL_STEP) {
+        const scale: number = SUBNORMAL_SCALE;
         const reciprocal: number = 1 / (step * scale);
         return (t: number): number => (t - start) * scale * reciprocal;
       }

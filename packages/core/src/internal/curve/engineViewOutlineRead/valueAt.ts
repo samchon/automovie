@@ -1,6 +1,6 @@
 import type { IAutoMovieViewOutline } from "@automovie/interface";
 
-import { AutoMovieCoreNaturalSpline } from "../../../geometry/AutoMovieCoreNaturalSpline";
+import { AutoMovieCoreNaturalSpline } from "../../../geometry/curve/AutoMovieCoreNaturalSpline";
 import { value as valueViewHermite } from "../engineViewHermite/value";
 
 /**

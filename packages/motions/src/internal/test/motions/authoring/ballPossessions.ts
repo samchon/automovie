@@ -7,14 +7,6 @@ import type { IAutoMovieMotionHumanBallPlay } from "@automovie/interface";
  *
  * @param play The ball's play from AutoMovieMotionHumanPerformance.play.
  * @returns The labels.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States the label grammar, the order and what is omitted.
- * @evidenceExclude contracts/development/implementation.md#principled-implementation A projection of the play's own records with no computation.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One shared projection replaces each sport test's own.
- * @evidenceExclude contracts/development/implementation.md#prohibited-implementation-shortcuts No values are derived.
- * @evidenceExclude contracts/development/implementation.md#efficient-algorithms One pass over the events.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work Nothing is cached.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns a fresh list.
  */
 export function ballPossessions(play: IAutoMovieMotionHumanBallPlay): string[] {
   return play.events.flatMap(

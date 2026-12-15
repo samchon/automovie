@@ -21,8 +21,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
@@ -310,11 +310,12 @@ export function prepareArmWrestleRole(
         reason: "the asked turn moves the displayed elbow off its planted table support",
         fix: "reduce the pin angle or bring the seated arms nearer the support faces",
       }, filmTime, reached));
-    if (AutoMovieCoreVector3.distance(hand.worldPosition, wristGoal.point) > AutoMovieCoreFilmTolerance.SITE ||
-        AutoMovieCoreQuaternion.angle(hand.worldRotation, wristGoal.rotation) * 180 / Math.PI > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
+    const distance: number = AutoMovieCoreVector3.distance(hand.worldPosition, wristGoal.point);
+    const attitude: number = AutoMovieCoreQuaternion.angle(hand.worldRotation, wristGoal.rotation) * 180 / Math.PI;
+    if (distance > AutoMovieCoreFilmTolerance.SITE || attitude > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
       findings.push(finding({
         kind: "reach", axis: "clasp", value: partner,
-        reason: "the displayed hand does not follow the paired clasp through its turn",
+        reason: `the displayed hand misses the paired clasp by ${distance} m and ${attitude} degrees`,
         fix: "adjust the seated entries or reduce the authored turn",
       }, filmTime, hand.worldPosition));
     return findings;

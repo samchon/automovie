@@ -20,10 +20,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieHumanPreparedSkin } from "../../skeleton/AutoMovieHumanPreparedSkin";
+import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
+import type { IHumanSkinTube } from "../test/skin-rig/IHumanSkinTube";
+import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanJawAngles } from "./humanJawAngles";
@@ -158,11 +160,15 @@ function syntheticMesh(
 }
 
 describe("prepareHumanSkin universal anatomical invariants", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A trim may drop every triangle at a construction point. That point has no material address on the surviving surface.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepare identical triangles with and without an unused point inserted between two seam copies. Verify the indexed surface, material coordinates and deformed positions after a jaw turn.
-   * @evidence contracts/development/testing.md#independent-expectations The upper lip ends the trunk chart at station one. Allow 1e-12 in normalized station or radians for arithmetic rounding and one nanometre for an attachment on the posed skin.
-   */
+  let skin: IAutoMovieHumanPreparedSkin | undefined;
+  function prepareSyntheticSkin(): IAutoMovieHumanPreparedSkin {
+    return skin ??= prepareHumanSkin(
+      syntheticMesh(),
+      createHumanSkinTubeFrames(),
+      createHumanSkinTubeFace(),
+    );
+  }
+
   test("trimming away a vertex preserves the surface and its attachment chart", (): void => {
     const source: ReturnType<typeof syntheticMesh> = syntheticMesh();
     const trimmed: ReturnType<typeof syntheticMesh> = syntheticMesh();
@@ -181,7 +187,12 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const end: number = right.coordinate(lip).station;
     assert.ok(Math.abs(end - 1) < 1e-12, `upper lip station ${end}`);
     assert.deepEqual(right.bodyMesh.indices, source.indices);
-    assert.deepEqual(right.bodyMesh.positions, source.positions);
+    // Preparation quantizes base attributes to single precision for the
+    // compact archive; compare against the exactly quantized source.
+    assert.deepEqual(
+      right.bodyMesh.positions,
+      source.positions.map((v: number): number => Math.fround(v)),
+    );
     const a: IAutoMovieHumanSkinInstance = left.instantiate();
     const b: IAutoMovieHumanSkinInstance = right.instantiate();
     try {
@@ -206,11 +217,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       b.dispose();
     }
   });
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A contact-free preparation reports each completed stage in order, independently of the observer.
-   * @evidence contracts/development/testing.md#behavioral-verification Compare stage notifications with the prepared record while changing the observer's local copies.
-   * @evidence contracts/development/testing.md#independent-expectations The skeleton comes first, assembly last, and a disabled contact bake takes no lap.
-   */
   test("stage progress preserves the measured times and reports only executed stages", (): void => {
     const events: IAutoMovieHumanSkinPreparationStage[] = [];
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
@@ -235,11 +241,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A partial skin can supply an isolated rigid eye without a mirrored piece.
-   * @evidence contracts/development/testing.md#behavioral-verification A lone globe survives preparation and rigid placement at rest.
-   * @evidence contracts/development/testing.md#independent-expectations The unmirrored eye belongs to the right bone and stays on its input coordinates at rest.
-   */
   test("prepares a single right globe without a left piece", (): void => {
     const positions: number[] = [0.08, 1.58, 0.032, 0.09, 1.58, 0.032, 0.08, 1.59, 0.032];
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
@@ -255,7 +256,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
     const globe: Float64Array = instance.partPositions("eye.globe");
     for (let i: number = 0; i < positions.length; ++i)
-      assert.ok(Math.abs(globe[i]! - positions[i]!) < 1e-12);
+      // Preparation quantizes base attributes to single precision for the
+      // compact archive: a metre-scale coordinate moves by at most half a
+      // binary32 ulp, about 1.2e-7 m. The rigid placement itself reproduces
+      // the input within 2.3e-10 m, so 2e-7 admits exactly the quantization.
+      assert.ok(Math.abs(globe[i]! - positions[i]!) < 2e-7);
     instance.dispose();
   });
 
@@ -315,13 +320,16 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     assert.equal(tongueHelpers.size, 11);
     assert.equal(prepared.tongueMotions.length > 0, true);
     for (const part of prepared.mouthMeshes) {
-      assert.equal(part.mesh.positions[0], 0.09);
+      // Preparation quantizes base attributes to single precision for the
+      // compact archive; the authored coordinate survives as its binary32 value.
+      assert.equal(part.mesh.positions[0], Math.fround(0.09));
       const skin = part.mesh.skin!;
       assert.equal(skin.joints[0], part.bone);
-      for (let v: number = 0; v < skin.weights.length / 4; ++v)
-        assert.ok(
-          Math.abs(skin.weights.slice(4 * v, 4 * v + 4).reduce((a, b) => a + b) - 1) < 1e-12,
-        );
+      for (let v: number = 0; v < skin.weights.length / 4; ++v) {
+        let sum: number = 0;
+        for (let k: number = 0; k < 4; ++k) sum += skin.weights[4 * v + k]!;
+        assert.ok(Math.abs(sum - 1) < 1e-6);
+      }
       if (part.name === "mouth.tongue")
         assert.ok(skin.joints.slice(1).every((j) => tongueHelpers.has(j)));
       else {
@@ -381,11 +389,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("zero pose reproduces exact rest mesh and mirrored poses preserve exact bilateral symmetry", (): void => {
-    const prepared = prepareHumanSkin(
-      syntheticMesh(1),
-      createHumanSkinTubeFrames(1),
-      createHumanSkinTubeFace(1),
-    );
+    const prepared: IAutoMovieHumanPreparedSkin = prepareSyntheticSkin();
     const inst = prepared.instantiate();
     const restOut = inst.positions();
     for (let i: number = 0; i < restOut.length; ++i) {
@@ -474,11 +478,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation A gaze turns the eye and a silent viseme leaves the unrelated smile expression intact.
-   * @evidence contracts/development/testing.md#behavioral-verification The posed bone and effective morph weights are read through the skin instance.
-   * @evidence contracts/development/testing.md#independent-expectations Bone gaze consumes its channel before rendering, even when a carried shape has the same name.
-   */
   test("bone gaze consumes its channel without also driving the carried gaze shape", (): void => {
     const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
       syntheticMesh(),
@@ -523,11 +522,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("upper lip and lower lip keep distinct weights and separate when jaw opens", (): void => {
-    const prepared = prepareHumanSkin(
-      syntheticMesh(1),
-      createHumanSkinTubeFrames(1),
-      createHumanSkinTubeFace(1),
-    );
+    const prepared: IAutoMovieHumanPreparedSkin = prepareSyntheticSkin();
     const inst = prepared.instantiate();
     // vertex 28 = upperLip, vertex 29 = lowerLip, vertex 30 = chin
     const restPos = Float64Array.from(inst.positions());
@@ -554,11 +549,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   test("a viseme's weight moves the joints its viseme binds, in place of their channels", (): void => {
-    const prepared = prepareHumanSkin(
-      syntheticMesh(1),
-      createHumanSkinTubeFrames(1),
-      createHumanSkinTubeFace(1),
-    );
+    const prepared: IAutoMovieHumanPreparedSkin = prepareSyntheticSkin();
     const flexion = (weights: Record<string, number>): number => {
       const inst = prepared.instantiate();
       assert.equal(inst.patch({ expressionWeights: weights }).success, true);
@@ -681,17 +672,8 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     b.dispose();
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Tests helper scale through updates, snapshots, restore and refused patches.
-   * @evidence contracts/development/testing.md#behavioral-verification Exercises the public instance on a synthetic rig with a declared tongue helper.
-   * @evidence contracts/development/testing.md#independent-expectations A copied pose retains its scale when the input changes. A zero axis violates the positive scale contract.
-   */
   test("copies helper scale and refuses a collapsed axis without changing the pose", (): void => {
-    const instance: IAutoMovieHumanSkinInstance = prepareHumanSkin(
-      syntheticMesh(),
-      createHumanSkinTubeFrames(),
-      createHumanSkinTubeFace(),
-    ).instantiate();
+    const instance: IAutoMovieHumanSkinInstance = prepareSyntheticSkin().instantiate();
     const helper: IAutoMovieHelperPose = {
       bone: "tongueTip",
       flexion: null,
@@ -859,17 +841,16 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
   });
 
   for (const method of ["linear", "dual-quaternion"] as const)
-    /**
-     * @evidence contracts/development/common.md#meaningful-documentation Checks every vertex under combined pose and expression for both supported blends.
-     * @evidence contracts/development/testing.md#behavioral-verification Locates each vertex in a synthetic surface chart and reads its posed attachment through the instance.
-     * @evidence contracts/development/testing.md#independent-expectations At a triangle corner the barycentric interpolation must match the directly skinned vertex within one nanometre.
-     */
     test(`${method} skins every located vertex onto its posed and expressed position`, (): void => {
-      const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-        createHumanSkinTubeMesh(),
-        createHumanSkinTubeFrames(),
-        { ...createHumanSkinTubeFace(), method },
-      );
+      // The default preparation skins by dual quaternions.
+      const prepared: IAutoMovieHumanPreparedSkin =
+        method === "dual-quaternion"
+          ? prepareHumanSkinTube(true).skin
+          : prepareHumanSkin(
+              createHumanSkinTubeMesh(),
+              createHumanSkinTubeFrames(),
+              { ...createHumanSkinTubeFace(), method },
+            );
       const undriven: IAutoMovieMeshMorphTarget | undefined = (
         prepared.bodyMesh.targets ?? []
       ).find(
@@ -908,11 +889,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       instance.dispose();
     });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation The driven body rig rejects an unenclosed helper station on open tubes and replaces roll slots on a closed box using 8-slot linear blend skinning.
-   * @evidence contracts/development/testing.md#behavioral-verification Check that rest normals precede the body transfer and helper split. Pose an arm with and without contact, resolve every joint index and compare the posed surface before and after decoding.
-   * @evidence contracts/development/testing.md#independent-expectations A normalized 8-slot linear binding stays inside its final palette without body strain reconstruction, preserves MetaHuman drivers across encode/decode, and moves the arm sample under helper posing.
-   */
   test.each([false, true])("the driven body uses 8-slot linear helpers and preserves its joint palette with contact %s", (contact: boolean): void => {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const options: AutoMovieHumanPreparedSkin.IPrepareOptions = {
@@ -996,7 +972,10 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         assert.ok(skin.joints[skin.boneIndices[k]!] !== undefined);
         sum += skin.weights[k]!;
       }
-      assert.ok(Math.abs(sum - 1) < 1e-12);
+      // Weights quantize to binary32 once at preparation for the compact
+      // archive. Eight slots round by at most one half-ulp each, under 5e-7
+      // in total; admission tolerates 1e-6.
+      assert.ok(Math.abs(sum - 1) < 1e-6);
     }
     const instance: IAutoMovieHumanSkinInstance = prepared.instantiate();
     const loaded: IAutoMovieHumanSkinInstance = restored.instantiate();
@@ -1017,11 +996,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     instance.dispose();
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Check the dense tube's geometry, physical aliases, bindings and morph deltas independently.
-   * @evidence contracts/development/testing.md#behavioral-verification The real preparation runs on fixed tubes, frames and face landmarks with contact enabled.
-   * @evidence contracts/development/testing.md#independent-expectations The input tubes give the rest coordinates. The central incisor and the resolved jaw pivot determine the opening radius. SHA-256 values pin the remaining outputs at the documented quantization.
-   */
   test("dense tube preparation reproduces its pinned outputs", (): void => {
     // Normals and physical vertices were pinned at a784225a94,
     // before #5085 replaced its object code with typed arrays. The bone
@@ -1035,24 +1009,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // changed 16 quantized leg contacts by at most 0.061 micrometres.
     // Neither change moved a target outside contact. Carrying the face units
     // by degree-one moving least squares (#5089) changed only the targets.
+    // The compact archive hashes decoded integer-folded octahedral I16 normals
+    // and normalized U16 weights after preparation. Targets bake against those
+    // U16 weights and binary32 rest positions; position deltas use binary32.
     // Integer values hash exactly. Round normals and deltas to 1e-9 and weights
     // to 1e-7 before hashing.
-    const tube: ReturnType<typeof createHumanSkinTubeMesh> =
-      createHumanSkinTubeMesh();
-    const rest: number[] = Array.from(tube.positions);
+    const rest: number[] = Array.from(createHumanSkinTubeMesh().positions);
     const face: ReturnType<typeof createHumanSkinTubeFace> =
       createHumanSkinTubeFace();
-    const progress: string[] = [];
-    const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-      tube,
-      createHumanSkinTubeFrames(),
-      {
-        ...face,
-        onContactProgress: (part: string): void => {
-          progress.push(part);
-        },
-      },
-    );
+    const { skin: prepared, progress }: IHumanSkinTube = prepareHumanSkinTube(true);
     // The incisor pair is symmetric. Its midpoint lies on the midline
     // at either central incisor's sagittal edge, in millimetres.
     const incisor: IAutoMovieHumanToothPlacement = face.mouth.teeth.find(
@@ -1079,14 +1044,21 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     );
     const mesh: IAutoMovieMesh = prepared.bodyMesh;
     assert.equal(mesh.positions.length, rest.length);
+    // Preparation quantizes base attributes to single precision for the
+    // compact archive: a metre-scale coordinate moves by at most half a
+    // binary32 ulp, about 1.2e-7 m, far below any micrometre clearance.
     for (let i: number = 0; i < rest.length; ++i)
       assert.ok(
-        Math.abs(mesh.positions[i]! - rest[i]!) < 1e-12,
-        `Rest coordinate ${i} changed by at least 1e-12 m`,
+        Math.abs(mesh.positions[i]! - rest[i]!) < 2e-7,
+        `Rest coordinate ${i} changed by at least 2e-7 m`,
       );
-    const rounded = (values: readonly number[], step: number): number[] =>
-      values.map((value: number): number => Math.round(value / step));
-    const digest = (values: readonly number[]): string =>
+    const rounded = (values: ArrayLike<number>, step: number): number[] => {
+      const out: number[] = new Array<number>(values.length);
+      for (let i: number = 0; i < values.length; ++i)
+        out[i] = Math.round(values[i]! / step);
+      return out;
+    };
+    const digest = (values: ArrayLike<number>): string =>
       createHash("sha256")
         .update(Buffer.from(Float64Array.from(values).buffer))
         .digest("hex");
@@ -1116,15 +1088,15 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       {
         vertices: 11128,
         normals:
-          "08ff8bb2869d814926bff466792c0b7d4c1e0b2445565c79524c64b26ffcf9d4",
+          "4c6ebdae0bc7764fdab1b0d46fec36b2001f988b3ded7708f267362ac8aa1b92",
         boneIndices:
           "3011584aafa9f2166dffbfefd9fb711754034f625a2484adedc4dc0bb0c41ea2",
         weights:
-          "7aed0a1cf1a80139134cedca146e1543f772bc3fdad605d13503a36e0b0a7816",
+          "008a36a9022e6c2c0535694d107ac8f5662d4aa190e57adf4cb55a04392d0603",
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "11d718a38cecf92bab04d3f5065b4a83b384bea495af352c87f204a2aaabbca8",
+          "f0915697e25a3284c45374d729f4534d5b22232425d7f1a37eb605bc9a899433",
       },
     );
   });

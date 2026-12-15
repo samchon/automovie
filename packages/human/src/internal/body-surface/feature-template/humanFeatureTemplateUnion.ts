@@ -1,7 +1,7 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanFeatureTemplate } from "../../../generation/AutoMovieHumanFeatureTemplate";
+import type { AutoMovieHumanFeatureTemplate } from "../../../generation/head/face/AutoMovieHumanFeatureTemplate";
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 import { humanFeatureTemplateHeight } from "./humanFeatureTemplateHeight";
 import { humanFeatureTemplateRead } from "./humanFeatureTemplateRead";
@@ -16,14 +16,6 @@ import { humanFeatureTemplateRead } from "./humanFeatureTemplateRead";
  * @param templates The features, each branch after the template it joins.
  * @param p The point in the segment's frame, mm.
  * @param normal The host wall's unit normal at `p`, for host-standing templates.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The cubic smooth maximum is the C2 union the head's bodies are joined by (generalization.md, Neck and head), and the smoothstep weight is C2 and zero at a zero height, so the union is C2 and exact outside every branch.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One sum and one blend per branch, in the given order.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts A branch whose template is not listed before it, or that joins a template of the other sign, is refused; nothing is summed where a junction is declared.
- * @evidence contracts/development/common.md#meaningful-documentation States the union's formula, its overshoot `k / 6` and its order.
- * @evidence contracts/development/implementation.md#efficient-algorithms One reading per template.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure reading coordinates no shared work.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
  */
 export function humanFeatureTemplateUnion(templates: readonly AutoMovieHumanFeatureTemplate.ITemplate[], p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): number {
   let field: number = 0;

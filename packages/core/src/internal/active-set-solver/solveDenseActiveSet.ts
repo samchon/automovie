@@ -1,6 +1,6 @@
 import type {
   AutoMovieCorePhysics,
-} from "../../physics/AutoMovieCorePhysics";
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import { solveXpbdDualActiveSet } from "./solveXpbdDualActiveSet";
 
 export function solveDenseActiveSet(

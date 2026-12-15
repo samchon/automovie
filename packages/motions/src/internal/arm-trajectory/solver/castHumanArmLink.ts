@@ -2,48 +2,43 @@ import type { AutoMovieCorePhysicsGjkTypes } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
-import type {
-  IHumanArmTrajectoryLinksStep,
-} from "../kinematics/IHumanArmTrajectoryLinksStep";
 
 /**
- * Each of a part's solids cast over frames of an interval: the convex hull of
- * its places at those frames, each carried into a shape's frame at the
- * interval's first waypoint (`prepareHumanArmSweepHalfStepCarry`): the cast
- * hull of trajopt, the convex hull of consecutive poses (Schulman et al.
- * 2014, section IV-B), over the whole interval or over one frame step of it.
- * Parameter c: The context.
- * Parameter a: The arm.
- * Parameter k: The interval's first waypoint, whose frame of the shape the places
- * are carried into.
- * Parameter part: The part.
- * Parameter frames: The waypoints of the frames cast over, in order.
- * Parameter shape: The shape, by its index in the frame at `k`.
- * Returns: The reader of the casts, one per solid the part has at the first
- * frame, at the arm's solids at those frames, in order.
+ * Cast each solid through the interval in the obstacle's first frame
+ * (Schulman et al. 2014, section IV-B). A fixed obstacle needs no carry.
+ * With a constant layout, a pair of frames is a contiguous slice of the
+ * whole cast. Keep vertex order for the GJK support tie break.
  */
 export function castHumanArmLink(
-  carries: readonly ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[],
-  steps: readonly IHumanArmTrajectoryLinksStep[],
-  part: number,
+  carries: readonly ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[] | undefined,
+  steps: readonly (readonly AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined)[],
   from: number,
   through: number,
+  whole?: readonly AutoMovieCorePhysicsGjkTypes.ISolid[],
 ): AutoMovieCorePhysicsGjkTypes.ISolid[] {
-  const first: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] =
-    steps[from]?.solids[part] ?? [];
+  const first: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] = steps[from] ?? [];
   return first.map(
-    (
-      _: AutoMovieCorePhysicsGjkTypes.ISolid,
-      i: number,
-    ): AutoMovieCorePhysicsGjkTypes.ISolid => {
+    (solid: AutoMovieCorePhysicsGjkTypes.ISolid, i: number): AutoMovieCorePhysicsGjkTypes.ISolid => {
+      if (whole !== undefined) {
+        const width: number = solid.points.length;
+        return {
+          radius: solid.radius,
+          points: whole[i]!.points.slice(from * width, (through + 1) * width),
+        };
+      }
       const points: IAutoMovieVector3[] = [];
       let radius: number = 0;
       for (let j: number = from; j <= through; ++j) {
-        const at: AutoMovieCorePhysicsGjkTypes.ISolid | undefined =
-          steps[j]!.solids[part]?.[i];
+        const at: AutoMovieCorePhysicsGjkTypes.ISolid | undefined = steps[j]?.[i];
         if (at === undefined) continue;
         radius = Math.max(radius, at.radius);
-        for (const p of at.points) points.push(carries[j]!(p).point);
+        const carry: ReturnType<typeof prepareHumanArmSweepHalfStepCarry> | undefined =
+          carries?.[j];
+        if (carry === undefined) {
+          for (const p of at.points) points.push(p);
+        } else {
+          for (const p of at.points) points.push(carry(p).point);
+        }
       }
       return { points, radius };
     },

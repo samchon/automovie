@@ -2,7 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
-import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
+import type { AutoMovieMotionRotorcraft } from "../../../primitives/entity/aircraft/AutoMovieMotionRotorcraft";
 import { fixtureEntities } from "../../test/motions/fixtureEntities";
 import { autorotate as rotorcraftAutorotate } from "./autorotate";
 
@@ -25,10 +25,6 @@ function predicate(title: string, condition: boolean): void {
  *    positions and accumulated travel on that same clock.
  * 2. The terminal pose holds, and a backward seek replays the earlier pose.
  * 3. A fixed joint or an entry on the flare marker reports its exact refusal.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Identifies the film cues, named blade travel, endpoint hold, replay and refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the template's public plan and refusal results.
- * @evidence contracts/development/testing.md#independent-expectations Reads the authored positions at the cue seconds and checks signed blade travel against the area under the keyed speeds.
  */
 describe("entity rotorcraft autorotation", () => {
   test("bind a helicopter's prepared autorotation keys and blade travel to its rig", () => {

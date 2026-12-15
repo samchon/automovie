@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeControl } from "../../architecture/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../../architecture/interior/AutoMovieArchetypeControl";
 
 /** A drawn control lever model and the dimensions it fixes. */
 export interface IControlModel {

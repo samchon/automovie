@@ -123,15 +123,16 @@ export function createPolearmArchetype(
       AutoMovieCoreVector3.create(0, length + head / 2, 0),
       { color: "#c9ccd1", share },
     );
-  builder.affordance({
-    id: "tip",
-    kind: "surface",
-    direction: "along",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, length + head, 0),
-    ),
-    extent: null,
-  });
+  const top: ReturnType<typeof AutoMovieArchetypeFrame.upright> =
+    AutoMovieArchetypeFrame.upright(AutoMovieCoreVector3.create(0, length + head, 0));
+  for (const id of ["tip", "point"] as const)
+    builder.affordance({
+      id,
+      kind: "surface",
+      direction: "along",
+      frame: top,
+      extent: null,
+    });
   builder.affordance({
     id: "butt",
     kind: "surface",

@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import type { AutoMovieCoreMotionHop } from "../../motion/AutoMovieCoreMotionHop";
-import { AutoMovieCoreAir } from "../../physics/AutoMovieCoreAir";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import type { AutoMovieCoreMotionHop } from "../../motion/trajectory/AutoMovieCoreMotionHop";
+import { AutoMovieCoreAir } from "../../physics/dynamics/AutoMovieCoreAir";
 import type { IVerticalHopStance as IPrepareVerticalHopStanceVerticalHopStance } from "../motion-stance/prepare-vertical-hop-stance/IVerticalHopStance";
 import { prepareVerticalHopStance } from "../motion-stance/prepareVerticalHopStance";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";

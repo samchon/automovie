@@ -1,4 +1,4 @@
-import type { IAutoMovieExternalMotionInspection } from "../motion/IAutoMovieExternalMotionInspection";
+import type { IAutoMovieExternalMotionInspection } from "../motion/retarget/IAutoMovieExternalMotionInspection";
 import type { AutoMovieExternalModelIngestProfile } from "./AutoMovieExternalModelIngestProfile";
 import type { AutoMovieExternalModelResourceResolver } from "./AutoMovieExternalModelResourceResolver";
 import type { IAutoMovieExternalModelResource } from "./IAutoMovieExternalModelResource";

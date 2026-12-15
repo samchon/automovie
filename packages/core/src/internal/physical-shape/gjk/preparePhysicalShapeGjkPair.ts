@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { GjkEnclosure } from "./GjkEnclosure";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
@@ -21,6 +21,9 @@ import { readGjkCorePoints } from "./readGjkCorePoints";
 import { toGjkExactInterval } from "./toGjkExactInterval";
 import { toGjkExactVector } from "./toGjkExactVector";
 import { unresolvedGjkBound } from "./unresolvedGjkBound";
+
+const FILTER_MAX: number = powBinary64(2, 450);
+const FILTER_MIN: number = powBinary64(2, -450);
 
 export function preparePhysicalShapeGjkPair(
   a: IAutoMoviePhysicalShape,
@@ -130,7 +133,7 @@ function prepareRotation(
     Math.abs(q.w),
   );
   const divisor: IGjkInterval = toGjkExactInterval(
-    largest < powBinary64(2, -450) || largest > powBinary64(2, 450)
+    largest < FILTER_MIN || largest > FILTER_MAX
       ? largest
       : 1,
   );

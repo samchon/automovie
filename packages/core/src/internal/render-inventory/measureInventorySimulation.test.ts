@@ -10,11 +10,6 @@ import { test } from "vitest";
 import { AutoMovieCoreRenderMeasure } from "../../render/AutoMovieCoreRenderMeasure";
 import { fluidDomain } from "../test/motions/fluidDomain";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Exercises water inventory for a wet strip, a strip with a wall and a fully solid strip.
- * @evidence contracts/development/testing.md#behavioral-verification Uses the public simulation inventory with an in-memory domain and checks cost attribution as well as totals.
- * @evidence contracts/development/testing.md#independent-expectations A two-cell strip has six corner vertices, two triangles per available cell, forty attribute bytes per vertex and twelve budgeted index bytes per triangle.
- */
 test("accounts for the full corner lattice and drawable cells of thin water domains", (): void => {
   for (const [solid, triangles, draws] of [
     [[false, false], 4, 1],

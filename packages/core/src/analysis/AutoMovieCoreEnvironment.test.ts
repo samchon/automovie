@@ -151,10 +151,6 @@ describe("AutoMovieCoreEnvironment context", (): void => {
    * 7. Hemisphere directions have the requested population, unit length and positive
    *    normal projection for both signs of normal z, an oblique normal and a
    *    singleton; fractional/zero counts and zero normals are refused.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the actual context validator, instant/solid projection, slab/union/horizon predicates and hemisphere sampler through ordered parts. Literal statuses, fields, ray verdicts, lengths/norms/projections, replay and located throws expose lost records, wrong horizon signs or scale-sensitive parallel clipping. Each nonfinite instant field must produce only its own range finding. At equal positive coordinate ratios, a normal with two maximum finite components yields the unit-scale ray's samples.
-   * @evidence contracts/development/testing.md#independent-expectations Local unit-box inequalities determine ray entry/exit, exact face touch and the 0.5-versus-1 distance boundary; positive normal rescaling preserves one half-space. Sample directions must number count, have unit norm at original 1e-9 tolerance and positive normal dot product. Repeated JSON direction text checks only same-process deterministic serialization, not cross-platform execution or cosine-distribution accuracy; projection assertions observe id/count rather than reference ownership or complete field identity.
-   * @evidence contracts/development/common.md#meaningful-documentation Validates site instants, building-owned IDs and occluder planes. Exercises tangent, parallel and range-limited rays, scale-invariant plane clipping, hemisphere directions and malformed direction or sample inputs.
    */
   test("validate declared site observations and exercise instant lookup, convex-ray clipping, ground directions and deterministic hemisphere sampling", (): void => {
     const context: IAutoMovieEnvironmentContext = analysisContext();
@@ -667,10 +663,6 @@ describe("AutoMovieCoreEnvironment.validateContext direction norms", (): void =>
    * Scenarios:
    * 1. Overflowing site north, ground up and sun directions are refused at their vector paths.
    * 2. Large directions with representable norms keep above-horizon acceptance and below-horizon beam refusal.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Exercises the real environment validator and requires located range violations for overflowing norms, catching the former silent usable-direction skip.
-   * @evidence contracts/development/testing.md#independent-expectations Two Number.MAX_VALUE components have an unrepresentable Euclidean norm; vertical finite rescaling preserves the sign of solar elevation. Expected paths follow the public validator contract.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks overflow at site north, ground up and instant sun paths. Compares large representable directions above and below the horizon while the beam remains positive.
    */
   test("A direction with finite components cannot bypass the horizon rule through an overflowing norm", (): void => {
     for (const field of ["north", "ground", "sun"] as const) {
@@ -750,10 +742,6 @@ describe("AutoMovieCoreEnvironment.solveSunPosition", (): void => {
    * 5. Nonfinite site and atmosphere values and fractional integer UTC fields throw
    *    naming the field. A fractional second, second 60 and equivalent longitudes
    *    apart by one turn are admitted.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the exported solver on calendar instants and asserts its zenith, azimuth and elevation, the refraction gate through pressure sensitivity, and its refusals; a wrong Julian Day, sidereal time, azimuth convention or refraction gate moves these angles by far more than the tolerance.
-   * @evidence contracts/development/testing.md#independent-expectations The first case's values are the published example of Reda and Andreas 2004 (NREL/TP-560-34302, table A5.1); the 0.02-degree tolerance is the issue's bound on the low-accuracy method. The equinox case follows from declination near zero and an equation of time near -7.5 minutes. Refraction proportional to pressure is the cited equation 42's form, not the implementation's output.
-   * @evidence contracts/development/common.md#meaningful-documentation Compares the solver to the published Reda and Andreas site and an equatorial equinox. Exercises pressure-sensitive refraction, finite site inputs, integral civil fields, fractional seconds and the inclusive leap-second bound.
    */
   test("solve the sun's topocentric position against the published example of the solar position report and against the geometry of an equinox at the equator", (): void => {
     const example: IAutoMovieSunPosition =

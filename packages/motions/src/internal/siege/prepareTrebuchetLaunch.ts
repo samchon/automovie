@@ -18,8 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
-import type { AutoMovieMotionSiege } from "../../siege/AutoMovieMotionSiege";
+import { AutoMovieMotionProp } from "../../primitives/entity/prop/AutoMovieMotionProp";
+import type { AutoMovieMotionSiege } from "../../templates/siege/AutoMovieMotionSiege";
 import { describePropMotionFinding } from "../entity-interaction/prop-motion/describePropMotionFinding";
 import { refusePropMotion } from "../entity-interaction/prop-motion/refusePropMotion";
 import { prepareBallisticElevation } from "../prop-flight/prepareBallisticElevation";
@@ -291,7 +291,7 @@ export function prepareTrebuchetLaunch<
       projectile: {
         origin: pouchAtLaunch.position,
         velocity: launchVelocity,
-        gravity: AutoMovieCoreGravity.DOWN,
+        gravity: AutoMovieCoreGravity.down(),
         attitude: { kind: "fixed", rotation: pouchAtLaunch.rotation },
       },
       radius: stoneRadius,

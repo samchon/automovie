@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeVaultingPole } from "../../sport/AutoMovieArchetypeVaultingPole";
+import type { AutoMovieArchetypeVaultingPole } from "../../sport/equipment/AutoMovieArchetypeVaultingPole";
 
 export interface IVaultingPoleSeries {
   name: AutoMovieArchetypeVaultingPole.Series;

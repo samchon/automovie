@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
@@ -41,6 +41,13 @@ export namespace IAutoMovieFitDigitToTarget {
 
     /** The target, world metres. */
     target: IAutoMovieVector3;
+
+    /**
+     * Requested positive distance in metres for a point alone. The solver
+     * stops when it meets this distance or cannot improve the projected fit.
+     * Without it, or with a normal or coupling, use joint resolution.
+     */
+    pointTolerance?: number;
 
     /**
      * The world direction the effector's normal is turned onto, when the

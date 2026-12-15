@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
+import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/lighting/IAutoMovieRenderFilmResponseRenderer";
 import { createFilmResponseStage } from "./createFilmResponseStage";
 import { disposeFilmResponseStage } from "./disposeFilmResponseStage";
 import { drawFilmResponseStage } from "./drawFilmResponseStage";

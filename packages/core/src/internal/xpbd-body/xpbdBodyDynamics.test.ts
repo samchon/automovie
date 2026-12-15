@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { addXpbdBodyPointForce } from "./addXpbdBodyPointForce";
 import { applyXpbdBodyPointImpulse } from "./applyXpbdBodyPointImpulse";

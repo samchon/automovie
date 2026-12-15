@@ -1,0 +1,18 @@
+export * from "./AutoMovieCoreMotionAirborneRotation";
+export * from "./AutoMovieCoreMotionAirborneTakeoff";
+export * from "./AutoMovieCoreMotionBallistic";
+export * from "./AutoMovieCoreMotionCatenary";
+export * from "./AutoMovieCoreMotionFlight";
+export * from "./AutoMovieCoreMotionHop";
+export * from "./AutoMovieCoreMotionLead";
+export * from "./AutoMovieCoreMotionOrbit";
+export * from "./AutoMovieCoreMotionPath";
+export * from "./AutoMovieCoreMotionStride";
+export * from "./AutoMovieCoreMotionTrajectory";
+export * from "./AutoMovieCoreMotionTrajectoryPlanner";
+export type * from "./IAutoMovieCoreMotionFlightClimb";
+export type * from "./IAutoMovieCoreMotionFlightFlare";
+export type * from "./IAutoMovieCoreMotionFlightLoop";
+export type * from "./IAutoMovieCoreMotionFlightRoll";
+export type * from "./IAutoMovieCoreMotionFlightTakeoff";
+export type * from "./IAutoMovieCoreMotionFlightTurn";

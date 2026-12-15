@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import type { AutoMovieArchetypeEquineGait } from "../../animals/equine/AutoMovieArchetypeEquineGait";
 
 /**
  * The share of a hoof's fore-and-aft travel that its top joint follows, fore

@@ -3,7 +3,7 @@ import { test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeHurdle } from "../../sport/AutoMovieArchetypeHurdle";
+import { AutoMovieArchetypeHurdle } from "../../sport/field/AutoMovieArchetypeHurdle";
 import { createHurdleArchetype } from "./createHurdleArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";

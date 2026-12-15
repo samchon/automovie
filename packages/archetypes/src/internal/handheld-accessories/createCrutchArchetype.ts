@@ -9,7 +9,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCrutch } from "../../props/AutoMovieArchetypeCrutch";
+import type { AutoMovieArchetypeCrutch } from "../../props/equipment/AutoMovieArchetypeCrutch";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 import { CRUTCH_SHAPE } from "./CRUTCH_SHAPE";

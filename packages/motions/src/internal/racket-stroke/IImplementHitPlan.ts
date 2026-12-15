@@ -5,10 +5,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import type { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
-import type { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import type { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import type { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import type { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import type { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import type { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 
 /** Commands timed around one implement impact before the parts are fitted. */
 export interface IImplementHitPlan {

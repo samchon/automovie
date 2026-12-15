@@ -1,5 +1,5 @@
-import { AutoMovieCoreCurve } from "../../../geometry/AutoMovieCoreCurve";
-import { AutoMovieCoreVector3 } from "../../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreCurve } from "../../../geometry/curve/AutoMovieCoreCurve";
+import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import type { IMagnusStep } from "./IMagnusStep";
 import type { ISpinPlane } from "./ISpinPlane";
 import { readStep } from "./readStep";

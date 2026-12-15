@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanConicSection,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
+import type { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import { humanConicSectionOffsets } from "../../conic/conic-section/humanConicSectionOffsets";
 
 /**

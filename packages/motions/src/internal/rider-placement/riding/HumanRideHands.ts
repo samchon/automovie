@@ -167,11 +167,7 @@ export function HumanRideHands(
   // What a hand holds, where the support has it at a film second: the point and its normal, and the axis a handle is wrapped about, its frame's +X, carried with the support.
   function prepareGripAt(
     source: IHumanRideHandsHandle,
-  ): (
-    film: number,
-    frame: IAutoMovieRigidTransform,
-    sample?: AutoMovieCoreRigidCarrierSample.IRead,
-  ) => IHumanRideHandsMaterialGrip {
+  ): IReader["at"] {
     const { id, rest, affordance } = source;
     const partAt:
       | ReturnType<NonNullable<typeof support.prop.point>>
@@ -187,11 +183,12 @@ export function HumanRideHands(
       film: number,
       frame: IAutoMovieRigidTransform,
       sample?: AutoMovieCoreRigidCarrierSample.IRead,
+      state?: () => Readonly<Record<string, number>>,
     ): IHumanRideHandsMaterialGrip => {
       const placed: IAutoMovieTransform | undefined = sample?.point(id);
       const part: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
       placed === undefined
-        ? partAt?.(film, support.state?.(film) ?? {})
+        ? partAt?.(film, state?.() ?? support.state?.(film) ?? {})
         : {
             point: placed.translation,
             rotation: placed.rotation,
@@ -242,12 +239,33 @@ export function HumanRideHands(
   const seatAt: ReturnType<NonNullable<typeof support.prop.point>> | undefined =
     seat === undefined ? undefined : support.prop.point?.(seat.id);
 
+  // The two handles and the seat belong to one material observation.
+  // A new observation always reads a new articulation, even at the same time.
+  function articulation(film: number): () => Readonly<Record<string, number>> {
+    let travel: Readonly<Record<string, number>> | undefined;
+    return (): Readonly<Record<string, number>> =>
+      (travel ??= support.state?.(film) ?? {});
+  }
+
   // The lean for what the hands hold at a second: carried back into the frame the rider sat down in, where the circles of `reach` were read.
   type WristPoints = Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
   function entryRotation(frame: IAutoMovieRigidTransform): IAutoMovieQuaternion {
     return AutoMovieCoreQuaternion.multiply(
       origin.rotation,
       AutoMovieCoreQuaternion.inverse(frame.rotation),
+    );
+  }
+  function inEntryFrame(
+    point: IAutoMovieVector3,
+    frame: IAutoMovieRigidTransform,
+    back: IAutoMovieQuaternion,
+  ): IAutoMovieVector3 {
+    return AutoMovieCoreVector3.add(
+      origin.position,
+      AutoMovieCoreQuaternion.rotateVector(
+        back,
+        AutoMovieCoreVector3.subtract(point, frame.position),
+      ),
     );
   }
   function wristPoints(
@@ -259,25 +277,17 @@ export function HumanRideHands(
     for (const side of holding) {
       const grip: IHumanRideHandsMaterialGrip | undefined = grips[side];
       if (grip === undefined) continue;
-      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-        origin.position,
-        AutoMovieCoreQuaternion.rotateVector(
-          back,
-          AutoMovieCoreVector3.subtract(grip.point, frame.position),
-        ),
-      );
-      points[side] =
-        fixedSeat || grip.reinPalm !== undefined
-          ? wrist(riding, {
-              ...grip,
-              point,
-              normal: AutoMovieCoreQuaternion.rotateVector(back, grip.normal),
-              axis:
-                grip.axis === undefined
-                  ? undefined
-                  : AutoMovieCoreQuaternion.rotateVector(back, grip.axis),
-            }).point
-          : point;
+      const point: IAutoMovieVector3 = inEntryFrame(grip.point, frame, back);
+      // The two-link reach ends at the wrist even on a non-working seat.
+      points[side] = wrist(riding, {
+        ...grip,
+        point,
+        normal: AutoMovieCoreQuaternion.rotateVector(back, grip.normal),
+        axis:
+          grip.axis === undefined
+            ? undefined
+            : AutoMovieCoreQuaternion.rotateVector(back, grip.axis),
+      }).point;
     }
     return points;
   }
@@ -287,6 +297,7 @@ export function HumanRideHands(
     frame: IAutoMovieRigidTransform,
     back: IAutoMovieQuaternion,
     heldAt: number,
+    state: () => Readonly<Record<string, number>>,
   ): IAutoMovieResult<null, IAutoMovieMotionError, null> {
     if (check === undefined || points.left === undefined || points.right === undefined)
       return { success: true, value: null };
@@ -298,16 +309,10 @@ export function HumanRideHands(
         ? undefined
         : (): IAutoMovieRigidTransform | undefined => {
             const current: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-              seatAt(heldAt, support.state?.(heldAt) ?? {});
+              seatAt(heldAt, state());
             if (current?.rotation === undefined) return undefined;
             return {
-              position: AutoMovieCoreVector3.add(
-                origin.position,
-                AutoMovieCoreQuaternion.rotateVector(
-                  back,
-                  AutoMovieCoreVector3.subtract(current.point, frame.position),
-                ),
-              ),
+              position: inEntryFrame(current.point, frame, back),
               rotation: AutoMovieCoreQuaternion.multiply(back, current.rotation),
             };
           },
@@ -342,14 +347,11 @@ export function HumanRideHands(
       // On a sliding rowing seat, pitch the trunk back into finish layback
       // when the oar handles draw toward or behind the hips (Agius et al. 2023),
       // while keeping the pelvis rolled for hip flexion at the catch.
-      const points: WristPoints = wristPoints(grips, frame);
+      const back: IAutoMovieQuaternion = entryRotation(frame);
       const seatLocal: IAutoMovieVector3 =
         seatOffset === undefined
           ? { x: 0, y: 0, z: 0 }
-          : AutoMovieCoreQuaternion.rotateVector(
-              entryRotation(frame),
-              seatOffset,
-            );
+          : AutoMovieCoreQuaternion.rotateVector(back, seatOffset);
       const seatNow: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         AutoMovieCoreVector3.addScaled(bearing, station.shift, taken),
         seatLocal,
@@ -357,8 +359,11 @@ export function HumanRideHands(
       let aheadSum: number = 0;
       let aheadCount: number = 0;
       for (const side of holding) {
-        const pt: IAutoMovieVector3 | undefined = points[side];
-        if (pt === undefined) continue;
+        // Layback clears the actual shaft. Rolling the wrist about it must
+        // not translate the shaft relative to the sliding seat.
+        const grip: IHumanRideHandsMaterialGrip | undefined = grips[side];
+        if (grip === undefined) continue;
+        const pt: IAutoMovieVector3 = inEntryFrame(grip.point, frame, back);
         aheadSum += AutoMovieCoreVector3.dot(
           AutoMovieCoreVector3.subtract(pt, seatNow),
           rowerForward,
@@ -419,11 +424,7 @@ export function HumanRideHands(
   const prepareGripsAt = (
     across: IAcross,
     crossed: ICrossed,
-  ): ((
-    film: number,
-    frame: IAutoMovieRigidTransform,
-    sample?: AutoMovieCoreRigidCarrierSample.IRead,
-  ) => Grips) => {
+  ): IHumanRideHandsHands["gripsAt"] => {
     const readers: IReader[] = gripReaders.map(
       ({ left, at }): IReader => ({
         left,
@@ -436,6 +437,7 @@ export function HumanRideHands(
       film: number,
       frame: IAutoMovieRigidTransform,
       sample?: AutoMovieCoreRigidCarrierSample.IRead,
+      state?: () => Readonly<Record<string, number>>,
     ): Grips => {
       const grips: Grips = {};
       for (const reader of readers) {
@@ -443,6 +445,7 @@ export function HumanRideHands(
           film,
           frame,
           sample,
+          state,
         );
         const handed: IHumanRideHandsMaterialGrip =
           reader.across === undefined && reader.cross === undefined
@@ -457,7 +460,7 @@ export function HumanRideHands(
 
   // Each holding hand's fingers are closed once on the support's own colliders where it stands when the ride begins (`closeRideHandGrips`).
 
-  const begun: Grips = prepareGripsAt({}, {})(context.offset, origin);
+  const begun: Grips = prepareGripsAt({}, {})(context.offset, origin, undefined, articulation(context.offset));
   const across: IAcross = sideRideGrips(begun, riding);
   for (const { left } of held) {
     const handed: IAutoMovieMotionHumanMountRider.IHoldGrip["across"] = left
@@ -529,9 +532,10 @@ export function HumanRideHands(
     const heldAt: number = context.offset + take;
     const end: number = context.offset + context.params.duration;
     const heldFrame: IAutoMovieRigidTransform = support.frame(heldAt);
+    const heldState: ReturnType<typeof articulation> = articulation(heldAt);
     const back: IAutoMovieQuaternion = entryRotation(heldFrame);
     const points: WristPoints = wristPoints(
-      gripsAt(heldAt, heldFrame, playback?.sample(heldAt)),
+      gripsAt(heldAt, heldFrame, playback?.sample(heldAt), heldState),
       heldFrame,
       back,
     );
@@ -540,10 +544,11 @@ export function HumanRideHands(
       heldFrame,
       back,
       heldAt,
+      heldState,
     );
     if (!entryCheck.success)
       return { ...entryCheck, warnings: [...warnings, ...(entryCheck.warnings ?? [])] };
-    if (playback !== undefined || !support.restsThrough?.(end)) {
+    if (playback !== undefined || !support.restsThrough?.(end, heldAt)) {
       const seconds: readonly number[] = AutoMovieCoreMotionSampling.prepareWindowSampleTimes(
         heldAt,
         end,
@@ -552,13 +557,15 @@ export function HumanRideHands(
       for (const film of seconds.slice(1)) {
         const frame: IAutoMovieRigidTransform = support.frame(film);
         const back: IAutoMovieQuaternion = entryRotation(frame);
-        const grips: Grips = gripsAt(film, frame, playback?.sample(film));
+        const state: ReturnType<typeof articulation> = articulation(film);
+        const grips: Grips = gripsAt(film, frame, playback?.sample(film), state);
         const points: WristPoints = wristPoints(grips, frame, back);
         const result: ReturnType<typeof checkWristPoints> = checkWristPoints(
           points,
           frame,
           back,
           film,
+          state,
         );
         if (!result.success)
           return { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };

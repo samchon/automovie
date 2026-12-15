@@ -26,6 +26,34 @@ import { prepareHolds as humanArmSeedPrepareHolds } from "./clearance/human-arm-
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
+test("a refused first hold never prepares the next moving contact", () => {
+  const fixture = syntheticArmPath([0, 1, 2, 3, 4]);
+  const arm = fixture.problem.arms[0]!;
+  const site = fixture.site(arm.rest);
+  const beyond = { ...site, point: { ...site.point, z: site.point.z + 2 } };
+  const problem = {
+    ...fixture.problem,
+    arms: [{ ...arm, sites: [undefined, beyond, undefined, site, undefined] }],
+  };
+  const context = prepareHumanArmTrajectoryContext(problem.body, ["right"])(problem);
+  let later: number = 0;
+  const times = [...problem.times];
+  Object.defineProperty(times, 3, {
+    get(): number {
+      ++later;
+      return problem.times[3]!;
+    },
+  });
+  const solve = humanArmSeedPrepareHolds({ ...problem, times }, context);
+  for (const proposed of [undefined, [context.times.map(() => context.rest[0]!)]]) {
+    const result = solve(proposed);
+    assert.equal(result.success, false);
+    assert.equal(result.errors[0]!.axis, "region");
+    assert.match(result.errors[0]!.reason, /1\.000 s/);
+    assert.equal(later, 0);
+  }
+});
+
 function box(id: string, half: number): IAutoMoviePhysicalShapeBox {
   return {
     kind: "box",

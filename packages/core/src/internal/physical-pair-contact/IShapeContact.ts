@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   AutoMovieCorePhysicsPairDistanceTypes,
-} from "../../physics/AutoMovieCorePhysicsPairDistanceTypes";
+} from "../../physics/collision/AutoMovieCorePhysicsPairDistanceTypes";
 import type {
   preparePhysicalShapeBounds,
 } from "../physical-bounds/preparePhysicalShapeBounds";

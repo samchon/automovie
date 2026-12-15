@@ -5,7 +5,7 @@ import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment } from "@auto
 import * as THREE from "three";
 
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
-import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import { declareHumanPolygonBody } from "./declareHumanPolygonBody";
 
 function segment(bone: string): IAutoMoviePhysicalSegment {

@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
 import {
@@ -102,14 +102,6 @@ export function operateHand(
   const quarter: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     up,
   )(side === "left" ? -90 : 90);
-  // The hand's target rows, the surface's offset read once.
-  const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
-    prepareHumanArmTargetTarget(
-      context.body,
-      side,
-      options.surface!,
-      options.shape!,
-    );
 
   // A ratio-only query retains the original adjacent-float inverse. The
   // displayed second may differ even at the same eased progress.
@@ -199,6 +191,8 @@ export function operateHand(
         : Math.abs(axis.y) < props.upright
     ) {
       const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+      const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
+        prepareHumanArmTargetTarget(context.body, side, options.surface!, options.shape!);
       const fixed: IOperateHandFrame = frame(entry, 0);
       const contact: IAutoMovieMotionHumanTarget.IHand = {
         ...options,
@@ -253,7 +247,13 @@ export function operateHand(
     }
   }
   const hand: ReturnType<typeof prepareHumanHandMovingTarget> =
-    prepareHumanHandMovingTarget(context.body, side, options);
+    prepareHumanHandMovingTarget(
+      context.body,
+      side,
+      options,
+      part?.gripRadius,
+      part?.gripLength,
+    );
   // The elbow's hint solved at the stroke's knots on the entry posture, the
   // part read at its stroke time, not at every sample.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -302,7 +302,7 @@ export function operateHand(
         current.place.normal,
         current.forward,
       );
-      return emit({
+      return hand.emit({
         point: current.place.point,
         rotation: turned.rotation,
         bend: elbow(posture, ratio, turned.place(current.place.point).point),

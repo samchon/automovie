@@ -17,7 +17,6 @@ import type {
 import { HUMAN_BODY_FIT_PRICE } from "../body-fit/HUMAN_BODY_FIT_PRICE";
 import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import type { IHumanBodyFitMeritEvaluation } from "../body-fit/IHumanBodyFitMeritEvaluation";
-import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
 import { HumanFitPairs } from "../body-fit/pairs/HumanFitPairs";
 import { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
@@ -52,6 +51,7 @@ import { supportContactOnFloor } from "./supportContactOnFloor";
  * Parameter braced: Whether both hands brace on a rigid aid frame through the
  * plan, so the fit keeps the preferred posture's roll (`BRACED`).
  * Parameter fixedStation: A contact whose authored point must remain fixed.
+ * Parameter bodyShapes: The floor geometry shared by the keys and intervals.
  * Returns: The solver of one key.
  */
 export function prepareSupportKeySolved(
@@ -61,6 +61,7 @@ export function prepareSupportKeySolved(
   braced: boolean = false,
   fixedStation?: (contact: ISupportContactPlaced) => boolean,
   occurrence?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
+  bodyShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(body),
 ): SupportKeySolve {
   const heels: ReturnType<typeof prepareSupportKeyHeels> =
     prepareSupportKeyHeels(body, miss);
@@ -68,12 +69,23 @@ export function prepareSupportKeySolved(
     ? SUPPORT_KEY_BRACED
     : HUMAN_FIT_VARIABLES_BODY;
   const pairs: ReturnType<typeof HumanFitPairs> = HumanFitPairs(body);
-  const bodyShapes: ReturnType<typeof prepareBodyFloorShapes> =
-    prepareBodyFloorShapes(body);
   const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
     prepareHumanFitVariablesVector(variables);
   const directFloor: ReturnType<typeof prepareDirectFloorSupport> =
     prepareDirectFloorSupport(body, variables, vector, pairs, bodyShapes);
+  const displayed: WeakMap<RegExp, boolean> = new WeakMap();
+  function bears(pattern: RegExp): boolean {
+    // Stateful expressions supplied by a custom form consume lastIndex.
+    const stable: boolean = !pattern.global && !pattern.sticky;
+    const known: boolean | undefined = stable ? displayed.get(pattern) : undefined;
+    if (known !== undefined) return known;
+    const found: boolean = body.colliders.segments.some(
+      ({ bone, shapes }: typeof body.colliders.segments[number]): boolean =>
+        pattern.test(bone) && shapes.length > 0,
+    );
+    if (stable) displayed.set(pattern, found);
+    return found;
+  }
   let pairedFloorReader: ReturnType<typeof preparePairedFloorSupport> | undefined;
   let raisedKneeReader: ReturnType<typeof prepareRaisedKneeSupport> | undefined;
   let seedOfReader: ReturnType<typeof prepareSupportSeed> | undefined;
@@ -116,8 +128,7 @@ export function prepareSupportKeySolved(
         : occurrence.offset + second;
     for (const [k, form] of forms.entries()) {
       const bearing: RegExp | undefined = form.bearing;
-      if (bearing !== undefined && !body.colliders.segments.some(({ bone, shapes }: typeof body.colliders.segments[number]): boolean =>
-        bearing.test(bone) && shapes.length > 0))
+      if (bearing !== undefined && !bears(bearing))
         return missing(contacts[k]!, points[k]!);
       floors.push(bearing === undefined ? undefined : floorIndex++);
     }
@@ -148,45 +159,12 @@ export function prepareSupportKeySolved(
         point: points[k]!,
       }),
     );
-    const currentHeels: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = heels(
+    const resolvedHeels: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = heels(
       from,
       preferred,
       placedHeels,
       stancePrefer,
     );
-    // When an authored stance (`stancePrefer`) intentionally rises onto the
-    // ball or toes (lifting the heel above the floor, as when leaning forward
-    // from a backward-heeled crouch into palms-ahead crouch), do not pin the
-    // heel flat to `y = 0` from the predecessor's flat-heeled pose.
-    const intendedHeels:
-      | readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[]
-      | undefined =
-      stancePrefer &&
-      from !== preferred &&
-      currentHeels.some(
-        (target: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean =>
-          target.axes === undefined || target.axes.length === 3,
-      )
-        ? heels(preferred, preferred, placedHeels, true)
-        : undefined;
-    const resolvedHeels: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] =
-      intendedHeels === undefined
-        ? currentHeels
-        : currentHeels.map(
-            (
-              target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
-              j: number,
-            ): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
-              const statedTarget:
-                | IAutoMovieMotionHumanBodyFitTypes.ITarget
-                | undefined = intendedHeels[j];
-              return statedTarget?.axes !== undefined &&
-                statedTarget.axes.length === 1 &&
-                statedTarget.axes[0] === "y"
-                ? statedTarget
-                : target;
-            },
-          );
     const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...forms.map(
         (f: ISupportContactForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
@@ -215,7 +193,7 @@ export function prepareSupportKeySolved(
     const allFloor: boolean = points.every(
       (point: ContactPoint): boolean => point === null || supportContactOnFloor(point),
     );
-    const merit: IHumanBodyFitMeritMerit = prepareFastSupportMerit(
+    const merit: ReturnType<typeof prepareFastSupportMerit> = prepareFastSupportMerit(
       body,
       bodyShapes,
       variables,
@@ -238,10 +216,12 @@ export function prepareSupportKeySolved(
           evaluation: IHumanBodyFitMeritEvaluation;
         }
       | undefined;
+    let originalRepeated: IHumanBodyFitMeritEvaluation | undefined;
     if (repeated !== undefined && repeated !== preferred) {
       const previousShape: IHumanBodyFitMeritEvaluation = merit.evaluate(
         vector(repeated),
       );
+      originalRepeated = previousShape;
       if (merit.holds(previousShape.misses))
         return {
           success: true,
@@ -339,7 +319,11 @@ export function prepareSupportKeySolved(
       if (paired !== undefined) return { success: true, value: paired };
     }
     const previous: IHumanBodyFitMeritEvaluation =
-      preferred === from ? stated : merit.evaluate(vector(from));
+      preferred === from
+        ? stated
+        : from === repeated && originalRepeated !== undefined
+          ? originalRepeated
+          : merit.evaluate(vector(from));
     if (held && merit.holds(previous.misses))
       return { success: true, value: admittedSupportPosture(from, previous.r.written) };
     let start: IAutoMovieMotionHumanPosture =
@@ -381,12 +365,12 @@ export function prepareSupportKeySolved(
     // selection, measured on the same merit rows.
     for (const seed of earlier) {
       if (seed === from || seed === preferred) continue;
-      const evaluated: IHumanBodyFitMeritEvaluation = merit.evaluate(
-        vector(seed),
-      );
-      if (evaluated.violation < least) {
+      const score: number = seed === repeated && originalRepeated !== undefined
+        ? originalRepeated.violation
+        : merit.seedViolation(vector(seed), least);
+      if (score < least) {
         start = seed;
-        least = evaluated.violation;
+        least = score;
       }
     }
     if (alignedSeed !== undefined && alignedViolation < least) {

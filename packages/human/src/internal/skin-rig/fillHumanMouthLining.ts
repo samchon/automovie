@@ -2,6 +2,7 @@ import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanHarmonicField } from "./IHumanHarmonicField";
+import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
 import { prepareHumanHarmonicField } from "./prepareHumanHarmonicField";
 import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
@@ -43,6 +44,7 @@ export function fillHumanMouthLining(input: {
   mouth: IAutoMovieHumanOralAnatomy;
   boneIndices: number[];
   weights: number[];
+  harmonicProfile?: IHumanHarmonicProfile;
 }): IHumanMouthLiningField | null {
   const { positions, indices, coordinates, owners, coincident, mouth }: typeof input = input;
   const { boneIndices, weights }: typeof input = input;
@@ -90,6 +92,7 @@ export function fillHumanMouthLining(input: {
     coincident,
     free,
     fixed,
+    input.harmonicProfile,
   );
   const crease: Map<number, number> = new Map();
   if (fixed.size)

@@ -1,12 +1,10 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 export function solidRailSolveOffset(
-  along: (l: number) => IAutoMovieSolidSurface.IJet | null,
+  along: (l: number) => ISolidSurfaceJet1 | null,
   d: readonly [number, number],
   from: Readonly<AutoMovieVector3Tuple>,
   width: number,
@@ -15,7 +13,7 @@ export function solidRailSolveOffset(
   start?: number,
 ): number | null {
   if (width <= 0) return null;
-  const j0: IAutoMovieSolidSurface.IJet | null = along(0);
+  const j0: ISolidSurfaceJet1 | null = along(0);
   if (j0 === null) return null;
   const speed: number = AutoMovieCoreSolidVector.norm(
     AutoMovieCoreSolidVector.combine([
@@ -26,7 +24,7 @@ export function solidRailSolveOffset(
   if (speed <= 0) return null;
   let l: number = (start ?? width) / speed;
   for (let step: number = 0; step < steps; step++) {
-    const j: IAutoMovieSolidSurface.IJet | null = along(l);
+    const j: ISolidSurfaceJet1 | null = along(l);
     if (j === null) return null;
     const r: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(j.p, from);
     const chord: number = AutoMovieCoreSolidVector.norm(r);

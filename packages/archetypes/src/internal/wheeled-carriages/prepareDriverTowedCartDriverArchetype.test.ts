@@ -5,7 +5,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { towedRideArchetype } from "../towing-geometry/towedRideArchetype";
 import { prepareDriverTowedCartDriverArchetype } from "./prepareDriverTowedCartDriverArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

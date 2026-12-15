@@ -6,7 +6,7 @@ import type {
   IAutoMovieCurveHierarchyFrame64,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreCurveAssembly64 } from "../../../geometry/AutoMovieCoreCurveAssembly64";
+import type { AutoMovieCoreCurveAssembly64 } from "../../../geometry/curve/AutoMovieCoreCurveAssembly64";
 import { generate } from "./generate";
 
 const identity = [

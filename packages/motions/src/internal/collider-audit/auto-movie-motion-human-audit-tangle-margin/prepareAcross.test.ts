@@ -29,6 +29,32 @@ describe("prepareAcross", () => {
     { x: 2, y: 0, z: 0 },
   ];
 
+  test("reuses the pair's buffers without corrupting a nested reading", () => {
+    const read: ReturnType<typeof prepareAcross> = prepareAcross(probes);
+    let lastRoom: Float64Array | undefined;
+    let lastDepths: Float64Array | undefined;
+    const outer: Target = (_, _a, room, depths): Float64Array => {
+      assert.ok(room && depths);
+      if (lastRoom !== undefined) {
+        assert.equal(room, lastRoom);
+        assert.equal(depths, lastDepths);
+      }
+      lastRoom = room;
+      lastDepths = depths;
+      room.fill(0.2);
+      depths.fill(0.3);
+      const nested = read(mine, (_p, _b, innerRoom, innerDepths): Float64Array => {
+        assert.ok(innerRoom && innerDepths);
+        innerRoom.fill(-0.1);
+        return innerDepths.fill(0);
+      });
+      assert.deepEqual(nested, { depth: 0, base: 0.1 });
+      return depths;
+    };
+    assert.deepEqual(read(mine, outer), { depth: 0.3, base: -0.2 });
+    assert.deepEqual(read(mine, outer), { depth: 0.3, base: -0.2 });
+  });
+
   test("reads the deepest probe and the largest depth its room allows", () => {
     assert.deepEqual(
       prepareAcross(probes)(mine, target([0.1, 0.3, 0], [0.5, 0.2, 0.4])),

@@ -10,16 +10,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeEquineDraftPlan } from "../../animals/AutoMovieArchetypeEquineDraftPlan";
-import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/AutoMovieArchetypeEquineTeamPlan";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquineDraftPlan } from "../../animals/equine/AutoMovieArchetypeEquineDraftPlan";
+import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/equine/AutoMovieArchetypeEquineTeamPlan";
+import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import { EquineTeamTrajectory } from "../equine-body-placement/EquineTeamTrajectory";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 import { admitRangeQuadrupedGaitArchetype } from "../quadruped-gait/admitRangeQuadrupedGaitArchetype";

@@ -13,7 +13,7 @@ import type {
   IAutoMovieViewPartTop,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
+import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import { humanNativeScaleCentreApply } from "../../calibration/native-scale-centre/humanNativeScaleCentreApply";
 import { humanResultReason } from "../../result/humanResultReason";
 import { readHumanNativeSourceEnds } from "../native-source-authority/readHumanNativeSourceEnds";

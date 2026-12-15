@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
 import { BICYCLE_DATA_GEOMETRY } from "../road-vehicle-geometry/BICYCLE_DATA_GEOMETRY";
 
 /**

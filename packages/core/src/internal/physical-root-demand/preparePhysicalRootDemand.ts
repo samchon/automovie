@@ -7,14 +7,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
-import type { AutoMovieCorePhysicalRootDemand } from "../../physics/AutoMovieCorePhysicalRootDemand";
-import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/AutoMovieCorePhysicalStanceBalance";
-import type { AutoMovieCorePhysicalStanceDemand } from "../../physics/AutoMovieCorePhysicalStanceDemand";
-import type { AutoMovieCorePhysicalStanceSwing } from "../../physics/AutoMovieCorePhysicalStanceSwing";
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
-import type { IAutoMovieCorePhysicalBalanceTrace } from "../../physics/IAutoMovieCorePhysicalBalanceTrace";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalRootDemand } from "../../physics/dynamics/AutoMovieCorePhysicalRootDemand";
+import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/dynamics/AutoMovieCorePhysicalStanceBalance";
+import type { AutoMovieCorePhysicalStanceDemand } from "../../physics/dynamics/AutoMovieCorePhysicalStanceDemand";
+import type { AutoMovieCorePhysicalStanceSwing } from "../../physics/dynamics/AutoMovieCorePhysicalStanceSwing";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
+import type { IAutoMovieCorePhysicalBalanceTrace } from "../../physics/dynamics/IAutoMovieCorePhysicalBalanceTrace";
 import { preparePhysicalBalanceCentroidalTask } from "../physical-balance/preparePhysicalBalanceCentroidalTask";
 import { preparePhysicalSupportFootprint } from "../physical-balance/preparePhysicalSupportFootprint";
 import { readNativePhysicalSupportPose } from "../physical-balance/readNativePhysicalSupportPose";

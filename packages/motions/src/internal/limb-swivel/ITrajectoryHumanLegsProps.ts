@@ -4,12 +4,16 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import type { IPlacedLegFit } from "./IPlacedLegFit";
 import type { ITrajectoryLimbSwivelsSpan } from "./ITrajectoryLimbSwivelsSpan";
 
 /**
  * What a law's legs are traced from.
  */
 export interface ITrajectoryHumanLegsProps {
+  /** A moving mount's leg knots from this action's placement. */
+  legFits?: IPlacedLegFit[];
+
   /**
    * The body.
    */

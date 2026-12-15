@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalRootBounds } from "../../physics/AutoMovieCorePhysicalRootBounds";
+import type { AutoMovieCorePhysicalRootBounds } from "../../physics/constraint/AutoMovieCorePhysicalRootBounds";
 
 /** Bound each leaving and entering limb's contact force by its shares. */
 export function boundPhysicalRootForces<Key extends string | number>(

@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 
 /**
  * Per-vertex binding to the owning model's own rigid parts: which parts
@@ -36,14 +36,15 @@ export interface IAutoMovieMeshPartSkin {
    */
   binds: IAutoMovieTransform[];
 
-  /** Per-vertex part indices into `joints`, grouped in fours. */
-  boneIndices: number[];
+  /** Per-vertex part indices into `joints`, grouped in fours. A prepared or decoded skin may carry a `Uint16Array` view. */
+  boneIndices: number[] | Uint16Array;
 
   /**
    * Finite per-vertex weights in `[0,1]`, grouped in fours, each vertex's four
-   * summing to one within `1e-6`.
+   * summing to one within `1e-6`. A prepared or decoded skin may carry a
+   * quantized `Float32Array` view.
    */
-  weights: number[];
+  weights: number[] | Float32Array;
 
   /**
    * How a vertex blends its joints' transforms; omission means `"linear"`.

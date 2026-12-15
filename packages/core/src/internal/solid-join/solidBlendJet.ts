@@ -3,7 +3,7 @@ import type {
   IAutoMovieBlendCrossJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { solidBlendBasis } from "./solidBlendBasis";
 
 export function solidBlendJet(

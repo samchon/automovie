@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { AutoMovieRenderTransitionDisplays } from "../../scene/AutoMovieRenderTransitionDisplays";
+import type { AutoMovieRenderTransitionDisplays } from "../../scene/animation/AutoMovieRenderTransitionDisplays";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
 import { renderFilmFrame } from "./renderFilmFrame";
 import { replayTransitionDisplay } from "./replayTransitionDisplay";

@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionCannon } from "../../cannon/AutoMovieMotionCannon";
-import { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionCannon } from "../../templates/cannon/AutoMovieMotionCannon";
+import { AutoMovieMotionProp } from "../../primitives/entity/prop/AutoMovieMotionProp";
 import { describePropMotionFinding } from "../entity-interaction/prop-motion/describePropMotionFinding";
 import { refusePropMotion } from "../entity-interaction/prop-motion/refusePropMotion";
 import { holdEntityPlan } from "../nonhuman-transport/holdEntityPlan";

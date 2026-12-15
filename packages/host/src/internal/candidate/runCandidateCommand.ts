@@ -1,0 +1,26 @@
+import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
+import { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
+
+import { readCandidateCommand } from "./readCandidateCommand";
+
+export async function runCandidateCommand(props: {
+  root: string;
+  args: readonly string[];
+  now?: string;
+}): Promise<string> {
+  const operation: AutoMovieHostCandidate.IOperation = readCandidateCommand(
+    props.args,
+    props.now ?? new Date().toISOString(),
+  );
+  const result:
+    | IAutoMovieHostCandidateRate[]
+    | AutoMovieHostCandidate.IChangeReceipt = await AutoMovieHostCandidate.run({
+    root: props.root,
+    operation,
+  });
+  return JSON.stringify(
+    result,
+    null,
+    operation.type === "rate" ? 2 : undefined,
+  );
+}

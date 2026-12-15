@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanSegmentScaling } from "../../../generation/AutoMovieHumanSegmentScaling";
+import type { AutoMovieHumanSegmentScaling } from "../../../generation/anatomy/AutoMovieHumanSegmentScaling";
 import { humanSegmentScalingChain } from "../../kinematics/segment-scaling/humanSegmentScalingChain";
 import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
 import type { IHumanExtremityAxes } from "./IHumanExtremityAxes";

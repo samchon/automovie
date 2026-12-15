@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath as M } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion as Q } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionCrowd as Crowd } from "../../motion/AutoMovieCoreMotionCrowd";
+import { AutoMovieCoreMath as M } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion as Q } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionCrowd as Crowd } from "../../motion/schedule/AutoMovieCoreMotionCrowd";
 import { AutoMovieCoreRandom } from "../../random/AutoMovieCoreRandom";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 

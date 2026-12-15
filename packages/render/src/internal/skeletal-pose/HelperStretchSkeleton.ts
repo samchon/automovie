@@ -50,6 +50,17 @@ export class HelperStretchSkeleton extends THREE.Skeleton {
   }
 
   /**
+   * Recompute every slot's bind world `B_j` from the current inverse binds,
+   * after a rest-shape update rewrote `boneInverses` in place (#5154). The
+   * stretch conjugation `B_j L_j B_j^-1` then keeps binding the helper's
+   * scale about its new rest origin.
+   */
+  public refreshBinds(): void {
+    for (const [j, inverse] of this.boneInverses.entries())
+      this.binds[j]!.copy(inverse).invert();
+  }
+
+  /**
    * Write slot `j`'s stretch in the skeleton's world at bind into `target`.
    *
    * @returns Whether the slot's helper scales its skin; false leaves `target`

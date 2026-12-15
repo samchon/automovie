@@ -8,8 +8,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IPhaseTiming } from "./IPhaseTiming";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
 import type { IPhaseTimingLayout } from "./IPhaseTimingLayout";
 import type { IPinnedPhaseSpan } from "./IPinnedPhaseSpan";
@@ -73,7 +75,20 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     holds,
     fixed: [...fixed, ...fixedPhaseLengths(lengths)],
   };
-  const timing: ReturnType<typeof preparePhaseTiming> = preparePhaseTiming(
+  // Re-reading a moving partner changes the measured distance. Settlement
+  // must fit that distance inside the already placed approach and return.
+  const handover: IFixedHumanHandover | undefined = context.handover;
+  const placed: IPhaseTiming | undefined = handover?.placedSequence;
+  const moving: boolean = handover?.fixed !== undefined && lengths.some(({ length }) =>
+    typeof length === "object" && length !== null &&
+    (length.type === "aimed" || length.type === "transport"),
+  );
+  const reuse: boolean = moving && placed !== undefined &&
+    placed.clock.instants.length === lengths.length &&
+    placed.clock.instants.every(({ name }, i) => name === lengths[i]!.opening);
+  const timing: ReturnType<typeof preparePhaseTiming> = reuse
+    ? { success: true, value: placed! }
+    : preparePhaseTiming(
     context,
     lengths,
     (durations: readonly number[]): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> => {
@@ -129,6 +144,8 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     ? {}
     : { warnings };
   if (!aliases.success) return locatePhaseFailure(context, { ...aliases, ...notices });
+  if (moving && handover?.placing === true && handover.fixed !== undefined)
+    (handover.fixed.sequences ??= []).push(timing.value);
   return {
     success: true,
     value: readAuthoredHumanPhases<Name | "start" | "end" | Alias>(

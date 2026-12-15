@@ -75,16 +75,40 @@ export namespace AutoMovieArchetypeBow {
   /* The bow's companion types, constants, bands and rules. */
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
-    get longbow(): typeof AutoMovieArchetypeStageHandBowProp.create {
+    get longbow(): (
+      params: AutoMovieArchetypeStageHandBowProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageHandBowProp.Affordance,
+      AutoMovieArchetypeStageHandBowProp.Dimension
+    > {
       return AutoMovieArchetypeStageHandBowProp.create;
     },
-    get recurve(): typeof AutoMovieArchetypeStageHandBowProp.create {
+    get recurve(): (
+      params: AutoMovieArchetypeStageHandBowProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageHandBowProp.Affordance,
+      AutoMovieArchetypeStageHandBowProp.Dimension
+    > {
       return AutoMovieArchetypeStageHandBowProp.create;
     },
-    get horseBow(): typeof AutoMovieArchetypeStageHandBowProp.create {
+    get horseBow(): (
+      params: AutoMovieArchetypeStageHandBowProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageHandBowProp.Affordance,
+      AutoMovieArchetypeStageHandBowProp.Dimension
+    > {
       return AutoMovieArchetypeStageHandBowProp.create;
     },
-    get crossbow(): typeof AutoMovieArchetypeStageStockBowProp.create {
+    get crossbow(): (
+      params?: AutoMovieArchetypeStageStockBowProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageStockBowProp.Affordance,
+      AutoMovieArchetypeStageStockBowProp.Dimension
+    > {
       return AutoMovieArchetypeStageStockBowProp.create;
     },
   } satisfies Readonly<Record<Kind, unknown>>;

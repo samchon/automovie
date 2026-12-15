@@ -6,6 +6,7 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
@@ -38,6 +39,7 @@ const ORDINARY_MAX: number = 2 ** 1000;
  * body's, and the depth past the reference each probe is allowed
  * (`IAmong`); every segment of the arm against the rest of the body, with
  * none allowed, when absent.
+ * Parameter unfilteredAllowance: Depth in metres when using all cached arm pairs.
  * Returns: The reader on the body's posed bones, their placement in the
  * profile's order, made there when absent, and a monotone predicate for an
  * optional lower-bound decision, every part scored for the maximum when
@@ -56,12 +58,14 @@ export function prepareArm(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   among?: IAutoMovieMotionHumanAuditTangle.IAmong,
+  unfilteredAllowance: number = 0,
 ): (
   bones: IAutoMovieResolvedBones,
   placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   exceeded?: (degrees: number) => boolean,
+  report?: (probe: AutoMovieHumanoidBone, solid: AutoMovieHumanoidBone, baseline: number, excess: number) => void,
 ) => number {
-  const allowance: number = among?.allowance ?? 0;
+  const allowance: number = among?.allowance ?? unfilteredAllowance;
   const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
   const upper: number =
     side === "left"
@@ -97,6 +101,7 @@ export function prepareArm(
     bones: IAutoMovieResolvedBones,
     placement?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     exceeded?: (degrees: number) => boolean,
+    report?: (probe: AutoMovieHumanoidBone, solid: AutoMovieHumanoidBone, baseline: number, excess: number) => void,
   ): number => {
     if (pairs.length === 0) return 0;
     const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -202,7 +207,10 @@ export function prepareArm(
           exceeded,
           work,
         );
-        if (work.stopped) return worst;
+        if (work.stopped) {
+          report?.(m.parts[i]!.bone, m.parts[j]!.bone, work.baseline, work.excess);
+          return worst;
+        }
 
         // The other part's probes inside the arm's part: a corner of the
         // belly lying in the forearm is the same tangle read from the other
@@ -233,7 +241,10 @@ export function prepareArm(
           exceeded,
           work,
         );
-        if (work.stopped) return worst;
+        if (work.stopped) {
+          report?.(m.parts[j]!.bone, m.parts[i]!.bone, work.baseline, work.excess);
+          return worst;
+        }
       }
       return worst;
     } finally {
@@ -252,6 +263,8 @@ interface IWorkspace {
   readonly touched: number[];
   readonly activeShapes: number[];
   stopped: boolean;
+  baseline: number;
+  excess: number;
 }
 
 /** Allocate per-call centre and lazy-inverse scratch buffers. */
@@ -264,6 +277,8 @@ function createWorkspace(partCount: number): IWorkspace {
     touched: new Array<number>(partCount),
     activeShapes: [],
     stopped: false,
+    baseline: 0,
+    excess: 0,
   };
 }
 
@@ -582,6 +597,8 @@ function scoreDirection(
     const radius: number = Math.max(1e-3, dist);
     worst = Math.max(worst, ((excess / radius) * 180) / Math.PI);
     if (exceeded !== undefined && exceeded(worst)) {
+      work.baseline = base;
+      work.excess = excess;
       work.stopped = true;
       return worst;
     }

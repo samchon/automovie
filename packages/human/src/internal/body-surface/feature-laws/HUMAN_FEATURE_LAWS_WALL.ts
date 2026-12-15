@@ -1,4 +1,4 @@
-import type { AutoMovieHumanFeatureLaws } from "../../../generation/AutoMovieHumanFeatureLaws";
+import type { AutoMovieHumanFeatureLaws } from "../../../generation/head/face/AutoMovieHumanFeatureLaws";
 
 /** The catalogue's forms the wall carries. */
 export const HUMAN_FEATURE_LAWS_WALL: readonly AutoMovieHumanFeatureLaws.INone[] = [

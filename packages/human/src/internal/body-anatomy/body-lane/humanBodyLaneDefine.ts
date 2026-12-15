@@ -26,14 +26,6 @@ import { humanBodyTreeSources } from "../body-tree/humanBodyTreeSources";
 /**
  * Build the production source parts and tree, without realizing joins or
  * final skin.
- *
- * @evidence contracts/common.md#principled-implementation Runs the same anatomical source builders and fold declarations that create fully realizes.
- * @evidence contracts/common.md#clear-and-simple-design Returns one explicit production definition rather than a partial calibration.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Uses no alternative geometry, fixture, intermediate throw or fake successful body.
- * @evidence contracts/common.md#meaningful-documentation A null root and source diagnostics preserve construction failures; final joins have not run.
- * @evidence contracts/performance.md#efficient-algorithms Constructs each required source part once and assembles a linear-size tree.
- * @evidence contracts/performance.md#reuse-equivalent-work Source inspection and full production realization share this exact stage.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Returns call-owned definition records without caching a person or mesh.
  */
 export function humanBodyLaneDefine(
   input: IAutoMovieHumanBodyLane.IInput,

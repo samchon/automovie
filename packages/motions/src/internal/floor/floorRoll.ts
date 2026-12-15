@@ -1,12 +1,13 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanRoll,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /**
@@ -15,10 +16,11 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 export function floorRoll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRoll.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const figures: IAutoMovieMotionHumanBase.IRollTuck = AutoMovieMotionHumanBase.rollTuck();
   const crouch: IAutoMovieMotionHumanVariation.IRange = {
     key: "roll.crouch",
-    novice: AutoMovieMotionHumanBase.ROLL.CROUCH,
-    elite: AutoMovieMotionHumanBase.ROLL.CROUCH,
+    novice: figures.CROUCH,
+    elite: figures.CROUCH,
     unit: "s",
     source: {
       type: "provisional",
@@ -28,7 +30,7 @@ export function floorRoll(
     scatter: [0.12, 0.05],
   };
   const [half] = AutoMovieMotionHumanPhases.partition(
-    AutoMovieMotionHumanBase.ROLL.TURN,
+    figures.TURN,
     [0.5],
   );
   const turn: IAutoMovieMotionHumanVariation.IRange = {

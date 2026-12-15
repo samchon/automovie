@@ -4,7 +4,7 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeTransitBus } from "../../vehicles/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../../vehicles/land/AutoMovieArchetypeTransitBus";
 import type { TransitBusBuilder } from "./TransitBusBuilder";
 import { TRANSIT_BUS_CEILING } from "./TRANSIT_BUS_CEILING";
 import { TRANSIT_BUS_FLOOR } from "./TRANSIT_BUS_FLOOR";

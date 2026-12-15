@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedP
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";

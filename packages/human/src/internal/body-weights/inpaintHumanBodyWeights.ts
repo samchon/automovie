@@ -2,13 +2,14 @@ import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieSkinJoint,
   IAutoMovieCreateQuadraticFactor,
-  IAutoMovieHumanSkinWeightBinding,
 } from "@automovie/interface";
 
-import { projectHumanSkinWeights } from "../skin-rig/projectHumanSkinWeights";
-import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
-import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
+import type { IHumanSkinSlotTables } from "../skin-rig/IHumanSkinSlotTables";
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
+import { packHumanSkinSlotWeights } from "../skin-rig/packHumanSkinSlotWeights";
+import { prepareHumanSkinSlotTables } from "../skin-rig/prepareHumanSkinSlotTables";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
+import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
 
 /**
  * Fill untrusted skin rows with the fixed-boundary minimizer of section 3.2,
@@ -22,121 +23,298 @@ import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
  * for every joint. The right side changes, but no constraint or diagonal
  * update remains. This also avoids rescaling the objective per joint, which
  * can stall an interior solver on a short edge between two unknowns.
+ *
+ * Cotangent stiffness rows assemble into flat CSR typed arrays directly from
+ * flat triangle triplets (libigl `fef4d6da6a` `include/igl/cotmatrix.cpp`,
+ * MPL-2.0, read as an algorithm reference) with zero per-vertex `Map` tables.
  */
 export function inpaintHumanBodyWeights(
   input: IHumanBodyWeightBinding,
   missing: readonly number[],
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
 ): void {
   const n: number = missing.length;
   if (n === 0) return;
-  const { positions, indices, coincident, weights, boneIndices, palette, paletteIndex } = input;
-  const unknown: Map<number, number> = new Map();
-  const stiffness: Map<number, Map<number, number>> = new Map();
-  const mass: Float64Array = new Float64Array(coincident.length);
-  for (const [i, v] of missing.entries()) {
-    unknown.set(v, i);
-    stiffness.set(v, new Map());
+  const startTime: number = onSubStage === undefined ? 0 : performance.now();
+  const {
+    positions,
+    indices,
+    coincident,
+    weights,
+    boneIndices,
+    palette,
+    paletteIndex,
+    denseRows,
+    denseRowsCsr,
+  }: IHumanBodyWeightBinding = input;
+  const vertexCount: number = coincident.length;
+  const paletteCount: number = palette.length;
+  const unknownOf: Int32Array = new Int32Array(vertexCount).fill(-1);
+  const activeOf: Int32Array = new Int32Array(vertexCount).fill(-1);
+  let activeCount: number = 0;
+  for (let i: number = 0; i < n; ++i) {
+    const v: number = missing[i]!;
+    unknownOf[v] = i;
+    if (activeOf[v] === -1) activeOf[v] = activeCount++;
   }
+  // Pass 1: discover 1-ring neighbours of missing vertices using flat Int32Array lookups.
   for (let t: number = 0; t < indices.length; t += 3) {
     const a: number = coincident[indices[t]!]!;
     const b: number = coincident[indices[t + 1]!]!;
     const c: number = coincident[indices[t + 2]!]!;
-    if (!unknown.has(a) && !unknown.has(b) && !unknown.has(c)) continue;
-    if (!stiffness.has(a)) stiffness.set(a, new Map());
-    if (!stiffness.has(b)) stiffness.set(b, new Map());
-    if (!stiffness.has(c)) stiffness.set(c, new Map());
+    if (unknownOf[a]! < 0 && unknownOf[b]! < 0 && unknownOf[c]! < 0) continue;
+    if (activeOf[a] === -1) activeOf[a] = activeCount++;
+    if (activeOf[b] === -1) activeOf[b] = activeCount++;
+    if (activeOf[c] === -1) activeOf[c] = activeCount++;
   }
+
+  // Pass 2: accumulate Voronoi mixed mass and flat (row, col, val) triplets for
+  // triangles incident to any active vertex (2-ring of missing).
+  const mass: Float64Array = new Float64Array(activeCount);
+  const rowTripCount: Int32Array = new Int32Array(activeCount);
+  let tripCap: number = Math.max(64, activeCount * 24);
+  let tripRow: Int32Array = new Int32Array(tripCap);
+  let tripCol: Int32Array = new Int32Array(tripCap);
+  let tripVal: Float64Array = new Float64Array(tripCap);
+  let tripLen: number = 0;
+
+  function ensureTrips(extra: number): void {
+    const need: number = tripLen + extra;
+    if (need <= tripCap) return;
+    while (tripCap < need) tripCap *= 2;
+    const nextRow: Int32Array = new Int32Array(tripCap);
+    nextRow.set(tripRow.subarray(0, tripLen));
+    tripRow = nextRow;
+    const nextCol: Int32Array = new Int32Array(tripCap);
+    nextCol.set(tripCol.subarray(0, tripLen));
+    tripCol = nextCol;
+    const nextVal: Float64Array = new Float64Array(tripCap);
+    nextVal.set(tripVal.subarray(0, tripLen));
+    tripVal = nextVal;
+  }
+
   // Meyer et al. 2003, Discrete Differential-Geometry Operators, sections
   // 3.3 and 3.4. The obtuse corner receives half the area, the others a quarter.
   function corner(
-    a: number, b: number, c: number,
-    ab: number, ac: number,
-    dotA: number, dotB: number, dotC: number,
+    a: number,
+    b: number,
+    c: number,
+    ab: number,
+    ac: number,
+    dotA: number,
+    dotB: number,
+    dotC: number,
     area2: number,
   ): void {
-    const row: Map<number, number> | undefined = stiffness.get(a);
-    if (row === undefined) return;
+    const rowId: number = activeOf[a]!;
+    if (rowId < 0) return;
     const wb: number = dotC / (2 * area2);
     const wc: number = dotB / (2 * area2);
-    row.set(a, (row.get(a) ?? 0) + wb + wc);
-    row.set(b, (row.get(b) ?? 0) - wb);
-    row.set(c, (row.get(c) ?? 0) - wc);
-    mass[a] += dotA < 0 ? area2 / 4 : dotB < 0 || dotC < 0 ? area2 / 8 : (ab * wb + ac * wc) / 4;
+    ensureTrips(3);
+    const at: number = tripLen;
+    tripRow[at] = rowId;
+    tripCol[at] = a;
+    tripVal[at] = wb + wc;
+    tripRow[at + 1] = rowId;
+    tripCol[at + 1] = b;
+    tripVal[at + 1] = -wb;
+    tripRow[at + 2] = rowId;
+    tripCol[at + 2] = c;
+    tripVal[at + 2] = -wc;
+    tripLen = at + 3;
+    rowTripCount[rowId] = rowTripCount[rowId]! + 3;
+    mass[rowId] =
+      mass[rowId]! +
+      (dotA < 0
+        ? area2 / 4
+        : dotB < 0 || dotC < 0
+          ? area2 / 8
+          : (ab * wb + ac * wc) / 4);
   }
+
   for (let t: number = 0; t < indices.length; t += 3) {
     const a: number = coincident[indices[t]!]!;
     const b: number = coincident[indices[t + 1]!]!;
     const c: number = coincident[indices[t + 2]!]!;
-    if (!stiffness.has(a) && !stiffness.has(b) && !stiffness.has(c)) continue;
-    const ux: number = positions[3 * b]! - positions[3 * a]!;
-    const uy: number = positions[3 * b + 1]! - positions[3 * a + 1]!;
-    const uz: number = positions[3 * b + 2]! - positions[3 * a + 2]!;
-    const vx: number = positions[3 * c]! - positions[3 * a]!;
-    const vy: number = positions[3 * c + 1]! - positions[3 * a + 1]!;
-    const vz: number = positions[3 * c + 2]! - positions[3 * a + 2]!;
-    const area2: number = Math.hypot(uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx);
+    if (activeOf[a]! < 0 && activeOf[b]! < 0 && activeOf[c]! < 0) continue;
+    const ax: number = positions[3 * a]!;
+    const ay: number = positions[3 * a + 1]!;
+    const az: number = positions[3 * a + 2]!;
+    const ux: number = positions[3 * b]! - ax;
+    const uy: number = positions[3 * b + 1]! - ay;
+    const uz: number = positions[3 * b + 2]! - az;
+    const vx: number = positions[3 * c]! - ax;
+    const vy: number = positions[3 * c + 1]! - ay;
+    const vz: number = positions[3 * c + 2]! - az;
+    const area2: number = Math.hypot(
+      uy * vz - uz * vy,
+      uz * vx - ux * vz,
+      ux * vy - uy * vx,
+    );
     if (area2 === 0) continue;
-    const ab: number = ux*ux+uy*uy+uz*uz;
-    const ac: number = vx*vx+vy*vy+vz*vz;
-    const da: number = ux*vx+uy*vy+uz*vz;
-    const db: number = ab-da;
-    const dc: number = ac-da;
-    const bc: number = db+dc;
+    const ab: number = ux * ux + uy * uy + uz * uz;
+    const ac: number = vx * vx + vy * vy + vz * vz;
+    const da: number = ux * vx + uy * vy + uz * vz;
+    const db: number = ab - da;
+    const dc: number = ac - da;
+    const bc: number = db + dc;
     corner(a, b, c, ab, ac, da, db, dc, area2);
     corner(b, c, a, bc, ab, db, dc, da, area2);
     corner(c, a, b, ac, bc, dc, da, db, area2);
   }
+
+  // Bucket triplets by row in insertion order, then merge duplicates into CSR.
+  const bucketStarts: Int32Array = new Int32Array(activeCount + 1);
+  for (let r: number = 0; r < activeCount; ++r)
+    bucketStarts[r + 1] = bucketStarts[r]! + rowTripCount[r]!;
+  const bucketCursor: Int32Array = bucketStarts.slice(0, activeCount);
+  const bucketCols: Int32Array = new Int32Array(tripLen);
+  const bucketVals: Float64Array = new Float64Array(tripLen);
+  for (let k: number = 0; k < tripLen; ++k) {
+    const r: number = tripRow[k]!;
+    const pos: number = bucketCursor[r]!;
+    bucketCursor[r] = pos + 1;
+    bucketCols[pos] = tripCol[k]!;
+    bucketVals[pos] = tripVal[k]!;
+  }
+
+  const csrStarts: Int32Array = new Int32Array(activeCount + 1);
+  const csrCols: Int32Array = new Int32Array(tripLen);
+  const csrVals: Float64Array = new Float64Array(tripLen);
+  const colStamp: Int32Array = new Int32Array(vertexCount);
+  const colSlot: Int32Array = new Int32Array(vertexCount);
+  let csrLen: number = 0;
+  for (let r: number = 0; r < activeCount; ++r) {
+    csrStarts[r] = csrLen;
+    const stamp: number = r + 1;
+    const end: number = bucketStarts[r + 1]!;
+    for (let k: number = bucketStarts[r]!; k < end; ++k) {
+      const col: number = bucketCols[k]!;
+      const val: number = bucketVals[k]!;
+      if (colStamp[col] !== stamp) {
+        colStamp[col] = stamp;
+        colSlot[col] = csrLen;
+        csrCols[csrLen] = col;
+        csrVals[csrLen] = val;
+        ++csrLen;
+      } else {
+        const at: number = colSlot[col]!;
+        csrVals[at] = csrVals[at]! + val;
+      }
+    }
+  }
+  csrStarts[activeCount] = csrLen;
+
+  // Assemble Q_uu and Q_ub using stamped flat buffers (zero per-row Maps).
   const diagonal: Float64Array = new Float64Array(n);
   const edges: NonNullable<
     Parameters<typeof AutoMovieCoreMath.createQuadraticFactor>[0]["edges"]
   >[number][] = [];
-  const boundary: Map<number, Float64Array> = new Map();
-  for (const [i, v] of missing.entries()) {
-    const row: Map<number, number> = stiffness.get(v)!;
-    const column: Map<number, number> = new Map(row);
-    for (const [k, weight] of row) {
-      const factor: number = weight / mass[k]!;
-      for (const [j, other] of stiffness.get(k)!)
-        column.set(j,(column.get(j) ?? 0) + factor * other);
+  const boundary: (Float64Array | undefined)[] = new Array<
+    Float64Array | undefined
+  >(paletteCount);
+  const boundarySlots: number[] = [];
+  const qStamp: Int32Array = new Int32Array(vertexCount);
+  const qVals: Float64Array = new Float64Array(vertexCount);
+  let qUsed: Int32Array = new Int32Array(64);
+  let qStampId: number = 0;
+
+  function addBoundary(slot: number, rowIndex: number, delta: number): void {
+    let vector: Float64Array | undefined = boundary[slot];
+    if (vector === undefined) {
+      vector = new Float64Array(n);
+      boundary[slot] = vector;
+      boundarySlots.push(slot);
     }
-    for (const [j, q] of column) {
-      const position: number | undefined = unknown.get(j);
-      if (position !== undefined) {
+    vector[rowIndex] = vector[rowIndex]! + delta;
+  }
+
+  for (let i: number = 0; i < n; ++i) {
+    const v: number = missing[i]!;
+    const rv: number = activeOf[v]!;
+    const stamp: number = ++qStampId;
+    let qCount: number = 0;
+    const rowStart: number = csrStarts[rv]!;
+    const rowEnd: number = csrStarts[rv + 1]!;
+    for (let p: number = rowStart; p < rowEnd; ++p) {
+      const col: number = csrCols[p]!;
+      if (qStamp[col] !== stamp) {
+        qStamp[col] = stamp;
+        if (qCount === qUsed.length) {
+          const grown: Int32Array = new Int32Array(qUsed.length * 2);
+          grown.set(qUsed);
+          qUsed = grown;
+        }
+        qUsed[qCount++] = col;
+        qVals[col] = csrVals[p]!;
+      } else {
+        qVals[col] = qVals[col]! + csrVals[p]!;
+      }
+    }
+    for (let p: number = rowStart; p < rowEnd; ++p) {
+      const k: number = csrCols[p]!;
+      const rk: number = activeOf[k]!;
+      const factor: number = csrVals[p]! / mass[rk]!;
+      const kEnd: number = csrStarts[rk + 1]!;
+      for (let qIdx: number = csrStarts[rk]!; qIdx < kEnd; ++qIdx) {
+        const j: number = csrCols[qIdx]!;
+        const contrib: number = factor * csrVals[qIdx]!;
+        if (qStamp[j] !== stamp) {
+          qStamp[j] = stamp;
+          if (qCount === qUsed.length) {
+            const grown: Int32Array = new Int32Array(qUsed.length * 2);
+            grown.set(qUsed);
+            qUsed = grown;
+          }
+          qUsed[qCount++] = j;
+          qVals[j] = contrib;
+        } else {
+          qVals[j] = qVals[j]! + contrib;
+        }
+      }
+    }
+    for (let idx: number = 0; idx < qCount; ++idx) {
+      const j: number = qUsed[idx]!;
+      const q: number = qVals[j]!;
+      const position: number = unknownOf[j]!;
+      if (position >= 0) {
         if (position === i) diagonal[i] = q;
         else if (position < i && q !== 0)
           edges.push({ row: position, column: i, value: q });
         continue;
       }
+      if (denseRowsCsr !== undefined) {
+        const start: number = denseRowsCsr.starts[j]!;
+        if (start >= 0) {
+          const end: number = start + denseRowsCsr.counts[j]!;
+          for (let d: number = start; d < end; ++d) {
+            const w: number = denseRowsCsr.weights[d]!;
+            if (w <= 0) continue;
+            addBoundary(denseRowsCsr.slots[d]!, i, -q * w);
+          }
+          continue;
+        }
+      }
       const denseRow: Map<AutoMovieSkinJoint, number> | undefined =
-        input.denseRows?.get(j);
+        denseRows?.get(j);
       if (denseRow !== undefined) {
         for (const [joint, weight] of denseRow) {
           if (weight <= 0) continue;
           const slot: number | undefined = paletteIndex.get(joint);
           if (slot === undefined) continue;
-          let vector: Float64Array | undefined = boundary.get(slot);
-          if (vector === undefined) {
-            vector = new Float64Array(n);
-            boundary.set(slot, vector);
-          }
-          vector[i] -= q * weight;
+          addBoundary(slot, i, -q * weight);
         }
         continue;
       }
-      for (let k: number = 4 * j; k < 4 * j + 4; ++k) {
-        if (weights[k] === 0) continue;
-        const slot: number = boneIndices[k]!;
-        let vector: Float64Array | undefined = boundary.get(slot);
-        if (vector === undefined) {
-          vector = new Float64Array(n);
-          boundary.set(slot, vector);
-        }
-        vector[i] -= q * weights[k]!;
+      const base4: number = 4 * j;
+      for (let k: number = base4; k < base4 + 4; ++k) {
+        const w: number = weights[k]!;
+        if (w === 0) continue;
+        addBoundary(boneIndices[k]!, i, -q * w);
       }
     }
   }
-  stiffness.clear();
-  unknown.clear();
+
   const empty: Float64Array = new Float64Array(0);
   const factor: IAutoMovieCreateQuadraticFactor.IResult =
     AutoMovieCoreMath.createQuadraticFactor({
@@ -159,39 +337,98 @@ export function inpaintHumanBodyWeights(
       normb: 0,
     });
   const solve: ReturnType<typeof factor.update> = factor.update(empty);
-  if (solve === null) throw new Error("Cannot factor the missing body weight rows.");
-  const columns: Map<AutoMovieSkinJoint, Float64Array> = new Map();
-  for (const [slot, rhs] of boundary) {
+  if (solve === null)
+    throw new Error("Cannot factor the missing body weight rows.");
+
+  const solvedSlots: Int32Array = new Int32Array(boundarySlots.length);
+  const solvedCols: Float64Array[] = new Array<Float64Array>(
+    boundarySlots.length,
+  );
+  for (let c: number = 0; c < boundarySlots.length; ++c) {
+    const slot: number = boundarySlots[c]!;
+    const rhs: Float64Array = boundary[slot]!;
     const result: Float64Array | undefined = solve(rhs);
     if (result === undefined)
       throw new Error(`Body weight inpainting failed for ${palette[slot]}.`);
-    columns.set(palette[slot]!, result);
-    boundary.delete(slot);
+    solvedSlots[c] = slot;
+    solvedCols[c] = result;
+    boundary[slot] = undefined;
   }
-  const row: Map<AutoMovieSkinJoint, number> = new Map();
+
+  const slotTables: IHumanSkinSlotTables = prepareHumanSkinSlotTables(
+    palette,
+    paletteIndex,
+    "hips",
+  );
+  const rowVals: Float64Array = new Float64Array(paletteCount);
+  const rowUsed: Int32Array = new Int32Array(paletteCount);
+  const entrySlots: Int32Array = new Int32Array(paletteCount);
+  const entryWeights: Float64Array = new Float64Array(paletteCount);
   const largest: Float64Array = new Float64Array(5);
-  for (const [i, v] of missing.entries()) {
-    row.clear();
-    for (const [joint, values] of columns)
-      if (values[i]! > 0) row.set(joint, values[i]!);
-    if (row.size === 0) throw new Error(`No boundary weight reaches vertex ${v}.`);
-    if (input.denseRows !== undefined) {
-      let sum: number = 0;
-      for (const weight of row.values()) sum += weight;
-      const dense: Map<AutoMovieSkinJoint, number> = new Map();
-      for (const [joint, weight] of row) dense.set(joint, weight / sum);
-      input.denseRows.set(v, dense);
+
+  for (let i: number = 0; i < n; ++i) {
+    const v: number = missing[i]!;
+    let usedCount: number = 0;
+    let sum: number = 0;
+    for (let c: number = 0; c < solvedSlots.length; ++c) {
+      const value: number = solvedCols[c]![i]!;
+      if (value <= 0) continue;
+      const slot: number = solvedSlots[c]!;
+      rowUsed[usedCount++] = slot;
+      rowVals[slot] = value;
+      sum += value;
+    }
+    if (usedCount === 0)
+      throw new Error(`No boundary weight reaches vertex ${v}.`);
+    if (denseRowsCsr !== undefined) {
+      appendHumanBodyWeightDenseRow(
+        denseRowsCsr,
+        v,
+        rowUsed,
+        usedCount,
+        rowVals,
+        sum,
+      );
+      for (let k: number = 0; k < usedCount; ++k) rowVals[rowUsed[k]!] = 0;
       continue;
     }
-    projectHumanSkinWeights(row, largest);
-    const binding: IAutoMovieHumanSkinWeightBinding = truncateAndNormalizeWeights(
-      row,
-      "hips",
-      swapSkinJointSide,
-    );
-    for (let k: number = 0; k < 4; ++k) {
-      boneIndices[4 * v+k] = paletteIndex.get(binding.joints[k]!)!;
-      weights[4 * v+k] = binding.weights[k]!;
+    if (denseRows !== undefined) {
+      const dense: Map<AutoMovieSkinJoint, number> = new Map();
+      for (let k: number = 0; k < usedCount; ++k) {
+        const slot: number = rowUsed[k]!;
+        dense.set(palette[slot]!, rowVals[slot]! / sum);
+        rowVals[slot] = 0;
+      }
+      denseRows.set(v, dense);
+      continue;
     }
+    packHumanSkinSlotWeights(
+      rowVals,
+      rowUsed,
+      usedCount,
+      4,
+      slotTables,
+      largest,
+      entrySlots,
+      entryWeights,
+      boneIndices,
+      weights,
+      4 * v,
+    );
+  }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "bodyTransfer",
+      subStage: "inpaint",
+      milliseconds: performance.now() - startTime,
+      counts: {
+        missingVertices: n,
+        activeVertices: activeCount,
+        triplets: tripLen,
+        csrEntries: csrLen,
+        boundaryJoints: solvedSlots.length,
+        factorEdges: edges.length,
+      },
+    });
   }
 }

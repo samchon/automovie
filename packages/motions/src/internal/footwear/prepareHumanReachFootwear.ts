@@ -2,12 +2,12 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { mapHumanActionPlan } from "../action-preparation/mapHumanActionPlan";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
-import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanReachFootwear } from "./readHumanReachFootwear";
 import { wardrobeFoot } from "./wardrobeFoot";
@@ -21,7 +21,7 @@ import { wardrobeFoot } from "./wardrobeFoot";
 export function prepareHumanReachFootwear(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanThreadInput,
-  clock: IHumanThreadMeasure,
+  clock: IAutoMovieMotionHumanReach.IThreadMeasure,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   if (clock.clear >= clock.end)
     return refuseHumanMotion({

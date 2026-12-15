@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionParallelAxis } from "@automovie/interface";
 
-import { AutoMovieCoreViewOutline } from "../../../geometry/AutoMovieCoreViewOutline";
+import { AutoMovieCoreViewOutline } from "../../../geometry/surface/AutoMovieCoreViewOutline";
 
 /**
  * Copy one source declaration without converting its metres.

@@ -6,8 +6,8 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultKeypointBones } from "../../film/AutoMovieCoreDefaultKeypointBones";
-import type { AutoMovieCoreProjection } from "../../film/AutoMovieCoreProjection";
+import { AutoMovieCoreDefaultKeypointBones } from "../../film/composition/AutoMovieCoreDefaultKeypointBones";
+import type { AutoMovieCoreProjection } from "../../film/camera/AutoMovieCoreProjection";
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareResolvePoseMap } from "../pose-resolution/prepareResolvePoseMap";

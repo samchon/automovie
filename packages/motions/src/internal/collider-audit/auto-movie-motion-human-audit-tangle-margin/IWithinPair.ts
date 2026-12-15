@@ -35,20 +35,20 @@ export interface IWithinPair {
   /**
    * The first's probes in the second.
    */
-  forward: ReturnType<typeof autoMovieMotionHumanAuditTangleMarginPrepareOwn>;
+  forward?: ReturnType<typeof autoMovieMotionHumanAuditTangleMarginPrepareOwn>;
 
   /**
    * How far apart their link certificate shows them.
    */
-  clearance: Clearance;
+  clearance?: Clearance;
 
   /**
    * The second's probes in the first.
    */
-  backward: ReturnType<typeof autoMovieMotionHumanAuditTangleMarginPrepareOwn>;
+  backward?: ReturnType<typeof autoMovieMotionHumanAuditTangleMarginPrepareOwn>;
 
   /**
    * Their exact convex depth.
    */
-  exact: ReturnType<typeof autoMovieMotionHumanAuditTangleMarginPrepareExact>;
+  exact?: ReturnType<typeof autoMovieMotionHumanAuditTangleMarginPrepareExact>;
 }

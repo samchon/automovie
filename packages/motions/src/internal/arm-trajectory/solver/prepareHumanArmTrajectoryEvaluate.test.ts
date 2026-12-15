@@ -26,10 +26,14 @@ import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArm
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { ISwept } from "../human-arm-trajectory-sweep/ISwept";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
 import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
+import { prepareHumanArmTrajectoryJacobians } from "./prepareHumanArmTrajectoryJacobians";
+import { prepareHumanArmTrajectoryLimitRows } from "./prepareHumanArmTrajectoryLimitRows";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../test/motions/armTrajectoryReading";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
@@ -134,6 +138,46 @@ async function prepareReadPressed(): Promise<(pressed?: readonly AutoMovieHumano
 }
 
 describe("prepareHumanArmTrajectoryEvaluate", () => {
+  test("convex rows use the evaluated skin witness and both held points", async () => {
+    const setup = fixture.setup(await humanFixtureBody("m-average"), "right");
+    const frame = fixture.frame(setup, 0, [0], 1 / 32);
+    const collider = frame.colliders[0]!;
+    const pose = collider.pose;
+    let reads: number = 0;
+    collider.pose = {
+      ...pose,
+      get position(): IAutoMovieVector3 {
+        ++reads;
+        return pose.position;
+      },
+    };
+    const site: IHumanArmTrajectoryModelSite = {
+      point: fixture.point(1 / 8), contact: fixture.point(0), disc: 0,
+      rotation: AutoMovieCoreQuaternion.identity(),
+      skinDistance: 1 / 64,
+      limits: [
+        { contact: fixture.point(1 / 4), bound: 1 / 128 },
+        { contact: fixture.point(1 / 8), bound: 1 / 64 },
+      ],
+    };
+    const context: IHumanArmTrajectoryModelContext = {
+      ...fixture.context([setup], [[frame, frame, frame]], [0, 1 / 2, 1], false),
+      sites: [[undefined, site, undefined]],
+    };
+    const x: number[][][] = [[fixture.rest(setup), fixture.rest(setup), fixture.rest(setup)]];
+    const at = prepareHumanArmTrajectoryEvaluate(context)(x);
+    const jac = prepareHumanArmTrajectoryJacobians(context)(x, at);
+    reads = 0;
+    const rows = prepareHumanArmTrajectoryLimitRows(context, 0, 1, site, (_a, _k, f) => f)(at, jac, 1);
+    // Each row keeps the limit less its measured separation and solver tolerance.
+    assert.deepEqual(rows.map((row) => row.u), [
+      1000 * (1 / 64 - (1 / 8 - 1 / 32)) - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      1000 * (1 / 128 - 1 / 8) - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      1000 * (1 / 64 - 1 / 8) - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+    ]);
+    assert.equal(reads, 0);
+  });
+
   for (const [title, pressed, admitted] of [
     ["refuses a fingertip 2 mm inside a rigid support it is not pressed on", undefined, false],
     ["admits the index distal declared pressed on the support to its pad's depth", ["rightIndexDistal"], true],
@@ -158,12 +202,43 @@ describe("prepareHumanArmTrajectoryEvaluate", () => {
  *    clearance pairs and task points.
  * 2. Change only the fifth knot's wrist angle. The first interior edge keeps its
  *    endpoint chord, but the material encounter between them clears.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Explains timed hold and task misses, directed clearance masks and certification, and remote-knot material recomputation.
- * @evidence contracts/development/testing.md#behavioral-verification Evaluates one arm with and without a clearance mask and certificate, then changes only the distant wrist knot.
- * @evidence contracts/development/testing.md#independent-expectations Independent miss magnitudes determine merit and the forward pair diagnostic. Reverse collision remains after forward certification and the later wrist turn removes only the material encounter.
  */
 describe("prepareHumanArmTrajectoryEvaluate model", () => {
+  test("keeps separate witnesses for two fixed obstacles and an approaching one", async (): Promise<void> => {
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
+      fixture.setup(await humanFixtureBody("m-average"), "right");
+    const clock: number[] = [0, 1, 2, 3, 4];
+    function obstacle(x: number, i: number): IAutoMovieMotionHumanArmGeometry.IShape {
+      const centre: IAutoMovieVector3 = fixture.point(x);
+      const radius: number = 1 / 32;
+      return {
+        bone: `fixture:obstacle${i}`,
+        part: setup.body.tangle.parts.length + i,
+        shape: fixture.sphere(radius),
+        pose: { position: centre, rotation: AutoMovieCoreQuaternion.identity() },
+        centre,
+        radius,
+      };
+    }
+    // The hand centre x=t/4 crosses 3/8, 7/8 and 5/4-t/4 at 1.5, 3.5
+    // and 2.5 seconds. All integer seconds are outside the three spheres.
+    const frames: IAutoMovieMotionHumanArmGeometry.IFrame[] = clock.map(
+      (t: number): IAutoMovieMotionHumanArmGeometry.IFrame => ({
+        ...fixture.frame(setup, t / 4, [0], 1 / 128),
+        shapes: [obstacle(3 / 8, 0), obstacle(7 / 8, 1), obstacle(5 / 4 - t / 4, 2)],
+      }),
+    );
+    const context: IHumanArmTrajectoryModelContext = fixture.context([setup], [frames], clock, false);
+    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+      prepareHumanArmTrajectoryEvaluate(context, [true, false, false, false, true]);
+    const rows: number[][] = clock.map((): number[] => fixture.rest(setup));
+    const reading: IHumanArmTrajectoryModelEvaluation = evaluate([rows]);
+    assert.deepEqual(
+      reading.swept[0]![0]!.map(({ shape, from, other }: ISwept): number[] => [shape, from, other]),
+      [[0, 1, 2], [1, 3, 4], [2, 2, 3]],
+    );
+  });
+
   test("reads a held arm's site and task misses and directed clearance only where asked", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(
@@ -241,7 +316,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
         at: read.worst.at,
         placement: read.placement.term,
       }, { term: "probe", axis: "region", at: 1, placement: "probe" }, "forward clearance dominates the timed placement");
-    assert.ok(read.worst.what.includes("fixture:external") &&
+    assert.ok(read.worst.what.includes("external obstacle fixture:external") &&
         read.worst.what.includes("0.250 s") &&
         nclose(read.worst.value, forwardShort, MERIT_ROUNDING_MM), "the forward diagnostic names the displaced time and pair");
     assert.ok(nclose(
@@ -285,8 +360,11 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     assert.ok(unproved.what.includes("fixture:external") &&
         nclose(unproved.value, forwardShort, MERIT_ROUNDING_MM), "validity without a certificate reads the forward pair");
     assert.ok(proved.what.includes("task point") &&
+        proved.what.includes("limits[0]") &&
+        proved.what.includes("0.250 s") &&
+        proved.what.includes("shown") && proved.what.includes("asked") &&
         nclose(proved.value, limitShort, MERIT_ROUNDING_MM), "a forward certificate leaves the tighter hold task");
-    assert.ok(approach.what.includes("fixture:external") &&
+    assert.ok(approach.what.includes("external obstacle's fixture:external") &&
         approach.what.includes("leftHand") &&
         nclose(approach.value, reverseShort, MERIT_ROUNDING_MM), "an approach keeps the reverse pair after removing the hold task");
     readMaterialAfterRemoteKnot(setup);
@@ -367,11 +445,11 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
         surface: [{ ...base.surface[0]!, point: corner }],
       };
     }
-    let preparations: number = 0;
-    // Only spline preparation slices this input clock to bind its segments.
+    let factorizations: number = 0;
+    // The spline slices its clock for segment widths once per factorization.
     const times: readonly number[] = new Proxy([0, 1, 2, 3, 4], {
       get(target: number[], key: string | symbol, receiver: unknown): unknown {
-        if (key === "slice") ++preparations;
+        if (key === "slice") ++factorizations;
         return Reflect.get(target, key, receiver);
       },
     });
@@ -401,7 +479,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     prepareHumanArmTrajectoryEvaluate(context, [true, true, false, false, false])(
       [stillWrist],
     );
-    assert.deepStrictEqual(preparations, 0, "a stationary edge prepares no curve");
+    assert.equal(factorizations, 0, "a stationary edge prepares no curve");
   
     const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
       prepareHumanArmTrajectoryEvaluate(context);
@@ -411,15 +489,29 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     assert.ok(witnessSeconds.length === 2 &&
         nclose(witnessSeconds[0]!, 1.5, timeRounding) &&
         nclose(witnessSeconds[1]!, 2.5, timeRounding), "the material frames are read at the two chord midpoints in order");
-    assert.deepStrictEqual(preparations, 1, "two witness intervals prepare one curve");
+    assert.equal(factorizations, 1, "two witness intervals share one factor");
     assert.deepStrictEqual([before.swept[0]![1]!.length, before.swept[0]![2]!.length], [2, 2], "each crossing chord gains its material row");
   
     const fresh: IHumanArmTrajectoryModelEvaluation = evaluate([turningWrist]);
+    const laid: boolean[] | undefined = readHumanArmTrajectoryChanges([stillWrist], [turningWrist]);
+    assert.ok(laid);
+    assert.deepEqual(laid, [false, false, false, false, true]);
     const kept: IHumanArmTrajectoryModelEvaluation = evaluate([turningWrist], {
       reading: before,
-      laid: [false, false, false, false, true],
+      laid,
     });
-    assert.deepStrictEqual(preparations, 3, "each evaluation prepares its own curve");
+    assert.equal(factorizations, 1, "all three paths have the same knot clock");
+    assert.equal(witnessSeconds.length, 6, "each of three paths reads both material witnesses");
+    for (const [i, second] of witnessSeconds.entries())
+      assert.ok(nclose(second, 1.5 + (i % 2), timeRounding));
+    assert.equal(kept.swept[0]![1]![0], before.swept[0]![1]![0]);
+    assert.notEqual(kept.swept[0]![2]![0], before.swept[0]![2]![0]);
+    for (let k: number = 0; k < 4; ++k)
+      assert.equal(kept.placed[0]![k], before.placed[0]![k]);
+    assert.notEqual(kept.placed[0]![4], before.placed[0]![4]);
+    assert.ok(nclose(kept.violation, fresh.violation, 0));
+    assert.ok(nclose(kept.objective, fresh.objective, 0));
+    assert.equal(kept.worst.what, fresh.worst.what);
     assert.deepStrictEqual([before.swept[0]![1]!.length, fresh.swept[0]![1]!.length], [2, 1], "a remote turn clears only the native material encounter");
     assert.deepStrictEqual(kept.swept[0]![1]!.length, fresh.swept[0]![1]!.length, "retaining the first interior edge still recomputes its material");
     assert.deepStrictEqual(witnessTipReads, 0, "material witnesses leave the unrelated axis tip unread");
@@ -454,10 +546,6 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
  * 4. With or without a freedom, the turn is weighed: the objective rises by
  *    `HUMAN_ARM_TRAJECTORY_ROTATION` times the squared turn over the met
  *    site.
- *
- * @evidence contracts/development/common.md#meaningful-documentation States which sites hold their rotation exactly, which only weigh it, and the reading the cases share.
- * @evidence contracts/development/testing.md#behavioral-verification Evaluates one arm against the same site without a freedom, fixed and with a slab, and reads the evaluation and the swivel circle's hold.
- * @evidence contracts/development/testing.md#independent-expectations The turn is built into the asked rotation (5 degrees about the hand's own axis), so the failing waypoint, the named angle and the objective's rise follow from that construction.
  */
 describe("prepareHumanArmTrajectoryEvaluate site attitude", () => {
   test("holds a site's rotation exactly only where its goal declares a freedom, and weighs the turn always", async () => {

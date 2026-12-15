@@ -22,11 +22,11 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { resolve as resolveHumanSkill } from "../striking-timing/human-skill/resolve";
@@ -93,6 +93,15 @@ describe("prepareAuthoredHumanTrunkLean", async () => {
     const seconds: readonly number[] = [0.05, contact, phases.end - 0.05];
     const forward = seconds.map(ordered);
     assert.deepEqual([...seconds].reverse().map(ordered).reverse(), forward);
+  });
+
+  test("leaves the walking base's leg tracks to place its steps during a spinal bend", () => {
+    const bend: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      part({ toward: heading(0), angle: 8, share: "spine" }),
+    );
+    assert.ok(bend.tracks.some((track) => track.type === "joint" && track.bone === "spine"));
+    assert.ok(bend.tracks.every((track) => track.type === "joint"));
+    assert.equal(bend.contacts.length, 0);
   });
 
   test("carries the hips' floor point along the lean by its shift", () => {

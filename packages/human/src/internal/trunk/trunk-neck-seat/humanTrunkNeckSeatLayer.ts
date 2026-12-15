@@ -30,13 +30,6 @@ import type {
  *
  * @param neck The neck chain.
  * @returns A layer carrying the neck's jets at its bottom.
- * @evidence contracts/common.md#principled-implementation Retains the actual complete native endpoint family beside the same regular station, compatibility coefficients, frame/lift station jets and actual axis owner; only an originally unframed horizontal layer receives its identity-plane interpretation.
- * @evidence contracts/common.md#clear-and-simple-design Returns one explicit boundary record for the receiver's identity-framed horizontal family.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts The central source validator checks snapshot ownership; unsupported coordinates or incomplete lift jets throw instead of being dropped, levelled or zero-filled as measured data.
- * @evidence contracts/common.md#meaningful-documentation States root versus physical jets, fixed-plane derivative premises, immutable borrowing and changed old-family interpolation.
- * @evidence contracts/performance.md#efficient-algorithms Copies O(N) coefficient/lift arrays and validates the frame; native capture additionally pays the source owner's bracket, layer/law/binding search and actual scalar2 lookup costs. No mesh or complete part is rebuilt.
- * @evidence contracts/performance.md#reuse-equivalent-work Borrows the unchanged frame/source snapshots and keeps the owner's existing coefficient curvatures when supplied.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Returns owned numeric arrays and explicit endpoint/binding snapshots, and borrows immutable frame records for the receiving definition's lifetime without retaining the original chain globally.
  */
 export function humanTrunkNeckSeatLayer(neck: IAutoMovieLoftChain): IAutoMovieResult<IAutoMovieLoftChain.ILayer, IAutoMovieGeometryError, null> {
   const a: IAutoMovieLoftChain.ILayer = neck.layers[0]!;

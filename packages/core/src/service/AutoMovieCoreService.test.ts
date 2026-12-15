@@ -248,10 +248,6 @@ describe("AutoMovieCoreService circulation loops", (): void => {
    *    are separate findings.
    * 8. The tree the rest of the suite is built on has no cycle at all, so the ring
    *    is a case this fixture could not have been standing in for.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs the actual service validators, directional reach, declared load and schematic on a three-node circulation ring, observing termination, port-direction refusal, capacity overshoot and the two dangling ports after return removal.
-   * @evidence contracts/development/testing.md#independent-expectations Authored 1.5+1.5+3-metre routes total 6 metres; inlet demands 0.0005+0.0002 total 0.0007 cubic metres per second and exceed 0.0004 by 0.0003. Literal node/edge/path lists define graph expectations independently of returned reports.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks a three-node ring's directional reach, run length and admitted load. Exercises bidirectional and inlet-only fittings, capacity under different demands, and dangling ports after removal of the return.
    */
   test("A circulation network closes on itself, and every rule that walks the graph has to survive that", (): void => {
     const loop: IAutoMovieServiceNetwork = circulation();
@@ -538,9 +534,6 @@ describe("AutoMovieCoreService network defects", (): void => {
    * branch that was run and then orphaned. Reporting either as the other would
    * point at the wrong end of the mistake.
    *
-   * @evidence contracts/development/testing.md#behavioral-verification Runs actual network validation and directional load measurement over selected header, identity, medium/unit, stub, capacity, root, spatial, operating-state and numeric defects; kind/path, selected exact counts and overshoots expose missing or unrelated findings.
-   * @evidence contracts/development/testing.md#independent-expectations Authored graph references and schema tables supply diagnostic paths; inlet .0002, waste outlet .001 and capacities .01/.0005 yield independent load/overshoot expectations through nclose. Presence-only assertions permit additional findings where no count is asserted.
-   *
    * Scenarios:
    *
    * 1. The record's own header is checked: the environment it claims to serve.
@@ -574,8 +567,6 @@ describe("AutoMovieCoreService network defects", (): void => {
    *     opening past 1 and a collapsed envelope.
    * 15. Negative or zero numbers are refused wherever a demand or a section is
    *     required.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Exercises malformed service headers, IDs, units, roots, capacities, placement and operating states. Checks path-specific findings and supply or drainage load after changing eligible demand or dropping a branch.
    */
   test("selected header, identity, load and spatial defects report their owning field rather than an unrelated network property", (): void => {
     const clean: IAutoMovieServiceNetwork = serviceNetwork();
@@ -1271,10 +1262,6 @@ describe("AutoMovieCoreService network geometry", (): void => {
    *    plainly overlap, which is what keeps a tee's three legs quiet.
    * 7. A run crossing an equipment access volume it is not joined to is refused, and
    *    the run feeding that equipment is not.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual overall/span/access bounds, obstruction and clash queries, then validates authored lane and maintenance intrusions with exact source paths and single-defect counts.
-   * @evidence contracts/development/testing.md#independent-expectations Literal route extrema plus radii0.025/0.02 and translated equipment corners supply bounds at 1e-12 tolerance; independent interior/face-contact boxes and authored source ids define obstruction/clash expectations.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks bounds from service runs and translated equipment boxes, then exercises interior overlap, touching faces, shared fittings and access clearance. Compares complete, empty and singleton route inputs.
    */
   test("interference is decided span by span, and that decision is the whole reason a run carries a radius", (): void => {
     const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
@@ -1583,10 +1570,6 @@ describe("AutoMovieCoreService.lowerServiceNetwork", (): void => {
    *    is refused rather than drawn.
    * 5. A graph defect and a wet-zone defect each refuse the drawing, quoting the
    *    path the violation stands at.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls actual service lowering, checks generated model/set records, tube extents and route-ring vertex counts, then verifies invalid section resolution and graph/wet-zone refusals at their owning paths.
-   * @evidence contracts/development/testing.md#independent-expectations The authored cold run spans x=3.5..8 at y=2.5/z=1 with radius0.025; route points times nine or four ring points (the sides plus the seam repeat), plus two caps of eight or three, fix component counts independently of returned meshes.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks numerical tube meshes and world-space placement for straight and turning service runs. Exercises configurable section resolution and separate refusals for malformed sections, service graphs and wet zones.
    */
   test("A run is drawn from the same centre line the validator measured, and from nothing else", (): void => {
     const environment: IAutoMovieBuiltEnvironment = serviceEnvironment();
@@ -1799,10 +1782,6 @@ describe("AutoMovieCoreService penetration seals", (): void => {
    *     separation's own thickness, wider than the face it pierces, or outside
    *     the void it claims to pass through, each refused. A boundary with no face
    *     and an opening with no profile are skipped rather than guessed at.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Validates actual crossing, sleeve citation, radius/route fit, opening/boundary and waterproof-seal decisions; reads exact authored finding paths, selected counts, warnings and metre overshoots to catch dropped or duplicate diagnoses.
-   * @evidence contracts/development/testing.md#independent-expectations Authored references and tanking membership define citation/seal obligations, while 0.025-0.01 metre radius and 0.5-0.1 metre face-offset differences pin overshoots independently. Typed fixtures do not independently prove continuous crossing geometry, exact circular corner fit or built waterproof performance.
-   * @evidence contracts/development/common.md#meaningful-documentation Exercises missing, unused, narrow and displaced sleeves, boundary and opening citations, and sealing through waterproofing. Checks declared face placement and the admission path when volume, face or profile data is absent.
    */
   test("A run that leaves the room it started in has been through a wall, and the record has to say so", (): void => {
     const clean: IAutoMovieServiceNetwork = serviceNetwork();
@@ -2203,10 +2182,6 @@ describe("AutoMovieCoreService run defects", (): void => {
    * 8. Repeated route points are refused where they stand.
    * 9. A run's own radius and section must be positive.
    * 10. An endpoint that drifts off its fitting is refused with the gap in metres.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Validates networks with authored run/port mutations and reads actual finding kinds, paths, selected counts and measured overshoot; catches missing endpoint/system/direction checks, dropped route defects and a gap reported at the wrong authored address.
-   * @evidence contracts/development/testing.md#independent-expectations Closed service relationships require distinct resolved same-system endpoints and compatible directions/sections; literal 0.001 square-metre section difference and 0.25 metre endpoint gap come from the supplied records. These assertions do not independently solve continuous run clearance or discipline performance.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks that service runs join distinct, compatible ports and reach both fittings. Exercises reversed and bidirectional ports, optional sections, malformed routes and a measured gap at a displaced endpoint.
    */
   test("what a run is allowed to be: two real ports on its own system, joined the way the medium actually travels, along a line that starts and ends where it says", (): void => {
     const clean: IAutoMovieServiceNetwork = serviceNetwork();
@@ -2595,9 +2570,6 @@ describe("AutoMovieCoreService.validateWetZones drainage", (): void => {
    * that domain's declared drains, at the lattice cells they stand over. A floor
    * gully's sill is the bed of its own cell, which is what a floor gully is.
    *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls wet-zone admission and drainage lowering. Located identity, reference, coverage and drain findings exercise admission, including one finding per negative scalar in dry and wet grades. Emitted sources and drains expose hydraulic projection.
-   * @evidence contracts/development/testing.md#independent-expectations Authored room boundaries and grade order define diagnostic paths/counts; floor(x), floor(z) give valve (3,1), basin (1,1), gully (2,3), authored rates .0002/.0006 and bed .125 provide numerical expectations through nclose. Success allows warnings, grade comparison checks ids only, and lattice preservation checks only the original weak grid-identity-or-four-columns condition.
-   *
    * Scenarios:
    *
    * 1. The fixture's wet room and damp plant room validate successfully together.
@@ -2627,8 +2599,6 @@ describe("AutoMovieCoreService.validateWetZones drainage", (): void => {
    * 11. It refuses rather than repairs: an unknown zone, an unknown drain node, a
    *     node off the lattice on either side, and a derived
    *     id that would shadow an authored source or drain.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Membrane, threshold and drain obligations depend on grade. Negative and nonfinite scalars exercise distinct format findings. Fluid source and gully placement check cell mapping, order, copied flow and bad references.
    */
   test("A wet room is a claim about where the water goes, and the claim is checked against the two records that already know: the architecture and the network", (): void => {
     const clean: IAutoMovieServiceNetwork = serviceNetwork();
@@ -3261,9 +3231,6 @@ describe("AutoMovieCoreService.lowerWetZoneDrainage supply units", (): void => {
    *    demand.
    * 3. Ports outside the selected room, outgoing ports and nonplumbing systems
    *    remain unselected.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Checks wet-zone source lowering for positive and zero volumetric demand. Exercises independently incompatible system and port units and skips outgoing ports, other rooms and nonplumbing systems.
-   * @evidence contracts/development/testing.md#independent-expectations A fluid source measures cubic metres per second; the other four supported service units cannot be copied into that quantity. A node at half a metre on a one-metre single-cell grid belongs to cell zero, and lowering must preserve the authored demand without conversion. Zero tolerance checks copied values rather than a fluid simulation.
    */
   test("Wet-zone supplies require volumetric demand before lowering into fluid sources", (): void => {
     const domain: IAutoMovieFluidDomain = {
@@ -3462,10 +3429,6 @@ describe("AutoMovieCoreService network topology", (): void => {
    *    faces and each discipline's unsolved performance remain unsupported;
    *    removing every space volume withdraws placement and crossing support.
    *    The clash explanation specifies the entire shared-endpoint exemption.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Validates the building, service graph and wet zones, walks design and operating reach and reads schematic and support output. The support row exposes the complete scope of the shared-endpoint clash rule.
-   * @evidence contracts/development/testing.md#independent-expectations Authored port/node/edge identities, directed graph reach and hand-summed 4.5+4.1 metre supply and 11 metre waste runs define expectations; demand totals use authored quantities and support labels describe represented checks, without establishing hydraulic/electrical performance or rendered installation.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks directed supply, drainage and undirected reach, including missing roots. Exercises closed valves and de-energized panels under design and operating queries, and verifies selected schematic totals and support labels.
    */
   test("Water, drainage, vent, power, air and fire suppression are one graph, and the question that graph exists to answer is \"does the root reach everything\"", (): void => {
     const environment: ReturnType<typeof serviceEnvironment> =

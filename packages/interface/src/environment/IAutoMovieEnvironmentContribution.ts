@@ -1,10 +1,10 @@
 import type { IAutoMovieBuiltEnvironment } from "../architecture/IAutoMovieBuiltEnvironment";
 import type { IAutoMovieStageSetPiece } from "../authoring/IAutoMovieStageSetPiece";
 import type { IAutoMovieClip } from "../core/IAutoMovieClip";
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMoviePropSpec } from "../harness/IAutoMoviePropSpec";
 import type { IAutoMovieModel } from "../model/IAutoMovieModel";
-import type { IAutoMovieSubjectContribution } from "../production/IAutoMovieSubjectContribution";
+import type { IAutoMovieSubjectContribution } from "../production/subject/IAutoMovieSubjectContribution";
 import type { IAutoMovieSpace } from "../scene/IAutoMovieSpace";
 import type { IAutoMovieWallMount } from "./IAutoMovieWallMount";
 

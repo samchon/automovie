@@ -7,7 +7,7 @@ import type {
 
 import type {
   AutoMovieCorePhysicsGjkTypes,
-} from "../../physics/AutoMovieCorePhysicsGjkTypes";
+} from "../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 import {
   inverse as inverseQuaternion,
   multiply,

@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreDrawing } from "../../../drawing/AutoMovieCoreDrawing";
-import { AutoMovieCoreRigidTransform } from "../../../math/AutoMovieCoreRigidTransform";
-import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/AutoMovieCorePhysicsFaceContactTypes";
-import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/AutoMovieCorePhysicsGjkTypes";
+import { AutoMovieCoreRigidTransform } from "../../../math/algebra/AutoMovieCoreRigidTransform";
+import type { AutoMovieCorePhysicsFaceContactTypes } from "../../../physics/contact/AutoMovieCorePhysicsFaceContactTypes";
+import type { AutoMovieCorePhysicsGjkTypes } from "../../../physics/collision/AutoMovieCorePhysicsGjkTypes";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { inverse as inverseQuaternion } from "../../rotation/quaternion/inverse";

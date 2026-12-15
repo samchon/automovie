@@ -1,4 +1,4 @@
-import type { AutoMovieHumanEmptyProbes } from "../../../generation/AutoMovieHumanEmptyProbes";
+import type { AutoMovieHumanEmptyProbes } from "../../../generation/anatomy/AutoMovieHumanEmptyProbes";
 
 /**
  * A probe's twin across the median plane `z = 0`: its point reflected and its

@@ -113,16 +113,6 @@ export function buildHumanPolygonModule(
 
   /**
    * Preserve triangle orientation selected from the actual source ring winding.
-   *
-   * Principled implementation: Appends original triangle indices and reverses
-   * their last two slots only when the source-ring area requires it. Clear and
-   * simple design: One oriented emitter serves procedural bands and flat end
-   * fans. Prohibited implementation shortcuts: No vertex or topology correction
-   * is added during promotion. Meaningful documentation: States original
-   * source-winding ownership. Efficient algorithms: Three index appends in
-   * constant time. Reuse equivalent work: Appends to the existing module index
-   * buffer. Bound retention and release resources: Retains no extra records or
-   * native resource.
    */
   function triangle(a: number, b: number, c: number): void {
     indices.push(a, reverse ? c : b, reverse ? b : c);

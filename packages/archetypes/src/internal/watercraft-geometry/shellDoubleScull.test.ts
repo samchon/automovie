@@ -4,7 +4,7 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeDoubleScull } from "../../vehicles/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
 import type { DoubleScullBuilder } from "./DoubleScullBuilder";
 import { shellDoubleScull } from "./shellDoubleScull";
 

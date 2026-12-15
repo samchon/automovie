@@ -9,23 +9,24 @@ const LEGS: string[] = ["left-front", "left-back", "right-front", "right-back"];
 
 describe("createTransitionRackArchetype", (): void => {
   test("draws the bay's length and the bar top's height across the staged bands", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createTransitionRackArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         {
           name: "transition rack bay length",
           minimum: 1.5,
           maximum: 3,
           source: "staged estimate",
-          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createTransitionRackArchetype({}, s)), "x", ["bar"]).size,
+          measure: (sample: Sample): number => archetypeExtent(sample, "x", ["bar"]).size,
         },
         {
           name: "transition rack bar height",
           minimum: 0.8,
           maximum: 1.3,
           source: "staged estimate",
-          measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createTransitionRackArchetype({}, s)), "y", ["bar"]).high,
+          measure: (sample: Sample): number => archetypeExtent(sample, "y", ["bar"]).high,
         },
-      ]),
+      ], (seed: number): Sample => requireArchetypeFixture(createTransitionRackArchetype({}, seed))),
       [],
     );
   });

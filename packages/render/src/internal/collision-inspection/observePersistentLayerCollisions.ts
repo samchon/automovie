@@ -1,3 +1,4 @@
+import { AutoMovieCoreCollision } from "@automovie/core";
 import type {
   IAutoMovieContactReceipt,
   IAutoMovieInspectionDiagnostics,
@@ -6,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
 import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
@@ -23,9 +24,12 @@ import { RIGID_SURFACE_SNAPSHOTS } from "./RIGID_SURFACE_SNAPSHOTS";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { compareCodeUnits } from "./compareCodeUnits";
+import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
 import { createCollisionFinding } from "./createCollisionFinding";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
+import { observeSweptCollision } from "./observeSweptCollision";
 import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
+import { readCollisionAllowance } from "./readCollisionAllowance";
 import { resolveCollisionHit } from "./resolveCollisionHit";
 
 const SCRATCH_INV: THREE.Matrix4 = new THREE.Matrix4();
@@ -119,8 +123,51 @@ export function observePersistentLayerCollisions(
     ...props.limits,
   };
 
-  // Resolve ONLY pairs touched by a moved/changed proxy. Static-vs-static pairs
-  // keep their already-certified resolution from `pairCache`.
+  const allowances: readonly IAutoMovieSceneCollision.IAllowance[] =
+    contactAllowancesAtLayer(layer.allowances, layer.filmContactAllowances,
+      layer.localSeconds - props.time.filmTime, layer.localSeconds);
+  const depths: ReadonlyMap<string, ReadonlyMap<string, number>> =
+    AutoMovieCoreCollision.activeAllowances(allowances, layer.localSeconds);
+  const scopes: Map<string, string> = new Map();
+  for (const entry of allowances) {
+    if (entry.firstJoints === undefined && entry.secondJoints === undefined) continue;
+    if (layer.localSeconds < entry.startSeconds || layer.localSeconds >= entry.endSeconds) continue;
+    const ordered: boolean = entry.first < entry.second;
+    const id: string = ordered
+      ? `${entry.first}\u0000${entry.second}`
+      : `${entry.second}\u0000${entry.first}`;
+    const boundary: string = JSON.stringify([
+      ordered ? entry.firstJoints : entry.secondJoints,
+      ordered ? entry.secondJoints : entry.firstJoints,
+      entry.maxPenetration,
+    ]);
+    scopes.set(id, (scopes.get(id) ?? "") + boundary);
+  }
+  // Contact depth and point belong to geometry. A clock change only
+  // regrades that receipt. Surface witnesses can change with the scopes.
+  for (const pair of world.pairCache.values()) {
+    const scope: string | undefined = scopes.get(pair.key);
+    const changed: boolean = scope !== pair.scope;
+    pair.scope = scope;
+    const hit: IAutoMovieSceneCollision.IFinding | null = pair.hit;
+    if (hit === null || world.dirtyPairs.has(pair)) continue;
+    const allowance: number | null = depths.get(hit.first)?.get(hit.second) ?? null;
+    if (!changed && allowance === hit.allowance) continue;
+    if (hit.basis !== "displayed") {
+      world.dirtyPairs.add(pair);
+      continue;
+    }
+    pair.hit = {
+      ...hit, allowance, seconds: layer.localSeconds,
+      status: AutoMovieCoreCollision.classifySceneContact(
+        hit.basis, -hit.separation!, Math.max(pair.first.margin, pair.second.margin), allowance,
+      ),
+    };
+    pair.outcome = resolveCollisionHit({
+      hit: pair.hit, surfaces, solidOf, allowances, seconds: layer.localSeconds,
+      give: readGive(pair.first, pair.second), budget,
+    });
+  }
   for (const pair of world.dirtyPairs) {
     pair.dirty = false;
     pair.unavailable = false;
@@ -131,6 +178,7 @@ export function observePersistentLayerCollisions(
     const secondGeom: IAutoMovieSceneCollision.IPart["geometry"] =
       second.part.geometry;
     const give: number = readGive(first, second);
+    const allowance: number | null = depths.get(first.id)?.get(second.id) ?? null;
 
     if (firstGeom?.kind === "shape" && secondGeom?.kind === "shape") {
       pair.relElements = null;
@@ -159,27 +207,22 @@ export function observePersistentLayerCollisions(
         firstGeom.basis === "displayed" && secondGeom.basis === "displayed"
           ? "displayed"
           : "proxy";
-      const penetration: number = -contact.separation;
-      let status: IAutoMovieSceneCollision.IFinding["status"] = "candidate";
-      if (basis === "proxy") {
-        if (penetration > margin) status = "proxy";
-      } else if (penetration - margin > 0) status = "confirmed";
       const hit: IAutoMovieSceneCollision.IFinding = {
         first: first.id,
         second: second.id,
         seconds: layer.localSeconds,
         basis,
-        status,
+        status: AutoMovieCoreCollision.classifySceneContact(basis, -contact.separation, margin, allowance),
         separation: contact.separation,
         point: { ...contact.point },
-        allowance: null,
+        allowance,
       };
       pair.hit = hit;
       pair.outcome = resolveCollisionHit({
         hit,
         surfaces,
         solidOf,
-        allowances: [],
+        allowances,
         seconds: layer.localSeconds,
         give,
         budget,
@@ -195,7 +238,7 @@ export function observePersistentLayerCollisions(
       status: "candidate",
       separation: null,
       point: null,
-      allowance: null,
+      allowance,
     };
     pair.hit = hit;
 
@@ -300,7 +343,7 @@ export function observePersistentLayerCollisions(
       hit,
       surfaces,
       solidOf,
-      allowances: [],
+      allowances,
       seconds: layer.localSeconds,
       give,
       budget,
@@ -381,11 +424,16 @@ export function observePersistentLayerCollisions(
     if (outcome.success && outcome.type === "permitted") {
       report(
         identity,
-        "excluded",
+        outcome.separation < 0 ? "checked" : "excluded",
         "named-contact-allowance",
         required,
         location,
       );
+      if (outcome.separation < 0)
+        findings.push(createCollisionFinding(
+          identity, paths, "frame", true, outcome.separation, outcome.allowance, outcome.point,
+          { time: props.time }, true,
+        ));
       continue;
     }
     const confirmed: boolean = outcome.success && outcome.type === "witness";
@@ -445,6 +493,15 @@ export function observePersistentLayerCollisions(
       );
   }
 
+  observeSweptCollision({
+    sweeps: layer.sweeps,
+    allowances: layer.allowances ?? [],
+    filmContactAllowances: layer.filmContactAllowances,
+    parts, exclusions: collected.exclusions,
+    give: (first: string, second: string): number => readCollisionAllowance(collected, first, second),
+    budget, key, report, findings,
+    ...(shotPath === undefined ? {} : { shotPath }),
+  });
   return {
     result: { findings, coverage },
     settled: {
@@ -452,6 +509,7 @@ export function observePersistentLayerCollisions(
       localSeconds: layer.localSeconds,
       collected,
       solidOf,
+      allowances,
       settledOutcomes,
     },
   };

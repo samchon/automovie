@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1PathLaw } from "../../../generation/AutoMovieHumanF1PathLaw";
+import type { AutoMovieHumanF1PathLaw } from "../f1/AutoMovieHumanF1PathLaw";
 
 /**
  * The skeletal datum line of a path: joint centres by their names in the placing table, or segment origins by their frames' names.

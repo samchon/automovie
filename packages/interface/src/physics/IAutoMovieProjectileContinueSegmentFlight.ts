@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieProjectile } from "./IAutoMovieProjectile";
 
 /** The `kind: "flight"` variant of `Segment`. */

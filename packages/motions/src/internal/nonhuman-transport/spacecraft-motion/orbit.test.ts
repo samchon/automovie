@@ -2,7 +2,7 @@ import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
-import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
+import type { AutoMovieMotionSpacecraft } from "../../../primitives/entity/aircraft/AutoMovieMotionSpacecraft";
 import { orbit as spacecraftOrbit } from "./orbit";
 import { dock as spacecraftDock } from "./dock";
 import { orbitFromState as spacecraftOrbitFromState } from "./orbitFromState";
@@ -28,10 +28,6 @@ function equals<T>(title: string, actual: T, expected: T): void {
  * 1. Orbit and docking preserve apsis cues, port contact and endpoint holds.
  * 2. Circular and unbound entry states, powered descent and attitude slews preserve their cues and refusals.
  * 3. A launch binds the stage clock, pad hold and moving cutoff to the craft.
- *
- * @evidence contracts/development/common.md#meaningful-documentation The cases name each coast, dock, descent and turn boundary.
- * @evidence contracts/development/testing.md#behavioral-verification The public spacecraft plans supply the sampled poses, cues and refusal paths.
- * @evidence contracts/development/testing.md#independent-expectations Apsis timing, the authored docking corridor and the commanded burn and slew windows anchor the expectations.
  */
 describe("entity spacecraft plans", () => {
   const CHASER: IAutoMovieEntity<"hull"> = {

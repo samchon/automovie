@@ -51,3 +51,24 @@ test("names the bone with the most blended weight at the picked point", () => {
 test("names no bone on a rigid mesh", () => {
   assert.equal(boneAt(surface(new THREE.Mesh()), 0, new THREE.Vector3()), null);
 });
+
+test("accumulates duplicate influences across both banks and keeps a rounded tie", (): void => {
+  const mesh: THREE.SkinnedMesh = skinned();
+  const geometry: THREE.BufferGeometry = mesh.geometry;
+  geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([
+    0.5, 0, 0, 0, 0.25, 0, 0, 0, 0.5, 0.5, 0, 0,
+  ], 4));
+  geometry.setAttribute("skinIndex1", new THREE.Uint16BufferAttribute([
+    0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0,
+  ], 4));
+  geometry.setAttribute("skinWeight1", new THREE.Float32BufferAttribute([
+    0.5, 0, 0, 0, 0.25, 0.5, 0, 0, 0, 0, 0, 0,
+  ], 4));
+  const posed: IInspectionSurface = surface(mesh);
+  const tie = boneAt(posed, 0, new THREE.Vector3(0.5, 0, 0), [
+    0.5 - Number.EPSILON, 0.5 + Number.EPSILON, 0,
+  ]);
+  assert.equal(tie?.name, "hip");
+  const knee = boneAt(posed, 0, new THREE.Vector3(0.75, 0, 0), [0.25, 0.75, 0]);
+  assert.ok(knee && knee.name === "knee" && Math.abs(knee.weight - 0.75) < 1e-15);
+});

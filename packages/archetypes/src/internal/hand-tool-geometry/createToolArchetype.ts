@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTool } from "../../props/AutoMovieArchetypeTool";
+import type { AutoMovieArchetypeTool } from "../../props/tool/AutoMovieArchetypeTool";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import { createForkArchetype } from "./createForkArchetype";

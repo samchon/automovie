@@ -11,8 +11,8 @@ import type {
 import type {
   AutoMovieMotionHumanApparatus,
   AutoMovieMotionHumanWorkout,
-} from "../../../exercise";
-import type { AutoMovieMotionHumanCourt } from "../../../sport";
+} from "../../../templates/activity/exercise";
+import type { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport";
 
 /** Include shipped templates played directly by name alongside chain actions. */
 export interface IStyleActionParams extends IAutoMovieMotionHumanActionParams {

@@ -1,4 +1,4 @@
-import type { AutoMovieCoreEllipticFunctions } from "../../../math/AutoMovieCoreEllipticFunctions";
+import type { AutoMovieCoreEllipticFunctions } from "../../../math/calculus/AutoMovieCoreEllipticFunctions";
 import { firstKind } from "../../special-functions/ellipticIntegrals/firstKind";
 import { prepareJacobi } from "../../special-functions/ellipticIntegrals/prepareJacobi";
 

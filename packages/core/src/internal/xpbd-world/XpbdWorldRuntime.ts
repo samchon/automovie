@@ -6,11 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
-import { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { readXpbdManifolds } from "../physical-contact-recording/readXpbdManifolds";
 import { buildXpbdArticulationForest } from "../xpbd-articulation/buildXpbdArticulationForest";
 import { prepareXpbdJointPositions } from "../xpbd-joint/prepareXpbdJointPositions";

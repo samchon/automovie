@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionPortField } from "@automovie/interface";
 
-import { AutoMovieCoreSplineCurve } from "../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 
 export function periodicConstructionPortField(
   values: readonly number[],

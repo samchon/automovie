@@ -30,10 +30,10 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanPosture,
-} from "../../../index";
+import { AutoMovieMotionHumanPosture } from "../../../index";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import type { HumanAimReader } from "../../human-performance-aim/HumanAimReader";
 import { prepareNoneAim } from "../../human-performance-aim/prepare-human-aim-target/prepareNoneAim";
 import { preparePointAim } from "../../human-performance-aim/prepare-human-aim-target/preparePointAim";
@@ -66,29 +66,28 @@ export function motionActionContext<P extends object>(
     2 / 3,
     seed,
   );
-  const standing: AutoMovieMotionHumanPerformance | undefined =
-    options.posture === undefined
-      ? new AutoMovieMotionHumanPerformance({
-          seed,
-          performers: [
-            {
-              subject,
-              body,
-              at: options.at ?? rest,
-              yaw: options.yaw ?? 0,
-              proficiency: { type: "level", level: "trained" },
-            },
-          ],
-          composition: { type: "sequence", parts: [] },
-        })
-      : undefined;
-  const posture: IAutoMovieMotionHumanPosture =
-    options.posture ?? standing!.posture(subject)(0);
+  // Retain the standing frame's resolved joint angles and limb goals without
+  // scheduling an empty performance for every isolated action.
+  const standing: ReturnType<typeof standingFrame> | undefined =
+    options.posture === undefined ? standingFrame() : undefined;
+  const posture: IAutoMovieMotionHumanPosture = options.posture ?? standing!.posture;
   const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   const pose: IAutoMoviePose =
-    options.pose ??
-    (standing === undefined ? display(posture) : standing.pose(subject)(0));
+    options.pose ?? standing?.pose ?? display(posture);
+
+  function standingFrame(): ReturnType<ReturnType<typeof prepareReadHumanFrame>> {
+    const at: IAutoMovieVector3 = options.at ?? rest;
+    const yaw: number = options.yaw ?? 0;
+    const initial: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(at, yaw);
+    return prepareReadHumanFrame({
+      performer: { subject, body, at, yaw, proficiency: { type: "level", level: "trained" } },
+      initial,
+      standing: prepareResolveHumanPosture(body)(initial).pose,
+      segments: [],
+    })(0);
+  }
+
   const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
   const holds: IAutoMovieMotionHumanEntryState["holds"] = options.holds ?? {};
   const carried: motionActionContext.IOptions["carried"] = options.carried;

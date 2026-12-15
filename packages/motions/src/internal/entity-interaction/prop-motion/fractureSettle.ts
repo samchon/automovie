@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
+import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
 import { ZERO } from "../../reference-frames/ZERO";
 import type { IFractureCapture } from "./IFractureCapture";
 import { describePropMotionFinding } from "./describePropMotionFinding";

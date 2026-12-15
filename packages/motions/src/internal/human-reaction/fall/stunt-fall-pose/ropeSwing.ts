@@ -19,10 +19,10 @@ import type {
 
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanPhases,
-} from "../../../../authoring/AutoMovieMotionHumanPhases";
+} from "../../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   prepareFrozen as gymnasticsFlightPrepareFrozen,
 } from "../../../airborne-motion/gymnastics-flight/prepareFrozen";

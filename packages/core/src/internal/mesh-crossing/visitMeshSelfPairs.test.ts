@@ -5,11 +5,6 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation A wide contact margin must not turn a stack of parallel sheets into a quadratic search.
- * @evidence contracts/development/testing.md#behavioral-verification Visit the hierarchy with uniform winding and again after reversing half of the triangles.
- * @evidence contracts/development/testing.md#independent-expectations A leaf holds at most four triangles, so each triangle has at most three neighbours inside its leaf. Reversing half of the layers makes every pair across the middle a facing candidate.
- */
 test("disjoint sheets with like normals stay within leaf work", (): void => {
   const count: number = 32;
   const positions: number[] = [];

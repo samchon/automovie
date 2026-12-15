@@ -1,15 +1,14 @@
 import type {
-  IAutoMovieImplicitRegion,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import type { AutoMovieCoreImplicitSkinning } from "../../skinning/AutoMovieCoreImplicitSkinning";
 import type { IImplicitProjector } from "./IImplicitProjector";
+import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
-import { prepareImplicitGrid } from "./prepareImplicitGrid";
-import { prepareRegionSurface } from "./prepareRegionSurface";
+import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
 
 /**
  * Prepare the contact projection of implicit skinning: posed vertices of one
@@ -32,10 +31,16 @@ import { prepareRegionSurface } from "./prepareRegionSurface";
  * move grows continuously from zero. The result depends on the pose alone.
  *
  * @param input.clearance Each side's gap to the crease, metres.
+ * @param shared Optional pre-built mesh index; when preparing several joint
+ *   contacts over one mesh, sharing one index computes each pair-independent
+ *   query (rest fields, watertight surfaces, region triangles, seam
+ *   geodesics) once. All queries are pure functions of the mesh, so results
+ *   are bit-identical with or without sharing.
  * @returns The member lists and an independent projector per instance.
  */
 export function prepareImplicitRegions(
   input: AutoMovieCoreImplicitSkinning.IContactInput,
+  shared?: IImplicitRegionIndex,
 ): IPreparedImplicitContact {
   /** Newton's cap bounds a stall. A sub-micrometre step ends the march. */
   const ITERATIONS: number = 24;
@@ -66,305 +71,25 @@ export function prepareImplicitRegions(
     Int32Array.from(list),
   );
 
+  // Pair-independent queries (rest fields, watertight surfaces, region
+  // triangles, seam geodesics, the weld) are pure functions of the mesh; a
+  // caller preparing several joint contacts over one mesh may share one
+  // index so each shared query is computed once, bit-identically.
+  const index: IImplicitRegionIndex =
+    shared ??
+    prepareImplicitRegionIndex({
+      regions,
+      restPositions: input.restPositions,
+      vertexRegions: input.vertexRegions,
+      indices: input.indices,
+      restNormals: input.restNormals,
+    });
+
+  // Each directed seam depends on rest topology and shape, never on pose.
+  // Keep null for disconnected regions and leave untouched pairs unprepared.
+  const seams: (Map<number, number> | null | undefined)[][] =
+    regions.map((): (Map<number, number> | null | undefined)[] => []);
   const restExcess: Float64Array = new Float64Array(input.vertexRegions.length);
-  type Grid = ReturnType<typeof prepareImplicitGrid>;
-  const grids: (Grid | null)[] = regions.map(
-    (field: IAutoMovieImplicitRegion, r: number): Grid | null =>
-      partners[r]!.length === 0 ? null : prepareImplicitGrid(field),
-  );
-  // Lazily prepare per-region watertight surface factories so unused regions
-  // (e.g. face/mouth regions never touching a partner) pay zero build cost.
-  const surfaceBuilt: Uint8Array = new Uint8Array(regionCount);
-  const surfaceFactories: ((() => IRegionSurfaceQuery) | null)[] = new Array<
-    (() => IRegionSurfaceQuery) | null
-  >(regionCount).fill(null);
-  function surfaceFactoryOf(r: number): (() => IRegionSurfaceQuery) | null {
-    if (surfaceBuilt[r]) return surfaceFactories[r]!;
-    surfaceBuilt[r] = 1;
-    const factory: (() => IRegionSurfaceQuery) | null =
-      partners[r]!.length === 0
-        ? null
-        : prepareRegionSurface(
-            input.restPositions,
-            lists[r]!,
-            input.vertexRegions,
-            r,
-            grids[r]!,
-            input.indices,
-            input.restNormals,
-          );
-    surfaceFactories[r] = factory;
-    return factory;
-  }
-
-  // Lazily initialized rest-pose surfaces for rest-relative PBD penetration
-  // depth bounds (`budget <= min(clearance, signedRest) - signedPosed`).
-  const restSurfaces: (IRegionSurfaceQuery | null)[] = new Array<
-    IRegionSurfaceQuery | null
-  >(regionCount).fill(null);
-  function restSurfaceOf(r: number): IRegionSurfaceQuery | null {
-    let surface: IRegionSurfaceQuery | null = restSurfaces[r]!;
-    if (surface !== null) return surface;
-    const factory: (() => IRegionSurfaceQuery) | null = surfaceFactoryOf(r);
-    if (factory === null) return null;
-    surface = factory();
-    surface.refit(input.restPositions);
-    restSurfaces[r] = surface;
-    return surface;
-  }
-
-  // Lazily cached triangles belonging entirely to one region (used for both
-  // region-scoped geodesic Dijkstra and C0 1-ring edge-chord penetration).
-  const regionTrisCache: (Int32Array | null | undefined)[] = new Array<
-    Int32Array | null | undefined
-  >(regionCount).fill(undefined);
-  function regionTrisOf(r: number): Int32Array | null {
-    const cached: Int32Array | null | undefined = regionTrisCache[r];
-    if (cached !== undefined) return cached;
-    const indices: ArrayLike<number> | null | undefined = input.indices;
-    if (indices === undefined || indices === null || indices.length < 3) {
-      regionTrisCache[r] = null;
-      return null;
-    }
-    const vr: ArrayLike<number> = input.vertexRegions;
-    const tris: number[] = [];
-    for (let t: number = 0; t < indices.length; t += 3) {
-      const a: number = indices[t]!;
-      const b: number = indices[t + 1]!;
-      const c: number = indices[t + 2]!;
-      if (vr[a] === r && vr[b] === r && vr[c] === r) tris.push(a, b, c);
-    }
-    const packed: Int32Array = Int32Array.from(tris);
-    regionTrisCache[r] = packed;
-    return packed;
-  }
-
-  // Region-scoped welded-vertex bounded multi-source Dijkstra geodesic
-  // distance from shared region seams (SciPy csgraph._shortest_path, BSD
-  // 3-Clause; Du et al. SCA 2024 eq. 7; Müller et al. CVPR 2021). Uses open-
-  // addressed integer spatial hashing (zero strings) and returns `null` for
-  // disconnected region pairs (no shared mesh edges -> geodesic = +Infinity).
-  const geodesicCache: Map<number, Map<number, number> | null> = new Map();
-  function geodesicToPartner(
-    selfR: number,
-    partnerR: number,
-  ): Map<number, number> | null {
-    const key: number = selfR * regionCount + partnerR;
-    if (geodesicCache.has(key)) return geodesicCache.get(key)!;
-    const indices: ArrayLike<number> | null | undefined = input.indices;
-    if (indices === undefined || indices === null || indices.length < 3) {
-      geodesicCache.set(key, null);
-      return null;
-    }
-    const vr: ArrayLike<number> = input.vertexRegions;
-    const pos: ArrayLike<number> = input.restPositions;
-    const maxDist: number = Math.max(
-      0.04,
-      2 * Math.max(regions[selfR]!.radius, regions[partnerR]!.radius),
-    );
-    // Collect seam-crossing edges between `selfR` and `partnerR` first.
-    const seamU: number[] = [];
-    const seamD: number[] = [];
-    for (let t: number = 0; t < indices.length; t += 3) {
-      const a: number = indices[t]!;
-      const b: number = indices[t + 1]!;
-      const c: number = indices[t + 2]!;
-      if (vr[a] === vr[b] && vr[b] === vr[c]) continue;
-      for (const [u, w] of [
-        [a, b],
-        [b, a],
-        [b, c],
-        [c, b],
-        [c, a],
-        [a, c],
-      ] as const) {
-        if (vr[u] === selfR && vr[w] === partnerR) {
-          const d: number = Math.hypot(
-            pos[3 * u]! - pos[3 * w]!,
-            pos[3 * u + 1]! - pos[3 * w + 1]!,
-            pos[3 * u + 2]! - pos[3 * w + 2]!,
-          );
-          if (d < maxDist) {
-            seamU.push(u);
-            seamD.push(d);
-          }
-        }
-      }
-    }
-    if (seamU.length === 0) {
-      geodesicCache.set(key, null);
-      return null;
-    }
-
-    // Weld only vertices belonging to `selfR` (1 micrometre tolerance) using
-    // an open-addressed integer hash table (zero string allocations).
-    const selfMembers: Int32Array = lists[selfR]!;
-    let pCap: number = 16;
-    while (pCap < selfMembers.length * 2) pCap <<= 1;
-    const pMask: number = pCap - 1;
-    const pSlots: Int32Array = new Int32Array(pCap).fill(-1);
-    const physQX: Int32Array = new Int32Array(selfMembers.length);
-    const physQY: Int32Array = new Int32Array(selfMembers.length);
-    const physQZ: Int32Array = new Int32Array(selfMembers.length);
-    const vToLocalPhys: Map<number, number> = new Map();
-    let physCount: number = 0;
-    for (let i: number = 0; i < selfMembers.length; ++i) {
-      const v: number = selfMembers[i]!;
-      const qx: number = Math.round(pos[3 * v]! * 1e6);
-      const qy: number = Math.round(pos[3 * v + 1]! * 1e6);
-      const qz: number = Math.round(pos[3 * v + 2]! * 1e6);
-      let slot: number =
-        (Math.imul(qx, 73856093) ^
-          Math.imul(qy, 19349663) ^
-          Math.imul(qz, 83492791)) &
-        pMask;
-      let id: number = -1;
-      for (;;) {
-        const cur: number = pSlots[slot]!;
-        if (cur === -1) {
-          id = physCount++;
-          physQX[id] = qx;
-          physQY[id] = qy;
-          physQZ[id] = qz;
-          pSlots[slot] = id;
-          break;
-        }
-        if (physQX[cur] === qx && physQY[cur] === qy && physQZ[cur] === qz) {
-          id = cur;
-          break;
-        }
-        slot = (slot + 1) & pMask;
-      }
-      vToLocalPhys.set(v, id);
-    }
-
-    // Build adjacency only over triangles inside `selfR`.
-    const selfTris: Int32Array = regionTrisOf(selfR)!;
-    const adjHead: Int32Array = new Int32Array(physCount).fill(-1);
-    const edgeCap: number = Math.max(1, selfTris.length * 2);
-    const adjTo: Int32Array = new Int32Array(edgeCap);
-    const adjLen: Float64Array = new Float64Array(edgeCap);
-    const adjNext: Int32Array = new Int32Array(edgeCap);
-    let ptr: number = 0;
-    const pushDir = (u: number, w: number, len: number): void => {
-      adjTo[ptr] = w;
-      adjLen[ptr] = len;
-      adjNext[ptr] = adjHead[u]!;
-      adjHead[u] = ptr++;
-    };
-    for (let t: number = 0; t < selfTris.length; t += 3) {
-      const a: number = selfTris[t]!;
-      const b: number = selfTris[t + 1]!;
-      const c: number = selfTris[t + 2]!;
-      const pa: number = vToLocalPhys.get(a)!;
-      const pb: number = vToLocalPhys.get(b)!;
-      const pc: number = vToLocalPhys.get(c)!;
-      if (pa !== pb) {
-        const lab: number = Math.hypot(
-          pos[3 * b]! - pos[3 * a]!,
-          pos[3 * b + 1]! - pos[3 * a + 1]!,
-          pos[3 * b + 2]! - pos[3 * a + 2]!,
-        );
-        pushDir(pa, pb, lab);
-        pushDir(pb, pa, lab);
-      }
-      if (pb !== pc) {
-        const lbc: number = Math.hypot(
-          pos[3 * c]! - pos[3 * b]!,
-          pos[3 * c + 1]! - pos[3 * b + 1]!,
-          pos[3 * c + 2]! - pos[3 * b + 2]!,
-        );
-        pushDir(pb, pc, lbc);
-        pushDir(pc, pb, lbc);
-      }
-      if (pc !== pa) {
-        const lca: number = Math.hypot(
-          pos[3 * a]! - pos[3 * c]!,
-          pos[3 * a + 1]! - pos[3 * c + 1]!,
-          pos[3 * a + 2]! - pos[3 * c + 2]!,
-        );
-        pushDir(pc, pa, lca);
-        pushDir(pa, pc, lca);
-      }
-    }
-
-    const physDist: Float64Array = new Float64Array(physCount).fill(Infinity);
-    const heapP: number[] = [];
-    const heapD: number[] = [];
-    const push = (p: number, d: number): void => {
-      let i: number = heapP.length;
-      heapP.push(p);
-      heapD.push(d);
-      while (i > 0) {
-        const parent: number = (i - 1) >> 1;
-        if (heapD[parent]! <= d) break;
-        heapP[i] = heapP[parent]!;
-        heapD[i] = heapD[parent]!;
-        i = parent;
-      }
-      heapP[i] = p;
-      heapD[i] = d;
-    };
-    const pop = (): [number, number] => {
-      const p: number = heapP[0]!;
-      const d: number = heapD[0]!;
-      const lp: number = heapP.pop()!;
-      const ld: number = heapD.pop()!;
-      if (heapP.length > 0) {
-        let i: number = 0;
-        const n: number = heapP.length;
-        for (;;) {
-          const l: number = 2 * i + 1;
-          const r: number = l + 1;
-          let sm: number = i;
-          let bestD: number = ld;
-          if (l < n && heapD[l]! < bestD) {
-            bestD = heapD[l]!;
-            sm = l;
-          }
-          if (r < n && heapD[r]! < bestD) {
-            sm = r;
-          }
-          if (sm === i) break;
-          heapP[i] = heapP[sm]!;
-          heapD[i] = heapD[sm]!;
-          i = sm;
-        }
-        heapP[i] = lp;
-        heapD[i] = ld;
-      }
-      return [p, d];
-    };
-    for (let i: number = 0; i < seamU.length; ++i) {
-      const pu: number = vToLocalPhys.get(seamU[i]!)!;
-      const d: number = seamD[i]!;
-      if (d < physDist[pu]!) {
-        physDist[pu] = d;
-        push(pu, d);
-      }
-    }
-    while (heapP.length > 0) {
-      const [pu, du] = pop();
-      if (du > physDist[pu]!) continue;
-      for (let e: number = adjHead[pu]!; e !== -1; e = adjNext[e]!) {
-        const pw: number = adjTo[e]!;
-        const nd: number = du + adjLen[e]!;
-        if (nd < maxDist && nd < physDist[pw]!) {
-          physDist[pw] = nd;
-          push(pw, nd);
-        }
-      }
-    }
-    // Map only vertices within `maxDist` of the seam back to original indices.
-    const distByVert: Map<number, number> = new Map();
-    for (let i: number = 0; i < selfMembers.length; ++i) {
-      const v: number = selfMembers[i]!;
-      const d: number = physDist[vToLocalPhys.get(v)!]!;
-      if (d < maxDist) distByVert.set(v, d);
-    }
-    geodesicCache.set(key, distByVert);
-    return distByVert;
-  }
   // The compact field has no support beyond its region's box. Use the same
   // gate at rest and in the pose, including when the region is far away.
   lists.forEach((list: Int32Array, self: number): void => {
@@ -374,8 +99,8 @@ export function prepareImplicitRegions(
       const z: number = input.restPositions[3 * v + 2]!;
       let peak: number = 0;
       for (const r of partners[self]!)
-        peak = Math.max(peak, grids[r]!(x, y, z));
-      restExcess[v] = peak - grids[self]!(x, y, z);
+        peak = Math.max(peak, index.gridOf(r)(x, y, z));
+      restExcess[v] = peak - index.gridOf(self)(x, y, z);
     }
   });
   return { members: lists, instantiate };
@@ -385,7 +110,8 @@ export function prepareImplicitRegions(
     const needed: number[] = [];
     const by: number[] = [];
     const invaders: number[] = [];
-    const slopeOf: Float64Array = new Float64Array(3);
+    // The fourth coordinate holds the partner field before subtracting self.
+    const slopeOf: Float64Array = new Float64Array(4);
     const surfaceReady: Uint8Array = new Uint8Array(regionCount);
     const surfaces: (IRegionSurfaceQuery | null)[] = new Array<
       IRegionSurfaceQuery | null
@@ -393,7 +119,8 @@ export function prepareImplicitRegions(
     function surfaceOf(r: number): IRegionSurfaceQuery | null {
       if (surfaceReady[r]) return surfaces[r]!;
       surfaceReady[r] = 1;
-      const factory: (() => IRegionSurfaceQuery) | null = surfaceFactoryOf(r);
+      const factory: (() => IRegionSurfaceQuery) | null =
+        index.surfaceFactoryOf(r);
       const surface: IRegionSurfaceQuery | null = factory?.() ?? null;
       surfaces[r] = surface;
       return surface;
@@ -422,7 +149,7 @@ export function prepareImplicitRegions(
       const py: number = y - shifts[3 * r + 1]!;
       const pz: number = z - shifts[3 * r + 2]!;
       rotate(-q.x, -q.y, -q.z, q.w, px, py, pz, point);
-      const value: number = grids[r]!(
+      const value: number = index.gridOf(r)(
         point[0]!,
         point[1]!,
         point[2]!,
@@ -434,6 +161,29 @@ export function prepareImplicitRegions(
     const point: Float64Array = new Float64Array(3);
     const own: Float64Array = new Float64Array(3);
     const other: Float64Array = new Float64Array(3);
+
+    // Stable query callbacks: `signedDistance` consumes its field callback
+    // synchronously, so one closure per frame reading the region cell
+    // replaces two fresh arrow closures per vertex per partner.
+    let callbackRegion: number = 0;
+    const posedFieldAt = (
+      qx: number,
+      qy: number,
+      qz: number,
+      out: Float64Array,
+    ): number => fieldAt(callbackRegion, qx, qy, qz, out);
+    const restFieldAt = (
+      qx: number,
+      qy: number,
+      qz: number,
+      out: Float64Array,
+    ): number => index.gridOf(callbackRegion)(qx, qy, qz, out);
+
+    // Pose-invariant rest queries of `(v, r)`: the rest signed distance to
+    // the partner's watertight surface and the partner field's rest crease
+    // depth. Both are pure functions of the rest coordinate, filled lazily
+    // once the posed clearance gate passes and reused by every later pose.
+    const restCache: Map<number, Float64Array> = new Map();
 
     /**
      * `d(x) = F(x) - f_self(x)` over the invading regions `by`, its gradient
@@ -455,6 +205,7 @@ export function prepareImplicitRegions(
           out.set(other);
         }
       }
+      out[3] = highest;
       const mine: number = fieldAt(self, x, y, z, own);
       out[0] = out[0]! - own[0]!;
       out[1] = out[1]! - own[1]!;
@@ -469,6 +220,7 @@ export function prepareImplicitRegions(
     // Derived from FCL's k-DOP interval overlap test:
     // https://github.com/flexible-collision-library/fcl/blob/be0f1b9b7ef219cecf5f5611c5a79e8577580e13/include/fcl/math/bv/kDOP-inl.h
     const slabs: Float64Array = new Float64Array(6 * regionCount);
+
     const bounded: Uint8Array = new Uint8Array(regionCount);
     const candidates: number[][] = regions.map((): number[] => []);
     const gap: number = 2 * clearance;
@@ -571,7 +323,7 @@ export function prepareImplicitRegions(
         shifts[3 * r] = posed.worldPosition.x - point[0]!;
         shifts[3 * r + 1] = posed.worldPosition.y - point[1]!;
         shifts[3 * r + 2] = posed.worldPosition.z - point[2]!;
-        const box: readonly number[] = regions[r]!.bounds;
+        const box: ArrayLike<number> = regions[r]!.bounds;
         posedBounds.fill(Infinity, 6 * r, 6 * r + 3);
         posedBounds.fill(-Infinity, 6 * r + 3, 6 * r + 6);
         for (let corner: number = 0; corner < 8; ++corner) {
@@ -635,6 +387,11 @@ export function prepareImplicitRegions(
           y0: number;
           z0: number;
           invaders: number[];
+          initialRegion: number;
+          initialExcess: number;
+          gx: number;
+          gy: number;
+          gz: number;
           cap: number;
           budget: number;
         }[] = [];
@@ -642,6 +399,8 @@ export function prepareImplicitRegions(
         const directDepthByPartner: Map<number, Map<number, number>> = new Map();
         const rimExtByPartner: Map<number, Map<number, number>> = new Map();
 
+        const partnersByRegion: (Map<number, number> | null | undefined)[] =
+          seams[self]!;
         for (const v of lists[self]!) {
           const rest: number = restExcess[v]!;
           const x0: number = positions[3 * v]!;
@@ -663,6 +422,12 @@ export function prepareImplicitRegions(
           const norm0: number = Math.sqrt(norm20);
           if (!(d0 - Math.max(rest, -clearance * norm0) > 0)) continue;
 
+          // For one partner the maximum is its field and "other" still
+          // holds its posed gradient. A surface query may use scratch storage.
+          const single: number = by.length === 1 ? by[0]! : -1;
+          const fx: number = other[0]!;
+          const fy: number = other[1]!;
+          const fz: number = other[2]!;
           invaders.length = 0;
           let cap: number = Infinity;
           let budget: number = 0;
@@ -678,21 +443,43 @@ export function prepareImplicitRegions(
               budget = Infinity;
               continue;
             }
+            let geoMap: Map<number, number> | null | undefined =
+              partnersByRegion[r];
+            if (geoMap === undefined) {
+              geoMap = index.geodesicToPartner(self, r);
+              partnersByRegion[r] = geoMap;
+            }
+            // A seam never contributes to the disconnected rim pass.
+            // Its positive motion requires both the field-depth and the
+            // geodesic budgets to be positive, regardless of winding.
+            const cacheKey: number = v * regionCount + r;
+            let cached: Float64Array | undefined;
+            let seamDistance: number = Infinity;
+            let seamBudget: number = Infinity;
+            if (geoMap !== null) {
+              seamBudget = 0.5 * (geoMap.get(v) ?? Infinity);
+              if (!(seamBudget > 0)) continue;
+              const peak: number = r === single
+                ? slopeOf[3]!
+                : fieldAt(r, x0, y0, z0, other);
+              seamDistance = r === single
+                ? fieldDistance(peak, fx, fy, fz)
+                : fieldDistance(peak, other[0]!, other[1]!, other[2]!);
+              if (!(seamDistance < clearance)) continue;
+              cached = restCache.get(cacheKey);
+              if (cached !== undefined && !(seamDistance < cached[1]!)) continue;
+            }
             if (!refitted[r]) {
               surface.refit(positions);
               refitted[r] = 1;
             }
+            callbackRegion = r;
             const signed: number = surface.signedDistance(
               x0,
               y0,
               z0,
               positions,
-              (qx: number, qy: number, qz: number, out: Float64Array): number =>
-                fieldAt(r, qx, qy, qz, out),
-            );
-            const geoMap: Map<number, number> | null = geodesicToPartner(
-              self,
-              r,
+              posedFieldAt,
             );
             if (!(signed < clearance)) {
               if (
@@ -711,22 +498,28 @@ export function prepareImplicitRegions(
               }
               continue;
             }
-            const restSurface: IRegionSurfaceQuery | null = restSurfaceOf(r);
-            const signedRest: number =
-              restSurface === null
-                ? Infinity
-                : restSurface.signedDistance(
-                    rx0,
-                    ry0,
-                    rz0,
-                    input.restPositions,
-                    (
-                      qx: number,
-                      qy: number,
-                      qz: number,
-                      out: Float64Array,
-                    ): number => grids[r]!(qx, qy, qz, out),
-                  );
+            if (geoMap === null) cached = restCache.get(cacheKey);
+            if (cached === undefined) {
+              const restSurface: IRegionSurfaceQuery | null =
+                index.restSurfaceOf(r);
+              callbackRegion = r;
+              const signedRest: number =
+                restSurface === null
+                  ? Infinity
+                  : restSurface.signedDistance(
+                      rx0,
+                      ry0,
+                      rz0,
+                      input.restPositions,
+                      restFieldAt,
+                    );
+              const fpRest: number = index.gridOf(r)(rx0, ry0, rz0, own);
+              const sdFieldRest: number =
+                fieldDistance(fpRest, own[0]!, own[1]!, own[2]!);
+              cached = new Float64Array([signedRest, sdFieldRest]);
+              restCache.set(cacheKey, cached);
+            }
+            const signedRest: number = cached[0]!;
             const pbdDepth: number = Math.min(clearance, signedRest) - signed;
             if (!(pbdDepth > 0)) continue;
             // Seam-connected regions share joint skinning blends, so a flexed
@@ -739,30 +532,17 @@ export function prepareImplicitRegions(
             const needsFieldBound: boolean = geoMap !== null || surface.open;
             let localBudget: number = needsFieldBound ? pbdDepth : Infinity;
             if (needsFieldBound) {
-              const fp: number = fieldAt(r, x0, y0, z0, other);
-              const gpLen: number = Math.hypot(other[0]!, other[1]!, other[2]!);
-              const fpRest: number = grids[r]!(rx0, ry0, rz0, own);
-              const gpRestLen: number = Math.hypot(own[0]!, own[1]!, own[2]!);
-              const sdField: number =
-                gpLen > 1e-12
-                  ? (0.5 - fp) / gpLen
-                  : fp >= 0.5
-                    ? -Infinity
-                    : Infinity;
-              const sdFieldRest: number =
-                gpRestLen > 1e-12
-                  ? (0.5 - fpRest) / gpRestLen
-                  : fpRest >= 0.5
-                    ? -Infinity
-                    : Infinity;
-              const fieldDepth: number =
-                Math.min(clearance, sdFieldRest) - sdField;
-              localBudget = Math.min(localBudget, fieldDepth);
-            }
-            if (geoMap !== null) {
-              const gDist: number | undefined = geoMap.get(v);
-              if (gDist !== undefined)
-                localBudget = Math.min(localBudget, 0.5 * gDist);
+              let distance: number = seamDistance;
+              if (geoMap === null) {
+                if (r === single)
+                  distance = fieldDistance(slopeOf[3]!, fx, fy, fz);
+                else {
+                  const fp: number = fieldAt(r, x0, y0, z0, other);
+                  distance = fieldDistance(fp, other[0]!, other[1]!, other[2]!);
+                }
+              }
+              const fieldDepth: number = Math.min(clearance, cached[1]!) - distance;
+              localBudget = Math.min(localBudget, fieldDepth, seamBudget);
             }
             if (!(localBudget > 0)) continue;
             if (
@@ -790,6 +570,11 @@ export function prepareImplicitRegions(
               y0,
               z0,
               invaders: invaders.slice(),
+              initialRegion: single,
+              initialExcess: d0,
+              gx: slopeOf[0]!,
+              gy: slopeOf[1]!,
+              gz: slopeOf[2]!,
               cap,
               budget,
             });
@@ -803,16 +588,13 @@ export function prepareImplicitRegions(
         // of `r`. Propagate the C0-continuous residual depth `pbdDepth(u) - ext`
         // (vanishing smoothly at both `pbdDepth(u) -> 0` and `ext -> pbdDepth`).
         if (directDepthByPartner.size > 0 && rimExtByPartner.size > 0) {
-          const selfTris: Int32Array | null = regionTrisOf(self);
+          const selfTris: Int32Array | null = index.regionTrisOf(self);
           if (selfTris !== null && selfTris.length > 0) {
             for (const [r, rimMap] of rimExtByPartner) {
               const dirMap: Map<number, number> | undefined =
                 directDepthByPartner.get(r);
               if (dirMap === undefined || dirMap.size === 0) continue;
-              const geoMap: Map<number, number> | null = geodesicToPartner(
-                self,
-                r,
-              );
+              // Both rim maps admit only disconnected partners.
               const rCap: number = regions[r]!.radius / 4;
               for (let t: number = 0; t < selfTris.length; t += 3) {
                 const a: number = selfTris[t]!;
@@ -826,13 +608,7 @@ export function prepareImplicitRegions(
                 for (const w of [a, b, c]) {
                   const ext: number | undefined = rimMap.get(w);
                   if (ext === undefined) continue;
-                  let edgeBudget: number = peak - ext;
-                  if (!(edgeBudget > 0)) continue;
-                  if (geoMap !== null) {
-                    const gDist: number | undefined = geoMap.get(w);
-                    if (gDist !== undefined)
-                      edgeBudget = Math.min(edgeBudget, 0.5 * gDist);
-                  }
+                  const edgeBudget: number = peak - ext;
                   if (!(edgeBudget > 0)) continue;
                   const entry = activeEntries[entryByVert.get(w)!]!;
                   if (!entry.invaders.includes(r)) entry.invaders.push(r);
@@ -862,10 +638,17 @@ export function prepareImplicitRegions(
             step < ITERATIONS && remaining > CONVERGED;
             ++step
           ) {
-            const d: number = excess(self, entry.invaders, x, y, z, slopeOf);
-            const gx: number = slopeOf[0]!;
-            const gy: number = slopeOf[1]!;
-            const gz: number = slopeOf[2]!;
+            // The rim pass can add partners. Reuse only an unchanged
+            // single-partner crease at the original point.
+            const initial: boolean =
+              step === 0 && entry.invaders.length === 1 &&
+              entry.invaders[0] === entry.initialRegion;
+            const d: number = initial
+              ? entry.initialExcess
+              : excess(self, entry.invaders, x, y, z, slopeOf);
+            const gx: number = initial ? entry.gx : slopeOf[0]!;
+            const gy: number = initial ? entry.gy : slopeOf[1]!;
+            const gz: number = initial ? entry.gz : slopeOf[2]!;
             const norm2: number = gx * gx + gy * gy + gz * gz;
             if (!(norm2 > 0)) break;
             // Newton's step on d down to the larger of its rest value and
@@ -903,6 +686,18 @@ export function prepareImplicitRegions(
       return { vertices, shifts: result };
     };
     return { place, needed, project };
+  }
+
+  function fieldDistance(
+    value: number,
+    gx: number,
+    gy: number,
+    gz: number,
+  ): number {
+    const length: number = Math.hypot(gx, gy, gz);
+    return length > 1e-12
+      ? (0.5 - value) / length
+      : value >= 0.5 ? -Infinity : Infinity;
   }
 
   function contains(

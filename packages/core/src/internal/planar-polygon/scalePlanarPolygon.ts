@@ -1,5 +1,5 @@
 // Ported from IHMC Robotics, Euclid (Apache-2.0): ConvexPolygon2D.scale.
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 
 /** Move each vertex to `about + factor (vertex - about)`, keeping the order. */
 export function scalePlanarPolygon(

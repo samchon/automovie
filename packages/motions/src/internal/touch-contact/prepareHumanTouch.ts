@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanTouchAction } from "./prepareHumanTouchAction";
 

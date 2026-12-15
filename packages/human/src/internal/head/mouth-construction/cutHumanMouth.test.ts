@@ -37,13 +37,17 @@ import {
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import { buildHumanCaptureVisemeMatrix } from "../../../capture/buildHumanCaptureVisemeMatrix";
-import { humanCaptureSphereDistance } from "../../../capture/humanCaptureSphereDistance";
-import { listHumanCaptureTongueActions } from "../../../capture/listHumanCaptureTongueActions";
-import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../capture/HUMAN_CAPTURE_TONGUE_POSES";
-import { HUMAN_CAPTURE_VISEMES } from "../../../capture/viseme/HUMAN_CAPTURE_VISEMES";
+import { buildHumanCaptureVisemeMatrix } from "../../../executable/capture/buildHumanCaptureVisemeMatrix";
+import { humanCaptureSphereDistance } from "../../../executable/capture/humanCaptureSphereDistance";
+import { listHumanCaptureTongueActions } from "../../../executable/capture/listHumanCaptureTongueActions";
+import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../executable/capture/HUMAN_CAPTURE_TONGUE_POSES";
+import { HUMAN_CAPTURE_VISEMES } from "../../../executable/capture/viseme/HUMAN_CAPTURE_VISEMES";
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
-import { prepareHumanVisemeInspection } from "../../../capture/viseme/prepareHumanVisemeInspection";
+import { prepareHumanVisemeInspection } from "../../../executable/capture/viseme/prepareHumanVisemeInspection";
+import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import type { IPreparedMeshBuffers } from "../../skin-rig/archive/IPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "../../skin-rig/archive/readPreparedMeshBuffers";
+import { HUMAN_VISEME_TONGUE_CONTACTS } from "../../skin-rig/HUMAN_VISEME_TONGUE_CONTACTS";
 import { prepareHumanSkin } from "../../skin-rig/prepareHumanSkin";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { prepareHumanMouthLiningQuery } from "../../skin-rig/prepareHumanMouthLiningQuery";
@@ -227,32 +231,51 @@ function cut(): ICut {
   };
 }
 
-/** Distances along a ray from a point at which it crosses the given triangles, mm. */
-function crossings(
+interface IRayTriangle {
+  a: AutoMovieVector3Tuple;
+  e1: AutoMovieVector3Tuple;
+  e2: AutoMovieVector3Tuple;
+  h: AutoMovieVector3Tuple;
+  det: number;
+}
+
+type Crossings = (origin: AutoMovieVector3Tuple) => number[];
+
+/** Every ray in a parallel sweep shares the edges, cross product and determinant.
+ * Keep the same triangle order and signed distances in millimetres for every origin.
+ */
+function prepareCrossings(
   made: ICut,
   triangles: readonly number[],
-  p: AutoMovieVector3Tuple,
   dir: AutoMovieVector3Tuple,
-): number[] {
-  const { indices } = made.real.mesh;
-  const found: number[] = [];
+): Crossings {
+  const indices: readonly number[] = made.real.mesh.indices;
+  const faces: IRayTriangle[] = [];
   for (const t of triangles) {
-    const a = made.point(indices[3 * t]!);
-    const e1 = Vector.sub(made.point(indices[3 * t + 1]!), a);
-    const e2 = Vector.sub(made.point(indices[3 * t + 2]!), a);
-    const h = Vector.cross(dir, e2);
+    const a: AutoMovieVector3Tuple = made.point(indices[3 * t]!);
+    const e1: AutoMovieVector3Tuple = Vector.sub(made.point(indices[3 * t + 1]!), a);
+    const e2: AutoMovieVector3Tuple = Vector.sub(made.point(indices[3 * t + 2]!), a);
+    const h: AutoMovieVector3Tuple = Vector.cross(dir, e2);
     const det: number = Vector.dot(e1, h);
     if (Math.abs(det) < 1e-12) continue;
-    const o = Vector.sub(p, a);
-    const u: number = Vector.dot(o, h) / det;
-    if (u < 0 || u > 1) continue;
-    const q = Vector.cross(o, e1);
-    const v: number = Vector.dot(dir, q) / det;
-    if (v < 0 || u + v > 1) continue;
-    const along: number = Vector.dot(e2, q) / det;
-    if (along > 0) found.push(along);
+    faces.push({ a, e1, e2, h, det });
   }
-  return found;
+  return (p: AutoMovieVector3Tuple): number[] => {
+    const found: number[] = [];
+    for (const { a, e1, e2, h, det } of faces) {
+      const x: number = p[0] - a[0];
+      const y: number = p[1] - a[1];
+      const z: number = p[2] - a[2];
+      const u: number = (x * h[0] + y * h[1] + z * h[2]) / det;
+      if (u < 0 || u > 1) continue;
+      const q: AutoMovieVector3Tuple = Vector.cross([x, y, z], e1);
+      const v: number = Vector.dot(dir, q) / det;
+      if (v < 0 || u + v > 1) continue;
+      const along: number = Vector.dot(e2, q) / det;
+      if (along > 0) found.push(along);
+    }
+    return found;
+  };
 }
 
 /** The aperture: the edges the skin shares with the band, as one cycle of rim vertices, or none where they are not one. */
@@ -281,10 +304,6 @@ describe("cutHumanMouth", (): void => {
   const made: ICut = cut();
   const parts: IAutoMovieViewPart[] = humanMouthParts(made.mouth.mouth, PARAMS.partStepMm);
 
-  /**
-   * @evidence contracts/development/testing.md#independent-expectations The vestibule must leave a lining thickness in front of the attached gum. Measure from the surface of the built gum at each anterior tooth, independent of the rail's sweep.
-   * @evidence contracts/development/testing.md#behavioral-verification The old rail cleared the lateral incisor's gum by only 0.56 mm and the canine's by 0.33 mm. A receding inner lip then crossed the lateral incisor at maximum opening.
-   */
   test("the anterior rail clears the upper gum from the midline to the canine", (): void => {
     const mouth = made.mouth.mouth;
     for (const tooth of mouth.teeth) {
@@ -331,10 +350,6 @@ describe("cutHumanMouth", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Read the registered sides on the realized port with the actual band triangulation.
-   * @evidence contracts/development/testing.md#independent-expectations Opposite samples have the same lateral chart position. The higher sample belongs to the upper lip even next to a corner.
-   */
   test("opposite rims keep distinct sides up to both commissures", (): void => {
     const { indices, coordinates, owners }: IAutoMovieConstructionRealization.IRealization["mesh"] = made.real.mesh;
     const crease: Map<number, number> = new Map();
@@ -383,6 +398,7 @@ describe("cutHumanMouth", (): void => {
     made.surface.forEach((s: string, t: number): void => {
       if (s === "face") skin.push(t);
     });
+    const throughFace: Crossings = prepareCrossings(made, skin, [-1, 0, 0]);
     for (const z of [0, 8, 16]) {
       // The skin's front at each height: the nearest face crossing of a ray from ahead, ahead of the head's axis. A ray
       // between the rims enters the slit and meets the skin only at the back of the head.
@@ -391,7 +407,7 @@ describe("cutHumanMouth", (): void => {
       const through: number[] = [];
       for (let i: number = -150; i <= 150; ++i) {
         const y: number = contact + i * 0.02;
-        const hits: number[] = crossings(made, skin, [120, y, z], [-1, 0, 0]).filter((h: number): boolean => 120 - h > 0);
+        const hits: number[] = throughFace([120, y, z]).filter((h: number): boolean => 120 - h > 0);
         if (hits.length > 0) rows.push([y, 120 - Math.min(...hits)]);
         else through.push(y);
       }
@@ -426,6 +442,8 @@ describe("cutHumanMouth", (): void => {
     made.surface.forEach((s: string, t: number): void => void (s === "face" ? skin : lining).push(t));
     // Behind the skin: a ray forward leaves through the face once. It turns away from the contact line, as a ray along
     // it can thread the closed slit's hundredths of a millimetre between the lips.
+    const below: Crossings = prepareCrossings(made, skin, [1, -0.3, 0.03]);
+    const above: Crossings = prepareCrossings(made, skin, [1, 0.3, 0.03]);
     for (const part of parts) {
       const surface: IAutoMovieSolidSurface = AutoMovieCoreViewLoft.create(part).surface!;
       const first: number = part.stations[0]!;
@@ -435,12 +453,13 @@ describe("cutHumanMouth", (): void => {
           const sampled = surface.jet(first + ((last - first) * i) / 8, (2 * Math.PI * j) / 8);
           assert.ok(sampled.success);
           const p: AutoMovieVector3Tuple = sampled.value.p;
-          const away: number = p[1] < humanMouthContactAt(made.mouth.mouth, p[2]) ? -0.3 : 0.3;
-          assert.equal(crossings(made, skin, p, [1, away, 0.03]).length, 1, `${part.name} at ${p} lies behind the skin`);
+          const away: Crossings = p[1] < humanMouthContactAt(made.mouth.mouth, p[2]) ? below : above;
+          assert.equal(away(p).length, 1, `${part.name} at ${p} lies behind the skin`);
         }
     }
     // A ray from a crown crosses the band and the sac an odd number of times.
     // The opening test below checks every exposed vertex after root merging.
+    const throughLining: Crossings = prepareCrossings(made, lining, [0.31, 0.83, 0.47]);
     for (const tooth of made.mouth.mouth.teeth) {
       const crown = humanToothCrownSections(tooth);
       const r: number = (1 + crown.shoulder) / 2;
@@ -450,7 +469,7 @@ describe("cutHumanMouth", (): void => {
             Vector.add(tooth.neck, Vector.scale(crown.axis, above)),
             Vector.add(Vector.scale(crown.u, a), Vector.scale(crown.v, b)),
           );
-          assert.equal(crossings(made, lining, p, [0.31, 0.83, 0.47]).length % 2, 1, `${tooth.name} at ${p} lies within the lining`);
+          assert.equal(throughLining(p).length % 2, 1, `${tooth.name} at ${p} lies within the lining`);
         }
     }
   });
@@ -459,10 +478,6 @@ describe("cutHumanMouth", (): void => {
     made.mouth.mouth, parts, PARAMS.partChordMm / 1000,
   );
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Merge each jaw independently. A rejected collar belongs to the gum of the affected jaw.
-   * @evidence contracts/development/testing.md#independent-expectations Opposite windings cancel interior edges within each material. Every remaining enamel edge must meet a reversed gum edge at identical positions.
-   */
   test.each(["upper", "lower"] as const)("the %s arch joins enamel to gingiva", (jaw: "upper" | "lower"): void => {
     const [enamel, gum]: [IHumanMouthPiece, IHumanMouthPiece] = assembly.arch(jaw);
     assert.deepEqual(gum.diagnostics, [], jaw);
@@ -508,10 +523,6 @@ describe("cutHumanMouth", (): void => {
     for (const edge of seam) assert.ok(sockets.has(edge), `${jaw} gap at ${edge}`);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Realize the two complete dental arches and tongue before skin binding. A rejected cervical seam is reported on the gum of its arch.
-   * @evidence contracts/development/testing.md#independent-expectations The oral anatomy requires enamel and gum on each jaw and one tongue. None may be missing or empty even if all pairwise crossing counts would be zero.
-   */
   test("the oral assembly realizes all five surfaces without rejected seams", (): void => {
     const pieces: IHumanMouthPiece[] = assembly.assemble();
     assert.deepEqual(pieces.map((piece: IHumanMouthPiece): string => piece.name), [
@@ -524,14 +535,12 @@ describe("cutHumanMouth", (): void => {
   });
 
   // Each case poses its own instance.
-  let prepared: IAutoMovieHumanPreparedSkin | undefined;
-  function prepareMouth(): IAutoMovieHumanPreparedSkin {
-    if (prepared !== undefined) return prepared;
+  function buildPreparedMouth(): IAutoMovieHumanPreparedSkin {
     // Place the synthetic skeleton's eyes on this head's globe landmarks.
     const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
     const offset: AutoMovieVector3Tuple = Vector.sub(PLACEMENT.point("globe"), frames.get("eye")!.origin);
     for (const frame of frames.values()) frame.origin = Vector.add(frame.origin, offset);
-    prepared = prepareHumanSkin(made.real.mesh, frames, {
+    return prepareHumanSkin(made.real.mesh, frames, {
       mouth: made.mouth.mouth,
       mouthPieces: assembly.assemble(),
       faceLandmarks: {
@@ -551,6 +560,11 @@ describe("cutHumanMouth", (): void => {
       },
       contact: false,
     });
+  }
+  let prepared: IAutoMovieHumanPreparedSkin | undefined;
+  function prepareMouth(): IAutoMovieHumanPreparedSkin {
+    if (prepared !== undefined) return prepared;
+    prepared = buildPreparedMouth();
     return prepared;
   }
 
@@ -558,9 +572,6 @@ describe("cutHumanMouth", (): void => {
    * Intersect the prepared surfaces in their common rest frame. A root inside
    * a solid gum used to cross its surface twice. A shared cervical edge is
    * allowed, but a strict crossing on either side is not.
-   *
-   * @evidence contracts/development/testing.md#independent-expectations Two solid interiors cannot share volume. The strict triangle query is independent of crown placement, loft sections and root merging.
-   * @evidence contracts/development/testing.md#behavioral-verification Check both complete arches, the opposing row, gum and tongue after tessellation and binding.
    */
   test("crowns meet their gum and clear the other oral surfaces", (): void => {
     const surfaces: readonly IAutoMovieHumanPreparedSkinMouthPart[] = prepareMouth().mouthMeshes;
@@ -596,10 +607,6 @@ describe("cutHumanMouth", (): void => {
    * 2.622 mm into the lining at rest and 10.557 mm at full opening.
    * The uncorrected kk lifted 4,009 tongue vertices through the lining.
    * PP left the two lips 6.741 mm apart.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The synthetic head's known globe landmark registers its skeleton. The probe reports millimetres inside the tissue and counts hits at the rim where the sign is ambiguous.
-   * @evidence contracts/development/testing.md#behavioral-verification The test skins the cut wall and its actual mouth pieces. It exercises the jaw turn and its driven corrective at five positions without rendering or whole-body contact.
-   * @evidence contracts/development/testing.md#independent-expectations A point on the inside of the air-facing lining has nonnegative signed distance. Each angle must satisfy the same condition, independently of the fitting or skin weights.
    */
   test.each([0, 0.25, 0.5, 0.75, 1])("the oral lining contains every part at opening fraction %s", (share: number): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
@@ -675,11 +682,6 @@ describe("cutHumanMouth", (): void => {
     assert.deepEqual(violations, []);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Every camera shares one jaw placement. A reverse seek from tongue protrusion must restore silence.
-   * @evidence contracts/development/testing.md#behavioral-verification Track the hinge through a reverse seek. Follow the lower lip through the largest opening and project it in each production camera.
-   * @evidence contracts/development/testing.md#independent-expectations The central lower vermilion border must be inside the image square, in normalized device coordinates. One microradian permits rounding in the rest rotation.
-   */
   test("all four speech cameras include the lower lip at maximum opening", async (): Promise<void> => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
     const flexion: number = openingLimit(skin);
@@ -774,12 +776,207 @@ describe("cutHumanMouth", (): void => {
     assert.deepEqual(violations, []);
   });
 
+  test("viseme_PP preserves bilabial lip contact after archive encode and decode", (): void => {
+    const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
+    const identity: string = "sha256:" + "a".repeat(64);
+    const encoded: Uint8Array = Skin.encode(skin, identity, 64 * 1024 * 1024);
+    const restored: IAutoMovieHumanPreparedSkin = Skin.decode(
+      encoded,
+      identity,
+      encoded.length,
+    );
+    const speech: ReturnType<typeof prepareHumanVisemeInspection> =
+      prepareHumanVisemeInspection(restored, made.mouth.mouth);
+    try {
+      const violations: string[] = [];
+      for (const finding of speech.measure("PP"))
+        for (const m of finding.witness.measurements ?? [])
+          if (!(Number(m.value) <= Number(m.limit)))
+            violations.push(
+              `PP ${m.name}: ${m.value} ${m.unit} exceeds ${m.limit}`,
+            );
+      assert.deepEqual(violations, []);
+    } finally {
+      speech.dispose();
+    }
+  });
+
+  test("cold and decoded cut-mouth skins match bit for bit on tongue poses and consonant contacts", (): void => {
+    const skin: IAutoMovieHumanPreparedSkin = buildPreparedMouth();
+    const identity: string = "sha256:" + "b".repeat(64);
+    const encoded: Uint8Array = Skin.encode(skin, identity, 64 * 1024 * 1024);
+    const restored: IAutoMovieHumanPreparedSkin = Skin.decode(
+      encoded,
+      identity,
+      encoded.length,
+    );
+    assert.deepEqual(Skin.encode(restored, identity, encoded.length), encoded);
+    const consonants: readonly (keyof typeof HUMAN_VISEME_TONGUE_CONTACTS)[] =
+      Object.keys(HUMAN_VISEME_TONGUE_CONTACTS) as (keyof typeof HUMAN_VISEME_TONGUE_CONTACTS)[];
+    for (const candidate of [skin, restored]) {
+      const tongue: IAutoMovieMesh = candidate.mouthMeshes.find(
+        (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
+          part.name === "mouth.tongue",
+      )!.mesh;
+      const targetNames: Set<string> = new Set(
+        (tongue.targets ?? []).map((target): string => target.name),
+      );
+      for (const viseme of consonants)
+        assert.ok(
+          targetNames.has(`viseme_${viseme}`),
+          `missing baked consonant target viseme_${viseme}`,
+        );
+      for (const target of tongue.targets ?? []) {
+        assert.ok(target.positions instanceof Float32Array);
+        if (target.normals !== null)
+          assert.ok(target.normals instanceof Float32Array);
+      }
+    }
+    const cold: IAutoMovieHumanSkinInstance = skin.instantiate();
+    const decoded: IAutoMovieHumanSkinInstance = restored.instantiate();
+    try {
+      assert.deepEqual(
+        decoded.partPositions("mouth.tongue"),
+        cold.partPositions("mouth.tongue"),
+      );
+      assert.deepEqual(
+        decoded.partPositions("mouth.teeth.lower"),
+        cold.partPositions("mouth.teeth.lower"),
+      );
+      assert.deepEqual(decoded.positions(), cold.positions());
+      const zeroConsonants: Record<string, number> = {
+        tongueOut: 0,
+        jawOpen: 0,
+      };
+      for (const viseme of consonants) zeroConsonants[`viseme_${viseme}`] = 0;
+      const poses: readonly Record<string, number>[] = [
+        { ...zeroConsonants, tongueOut: 1 },
+        ...consonants.map(
+          (viseme): Record<string, number> => ({
+            ...zeroConsonants,
+            [`viseme_${viseme}`]: 1,
+          }),
+        ),
+        { ...zeroConsonants, jawOpen: 0.4, viseme_DD: 0.5 },
+      ];
+      for (const expressionWeights of poses) {
+        assert.ok(cold.patch({ expressionWeights }).success);
+        assert.ok(decoded.patch({ expressionWeights }).success);
+        assert.deepEqual(
+          decoded.partPositions("mouth.tongue"),
+          cold.partPositions("mouth.tongue"),
+        );
+        assert.deepEqual(
+          decoded.partPositions("mouth.teeth.lower"),
+          cold.partPositions("mouth.teeth.lower"),
+        );
+        assert.deepEqual(decoded.positions(), cold.positions());
+      }
+      const coldHelpers: IAutoMovieHelperPose[] = humanTonguePosePrepare(skin)({
+        protrusion: 1,
+      });
+      const decodedHelpers: IAutoMovieHelperPose[] = humanTonguePosePrepare(
+        restored,
+      )({ protrusion: 1 });
+      assert.deepEqual(decodedHelpers, coldHelpers);
+      assert.ok(
+        cold.applyPose({
+          skeleton: skin.skeleton.id,
+          root: null,
+          joints: [],
+          helpers: coldHelpers,
+        }).success,
+      );
+      assert.ok(
+        decoded.applyPose({
+          skeleton: restored.skeleton.id,
+          root: null,
+          joints: [],
+          helpers: decodedHelpers,
+        }).success,
+      );
+      assert.deepEqual(
+        decoded.partPositions("mouth.tongue"),
+        cold.partPositions("mouth.tongue"),
+      );
+    } finally {
+      cold.dispose();
+      decoded.dispose();
+    }
+    function assertUnboxedSkin(candidate: IAutoMovieHumanPreparedSkin): void {
+      const checkedMeshes: readonly IAutoMovieMesh[] = [
+        candidate.bodyMesh,
+        ...candidate.mouthMeshes.map(
+          (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh =>
+            part.mesh,
+        ),
+      ];
+      for (const targetMesh of checkedMeshes) {
+        const buffers: IPreparedMeshBuffers | undefined =
+          readPreparedMeshBuffers(targetMesh);
+        assert.ok(buffers?.positions instanceof Float32Array);
+        assert.equal(
+          typeof Object.getOwnPropertyDescriptor(targetMesh, "positions")?.get,
+          "function",
+        );
+        assert.ok(buffers?.normals instanceof Float32Array);
+        assert.equal(
+          typeof Object.getOwnPropertyDescriptor(targetMesh, "normals")?.get,
+          "function",
+        );
+        assert.ok(
+          buffers?.indices instanceof Uint16Array ||
+            buffers?.indices instanceof Uint32Array,
+        );
+        assert.equal(
+          typeof Object.getOwnPropertyDescriptor(targetMesh, "indices")?.get,
+          "function",
+        );
+        if (buffers?.colors !== undefined) {
+          assert.ok(buffers.colors instanceof Float32Array);
+          assert.equal(
+            typeof Object.getOwnPropertyDescriptor(targetMesh, "colors")?.get,
+            "function",
+          );
+        }
+      }
+    }
+    assertUnboxedSkin(skin);
+    assertUnboxedSkin(restored);
+    // Keep boxing consumers (viseme inspection and structural deepEqual) on
+    // split decoded instances so unboxed evaluation stays verified end to end.
+    const inspected: IAutoMovieHumanPreparedSkin = Skin.decode(
+      encoded,
+      identity,
+      encoded.length,
+    );
+    const speech: ReturnType<typeof prepareHumanVisemeInspection> =
+      prepareHumanVisemeInspection(inspected, made.mouth.mouth);
+    try {
+      const violations: string[] = [];
+      for (const viseme of ["PP", ...consonants] as const)
+        for (const finding of speech.measure(viseme))
+          for (const m of finding.witness.measurements ?? [])
+            if (!(Number(m.value) <= Number(m.limit)))
+              violations.push(
+                `${viseme} ${m.name}: ${m.value} ${m.unit} exceeds ${m.limit}`,
+              );
+      assert.deepEqual(violations, []);
+    } finally {
+      speech.dispose();
+    }
+    const compared: IAutoMovieHumanPreparedSkin = Skin.decode(
+      encoded,
+      identity,
+      encoded.length,
+    );
+    assert.deepEqual(compared.model, skin.model);
+    assertUnboxedSkin(restored);
+  });
+
   /**
    * A tongue pressed flat against the palate can sit wholly inside the
    * lining and still fold through itself. Check its triangles independently.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Skin the full tongue under each isolated speech pose, including the jaw and the stored contact correction.
-   * @evidence contracts/development/testing.md#independent-expectations A material sheet can touch elsewhere on its surface but cannot pass through a non-neighbouring triangle. The strict crossing query ignores shared vertices.
    */
   test("speech keeps the tongue free of self crossings", (): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
@@ -805,10 +1002,6 @@ describe("cutHumanMouth", (): void => {
     assert.deepEqual(violations, []);
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Compare the terminal point under the driven bones and after reconstruction at full protrusion.
-   * @evidence contracts/development/testing.md#independent-expectations No palate or tooth limits the free tip here. Its reconstruction error should stay within the same mucosal clearance as a speech landmark.
-   */
   test("reconstruction preserves the free tongue's forward reach", (): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
     const mesh: IAutoMovieMesh = skin.mouthMeshes.find(
@@ -835,10 +1028,6 @@ describe("cutHumanMouth", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Apply each isolated articulation through the prepared helper chain without speech correctives.
-   * @evidence contracts/development/testing.md#independent-expectations The two faces of the same material tongue cannot pass through one another. The geometric query ignores triangles sharing a vertex.
-   */
   test("isolated tongue controls preserve the closed surface", (): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
     const tongue: IAutoMovieMesh = skin.mouthMeshes.find(
@@ -863,11 +1052,6 @@ describe("cutHumanMouth", (): void => {
     assert.deepEqual(violations, []);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Check the skin, the lip junctions and the lining as one surface during jaw and speech motion.
-   * @evidence contracts/development/testing.md#behavioral-verification Pose every viseme and the full opening on a cut, bound synthetic face.
-   * @evidence contracts/development/testing.md#independent-expectations Translating a lip may close the fissure but cannot put one material triangle through another. A shared corner or seam is excluded by the independent strict query.
-   */
   test("the moving lip and lining stay on their own sides of the fissure", (): void => {
     const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
     const measure: ReturnType<typeof Crossing.prepareSelf> = Crossing.prepareSelf(skin.bodyMesh);

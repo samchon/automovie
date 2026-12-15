@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreFluid } from "@automovie/core";
 import type { IAutoMovieFluidDomain, IAutoMovieFluidSpray, IAutoMovieFluidSprayParticle, IAutoMovieFluidSpraySample, IAutoMovieFluidState, IAutoMovieFluidSurface } from "@automovie/interface";
-import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
+import type { AutoMovieMotionWave } from "../../../primitives/entity/aquatic/AutoMovieMotionWave";
 import { fluidDomain } from "../../test/motions/fluidDomain";
 import { spray as waveSpray } from "./spray";
 import { exactArray } from "../../test/motions/exactArray";
@@ -30,10 +30,6 @@ function equals<T>(title: string, actual: T, expected: T): void {
  *    its world position, while the original result repeats in a fresh list.
  * 4. An invalid emitter cell, mismatched snapshots, incomplete clock and a
  *    film origin that merges adjacent ticks are refused before playback.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the distinct cue, fixed-step, particle and admission witnesses.
- * @evidence contracts/development/testing.md#behavioral-verification Solves a one-cell pool through the public Engine and reads world particles through the public Motions entry.
- * @evidence contracts/development/testing.md#independent-expectations Cell area, inflow, emitter rate and gravity determine literal hand calculations for particle position, LOD and expiry.
  */
 describe("entity wave spray", () => {
   test("a decorative spray follows the authored film cue and solved water heights", () => {
@@ -218,9 +214,6 @@ describe("entity wave spray", () => {
  *    Repeated reads own their mesh arrays and share the spray clock. The
  *    surface is absent outside the half-open window.
  * 3. A truncated face layout or a history beyond its step budget is refused.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Distinguishes active dry water, later wet water, and a malformed history.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the placed mesh at and around film keys, compares every attribute with the direct Engine projection and checks ownership across repeated reads.
  */
 describe("entity wave surface", () => {
   test("a decorative spray follows the authored film cue and solved water heights", () => {

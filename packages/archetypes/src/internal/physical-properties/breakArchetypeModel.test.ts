@@ -3,8 +3,8 @@ import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const momentum: IAutoMovieVector3 = { x: 0, y: 0, z: 2 };

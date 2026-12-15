@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypePram } from "../../vehicles/AutoMovieArchetypePram";
+import type { AutoMovieArchetypePram } from "../../vehicles/land/AutoMovieArchetypePram";
 
 /**
  * The wheels' radii, metres: the Bugaboo Fox 5's 8.5 in front and 12 in rear

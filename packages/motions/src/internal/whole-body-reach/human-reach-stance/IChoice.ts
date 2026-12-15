@@ -19,6 +19,9 @@ export interface IChoice<Result> {
    */
   nearer: readonly (number | undefined)[];
 
+  /** Shoulder distances to try at the fitted wrist if the material point failed. */
+  wristReaches?: readonly number[];
+
   /** The law's already evaluated entry stance. */
   entry: IHumanReachStanceTested<Result>;
 

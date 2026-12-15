@@ -1,8 +1,8 @@
-import { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
-import { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
-import type { AutoMovieCoreXpbdSnapshot } from "../../physics/AutoMovieCoreXpbdSnapshot";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdSnapshot } from "../../physics/solver/AutoMovieCoreXpbdSnapshot";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
 import { legacyContactIndices } from "./legacyContactIndices";
 import { readWarmLevel } from "./readWarmLevel";

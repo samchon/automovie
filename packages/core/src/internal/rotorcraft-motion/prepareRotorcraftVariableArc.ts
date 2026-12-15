@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 as V } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionRotorcraft as Rotorcraft } from "../../motion/AutoMovieCoreMotionRotorcraft";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionRotorcraft as Rotorcraft } from "../../motion/evaluation/AutoMovieCoreMotionRotorcraft";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";

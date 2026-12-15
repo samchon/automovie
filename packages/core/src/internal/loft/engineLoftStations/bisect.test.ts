@@ -1,8 +1,20 @@
 import assert from "node:assert/strict";
-import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionOutlineParameter,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+  IAutoMovieViewLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
+import { AutoMovieCoreViewAxis } from "../../../geometry/surface/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewLoft } from "../../../geometry/loft/AutoMovieCoreViewLoft";
+import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
+import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
+import type { Ring } from "./Ring";
 import { bisect } from "./bisect";
 
 /**
@@ -45,5 +57,75 @@ describe("bisect", () => {
     assert.deepEqual(requireGeometryValue(bisect(bulge(), 0, 10, 2)), [0, 10]);
     assert.deepEqual(requireGeometryValue(bisect(bulge(), 0, 10, 1)), [0, 5, 10]);
     assert.deepEqual(requireGeometryValue(bisect(bulge(), 0, 10, 0.5)), [0, 2.5, 5, 10]);
+  });
+
+  test("reuses layer frames and evaluates each new station once on D0", (): void => {
+    const rawAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.straight(
+      [0, 0, 0],
+      [0, 1, 0],
+      [1, 0, 0],
+    );
+    const atCalls: number[] = [];
+    const jetCalls: number[] = [];
+    const countedAxis: IAutoMovieViewAxis.IAxis = {
+      at(station: number): IAutoMovieLoftSectionFrame {
+        atCalls.push(station);
+        return rawAxis.at(station);
+      },
+      jet(
+        station: number,
+        parameter?: IAutoMovieConstructionOutlineParameter,
+      ): IAutoMovieViewAxisJet.IJet | null {
+        jetCalls.push(station);
+        return rawAxis.jet!(station, parameter);
+      },
+    };
+    const stations: number[] = [0, 50, 100];
+    const outlineOf = (
+      tag: string,
+      vals: readonly [number, number, number],
+    ): IAutoMovieViewPart.IOutline => ({
+      knots: stations.map(
+        (station: number, i: number): IAutoMovieViewPart.IKnot => ({
+          site: `${tag}.${i}`,
+          station,
+          value: vals[i]!,
+        }),
+      ),
+    });
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create({
+      name: "bisect.workcount",
+      axis: countedAxis,
+      stations,
+      front: {
+        positive: outlineOf("fp", [10, 14, 10]),
+        negative: outlineOf("fn", [-10, -14, -10]),
+      },
+      side: {
+        positive: outlineOf("sp", [10, 12, 10]),
+        negative: outlineOf("sn", [-10, -12, -10]),
+      },
+      fullness: {
+        kind: "shoulder",
+        shoulder: outlineOf("s", [
+          AutoMovieCoreViewSection.ELLIPSE,
+          AutoMovieCoreViewSection.ELLIPSE,
+          AutoMovieCoreViewSection.ELLIPSE,
+        ]),
+      },
+      order: 12,
+      samples: 24,
+    });
+    assert.ok(loft.chain !== null);
+    assert.deepEqual(atCalls, []);
+    assert.deepEqual(jetCalls, stations);
+    const rings: Map<number, Ring> = new Map();
+    const out: number[] = requireGeometryValue(
+      bisect(loft.chain, 0, 100, 0.25, 4, rings),
+    );
+    assert.ok(out.length >= 3);
+    assert.deepEqual(jetCalls, stations);
+    assert.equal(atCalls.length + jetCalls.length, rings.size);
+    assert.deepEqual(new Set([...jetCalls, ...atCalls]), new Set(rings.keys()));
   });
 });

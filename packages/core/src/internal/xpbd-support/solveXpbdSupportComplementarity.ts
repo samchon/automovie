@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
 import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
 import type { IXpbdSupportComplementarityInput } from "./IXpbdSupportComplementarityInput";
 import type { IXpbdSupportComplementarityTangent } from "./IXpbdSupportComplementarityTangent";

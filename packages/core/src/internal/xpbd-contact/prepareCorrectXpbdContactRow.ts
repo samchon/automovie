@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { applyXpbdPositionPair } from "../xpbd-dynamics/applyXpbdPositionPair";
 import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";

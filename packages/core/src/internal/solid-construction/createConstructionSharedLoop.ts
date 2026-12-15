@@ -11,7 +11,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidSharedCurve } from "../../geometry/AutoMovieCoreSolidSharedCurve";
+import { AutoMovieCoreSolidSharedCurve } from "../../geometry/solid/AutoMovieCoreSolidSharedCurve";
 import { curveConstructionPortCurve } from "../construction-port/curveConstructionPortCurve";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
@@ -28,13 +28,25 @@ export function createConstructionSharedLoop(
   const loop: IAutoMovieConstructionJoin["loop"] = node.loop;
   if (loop === undefined)
     return refuse("shared loop", "the join declares no loop", "$input.loop", loop);
+  const sourceShape: boolean = loop.shapeSampling === "source";
   if (
     loop.semi.stationMetres <= 0 ||
     loop.semi.phaseRadians <= 0 ||
     loop.semi.phaseRadians >= Math.PI ||
-    (loop.shape !== undefined && loop.shape.length !== node.count)
+    (loop.shape !== undefined &&
+      ((sourceShape
+        ? loop.shape.length < 3
+        : loop.shape.length !== node.count) ||
+        loop.shape.some((share: number): boolean => share <= 0)))
   )
-    return refuse("shared loop", `the loop needs a centre, positive semi-axes with the phase one under pi and, when shaped, ${node.count} shares`, "$input.loop", loop);
+    return refuse(
+      "shared loop",
+      sourceShape
+        ? "the loop needs a centre, positive semi-axes with the phase one under pi and, when source-shaped, at least 3 positive shares"
+        : `the loop needs a centre, positive semi-axes with the phase one under pi and, when shaped, ${node.count} positive shares`,
+      "$input.loop",
+      loop,
+    );
   if (node.count < 8 || node.count % 4 !== 0)
     return refuse("shared loop", `the count ${node.count} is not a multiple of 4 of at least 8`, "$input.count", node.count);
   const curve: IAutoMovieResult<IAutoMovieConstructionPortCurve.ICurve, IAutoMovieGeometryError, null> =

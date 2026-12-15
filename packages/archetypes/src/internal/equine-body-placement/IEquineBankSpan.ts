@@ -1,6 +1,6 @@
 import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import { AutoMovieArchetypeEquineBank } from "../../animals/equine/AutoMovieArchetypeEquineBank";
 
 /**
    * A slide's span on the film clock.

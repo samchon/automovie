@@ -1,4 +1,4 @@
-import "../../../generation/AutoMovieHumanArmPrior";
+import "../../../generation/anatomy/AutoMovieHumanArmPrior";
 import { HUMAN_F1_SHOULDER_CAP_HUMERUS } from "../shoulder-cap-data/HUMAN_F1_SHOULDER_CAP_HUMERUS";
 
 /** Forward drift of the arm's axis per millimetre of descent: the humerus direction's forward over its downward component. */

@@ -22,7 +22,6 @@ test("builds the cargo pod at its drawn size and weight with only its top to sta
     close(archetypeExtent(pod, "y").high, figure(pod.dimensions, "height"), `height ${seed}`);
     close(pod.body.mass, figure(pod.dimensions, "mass"), `mass ${seed}`);
     assert.deepEqual(pod.affordances.map((affordance) => affordance.id), ["top"]);
-    assert.equal(pod.name, "cargo pod");
     assert.equal(pod.id, "deck/pod");
   }
 });

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreWind } from "../../physics/AutoMovieCoreWind";
+import type { AutoMovieCoreWind } from "../../physics/dynamics/AutoMovieCoreWind";
 import { readWindElementForce } from "./readWindElementForce";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -1,5 +1,5 @@
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
-import type { AutoMovieCoreXpbdSnapshot } from "../../physics/AutoMovieCoreXpbdSnapshot";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdSnapshot } from "../../physics/solver/AutoMovieCoreXpbdSnapshot";
 import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
 
 /** Identify unambiguous pre-versioned collider references. */

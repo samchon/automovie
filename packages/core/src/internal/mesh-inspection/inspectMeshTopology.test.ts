@@ -35,6 +35,24 @@ describe("inspectMeshTopology", () => {
     assert.equal(inspectMeshTopology(mesh([1, 0, 0, 0, 1, 0, 0, 0, 1, 1e300, 0, 0], [0, 1, 2])).volume, 1 / 6);
   });
 
+  test("keeps a large tetrahedron's volume and winding sign past an overflowing six-volume", () => {
+    const tetra = (side: number, indices: number[] = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]) =>
+      mesh([0, 0, 0, side, 0, 0, 0, side, 0, 0, 0, side], indices);
+    const unit = inspectMeshTopology(tetra(1));
+    assert.deepEqual([unit.volume, unit.boundaryEdges, unit.triangles], [1 / 6, 0, 4]);
+    const side: number = 1e103;
+    const large = inspectMeshTopology(tetra(side));
+    assert.ok(large.watertight && Math.abs(large.volume / ((side / 6) * side * side) - 1) < 1e-15, `${large.volume}`);
+    assert.equal(inspectMeshTopology(tetra(side, [3, 2, 1, 2, 3, 0, 3, 1, 0, 1, 2, 0])).volume, -large.volume);
+    assert.throws(() => inspectMeshTopology(tetra(1e104)), /signed volume overflows/);
+  });
+
+  test("gives exact zero volume to a patch through the origin and to a mesh without triangles", () => {
+    assert.equal(inspectMeshTopology(mesh([0, 0, 0, 1e200, 0, 0, 0, 1e200, 0], [0, 1, 2])).volume, 0);
+    const empty = inspectMeshTopology(mesh([Number.MAX_VALUE, 0, 0], []));
+    assert.deepEqual([empty.triangles, empty.boundaryEdges, empty.volume], [0, 0, 0]);
+  });
+
   test("refuses a used vertex whose weld cell overflows", () => {
     assert.throws(() => inspectMeshTopology(mesh([1e300, 0, 0, 0, 1, 0, 0, 0, 1], [0, 1, 2])), /unrepresentable weld cell/);
   });

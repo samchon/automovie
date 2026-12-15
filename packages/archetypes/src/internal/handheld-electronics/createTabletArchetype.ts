@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
-import { AutoMovieArchetypeTablet } from "../../props/AutoMovieArchetypeTablet";
+import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
+import { AutoMovieArchetypeTablet } from "../../props/instrument/AutoMovieArchetypeTablet";
 import { fullFaceHandheldDevice } from "./fullFaceHandheldDevice";
 
 /** Build the tablet resting on its bottom edge with `screen` facing model `+Z`. */

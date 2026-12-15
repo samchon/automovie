@@ -1,4 +1,4 @@
-import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 
 /** An opaque pose reader with no continuous motion knowledge. */
 export interface IAutoMovieProjectileFirstContactSampledShapePose {

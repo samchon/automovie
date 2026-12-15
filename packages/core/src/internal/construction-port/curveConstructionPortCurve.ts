@@ -25,16 +25,39 @@ export function curveConstructionPortCurve(
       "construction",
       "a bent loop is read unbent on its sheared host chart, which only a port prepares",
     );
+  const shape: number[] | undefined = loop.shape;
+  const sourceShape: boolean = loop.shapeSampling === "source";
+  if (shape !== undefined) {
+    if (sourceShape) {
+      if (shape.length < 3 || shape.some((x: number): boolean => x <= 0))
+        return refuseGeometry(
+          "construction",
+          "the port curve's source shape requires at least 3 positive shares",
+        );
+    } else if (
+      shape.length !== count ||
+      shape.some((x: number): boolean => x <= 0)
+    ) {
+      return refuseGeometry(
+        "construction",
+        `the port curve's shape is not ${count} positive shares, one per column`,
+      );
+    }
+  }
+  const share: IAutoMovieConstructionPortField.IField =
+    shape === undefined
+      ? constantConstructionPortField(1)
+      : periodicConstructionPortField(shape);
+  if (share.bounds[0] <= 0)
+    return refuseGeometry(
+      "construction",
+      "the port curve's share between columns is not positive everywhere",
+    );
   const columns: ICurveConstructionPortCurveColumns = chartConstructionPortCurve(
     loop,
     count,
+    share,
   );
-  const share: IAutoMovieConstructionPortField.IField =
-    loop.shape === undefined
-      ? constantConstructionPortField(1)
-      : periodicConstructionPortField(loop.shape);
-  if (share.bounds[0] <= 0)
-    return refuseGeometry("construction", "the port curve's share between columns is not positive everywhere");
   const y0: number = loop.centre.station * 1000;
   const p0: number = loop.centre.phase;
   const a: number = loop.semi.stationMetres * 1000;

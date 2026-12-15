@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanF1Engineering } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeTape } from "../../../generation/AutoMovieHumanF1NativeTape";
+import type { AutoMovieHumanF1NativeTape } from "../f1/AutoMovieHumanF1NativeTape";
 import { HUMAN_F1_NATIVE_TAPE_PARAMS } from "../f1/HUMAN_F1_NATIVE_TAPE_PARAMS";
 import type { IHumanNativeTapeParams } from "../native-tape/IHumanNativeTapeParams";
 import { readHumanNativeTapes } from "../native-tape/readHumanNativeTapes";

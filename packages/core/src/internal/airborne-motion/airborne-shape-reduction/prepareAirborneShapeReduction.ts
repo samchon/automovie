@@ -4,7 +4,7 @@ import type {
   IAutoMovieResolveCenterOfMass,
 } from "@automovie/interface";
 
-import { AutoMovieCorePhysicalInertiaTensor } from "../../../physics/AutoMovieCorePhysicalInertiaTensor";
+import { AutoMovieCorePhysicalInertiaTensor } from "../../../physics/dynamics/AutoMovieCorePhysicalInertiaTensor";
 import type { IPosedBody } from "../../body-momentum/IPosedBody";
 import { prepareResolveMomentumBetween } from "../../body-momentum/prepareResolveMomentumBetween";
 import { prepareResolveMomentumPose } from "../../body-momentum/prepareResolveMomentumPose";

@@ -1,10 +1,9 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
-import { prepareHumanArmSweepBound } from "../clearance/prepareHumanArmSweepBound";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import type { IContext } from "../human-arm-trajectory-model/IContext";
-import { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmTrajectoryDeepestStep";
+import type { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmTrajectoryDeepestStep";
 
 /**
  * A shape in reach over an interval, and whether the audit leaves it unread
@@ -13,11 +12,11 @@ import { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmT
 export interface IReachable {
   index: number;
   box: HumanArmTrajectoryBox;
-  slot: number;
+  fixed: boolean;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
   fixedSolid: ReturnType<IContext["fixedSolid"]>;
   carries: readonly ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[];
-  bound?: ReturnType<typeof prepareHumanArmSweepBound>;
-  steps?: readonly ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];
+  exact?: ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>;
+  steps?: ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];
   related: readonly boolean[];
 }

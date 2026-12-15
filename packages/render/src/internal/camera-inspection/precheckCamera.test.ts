@@ -7,9 +7,9 @@ import { pathToFileURL } from "node:url";
 import { test } from "vitest";
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, OrthographicCamera, PerspectiveCamera, Scene, SphereGeometry, Sprite } from "three";
 
-import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderInspectionOverlay";
-import { AutoMovieRenderPreparedModel } from "../../scene/AutoMovieRenderPreparedModel";
+import { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { AutoMovieRenderInspectionOverlay } from "../../scene/inspection/AutoMovieRenderInspectionOverlay";
+import { AutoMovieRenderPreparedModel } from "../../scene/mesh/AutoMovieRenderPreparedModel";
 import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
 import { createModel } from "../test/engine/createModel";
 

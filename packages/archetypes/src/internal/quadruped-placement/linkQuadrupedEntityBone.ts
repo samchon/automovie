@@ -1,6 +1,6 @@
 import type { AutoMovieQuadrupedLink } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 
 /**
  * The entity link that carries a skeleton bone: the bone itself when the

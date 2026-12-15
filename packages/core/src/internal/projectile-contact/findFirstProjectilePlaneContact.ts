@@ -4,8 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
-import type { AutoMovieCorePhysicalProjectile } from "../../physics/AutoMovieCorePhysicalProjectile";
+import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
+import type { AutoMovieCorePhysicalProjectile } from "../../physics/dynamics/AutoMovieCorePhysicalProjectile";
 import {
   addMotionKeyFractions,
   compareMotionKeyFractions,

@@ -117,8 +117,16 @@ export function measure(
   const frames: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
     (t: number): IAutoMovieMotionHumanColliders.IPlaced[] => place(bonesAt(t)),
   );
+  // Translation of the entire body cannot close a self-contact gap.
+  // Leave partner audits in world space: their bodies move independently.
+  const origin = frames[0]?.[0]?.pose.position;
+  const relative: Float64Array[] | undefined =
+    origin !== undefined && frames.some((frame) => {
+      const p = frame[0]!.pose.position;
+      return p.x !== origin.x || p.y !== origin.y || p.z !== origin.z;
+    }) ? [] : undefined;
   const travelled: Float64Array[] =
-    autoMovieMotionHumanAuditTangleMarginPrepareTravel(m)(frames);
+    autoMovieMotionHumanAuditTangleMarginPrepareTravel(m)(frames, relative);
   const within: ReturnType<
     typeof autoMovieMotionHumanAuditTangleMarginPrepareWithin
   > = autoMovieMotionHumanAuditTangleMarginPrepareWithin(m, exempt);
@@ -139,23 +147,46 @@ export function measure(
         recorded: AUTO_MOVIE_MOTION_HUMAN_AUDIT_TANGLE_MARGIN_NANOMETRE,
         advance: AutoMovieCoreSchedule.prepareAdvanceGrid(
           times.length - 1,
-          (from: number, to: number): number =>
-            travelled[to]![i]! -
-            travelled[from]![i]! +
-            (travelled[to]![j]! - travelled[from]![j]!),
+          (from: number, to: number): number => {
+            const world: number =
+              travelled[to]![i]! - travelled[from]![i]! +
+              (travelled[to]![j]! - travelled[from]![j]!);
+            if (relative === undefined) return world;
+            return Math.min(
+              world,
+              relative[to]![i]! - relative[from]![i]! +
+                (relative[to]![j]! - relative[from]![j]!),
+            );
+          },
         ),
       };
     },
   );
-  for (let k: number = 0; k < times.length; k++) {
+  // Revisit the grid only when some pair loses its certificate.
+  let nextDue: number = 0;
+  for (let k: number = 0; k < times.length; k = nextDue) {
     const t: number = times[k]!;
-    for (const { index, base, apart, depth, pair } of within(
+    nextDue = times.length;
+    let due: number = 0;
+    const readings: ReturnType<typeof within> = within(
       frames[k]!,
       exempt.map((e: IAutoMovieMotionHumanAuditExemption): boolean =>
         e.holds(t),
       ),
-      (index: number): boolean => k >= records[index]!.due,
-    )) {
+      (index: number): boolean => {
+        const at: number = records[index]!.due;
+        if (k >= at) {
+          ++due;
+          return true;
+        }
+        nextDue = Math.min(nextDue, at);
+        return false;
+      },
+    );
+    // A completely exempt pair contributes no reading or travel bound.
+    // Its contact window can end at the very next sample.
+    if (readings.length < due) nextDue = k + 1;
+    for (const { index, base, apart, depth, pair } of readings) {
       // A pair read here cannot add to its record while both segments
       // travel less than its base plus the depth recorded for it (the
       // nanometre a depth must pass to be recorded at all, before any);
@@ -169,6 +200,7 @@ export function measure(
         apart ? base : base + record.recorded,
       );
       record.due = advance.value;
+      nextDue = Math.min(nextDue, advance.value);
       if (!advance.success)
         for (const error of advance.errors)
           errors.push({ ...error, location: { ...error.location, subject, filmTime: t } });

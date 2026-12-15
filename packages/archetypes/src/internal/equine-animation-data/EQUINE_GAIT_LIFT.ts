@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import type { AutoMovieArchetypeEquineGait } from "../../animals/equine/AutoMovieArchetypeEquineGait";
 
 /**
  * How high a swinging hoof rises at the middle of its swing, fore and hind,

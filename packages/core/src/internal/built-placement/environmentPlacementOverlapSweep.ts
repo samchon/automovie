@@ -10,7 +10,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import type { ISweptBody } from "./ISweptBody";
 import { environmentPartBoxes } from "./environmentPartBoxes";
 import { resolvePlacementBody } from "./resolvePlacementBody";

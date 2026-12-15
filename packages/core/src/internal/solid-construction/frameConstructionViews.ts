@@ -5,8 +5,8 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewAxis } from "../../geometry/AutoMovieCoreViewAxis";
-import { AutoMovieCoreViewParallelAxis } from "../../geometry/AutoMovieCoreViewParallelAxis";
+import { AutoMovieCoreViewAxis } from "../../geometry/surface/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewParallelAxis } from "../../geometry/surface/AutoMovieCoreViewParallelAxis";
 import { rollViewAxis } from "../view-loft-inputs/rollViewAxis";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { constructionViewsKnots } from "./constructionViewsKnots";

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCue } from "../../sport/AutoMovieArchetypeCue";
+import type { AutoMovieArchetypeCue } from "../../sport/equipment/AutoMovieArchetypeCue";
 
 /** Each cue butt size's diameter at the butt, metres. */
 export const CUE_BUTTS: Readonly<Record<AutoMovieArchetypeCue.Butt, Readonly<{ butt: number }>>> = {

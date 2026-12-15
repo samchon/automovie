@@ -74,6 +74,5 @@ describe("createThrowingCircleArchetype", (): void => {
     const arc = place.affordance("arc");
     assert.equal(arc.width, RUNWAY.width);
     assert.equal(arc.depth, RUNWAY.radius);
-    assert.equal(place.name, "javelin throwing runway");
   });
 });

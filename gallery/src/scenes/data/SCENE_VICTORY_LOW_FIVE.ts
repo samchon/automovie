@@ -31,6 +31,8 @@ export const SCENE_VICTORY_LOW_FIVE: IScene = scene(
     ]),
     person("w3", "m2", 0.55, 0.05, 270, [
       act("rest", { left: "behindHead", right: "behindHead" }),
+      // Both hands leave the paired head rest before the right arm reaches.
+      act("rest", { left: "hip", right: "hip" }),
       // Still the right hand that pressed from the winner's other side.
       act("firmPress", { hand: "right", target: at("w1", "shoulderLeft") }),
     ]),

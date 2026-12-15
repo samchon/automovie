@@ -23,6 +23,7 @@ import type {
 import type { HumanArmSwingAngles } from "../arm-trajectory/swing/HumanArmSwingAngles";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { prepareSwingHumanArmTrajectory } from "../arm-trajectory/swing/prepareSwingHumanArmTrajectory";
+import type { prepareBodyFloorShapes } from "../body-fit/prepareBodyFloorShapes";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -61,6 +62,7 @@ import { supportTrajectoryCarried } from "./supportTrajectoryCarried";
  * is carried by the root between that interval's keys, the foot turning from its
  * rotation at the key before to its rotation at the key after and the knee
  * keeping one trajectory of swivel between them (`prepareSupportLimbSeed`).
+ * @param bodyShapes Floor geometry already prepared by the key solver.
  * @returns The plan through the last complete interval, balanced on request.
  */
 export function supportPlan(
@@ -69,6 +71,7 @@ export function supportPlan(
   end: number,
   entry: IAutoMovieMotionHumanPosture,
   trajectory: ISupportTrajectoryTrajectory | undefined,
+  bodyShapes?: ReturnType<typeof prepareBodyFloorShapes>,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
@@ -93,6 +96,7 @@ export function supportPlan(
             fixed: trajectory.fixedStation,
           }),
       requested,
+      bodyShapes,
     );
   // Publish windows only for intervals that can hold their material points.
   const spans: ISpan[] = [];

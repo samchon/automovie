@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IAutoMovieCoreMotionChainWave } from "../../motion/IAutoMovieCoreMotionChainWave";
-import type { IAutoMovieCoreMotionChainWavePeristaltic } from "../../motion/IAutoMovieCoreMotionChainWavePeristaltic";
+import type { IAutoMovieCoreMotionChainWave } from "../../motion/evaluation/IAutoMovieCoreMotionChainWave";
+import type { IAutoMovieCoreMotionChainWavePeristaltic } from "../../motion/evaluation/IAutoMovieCoreMotionChainWavePeristaltic";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IAnchoredLink } from "./IAnchoredLink";

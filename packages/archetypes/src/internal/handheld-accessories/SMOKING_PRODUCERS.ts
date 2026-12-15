@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSmoking } from "../../props/AutoMovieArchetypeSmoking";
+import type { AutoMovieArchetypeSmoking } from "../../props/equipment/AutoMovieArchetypeSmoking";
 import { createCigaretteArchetype } from "./createCigaretteArchetype";
 import { createLighterArchetype } from "./createLighterArchetype";
 

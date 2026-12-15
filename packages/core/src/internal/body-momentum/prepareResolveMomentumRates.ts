@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/AutoMovieCoreKinematicsTypes";
+import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
 import { segmentIndices } from "../center-of-mass/segmentIndices";
 import { preparePhysicalInertiaSpin } from "../physical-inertia/preparePhysicalInertiaSpin";
 import type { IPartRate } from "./IPartRate";

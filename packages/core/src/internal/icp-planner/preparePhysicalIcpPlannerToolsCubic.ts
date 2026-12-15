@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/AutoMovieCorePhysicalIcpPlannerTools";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 
 export function preparePhysicalIcpPlannerToolsCubic(cubic: AutoMovieCorePhysicalIcpPlannerTools.ICubic): (t: number) => AutoMovieCorePhysicalIcpPlannerTools.IState {
   const T: number = cubic.duration;

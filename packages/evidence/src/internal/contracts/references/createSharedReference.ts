@@ -9,8 +9,7 @@ import { createContractRoot } from "../createContractRoot";
  * Every shared family is the same relation — anchored H2 items of a document in
  * the effective `contracts/story` tree, answered by the selected H2 hosts of
  * one layer — and differs only in two flags, so it is declared once rather than
- * assembled separately. The shared tree is the bundled one, which a workspace
- * keeps at its root and a standalone production under its own `.agents/skills`.
+ * assembled separately. The reference root defaults to the production's `docs`.
  * A host cites the file relative to `contracts/story`. Production-owned
  * contracts retain their `work/` or `language/` prefix.
  *

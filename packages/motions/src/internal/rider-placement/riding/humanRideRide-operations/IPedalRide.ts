@@ -21,6 +21,7 @@ export interface IPedalRide {
     film: number,
     now: IAutoMovieRigidTransform,
     sample?: AutoMovieCoreRigidCarrierSample.IRead,
+    state?: () => Readonly<Record<string, number>>,
   ) => IAutoMovieVector3;
   ankled: (
     goal: IAutoMovieHumanLimbGoal,

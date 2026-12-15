@@ -1,7 +1,7 @@
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionFoothold } from "../../motion/AutoMovieCoreMotionFoothold";
-import type { AutoMovieCorePhysicalProp } from "../../physics/AutoMovieCorePhysicalProp";
+import type { AutoMovieCoreMotionFoothold } from "../../motion/evaluation/AutoMovieCoreMotionFoothold";
+import type { AutoMovieCorePhysicalProp } from "../../physics/dynamics/AutoMovieCorePhysicalProp";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { preparePhysicalPropSlide } from "../physical-prop/preparePhysicalPropSlide";

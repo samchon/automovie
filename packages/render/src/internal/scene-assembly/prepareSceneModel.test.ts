@@ -15,6 +15,7 @@ import type {
 
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
+import { buildSceneModel } from "./buildSceneModel";
 import { isMorphRegionMesh } from "./isMorphRegionMesh";
 import { prepareSceneModel } from "./prepareSceneModel";
 
@@ -189,5 +190,131 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     a.dispose();
     b.dispose();
     template.dispose();
+  });
+
+  test("normalizes unnormalized 4-slot and 8-slot skin weights to match buildSceneModel without mutating caller buffers", (): void => {
+    const { model: baseModel, skeleton } = fixtureModel();
+    const callerWeights4: Float32Array = new Float32Array([
+      2, 0, 0, 0,
+      0, 4, 0, 0,
+      3, 3, 0, 0,
+    ]);
+    const originalCopy4: Float32Array = callerWeights4.slice();
+    const basePart = baseModel.parts[0]!;
+    assert.equal(basePart.geometry.type, "mesh");
+    const mesh4: IAutoMovieMesh = {
+      ...basePart.geometry.mesh,
+      skin: {
+        ...basePart.geometry.mesh.skin!,
+        weights: callerWeights4,
+      },
+    };
+    const model4: IAutoMovieModel = {
+      ...baseModel,
+      parts: [{ ...basePart, geometry: { type: "mesh", mesh: mesh4 } }],
+    };
+    const prep4 = prepareSceneModel(model4);
+    const inst4 = prep4.instantiate();
+    const built4 = buildSceneModel({
+      ...model4,
+      parts: [
+        {
+          ...basePart,
+          geometry: {
+            type: "mesh",
+            mesh: { ...mesh4, skin: { ...mesh4.skin!, weights: originalCopy4.slice() } },
+          },
+        },
+      ],
+    });
+    const bMesh = built4.parts.get("body") as PosedSkinnedMesh;
+    try {
+      // Caller-owned Float32Array stayed untouched by copy-on-write normalization.
+      assert.deepEqual(Array.from(callerWeights4), Array.from(originalCopy4));
+      const pMesh = inst4.model.parts.get("body") as PosedSkinnedMesh;
+      const wPrep = pMesh.geometry.getAttribute("skinWeight");
+      const wBuilt = bMesh.geometry.getAttribute("skinWeight");
+      for (let i: number = 0; i < wPrep.count; ++i) {
+        assert.ok(Math.abs(wPrep.getX(i) - wBuilt.getX(i)) < 1e-6);
+        assert.ok(Math.abs(wPrep.getY(i) - wBuilt.getY(i)) < 1e-6);
+        assert.ok(Math.abs(wPrep.getZ(i) - wBuilt.getZ(i)) < 1e-6);
+        assert.ok(Math.abs(wPrep.getW(i) - wBuilt.getW(i)) < 1e-6);
+      }
+      const pose: IAutoMoviePose = {
+        skeleton: skeleton.id,
+        root: null,
+        joints: [{ bone: "leftUpperArm", flexion: 40, abduction: 25, twist: 50 }],
+      };
+      inst4.applyPose(pose);
+      inst4.model.object.updateMatrixWorld(true);
+      const pt: Vector3 = pMesh.getVertexPosition(2, new Vector3());
+      const resolve4 = AutoMovieCoreKinematics.prepareResolvePose(skeleton);
+      const rest4 = resolve4({ skeleton: skeleton.id, root: null, joints: [] });
+      const normalizedMesh4: IAutoMovieMesh = {
+        ...mesh4,
+        skin: {
+          ...mesh4.skin!,
+          weights: [1, 0, 0, 0, 0, 1, 0, 0, 0.5, 0.5, 0, 0],
+        },
+      };
+      const out4 = new Float64Array(normalizedMesh4.positions.length);
+      AutoMovieCoreSkinning.prepareSkinMeshInto(normalizedMesh4, rest4)(
+        resolve4(pose),
+        out4,
+      );
+      assert.ok(
+        Math.hypot(pt.x - out4[6]!, pt.y - out4[7]!, pt.z - out4[8]!) < 1e-5,
+      );
+    } finally {
+      inst4.dispose();
+      prep4.dispose();
+      bMesh.geometry.dispose();
+      (bMesh.material as { dispose(): void }).dispose();
+      bMesh.customDepthMaterial?.dispose();
+      bMesh.customDistanceMaterial?.dispose();
+      bMesh.skeleton.dispose();
+    }
+
+    // Eight-slot skin weights normalize across both skinWeight and skinWeight1.
+    const mesh8: IAutoMovieMesh = {
+      ...basePart.geometry.mesh,
+      skin: {
+        ...basePart.geometry.mesh.skin!,
+        influences: 8,
+        boneIndices: new Uint16Array([
+          0, 1, 0, 0, 0, 0, 0, 0,
+          0, 1, 0, 0, 0, 0, 0, 0,
+          0, 1, 0, 0, 1, 0, 0, 0,
+        ]),
+        weights: new Float32Array([
+          0, 0, 0, 0, 0, 0, 0, 0,
+          1, 1, 0, 0, 1, 1, 0, 0,
+          2, 2, 0, 0, 4, 0, 0, 0,
+        ]),
+      },
+    };
+    const prep8 = prepareSceneModel({
+      ...baseModel,
+      parts: [{ ...basePart, geometry: { type: "mesh", mesh: mesh8 } }],
+    });
+    const inst8 = prep8.instantiate();
+    try {
+      const m8 = inst8.model.parts.get("body") as PosedSkinnedMesh;
+      const w0 = m8.geometry.getAttribute("skinWeight");
+      const w1 = m8.geometry.getAttribute("skinWeight1");
+      // Vertex 0 (all zeros) falls back to slot 0 = 1.
+      assert.equal(w0.getX(0), 1);
+      assert.equal(w1.getX(0), 0);
+      // Vertex 1 (sum = 4) normalizes each 1 -> 0.25.
+      assert.ok(Math.abs(w0.getX(1) - 0.25) < 1e-6);
+      assert.ok(Math.abs(w1.getX(1) - 0.25) < 1e-6);
+      // Vertex 2 (sum = 8) normalizes (2,2,0,0 | 4,0,0,0) -> (0.25,0.25,0,0 | 0.5,0,0,0).
+      assert.ok(Math.abs(w0.getX(2) - 0.25) < 1e-6);
+      assert.ok(Math.abs(w0.getY(2) - 0.25) < 1e-6);
+      assert.ok(Math.abs(w1.getX(2) - 0.5) < 1e-6);
+    } finally {
+      inst8.dispose();
+      prep8.dispose();
+    }
   });
 });

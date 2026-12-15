@@ -5,8 +5,8 @@ import { describe, test } from "vitest";
 import { PhysicalFixtures } from "../internal/test/engine/PhysicalFixtures";
 import { PhysicalModelFixtures } from "../internal/test/engine/PhysicalModelFixtures";
 import { PhysicalSupportFixtures } from "../internal/test/engine/PhysicalSupportFixtures";
-import { AutoMovieCorePhysicalGeometry as Geometry } from "../physics/AutoMovieCorePhysicalGeometry";
-import { AutoMovieCoreStepPlanner as Planner } from "../physics/AutoMovieCoreStepPlanner";
+import { AutoMovieCorePhysicalGeometry as Geometry } from "../physics/collision/AutoMovieCorePhysicalGeometry";
+import { AutoMovieCoreStepPlanner as Planner } from "../physics/solver/AutoMovieCoreStepPlanner";
 import { AutoMovieCoreCompositionContact } from "./AutoMovieCoreCompositionContact";
 import { AutoMovieCoreCompositionOutcome } from "./AutoMovieCoreCompositionOutcome";
 
@@ -498,10 +498,6 @@ describe("AutoMovieCoreCompositionContact.prepareMarkContacts", (): void => {
    *    unflagged `contact/clamped` marks labelled with the clamp and the 25 N
    *    they stand for at least; under a 0.1 m or 0.2 m maximum they stay
    *    `contact` at 0.1 m. A nonpositive maximum is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names receipt and time eligibility, force direction and scale, sample selection, dynamic ownership flags, clamp labeling and nonpositive inputs.
-   * @evidence contracts/development/testing.md#behavioral-verification Hands typed solver and geometric receipts with prepared samples and ownership transitions directly to CompositionContact.markContacts. Reads the two marks' collider paths, arrow vectors, flags and clamp fields.
-   * @evidence contracts/development/testing.md#independent-expectations Dividing 0.5 N s by 0.01 s and scaling by 0.002 m/N gives opposed 0.1 m arrows. The later 1 N s sample doubles them. A 0.05 m cap means 25 N, and only explicitly zero transfers to dynamic sides qualify for the ownership flag.
    */
   test("solved contacts acting at one second become one arrow per collider at their contact points, along the force each collider receives, as long as the mean force times the stated scale; other contacts draw nothing", (): void => {
     function step(
@@ -780,10 +776,6 @@ describe("AutoMovieCoreCompositionContact.prepareMarkSupportWrenches", (): void 
    *    admits, draws no shortfall; a zero allocation draws only the whole request
    *    as shortfall.
    * 4. A nonpositive step or scale is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the allocated and residual arrows, per-body time selection, admitted error, zero allocation and nonpositive timing and scale inputs.
-   * @evidence contracts/development/testing.md#behavioral-verification Passes prepared vertical wrenches at known times directly to CompositionContact.markSupportWrenches, then reads arrow geometry, flag and ownership paths.
-   * @evidence contracts/development/testing.md#independent-expectations Sixty allocated and forty residual newtons give 0.12 m and 0.08 m arrows at 0.002 m/N. With zero allocation the full 0.2 m starts at the centre of mass. A 5e-5 N residual lies below the 1e-4 N admitted error.
    */
   test("support wrenches governing one cache step become an allocated-force arrow from the centre of mass and, past the allocator's admitted error, a flagged shortfall arrow from its tip", (): void => {
     const interval: number = 1 / 120;
@@ -883,10 +875,6 @@ describe("AutoMovieCoreCompositionContact.prepareMeasure", (): void => {
    * 2. 0.25 m apart they separate by 0.05 m, yield no record, and the audit reports
    *    the missing contact.
    * 3. A side whose bones declare no colliders is refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the overlapping sphere pair, the disjoint pair and refusal of a requested bone set without colliders.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares the physical queries and calls CompositionContact.measure on posed 0.1 m sphere colliders, then passes the present contact to CompositionOutcome.audit.
-   * @evidence contracts/development/testing.md#independent-expectations Subtracting the combined 0.2 m radii from centre gaps 0.19 and 0.25 gives -0.01 and 0.05 m to one micrometre. Only the first produces a contact in the required time and region.
    */
   test("measureContact measures the contact between two subjects' displayed colliders, and its record feeds the outcome audit (auditOutcome) unchanged", async (): Promise<void> => {
     const queries: IAutoMoviePreparePhysicalGeometry.IQueries =
@@ -962,10 +950,6 @@ describe("AutoMovieCoreCompositionContact.prepareResolveEvents degenerate steps"
    *    adjacent doubles.
    * 3. A contact span to an infinite end, and a step (1e-20 s) whose count over one
    *    second passes 2^53, are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes finite iterators for representable steps and explicit refusal of invalid grids.
-   * @evidence contracts/development/testing.md#behavioral-verification Schedules normal and unrepresentable 120 Hz spans and resolves an already-touching late collider near adjacent doubles, then supplies infinite and excessive grids.
-   * @evidence contracts/development/testing.md#independent-expectations At 1e20 s neighboring floats are 16384 s apart and cannot advance a 120 Hz period. A known late live time fixes contact, while interval count past 2^53 is invalid.
    */
   test("step planning and contact search terminate at their numerical limits", (): void => {
     // 1. A clock period under the time resolution.

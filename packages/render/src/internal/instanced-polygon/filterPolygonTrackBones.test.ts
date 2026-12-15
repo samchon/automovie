@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
+import type { IPolygonTrackDetailThresholds } from "./IPolygonTrackDetailThresholds";
 import { filterPolygonTrackBones } from "./filterPolygonTrackBones";
-import { HUMANOID_DIGIT_BONES } from "./HUMANOID_DIGIT_BONES";
 
 const ALL_BODY_BONES: readonly AutoMovieHumanoidBone[] = [
   "hips", "spine", "chest", "upperChest",
@@ -14,28 +14,20 @@ const ALL_BODY_BONES: readonly AutoMovieHumanoidBone[] = [
   "rightUpperLeg", "rightLowerLeg", "rightFoot",
 ];
 
-const ALL_55_BONES: readonly AutoMovieHumanoidBone[] = [
-  ...ALL_BODY_BONES,
-  ...HUMANOID_DIGIT_BONES,
-];
-
 describe("filterPolygonTrackBones", (): void => {
-  test("drops exactly the 32 finger and toe bones below full detail and keeps rate divisor by level", (): void => {
-    assert.equal(HUMANOID_DIGIT_BONES.size, 32);
-    assert.equal(ALL_55_BONES.length, 55);
-
-    const full = filterPolygonTrackBones(ALL_55_BONES, "full");
-    assert.equal(full.bones.length, 55);
-    assert.equal(full.rateDivisor, 1);
-
-    const body = filterPolygonTrackBones(ALL_55_BONES, "body");
-    assert.equal(body.bones.length, 23);
-    assert.equal(body.rateDivisor, 1);
-    assert.deepEqual(body.bones, ALL_BODY_BONES);
-
-    const distant = filterPolygonTrackBones(ALL_55_BONES, "distant");
-    assert.equal(distant.bones.length, 23);
-    assert.equal(distant.rateDivisor, 2);
-    assert.deepEqual(distant.bones, ALL_BODY_BONES);
+  test("keeps body order when removing digits and decimates only distant playback", (): void => {
+    const digits: AutoMovieHumanoidBone[] = [];
+    for (const side of ["left", "right"] as const) {
+      digits.push(`${side}Toes`, `${side}ThumbMetacarpal`, `${side}ThumbProximal`, `${side}ThumbDistal`);
+      for (const finger of ["Index", "Middle", "Ring", "Little"] as const)
+        for (const segment of ["Proximal", "Intermediate", "Distal"] as const)
+          digits.push(`${side}${finger}${segment}`);
+    }
+    const bones: AutoMovieHumanoidBone[] = [...digits, ...ALL_BODY_BONES];
+    const thresholds: IPolygonTrackDetailThresholds = { fullPixels: 80, bodyPixels: 40, distantRateDivisor: 5 };
+    assert.deepEqual(filterPolygonTrackBones(bones, "distant"), { bones: ALL_BODY_BONES, rateDivisor: 2 });
+    assert.deepEqual(filterPolygonTrackBones(bones, "body", thresholds), { bones: ALL_BODY_BONES, rateDivisor: 1 });
+    assert.deepEqual(filterPolygonTrackBones(bones, "distant", thresholds), { bones: ALL_BODY_BONES, rateDivisor: 5 });
+    assert.deepEqual(filterPolygonTrackBones(bones, "full", thresholds), { bones: [...digits, ...ALL_BODY_BONES], rateDivisor: 1 });
   });
 });

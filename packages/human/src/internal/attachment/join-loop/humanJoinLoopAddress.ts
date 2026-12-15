@@ -23,14 +23,6 @@ import type { IHumanJoinLoopAddressStep } from "./IHumanJoinLoopAddressStep";
  * @param domain The part's stations, mm.
  * @param p The point, mm.
  * @param guess The station the search starts at.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The secant method on the signed distance to the section plane, started by one step of that distance; the phase is read in the found station's own frame.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One loop, one frame a step, one reader of the distance.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No straight-path premise and no nearest-sample search; a point the steps do not reach, or one past the part's stations, is refused with the station it stopped at.
- * @evidence contracts/development/implementation.md#efficient-algorithms One frame a step; one or two steps on a straight path, at most `ADDRESS_STEPS`.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work A caller walking a curve passes the last station as the next guess.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two numbers.
- * @evidence contracts/development/common.md#meaningful-documentation States units, the premise of convergence and the refusal.
  */
 export function humanJoinLoopAddress(part: IAutoMovieViewPart, domain: readonly [number, number], p: readonly number[], guess: number): [number, number] {
   // The signed distance of the point ahead of the section plane at a station, and the point in that station's frame.

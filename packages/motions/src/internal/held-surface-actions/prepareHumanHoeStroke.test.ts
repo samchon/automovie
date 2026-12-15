@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEvaluator, AutoMovieMotionHumanPosture } from "../../index";
-import type { AutoMovieMotionHumanTasks } from "../../tasks/AutoMovieMotionHumanTasks";
+import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { ZERO } from "../reference-frames/ZERO";
 import { heldToolContext } from "../test/motions/heldToolContext";
 import { motionActionContext } from "../test/motions/motionActionContext";

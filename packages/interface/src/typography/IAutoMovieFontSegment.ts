@@ -1,4 +1,4 @@
-import type { AutoMovieVector2Tuple } from "../geometry/AutoMovieVector2Tuple";
+import type { AutoMovieVector2Tuple } from "../geometry/primitive/AutoMovieVector2Tuple";
 
 /**
  * One quadratic Bézier segment of a glyph contour, in font units with `+x`

@@ -18,11 +18,12 @@ import type {
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanArmObstacleShapes } from "../arm-trajectory/kinematics/prepareHumanArmObstacleShapes";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
+import type { IHumanLimbTrials } from "./IHumanLimbTrials";
 import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
 import { clearHumanLimbGoalExternal } from "./clearHumanLimbGoalExternal";
 import { humanLimbChain } from "./humanLimbChain";
+import { prepareHumanAttachmentBones } from "./prepareHumanAttachmentBones";
 import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
@@ -55,6 +56,7 @@ export function prepareSolveHumanLimbChain(
   rival: IAutoMovieVector3 | undefined,
   near: IAutoMovieSwivelNear | undefined,
   incumbent?: IAutoMovieSwivelSeed,
+  source?: IHumanLimbTrials["source"],
 ) => IAutoMovieSeededChainFit {
   const side: AutoMovieHumanSide =
     limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
@@ -67,10 +69,14 @@ export function prepareSolveHumanLimbChain(
   const [alone, beside] = body.reads[limb];
   const aloneNames = new Set(alone.requested);
   const besideNames = new Set(beside.requested);
+  const extendAlone: ReturnType<typeof prepareHumanAttachmentBones> =
+    prepareHumanAttachmentBones(body, alone.requested);
+  const extendBeside: ReturnType<typeof prepareHumanAttachmentBones> =
+    prepareHumanAttachmentBones(body, beside.requested);
   const world = prepareHumanLimbGoalWorld(body, limb);
   const fit = prepareHumanLimbFit(body, chain);
   const pass = preparePass(policy, arm);
-  const contact = prepareFitHumanLimbContact(side, !arm);
+  const contact = prepareFitHumanLimbContact(side, !arm, policy === "key");
   const readers: ReturnType<typeof prepareHumanArmObstacleShapes> | undefined =
     arm ? prepareHumanArmObstacleShapes(body, side) : undefined;
   // An unaccompanied reach changes the body's pose, never the forearm
@@ -90,6 +96,7 @@ export function prepareSolveHumanLimbChain(
     rival: IAutoMovieVector3 | undefined,
     near: IAutoMovieSwivelNear | undefined,
     incumbent?: IAutoMovieSwivelSeed,
+    source?: IHumanLimbTrials["source"],
   ): IAutoMovieSeededChainFit => {
     const hasOther: boolean =
       arm && placed.some((other: AutoMovieHumanSide): boolean => other !== side);
@@ -98,10 +105,10 @@ export function prepareSolveHumanLimbChain(
       ? besideNames
       : aloneNames;
     const on: AutoMovieHumanoidBone | undefined = attached.on;
-    const authored: IAutoMovieResolvedBones =
-      on === undefined || names.has(on)
+    const authored: IAutoMovieResolvedBones = source?.authored ??
+      (on === undefined || names.has(on)
         ? kept.demand.map(pose)
-        : preparePoseBones(body, [...kept.requested, on])(pose);
+        : (hasOther ? extendBeside : extendAlone)(pose, on));
     function readAuthored(): IAutoMovieResolvedBones {
       return authored;
     }
@@ -109,10 +116,14 @@ export function prepareSolveHumanLimbChain(
     // An arm's forearm stays clear of the trunk, the thighs and an arm fitted
     // before it as the pose being fitted places them (`HumanArmClearance`),
     // whatever the hint or the hand's turn prefer.
+    // The obstacle reader tests each candidate individually. Only its
+    // posed shapes, bend hint and rival frame are invariant across turns.
     const trunk: IAutoMovieMotionHumanColliders.IPlaced[] | undefined =
-      (hasOther ? besideObstacles : aloneObstacles)?.(authored);
+      source?.obstruction === undefined
+        ? (hasOther ? besideObstacles : aloneObstacles)?.(authored)
+        : undefined;
     const clear: IObstruction | undefined =
-      trunk === undefined
+      source?.obstruction ?? (trunk === undefined
         ? undefined
         : own !== undefined && !goal.clear?.length && !goal.clearExternal?.length && !goal.rests?.length
           ? own(trunk, rival, goal.bend)
@@ -130,7 +141,11 @@ export function prepareSolveHumanLimbChain(
             true,
             goal.rests ?? [],
             readers,
-          )(trunk, rival, goal.bend);
+          )(trunk, rival, goal.bend));
+    if (source !== undefined && source.authored === undefined) {
+      source.authored = authored;
+      if (clear !== undefined) source.obstruction = clear;
+    }
     const fitter: AutoMovieCoreMotionKinematics.ISeededChainFitWorkspace =
       // The chain is placed under this pose from the frame of its root's
       // parent, which the source's one read gives, in place of a second read
@@ -142,7 +157,7 @@ export function prepareSolveHumanLimbChain(
     const continuation = policy === "continuous"
       ? AutoMovieCoreMotionKinematics.prepareSolveContinuedChainFit(fitter)
       : undefined;
-    const fitted: IAutoMovieSeededChainFit = contact(
+    return contact(
       fitter,
       goal,
       (
@@ -155,9 +170,6 @@ export function prepareSolveHumanLimbChain(
       // the contact (`IAutoMovieSwivelSeed.aim`).
       near,
     );
-    // The caller decides whether the fitted seed can continue its elbow path.
-    // Keep its status through reflection so a refusal names the authored arm.
-    return fitted;
   };
 }
 

@@ -3,7 +3,7 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { solidZipBand } from "../solid-join/solidZipBand";
 import { solidMeshLoopAligned } from "./solidMeshLoopAligned";
 import { solidMeshLoopArc } from "./solidMeshLoopArc";

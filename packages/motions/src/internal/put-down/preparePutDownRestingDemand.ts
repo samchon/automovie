@@ -15,6 +15,7 @@ import type {
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
+import { putDownHeading } from "./putDownHeading";
 
 /**
  * The world destination a put down asks an earlier pickup to plan for.
@@ -50,12 +51,20 @@ export function preparePutDownRestingDemand(
   const prop: typeof bound.value = bound.value;
   const contacts: readonly IAutoMovieAffordance[] = prop.prop.affordances ?? [];
   if (contacts.length === 0) return undefined;
+  const authored = prop.prop.frame.rotation;
   const destination: IAutoMovieRigidTransform = {
     position: params.to,
     rotation:
-      params.rotation === undefined
-        ? prop.frame(context.offset).rotation
-        : AutoMovieCoreQuaternion.normalize(params.rotation),
+      params.rotation !== undefined
+        ? AutoMovieCoreQuaternion.normalize(params.rotation)
+        : params.yaw === undefined
+          ? prop.frame(context.offset).rotation
+          : AutoMovieCoreQuaternion.normalize(AutoMovieCoreQuaternion.multiply(
+              AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+                params.yaw - putDownHeading(authored),
+              ),
+              authored,
+            )),
   };
   const length: number =
     params.rotation === undefined ? 0 : context.body.measure.hand;

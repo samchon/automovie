@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanExercise,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanLimits } from "../../../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { BUTT_KICK_KNEE } from "./BUTT_KICK_KNEE";
 import type { IStandingExerciseRow } from "./IStandingExerciseRow";
 import { standingExerciseLegDrill } from "./standingExerciseLegDrill";

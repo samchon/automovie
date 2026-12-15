@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
 
 /**
  * Each kind's models whole, the default first: a suitcase's height x width x

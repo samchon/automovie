@@ -15,12 +15,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBearing } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
@@ -192,7 +192,9 @@ export function custodyPress(
     const errors: IAutoMovieMotionError[] = [];
     for (const { side, face } of palms) {
       const bearing: ReturnType<typeof AutoMovieMotionHumanBearing.bear> = AutoMovieMotionHumanBearing.bear(
-        leaning,
+        parts.length === trunk.length
+          ? leaning
+          : AutoMovieMotionHumanAuthoring.over(entered, parts),
         {
           phases,
           effector: { type: "hand", side, surface: "palm" },
@@ -201,7 +203,10 @@ export function custodyPress(
           end,
           shape: "flat",
           exact: true,
-          recourse: [],
+          // A low support can be below a standing arm even when the
+          // horizontal distance is small. Each palm sees the lowering
+          // already recruited by its predecessor before asking for more.
+          recourse: ["lower"],
         },
       );
       warnings.push(...(bearing.warnings ?? []));

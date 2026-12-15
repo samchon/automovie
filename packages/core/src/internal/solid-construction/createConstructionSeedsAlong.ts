@@ -8,8 +8,11 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { ISolidFootJet } from "../solid-join/ISolidFootJet";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidFootOf } from "../solid-join/solidFootOf";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
+import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
 import { createConstructionSeedsNearest } from "./createConstructionSeedsNearest";
 import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
@@ -31,6 +34,7 @@ export function createConstructionSeedsAlong(
   face: number,
   tolerance: number,
   trace?: IAutoMovieConstructionSeedTrace.Sink,
+  gridCache?: Map<IAutoMovieSolidSurface, IConstructionSeedGrid>,
 ): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"] | number, IAutoMovieGeometryError, null> {
   const low: number = Math.min(a, b);
   const high: number = Math.max(a, b);
@@ -48,19 +52,19 @@ export function createConstructionSeedsAlong(
     if (!result.success) failure ??= result;
   }
   for (const s of steps) {
-    const sampled: ReturnType<typeof solidDomainJet> = solidDomainJet(
+    const sampled: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
       part,
       s,
       phase,
     );
     observe(sampled);
     if (!sampled.success) continue;
-    const at: IAutoMovieSolidSurface.IJet | null = sampled.value;
+    const at: ISolidSurfaceJet1 | null = sampled.value;
     if (at === null) continue;
     const p: AutoMovieVector3Tuple = at.p;
     const closest: ReturnType<typeof createConstructionSeedsNearest> =
       guess === null
-        ? createConstructionSeedsNearest(host, p)
+        ? createConstructionSeedsNearest(host, p, gridCache)
         : { success: true, value: guess };
     observe(closest);
     if (!closest.success) continue;
@@ -68,19 +72,22 @@ export function createConstructionSeedsAlong(
     let initialMode: "warm-foot" | "cold-foot" | "coarse" =
       guess === null ? "cold-foot" : "warm-foot";
     let initial: [number, number] = start;
-    let sampledFoot = solidFootOf(host, p, start, tolerance);
+    const footJet: ISolidFootJet = { value: null };
+    let sampledFoot = solidFootOf(host, p, start, tolerance, footJet);
     observe(sampledFoot);
     if (sampledFoot.value === null && guess !== null) {
       const cold: ReturnType<typeof createConstructionSeedsNearest> = createConstructionSeedsNearest(
         host,
         p,
+        gridCache,
       );
       observe(cold);
       if (cold.success) {
         initial = cold.value;
         initialMode = "cold-foot";
         if (initial[0] !== start[0] || initial[1] !== start[1]) {
-          sampledFoot = solidFootOf(host, p, initial, tolerance);
+          footJet.value = null;
+          sampledFoot = solidFootOf(host, p, initial, tolerance, footJet);
           observe(sampledFoot);
         }
       }
@@ -107,6 +114,8 @@ export function createConstructionSeedsAlong(
       [s, chart[0], chart[1]],
       tolerance,
       trace,
+      at,
+      foot !== null ? (footJet.value ?? undefined) : undefined,
     );
     observe(solved);
     const met: AutoMovieVector3Tuple | null = solved.value;

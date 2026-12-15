@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IViewCameras } from "./IViewCameras";
 import { resolveInspectionCameraView } from "./resolveInspectionCameraView";
 import { resolveInspectionView } from "./resolveInspectionView";

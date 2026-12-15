@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionSiege } from "../../siege/AutoMovieMotionSiege";
+import { AutoMovieMotionSiege } from "../../templates/siege/AutoMovieMotionSiege";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;

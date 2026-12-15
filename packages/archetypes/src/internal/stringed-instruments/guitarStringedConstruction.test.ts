@@ -34,11 +34,6 @@ function near(actual: number | undefined, expected: number, label: string): void
 }
 
 describe("guitarStringedConstruction", (): void => {
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation The lap rim and end hooks use the faces that the displayed body actually draws.
-   * @evidence contracts/development/testing.md#behavioral-verification Checks the actual named site's frame, shape, span and body ownership.
-   * @evidence contracts/development/testing.md#independent-expectations Measures the displayed material part separately from the published site.
-   */
   test("puts the thigh bearing and both strap sites on their declared body faces", (): void => {
     const g = guitar();
     const lap = g.affordance("lap");

@@ -5,8 +5,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { gridSolidMeshRegular } from "./gridSolidMeshRegular";
 
 /*
  * Copy one coherent reading before a subsequent source call can reuse its
@@ -15,36 +14,20 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 export function gridSolidMeshCopy(
   jet: IAutoMovieSolidSurface.IJet,
 ): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> {
-  const vectors: AutoMovieVector3Tuple[] = [
-    jet.p,
-    jet.u,
-    jet.v,
-    jet.uu,
-    jet.uv,
-    jet.vv,
-  ];
-
-  const values: AutoMovieVector3Tuple[] = vectors.map(
-    (value: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
-      value[0],
-      value[1],
-      value[2],
-    ],
-  );
-  const length: number = AutoMovieCoreSolidVector.norm(
-    AutoMovieCoreSolidVector.cross(values[1]!, values[2]!),
-  );
-  if (length <= 0)
-    return refuseGeometry("mesh", "face grid needs regular representable chart jets; a contracted pole needs its closure owner");
+  const error: ReturnType<typeof gridSolidMeshRegular> = gridSolidMeshRegular(jet);
+  if (error) return error;
+  function copy(value: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+    return [value[0], value[1], value[2]];
+  }
   return {
     success: true,
     value: {
-      p: values[0]!,
-      u: values[1]!,
-      v: values[2]!,
-      uu: values[3]!,
-      uv: values[4]!,
-      vv: values[5]!,
+      p: copy(jet.p),
+      u: copy(jet.u),
+      v: copy(jet.v),
+      uu: copy(jet.uu),
+      uv: copy(jet.uv),
+      vv: copy(jet.vv),
     },
   };
 }

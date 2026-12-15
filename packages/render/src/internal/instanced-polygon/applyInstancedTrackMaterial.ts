@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IInstancedTrackUniforms } from "./IInstancedTrackUniforms";
 import { INSTANCED_TRACK_NORMAL } from "./INSTANCED_TRACK_NORMAL";

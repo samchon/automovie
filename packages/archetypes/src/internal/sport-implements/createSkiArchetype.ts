@@ -5,7 +5,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeSki } from "../../sport/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../../sport/equipment/AutoMovieArchetypeSki";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import type { ISkiLength } from "./ISkiLength";
 import { SKI_BANDS } from "./SKI_BANDS";

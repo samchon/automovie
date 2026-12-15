@@ -117,8 +117,6 @@ test("pours a pitcher over its spout's outer lip and a cup over its inner rim", 
   assert.ok(probes(published.shapes()).every((distance) => distance(spout, spout) > 0.002), "open space behind the spout's tip");
   const cup = requireArchetypeFixture(createPourVesselArchetype({ kind: "cup", diameter: 0.086 }, 1));
   near(cup.affordance("lip").frame.translation, { x: 0, y: 0.055, z: 0.043 - 0.0045 });
-  assert.equal(pitcher.name, "pouring pitcher");
-  assert.equal(cup.name, "serving cup");
 });
 
 test("hooks the handle's loop behind the vessel at mid-height, its stubs reaching into the wall", (): void => {
@@ -132,7 +130,6 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
     const reach: number = radius + opening + bar;
     const handle: IAutoMovieAffordance = vessel.affordance("handle");
     near(handle.frame.translation, { x: 0, y: height / 2, z: -reach });
-    assert.equal(handle.grip, "hook");
     assert.equal(handle.length, loop);
     assert.equal(handle.aperture, 2 * bar);
     near(AutoMovieCoreQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });

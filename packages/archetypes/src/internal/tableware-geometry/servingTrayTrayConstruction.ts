@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
+import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
 import { TRAY_WALL } from "./TRAY_WALL";
 import type { TrayConstructionServingTrayContact } from "./TrayConstructionServingTrayContact";
 import { drawTrayConstruction } from "./drawTrayConstruction";

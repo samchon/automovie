@@ -16,12 +16,12 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreConstructionSplitSeam } from "../../geometry/AutoMovieCoreConstructionSplitSeam";
-import { AutoMovieCoreLoftChain } from "../../geometry/AutoMovieCoreLoftChain";
-import { AutoMovieCoreLoftFrame } from "../../geometry/AutoMovieCoreLoftFrame";
-import { AutoMovieCoreSolidBody } from "../../geometry/AutoMovieCoreSolidBody";
-import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { AutoMovieCoreConstructionSplitSeam } from "../../geometry/construction/AutoMovieCoreConstructionSplitSeam";
+import { AutoMovieCoreLoftChain } from "../../geometry/loft/AutoMovieCoreLoftChain";
+import { AutoMovieCoreLoftFrame } from "../../geometry/loft/AutoMovieCoreLoftFrame";
+import { AutoMovieCoreSolidBody } from "../../geometry/solid/AutoMovieCoreSolidBody";
+import { AutoMovieCoreSolidMeshWrite } from "../../geometry/solid/AutoMovieCoreSolidMeshWrite";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
 import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
@@ -32,6 +32,7 @@ import { readSplitParentCycle } from "../solid-construction/readSplitParentCycle
 import { restoreConstructionState } from "../solid-construction/restoreConstructionState";
 import { roundSplitBandForks } from "../solid-construction/roundSplitBandForks";
 import { snapConstructionState } from "../solid-construction/snapConstructionState";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { IConstructionSplitRealizeChildrenItem } from "./IConstructionSplitRealizeChildrenItem";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
@@ -373,7 +374,8 @@ export function constructionSplitRealize(
         if (!station.success) return fail(station, "host cut: ");
         chart.push([station.value, phase]);
         if (index === m) break;
-        const point: ReturnType<typeof nativeHost.jet> = nativeHost.jet(
+        const point: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+          nativeHost,
           station.value,
           phase,
         );
@@ -382,7 +384,7 @@ export function constructionSplitRealize(
         vertices.push(
           AutoMovieCoreSolidMeshWrite.vertex(
             mesh,
-            point.value.p,
+            point.value,
             hostOwner,
             station.value,
             phase,
@@ -402,14 +404,18 @@ export function constructionSplitRealize(
     const chord: Map<number, number> = new Map();
     for (let k: number = m + 1; k < n; ++k) {
       const phase: number = clock(k);
-      const point: ReturnType<typeof chordFace.jet> = chordFace.jet(0, phase);
+      const point: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+        chordFace,
+        0,
+        phase,
+      );
       observe(point);
       if (!point.success) return fail(point, "split chord: ");
       chord.set(
         k,
         AutoMovieCoreSolidMeshWrite.vertex(
           mesh,
-          point.value.p,
+          point.value,
           zeroOwner,
           0,
           phase,

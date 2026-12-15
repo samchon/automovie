@@ -29,6 +29,20 @@ test("defaultsValue scales a body entry by the performer's stature over the 1.75
   assert.ok(source.type === "derived" && source.formula.endsWith(`, scaled by stature ${stature} m over 1.75 m`));
 });
 
+test("defaultsValue hands out fresh data, so a caller's edit leaves later reads untouched", async () => {
+  const body: IAutoMovieMotionHumanBody = await BODY;
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const point = defaultsValue(context, { key: "contact.point" });
+  const recourse = defaultsValue(context, { key: "reach.recourse" });
+  const pointBefore = structuredClone(point);
+  const recourseBefore = structuredClone(recourse);
+  Object.assign(point.use.source, { formula: "edited" });
+  Object.assign(recourse.value, ["step"]);
+  Object.assign(recourse.use.value, ["step"]);
+  assert.deepEqual(defaultsValue(context, { key: "contact.point" }), pointBefore);
+  assert.deepEqual(defaultsValue(context, { key: "reach.recourse" }), recourseBefore);
+});
+
 test("defaultsValue takes the latest override beneath and ignores uses that override nothing", async () => {
   const body: IAutoMovieMotionHumanBody = await BODY;
   const cited = (citation: string) => ({ type: "cited" as const, citation });

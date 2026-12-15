@@ -5,9 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import {
-  builtSpaceContainsPoint,
-} from "../built-space-volume/builtSpaceContainsPoint";
-import {
   enumerateConvexCellVertices,
 } from "../built-space-volume/enumerateConvexCellVertices";
 import { add } from "../vectors/vector3/add";
@@ -19,13 +16,14 @@ import { scale } from "../vectors/vector3/scale";
 export function interiorCentre(
   space: IAutoMovieBuiltSpace,
   bounds: IAutoMovieSubjectBox,
+  contains: (point: IAutoMovieVector3) => boolean,
 ): IAutoMovieVector3 | null {
   const middle: IAutoMovieVector3 = {
     x: (bounds.min.x + bounds.max.x) / 2,
     y: (bounds.min.y + bounds.max.y) / 2,
     z: (bounds.min.z + bounds.max.z) / 2,
   };
-  if (builtSpaceContainsPoint(space, middle)) return middle;
+  if (contains(middle)) return middle;
   // Cell means are candidate interiors; numerical enumeration/averaging does
   // not replace checking the candidate through the space's own predicate.
   for (const cell of space.cells) {
@@ -41,7 +39,7 @@ export function interiorCentre(
       ),
       1 / vertices.length,
     );
-    if (builtSpaceContainsPoint(space, centre)) return centre;
+    if (contains(centre)) return centre;
   }
   return null;
 }

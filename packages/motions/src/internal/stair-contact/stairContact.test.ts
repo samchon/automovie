@@ -4,7 +4,6 @@ import type { IAutoMovieMotionHumanClimbStairsFlight, IAutoMovieMotionHumanConta
 
 import { admitStairCount } from "./admitStairCount";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { climbStairsPrintsSchedule } from "./climbStairsPrintsSchedule";
 import { prepareClimbStairsFlightSurface } from "./prepareClimbStairsFlightSurface";
 
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
@@ -33,36 +32,6 @@ import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoi
 import { humanFixture } from "../test/human/fixtures/humanFixture";
 import { nclose, vclose } from "@automovie/config";
 import { assertDeepClose } from "../test/motions/assertDeepClose";
-test("changes tread height at the nosing and holds the landing", () => {
-  const flight: IAutoMovieMotionHumanClimbStairsFlight.IFlight = {
-    frame: { origin: { x: 0, y: 0, z: 0 }, yaw: 0 },
-    first: 0.5,
-    count: 3,
-    riser: 0.125,
-    tread: 0.25,
-    direction: "up",
-  };
-  const ascend = prepareClimbStairsFlightSurface(flight);
-  const descend = prepareClimbStairsFlightSurface({ ...flight, direction: "down" });
-  const positions: readonly number[] = [0.4375, 0.5, 0.6875, 0.75, 1, 2];
-  assert.deepEqual(positions.map(ascend), [0, 0.125, 0.125, 0.25, 0.375, 0.375]);
-  assert.deepEqual(positions.map(descend), [0, -0.125, -0.125, -0.25, -0.375, -0.375]);
-});
-
-test("places the trailing foot on the final tread for either stepping pattern", () => {
-  assert.deepEqual(climbStairsPrintsSchedule("stepOverStep", 3, "right"), [
-    { side: "right", level: 1 },
-    { side: "left", level: 2 },
-    { side: "right", level: 3 },
-    { side: "left", level: 3 },
-  ]);
-  assert.deepEqual(climbStairsPrintsSchedule("stepByStep", 2, "left"), [
-    { side: "left", level: 1 },
-    { side: "right", level: 1 },
-    { side: "left", level: 2 },
-    { side: "right", level: 2 },
-  ]);
-});
 
 /**
  * The stair solver's unit contract behind `AutoMovieMotionHumanStep.climb`:
@@ -75,10 +44,6 @@ test("places the trailing foot on the final tread for either stepping pattern", 
  *   between its swings:
  * - `climb_stairs_toes`: `prepareClimbStairsToes` trajectories a stair climb's toe extension:
  * - `climb_stairs_flight`: The flight and crutch clock share the rounded count.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines stair pelvis, planted phases, toe articulation, hand rail and coordinated flight-scale timing.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the individual stair law helpers on a fixed flight, both limb plants, an authored rail and matching crutch and stair phase records.
- * @evidence contracts/development/testing.md#independent-expectations Fixed riser and tread coordinates supply pelvis and plant reference positions. Toe pivot keeps its ball, the rail samples match its given knots and the two clocks reach the same whole-tread count.
  */
 describe("stair climb solver", () => {
   describe("prepareClimbStairsPelvis", () => {

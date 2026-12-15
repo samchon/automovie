@@ -5,7 +5,7 @@ import type {
 
 import {
   AutoMovieMotionHumanVariation,
-} from "../../../authoring/AutoMovieMotionHumanVariation";
+} from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { STRIKING_RANGES } from "../STRIKING_RANGES";
 import { SHORTEST } from "./SHORTEST";
 

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFireTorch } from "../../props/AutoMovieArchetypeFireTorch";
+import type { AutoMovieArchetypeFireTorch } from "../../props/equipment/AutoMovieArchetypeFireTorch";
 import { wickPracticalLightConstruction } from "./wickPracticalLightConstruction";
 
 /** Build a decorative period torch upright along model `+Y`. */

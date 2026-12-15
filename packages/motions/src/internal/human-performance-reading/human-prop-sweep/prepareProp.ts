@@ -64,13 +64,14 @@ export function prepareProp(
         g.start <= handback.time &&
         g.end >= handback.time - 1e-6,
     );
-  const extent: number = 2 * humanPropSweepCollidersReach(shapes);
+  const reach: number = humanPropSweepCollidersReach(shapes);
+  const extent: number = 2 * reach;
   const frame: ReturnType<typeof prepareHumanPerformanceProp> =
     prepareHumanPerformanceProp(self, subject);
   const velocity: ReturnType<
     typeof preparePointVelocity
   > = preparePointVelocity(frame);
-  return ({ zero, horizon }: IHumanPropSweepSpan): readonly IHumanPropSweepMet[] => {
+  return ({ zero, horizon, clear }: IHumanPropSweepSpan): readonly IHumanPropSweepMet[] => {
     // What the launcher holds or wears as the flight starts goes with the
     // launcher, who is no collider: a ball leaving a gun's muzzle starts
     // on the gun's own shape, and read as a collider the gun held the
@@ -83,8 +84,16 @@ export function prepareProp(
       )
     )
       return [];
+    // All shapes on this rigid prop share one placement at a sweep knot.
+    // A moving holder can require a full seat and arm solve to place it.
+    let last: number | undefined;
+    let placedAtLast: IAutoMovieRigidTransform;
     function pose(t: number): IAutoMovieRigidTransform {
-      return frame(zero + t);
+      if (last !== t) {
+        placedAtLast = frame(zero + t);
+        last = t;
+      }
+      return placedAtLast;
     }
     const end: number = zero + horizon;
     const drive: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined =
@@ -96,6 +105,8 @@ export function prepareProp(
     const fixed: IAutoMovieRigidTransform | undefined = independentlyMoving
       ? undefined
       : humanPropSweepHandsStill(self, other, grips, zero, end);
+    // A disjoint fixed prop cannot set the scan spacing for moving contacts.
+    if (fixed !== undefined && clear?.(fixed.position, reach) === true) return [];
     // While a person holds or wears the prop, it lies within that person's
     // reach of their root and its own reach of the hand, twice its extent:
     // the same bounding-sphere reject the person's own collider uses, so a

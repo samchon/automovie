@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeSnorkel } from "../../props/AutoMovieArchetypeSnorkel";
+import type { AutoMovieArchetypeSnorkel } from "../../props/equipment/AutoMovieArchetypeSnorkel";
 import { SNORKEL_STAGED_SOURCE } from "../wearable-geometry/SNORKEL_STAGED_SOURCE";
 
 /** Staging bands for the rise and mass of one snorkel. */

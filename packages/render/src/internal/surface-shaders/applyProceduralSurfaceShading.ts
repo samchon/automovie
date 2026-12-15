@@ -2,8 +2,8 @@ import { AutoMovieCoreMaterial } from "@automovie/core";
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";
 
@@ -98,7 +98,7 @@ export function applyProceduralSurfaceShading(
     };
   }
   material.userData.procedural = surface;
-  addRenderShaderPatch(material, {
+  addReadableVertexPatch(material, {
     key: `automovie-procedural-${surface.kind}${piece === undefined ? "" : "-piece"}`,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);

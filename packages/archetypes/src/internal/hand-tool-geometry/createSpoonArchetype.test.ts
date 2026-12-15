@@ -44,7 +44,6 @@ test("faces the bowl's hollow toward +Z at its centre and holds the handle in a 
   near(face.frame.translation, { x: 0, y: 0.15 - HAND_TOOL_DRAW_BOWL, z: 0.001 });
   near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
   assert.equal(face.direction, "normal");
-  assert.equal(spoon.affordance("grip").grip, "precision");
 });
 
 test("makes the spoon of steel resting at steel's pair on concrete", (): void => {

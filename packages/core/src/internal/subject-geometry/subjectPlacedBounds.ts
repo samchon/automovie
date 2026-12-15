@@ -4,7 +4,7 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMatrix4 } from "../../math/AutoMovieCoreMatrix4";
+import { AutoMovieCoreMatrix4 } from "../../math/algebra/AutoMovieCoreMatrix4";
 
 /**
  * The world box of model-frame points placed by one node transform, or null

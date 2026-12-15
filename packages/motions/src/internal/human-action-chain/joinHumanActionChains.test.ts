@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { preparedMotion } from "../test/motions/preparedMotion";
-import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import type { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { joinHumanActionChains } from "./joinHumanActionChains";
 
 function intentNode(subject: string, capability: string): IAutoMovieComposition {

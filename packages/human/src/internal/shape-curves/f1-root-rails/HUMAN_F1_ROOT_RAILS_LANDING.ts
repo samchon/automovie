@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1RootRails } from "../../../generation/AutoMovieHumanF1RootRails";
+import type { AutoMovieHumanF1RootRails } from "../../native-body/f1/AutoMovieHumanF1RootRails";
 import { HUMAN_F1_ROOT_RAILS_ARM } from "./HUMAN_F1_ROOT_RAILS_ARM";
 import { HUMAN_F1_ROOT_RAILS_NOSE } from "./HUMAN_F1_ROOT_RAILS_NOSE";
 

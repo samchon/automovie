@@ -10,7 +10,7 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../authoring/AutoMovieMotionHumanDefaults";
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanFollow } from "../action-preparation/prepareHumanFollow";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { IHumanMotionFinding } from "../human-refusal-diagnostics/IHumanMotionFinding";

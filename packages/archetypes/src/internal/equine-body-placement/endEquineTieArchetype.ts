@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineTie } from "../../animals/AutoMovieArchetypeEquineTie";
+import type { AutoMovieArchetypeEquineTie } from "../../animals/equine/AutoMovieArchetypeEquineTie";
 
 /** The film second a phase ends. */
 export function endEquineTieArchetype(phase: AutoMovieArchetypeEquineTie.IPhase): number {

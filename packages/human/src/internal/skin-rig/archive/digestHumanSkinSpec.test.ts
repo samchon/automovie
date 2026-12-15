@@ -1,0 +1,150 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import type { IHumanBodyConstructionParams } from "../../native-body/construction-params/IHumanBodyConstructionParams";
+import { createSyntheticHumanConstructionParams } from "../../test/skin-rig/createSyntheticHumanConstructionParams";
+import type { IHumanSkinPreparationSpec } from "./IHumanSkinPreparationSpec";
+import { digestHumanSkinSpec } from "./digestHumanSkinSpec";
+
+const PARAMS: IHumanBodyConstructionParams =
+  createSyntheticHumanConstructionParams();
+
+const SPEC: IHumanSkinPreparationSpec = {
+  revision: "specimen",
+  skeletonId: "human-realistic",
+  chord: 0.001,
+  chords: { trunk: 0.004, arm: 0.003 },
+  grid: { trunk: { phases: 48, stationChord: 0.004 } },
+  piecesChord: 0.001,
+  eyeGrid: { "eye.globe": { phases: 48, stationChord: 0.0002 } },
+  mouthLod: {
+    chord: 0.0002,
+    collarColumns: 24,
+    collarRows: 4,
+    crownGrid: { phases: 24, stationChord: 0.0002 },
+  },
+  method: "linear",
+  correctives: true,
+  contact: true,
+  bodyRig: true,
+  specimenDigest: "sha256:" + "1".repeat(64),
+  construction: PARAMS,
+};
+
+describe("digestHumanSkinSpec", (): void => {
+  test("keys one spec deterministically and independent of key order", (): void => {
+    const identity: string = digestHumanSkinSpec(SPEC);
+    assert.match(identity, /^sha256:[0-9a-f]{64}$/u);
+    assert.equal(digestHumanSkinSpec({ ...SPEC }), identity);
+    assert.equal(
+      digestHumanSkinSpec({
+        construction: PARAMS,
+        specimenDigest: "sha256:" + "1".repeat(64),
+        bodyRig: true,
+        contact: true,
+        correctives: true,
+        method: "linear",
+        mouthLod: {
+          crownGrid: { stationChord: 0.0002, phases: 24 },
+          collarRows: 4,
+          collarColumns: 24,
+          chord: 0.0002,
+        },
+        eyeGrid: { "eye.globe": { stationChord: 0.0002, phases: 48 } },
+        piecesChord: 0.001,
+        grid: { trunk: { stationChord: 0.004, phases: 48 } },
+        chords: { arm: 0.003, trunk: 0.004 },
+        chord: 0.001,
+        skeletonId: "human-realistic",
+        revision: "specimen",
+      }),
+      identity,
+    );
+    // A false flag prepares the same skin as an absent flag: both normalize
+    // out of the digest, while a true flag names the driven rig.
+    const untrue: IHumanSkinPreparationSpec = { ...SPEC, bodyRig: false };
+    assert.equal(
+      digestHumanSkinSpec(untrue),
+      digestHumanSkinSpec({ ...untrue, bodyRig: undefined }),
+    );
+    assert.notEqual(digestHumanSkinSpec(untrue), identity);
+    // Omitting includeCoordinates matches includeCoordinates: true; false partitions the cache.
+    assert.equal(
+      digestHumanSkinSpec({ ...SPEC, includeCoordinates: true }),
+      identity,
+    );
+    assert.notEqual(
+      digestHumanSkinSpec({ ...SPEC, includeCoordinates: false }),
+      identity,
+    );
+  });
+
+  test("invalidates on any parameter, chord, grid, flag, specimen or revision change", (): void => {
+    const identity: string = digestHumanSkinSpec(SPEC);
+    const variants: IHumanSkinPreparationSpec[] = [
+      { ...SPEC, revision: "specimen.mirror" },
+      { ...SPEC, skeletonId: "another" },
+      { ...SPEC, chord: 0.002 },
+      { ...SPEC, chords: { trunk: 0.005, arm: 0.003 } },
+      { ...SPEC, chords: undefined },
+      { ...SPEC, grid: { trunk: { phases: 64, stationChord: 0.004 } } },
+      { ...SPEC, grid: undefined },
+      { ...SPEC, piecesChord: 0.002 },
+      { ...SPEC, eyeGrid: { "eye.globe": { phases: 32, stationChord: 0.0002 } } },
+      { ...SPEC, eyeGrid: undefined },
+      { ...SPEC, mouthLod: { ...SPEC.mouthLod!, chord: 0.0003 } },
+      { ...SPEC, mouthLod: { ...SPEC.mouthLod!, collarColumns: 16 } },
+      { ...SPEC, mouthLod: undefined },
+      { ...SPEC, method: "dual-quaternion" },
+      { ...SPEC, correctives: false },
+      { ...SPEC, contact: false },
+      { ...SPEC, bodyRig: false },
+      { ...SPEC, includeCoordinates: false },
+      { ...SPEC, specimenDigest: "sha256:" + "2".repeat(64) },
+      { ...SPEC, specimenDigest: undefined },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          sampling: { ...PARAMS.sampling, layerMm: PARAMS.sampling.layerMm * 2 },
+        },
+      },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          crotch: { ...PARAMS.crotch, thighColumns: PARAMS.crotch.thighColumns + 1 },
+        },
+      },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          bands: {
+            ...PARAMS.bands,
+            railMm: { ...PARAMS.bands.railMm, arm: PARAMS.bands.railMm.arm + 1 },
+          },
+        },
+      },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          nostril: { ...PARAMS.nostril, rimMm: PARAMS.nostril.rimMm + 0.1 },
+        },
+      },
+      {
+        ...SPEC,
+        construction: {
+          ...PARAMS,
+          legacyPorts: {
+            ...PARAMS.legacyPorts,
+            armpitDropMm: PARAMS.legacyPorts.armpitDropMm + 1,
+          },
+        },
+      },
+    ];
+    for (const variant of variants)
+      assert.notEqual(digestHumanSkinSpec(variant), identity);
+  });
+});

@@ -4,17 +4,14 @@ Reproduce a defect at its owning entry point. For an added or changed regression
 
 ## Local runs
 
-Run only the affected cases, from PowerShell. Targeted local unit runs may run concurrently. Run full suites only in CI.
+Run only affected cases locally from PowerShell. Run full suites only in CI.
 
 | Cases | Command |
 | --- | --- |
-| One package's unit suites | `pnpm test`, `pnpm test <path>` or `pnpm test -t <name>` from the package, or `pnpm --filter <pkg> test <path>` from the root |
-| All workspace unit suites | `pnpm test:unit` from the root |
-| Integration E2E scenarios | `pnpm test` or `pnpm test --include <terms>` from `test/`, or `pnpm test` from the root |
+| Package unit tests | `pnpm test <path>` or `pnpm test -t <name>` from the package, or `pnpm --filter <pkg> test <path>` from the root |
+| Workspace host E2E scenarios | `pnpm test --include <terms>` from `test/`, or `pnpm --filter @automovie/test test --include <terms>` from the root |
 
-`pnpm test:unit` runs `pnpm -r --no-bail --no-sort test` across `config`, `packages/**` and `gallery`, excluding `test/` and `website/`, so every package reports its verdict, dependents of a failed package included, and the run still fails if any one fails. Each of those packages runs `vitest run` from its own `vitest.config.ts`.
-
-`@automovie/test` (`test/`) uses `@nestia/e2e` (`DynamicExecutor`), not Vitest, and holds no `*.test.ts` files. It discovers `test/src/integration/**/test_*.ts` and filters scenario names with `--include` and `--exclude`.
+The [host runner](../../../../test/src/index.ts) filters scenario names by substring. Use `--exclude <terms>` to remove matches. An empty selection or a selected file whose matching function never runs fails the check.
 
 Record the selected cases, the behavior they exercise and the results.
 
@@ -24,6 +21,8 @@ Record the selected cases, the behavior they exercise and the results.
 | --- | --- |
 | `build.yml` | Builds, type-checks and lints the packages |
 | `test-build.yml` | Type-checks and lints the test program from package source |
-| `test-run.yml` | Runs workspace unit suites (`pnpm test:unit`) and every scenario under `test/src/integration/` without rechecking types |
-| `e2e.yml` | Installs and builds a scaffolded production |
+| [test-run.yml](../../../../.github/workflows/test-run.yml) | The `unit` job runs `pnpm test:unit`, ranks motion test durations and uploads `motion-test-profile`. |
+| [e2e.yml](../../../../.github/workflows/e2e.yml) | The `host` job runs workspace scenarios with `pnpm test` from the root. The `template` job installs and builds a scaffolded production and runs its SDK cases. Both jobs run on matching pull requests and manual dispatch. |
 | `website.yml` | Type-checks, bakes, smoke-tests and scene-checks `website` and `gallery` |
+
+`pnpm test:unit` runs `pnpm -r --no-bail --no-sort test` across `config`, `packages/**` and `gallery`, excluding `test/` and `website/`. Each package runs Vitest with its own configuration. Every package reports its verdict even if a dependency fails. Any failure fails the job.

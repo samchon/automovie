@@ -87,8 +87,15 @@ describe("prepareHumanGripCandidatesOf", () => {
         };
         const below = bar(wrist.point, { x: 0.05 * sign, y: -0.035, z: 0 });
         const count = counted(body);
+        let axes: number = 0;
         const family = prepareHumanGripCandidatesOf(count.body, {
-          target: below,
+          target: {
+            ...below,
+            get axis(): IAutoMovieVector3 {
+              ++axes;
+              return below.axis;
+            },
+          },
           side,
           grip: "power",
           symmetry: "round",
@@ -98,8 +105,11 @@ describe("prepareHumanGripCandidatesOf", () => {
         // No declared length: no other end to keep apart.
         assert.deepEqual(family.other, []);
 
+        assert.equal(family.accepts(wrist), true);
+        assert.equal(axes, 0);
         const closed = family.closed(wrist);
         assert.ok(closed !== null);
+        assert.equal(axes, 1);
         // At an identity wrist the rest-frame line is the bar's own offset and axis.
         assert.ok(vclose(closed.line.point, AutoMovieCoreVector3.subtract(below.point, wrist.point), EPSILON));
         assert.ok(vclose(closed.line.axis, below.axis, EPSILON));
@@ -111,15 +121,15 @@ describe("prepareHumanGripCandidatesOf", () => {
         assert.equal(count.reads(), prepared);
 
         const through = bar(wrist.point, { x: 0.11 * sign, y: 0, z: 0 });
-        assert.equal(
+        const buried: ReturnType<typeof prepareHumanGripCandidatesOf> =
           prepareHumanGripCandidatesOf(body, {
             target: through,
             side,
             grip: "power",
             symmetry: "round",
-          }).closed(wrist),
-          null,
-        );
+          });
+        assert.equal(buried.accepts(wrist), false);
+        assert.equal(buried.closed(wrist), null);
       });
 
   test("turns the bar's line into a rotated wrist's rest frame", async () => {

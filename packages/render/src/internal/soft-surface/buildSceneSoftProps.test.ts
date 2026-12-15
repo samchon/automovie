@@ -7,7 +7,7 @@ import { nclose } from "@automovie/config";
 import { AutoMovieRenderSceneLayout, AutoMovieRenderThreeKind } from "../../index";
 
 import { readBoundCollisionCord } from "../collision-inspection/readBoundCollisionCord";
-import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
+import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
 import { buildSceneSoftProps } from "./buildSceneSoftProps";
 
 const sheet: IAutoMovieSoftBodySurface = {

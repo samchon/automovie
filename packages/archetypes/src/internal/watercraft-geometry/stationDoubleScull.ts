@@ -2,7 +2,7 @@ import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/AutoMovieArchetypeDoubleScull";
+import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
 import { UP } from "../world-axes/UP";
 import { DOUBLE_SCULL_CARBON } from "./DOUBLE_SCULL_CARBON";
 import { DOUBLE_SCULL_PLATE } from "./DOUBLE_SCULL_PLATE";

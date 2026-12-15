@@ -6,6 +6,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { shearConstructionPortHost } from "./shearConstructionPortHost";
 
 describe("shearConstructionPortHost", () => {
@@ -89,5 +91,51 @@ describe("shearConstructionPortHost", () => {
     const high: number = Math.max(...offsets);
     assert.ok(low <= -2.7 + 1e-9 && high >= -1e-9, `${low} ${high}`);
     assert.ok(Math.abs(d0 - (0 - low)) < 1e-6 && Math.abs(d1 - (200 - high)) < 1e-6, `${d0} ${d1}`);
+  });
+
+  test("registers solidSurfaceJet1 delegating to host D1 with 0-ULP parity and zero D2 host calls", (): void => {
+    let d2Calls: number = 0;
+    let d1Calls: number = 0;
+    const tracked: IAutoMovieSolidSurface = {
+      ...cylinder,
+      jet: (u: number, v: number) => {
+        ++d2Calls;
+        return cylinder.jet(u, v);
+      },
+    };
+    solidSurfaceJet1.set(tracked, (u: number, v: number) => {
+      ++d1Calls;
+      return {
+        success: true,
+        value: {
+          p: at(u, v),
+          u: [0, -1, 0],
+          v: [-R * Math.sin(v), 0, R * Math.cos(v)],
+        },
+      };
+    });
+    const shear = shearConstructionPortHost(tracked, loop, 1);
+    const read1: ReturnType<typeof solidSurfaceJet1.get> =
+      solidSurfaceJet1.get(shear.surface);
+    assert.ok(read1 !== undefined);
+    const reference = shearConstructionPortHost(cylinder, loop, 1);
+    const phases: readonly number[] = [0.06, 0.27, 0.44];
+    for (const v of phases) {
+      const res = read1(100, v);
+      assert.ok(res.success);
+      const actual: ISolidSurfaceJet1 = res.value;
+      const expected: IAutoMovieSolidSurface.IJet = readJet(
+        reference.surface,
+        100,
+        v,
+      );
+      for (let k: number = 0; k < 3; ++k) {
+        assert.ok(Object.is(actual.p[k], expected.p[k]));
+        assert.ok(Object.is(actual.u[k], expected.u[k]));
+        assert.ok(Object.is(actual.v[k], expected.v[k]));
+      }
+    }
+    assert.equal(d2Calls, 0);
+    assert.equal(d1Calls, phases.length);
   });
 });

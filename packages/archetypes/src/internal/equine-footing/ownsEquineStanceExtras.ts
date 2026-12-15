@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
+import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/equine/AutoMovieArchetypeEquineStanceCue";
 import { ownsEquineComfortRows } from "../equine-animation-data/ownsEquineComfortRows";
 import { ownsEquineEncounterRows } from "../equine-animation-data/ownsEquineEncounterRows";
 import type { EquineStanceExtrasRow } from "./EquineStanceExtrasRow";

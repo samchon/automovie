@@ -1,4 +1,3 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -10,65 +9,54 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareEnteringFrame } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
-import { prepareEnteringReadings } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
-import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import type { IEnteringFrame } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
 import type { IPartnerOverlap } from "./prepare-human-kept-reach-admission/IPartnerOverlap";
+import { preparePartnerOverlap } from "./prepare-human-kept-reach-admission/preparePartnerOverlap";
 
 /** Read the arm's actual displayed interpolant against both partners' probes. */
 export function prepareHumanKeptReachAdmission(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   partner: IAutoMovieMotionHumanPerformerReader,
-  partnerBones: ReturnType<typeof partner.prepareBones>,
+  partnerAt: (time: number) => IEnteringFrame,
 ): (
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   read: (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
 ) => IAutoMovieResult<IPartnerOverlap[], IAutoMovieMotionError, null> {
   type Admission = ReturnType<typeof prepareHumanKeptReachAdmission>;
   type Read = Parameters<Admission>[1];
-  const own = context.body.tangle;
-  const other = partner.body.tangle;
-  const shape = prepareAssembleHumanPosture(context.body);
-  const bones = preparePoseBones(context.body, context.body.colliders.bones);
-  const place = prepareHumanColliderPlacement(context.body);
-  const placePartner = prepareHumanColliderPlacement(partner.body);
-  const entering =
-    prepareEnteringFrame(own);
-  const enteringPartner =
-    prepareEnteringFrame(other);
-  const forward =
-    prepareEnteringReadings(own, other);
-  const reverse =
-    prepareEnteringReadings(other, own);
-  const arm = own.arms[side];
-  const ownArm = (index: number): boolean => arm[Math.floor(
-    index / other.parts.length,
-  )]!;
-  const intoArm = (index: number): boolean => arm[index % own.parts.length]!;
+  const overlap: ReturnType<typeof preparePartnerOverlap> =
+    preparePartnerOverlap(context.body, side, partner.body.tangle);
+  // Only the moving arm changes between waypoint refinements. Share the
+  // partner's grid stations for this admission alone. Stream the three
+  // interior probes so a long hold does not retain four frames per step.
+  const frames: Map<number, IEnteringFrame> = new Map();
+  // Refinement can turn a previous station into an interior probe.
+  function atProbe(time: number): IEnteringFrame {
+    return frames.get(time) ?? partnerAt(time);
+  }
+  function atStation(time: number): IEnteringFrame {
+    const known: IEnteringFrame | undefined = frames.get(time);
+    if (known !== undefined) return known;
+    const frame: IEnteringFrame = partnerAt(time);
+    frames.set(time, frame);
+    return frame;
+  }
   return (span: IAutoMovieMotionHumanArmPlanned.ISpan, read: Read): ReturnType<Admission> => {
     const times: readonly number[] = humanArmTrajectoryGrid(span);
     const warnings: IAutoMovieMotionError[] = [];
     const failures: IPartnerOverlap[] = [];
-    function check(time: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
+    function check(
+      time: number,
+      station: boolean,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
       const observed: ReturnType<Read> = read(time);
       if (observed.warnings !== undefined) warnings.push(...observed.warnings);
       if (!observed.success) return { ...observed, warnings };
-      const mine: ReturnType<typeof entering> = entering(
-        place(bones(shape(observed.value).pose)),
+      const worst: IPartnerOverlap | undefined = overlap(
+        time, observed.value, station ? atStation : atProbe,
       );
-      const theirs: ReturnType<typeof enteringPartner> = enteringPartner(
-        placePartner(partnerBones(time)),
-      );
-      const depth: number = Math.max(
-        0,
-        ...forward(mine, theirs, ownArm).map((pair) => pair.depth),
-        ...reverse(theirs, mine, intoArm).map((pair) => pair.depth),
-      );
-      if (depth > AutoMovieCoreFilmTolerance.SELF)
-        failures.push({ time, depth });
+      if (worst !== undefined) failures.push(worst);
     }
     // Inspect the actual curve inside each solver interval as well as at its
     // ends. The regular swept pass still checks the whole path between poses.
@@ -76,11 +64,11 @@ export function prepareHumanKeptReachAdmission(
       const start: number = times[i]!;
       const width: number = times[i + 1]! - start;
       for (const share of [0, 0.25, 0.5, 0.75]) {
-        const refused: ReturnType<typeof check> = check(start + share * width);
+        const refused: ReturnType<typeof check> = check(start + share * width, share === 0);
         if (refused !== undefined) return refused;
       }
     }
-    const refused: ReturnType<typeof check> = check(span.end);
+    const refused: ReturnType<typeof check> = check(span.end, true);
     return refused ?? { success: true, value: failures, ...(warnings.length ? { warnings } : {}) };
   };
 }

@@ -4,8 +4,6 @@ import { prepareAxisAngle } from "../rotation/quaternion";
 import { prepareCompose } from "./prepareCompose";
 import { relativeRigidTransform } from "./relativeRigidTransform";
 
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
-
 describe("prepareCompose and relativeRigidTransform", (): void => {
   test("prepareCompose and relativeRigidTransform invert each other under rigid rotation and translation", (): void => {
     const yaw90 = prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
@@ -40,6 +38,5 @@ describe("prepareCompose and relativeRigidTransform", (): void => {
     assert.ok(Math.abs(recomposed.position.y - worldFrame.translation.y) <= 1e-12);
     assert.ok(Math.abs(recomposed.position.z - worldFrame.translation.z) <= 1e-12);
     assert.ok(Math.abs(recomposed.rotation.x - pitch30.x) <= 1e-12 && Math.abs(recomposed.rotation.w - pitch30.w) <= 1e-12);
-    assert.equal(IDENTITY.w, 1);
   });
 });

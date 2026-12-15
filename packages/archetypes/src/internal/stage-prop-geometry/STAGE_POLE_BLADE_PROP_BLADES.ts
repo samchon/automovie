@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStagePoleBladeProp } from "../../props/AutoMovieArchetypeStagePoleBladeProp";
+import type { AutoMovieArchetypeStagePoleBladeProp } from "../../props/equipment/AutoMovieArchetypeStagePoleBladeProp";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 
 /**

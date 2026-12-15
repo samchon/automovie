@@ -4,7 +4,7 @@ A recess is built the way a protrusion is: as its own piece in its own frame, ab
 
 ## 1. The operator
 
-`AutoMovieHumanSeamCarve` (`packages/human/src/lofting/AutoMovieHumanSeamCarve.ts`) is the mirror of the additive `AutoMovieHumanSeamUnion`. Along one ray of a section, from the section's centre:
+`AutoMovieHumanSeamCarve` (`packages/human/src/lofting/surface/AutoMovieHumanSeamCarve.ts`) is the mirror of the additive `AutoMovieHumanSeamUnion`. Along one ray of a section, from the section's centre:
 
 | Form | Piece gives | Merge | Bound |
 | --- | --- | --- | --- |

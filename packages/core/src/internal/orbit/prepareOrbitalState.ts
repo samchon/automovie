@@ -1,5 +1,5 @@
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionOrbit } from "../../motion/AutoMovieCoreMotionOrbit";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionOrbit } from "../../motion/trajectory/AutoMovieCoreMotionOrbit";
 import type { IOrbitalPerifocal } from "./IOrbitalPerifocal";
 
 /** Prepare world position and velocity by true anomaly using poliastro 21fd771's rv_pqw (MIT). */

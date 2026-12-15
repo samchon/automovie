@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderInspectionOverlay";
+import type { AutoMovieRenderInspectionOverlay } from "../../scene/inspection/AutoMovieRenderInspectionOverlay";
 import { createInspectionDotsImplementation } from "./createInspectionDotsImplementation";
 
 /**

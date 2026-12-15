@@ -1,0 +1,36 @@
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { expect, test } from "vitest";
+
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { BASEBALL_HIT } from "./sportImpact";
+
+test("the two-handed swing loads behind the plate with both grips above the barrel", () => {
+  const { target, windup, follow } = BASEBALL_HIT;
+  if (
+    target.type !== "offset" ||
+    target.of.type !== "aimed" ||
+    target.of.roll.type !== "world" ||
+    windup.target?.type !== "world"
+  )
+    throw new Error("Expected an aimed strike and a fixed barrel mark");
+  const { rotation } = target.of.roll.transform;
+  const normal = AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+  const handle = AutoMovieCoreQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
+  const ball = ArchetypeRegistry.build("createSphericalBall", { kind: "baseball" });
+  const radius = ball.dimensions.diameter! / 2;
+  const plate = { x: 0.24, y: 1.05, z: 0.63 };
+  const impact = AutoMovieCoreVector3.addScaled(plate, normal, -radius);
+  const loaded = AutoMovieCoreVector3.addScaled(windup.target.transform.position, normal, follow);
+  expect(AutoMovieCoreVector3.distance(loaded, impact)).toBeLessThan(1e-12);
+  expect(target.transform.position.y).toBe(-radius);
+
+  const bat = ArchetypeRegistry.build("createBaseballBat", {});
+  const barrel = bat.affordance("strike").frame.translation;
+  for (const site of ["primaryGrip", "supportGrip"]) {
+    const grip = bat.affordance(site).frame.translation;
+    const height = impact.y + (barrel.y - grip.y) * handle.y;
+    // Carry the hands near the 1.26 m address through this waist-high pitch.
+    expect(height).toBeGreaterThan(1.16);
+    expect(height).toBeLessThan(1.36);
+  }
+});

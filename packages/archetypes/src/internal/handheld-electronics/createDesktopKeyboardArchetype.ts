@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDesktopKeyboard } from "../../props/AutoMovieArchetypeDesktopKeyboard";
-import type { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboard";
+import { AutoMovieArchetypeDesktopKeyboard } from "../../props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import type { AutoMovieArchetypeKeyboard } from "../../props/instrument/AutoMovieArchetypeKeyboard";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
 
 /** A full-size desktop keyboard with a level key field and a marked home row. */

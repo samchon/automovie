@@ -12,7 +12,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreGeometry } from "../../geometry/AutoMovieCoreGeometry";
+import { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
 import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { validateBody } from "../shape-validation/validateBody";
@@ -321,6 +321,16 @@ export function validateModel(
       collector.range(`${mp}.ior`, m.ior, 1, Infinity, "index of refraction");
     if (m.thickness !== undefined)
       collector.range(`${mp}.thickness`, m.thickness, 0, Infinity, "thickness");
+    if (m.volumeAttenuation !== undefined) {
+      const path: string = `${mp}.volumeAttenuation`;
+      const { color, distance }: IAutoMovieMaterial.IVolumeAttenuation = m.volumeAttenuation;
+      if (distance <= 0)
+        collector.push("range", `${path}.distance`, "expected positive metres", distance);
+      validateColor(color, `${path}.color`, collector);
+      for (const name of ["thickness", "transmission"] as const)
+        if ((m[name] ?? 0) <= 0)
+          collector.push("range", `${mp}.${name}`, "volume attenuation requires a positive value", m[name]);
+    }
     if (m.clearcoat !== undefined)
       collector.range(`${mp}.clearcoat`, m.clearcoat, 0, 1, "clearcoat");
     if (m.subsurfaceRadius !== undefined)

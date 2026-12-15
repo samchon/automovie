@@ -1,5 +1,5 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type { IRespondXpbdArticulationPrepared } from "./IRespondXpbdArticulationPrepared";
 import type { IRespondXpbdArticulationTouched } from "./IRespondXpbdArticulationTouched";
 import type { RespondXpbdArticulationFactor } from "./RespondXpbdArticulationFactor";

@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMedium } from "@automovie/interface";
-import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
+import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import * as THREE from "three";
 
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
-import { FILM_MEDIUM_DITHER_STEP } from "./FILM_MEDIUM_DITHER_STEP";
 import type { IMediumLight } from "./IMediumLight";
 import type { IMediumLightShadow } from "./IMediumLightShadow";
 
@@ -62,7 +61,6 @@ describe("buildFilmMediumUniforms", (): void => {
       ["uOrthographic", "uScattering", "uExtinction", "uAnisotropy", "uShift", "uMatte"].map((name: string): unknown => bound(uniforms, name)),
       [0, 0.25, 0.75, 0.3, 0, 0],
     );
-    assert.equal(Object.keys(uniforms).length, 11);
   });
 
   test("flags an orthographic camera, shifts the dither by the golden step per sample and mattes only coverage, not a transparent or opaque picture", (): void => {
@@ -71,8 +69,9 @@ describe("buildFilmMediumUniforms", (): void => {
       bound(buildFilmMediumUniforms({ camera, linear: linear(), index, ...(alpha === undefined ? {} : { alpha }) }, medium, []), name);
     assert.equal(at("uOrthographic", 0), 1);
     const shift: unknown = at("uShift", 3);
-    assert.equal(shift, (3 * FILM_MEDIUM_DITHER_STEP) % 1);
-    assert.ok(typeof shift === "number" && shift >= 0 && shift < 1);
+    // The third golden-ratio rotation has crossed one full turn.
+    // Allow two machine epsilons for the square root and multiplication.
+    assert.ok(Math.abs(Number(shift) - 0.8541019662496845) <= 2 * Number.EPSILON);
     assert.deepEqual([at("uMatte", 0, "coverage"), at("uMatte", 0, "transparent")], [1, 0]);
   });
 

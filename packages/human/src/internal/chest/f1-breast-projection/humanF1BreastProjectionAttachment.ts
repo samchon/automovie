@@ -1,5 +1,5 @@
-import type { AutoMovieHumanF1BreastProjection } from "../../../generation/AutoMovieHumanF1BreastProjection";
-import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../../generation/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
+import type { AutoMovieHumanF1BreastProjection } from "../../native-body/f1/AutoMovieHumanF1BreastProjection";
+import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../native-body/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
 import type { IHumanBreastProjectionParams } from "../../trunk-connections/breast-projection/IHumanBreastProjectionParams";
 import { planHumanBreastAttachment } from "../../trunk-connections/breast-projection/planHumanBreastAttachment";
 

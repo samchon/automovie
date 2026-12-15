@@ -7,7 +7,7 @@ import type {
 
 import type {
   AutoMovieCoreSwingTwistRange,
-} from "../../kinematics/AutoMovieCoreSwingTwistRange";
+} from "../../kinematics/joint/AutoMovieCoreSwingTwistRange";
 import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
 import { prepareJointChartCompose } from "../physical-joint-chart/prepareJointChartCompose";
 import { prepareJointChartNearest } from "../physical-joint-chart/prepareJointChartNearest";

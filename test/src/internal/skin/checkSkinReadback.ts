@@ -32,6 +32,21 @@ export function checkSkinReadback(): number[] {
   try {
     for (const influences of [4, 8] as const) {
       for (const method of ["linear", "dual-quaternion"] as const) {
+        // The contract widens these fields to permit typed views, so the
+        // harness grows plain arrays in locals before the mesh reads them.
+        const raisePositions: number[] = [0, 0.25, 0, 0, 0, 0, 0, 0, 0];
+        const boneIndices: number[] = influences === 4
+          ? [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]
+          : [
+              1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+              1, 0, 0,
+            ];
+        const weights: number[] = influences === 4
+          ? [1, 0, 0, 0, 1, 0, 0, 0, 0.25, 0.75, 0, 0]
+          : [
+              0.6, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.1,
+              0.35, 0, 0, 0.15, 0.4, 0, 0,
+            ];
         const mesh: IAutoMovieMesh = {
           positions: [0.5, 2, 0, 0.25, 1.75, 0.25, 0.5, 1.75, 0.25],
           indices: [0, 1, 2],
@@ -40,30 +55,17 @@ export function checkSkinReadback(): number[] {
           targets: [
             {
               name: "raise",
-              positions: [0, 0.25, 0, 0, 0, 0, 0, 0, 0],
+              positions: raisePositions,
               normals: null,
             },
           ],
-          skin: influences === 4
-            ? {
-                method,
-                joints: ["hips", "leftUpperArmBack"],
-                boneIndices: [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
-                weights: [1, 0, 0, 0, 1, 0, 0, 0, 0.25, 0.75, 0, 0],
-              }
-            : {
-                method,
-                influences: 8,
-                joints: ["hips", "leftUpperArmBack"],
-                boneIndices: [
-                  1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0,
-                  1, 0, 0,
-                ],
-                weights: [
-                  0.6, 0, 0, 0, 0.4, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.1,
-                  0.35, 0, 0, 0.15, 0.4, 0, 0,
-                ],
-              },
+          skin: {
+            method,
+            ...(influences === 8 ? { influences: 8 } : {}),
+            joints: ["hips", "leftUpperArmBack"],
+            boneIndices,
+            weights,
+          },
         };
         // Sweep the second influence across both choices of DQ pivot. Each
         // section is a triangle so every sample reaches the indexed draw.
@@ -78,15 +80,15 @@ export function checkSkinReadback(): number[] {
             );
             // A live target on every triangle keeps the patch in a single
             // morph region and preserves the analytic first vertex.
-            mesh.targets![0]!.positions.push(0, 1 / 32, 0);
+            raisePositions.push(0, 1 / 32, 0);
             if (influences === 4) {
-              mesh.skin!.boneIndices.push(1, 0, 0, 0);
-              mesh.skin!.weights.push(1 - weight, weight, 0, 0);
+              boneIndices.push(1, 0, 0, 0);
+              weights.push(1 - weight, weight, 0, 0);
             } else {
               // Split both influences across slots 0..3 and 4..7 (`skinIndex1`/`skinWeight1`).
               const w1: number = 1 - weight;
-              mesh.skin!.boneIndices.push(1, 0, 0, 0, 1, 0, 0, 0);
-              mesh.skin!.weights.push(
+              boneIndices.push(1, 0, 0, 0, 1, 0, 0, 0);
+              weights.push(
                 w1 * 0.55,
                 weight * 0.45,
                 0,

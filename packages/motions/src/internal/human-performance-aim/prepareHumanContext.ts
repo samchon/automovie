@@ -14,6 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { countPlacedHumanActionOccurrences } from "../action-placement";
+import { HUMAN_PROP_ADMISSION } from "../action-placement/HUMAN_PROP_ADMISSION";
+import type { IHumanAdmissionReader } from "../action-placement/IHumanAdmissionReader";
 import { prepareHumanAheadDemands } from "../action-placement/prepareHumanAheadDemands";
 import { readHumanAheadCut } from "../action-placement/readHumanAheadCut";
 import { reader as humanPerformanceJointReader } from "../authored-motion-timing/human-performance-joint/reader";
@@ -60,6 +62,7 @@ export function prepareHumanContext(
   const dependency: IHumanPlacementDependency | undefined =
     self.placement?.active;
   let needsSettle: boolean = false;
+  let collecting: boolean = !over;
   const propReads: Map<string, IPropRead> = new Map();
   if (dependency !== undefined && (over || person.layers.length !== 0))
     dependency.readOpaque = true;
@@ -135,7 +138,7 @@ export function prepareHumanContext(
         return site(t, ...rest);
       }) as Site;
     }
-    return {
+    const tracked: IHumanPerformancePropMaterialReader & IHumanPerformancePropFlightReader & IHumanAdmissionReader = {
       ...reader,
       frame: (t: number) => {
         if (t > own.maxFrameTime) own.maxFrameTime = t;
@@ -250,6 +253,20 @@ export function prepareHumanContext(
             },
           }),
     };
+    // A wrapper that overrides frame or rest must not inherit the original
+    // reader's proof. Keep it off spreads and off overlay-specific readers.
+    if (collecting)
+      Object.defineProperty(tracked, HUMAN_PROP_ADMISSION, {
+        value: (check: Parameters<NonNullable<IHumanAdmissionReader[typeof HUMAN_PROP_ADMISSION]>>[0]): number | undefined => {
+          const failure: number | undefined = check(reader);
+          if (!collecting) return failure;
+          if (failure === undefined)
+            (own.admissions ??= []).push((): boolean => check(reader) === undefined);
+          else own.dynamic = true;
+          return failure;
+        },
+      });
+    return tracked;
   }
   function prop(
     carrier?: IAutoMovieMotionHumanComposed,
@@ -453,7 +470,10 @@ export function prepareHumanContext(
   const rawDemands: ReturnType<typeof prepareHumanAheadDemands> | undefined =
     over
       ? undefined
-      : prepareHumanAheadDemands(self, riding, person.segments.length);
+      : prepareHumanAheadDemands(self, riding, person.segments.length, (): void => {
+          needsSettle = true;
+          if (dependency !== undefined) dependency.readOpaque = true;
+        });
   const rawEntity: ReturnType<typeof prepareEntity> = prepareEntity(
     self,
     playing,
@@ -461,17 +481,7 @@ export function prepareHumanContext(
   );
   const context: IAutoMovieMotionHumanActionContext = {
     ...riding,
-    ...(rawDemands === undefined
-      ? {}
-      : {
-          prepareDemands: (
-            ...args: Parameters<typeof rawDemands>
-          ): ReturnType<typeof rawDemands> => {
-            needsSettle = true;
-            if (dependency !== undefined) dependency.readOpaque = true;
-            return rawDemands(...args);
-          },
-        }),
+    ...(rawDemands === undefined ? {} : { prepareDemands: rawDemands }),
     ...(cut === undefined ? {} : { cut }),
     entity: (id: string): ReturnType<typeof rawEntity> => {
       needsSettle = true;
@@ -484,7 +494,10 @@ export function prepareHumanContext(
     rebase,
     settle,
     settlementDependent: (): boolean => needsSettle,
-    readProps: (): readonly IPropRead[] => [...propReads.values()],
+    readProps: (): readonly IPropRead[] => {
+      collecting = false;
+      return [...propReads.values()];
+    },
   };
 
   // A cut can start an action after its time zero. Forces follow that clock.

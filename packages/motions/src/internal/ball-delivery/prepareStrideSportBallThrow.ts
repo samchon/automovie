@@ -17,7 +17,7 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanStep,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";

@@ -1,6 +1,6 @@
 import type { IAutoMovieComposition } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { overlayHumanActionChainMarkOverlay as markOverlay } from "./overlayHumanActionChainMarkOverlay";
 import { readHumanActionChainParts } from "./readHumanActionChainParts";
 

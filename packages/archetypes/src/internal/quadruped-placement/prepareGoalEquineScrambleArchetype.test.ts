@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
-import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { AutoMovieArchetypeEquineScramble } from "../../animals/equine/AutoMovieArchetypeEquineScramble";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/domestic/AutoMovieArchetypeQuadrupedFooting";
 import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
@@ -90,5 +90,47 @@ describe("prepareGoalEquineScrambleArchetype", (): void => {
     assert.equal(result.errors[0]?.path, "$input.footing");
     assert.equal(result.errors[0]?.location?.filmTime, 2.5);
     assert.deepEqual(result.errors[0]?.location?.point, { x: 0.3, y: 0, z: 3.3 });
+  });
+
+  // Work-count guard for a fixed footing: each bound places the body and lands
+  // its release and landing once while preparing, however many bounds the
+  // window has, and sampling repeated, reversed and interleaved seconds of
+  // both hooves places and lands nothing.
+  test("lands a fixed footing's two footholds per bound once at preparation and never while sampling", (): void => {
+    for (const count of [4, 8]) {
+      const calls = { place: 0, landing: 0 };
+      const level: AutoMovieArchetypeQuadrupedFooting.IPlan = ground();
+      const counted: AutoMovieArchetypeQuadrupedFooting.IPlan = {
+        ...level,
+        landing: (point, rotation) => {
+          ++calls.landing;
+          return level.landing(point, rotation);
+        },
+      };
+      const long: AutoMovieArchetypeEquineScramble.IWindow = {
+        ...window,
+        to: count,
+        bounds: Array.from({ length: count + 1 }, (_unused: unknown, k: number): number => k),
+        place: (t: number): IAutoMovieTransform => {
+          ++calls.place;
+          return window.place(t);
+        },
+      };
+      const fore = prepareGoalEquineScrambleArchetype([long], true, neutral, attachment, counted, true);
+      const hind = prepareGoalEquineScrambleArchetype([long], false, neutral, attachment, counted, true);
+      assert.deepEqual(calls, { place: 4 * count, landing: 4 * count }, `${count} bounds`);
+
+      // Every second lies a full exit inside the window, where the blend is whole.
+      const seconds: readonly number[] = [1.75, 1.25, count - 0.75, 2.6, 1.75, 3.1];
+      for (const t of [...seconds, ...[...seconds].reverse()]) {
+        // A body at 1 m/s puts a foothold 0.8 m ahead of where it was placed.
+        const standing = requireArchetypeFixture(fore(t, goal, IDENTITY));
+        const k: number = Math.floor(t);
+        if (t - k >= 0.5) assert.ok(Math.abs(standing.z - (k + 0.5 + 0.8)) <= 1e-12, `fore ${t}`);
+        const pushed = requireArchetypeFixture(hind(t, goal, IDENTITY));
+        if (t - k < 0.5) assert.ok(Math.abs(pushed.z - (k + 0.8)) <= 1e-12, `hind ${t}`);
+      }
+      assert.deepEqual(calls, { place: 4 * count, landing: 4 * count }, `${count} bounds`);
+    }
   });
 });

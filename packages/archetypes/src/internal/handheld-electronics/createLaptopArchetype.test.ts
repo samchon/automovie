@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboard";
+import { AutoMovieArchetypeKeyboard } from "../../props/instrument/AutoMovieArchetypeKeyboard";
 import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
 import { createLaptopArchetype } from "./createLaptopArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";

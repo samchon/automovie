@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionKeyCurve as Curve } from "../../../motion/AutoMovieCoreMotionKeyCurve";
+import type { AutoMovieCoreMotionKeyCurve as Curve } from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepareRotation } from "./prepareRotation";
 

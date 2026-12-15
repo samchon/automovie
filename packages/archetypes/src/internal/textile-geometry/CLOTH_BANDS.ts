@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeCloth } from "../../props/AutoMovieArchetypeCloth";
+import type { AutoMovieArchetypeCloth } from "../../props/household/AutoMovieArchetypeCloth";
 
 /** The cloth's own dimensions, which every model draws. */
 type Panel = "width" | "length" | "thickness" | "arealMass";

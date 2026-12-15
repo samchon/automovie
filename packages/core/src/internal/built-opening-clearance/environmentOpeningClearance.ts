@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStaging } from "../../film/AutoMovieCoreStaging";
+import { AutoMovieCoreStaging } from "../../film/composition/AutoMovieCoreStaging";
 import {
   environmentWorldMatrices,
 } from "../built-operation/environmentWorldMatrices";

@@ -21,7 +21,7 @@ Use 2D images, external meshes or crafted forms when they are supported and comm
 
 ### Commissions
 
-The scaffold owns the [screenplay routes](../../../packages/template/scaffold/instructions/.agents/skills/story/workflow/routes.md).
+The scaffold owns the [screenplay routes](../../../packages/cli/scaffold/instructions/.agents/skills/story/workflow/routes.md).
 
 | Commission | Ends at |
 | --- | --- |
@@ -67,9 +67,8 @@ Elsewhere the product covers only:
 | `ingest` | Deterministic decoding and inspection of external media bytes |
 | `render` | Scene building, drawing, passes, inspection and capture plans |
 | `viewer` | The interactive display, a React library |
-| `cli` | The `automovie` creator and capture, render and review hosts |
-| `evidence` | Engineering and optional narrative checks for native Evidence |
-| `template` | Shipped production prompts, contracts and config |
+| `cli` | The `automovie` creator, production scaffold and launcher |
+| `evidence` | Optional integration for projects with existing review data |
 
 Motion splits three ways:
 
@@ -84,7 +83,7 @@ Dependency and import boundaries:
 - No product package depends on `archetypes`.
 - Only `render` and `viewer` expose `three.js` in their public surface.
   - A subject module outside the barrel may import it to build what is drawn.
-- Only `cli`, `evidence` and `template` import `node:` in `src/`.
+- Only `cli` and `evidence` import `node:` in `src/`.
   - Unpublished scripts, such as `motions/src/executable/`, may import it too.
   - The rest must run in a browser page; a caller or host does their I/O.
 - `render` plans and draws but launches nothing; `viewer` and `cli` host it.

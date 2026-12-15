@@ -22,7 +22,6 @@ test("builds the plank coffer closed at its drawn size and weight", (): void => 
     close(archetypeExtent(coffer, "y").high, figure(coffer.dimensions, "height"), `height ${seed}`);
     close(coffer.body.mass, figure(coffer.dimensions, "mass"), `mass ${seed}`);
     assert.deepEqual(coffer.affordances.map((affordance) => affordance.id), ["top"]);
-    assert.equal(coffer.name, "plank coffer");
     assert.equal(coffer.id, "hold/coffer");
   }
 });

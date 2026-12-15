@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import { hasGeometryMorphTargets } from "../scene-assembly/hasGeometryMorphTargets";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 
 /**
@@ -8,7 +9,7 @@ import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
  */
 export function drawsMorphTargets(mesh: THREE.Mesh): boolean {
   return (
-    Boolean(mesh.geometry.morphAttributes.position?.length) ||
+    hasGeometryMorphTargets(mesh.geometry) ||
     mesh.children.some(isMorphRegionMesh)
   );
 }

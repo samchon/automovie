@@ -1,3 +1,4 @@
+import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTargetWorld,
@@ -24,9 +25,13 @@ const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
 
 /** The mop standing upright on its pad where the scene places it. */
 const MOP_PARKED: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0.41 },
+  position: { x: 0, y: 0, z: 0.35 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
+
+/** The rigid 120 mm pad of createMopArchetype pivots on its trailing edge. */
+const MOP_TILT: number = 20;
+const MOP_LIFT: number = 0.06 * Math.sin(MOP_TILT * AutoMovieCoreQuaternion.DEG2RAD);
 
 /** Refer to a placed object's own contact site. */
 function site(subject: string, point: string): SceneBuild.PropTarget {
@@ -95,7 +100,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         }),
         act("putDown", {
           prop: "spoon",
-          to: { x: -0.31, y: TOP + 0.017, z: 0.345 },
+          to: { x: -0.43, y: TOP + 0.017, z: 0.345 },
           yaw: 0,
         }),
         act("wipe", {
@@ -115,8 +120,8 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       // The pan stands on the stirring right hand's side, as the useTool law's
       // own stir case stages it: stirred at the body's midline, the right
       // forearm would cross the belly.
-      fixture("pan", "createVessel", "saucepan", -0.13, 0.39, 0, TOP),
-      fixture("tray", "createTray", "tray", -0.31, 0.42, 0, TOP),
+      fixture("pan", "createVessel", "saucepan", -0.22, 0.39, 0, TOP),
+      fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP),
       {
         ...object("spoon", "createTool", "spoon", -0.18, 0.27, 0, TOP + 0.005, {
           length: 0.15,
@@ -138,7 +143,10 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
     },
     "load-the-washer",
     [
-      person("resident", "f1", 0, 0, 0, [
+      // Stand between the laundry basket and the shut handle. The left
+      // forearm can open the door without crossing the chest, and the right
+      // hand takes the bundle on its own side before stepping to the drum.
+      person("resident", "f1", -0.26, -0.065, 0, [
         washerDoor("left", 94),
         act("pickUp", {
           prop: "cloth",
@@ -191,7 +199,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       id: "mop-the-floor",
       title: "Mop the floor",
       summary:
-        "A resident takes the mop by its shaft, walks through one floor pass, and parks it at the end.",
+        "A resident takes the mop in both hands, pushes the pad across the floor and draws it back upright.",
       setting: "everyday",
       roles: { resident: "resident" },
       needs: [],
@@ -199,29 +207,15 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
     "mop-the-floor",
     [
       person("resident", "f1", 0, 0, 0, [
-        // Both hands take the standing mop where it stands: the right low on
-        // the shaft, then the left high as a steadying grip.
-        act("pickUp", {
-          prop: "mop",
-          handle: "lowerGrip",
-          hand: "right",
-          lift: 0,
-        }),
-        act("pickUp", {
-          prop: "mop",
-          handle: "upperGrip",
-          hand: "left",
-          lift: 0,
-        }),
-        // One pass: the pad slides 0.25 m on with the shaft leaning back 20
-        // degrees toward her, and comes back to stand where it was.
+        // Both hands take the stationary shaft before the pad moves 0.25 m.
         act("mop", {
           tool: "mop",
+          approachSeconds: 0.8,
           frame: MOP_FRAME,
           ready: MOP_PARKED,
           far: {
-            position: { x: 0, y: 0, z: 0.66 },
-            rotation: { x: -0.17365, y: 0, z: 0, w: 0.98481 },
+            position: { x: MOP_PARKED.position.x, y: MOP_LIFT, z: MOP_PARKED.position.z + 0.25 },
+            rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-MOP_TILT),
           },
           recovered: MOP_PARKED,
           strokeSeconds: 1,
@@ -232,6 +226,11 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         act("stand", { hold: 0.35 }),
       ]),
     ],
-    [object("mop", "createLongTool", "mop", 0, 0.41)],
+    [
+      // A long shaft raises the lower grip for the taller resident at full push.
+      object("mop", "createLongTool", "mop", MOP_PARKED.position.x, MOP_PARKED.position.z, 0, 0, {
+        length: 1.4,
+      }),
+    ],
   ),
 ];

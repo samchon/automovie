@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import { physicalBalanceDuration } from "./physicalBalanceDuration";
 
 export function preparePhysicalBalanceSwing(

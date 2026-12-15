@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
+import type { AutoMovieArchetypeHatch } from "../../architecture/building/AutoMovieArchetypeHatch";
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HATCH_DATA_BILCO } from "./HATCH_DATA_BILCO";

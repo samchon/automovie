@@ -31,10 +31,8 @@ describe("createPoolEdgeArchetype", (): void => {
 
   test("gives a deck edge no platform and a starting platform its top, grip and front", (): void => {
     const deck = requireArchetypeFixture(createPoolEdgeArchetype({ kind: "deckEdge" }, 1));
-    assert.equal(deck.name, "pool edge");
     assert.equal(deck.affordances.some((affordance) => affordance.id === "platform"), false);
     const block = requireArchetypeFixture(createPoolEdgeArchetype(PLATFORM, 1));
-    assert.equal(block.name, "starting platform");
     for (const id of ["platform", "backstrokeGrip", "front"] satisfies ("platform" | "backstrokeGrip" | "front")[]) assert.equal(block.affordance(id).id, id);
   });
 

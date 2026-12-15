@@ -10,8 +10,8 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/AutoMovieHumanBodySurfaceContact";
-import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
+import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/body/surface/AutoMovieHumanBodySurfaceContact";
+import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/body/surface/AutoMovieHumanBodySurfacePoles";
 import { humanLoftMeshCreate } from "../../loft-sampling/loft-mesh/humanLoftMeshCreate";
 import { humanApertureSpanKey } from "../../root-attachment/aperture-span/humanApertureSpanKey";
 import { humanApertureSpanOf } from "../../root-attachment/aperture-span/humanApertureSpanOf";

@@ -7,8 +7,8 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
-import { AutoMovieCoreViewConic } from "../../../geometry/AutoMovieCoreViewConic";
+import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
+import { AutoMovieCoreViewConic } from "../../../geometry/curve/AutoMovieCoreViewConic";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { declares } from "./declares";
 import { prepare } from "./prepare";

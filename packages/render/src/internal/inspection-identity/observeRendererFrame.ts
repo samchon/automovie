@@ -1,7 +1,7 @@
 import type { IAutoMovieObservedRenderResult } from "@automovie/interface";
 
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { IAutoMovieRendererFrameCounters } from "../../scene/IAutoMovieRendererFrameCounters";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import type { IAutoMovieRendererFrameCounters } from "../../scene/viewer/IAutoMovieRendererFrameCounters";
 
 /**
  * Draw one complete frame while measuring renderer-confirmed submissions.

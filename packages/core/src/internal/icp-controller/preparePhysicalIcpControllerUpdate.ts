@@ -1,7 +1,7 @@
-import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/AutoMovieCorePhysicalAngularMomentumIntegrator";
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalIcpController } from "../../physics/AutoMovieCorePhysicalIcpController";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalIcpController } from "../../physics/solver/AutoMovieCorePhysicalIcpController";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { prepareAdvanceAngularMomentumIntegrator } from "../angular-momentum-integrator/prepareAdvanceAngularMomentumIntegrator";
 import { preparePhysicalBalanceIcpControllerQp } from "../physical-balance/preparePhysicalBalanceIcpControllerQp";
 import type { IPhysicalIcpControllerMotionAxesResult } from "./IPhysicalIcpControllerMotionAxesResult";

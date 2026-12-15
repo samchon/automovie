@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
 
 
 import { minimal } from "./minimal";
@@ -25,10 +29,6 @@ void test("carries the chart axis unturned along a straight axis", (): void => {
 
 /**
  * A step longer than the spline must still finish at the last knot.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Compare both straight tails with their endpoints on a nonplanar spline.
- * @evidence contracts/development/testing.md#behavioral-verification The public frame reader receives stations on and beyond each end knot.
- * @evidence contracts/development/testing.md#independent-expectations A straight extension has zero curvature. Its transported axes must stay fixed to roundoff while its origin changes.
  */
 void test("a fractional last step fixes the frame on the straight extension", (): void => {
   const axis: IAutoMovieViewAxis.IAxis = minimal(
@@ -127,4 +127,52 @@ void test("reads a station's frame alike whatever stations were read before, con
     for (const key of ["u", "v"] as const)
       before[key].forEach((value: number, i: number): void => assert.ok(Math.abs(value - after[key][i]!) < 1e-7, `${key} at ${station}`));
   }
+});
+
+void test("minimal jet matches at() value bitwise and handles exterior, knot, on-step, and interior stations", (): void => {
+  const knots: IAutoMovieViewAxis.IAxisKnot[] = [
+    { station: 0, point: [0, 0, 0] },
+    { station: 1.2, point: [1.5, 0.8, 0.4] },
+    { station: 2.7, point: [0.4, 2.1, 1.7] },
+    { station: 4.5, point: [-1.1, 2.9, 2.6] },
+  ];
+  const axis: IAutoMovieViewAxis.IAxis = minimal(knots, [1, 0, 0], 0.125);
+  for (const station of [-0.5, 0, 0.125 * 3, 0.83, 1.2, 2.7, 3.91, 4.5, 5.25]) {
+    const frame: IAutoMovieLoftSectionFrame = axis.at(station);
+    const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet!(station);
+    assert.ok(jet !== null, `jet missing at ${station}`);
+    for (const key of ["origin", "u", "v"] as const)
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(
+          Object.is(jet.value[key][k], frame[key][k]),
+          `jet.value.${key}[${k}] mismatch at ${station}`,
+        );
+  }
+});
+
+void test("hoists spline and transport preparation out of returned at() and jet() methods with zero knot reads per query", (): void => {
+  const rawKnots: IAutoMovieViewAxis.IAxisKnot[] = [
+    { station: 0, point: [0, 0, 0] },
+    { station: 1.2, point: [1.5, 0.8, 0.4] },
+    { station: 2.7, point: [0.4, 2.1, 1.7] },
+    { station: 4.5, point: [-1.1, 2.9, 2.6] },
+  ];
+  let knotReads: number = 0;
+  const countedKnots: readonly IAutoMovieViewAxis.IAxisKnot[] = new Proxy<
+    IAutoMovieViewAxis.IAxisKnot[]
+  >(rawKnots, {
+    get(target: IAutoMovieViewAxis.IAxisKnot[], prop: string | symbol): unknown {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) knotReads += 1;
+      return Reflect.get(target, prop);
+    },
+  });
+  const axis: IAutoMovieViewAxis.IAxis = minimal(countedKnots, [1, 0, 0], 0.125);
+  assert.ok(knotReads > 0);
+  knotReads = 0;
+  for (let i: number = 0; i < 25; ++i) {
+    const s: number = -0.3 + i * 0.22;
+    axis.at(s);
+    axis.jet!(s);
+  }
+  assert.equal(knotReads, 0);
 });

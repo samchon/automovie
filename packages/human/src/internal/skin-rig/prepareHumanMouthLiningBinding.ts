@@ -4,8 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
-import { humanMouthContactAt } from "../head/mouth/humanMouthContactAt";
-import { humanMouthVestibuleWall } from "../head/mouth/humanMouthVestibuleWall";
+import { HUMAN_MOUTH_SAMPLES } from "../head/mouth/HUMAN_MOUTH_SAMPLES";
 
 /**
  * Prepare where a point of the mouth's lining is bound (generalization.md,
@@ -44,12 +43,20 @@ export function prepareHumanMouthLiningBinding(
   share: 0 | 1;
   bound: boolean;
 } {
-  const upper: Float64Array = lingualLine(mouth.teeth, "upper");
-  const lower: Float64Array = lingualLine(mouth.teeth, "lower");
-  const fornixUp: number =
-    mouth.vestibule.y + mouth.vestibule.up - mouth.contact[0]!;
-  const fornixDown: number =
-    mouth.contact[0]! - (mouth.vestibule.y - mouth.vestibule.down);
+  const teethInput: readonly IAutoMovieHumanToothPlacement[] = mouth.teeth;
+  const upper: Float64Array = lingualLine(teethInput, "upper");
+  const lower: Float64Array = lingualLine(teethInput, "lower");
+  const contact: Float64Array = Float64Array.from(mouth.contact);
+  const width: number = mouth.width;
+  const cant: number = mouth.cant;
+  const vestibuleX: number = mouth.vestibule.x;
+  const vestibuleY: number = mouth.vestibule.y;
+  const vestibuleUp: number = mouth.vestibule.up;
+  const vestibuleDown: number = mouth.vestibule.down;
+  const vestibuleSweep: number = mouth.vestibule.sweep;
+  const vestibuleWidth: number = mouth.vestibule.width;
+  const fornixUp: number = vestibuleY + vestibuleUp - contact[0]!;
+  const fornixDown: number = contact[0]! - (vestibuleY - vestibuleDown);
   // The gum spans each neck along the dental arch. The global fornix
   // height is reached only at the incisors. A molar's own cervical line
   // sets the local limit. Across the arch the lining stands a mucosa
@@ -58,36 +65,88 @@ export function prepareHumanMouthLiningBinding(
   // the same bone, including its buccal edge over the attached gum.
   const cover: number = HUMAN_MOUTH_PRIOR_MUCOSA / 2;
   const clearance: number = cover + HUMAN_MOUTH_PRIOR_MUCOSA;
-  const teeth: IAutoMovieHumanToothPlacement[] = mouth.teeth.filter(
-    (t: IAutoMovieHumanToothPlacement): boolean => t.neck[2] > 0,
-  );
-  function attached(x: number, y: number, z: number, upperJaw: boolean): boolean {
-    for (const t of teeth) {
-      if ((t.jaw === "upper") !== upperJaw) continue;
-      const dx: number = x - t.neck[0];
-      const dz: number = z - t.neck[2];
-      if (Math.abs(dx * t.along[0] + dz * t.along[2]) > t.crown.width / 2 + HUMAN_MOUTH_PRIOR_MUCOSA) continue;
-      if (Math.abs(dx * t.out[0] + dz * t.out[2]) > t.crown.depth / 2 + clearance) continue;
-      if (upperJaw ? y >= t.neck[1] : y <= t.neck[1]) return true;
-    }
-    return false;
-  }
-  return (point: readonly [number, number, number]) => {
+  const upperTeeth: Float64Array = packTeeth(teethInput, "upper", clearance);
+  const lowerTeeth: Float64Array = packTeeth(teethInput, "lower", clearance);
+
+  return (point: readonly [number, number, number]): {
+    share: 0 | 1;
+    bound: boolean;
+  } => {
+    const px: number = point[0];
+    const py: number = point[1];
     const z: number = Math.abs(point[2]);
-    const plane: number =
-      humanMouthContactAt(mouth, z) +
-      mouth.cant * Math.max(0, humanMouthVestibuleWall(mouth, z) - point[0]);
-    const rise: number = point[1] - plane;
+    const u: number = Math.min(1, z / width) * HUMAN_MOUTH_SAMPLES;
+    const ci: number = Math.min(HUMAN_MOUTH_SAMPLES - 1, Math.floor(u));
+    const cf: number = u - ci;
+    const contactY: number = contact[ci]! * (1 - cf) + contact[ci + 1]! * cf;
+    const q: number = Math.min(1, z / vestibuleWidth);
+    const wallX: number = vestibuleX - vestibuleSweep * q * q;
+    const plane: number = contactY + cant * Math.max(0, wallX - px);
+    const rise: number = py - plane;
     return rise >= 0
       ? {
           share: 0,
-          bound: rise >= fornixUp || inside(upper, point[0], z) || attached(point[0], point[1], z, true),
+          bound:
+            rise >= fornixUp ||
+            inside(upper, px, z) ||
+            attached(upperTeeth, px, py, z, true),
         }
       : {
           share: 1,
-          bound: -rise >= fornixDown || inside(lower, point[0], z) || attached(point[0], point[1], z, false),
+          bound:
+            -rise >= fornixDown ||
+            inside(lower, px, z) ||
+            attached(lowerTeeth, px, py, z, false),
         };
   };
+}
+
+function packTeeth(
+  teeth: readonly IAutoMovieHumanToothPlacement[],
+  jaw: "upper" | "lower",
+  clearance: number,
+): Float64Array {
+  let count: number = 0;
+  for (let i: number = 0; i < teeth.length; ++i) {
+    const t: IAutoMovieHumanToothPlacement = teeth[i]!;
+    if (t.jaw === jaw && t.neck[2] > 0) ++count;
+  }
+  const packed: Float64Array = new Float64Array(9 * count);
+  let o: number = 0;
+  for (let i: number = 0; i < teeth.length; ++i) {
+    const t: IAutoMovieHumanToothPlacement = teeth[i]!;
+    if (t.jaw !== jaw || t.neck[2] <= 0) continue;
+    packed[o] = t.neck[0];
+    packed[o + 1] = t.neck[1];
+    packed[o + 2] = t.neck[2];
+    packed[o + 3] = t.along[0];
+    packed[o + 4] = t.along[2];
+    packed[o + 5] = t.out[0];
+    packed[o + 6] = t.out[2];
+    packed[o + 7] = t.crown.width / 2 + HUMAN_MOUTH_PRIOR_MUCOSA;
+    packed[o + 8] = t.crown.depth / 2 + clearance;
+    o += 9;
+  }
+  return packed;
+}
+
+function attached(
+  packed: Float64Array,
+  x: number,
+  y: number,
+  z: number,
+  upperJaw: boolean,
+): boolean {
+  for (let i: number = 0; i < packed.length; i += 9) {
+    const dx: number = x - packed[i]!;
+    const dz: number = z - packed[i + 2]!;
+    if (Math.abs(dx * packed[i + 3]! + dz * packed[i + 4]!) > packed[i + 7]!)
+      continue;
+    if (Math.abs(dx * packed[i + 5]! + dz * packed[i + 6]!) > packed[i + 8]!)
+      continue;
+    if (upperJaw ? y >= packed[i + 1]! : y <= packed[i + 1]!) return true;
+  }
+  return false;
 }
 
 /**

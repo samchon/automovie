@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { constructionPortAddress } from "./constructionPortAddress";
 

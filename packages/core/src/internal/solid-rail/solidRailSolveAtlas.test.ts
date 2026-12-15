@@ -82,6 +82,25 @@ function atlas(): IAutoMovieSolidAtlas {
 }
 
 describe("solidRailSolveAtlas", () => {
+  test("classifies each accepted Newton position against the trim only once", () => {
+    const source: IAutoMovieSolidAtlas = atlas();
+    const positions: number[] = [];
+    const host: IAutoMovieSolidAtlas = {
+      ...source,
+      kept(face: number, u: number, v: number) {
+        positions.push(u);
+        return source.kept(face, u, v);
+      },
+    };
+    const answer = solidRailSolveAtlas(
+      host, 0, [9, 0], [R, 7, 0], [0, 0, 1], [0, 1, 0], 1, 40, 1e-12, 4,
+    );
+    assert.ok(answer !== null);
+    assert.ok(Math.abs(answer.chart[0] - 8) < 1e-10);
+    assert.ok(positions.length > 2);
+    assert.equal(positions.length, new Set(positions).size);
+  });
+
   test("agrees with an independent chord sagitta from starts on either face", () => {
     const host: IAutoMovieSolidAtlas = atlas();
     // Mid-cell between two polygon vertices the exact curve dips below the chord by the sagitta.

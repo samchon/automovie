@@ -2,8 +2,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type {
@@ -19,7 +17,6 @@ export interface IFoot {
   frame: IAutoMovieHumanoidSurfaces.IFrame;
   ball: IAutoMovieHumanoidSurfaces.IFrame;
   toe: IAutoMovieHumanoidSurfaces.IFrame;
-  heel: (bone: IAutoMovieResolvedBone) => IAutoMovieVector3;
   sole: ReturnType<typeof prepareHumanFootSockets>;
   bones: readonly AutoMovieHumanoidBone[];
   heelIndex: number;

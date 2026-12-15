@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanAffordance } from "../../primitives/affordance/AutoMovieMotionHumanAffordance";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -133,10 +133,6 @@ describe("affordanceOperate", () => {
 
   /**
    * A loaded operation retimes the leaf and contact together.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies the force-limited stroke and its breakaway refusal.
-   * @evidence contracts/development/testing.md#behavioral-verification Plans the same native hinge with different inertia, friction and tempo, and checks the driven joint and hand contact.
-   * @evidence contracts/development/testing.md#independent-expectations At fixed net torque, doubling inertia halves acceleration and multiplies the rest-to-rest duration by the square root of two. A faster requested tempo cannot defeat the force limit.
    */
   test("retimes the loaded hinge and refuses a pull below breakaway", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

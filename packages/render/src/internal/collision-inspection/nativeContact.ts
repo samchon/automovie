@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { Vector3, type Matrix4, type Object3D } from "three";
 
-import type { IAutoMovieRenderObservePlacedSceneNativeGrip } from "../../scene/IAutoMovieRenderObservePlacedSceneNativeGrip";
-import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../../scene/IAutoMovieRenderObservePlacedSceneNativeSupport";
+import type { IAutoMovieRenderObservePlacedSceneNativeGrip } from "../../scene/assembly/IAutoMovieRenderObservePlacedSceneNativeGrip";
+import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../../scene/assembly/IAutoMovieRenderObservePlacedSceneNativeSupport";
 import { PLACED_FRAME_TOLERANCE } from "./PLACED_FRAME_TOLERANCE";
 import { readNativeRigidFrame } from "./readNativeRigidFrame";
 import { readObservedPlacedMatrix } from "./readObservedPlacedMatrix";

@@ -1,4 +1,4 @@
-import type { AutoMovieCorePlanarSupport } from "../../kinematics/AutoMovieCorePlanarSupport";
+import type { AutoMovieCorePlanarSupport } from "../../kinematics/inverse/AutoMovieCorePlanarSupport";
 
 /** The shell's vertical reach below the lower axis endpoint. */
 export function readPlanarSupportRadialExtent(

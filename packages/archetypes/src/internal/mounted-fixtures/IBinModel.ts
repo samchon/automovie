@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../../architecture/structure/AutoMovieArchetypeBin";
 
 /** A drawn bin model and the dimensions it fixes. */
 export interface IBinModel {

@@ -93,7 +93,7 @@ function resolve(key: string, views: Views): THREE.Camera {
 }
 
 describe("AutoMovieArchetypeEnvironment station views", (): void => {
-  const fixture = prepare();
+  const fixture = Object.freeze(prepare());
 
   test("names ten living-room and nine bedroom views in code-unit order, each with a pose", (): void => {
     const names: string[] = Object.keys(fixture.views);

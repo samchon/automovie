@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import { isArchetypeError } from "../seeded-parameters/isArchetypeError";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import { admitQuadrupedEquipmentRod } from "./admitQuadrupedEquipmentRod";
 
 const FROM = { x: 0, y: 0, z: 0 };

@@ -26,14 +26,6 @@ import { humanResultFailure } from "../../result/humanResultFailure";
  * @param radius Actual positive AP outline, including bounds and pole jets.
  * @param ends Actual radial closing endpoints, calibration mm.
  * @returns Shared metre axis and back declaration, or the source failure.
- *
- * @evidence contracts/common.md#principled-implementation Interprets supplied back knots/jets in the radius-selected parameter, reads both engine-prepared sources, merges their partitions and adds both jets with the same normalized span. It does not preserve an independently parameterized back curve. Y has two physical-station endpoints; missing pole back jets cancel radial jets while explicit jets keep their authored meaning only in the selected parameter.
- * @evidence contracts/common.md#clear-and-simple-design Returns one placement record or a source failure string. The existing ConstructionView adapter performs the single unit conversion, and SiteViewPart supplies loft/tree consumption.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not sample, fit, clamp or move named values to make an axis pass. Shared station span and a positive finite parameter span are explicit admissions; scalar failures propagate.
- * @evidence contracts/common.md#meaningful-documentation Documents the polynomial-addition premise, endpoint jet convention, units, failure return and lack of final G2 certification; the analytic coordinate test exercises the same public axis path.
- * @evidence contracts/performance.md#efficient-algorithms Uses a fixed number of preparations plus a sorted union of n knots; identity lookup scans give O(n squared) time and O(n) space for the small authored trunk lists. No full Human or mesh is constructed.
- * @evidence contracts/performance.md#reuse-equivalent-work Prepares each source once per call and reads those same preparations at every union knot. The returned axis is the actual observer/tree declaration, with no persistent cache.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Temporary preparations belong to this synchronous call and leave scope on success or failure. Returned plain declarations belong to the caller; no host or task is acquired.
  */
 export function humanTrunkAxisCreate(
   back: IAutoMovieViewPart.IOutline,

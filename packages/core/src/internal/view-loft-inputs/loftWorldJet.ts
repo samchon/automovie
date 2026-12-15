@@ -4,6 +4,7 @@ import type {
   IAutoMovieLoftWorldJetWorld,
 } from "@automovie/interface";
 
+import { loftWorldJet1 } from "./loftWorldJet1";
 import { worldTotalProduct } from "./worldTotalProduct";
 import { worldTotalSum } from "./worldTotalSum";
 
@@ -11,65 +12,60 @@ export function loftWorldJet(
   local: IAutoMovieLoftWorldJetLocal,
   f: number[][],
 ): IAutoMovieLoftWorldJetWorld {
-  const [f0, f1, f2] = f as [number[], number[], number[]];
-  const o: AutoMovieVector3Tuple[] = [
-    [f0[0]!, f0[1]!, f0[2]!],
-    [f1[0]!, f1[1]!, f1[2]!],
-    [f2[0]!, f2[1]!, f2[2]!],
-  ];
-  const U: AutoMovieVector3Tuple[] = [
-    [f0[3]!, f0[4]!, f0[5]!],
-    [f1[3]!, f1[4]!, f1[5]!],
-    [f2[3]!, f2[4]!, f2[5]!],
-  ];
-  const W: AutoMovieVector3Tuple[] = [
-    [f0[6]!, f0[7]!, f0[8]!],
-    [f1[6]!, f1[7]!, f1[8]!],
-    [f2[6]!, f2[7]!, f2[8]!],
-  ];
-  const p: AutoMovieVector3Tuple = [0, 0, 0];
-  const ds: AutoMovieVector3Tuple = [0, 0, 0];
-  const dt: AutoMovieVector3Tuple = [0, 0, 0];
+  const f0: number[] = f[0]!;
+  const f1: number[] = f[1]!;
+  const f2: number[] = f[2]!;
+  const first: {
+    p: AutoMovieVector3Tuple;
+    s: AutoMovieVector3Tuple;
+    t: AutoMovieVector3Tuple;
+  } = loftWorldJet1(local.p, local.s, local.t, f0, f1);
+  const lp0: number = local.p[0];
+  const lp1: number = local.p[1];
+  const ls0: number = local.s[0];
+  const ls1: number = local.s[1];
+  const lt0: number = local.t[0];
+  const lt1: number = local.t[1];
+  const lss0: number = local.ss[0];
+  const lss1: number = local.ss[1];
+  const lst0: number = local.st[0];
+  const lst1: number = local.st[1];
+  const ltt0: number = local.tt[0];
+  const ltt1: number = local.tt[1];
   const dss: AutoMovieVector3Tuple = [0, 0, 0];
   const dst: AutoMovieVector3Tuple = [0, 0, 0];
   const dtt: AutoMovieVector3Tuple = [0, 0, 0];
   for (let k: number = 0; k < 3; k++) {
-    const u0: number = U[0]![k]!;
-    const u1: number = U[1]![k]!;
-    const u2: number = U[2]![k]!;
-    const w0: number = W[0]![k]!;
-    const w1: number = W[1]![k]!;
-    const w2: number = W[2]![k]!;
-    p[k] = worldTotalSum(o[0]![k]!, worldTotalProduct(u0, local.p[0]), worldTotalProduct(w0, local.p[1]));
-    ds[k] = worldTotalSum(
-      o[1]![k]!,
-      worldTotalProduct(u0, local.s[0]),
-      worldTotalProduct(u1, local.p[0]),
-      worldTotalProduct(w0, local.s[1]),
-      worldTotalProduct(w1, local.p[1]),
-    );
-    dt[k] = worldTotalSum(worldTotalProduct(u0, local.t[0]), worldTotalProduct(w0, local.t[1]));
+    const u0: number = f0[3 + k]!;
+    const u1: number = f1[3 + k]!;
+    const u2: number = f2[3 + k]!;
+    const w0: number = f0[6 + k]!;
+    const w1: number = f1[6 + k]!;
+    const w2: number = f2[6 + k]!;
     dss[k] = worldTotalSum(
-      o[2]![k]!,
-      worldTotalProduct(u0, local.ss[0]),
-      worldTotalProduct(worldTotalProduct(2, u1), local.s[0]),
-      worldTotalProduct(u2, local.p[0]),
-      worldTotalProduct(w0, local.ss[1]),
-      worldTotalProduct(worldTotalProduct(2, w1), local.s[1]),
-      worldTotalProduct(w2, local.p[1]),
+      f2[k]!,
+      worldTotalProduct(u0, lss0),
+      worldTotalProduct(worldTotalProduct(2, u1), ls0),
+      worldTotalProduct(u2, lp0),
+      worldTotalProduct(w0, lss1),
+      worldTotalProduct(worldTotalProduct(2, w1), ls1),
+      worldTotalProduct(w2, lp1),
     );
     dst[k] = worldTotalSum(
-      worldTotalProduct(u0, local.st[0]),
-      worldTotalProduct(u1, local.t[0]),
-      worldTotalProduct(w0, local.st[1]),
-      worldTotalProduct(w1, local.t[1]),
+      worldTotalProduct(u0, lst0),
+      worldTotalProduct(u1, lt0),
+      worldTotalProduct(w0, lst1),
+      worldTotalProduct(w1, lt1),
     );
-    dtt[k] = worldTotalSum(worldTotalProduct(u0, local.tt[0]), worldTotalProduct(w0, local.tt[1]));
+    dtt[k] = worldTotalSum(
+      worldTotalProduct(u0, ltt0),
+      worldTotalProduct(w0, ltt1),
+    );
   }
   const out: IAutoMovieLoftWorldJetWorld = {
-    p,
-    s: ds,
-    t: dt,
+    p: first.p,
+    s: first.s,
+    t: first.t,
     ss: dss,
     st: dst,
     tt: dtt,

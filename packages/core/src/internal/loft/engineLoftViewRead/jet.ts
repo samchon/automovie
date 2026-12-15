@@ -5,31 +5,32 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { at } from "../../curve/engineViewOutlineRead/at";
-import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
+import type { IOutlineStation } from "../../curve/engineViewOutlineRead/IOutlineStation";
+import { applyOutlineStation } from "../../curve/engineViewOutlineRead/applyOutlineStation";
+import { readOutlinePolynomial } from "../../curve/engineViewOutlineRead/readOutlinePolynomial";
+import { readOutlineStation } from "../../curve/engineViewOutlineRead/readOutlineStation";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /** Read an outline's required second-order station jet, never inferred. */
 export function jet(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,
-  name: string,
+  label: (index: number) => string,
+  index: number,
+  mapped: IOutlineStation | null = readOutlineStation(outline.parameter, station),
 ): IAutoMovieResult<IAutoMovieViewSectionField.IStationJet, IAutoMovieGeometryError, null> {
-  const result: IAutoMovieResult<IAutoMovieViewOutline.IReading, IAutoMovieGeometryError, null> = at(
-    outline,
-    station,
+  if (mapped === null)
+    return refuseGeometry("measurement", `${label(index)}: station ${station} overflows inside the source parameter domain`);
+  const pole: boolean = station === outline.ends.bottom || station === outline.ends.top;
+  if (!pole && mapped.change !== null) {
+    const sample: [number, number, number] = readOutlinePolynomial(outline, mapped.x, mapped);
+    if (applyOutlineStation(sample, mapped)) return { success: true, value: sample };
+  }
+  const status: IAutoMovieViewOutline.IReading["stationJetStatus"] =
+    pole ? "singular-pole" : mapped.change === null ? "singular-parameter" : "overflowed";
+  return refuseGeometry(
+    "measurement",
+    `${label(index)}: physical source2 is unavailable (${status}).`,
+    { path: "$input.station", value: station },
   );
-  if (!result.success)
-    return mapGeometryFailureReason(result, (reason: string): string => `${name}: ${reason}`);
-  const reading: IAutoMovieViewOutline.IReading = result.value;
-  if (reading.stationJet === null)
-    return refuseGeometry(
-      "measurement",
-      `${name}: physical source2 is unavailable (${reading.stationJetStatus}).`,
-      { path: "$input.station", value: station },
-    );
-  return {
-    ...result,
-    value: [reading.value, reading.stationJet[0], reading.stationJet[1]],
-  };
 }

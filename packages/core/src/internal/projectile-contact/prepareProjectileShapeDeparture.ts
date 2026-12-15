@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../physics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
 import type { IRelativeMotionResult } from "./IRelativeMotionResult";
 import { lowerProjectileShapeDeparture } from "./lowerProjectileShapeDeparture";

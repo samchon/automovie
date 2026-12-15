@@ -6,7 +6,7 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
-import { AutoMovieCorePhysicsCache } from "../../physics/AutoMovieCorePhysicsCache";
+import { AutoMovieCorePhysicsCache } from "../../physics/dynamics/AutoMovieCorePhysicsCache";
 import type { IPhysicalPlaybackArchiveHeader } from "./IPhysicalPlaybackArchiveHeader";
 import { encodePhysicalPlayback } from "./encodePhysicalPlayback";
 

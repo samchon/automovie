@@ -66,6 +66,23 @@ export interface IHumanBodyConstructionParams {
       readonly columns: number;
       readonly rows: number;
     };
+    readonly armRoot?: {
+      readonly columns: number;
+      readonly rows: number;
+    };
+    readonly digitRoot?: {
+      readonly finger: { readonly columns: number; readonly rows: number };
+      readonly toe: { readonly columns: number; readonly rows: number };
+    };
+    readonly eyelidPort?: {
+      readonly columns: number;
+      readonly rows: number;
+    };
+    readonly mouthPort?: {
+      readonly columns: number;
+      readonly rowStepMm: number;
+      readonly collarMm: readonly number[];
+    };
     readonly shoulderContactPortMarginMm: number;
     readonly breastFanFill: IHumanBreastFanFillParams;
     readonly noseProfiles: readonly IAutoMovieConstructionBandProfile[];

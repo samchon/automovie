@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { READ_XPBD_JOINT_DIRECTIONS_AXES } from "./READ_XPBD_JOINT_DIRECTIONS_AXES";
 import { completeReadXpbdJointDirections } from "./completeReadXpbdJointDirections";
 import { readXpbdJointAxisUnit } from "./readXpbdJointAxisUnit";

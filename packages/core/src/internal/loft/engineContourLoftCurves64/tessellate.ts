@@ -6,7 +6,7 @@ import type {
   IAutoMovieCubicBezierCurve64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/AutoMovieCoreBernsteinSubdivision64";
+import { AutoMovieCoreBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieCoreBernsteinSubdivision64";
 import { assertCurve64 } from "../../curve/engineCurve/assertCurve64";
 import { clone } from "../../curve/engineCurveMath64/clone";
 import { sub } from "../../curve/engineCurveMath64/sub";

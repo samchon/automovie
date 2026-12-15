@@ -18,14 +18,6 @@ import { humanBodyLawTapes } from "./humanBodyLawTapes";
 /**
  * Resolve the exact production limb inputs without generating a body. This
  * lets source-curve checks read the same identity/units as calibration.
- *
- * @evidence contracts/common.md#principled-implementation Uses the same anatomy resolver and input conversion functions as calibrate; no generated geometry is queried.
- * @evidence contracts/common.md#clear-and-simple-design One record exposes the actual pre-skin definitions to production and curve inspection.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Supplied bilateral dimensions retain their own side and units without fixture overrides.
- * @evidence contracts/common.md#meaningful-documentation Separates input resolution from construction and states calibration units.
- * @evidence contracts/performance.md#efficient-algorithms Resolves fixed-size records without lofting any part or realizing a skin.
- * @evidence contracts/performance.md#reuse-equivalent-work Calibrate consumes this exact record instead of repeating a parallel input definition.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Returns owned input records and retains no person or generated object.
  */
 export function humanBodyLawLimbInputs(
   params: IAutoMovieHumanParameters,

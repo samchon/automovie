@@ -3,7 +3,7 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 
 /** One axle of a towed cart: its pivot and the wheels that run on it. */
 export interface ICartAxleWheels {

@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdCollider } from "../../physics/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
 
 /** A collider with the index of the scene body owning it, -1 when the binding names none. */
 export interface IPhysicalSettlingCollider {

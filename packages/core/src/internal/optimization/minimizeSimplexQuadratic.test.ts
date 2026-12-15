@@ -6,7 +6,7 @@ import type {
   IAutoMovieSimplexAtom,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { minimizeSimplexQuadratic } from "./minimizeSimplexQuadratic";
 
 describe("minimizeSimplexQuadratic", () => {

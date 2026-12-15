@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMatrix2 } from "../../../math/AutoMovieCoreMatrix2";
+import type { AutoMovieCoreMatrix2 } from "../../../math/algebra/AutoMovieCoreMatrix2";
 
 /**
  * Invert a 2x2 matrix by its adjugate over its determinant.

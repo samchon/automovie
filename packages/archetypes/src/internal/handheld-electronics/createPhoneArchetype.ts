@@ -2,7 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePhone } from "../../props/AutoMovieArchetypePhone";
+import { AutoMovieArchetypePhone } from "../../props/instrument/AutoMovieArchetypePhone";
 import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
 import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
 import { drawHandheldDevice } from "./drawHandheldDevice";

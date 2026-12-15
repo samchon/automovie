@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionSampling } from "../../../motion/AutoMovieCoreMotionSampling";
+import type { AutoMovieCoreMotionSampling } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 
 /** Values read at a window boundary for each approach. */
 export interface IPlaybackBoundary<

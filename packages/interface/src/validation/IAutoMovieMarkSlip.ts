@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** Per-contact displacement measurements converted to world inspection marks. */
 export namespace IAutoMovieMarkSlip {

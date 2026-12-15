@@ -1,4 +1,3 @@
-import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
@@ -6,11 +5,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanConicSectionMatchShoulders } from "../conic-section/humanConicSectionMatchShoulders";
-import { humanConicSectionPrepare } from "../conic-section/humanConicSectionPrepare";
+import type { IHumanConicLoftResolver } from "./IHumanConicLoftResolver";
 import { humanConicLoftAxis } from "./humanConicLoftAxis";
 import { humanConicLoftPhaseCount } from "./humanConicLoftPhaseCount";
-import { humanConicLoftReader } from "./humanConicLoftReader";
+import { humanConicLoftResolver } from "./humanConicLoftResolver";
 import { humanConicLoftSampled } from "./humanConicLoftSampled";
 
 /**
@@ -64,13 +62,19 @@ const REFINE: { length: number; share: number; least: number } = {
  * @param family The authored definition.
  * @param stations Stations of the emitted layers and of the derived outlines,
  *   mm, increasing.
+ * @param resolver The family's memoized section resolver; absent, a fresh one
+ *   resolves every station on its own. A caller that builds the family more
+ *   than once — the probe lofts and the final part of one leaf — passes one
+ *   resolver so each shared station resolves once.
  */
 export function humanConicLoftPart(
   family: IAutoMovieHumanConicLoft.IFamily,
   requested: number[],
+  resolver?: IHumanConicLoftResolver,
 ): IAutoMovieViewPart {
   if (family.native !== undefined) return family.native.part(family, requested);
-  const read: (s: number) => number[] = humanConicLoftReader(family);
+  const resolved: IHumanConicLoftResolver =
+    resolver ?? humanConicLoftResolver(family);
   const [bottom, top]: [
     IAutoMovieHumanConicLoft.ITip | null,
     IAutoMovieHumanConicLoft.ITip | null,
@@ -94,35 +98,10 @@ export function humanConicLoftPart(
     station: number;
     chain: IAutoMovieHumanConicSection.IChain;
   };
-  const resolveSection = humanConicSectionPrepare(family.layout);
-  const match: IAutoMovieHumanConicLoft.ICurvatureMatch | undefined =
-    family.curvatureMatch;
-  const smoother: (u: number) => number = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
-  function resolve(s: number): IAutoMovieHumanConicSection.IChain {
-    const chain: IAutoMovieHumanConicSection.IChain = resolveSection(read(s));
-    if (match === undefined) return chain;
-    const [start, enter, leave, end] = match.stations;
-    const share: number =
-      smoother((s - start) / (enter - start)) *
-      smoother((end - s) / (end - leave));
-    if (share === 0) return chain;
-    const { anchor } = match;
-    const shoulders: number[] = chain.input.shoulders;
-    const previous: number =
-      (anchor + shoulders.length - 1) % shoulders.length;
-    [shoulders[previous], shoulders[anchor]] =
-      humanConicSectionMatchShoulders(
-        chain.input,
-        family.layout,
-        anchor,
-        share,
-      );
-    return chain;
-  }
   function section(station: number): Section {
     return {
       station,
-      chain: resolve(station),
+      chain: resolved.resolve(station),
     };
   }
   const sections: Section[] = [];
@@ -188,6 +167,15 @@ export function humanConicLoftPart(
       0,
     );
   }
+  // The cap's knots and its rings both stand at equal steps of the root of the distance to the tip, the engine's pole parameter.
+  const capShares: number[] = Array.from(
+    { length: CAP_KNOTS + 1 },
+    (_: unknown, k: number): number => k / (CAP_KNOTS + 1),
+  );
+  const capParameters: number[] = capShares.map(
+    (x: number): number => x * x,
+  );
+
   // All outlines consume the same adjacent sections. The first difference
   // measures taper and the second measures bend in the cap's own length.
   function prepareCap(
@@ -196,10 +184,12 @@ export function humanConicLoftPart(
   ): ICap {
     const inward: number = Math.sign(end.from - end.tip);
     const length: number = Math.abs(end.from - end.tip);
-    const one: IAutoMovieHumanConicSection.IChain = resolve(end.from + inward);
+    const one: IAutoMovieHumanConicSection.IChain = resolved.resolve(
+      end.from + inward,
+    );
     const two: IAutoMovieHumanConicSection.IChain | undefined =
       end.covered !== true || end.own === true
-        ? resolve(end.from + 2 * inward)
+        ? resolved.resolve(end.from + 2 * inward)
         : undefined;
     const s0: number = size(first);
     const s1: number = size(one);
@@ -211,16 +201,15 @@ export function humanConicLoftPart(
       end.covered === true
         ? 0
         : ((size(two!) - 2 * s1 + s0) / s0) * (end.from - end.tip) ** 2;
-    return { end, length, one, two, s0, taper, bend };
+    const capStations: number[] = capParameters.map(
+      (t: number): number => end.tip + (end.from - end.tip) * t,
+    );
+    return { end, length, one, two, s0, taper, bend, capStations };
   }
-  const bottomCap = bottom === null ? null : prepareCap(bottom, chains[0]!);
-  const topCap = top === null ? null : prepareCap(top, chains.at(-1)!);
-
-  // The cap's knots and its rings both stand at equal steps of the root of the distance to the tip, the engine's pole parameter.
-  const capShares: number[] = Array.from(
-    { length: CAP_KNOTS + 1 },
-    (_: unknown, k: number): number => k / (CAP_KNOTS + 1),
-  );
+  const bottomCap: ICap | null =
+    bottom === null ? null : prepareCap(bottom, chains[0]!);
+  const topCap: ICap | null =
+    top === null ? null : prepareCap(top, chains.at(-1)!);
 
   // A coordinate is zero at a tip; an angle or a shoulder keeps the cap's first section's value there. Each cap knot is that section scaled
   // by the tip's factor (`ITip`).
@@ -234,11 +223,25 @@ export function humanConicLoftPart(
     site: string,
     pick: (chain: IAutoMovieHumanConicSection.IChain) => number,
   ): IAutoMovieViewPart.IKnot[] {
-    const { end, length, one, two, s0, taper, bend } = prepared;
-    const middle: number = along === null ? 0 : (end.centre?.[along] ?? 0);
+    const { end, length, one, two, s0, taper, bend, capStations }: ICap =
+      prepared;
+    if (along === null) {
+      const constantKnots: IAutoMovieViewPart.IKnot[] = new Array<
+        IAutoMovieViewPart.IKnot
+      >(capStations.length);
+      for (let k: number = 0; k < capStations.length; ++k) {
+        constantKnots[k] = {
+          site: site + "." + k,
+          station: capStations[k]!,
+          value,
+        };
+      }
+      return constantKnots;
+    }
+    const middle: number = end.centre?.[along] ?? 0;
     // The own end's next two section reads, or null where the end is not its own.
     const reads: number[] | null =
-      end.own === true && along !== null ? [pick(one), pick(two!)] : null;
+      end.own === true ? [pick(one), pick(two!)] : null;
     const [x1, x2]: (number | undefined)[] = reads ?? [];
     const x0: number = value;
     const own: boolean = reads !== null && Math.abs(x0) > OWN_LEAST * s0;
@@ -255,16 +258,19 @@ export function humanConicLoftPart(
           );
     const b: number = 2 * q - 1 - 2 * c;
     const a: number = 1 - b - c;
-    return capShares.map((x: number, k: number): IAutoMovieViewPart.IKnot => {
-      const t: number = x * x;
+    const knots: IAutoMovieViewPart.IKnot[] = new Array<
+      IAutoMovieViewPart.IKnot
+    >(capParameters.length);
+    for (let k: number = 0; k < capParameters.length; ++k) {
+      const t: number = capParameters[k]!;
       const g: number = Math.sqrt(t * (a + t * (b + t * c)));
-      return {
+      knots[k] = {
         site: site + "." + k,
-        station: end.tip + (end.from - end.tip) * t,
-        value:
-          along === null ? value : value * g + 2 * middle * g * (1 - g) ** 2,
+        station: capStations[k]!,
+        value: value * g + 2 * middle * g * (1 - g) ** 2,
       };
-    });
+    }
+    return knots;
   }
 
   // The cap's rings: without them the engine meshed a cap from its first section straight to its pole, a cone ending in a flat disc.
@@ -379,27 +385,28 @@ export function humanConicLoftPart(
   }
 
   // Phases round the part: its widest section's girth, as the ellipse on its half extents (Ramanujan's perimeter), at `PHASE_MM` apart.
-  const girth: number = Math.max(
-    ...chains.map((chain: IAutoMovieHumanConicSection.IChain): number => {
-      const [a, b]: number[] = [0, 1].map(
-        (c: number): number =>
-          (Math.max(
-            ...chain.input.points.map(
-              (p: AutoMovieVector2Tuple): number => p[c]!,
-            ),
-          ) -
-            Math.min(
-              ...chain.input.points.map(
-                (p: AutoMovieVector2Tuple): number => p[c]!,
-              ),
-            )) /
-          2,
-      );
-      return (
-        Math.PI * (3 * (a! + b!) - Math.sqrt((3 * a! + b!) * (a! + 3 * b!)))
-      );
-    }),
-  );
+  let girth: number = -Infinity;
+  for (let i: number = 0; i < chains.length; ++i) {
+    const pts: readonly AutoMovieVector2Tuple[] = chains[i]!.input.points;
+    let minU: number = Infinity;
+    let maxU: number = -Infinity;
+    let minV: number = Infinity;
+    let maxV: number = -Infinity;
+    for (let k: number = 0; k < pts.length; ++k) {
+      const p: AutoMovieVector2Tuple = pts[k]!;
+      const u: number = p[0];
+      const v: number = p[1];
+      if (u < minU) minU = u;
+      if (u > maxU) maxU = u;
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+    }
+    const a: number = (maxU - minU) / 2;
+    const b: number = (maxV - minV) / 2;
+    const perimeter: number =
+      Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+    if (perimeter > girth) girth = perimeter;
+  }
 
   // And no farther apart than the finest relief net's columns, as the layers are cut to its rows: a net shows only what the rings sample.
   const made: IAutoMovieViewPart = {
@@ -460,4 +467,5 @@ interface ICap {
   s0: number;
   taper: number;
   bend: number;
+  capStations: number[];
 }

@@ -1,6 +1,6 @@
-import type { IAutoMovieFormationMotion } from "../production/IAutoMovieFormationMotion";
-import type { IAutoMovieFormationPlacement } from "../production/IAutoMovieFormationPlacement";
-import type { IAutoMovieFormationSlotMotion } from "../production/IAutoMovieFormationSlotMotion";
+import type { IAutoMovieFormationMotion } from "../production/formation/IAutoMovieFormationMotion";
+import type { IAutoMovieFormationPlacement } from "../production/formation/IAutoMovieFormationPlacement";
+import type { IAutoMovieFormationSlotMotion } from "../production/formation/IAutoMovieFormationSlotMotion";
 import type { IAutoMovieScene } from "../scene/IAutoMovieScene";
 
 /**

@@ -1,4 +1,4 @@
-import type { IAutoMovieEvaluateCameraClearanceBox } from "../production/IAutoMovieEvaluateCameraClearanceBox";
+import type { IAutoMovieEvaluateCameraClearanceBox } from "../production/capture/IAutoMovieEvaluateCameraClearanceBox";
 
 /** One current world-space obstacle bound at one fixed-clock instant. */
 export interface IAutoMovieCameraClearanceObstacleState {

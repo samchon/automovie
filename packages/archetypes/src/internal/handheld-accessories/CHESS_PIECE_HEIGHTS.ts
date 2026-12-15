@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChessPiece } from "../../props/AutoMovieArchetypeChessPiece";
+import type { AutoMovieArchetypeChessPiece } from "../../props/equipment/AutoMovieArchetypeChessPiece";
 
 /**
  * FIDE's Standards of Chess Equipment, section 2.3: "King – 9.5 cm", "Queen –

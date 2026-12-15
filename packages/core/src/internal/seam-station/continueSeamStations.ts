@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../geometry/curve/AutoMovieCoreStationHermite";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { FINITE } from "../loft/engineLoftContract/FINITE";
 import { jet } from "../loft/engineLoftContract/jet";
@@ -66,12 +66,14 @@ export function continueSeamStations(
   const lifted: boolean = rows.some(
     (l: IAutoMovieLoftChain.ILayer): boolean => l.lift !== undefined,
   );
-  const lifts: number[][] = rows.map(
-    (l: IAutoMovieLoftChain.ILayer): number[] =>
-      l.lift !== undefined
-        ? [...l.lift]
-        : new Array<number>(l.coefficients.length / 2).fill(0),
-  );
+  const lifts: number[][] = lifted
+    ? rows.map(
+        (l: IAutoMovieLoftChain.ILayer): number[] =>
+          l.lift !== undefined
+            ? [...l.lift]
+            : new Array<number>(l.coefficients.length / 2).fill(0),
+      )
+    : [];
   const lS: number[][] = lifted
     ? readLoftSeamSlopes(t, lifts, readLoftSeamCurvatures(t, lifts))
     : [];

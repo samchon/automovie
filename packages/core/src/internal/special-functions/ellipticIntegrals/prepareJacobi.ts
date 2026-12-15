@@ -1,4 +1,4 @@
-import type { AutoMovieCoreEllipticFunctions } from "../../../math/AutoMovieCoreEllipticFunctions";
+import type { AutoMovieCoreEllipticFunctions } from "../../../math/calculus/AutoMovieCoreEllipticFunctions";
 import { MACHEP } from "./MACHEP";
 
 /**

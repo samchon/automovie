@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionCannon } from "../../cannon/AutoMovieMotionCannon";
+import type { AutoMovieMotionCannon } from "../../templates/cannon/AutoMovieMotionCannon";
 import { refusePropMotion } from "../entity-interaction/prop-motion/refusePropMotion";
 import { SOLID_SPHERE_GYRATION } from "./SOLID_SPHERE_GYRATION";
 import { readShotCentreOffset } from "./readShotCentreOffset";
@@ -36,7 +36,7 @@ export function prepareCannonShot<Link extends string>(
   const speed: number = props.muzzleSpeed ?? launch.speed;
   const gravity: IAutoMovieVector3 =
     props.gravity === undefined
-      ? { ...AutoMovieCoreGravity.DOWN }
+      ? AutoMovieCoreGravity.down()
       : { ...props.gravity };
   const groundHeight: number = ground.height ?? 0;
   const friction: number = ground.friction ?? 0;

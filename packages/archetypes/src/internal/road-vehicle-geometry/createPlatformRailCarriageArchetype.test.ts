@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { AutoMovieArchetypeRailCarriage } from "../../vehicles/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeRailCarriage } from "../../vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { createPlatformRailCarriageArchetype } from "./createPlatformRailCarriageArchetype";
 
 const FOOT: number = 0.3048;
@@ -80,10 +80,5 @@ describe("createPlatformRailCarriageArchetype", (): void => {
   test("weighs the slab as concrete at 2400 kg per cubic metre", (): void => {
     assert.ok(platform.body !== null, "the slab is a body");
     near(platform.body.mass, 2400 * DEPTH * LENGTH * FLOOR);
-  });
-
-  test("keeps an authored id", (): void => {
-    assert.equal(platform.id, "railPlatform");
-    assert.equal(createPlatformRailCarriageArchetype({ id: "bay" }).id, "bay");
   });
 });

@@ -1,8 +1,9 @@
-import type { AutoMovieCoreMotionKeyCurve } from "@automovie/core";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { prepareRelateHumanRotation } from "../action-preparation/prepareRelateHumanRotation";
-import { type IHumanKeyTrack } from "./IHumanKeyTrack";
+import type { IHumanKeyReader } from "./IHumanKeyReader";
+import type { IHumanKeyTrack } from "./IHumanKeyTrack";
+import { encodeHumanPolynomial } from "./encodeHumanPolynomial";
 import { polynomialThroughReads } from "./polynomialThroughReads";
 import type { IKey } from "./prepare-human-curve/IKey";
 import type { ISegment } from "./prepare-human-curve/ISegment";
@@ -22,36 +23,16 @@ import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
 export function prepareHumanCurve(
   channel: IHumanKeyTrack,
   rootStops: boolean = false,
-  read: (t: number) => readonly number[] = generatedReader(channel),
+  read: IHumanKeyReader = generatedReader(channel),
 ): IAutoMovieMotionHumanPreparedCurve {
   const keys: readonly IKey[] = channel.keys;
   const times: number[] = keys.map(({ time }: IKey): number => time);
   const width: 1 | 3 | 4 =
     channel.type === "scalar" ? 1 : channel.type === "vector" ? 3 : 4;
-  if (
-    rootStops && channel.type === "vector" && times.length > 1 &&
-    channel.keys.every(({ type }): boolean => type === "stop")
-  ) {
-    const coefficients: number[] = channel.keys.slice(1).flatMap(
-      (to: AutoMovieCoreMotionKeyCurve.IVectorKey, i: number): readonly number[] => {
-        const from: AutoMovieCoreMotionKeyCurve.IVectorKey = channel.keys[i]!;
-        const duration: number = to.time - from.time;
-        // Use the engine's minimum-jerk polynomial (Flash and Hogan 1985).
-        // Fitting absolute samples can change the moving terms after a constant
-        // offset, which loses the exact shared-displacement proof.
-        return (["x", "y", "z"] as const).flatMap((axis): readonly number[] => {
-          const start: number = from.value[axis];
-          const cubicScale: number =
-            (to.value[axis] - start) / duration / duration / duration;
-          return [
-            start, 0, 0, 10 * cubicScale, -15 * cubicScale / duration,
-            6 * cubicScale / duration / duration,
-          ];
-        });
-      },
+  if (width !== 4 && read.rate !== undefined)
+    return encodeHumanPolynomial(
+      times, keys, width, read.at, read.rate, rootStops,
     );
-    return { times, width: 3, degree: 5, coefficients, minimumJerk: true };
-  }
   const values: number = width === 4 ? 3 : width;
   const segments: readonly ISegment[] =
     keys.length === 1
@@ -72,15 +53,15 @@ export function prepareHumanCurve(
   const origins: number[] = [];
   const coefficients: number[] = [];
   for (const { start, span, degree: own } of segments) {
-    const origin: readonly number[] = read(start);
+    const origin: readonly number[] = read.at(start);
     if (width === 4) origins.push(...origin);
     const relate: (value: readonly number[]) => readonly number[] =
       width === 4
         ? prepareRelateHumanRotation(origin)
         : (value: readonly number[]): readonly number[] => value;
-    const reads: (readonly number[])[] = [];
-    for (let x: number = 0; x <= own; ++x)
-      reads.push(relate(read(start + (own === 0 ? 0 : (x * span) / own))));
+    const reads: (readonly number[])[] = [relate(origin)];
+    for (let x: number = 1; x <= own; ++x)
+      reads.push(relate(read.at(start + (x * span) / own)));
     for (let v: number = 0; v < values; ++v) {
       const component: number = v;
       const polynomial: number[] = polynomialThroughReads(
@@ -102,7 +83,7 @@ export function prepareHumanCurve(
 
 /** Authored channels supply their admitted reader. Internally generated keys
  * must already be a valid channel on the law's own clock. */
-function generatedReader(channel: IHumanKeyTrack): (t: number) => readonly number[] {
+function generatedReader(channel: IHumanKeyTrack): IHumanKeyReader {
   const prepared: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(
     channel,
   );

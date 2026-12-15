@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 import { prepareFirstAtOrAfter } from "../keyframes/keyframeSearch/prepareFirstAtOrAfter";
 import { length, scale as scaleVector3 } from "../vectors/vector3";
 import type { IPhysicalWorldBalanceDisturbance } from "./IPhysicalWorldBalanceDisturbance";

@@ -5,8 +5,8 @@ import {
   type IAutoMovieTwoBoneArticulation,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsChains } from "../../kinematics/AutoMovieCoreKinematicsChains";
-import type { AutoMovieCoreMotionKinematics } from "../../motion/AutoMovieCoreMotionKinematics";
+import { AutoMovieCoreKinematicsChains } from "../../kinematics/forward/AutoMovieCoreKinematicsChains";
+import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { preparePlantAngles } from "./preparePlantAngles";
 
 /**

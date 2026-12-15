@@ -30,6 +30,7 @@ import type { ILegShiftTrajectory } from "./prepare-human-reach-leg-shift/ILegSh
 import type { IReachDisc } from "./prepare-human-reach-leg-shift/IReachDisc";
 import { nearestInDiscs } from "./prepare-human-reach-leg-shift/nearestInDiscs";
 import { reachDisc } from "./prepare-human-reach-leg-shift/reachDisc";
+import { readHumanLegLengths } from "./readHumanLegLengths";
 
 /** Prepare a level shift and close the opposite leg on its entry plant. */
 export function prepareHumanReachLegShift(
@@ -50,9 +51,10 @@ export function prepareHumanReachLegShift(
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
     context.body,
   );
-  const { thigh, shank }: typeof context.body.measure = context.body.measure;
-  const reach: number = thigh + shank;
-  const fittedReach: number = reach - AutoMovieCoreFilmTolerance.REFINEMENT;
+  const moving: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(context.body, side);
+  const planted: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(context.body, standing);
+  const reach: number = moving.thigh + moving.shank;
+  const supportRadius: number = planted.thigh + planted.shank;
   const times: number[] = [trajectory.start];
   for (const { time } of trajectory.keys)
     if (time > times[times.length - 1]!) times.push(time);
@@ -73,8 +75,11 @@ export function prepareHumanReachLegShift(
     const base: IAutoMovieMotionHumanPosture = observed.value;
     let root: IAutoMovieVector3 = base.root;
     if (time !== trajectory.start && time !== trajectory.end) {
+      const material: ReturnType<NonNullable<typeof trajectory.read.material>> =
+        trajectory.read.material?.(time);
+      const radius: number = material?.radius ?? reach;
       const aimed: ReturnType<NonNullable<typeof trajectory.read.observe>> = observeHumanReach(
-        trajectory.read,
+        material?.read ?? trajectory.read,
         base,
         time,
       );
@@ -86,7 +91,7 @@ export function prepareHumanReachLegShift(
         humanPostureHeading(base),
         base.joints.hips,
       );
-      if (AutoMovieCoreVector3.distance(hips[side], goal) > reach) {
+      if (AutoMovieCoreVector3.distance(hips[side], goal) > radius) {
         if (!foot.planted || plant === undefined)
           return withContactWarnings(refuseHumanMotion({
             performer: context.subject,
@@ -99,12 +104,12 @@ export function prepareHumanReachLegShift(
         const reaching: IReachDisc | undefined = reachDisc(
           hips[side],
           goal,
-          fittedReach,
+          radius - AutoMovieCoreFilmTolerance.REFINEMENT,
         );
         const support: IReachDisc | undefined = reachDisc(
           hips[standing],
           foot.ankle,
-          reach,
+          supportRadius,
         );
         const move: IAutoMovieVector3 | undefined =
           reaching === undefined || support === undefined

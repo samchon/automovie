@@ -1,4 +1,4 @@
-import type { AutoMovieMotionHumanExpression } from "../../../everyday/AutoMovieMotionHumanExpression";
+import type { AutoMovieMotionHumanExpression } from "../../../templates/everyday/tasks/AutoMovieMotionHumanExpression";
 import type { IPain } from "./IPain";
 
 export const PAIN: Readonly<Record<AutoMovieMotionHumanExpression.PainSite, IPain>> = {

@@ -21,11 +21,6 @@ function build(kind: AutoMovieArchetypeInstrument.Kind, params: Partial<Record<A
 }
 
 describe("createInstrumentBuild", (): void => {
-  test("sounds the bugle as metal and every other instrument as wood", (): void => {
-    assert.equal(build("bugle", {}, 1).archetype.acoustic, "metal");
-    for (const kind of ["guitar", "violin", "sideDrum", "uprightPiano"] satisfies ("guitar" | "violin" | "sideDrum" | "uprightPiano")[]) assert.equal(build(kind, {}, 1).archetype.acoustic, "wood", kind);
-  });
-
   test("weighs the instrument at the mass it drew and hands the construction the same draw", (): void => {
     const { archetype, drawn } = build("violin", {}, 5);
     assert(drawn.mass !== undefined, "a mass is drawn");
@@ -40,8 +35,7 @@ describe("createInstrumentBuild", (): void => {
     assert.equal(build("guitar", { scale }, 3).drawn.scale, scale);
   });
 
-  test("names the archetype as asked and refuses a dimension of another kind", (): void => {
-    assert.equal(build("sideDrum", {}, 1).archetype.name, "a sideDrum");
+  test("refuses a dimension of another kind", (): void => {
     const keyHeight: number | undefined = build("uprightPiano", {}, 1).drawn.keyHeight;
     assert(keyHeight !== undefined, "the piano draws its key height");
     assertArchetypeRefused(

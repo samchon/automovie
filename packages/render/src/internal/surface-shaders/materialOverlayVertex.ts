@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/IAutoMovieRenderMaterialOverlayShape";
+import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShape";
 
 /**
  * The vertex shader passing each overlay image's transformed UV.

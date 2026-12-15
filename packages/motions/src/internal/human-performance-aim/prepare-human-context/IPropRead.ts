@@ -11,4 +11,7 @@ export interface IPropRead {
 
   /** Whether a flight, rest-window, or non-instantaneous query was invoked. */
   dynamic: boolean;
+
+  /** Checks that admit the curves without contributing numerical inputs to them. */
+  admissions?: (() => boolean)[];
 }

@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreMotionTrajectoryPlanner, type AutoMovieCoreMotionTraffic } from "@automovie/core";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import type { AutoMovieMotionTraffic } from "../../../entity/AutoMovieMotionTraffic";
+import type { AutoMovieMotionTraffic } from "../../../primitives/entity/vehicle/AutoMovieMotionTraffic";
 import { street } from "./street";
 
 /** A lane drawn from second 30 to 40, 50 m along +Z at x = 3. */

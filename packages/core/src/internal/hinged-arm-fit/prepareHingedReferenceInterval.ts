@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreRomTolerance } from "../../rom/AutoMovieCoreRomTolerance";
 import type { HingedIntervalBound } from "./HingedIntervalBound";
 import type { HingedUpperRotation } from "./HingedUpperRotation";

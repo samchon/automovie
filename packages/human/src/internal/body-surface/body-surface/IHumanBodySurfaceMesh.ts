@@ -3,8 +3,8 @@ import type {
   IAutoMovieHumanSurfaceContext,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/AutoMovieHumanBodySurfaceContact";
-import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/AutoMovieHumanBodySurfacePoles";
+import type { AutoMovieHumanBodySurfaceContact } from "../../../generation/body/surface/AutoMovieHumanBodySurfaceContact";
+import type { AutoMovieHumanBodySurfacePoles } from "../../../generation/body/surface/AutoMovieHumanBodySurfacePoles";
 
 /** Mesh and boundary data shared by measurement and shading. */
 export interface IHumanBodySurfaceMesh {

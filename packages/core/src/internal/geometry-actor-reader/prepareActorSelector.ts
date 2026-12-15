@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHumanoidJointAxes } from "../../kinematics/AutoMovieCoreHumanoidJointAxes";
+import { AutoMovieCoreHumanoidJointAxes } from "../../kinematics/joint/AutoMovieCoreHumanoidJointAxes";
 import { placeTransformedPoint } from "../film-shared/placeTransformedPoint";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";

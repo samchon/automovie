@@ -16,14 +16,13 @@ import {
   scale,
   subtract,
 } from "../vectors/vector3";
-import type { IBalanceMoment } from "./IBalanceMoment";
 import { prepareExit } from "./prepareExit";
 import { prepareHullMargin } from "./prepareHullMargin";
 import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";
 
 export function prepareResolveBalanceOutcome(
-  props: Omit<IAutoMovieResolveBalanceOutcome.IProps, keyof IBalanceMoment>,
-): (moment: IBalanceMoment) => IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> {
+  props: Omit<IAutoMovieResolveBalanceOutcome.IProps, keyof IAutoMovieResolveBalanceOutcome.IMoment>,
+): (moment: IAutoMovieResolveBalanceOutcome.IMoment) => IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> {
   const { mass, length, reach, step } = props;
   const invalid = (["mass", "length", "reach", "step"] as const)
     .find((axis): boolean => props[axis] <= 0);
@@ -55,7 +54,7 @@ export function prepareResolveBalanceOutcome(
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
     prepareConvexHull2D();
   return (
-    moment: IBalanceMoment,
+    moment: IAutoMovieResolveBalanceOutcome.IMoment,
   ): IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> => {
     const refused = refuseMoment(moment);
     if (refused !== null) return refused;
@@ -156,7 +155,7 @@ export function prepareResolveBalanceOutcome(
 }
 
 function refuseMoment(
-  moment: IBalanceMoment,
+  moment: IAutoMovieResolveBalanceOutcome.IMoment,
 ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> | null {
   if (moment.first !== undefined && moment.first <= 0)
     return refusePositive("first", moment.first);

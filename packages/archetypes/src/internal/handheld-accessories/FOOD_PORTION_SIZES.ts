@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFoodPortion } from "../../props/AutoMovieArchetypeFoodPortion";
+import type { AutoMovieArchetypeFoodPortion } from "../../props/household/AutoMovieArchetypeFoodPortion";
 
 /**
  * Each portion's size, metres and kilograms. No source is read: every figure is

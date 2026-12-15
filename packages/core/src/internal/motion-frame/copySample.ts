@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { copyTransform } from "./copyTransform";
 
 export function copySample(

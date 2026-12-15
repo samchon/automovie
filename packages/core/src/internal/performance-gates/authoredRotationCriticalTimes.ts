@@ -1,6 +1,6 @@
 import { IAutoMovieClip } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { keyQuaternion } from "./keyQuaternion";
 
 /**

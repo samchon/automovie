@@ -1,14 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
+import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { readScaffoldAddArguments } from "./readScaffoldAddArguments";
 
 test("splits add targets into a known family and an unpadded segment", () => {
-  const cases: readonly [readonly string[], AutoMovieCommand][] = [
+  const cases: readonly [readonly string[], IAutoMovieCommand][] = [
     [
       ["shorts/kickboxing"],
-      { command: "add", family: "shorts", directory: "kickboxing", force: false },
+      {
+        command: "add",
+        family: "shorts",
+        directory: "kickboxing",
+        force: false,
+      },
     ],
     [
       ["--force", "series/napoleon", "--name", "napoleon-imperator"],
@@ -30,10 +35,16 @@ test("explains invalid add targets and disallowed options", () => {
     [[], /received 0/u],
     [["shorts/a", "series/b"], /received 2/u],
     ...["kickboxing", "features/kickboxing", "shorts/a/b"].map(
-      (target: string): [string[], RegExp] => [[target], /shorts\/<name> or series\/<name>/u],
+      (target: string): [string[], RegExp] => [
+        [target],
+        /shorts\/<name> or series\/<name>/u,
+      ],
     ),
     ...["shorts/", "shorts/..", "shorts/a:b"].map(
-      (target: string): [string[], RegExp] => [[target], /portable directory name/u],
+      (target: string): [string[], RegExp] => [
+        [target],
+        /portable directory name/u,
+      ],
     ),
     [["shorts/ padded"], /without surrounding spaces/u],
     [["shorts/a", "--workspace"], /accepts --name and --force/u],

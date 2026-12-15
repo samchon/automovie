@@ -30,11 +30,9 @@ describe("createUmbrellaArchetype", (): void => {
 
   test("furls the ribs on a runner when closed, and opens the canopy's full diameter under the shaft's top when open", (): void => {
     const closed = requireArchetypeFixture(createUmbrellaArchetype({ model: "classic" }));
-    assert.equal(closed.name, "umbrella");
     assert.equal(closed.affordance("runner").kind, "slider");
     assert.throws((): unknown => closed.affordance("canopy"));
     const open = requireArchetypeFixture(createUmbrellaArchetype({ model: "classic", open: true }));
-    assert.equal(open.name, "open umbrella");
     assert.throws((): unknown => open.affordance("runner"));
     const canopy = open.affordance("canopy");
     assert.equal(canopy.width, 1.2);

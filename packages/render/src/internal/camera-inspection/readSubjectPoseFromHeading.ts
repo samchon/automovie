@@ -1,10 +1,9 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/IAutoMovieRenderViewerSubjectLens";
-import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
-import type { IViewerPoseFromHeadingImplementationClip } from "./IViewerPoseFromHeadingImplementationClip";
-import type { IViewerPoseFromHeadingImplementationHeadingDeg } from "./IViewerPoseFromHeadingImplementationHeadingDeg";
-import type { IViewerPoseFromHeadingImplementationPosition } from "./IViewerPoseFromHeadingImplementationPosition";
+import type { AutoMovieRenderSubjectViewpoint } from "../../scene/camera/AutoMovieRenderSubjectViewpoint";
+import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/viewer/IAutoMovieRenderViewerSubjectLens";
+import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/skeletal/IAutoMovieRenderViewerSubjectPose";
 
 /**
  * Resolve an inspection heading into a target one metre ahead: yaw zero faces
@@ -13,10 +12,10 @@ import type { IViewerPoseFromHeadingImplementationPosition } from "./IViewerPose
  * comparisons.
  */
 export function readSubjectPoseFromHeading(
-  position: IViewerPoseFromHeadingImplementationPosition,
-  headingDeg: IViewerPoseFromHeadingImplementationHeadingDeg,
+  position: IAutoMovieVector3,
+  headingDeg: AutoMovieRenderSubjectViewpoint.IHeading,
   lens: IAutoMovieRenderViewerSubjectLens,
-  clip: IViewerPoseFromHeadingImplementationClip,
+  clip: AutoMovieRenderSubjectViewpoint.IClipPlanes,
 ): IAutoMovieRenderViewerSubjectPose {
   if (clip.near <= 0 || clip.far <= clip.near)
     throw new RangeError(

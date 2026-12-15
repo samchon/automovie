@@ -1,4 +1,4 @@
-import { AutoMovieCoreSolidVector as V } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector as V } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
 import type { PrepareSplitForkSkinField } from "./PrepareSplitForkSkinField";
 import type { PrepareSplitForkSkinJet } from "./PrepareSplitForkSkinJet";

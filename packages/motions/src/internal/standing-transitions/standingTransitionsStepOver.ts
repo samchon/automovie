@@ -10,7 +10,7 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
-} from "../../authoring/index";
+} from "../../primitives/human/authoring/index";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { DOUBLE_SUPPORT } from "./DOUBLE_SUPPORT";
 import { SETTLE } from "./SETTLE";

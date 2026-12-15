@@ -129,6 +129,7 @@ export function prepareApproach(
     const frame: IAutoMovieRigidTransform = flight.frame(t);
     return {
       launch: flight.published,
+      released: flight.launch,
       sample: flight.frame,
       frame,
       before: before === t ? frame : flight.frame(before),

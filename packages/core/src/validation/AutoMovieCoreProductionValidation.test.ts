@@ -1089,10 +1089,6 @@ describe("AutoMovieCoreProductionValidation.validateFilmContinuity walks", (): v
    *    warns at that cut's opening translation path, keyed by beat index.
    * 4. A nonsensical tolerance is a range error that short-circuits before any
    *    snapshot is compared.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish no-cut films from resumed and one-metre-drift cuts and name the early invalid-tolerance check.
-   * @evidence contracts/development/testing.md#behavioral-verification The test passes authored beat arrays through validateFilmContinuity and inspects warnings and paths. It varies only the next beat's starting position and supplies a separate invalid tolerance case.
-   * @evidence contracts/development/testing.md#independent-expectations An empty or single-beat sequence has no adjacent pair. The fixture ends its first walk at x = 1, so a second beat staged at x = 1 resumes and one staged at x = 0 drifts by one metre at the next translation path.
    */
   test("the whole-film continuity linter (#1172): walk the film in playback order and compare each beat's opening against the previous beat's end", (): void => {
     assert.deepEqual(AutoMovieCoreProductionValidation.validateFilmContinuity({ beats: [] }), { success: true, value: null }, "an empty film passes");
@@ -1132,10 +1128,6 @@ describe("AutoMovieCoreProductionValidation.validateSurfaceHeightRule", (): void
    * 3. Too small, fractional and unsafe dimensions report the affected axis.
    * 4. A missing sample reports the count.
    * 5. A rounded-together axis reports the spacing which collapses its knots.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each field family and the exact level at which its refusal is reported.
-   * @evidence contracts/development/testing.md#behavioral-verification Passes authored rules to the public Engine validator and compares the collected paths for all admitted and refused cases as one batch.
-   * @evidence contracts/development/testing.md#independent-expectations A 2 by 2 grid needs four samples, 2.5 is not an integer, and adding a one-metre pitch at 2^54 metres rounds to the same coordinate. The expected field paths are authored alongside those inputs.
    */
   test("admit the numerical inputs used by the world height reader", (): void => {
     const lattice: IAutoMovieHeightRule.IHeightfield = {
@@ -1204,10 +1196,6 @@ describe("AutoMovieCoreProductionValidation.validateScriptTree", (): void => {
    *    and `[5].temporal`; b1 interacting with itself and `ghost` at
    *    `[4].interactsWith[0]` and `[1]`; b1 claiming `ghost` at
    *    `[4].payload.beat`; b2 claiming beat-1 again at `[5].payload.beat`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers screenplay tree admission, deep traversal and located parent, time, interaction and beat-ownership faults.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateScriptTree on typed nodes and flat beats, including an intent-only tree, 10,000 nested refinements and literal invalid references.
-   * @evidence contracts/development/testing.md#independent-expectations The graph literals determine which parent and reference ids exist, which links self-reference and who claims each beat. Reclaiming beat-1 gives a duplicate owner. The constructed deep chain is acyclic and must validate.
    */
   test("validateScriptTree admits a screenplay refinement tree joined one-to-one to the flat beats, and names the node field that breaks it", (): void => {
     const fixture: Input = createScriptTreeFixture();
@@ -1318,10 +1306,6 @@ describe("AutoMovieCoreProductionValidation.validateSpace", (): void => {
    * 2. A second surface with the id `floor` is a type finding at `surfaces[1].id`; a
    *    two-point footprint and three collinear points are type findings at
    *    `.polygon`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers walkable concave and collinear-edge footprints, duplicate surfaces and invalid polygon cardinality or extent.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateSpace on the floor-and-ramp fixture and isolated footprint or identity edits.
-   * @evidence contracts/development/testing.md#independent-expectations An L shape still has area and an extra vertex along a valid edge preserves the polygon. Two points or three collinear vertices enclose none. Reusing floor gives the known later id path.
    */
   test("validateSpace admits a walkable space before ground queries read it", (): void => {
     const { v, valid, withSurface }: ReturnType<typeof validationSpaceFixtures> =

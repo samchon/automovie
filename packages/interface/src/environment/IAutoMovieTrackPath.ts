@@ -1,5 +1,5 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /** A spatial path shared by rails, carriers and performer contacts. */
 export namespace IAutoMovieTrackPath {

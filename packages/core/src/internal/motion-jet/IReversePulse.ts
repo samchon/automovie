@@ -1,4 +1,4 @@
-import { AutoMovieCoreMotionBallistic } from "../../motion/AutoMovieCoreMotionBallistic";
+import { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import type { IAxialState } from "./IAxialState";
 
 export interface IReversePulse {

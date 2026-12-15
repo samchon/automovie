@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1NativeSites } from "../../../generation/AutoMovieHumanF1NativeSites";
+import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
 
 /**
  * The bind segment that carries each run of each path, by run index: the segment whose length moves the run's far end, or, for a run

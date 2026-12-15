@@ -6,9 +6,9 @@ import type {
   IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreSolidTraceSolve";
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/solid/AutoMovieCoreSolidTraceSolve";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
 

@@ -1,4 +1,4 @@
-import type { IAutoMovieResolveBeatProps } from "../production/IAutoMovieResolveBeatProps";
+import type { IAutoMovieResolveBeatProps } from "../production/timeline/IAutoMovieResolveBeatProps";
 
 /** Data and callback contracts shared by the ValidateFilmContinuity operations. */
 export namespace IAutoMovieValidateFilmContinuity {

@@ -4,8 +4,9 @@ import type {
 } from "@automovie/core";
 import type { IAutoMovieMotionSample } from "@automovie/interface";
 
-import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { prepareApplyPose } from "./prepareApplyPose";
+import type { prepareApplySceneExpression } from "./prepareApplySceneExpression";
 import type { prepareDeferredMotionSampler } from "./prepareDeferredMotionSampler";
 
 /**
@@ -39,6 +40,9 @@ export interface IPlayer {
 
   /** Writes a pose onto the target's bones. */
   readonly place: ReturnType<typeof prepareApplyPose>;
+
+  /** Writes sampled expression morphs, sinks and skinned invalidation without per-frame traversal. */
+  readonly applyExpression: ReturnType<typeof prepareApplySceneExpression>;
 
   /** The last sample written, or null before the first update. */
   lastSample: IAutoMovieMotionSample | null;

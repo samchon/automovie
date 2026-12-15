@@ -12,7 +12,6 @@ describe("createPayStationArchetype", (): void => {
     box(station.parts, "cabinet", [0.29, 1.488, 0.328], { x: 0, y: 0.744, z: 0 });
     box(station.parts, "spacer", [0.29, 0.09, 0.328], { x: 0, y: 1.533, z: 0 });
     box(station.parts, "head", [0.475, 0.226, 0.379], { x: 0, y: 1.691, z: 0 });
-    assert.equal(station.name, "pay station");
   });
 
   test("faces the body's front and side, not the head's", (): void => {

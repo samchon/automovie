@@ -4,7 +4,7 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
+import { AutoMovieArchetypeKayak } from "../../vehicles/water/AutoMovieArchetypeKayak";
 import type { KayakBuilder } from "./KayakBuilder";
 import { hullKayak } from "./hullKayak";
 

@@ -1,7 +1,7 @@
 import type { IAutoMovieResult, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { IAutoMovieCoreMotionChainWave } from "../../motion/IAutoMovieCoreMotionChainWave";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { IAutoMovieCoreMotionChainWave } from "../../motion/evaluation/IAutoMovieCoreMotionChainWave";
 import { prepareAnchoredPeristalticWave } from "../chain-wave/prepareAnchoredPeristalticWave";
 import { preparePeristalticWave } from "../chain-wave/preparePeristalticWave";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";

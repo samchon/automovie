@@ -28,6 +28,23 @@ import {
 import { InspectionScene } from "../internal/test/render/InspectionScene";
 
 describe("film inspection", (): void => {
+  test("disposes a mounted human performance without a verdict reader", async (): Promise<void> => {
+    let disposals: number = 0;
+    const subject: IAutoMovieRenderDrawSubject = AutoMovieRenderFilm.subject("cast", {
+      durationSeconds: 1,
+      fps: 24,
+      create: async (): Promise<IAutoMovieRenderFilmProduction<unknown>> => ({
+        scene: new THREE.Scene(),
+        camera: new THREE.PerspectiveCamera(),
+        seek: (): void => {},
+        dispose: (): void => { ++disposals; },
+        humanPerformance: (): unknown => ({}),
+      }),
+    });
+    await assert.rejects(async (): Promise<IAutoMovieRenderDrawScene> => subject.create(), /AutoMovieMotionHumanVerdictInspection\.read/);
+    assert.equal(disposals, 1);
+  });
+
   /**
    * Inspect an in-memory film through its draw subject on playback, a reverse
    * seek, selected capture frames and a delivery pass.

@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { SIDES } from "../../reference-frames/SIDES";
 import type { ICarryHold } from "./ICarryHold";

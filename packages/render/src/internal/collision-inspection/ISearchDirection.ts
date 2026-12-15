@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionSolid } from "./ICollisionSolid";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 

@@ -27,7 +27,7 @@ export function solidCycleRead(
     period,
     prepared,
   )) {
-    let on = prepared?.on?.[crossing.index];
+    let on: boolean | undefined = prepared?.on?.[crossing.index];
     if (on === undefined) {
       const at = solidCycleOn(
         curve,
@@ -36,6 +36,10 @@ export function solidCycleRead(
       );
       if (!at.success) return at;
       on = at.value;
+      if (prepared !== undefined) {
+        prepared.on ??= new Array<boolean | undefined>(cycle.chart.length);
+        prepared.on[crossing.index] = on;
+      }
     }
     let station: number = crossing.chordStation;
     if (on) {

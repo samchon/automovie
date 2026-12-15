@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -17,6 +18,7 @@ import type { IMountHandover } from "./IMountHandover";
 import type { IPrepareCoupledMountResult } from "./IPrepareCoupledMountResult";
 import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
+import type { ITread } from "./ITread";
 import { mountFootrestError } from "./mountFootrestError";
 import { prepareCoupledMount } from "./prepareCoupledMount";
 import { prepareMountHangLeather } from "./prepareMountHangLeather";
@@ -60,8 +62,25 @@ export function prepareMountHang(
   handover?: IMountHandover,
 ): IPrepareMountHangResult {
   const preferred: IAutoMovieMotionHumanPosture = { ...frame, limbs: {} };
+  // Sizing the leathers, swinging the irons and fitting the seated key
+  // start from one rider. A direct handover may need none of them.
+  let nominal: IAutoMoviePose | undefined;
+  function source(): IAutoMoviePose {
+    return (nominal ??= prepareResolveHumanPosture(body)(preferred).pose);
+  }
+  const feet: Partial<Record<AutoMovieHumanSide, ReturnType<typeof preparePrepareCoupledMountFoothold>>> = {};
+  function foothold(side: AutoMovieHumanSide, material: IPrepareMountMaterialSeatContext): ITread | undefined {
+    const read = (feet[side] ??= preparePrepareCoupledMountFoothold(body, source(), side));
+    return read(material);
+  }
   const earlier: IMountAdmission | undefined = handover?.mount;
   if (handover !== undefined) handover.mount = undefined;
+  // An admitted seated key already proved both feet bear on this exact
+  // material. The other iron can move between probes, so compare each scene.
+  function bearsFoot(side: AutoMovieHumanSide, material: IPrepareMountMaterialSeatContext): boolean {
+    return (earlier !== undefined && sameMountInputs(earlier, body, frame, material)) ||
+      foothold(side, material) !== undefined;
+  }
   function fit(material: IPrepareMountMaterialSeatContext): IPrepareCoupledMountResult {
     if (earlier !== undefined && sameMountInputs(earlier, body, frame, material)) {
       if (handover !== undefined) handover.mount = earlier;
@@ -71,6 +90,9 @@ export function prepareMountHang(
       body,
       material,
       preferred,
+      source(),
+      foothold("left", material),
+      foothold("right", material),
     );
     if (handover !== undefined && seated.success && !seated.warnings?.length) {
       const { subject, shapes, seat, treads, domain, frame: pose } = material;
@@ -147,7 +169,7 @@ export function prepareMountHang(
       "rightUpperLeg",
       "rightLowerLeg",
       "rightFoot",
-    ])(prepareResolveHumanPosture(body)(preferred).pose);
+    ])(source());
     for (const side of SIDES) {
       if (leathers[side] === undefined) continue;
       // The leather as observed with its iron hanging at rest.
@@ -188,12 +210,7 @@ export function prepareMountHang(
       );
       continue;
     }
-    const foothold: ReturnType<typeof preparePrepareCoupledMountFoothold> = preparePrepareCoupledMountFoothold(
-      body,
-      preferred,
-      side,
-    );
-    if (foothold(rest)) {
+    if (bearsFoot(side, rest)) {
       state[swing.id] = 0;
       continue;
     }
@@ -218,7 +235,7 @@ export function prepareMountHang(
         );
         return false;
       }
-      return foothold(observed.value);
+      return bearsFoot(side, observed.value);
     }
     const extended: ReturnType<typeof material> = material(most);
     warnings.push(...(extended.warnings ?? []));
@@ -226,7 +243,7 @@ export function prepareMountHang(
       errors.push(...extended.errors);
       continue;
     }
-    if (extended.value === undefined || !foothold(extended.value)) {
+    if (extended.value === undefined || !bearsFoot(side, extended.value)) {
       errors.push(mountFootrestError(
         rest,
         `the ${side} iron gives its foot no bearing foothold within its ${most} degree swing from the barrel`,

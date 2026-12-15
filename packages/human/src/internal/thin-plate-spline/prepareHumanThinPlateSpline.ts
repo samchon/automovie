@@ -25,61 +25,130 @@ export function prepareHumanThinPlateSpline(
   source: readonly (readonly number[])[],
   target: readonly (readonly number[])[],
 ): IHumanThinPlateSpline {
-  const distance = (a: readonly number[], b: readonly number[]): number =>
-    Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
   const n: number = source.length;
   if (n < 4 || target.length !== n)
     throw new Error(
       `A thin-plate spline needs at least four landmark pairs; got ${n} and ${target.length}`,
     );
+
+  // Snapshot source landmarks once during preparation so neither the Gram
+  // matrix build nor map() re-reads caller arrays or drifts if the caller
+  // mutates `source` after preparation.
+  const sourceCoords: Float64Array = new Float64Array(3 * n);
+  for (let i: number = 0; i < n; ++i) {
+    const landmark: readonly number[] = source[i]!;
+    const o: number = 3 * i;
+    sourceCoords[o] = landmark[0]!;
+    sourceCoords[o + 1] = landmark[1]!;
+    sourceCoords[o + 2] = landmark[2]!;
+  }
+
   const size: number = n + 4;
   const rows: number[][] = Array.from({ length: size }, (): number[] =>
     new Array<number>(size).fill(0),
   );
   for (let i: number = 0; i < n; ++i) {
-    for (let j: number = 0; j < n; ++j)
-      rows[i]![j] = distance(source[i]!, source[j]!);
-    const affine: number[] = [
-      1,
-      source[i]![0]!,
-      source[i]![1]!,
-      source[i]![2]!,
-    ];
-    for (let k: number = 0; k < 4; ++k) {
-      rows[i]![n + k] = affine[k]!;
-      rows[n + k]![i] = affine[k]!;
+    const oi: number = 3 * i;
+    const ix: number = sourceCoords[oi]!;
+    const iy: number = sourceCoords[oi + 1]!;
+    const iz: number = sourceCoords[oi + 2]!;
+    const rowI: number[] = rows[i]!;
+    for (let j: number = i + 1; j < n; ++j) {
+      const oj: number = 3 * j;
+      const d: number = Math.hypot(
+        ix - sourceCoords[oj]!,
+        iy - sourceCoords[oj + 1]!,
+        iz - sourceCoords[oj + 2]!,
+      );
+      rowI[j] = d;
+      rows[j]![i] = d;
     }
+    rowI[n] = 1;
+    rowI[n + 1] = ix;
+    rowI[n + 2] = iy;
+    rowI[n + 3] = iz;
+    rows[n]![i] = 1;
+    rows[n + 1]![i] = ix;
+    rows[n + 2]![i] = iy;
+    rows[n + 3]![i] = iz;
   }
   const solve: ((right: readonly number[]) => number[]) | null =
     AutoMovieCoreMath.prepareLinearSystem(rows);
   if (solve === null)
     throw new Error("The thin-plate spline's landmarks are degenerate");
-  const solutions: number[][] = [0, 1, 2].map((axis: number): number[] =>
-    solve([
-      ...target.map((point: readonly number[]): number => point[axis]!),
-      0,
-      0,
-      0,
-      0,
-    ]),
-  );
+
+  // Read each target coordinate once into three zero-padded right-hand sides.
+  const rhs0: number[] = new Array<number>(size).fill(0);
+  const rhs1: number[] = new Array<number>(size).fill(0);
+  const rhs2: number[] = new Array<number>(size).fill(0);
+  for (let i: number = 0; i < n; ++i) {
+    const image: readonly number[] = target[i]!;
+    rhs0[i] = image[0]!;
+    rhs1[i] = image[1]!;
+    rhs2[i] = image[2]!;
+  }
+  const s0: number[] = solve(rhs0);
+  const s1: number[] = solve(rhs1);
+  const s2: number[] = solve(rhs2);
+
+  // Pack solved kernel weights and affine part into flat snapshots so map()
+  // computes each landmark distance once across all three axes (n instead of
+  // 3n) while preserving exact per-axis IEEE-754 summation order.
+  const weights: Float64Array = new Float64Array(3 * n);
+  for (let i: number = 0; i < n; ++i) {
+    const o: number = 3 * i;
+    weights[o] = s0[i]!;
+    weights[o + 1] = s1[i]!;
+    weights[o + 2] = s2[i]!;
+  }
+  const a00: number = s0[n]!;
+  const a01: number = s0[n + 1]!;
+  const a02: number = s0[n + 2]!;
+  const a03: number = s0[n + 3]!;
+  const a10: number = s1[n]!;
+  const a11: number = s1[n + 1]!;
+  const a12: number = s1[n + 2]!;
+  const a13: number = s1[n + 3]!;
+  const a20: number = s2[n]!;
+  const a21: number = s2[n + 1]!;
+  const a22: number = s2[n + 2]!;
+  const a23: number = s2[n + 3]!;
+  const linear: readonly number[] = Object.freeze([
+    a01,
+    a02,
+    a03,
+    a11,
+    a12,
+    a13,
+    a21,
+    a22,
+    a23,
+  ]);
+
   return {
     map: (point: readonly number[], out: number[]): number[] => {
-      for (let a: number = 0; a < 3; ++a) {
-        const s: number[] = solutions[a]!;
-        let value: number =
-          s[n]! +
-          s[n + 1]! * point[0]! +
-          s[n + 2]! * point[1]! +
-          s[n + 3]! * point[2]!;
-        for (let i: number = 0; i < n; ++i)
-          value += s[i]! * distance(point, source[i]!);
-        out[a] = value;
+      const px: number = point[0]!;
+      const py: number = point[1]!;
+      const pz: number = point[2]!;
+      let v0: number = a00 + a01 * px + a02 * py + a03 * pz;
+      let v1: number = a10 + a11 * px + a12 * py + a13 * pz;
+      let v2: number = a20 + a21 * px + a22 * py + a23 * pz;
+      for (let i: number = 0; i < n; ++i) {
+        const o: number = 3 * i;
+        const r: number = Math.hypot(
+          px - sourceCoords[o]!,
+          py - sourceCoords[o + 1]!,
+          pz - sourceCoords[o + 2]!,
+        );
+        v0 += weights[o]! * r;
+        v1 += weights[o + 1]! * r;
+        v2 += weights[o + 2]! * r;
       }
+      out[0] = v0;
+      out[1] = v1;
+      out[2] = v2;
       return out;
     },
-    linear: [0, 1, 2].flatMap((a: number): number[] =>
-      [1, 2, 3].map((b: number): number => solutions[a]![n + b]!),
-    ),
+    linear,
   };
 }

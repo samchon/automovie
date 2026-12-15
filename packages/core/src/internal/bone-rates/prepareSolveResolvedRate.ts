@@ -1,4 +1,4 @@
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/AutoMovieCoreKinematicsTypes";
+import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
 import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
 import { refuseResolvedRate } from "./refuseResolvedRate";
 import { resolvedRateOverflow } from "./resolvedRateOverflow";

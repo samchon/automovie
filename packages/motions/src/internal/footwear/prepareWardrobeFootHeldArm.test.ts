@@ -1,14 +1,22 @@
 import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
+  AutoMovieCoreRigidTransform,
   AutoMovieCoreRomTolerance,
   AutoMovieCoreVector3,
 } from "@automovie/core";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { pullTurn } from "./prepare-wardrobe-foot/pullTurn";
@@ -16,9 +24,6 @@ import { prepareWardrobeFootHeldArm } from "./prepareWardrobeFootHeldArm";
 
 /**
  * A material gate can force a different wrist twist and retain the contact.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Uses the rig's ordinary arm fitting and rejects the entered attitude during candidate admission.
- * @evidence contracts/development/testing.md#independent-expectations The admitted wrist stays on the same point and turns within the authored degree sector.
  */
 test("finds a turn and elbow swivel when the entered wrist twist is blocked", async () => {
   const body = await humanFixtureBody("m-average");
@@ -49,11 +54,33 @@ test("finds a turn and elbow swivel when the entered wrist twist is blocked", as
   };
   const angle = (pose: typeof entry.pose): number =>
     pullTurn(wrist.worldRotation, readWrist(pose)[index]!.worldRotation, normal);
-  const admitted = prepareWardrobeFootHeldArm(body, "right")(
+  const fit: ReturnType<typeof prepareWardrobeFootHeldArm> = prepareWardrobeFootHeldArm(body, "right");
+  const admitted = fit(
     entry.pose, goal, undefined, (pose) => Math.abs(angle(pose)) > 12,
   );
   assert.ok(admitted);
   const turned = Math.abs(angle(admitted.pose));
   assert.ok(12 < turned && turned <= 40 + AutoMovieCoreRomTolerance);
   assert.ok(AutoMovieCoreVector3.distance(admitted.wrist.point, goal.point) <= AutoMovieCoreFilmTolerance.SITE);
+  // The same fixed wrist is reachable bare, but cannot carry a solid
+  // centred inside the chest, whatever swivel the elbow chooses.
+  const fixed: IAutoMovieHumanLimbGoal = { ...goal, freedom: { type: "fixed" } };
+  assert.ok(fit(entry.pose, fixed));
+  const chest: IAutoMovieMotionHumanColliders.IPlaced | undefined =
+    prepareHumanColliderPlacement(body)(preparePoseBones(body)(entry.pose)).find(
+      (part: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+        part.bone === "chest" && part.shapes.length > 0,
+    );
+  assert.ok(chest);
+  const shape: IAutoMoviePhysicalShape = chest.shapes[0]!;
+  const centre: IAutoMovieRigidTransform =
+    AutoMovieCoreRigidTransform.prepareCompose(chest.pose)(shape.transform);
+  const blocker: IAutoMovieMotionHumanColliders.IFramed = {
+    pose: AutoMovieCoreRigidTransform.prepareRelative(AutoMovieCoreRigidTransform.bone(wrist))(centre),
+    shapes: [{
+      kind: "sphere", id: "held", material: shape.material, radius: 0.01,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }],
+  };
+  assert.equal(fit(entry.pose, fixed, undefined, undefined, blocker), undefined);
 });

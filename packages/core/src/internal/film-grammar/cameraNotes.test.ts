@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotion,
   IAutoMovieReviewNote,
   IAutoMovieShot,
+  IAutoMovieTrack,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -149,6 +150,67 @@ describe("cameraNotes", (): void => {
       ),
       [],
     );
+  });
+
+  /**
+   * The camera clip and each performer's keys are prepared once per review,
+   * so their reads stay the same at 3 sample times as at 25. The camera dollies
+   * from z = 0 to z = 1 while the subject holds z = -5 on the forward ray.
+   */
+  test("prepares the camera clip and performer roots once however many times are read", (): void => {
+    let tracks: number = 0;
+    let keys: number = 0;
+    const dolly: IAutoMovieTrack[] = [
+      {
+        channel: { kind: "node", node: "cam", path: "translation" },
+        interpolation: "linear",
+        times: [0, 1],
+        values: [0, 0, 0, 0, 0, 1],
+      },
+    ];
+    const shot: IAutoMovieShot = {
+      ...SHOT,
+      cameraMotion: {
+        id: "dolly",
+        name: null,
+        duration: 1,
+        loop: "none",
+        get tracks(): IAutoMovieTrack[] {
+          ++tracks;
+          return dolly;
+        },
+      },
+    };
+    const hero: IPerformer = performer("hero", [[0, 0, -5], [1, 0, -5]]);
+    const authored: IAutoMovieKeyframe[] = hero.motion.keyframes;
+    Object.defineProperty(hero.motion, "keyframes", {
+      enumerable: true,
+      get: (): IAutoMovieKeyframe[] => {
+        ++keys;
+        return authored;
+      },
+    });
+    const counts: [number, number][] = [];
+    for (const times of [grid(2), grid(24), grid(2)]) {
+      tracks = 0;
+      keys = 0;
+      assert.deepEqual(
+        cameraNotes({
+          beat: "b1",
+          shot,
+          camera: CAMERA,
+          performers: [hero],
+          times,
+          aspect: 1,
+          silhouetteRadius: 0.35,
+        }),
+        [],
+        `${times.length} times`,
+      );
+      counts.push([tracks, keys]);
+    }
+    assert.ok(counts[0]![0] > 0 && counts[0]![1] > 0, "preparation reads the clip and the keys");
+    assert.deepEqual(counts, [counts[0], counts[0], counts[0]], "reads do not grow with the sample count");
   });
 
   test("a pair with a subject nearer than the near plane is left to the framing note", (): void => {

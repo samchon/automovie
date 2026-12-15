@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionFlight } from "@automovie/core";
 
-import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
+import type { AutoMovieMotionBird } from "../../../primitives/entity/animal/AutoMovieMotionBird";
 import { bindWings } from "./bindWings";
 
 /**

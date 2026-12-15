@@ -7,7 +7,7 @@ import type {
 
 import type {
   AutoMovieCorePhysicsPairDistanceTypes,
-} from "../../physics/AutoMovieCorePhysicsPairDistanceTypes";
+} from "../../physics/collision/AutoMovieCorePhysicsPairDistanceTypes";
 import {
   readPhysicalShapeHull,
 } from "../convex-hull/physical-hull/readPhysicalShapeHull";

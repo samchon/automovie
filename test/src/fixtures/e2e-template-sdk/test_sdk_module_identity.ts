@@ -7,13 +7,25 @@ import path from "node:path";
 /**
  * A production's ESM test and CommonJS consumers see one instance of the SDK.
  * The installed engine computes the distance between the ends of a 3-4-5 triangle.
- *
- * @evidence contracts/development/testing.md#behavioral-verification Reads the same public modules through an installed test's imports and Node's require entry.
- * @evidence contracts/development/testing.md#independent-expectations Checks export identity across the two loaders and an independently known vector length.
  */
 export function test_sdk_module_identity(): void {
   const load: NodeJS.Require = createRequire(path.resolve("package.json"));
   const engine: typeof import("@automovie/core") = load("@automovie/core");
+  const launcher: typeof import("automovie") = load("automovie");
+  const host: typeof import("@automovie/host") = load("@automovie/host");
+  assert.equal("AutoMovieHostCaptureSession" in launcher, false);
+  assert.equal("AutoMovieHostProduction" in launcher, false);
+  assert.equal("run" in host, false);
+  assert.equal(typeof load("@automovie/host/executable").run, "function");
+  assert.equal(typeof host.AutoMovieHostCaptureSession.open, "function");
+  assert.equal(
+    host.AutoMovieHostProduction.loadModule(
+      path.resolve("."),
+      "@automovie/core",
+    ),
+    engine,
+  );
+  assert.deepEqual(host.AutoMovieHostCandidate.rate([]), []);
   assert.equal(engine.AutoMovieCoreVector3, AutoMovieCoreVector3);
   assert.equal(load("@automovie/interface"), contract);
   assert.equal(

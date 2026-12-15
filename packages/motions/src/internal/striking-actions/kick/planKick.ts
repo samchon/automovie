@@ -18,31 +18,31 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanBase,
-} from "../../../authoring/AutoMovieMotionHumanBase";
+} from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanFoot,
-} from "../../../authoring/AutoMovieMotionHumanFoot";
+} from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanGuard,
-} from "../../../authoring/AutoMovieMotionHumanGuard";
+} from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import {
   AutoMovieMotionHumanLimits,
-} from "../../../authoring/AutoMovieMotionHumanLimits";
+} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import {
   AutoMovieMotionHumanPhases,
-} from "../../../authoring/AutoMovieMotionHumanPhases";
+} from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   AutoMovieMotionHumanVariation,
-} from "../../../authoring/AutoMovieMotionHumanVariation";
+} from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import {
   AutoMovieMotionHumanWeapon,
-} from "../../../authoring/AutoMovieMotionHumanWeapon";
+} from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
@@ -180,11 +180,17 @@ export function planKick(
       : undefined;
   if (pivot !== undefined && !pivot.success)
     return { success: true, value: { phases, base, parts: [pivot], family: "kick" } };
-  const over: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(
+  // This planner owns the entered base and its world-space support pivot.
+  // A caller with a prescribed lower layer keeps that layer unchanged.
+  const over: IAutoMovieMotionHumanActionContext & { automaticLegBase?: AutoMovieHumanSide } = {
+    ...AutoMovieMotionHumanAuthoring.over(
       context,
       pivot === undefined ? [base] : [base, pivot.value],
-    );
+    ),
+    ...(round && pivot !== undefined && !context.beneath?.length && context.carrier === undefined
+      ? { automaticLegBase: side }
+      : {}),
+  };
   const footPart: "leftFoot" | "rightFoot" =
     side === "left" ? "leftFoot" : "rightFoot";
   const replantSupport = context.entry.supports.find(
@@ -280,7 +286,7 @@ export function planKick(
           type: "offset",
           of: { type: "root" },
           transform: {
-            position: { ...knee, y: knee.y - m.shank },
+              position: { ...knee, y: knee.y - (round ? SHIN : 1) * m.shank },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
         },

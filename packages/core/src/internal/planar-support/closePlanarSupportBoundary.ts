@@ -1,4 +1,4 @@
-import type { AutoMovieCorePlanarSupport } from "../../kinematics/AutoMovieCorePlanarSupport";
+import type { AutoMovieCorePlanarSupport } from "../../kinematics/inverse/AutoMovieCorePlanarSupport";
 import { liftPlanarSupportAngle } from "./liftPlanarSupportAngle";
 import type { preparePlanarSupportCandidate } from "./preparePlanarSupportCandidate";
 import { readPlanarSupportRadialExtent } from "./readPlanarSupportRadialExtent";

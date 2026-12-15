@@ -21,12 +21,13 @@ export interface IReading {
   apart: boolean;
 
   /**
-   * The depth it read, metres.
+   * The confirmed depth in metres. Zero when a record-only reading
+   * rules out improvement before confirming contact.
    */
   depth: number;
 
   /**
-   * The pair, where its depth passes the nanometre.
+   * The pair where its depth passes the nanometre and any supplied record.
    */
   pair?: IAutoMovieMotionHumanAuditTangle.IPair;
 }

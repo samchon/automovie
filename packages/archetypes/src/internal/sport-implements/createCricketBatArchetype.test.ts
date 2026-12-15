@@ -42,7 +42,6 @@ describe("createCricketBatArchetype", (): void => {
     const handle = archetypeExtent(bat, "y", ["handle"]);
     near(grip.frame.translation.y, (handle.low + handle.high) / 2, "grip middle");
     near(grip.length,handle.size, "grip length");
-    assert.equal(grip.symmetry, "round");
     const face = bat.affordance("blade");
     near(face.frame.translation.z, DEPTH / 2, "face");
     near(face.frame.translation.y, archetypeExtent(bat, "y", ["blade"]).size / 2, "face height");

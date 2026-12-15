@@ -3,16 +3,6 @@ import { test } from "vitest";
 import * as THREE from "three";
 
 import { hideNonMeshRenderables } from "./hideNonMeshRenderables";
-import { isNonMeshRenderable } from "./isNonMeshRenderable";
-
-test("knows lines, points and sprites as non-mesh renderables", () => {
-  assert.equal(isNonMeshRenderable(new THREE.LineSegments()), true);
-  assert.equal(isNonMeshRenderable(new THREE.Line()), true);
-  assert.equal(isNonMeshRenderable(new THREE.Points()), true);
-  assert.equal(isNonMeshRenderable(new THREE.Sprite()), true);
-  assert.equal(isNonMeshRenderable(new THREE.Mesh()), false);
-  assert.equal(isNonMeshRenderable(new THREE.Group()), false);
-});
 
 test("hides only visible non-mesh renderables and restores exactly those", () => {
   const scene: THREE.Scene = new THREE.Scene();
@@ -21,15 +11,18 @@ test("hides only visible non-mesh renderables and restores exactly those", () =>
   const off: THREE.Line = new THREE.Line();
   off.visible = false;
   const mesh: THREE.Mesh = new THREE.Mesh();
-  scene.add(grid, points, off, mesh);
+  const sprite: THREE.Sprite = new THREE.Sprite();
+  const group: THREE.Group = new THREE.Group();
+  group.add(sprite);
+  scene.add(grid, points, off, mesh, group);
   const restore: () => void = hideNonMeshRenderables(scene);
   assert.deepEqual(
-    [grid.visible, points.visible, off.visible, mesh.visible],
-    [false, false, false, true],
+    [grid.visible, points.visible, off.visible, mesh.visible, group.visible, sprite.visible],
+    [false, false, false, true, true, false],
   );
   restore();
   assert.deepEqual(
-    [grid.visible, points.visible, off.visible, mesh.visible],
-    [true, true, false, true],
+    [grid.visible, points.visible, off.visible, mesh.visible, group.visible, sprite.visible],
+    [true, true, false, true, true, true],
   );
 });

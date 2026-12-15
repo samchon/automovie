@@ -7,9 +7,9 @@ import type {
 
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import type { IHumanAuditPartnerCandidate } from "./IHumanAuditPartnerCandidate";
+import type { IHumanAuditPartnerPlaced } from "./IHumanAuditPartnerPlaced";
 import type { IHumanAuditPartnerReader } from "./IHumanAuditPartnerReader";
 import type { IHumanAuditPartners } from "./IHumanAuditPartners";
-import { accumulateHumanAuditTravel } from "./accumulateHumanAuditTravel";
 import type { IEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
 import { prepareEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
 import { prepareTravel } from "./auto-movie-motion-human-audit-tangle-margin/prepareTravel";
@@ -21,7 +21,7 @@ import { boundHumanAuditSpheres } from "./boundHumanAuditSpheres";
  * bounding spheres meet there. Two boxes apart at a sample hold no two
  * overlapping bounding spheres, so no part pair of theirs reads a depth
  * there. A person's placed frame is kept only at the samples where it meets
- * another; each segment's travel is kept at every sample.
+ * another. A partner record only needs travel between retained samples.
  *
  * The boxes meet through the engine's broad phase, prepared once for the
  * people and swept at each sample: the persistent sort-and-sweep of fcl
@@ -48,13 +48,11 @@ export function placeHumanAuditPartners(
         frame: prepareEnteringFrame(model),
         place: prepareHumanColliderPlacement(person.body),
         bones: motion.bones(person.subject),
-        travel: prepareTravel(model),
         radii: model.parts.map(
           (part: IAutoMovieMotionHumanAuditTangleModel.IPart): number =>
             part.radius,
         ),
         frames: new Array<IEnteringFrame | undefined>(times.length),
-        travelled: new Array<Float64Array>(times.length),
       };
     },
   );
@@ -70,14 +68,6 @@ export function placeHumanAuditPartners(
       const frame: IEnteringFrame = reader.frame(
         reader.place(reader.bones(times[k]!)),
       );
-      // The travel reader's step from the previous placement, as it sums it.
-      reader.travelled[k] =
-        k === 0
-          ? reader.travel([frame.placed])[0]!
-          : accumulateHumanAuditTravel(
-              reader.travelled[k - 1]!,
-              reader.travel([now[p]!.placed, frame.placed])[1]!,
-            );
       now[p] = frame;
       boundHumanAuditSpheres(bounds, p * 6, frame.centres, reader.radii);
     }
@@ -98,15 +88,41 @@ export function placeHumanAuditPartners(
   }
   return {
     placed: people.map(
-      (person: IAutoMovieMotionHumanAuditPartner.IPerson, p: number) => ({
-        person,
-        model: person.body.tangle,
-        frames: readers[p]!.frames,
-        travelled: readers[p]!.travelled,
-      }),
+      (person: IAutoMovieMotionHumanAuditPartner.IPerson, p: number): IHumanAuditPartnerPlaced =>
+        placed(person, readers[p]!.frames),
     ),
     candidates: [...found.entries()]
       .sort(([x], [y]): number => x - y)
       .map(([, pair]): IHumanAuditPartnerCandidate => pair),
+  };
+}
+
+// A held pose, an isolated person or a single meeting needs no travel
+// table. Share one on demand across all partners. Only retained positions
+// can be queried, so a direct step across a gap bounds every queried
+// displacement without charging for a detour outside all meetings.
+function placed(
+  person: IAutoMovieMotionHumanAuditPartner.IPerson,
+  frames: readonly (IEnteringFrame | undefined)[],
+): IHumanAuditPartnerPlaced {
+  let travelled: Float64Array[] | undefined;
+  return {
+    person,
+    model: person.body.tangle,
+    frames,
+    get travelled(): Float64Array[] {
+      if (travelled !== undefined) return travelled;
+      const indices: number[] = [];
+      for (let k: number = 0; k < frames.length; ++k)
+        if (frames[k] !== undefined) indices.push(k);
+      const rows: Float64Array[] = prepareTravel(person.body.tangle)(
+        indices.map((k: number) => frames[k]!.placed),
+      );
+      const table: Float64Array[] = new Array<Float64Array>(frames.length);
+      for (let i: number = 0; i < indices.length; ++i)
+        table[indices[i]!] = rows[i]!;
+      travelled = table;
+      return table;
+    },
   };
 }

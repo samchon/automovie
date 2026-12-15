@@ -3,7 +3,7 @@ import type {
   IAutoMovieCurveBoundaryEdge64,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreCurveParentContext } from "../../geometry/AutoMovieCoreCurveParentContext";
+import type { AutoMovieCoreCurveParentContext } from "../../geometry/curve/AutoMovieCoreCurveParentContext";
 
 /**
  * Bind a published parent boundary to a child region's bone.

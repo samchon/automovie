@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
+import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
 
 /** The selected tray entry and its authored dimensions. */
 export interface ITrayConstructionDrawModel {

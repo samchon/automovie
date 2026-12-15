@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import type { DogCohort } from "./DogCohort";
 import { centimetreQuadrupedMeasures } from "./centimetreQuadrupedMeasures";

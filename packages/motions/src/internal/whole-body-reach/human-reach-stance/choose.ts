@@ -42,18 +42,27 @@ export function choose<Result>(
   const standing: boolean = context.entry.base.kind === "standing";
   let base: IHumanReachStanceTested<Result> = entry;
   let warnings: readonly IAutoMovieMotionError[] | undefined;
-  for (const reach of choice.nearer) {
-    const lowered: ReturnType<typeof pickUpPostureLowered> =
-      pickUpPostureLowered(context, side, choice.lower, reach);
-    if (!lowered.success) {
-      if (standing && lowered.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach")) break;
-      return lowered;
+  // A material contact and its wrist differ by the hand offset. A refused
+  // lowering at the contact says nothing about reach at the wrist. Refit
+  // the grasp after every successful lowering before choosing the next aim.
+  for (const wrist of [false, true]) {
+    const reaches: readonly (number | undefined)[] | undefined =
+      wrist ? choice.wristReaches : choice.nearer;
+    if (reaches === undefined) break;
+    for (const reach of reaches) {
+      const lowered: ReturnType<typeof pickUpPostureLowered> = pickUpPostureLowered(
+        context, side, wrist ? choice.toward(base.result) : choice.lower, reach,
+      );
+      if (!lowered.success) {
+        if (standing && lowered.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach")) break;
+        return lowered;
+      }
+      const tried: IPickUpPostureStance = lowered.value;
+      warnings = lowered.warnings;
+      const result: Result = choice.probe(tried, base.result);
+      if (choice.reaches(result)) return admitted(tried, result, result);
+      base = { stance: tried, result };
     }
-    const tried: IPickUpPostureStance = lowered.value;
-    warnings = lowered.warnings;
-    const result: Result = choice.probe(tried, base.result);
-    if (choice.reaches(result)) return admitted(tried, result, result);
-    base = { stance: tried, result };
   }
   const turned: IPickUpPostureStance = pickUpAdjustTurned(
     context,

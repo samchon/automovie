@@ -1,4 +1,4 @@
-import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieJointAxes } from "../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieJointConstraint } from "../skeleton/IAutoMovieJointConstraint";
 import type { IAutoMovieJointRotationFrame } from "./IAutoMovieJointRotationFrame";

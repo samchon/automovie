@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
@@ -11,6 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { syntheticHumanPlan } from "../test/motions/synthetic/syntheticHumanPlan";
@@ -40,7 +44,11 @@ describe("trajectoryArmGoal", async () => {
   function handAt(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return bones(resolve(posture).pose)[AutoMovieCoreBoneIndex.rightHand]!.worldPosition;
   }
-  function trace(turn: number, findings: IAutoMovieMotionError[]): IAutoMovieMotionHumanActionPlan {
+  function trace(
+    turn: number,
+    findings: IAutoMovieMotionError[],
+    carry?: IAutoMovieMotionHumanArmPlanned.ITogether,
+  ): IAutoMovieMotionHumanActionPlan {
     return trajectoryArmGoal({
       context: { body, entry: { pose }, notice: (error) => findings.push(error) },
       side: "right",
@@ -59,8 +67,11 @@ describe("trajectoryArmGoal", async () => {
         },
       },
       span: { start: 0, ready: 0, relax: join, end: join },
-      transports: [{ start: join, ready: join, relax: end, end }],
-      certificateOnly: true,
+      transports: [{
+        start: join, ready: join, relax: end, end,
+        ...(carry === undefined ? {} : { together: carry }),
+      }],
+      certificateOnly: carry === undefined,
       pace: (): number => 0.02,
     });
   }
@@ -92,5 +103,30 @@ describe("trajectoryArmGoal", async () => {
       ["reach", "duration", end - join, null],
     );
     assert.ok(refusal!.reason.includes("m/s"));
+  });
+
+  test("hands a slow carry back to its own group after the stationary first span", () => {
+    const aborts: unknown[] = [];
+    const carry: ReturnType<typeof humanArmPlannedTogether> = humanArmPlannedTogether({
+      warm: [],
+      last: [],
+      next: (): number => 1,
+      [HUMAN_ARM_PREPARATION_ABORT](group: string, error: unknown, stretches?: boolean): void {
+        assert.equal(group, "1:right");
+        assert.equal(stretches, true);
+        aborts.push(error);
+      },
+    }, true);
+    const prepared: ReturnType<typeof readPreparedHumanPlan> =
+      readPreparedHumanPlan(trace(10, [], carry));
+    assert.equal(prepared.success, false);
+    assert.equal(prepared.errors[0]!.axis, "duration");
+    const limit: IAutoMovieMotionError["feasible"] = prepared.errors[0]!.feasible;
+    assert.ok(limit?.kind === "range" && limit.minimum !== null && limit.minimum > end - join);
+    assert.equal(aborts.length, 1);
+    assert.equal(aborts[0], prepared.errors[0]);
+    const saved: IAutoMovieMotionHumanArmPlanned.IWarm | undefined = carry.last?.[0];
+    assert.ok(saved !== undefined && saved.group === "1:right");
+    assert.ok(nclose(saved.span.start, join, 1e-12));
   });
 });

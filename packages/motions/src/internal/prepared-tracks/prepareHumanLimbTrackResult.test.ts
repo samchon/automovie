@@ -1,10 +1,18 @@
-import { nclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanWork,
@@ -17,13 +25,18 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanBody } from "../test/human/motionHumanBody";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import { prepareKeyProjection } from "./prepare-fit-human-limb-key/prepareKeyProjection";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
+import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
+import { prepareWritePreparedLimb } from "../prepared-track-sampling/prepareWritePreparedLimb";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
@@ -111,23 +124,289 @@ test("an already placed sequence builds its curves without opening the rig again
   assert.ok(nclose(prepareReadPreparedScalar(track.twist)(0.5), Math.PI / 36, 1e-12));
 });
 
-test("only identical projections share a hold and a return to the entry", () => {
+test("a rolling wrist keeps the material socket fixed after approach", () => {
+  const { keys, pose, goal }: IScene = scene();
+  const pivot = { x: 0.1, y: 0, z: 0 };
+  const track = requireMotionValue(prepareHumanLimbTrackResult(keys({
+    pivot,
+    keys: [-0.2, -0.1, 0.1].map((x, i): IHumanLimbKey => ({
+      type: "stop",
+      time: i / 2,
+      pose,
+      fitted: { swivel: 0, twist: 0 },
+      goal: {
+        ...goal(0, 0),
+        point: { x, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: i === 2 ? 1 : 0, w: i === 2 ? 0 : 1 },
+      },
+    })),
+  })));
+  const read = prepareReadPreparedLimbFrame(track);
+  assert.ok(nclose(read(0).position.x, -0.2, 1e-12));
+  for (const t of [0.5, 0.75, 1, 0.75, 0.5]) {
+    const point = AutoMovieCoreRigidTransform.preparePoint(read(t))(pivot);
+    assert.ok(nclose(Math.hypot(point.x, point.y, point.z), 0, 1e-12));
+  }
+});
+
+test("the first biased palm turn pivots about the off-axis contact", () => {
   const { body, pose, goal }: IScene = scene();
   const project = prepareProjectHumanLimb(body, "leftArm");
+  const request = goal(0.15, 0.2);
+  const read = preparePoseBones(body, ["leftHand"]);
+  const hand = (shown: IAutoMoviePose): IAutoMovieResolvedBone =>
+    read(shown)[AutoMovieCoreBoneIndex.leftHand]!;
+  const base = hand(project(pose, request, []).pose);
+  const contact = { x: 0.02, y: 0, z: 0 };
+  const normal = { x: 0, y: 0, z: 1 };
+  function site(bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
+    return AutoMovieCoreVector3.add(
+      bone.worldPosition,
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, contact),
+    );
+  }
+  const expected = site(base);
+  // Undo a quarter turn about the site. Applying the bias should recover
+  // the original reachable wrist, including its translation.
+  const rotation = AutoMovieCoreQuaternion.multiply(
+    base.worldRotation,
+    AutoMovieCoreQuaternion.prepareAxisAngle(normal)(-90),
+  );
+  const result = project(pose, {
+    ...request,
+    rotation,
+    point: AutoMovieCoreVector3.subtract(
+      expected,
+      AutoMovieCoreQuaternion.rotateVector(rotation, contact),
+    ),
+    contact,
+    freedom: { type: "slab", normal, turn: { from: -90, to: 90 }, bias: 90 },
+  }, []);
+  const actual = hand(result.pose);
+  assert.ok(AutoMovieCoreVector3.distance(actual.worldPosition, base.worldPosition) <=
+    AutoMovieCoreFilmTolerance.REFINEMENT);
+  assert.ok(AutoMovieCoreVector3.distance(site(actual), expected) <=
+    AutoMovieCoreFilmTolerance.REFINEMENT);
+});
+
+test("only identical projections share a hold and a return to the entry", (): void => {
+  const { body, pose, goal }: IScene = scene();
+  const project: ReturnType<typeof prepareProjectHumanLimb> = prepareProjectHumanLimb(body, "leftArm");
   let solves: number = 0;
-  const read = prepareKeyProjection((...input: Parameters<typeof project>): IAutoMovieSeededChainFit => {
+  const read: typeof project = prepareKeyProjection((...input: Parameters<typeof project>): IAutoMovieSeededChainFit => {
     ++solves;
     return project(...input);
   });
-  const opening = read(pose, goal(0.15, 0.2), []);
-  const hold = read(pose, goal(0.25, 0.3), []);
+  const opening: IAutoMovieSeededChainFit = read(pose, goal(0.15, 0.2), []);
+  const hold: IAutoMovieSeededChainFit = read(pose, goal(0.25, 0.3), []);
+  for (let i: number = 0; i < 2; ++i) {
+    assert.equal(read(pose, goal(0.15, 0.2), []), opening);
+    assert.equal(read(pose, goal(0.25, 0.3), []), hold);
+  }
+  assert.equal(solves, 2);
   assert.equal(read({ ...pose }, goal(0.25, 0.3), []), hold);
   assert.equal(read(pose, goal(0.15, 0.2), []), opening);
   assert.equal(solves, 2);
-  const changed = goal(0.15, 0.2);
+  const changed: IHumanLimbKey["goal"] = goal(0.15, 0.2);
   read(pose, { ...changed, bend: { ...changed.bend, z: changed.bend.z + 0.01 } }, []);
   read(pose, goal(0.15, 0.2), ["right"]);
   assert.equal(solves, 4);
+});
+
+test("distinct endpoints cost at most two point comparisons per key and no rejected pose traversal", (): void => {
+  const { pose }: IScene = scene();
+  // Keep the measured boundary below the fit. Admission and FK legitimately
+  // need joints, but a point mismatch alone decides the projection lookup.
+  for (const size of [16, 512]) {
+    let solves: number = 0;
+    let coordinates: number = 0;
+    const project: ReturnType<typeof prepareKeyProjection> = prepareKeyProjection(
+      (input: IAutoMoviePose): IAutoMovieSeededChainFit => {
+        ++solves;
+        return { pose: input, seed: null };
+      },
+    );
+    for (let index: number = 0; index < size; ++index) {
+      const base: IAutoMoviePose = {
+        ...pose,
+        get joints(): IAutoMoviePose["joints"] { throw new Error("traversed a rejected pose"); },
+      };
+      const goal: IAutoMovieHumanLimbGoal = {
+        point: {
+          get x(): number { ++coordinates; return index / size; },
+          y: 1,
+          z: 0,
+        },
+        get bend(): IAutoMovieVector3 { throw new Error("traversed a rejected goal"); },
+      };
+      project(base, goal, []);
+    }
+    assert.equal(solves, size);
+    // Each comparison reads one x coordinate on each side. The opening
+    // has no predecessor and the second key has only one.
+    assert.ok(coordinates <= 2 * (2 * size - 3), `${coordinates} point reads for ${size} keys`);
+  }
+});
+
+/** Numeric parity includes signed zero and the presence of optional fields. */
+function assertExactReading(actual: unknown, expected: unknown): void {
+  assertDeepClose(actual, expected, "limb reading", 0);
+  function signs(a: unknown, b: unknown): void {
+    if (b === 0) assert.ok(Object.is(a, b));
+    if (b === null || typeof b !== "object") return;
+    const record: Record<string, unknown> = a as Record<string, unknown>;
+    assert.deepEqual(Object.keys(record).sort(), Object.keys(b).sort());
+    for (const [key, value] of Object.entries(b)) signs(record[key], value);
+  }
+  signs(actual, expected);
+}
+
+test("a preparation retains the opening and only the latest distinct endpoint", (): void => {
+  const { pose, goal }: IScene = scene();
+  const endpoints: Record<string, IHumanLimbKey["goal"]> = {
+    A: goal(0.15, 0.2), B: goal(0.25, 0.3), C: goal(0.18, 0.24),
+  };
+  function check(sequence: string, expected: string): void {
+    const calls: number[] = [];
+    const read: ReturnType<typeof prepareKeyProjection> = prepareKeyProjection(
+      (base: IAutoMoviePose, target: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit => {
+        calls.push(target.point.y);
+        return { pose: base, seed: null };
+      },
+    );
+    for (const name of sequence)
+      read({ ...pose, joints: [...pose.joints] }, { ...endpoints[name]! }, []);
+    assertExactReading(calls, Array.from(expected, (name: string): number => endpoints[name]!.point.y));
+  }
+  check("A".repeat(64), "A");
+  check("AB".repeat(64), "AB");
+  check("ABBA", "AB");
+  check("ABCCA", "ABC");
+  check("ABCCAB", "ABCB");
+  const a: IHumanLimbKey["goal"] = endpoints["A"]!;
+  endpoints["A"] = { ...a, point: { ...a.point, y: 0 } };
+  endpoints["B"] = { ...a, point: { ...a.point, y: -0 } };
+  check("ABABAB", "AB");
+});
+
+test("a different pose, pole or placed side misses and live inputs always bypass", (): void => {
+  const { body, pose, goal }: IScene = scene();
+  const project: ReturnType<typeof prepareProjectHumanLimb> = prepareProjectHumanLimb(body, "leftArm", "key");
+  type Input = Parameters<typeof project>;
+  let calls: number = 0;
+  const read: typeof project = prepareKeyProjection((...args: Input): IAutoMovieSeededChainFit => {
+    ++calls;
+    return project(...args);
+  });
+  const a: IHumanLimbKey["goal"] = goal(0.15, 0.2);
+  const first: IAutoMovieSeededChainFit = read(pose, a, []);
+  assert.ok(first.seed !== null);
+  const changed: IAutoMoviePose = {
+    ...pose,
+    joints: [
+      ...pose.joints.filter((joint: IAutoMoviePose["joints"][number]): boolean => joint.bone !== "leftHand"),
+      body.projection.values("leftHand", 1, 0, 0),
+    ],
+  };
+  const family: IHumanLimbKey["goal"] = {
+    ...a,
+    family: { key: "choice", owner: {}, axes: [], at: (): typeof a => a },
+  };
+  function compare(args: Input, expected: number): void {
+    assertExactReading(read(...args), project(...args));
+    assert.equal(calls, expected);
+  }
+  compare([{ ...pose }, goal(0.15, 0.2), []], 1);
+  compare([changed, a, []], 2);
+  compare([pose, { ...a, bend: { ...a.bend, z: a.bend.z + 0.01 } }, []], 3);
+  compare([pose, a, ["right"]], 4);
+  const bypass: Input[] = [
+    [pose, a, [], undefined, { ...first.seed, tolerance: 0.01 }],
+    [pose, a, [], { x: 1, y: 1, z: 0 }],
+    [pose, family, []],
+  ];
+  for (const [index, args] of bypass.entries()) {
+    const direct: IAutoMovieSeededChainFit = project(...args);
+    assertExactReading(read(...args), direct);
+    assertExactReading(read(...args), direct);
+    assert.equal(calls, 6 + index * 2);
+  }
+  compare([pose, a, []], 10);
+  compare([pose, a, ["right"]], 10);
+});
+
+test("alternating fits retain the key clock, work reports and shuffled joint samples", (): void => {
+  const { body, keys }: IScene = scene();
+  const base: IHumanLimbTrackKeys = keys({});
+  const sequence: IHumanLimbKey[] = Array.from({ length: 6 }, (_: unknown, i: number): IHumanLimbKey => ({
+    ...base.keys[i % 2]!,
+    type: i === 2 || i === 3 ? "pass" : "stop",
+    time: i,
+  }));
+  const work: IAutoMovieMotionHumanWork[] = [];
+  const props: IHumanLimbTrackKeys = keys({
+    end: 5, keys: sequence,
+    work: (item: IAutoMovieMotionHumanWork): void => { work.push(item); },
+  });
+  const result: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(props);
+  const actual: IAutoMovieMotionHumanPreparedLimb = requireMotionValue(result);
+  assert.deepEqual(work, sequence.map((): IAutoMovieMotionHumanWork =>
+    ({ kind: "fit", operation: "fitHumanLimb", command: "test" })));
+  assertExactReading(actual.position.times, [0, 1, 2, 3, 4, 5]);
+  // A single pending key uses the projector directly. Fit each key in
+  // isolation before assembling the independent curve reference.
+  const reference: IHumanLimbKey[] = sequence.map((key: IHumanLimbKey, i: number): IHumanLimbKey => ({
+    ...key,
+    fitted: requireMotionValue(prepareFitHumanLimbKey(base, [key])(key, i)),
+  }));
+  const isolated: ReturnType<typeof prepareHumanLimbTrackResult> =
+    prepareHumanLimbTrackResult(keys({ end: 5, keys: reference }));
+  const expected: IAutoMovieMotionHumanPreparedLimb = requireMotionValue(isolated);
+  assertExactReading(result.warnings, isolated.warnings);
+  assertExactReading(actual, expected);
+  function sample(track: IAutoMovieMotionHumanPreparedLimb): (t: number) => IAutoMovieMotionHumanPosture {
+    const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(body, track);
+    return (t: number): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = {
+        root: { x: 0, y: body.measure.hipHeight, z: 0 },
+        yaw: 0, pitch: 0, roll: 0, joints: {}, limbs: {},
+      };
+      write(t, [], posture);
+      return posture;
+    };
+  }
+  const read: ReturnType<typeof sample> = sample(actual);
+  const control: ReturnType<typeof sample> = sample(expected);
+  const ordered: IAutoMovieMotionHumanPosture[] = Array.from(
+    { length: 11 }, (_: unknown, i: number): IAutoMovieMotionHumanPosture => control(i / 2),
+  );
+  for (const i of [10, 0, 7, 1, 9, 2, 5, 8, 4, 6, 3, 7, 0])
+    assertExactReading(read(i / 2), ordered[i]);
+  const last: IHumanLimbKey = sequence[5]!;
+  const declined: IAutoMovieMotionError = refusal(keys({
+    end: 5,
+    keys: [...sequence.slice(0, 5), {
+      ...last,
+      goal: { ...last.goal, reach: "exact", point: { ...last.goal.point, z: 10 } },
+    }],
+  }));
+  assert.equal(declined.axis, "keys[5].leftArm.point");
+  const warnings: IAutoMovieMotionError[] = [1, 4].map((time: number): IAutoMovieMotionError => ({
+    ...toHumanMotionError({
+      kind: "reach", axis: "goal", value: time,
+      reason: "the hand is at its limit", fix: "bring the goal closer",
+    }, time),
+    severity: "warning",
+  }));
+  const observed: ReturnType<typeof prepareHumanLimbTrackResult> =
+    prepareHumanLimbTrackResult(keys({
+      end: 5, keys: sequence,
+      positionResult: (): ReturnType<NonNullable<IHumanLimbTrackKeys["positionResult"]>> =>
+        ({ success: true, value: expected.position, warnings }),
+    }));
+  assert.equal(observed.success, true);
+  assertExactReading(observed.warnings?.map((warning: IAutoMovieMotionError): number | undefined =>
+    warning.location?.filmTime), [1, 4]);
 });
 
 test("fits each key once and places the hand through the literal goals", () => {
@@ -160,6 +439,49 @@ test("starts the swivel at the first key's own fit, in radians", () => {
     [],
   ));
   assert.ok(nclose(track.swivel.coefficients[0]!, (direct.seed!.swivel * Math.PI) / 180, 1e-9));
+});
+
+test("an exact displayed leg needs one fit and keeps the knee in the ankle frame", (): void => {
+  const { body }: IScene = scene();
+  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)({
+    root: { x: 0, y: body.measure.hipHeight, z: 0 },
+    yaw: 0, pitch: 0, roll: 0, joints: { rightLowerLeg: [8, 0, 0] }, limbs: {},
+  }).pose;
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
+  const foot: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightFoot]!;
+  const knee: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightLowerLeg]!;
+  for (const reversed of [false, true]) {
+    const work: IAutoMovieMotionHumanWork[] = [];
+    let frameReadsAfterFit: number = 0;
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return reversed
+        ? { x: 0.5 - point.x, y: point.y, z: -0.25 - point.z }
+        : { x: point.x - 0.5, y: point.y, z: point.z + 0.25 };
+    }
+    const key: IHumanLimbKey = {
+      type: "stop", time: 0, pose, freeAnkle: true, shinShare: 0.5,
+      frame: {
+        position: { x: 0.5, y: 0, z: -0.25 },
+        get rotation(): IAutoMovieQuaternion {
+          if (work.length !== 0) ++frameReadsAfterFit;
+          return reversed ? { x: 0, y: 1, z: 0, w: 0 } : { x: 0, y: 0, z: 0, w: 1 };
+        },
+      },
+      goal: {
+        bend: local(knee.worldPosition), point: local(foot.worldPosition),
+        rotation: foot.worldRotation, bendPlaced: true,
+      },
+    };
+    const fitted: NonNullable<IHumanLimbKey["fitted"]> = requireMotionValue(prepareFitHumanLimbKey({
+      body, limb: "rightLeg", input: "shifted", command: "translated leg",
+      work: (item: IAutoMovieMotionHumanWork): void => { work.push(item); },
+    }, [key])(key, 0));
+    assert.ok(fitted.knee && fitted.wrist);
+    assert.ok(vclose(fitted.knee, local(knee.worldPosition), AutoMovieCoreFilmTolerance.REFINEMENT));
+    assert.ok(vclose(fitted.wrist.position, local(foot.worldPosition), AutoMovieCoreFilmTolerance.REFINEMENT));
+    assert.equal(work.length, 1);
+    assert.equal(frameReadsAfterFit, 1);
+  }
 });
 
 /** A straight hinge loses its elbow or knee plane and keeps the fitted turn. */
@@ -225,7 +547,63 @@ test("takes an authored place curve in place of the fitted one", () => {
     },
   }));
   assert.equal(track.position, authored);
-  assert.deepEqual(seen, [props.keys]);
+  assertExactReading(seen, [props.keys]);
+});
+
+test("a prescribed curve receives the fitted knee and ankle in the same key frame", (): void => {
+  const { keys }: IScene = scene();
+  const props: IHumanLimbTrackKeys = keys({});
+  const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  const fitted: IHumanLimbKey[] = props.keys.map((key: IHumanLimbKey): IHumanLimbKey => ({
+    ...key,
+    freeAnkle: true,
+    fitted: {
+      swivel: 0,
+      knee: { x: key.time, y: 0.5, z: 0 },
+      wrist: { position: { x: -key.time, y: 0, z: 0 }, rotation },
+    },
+  }));
+  let reads: number = 0;
+  requireMotionValue(prepareHumanLimbTrackResult({
+    ...props,
+    limb: "rightLeg",
+    keys: fitted,
+    position: (given: readonly IHumanLimbKey[]): IAutoMovieMotionHumanPreparedCurve => {
+      ++reads;
+      assert.equal(given.length, fitted.length);
+      for (const { goal, time } of given) {
+        assert.ok(vclose(goal.bend, { x: time, y: 0.5, z: 0 }, 0));
+        assert.ok(vclose(goal.point, { x: -time, y: 0, z: 0 }, 0));
+      }
+      return { times: [0, 1], width: 3, degree: 1, coefficients: [0, -1, 0, 0, 0, 0] };
+    },
+  }));
+  assert.equal(reads, 1);
+});
+
+test("a prescribed drive uses the joint frames that kept the contact fixed", () => {
+  const { keys }: IScene = scene();
+  const props: IHumanLimbTrackKeys = keys({});
+  const rotation: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
+  const turned: IHumanLimbKey[] = props.keys.map((key: IHumanLimbKey): IHumanLimbKey => ({
+    ...key,
+    goal: { ...key.goal, point: { x: -0.1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    fitted: { swivel: 0, twist: 0, wrist: { position: { x: 0.1, y: 0, z: 0 }, rotation } },
+  }));
+  const track: IAutoMovieMotionHumanPreparedLimb = requireMotionValue(prepareHumanLimbTrackResult({
+    ...props,
+    keys: turned,
+    position: (given: readonly IHumanLimbKey[]): IAutoMovieMotionHumanPreparedCurve => {
+      for (const { goal } of given) {
+        const point: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
+          position: goal.point, rotation: goal.rotation,
+        })({ x: 0.1, y: 0, z: 0 });
+        assert.equal(AutoMovieCoreVector3.length(point), 0);
+      }
+      return { times: [0, 1], width: 3, degree: 0, coefficients: [given[0]!.goal.point.x, 0, 0] };
+    },
+  }));
+  assert.equal(track.position.coefficients[0], 0.1);
 });
 
 test("refuses a path faster than the pace, 1.875 d / T at its peak", () => {
@@ -282,4 +660,5 @@ test("refuses a goal no elbow lays the hand on by its cause, not a degenerate ch
   assert.equal(error.kind, "reach");
   assert.equal(error.axis, "keys[1].goal");
   assert.ok(!error.reason.includes("degenerate"), error.reason);
+  assert.match(error.reason, /no direction from its root/);
 });

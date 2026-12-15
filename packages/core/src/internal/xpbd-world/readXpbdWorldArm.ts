@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 
 /** Transform a body-frame offset from the centre into a world arm. */

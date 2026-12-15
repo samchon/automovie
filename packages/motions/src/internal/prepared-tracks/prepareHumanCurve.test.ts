@@ -1,12 +1,114 @@
-import { nclose } from "@automovie/config";
+import { nclose, qclose } from "@automovie/config";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareMachineSlider } from "../workout-planning/machine/prepareMachineSlider";
+import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IHumanKeyReader } from "./IHumanKeyReader";
+import type { IHumanKeyTrack } from "./IHumanKeyTrack";
 import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
+
+test("reads each admitted key once and preserves the velocity change at impact", () => {
+  const channel: IHumanKeyTrack = {
+    type: "scalar",
+    keys: [
+      { type: "stop", time: 0, value: 0 },
+      { type: "stop", time: 1, value: 2 },
+      { type: "velocity", time: 2, value: 3, velocity: 2, after: -1 },
+      { type: "stop", time: 4, value: 2 },
+    ],
+  };
+  const reader: IHumanKeyReader = requireMotionValue(prepareHumanKeyReader(channel));
+  const values: number[] = [];
+  const rates: [number, boolean][] = [];
+  const curve: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve(channel, false, {
+    at: (t: number): readonly number[] => {
+      values.push(t);
+      return reader.at(t);
+    },
+    rate: (t: number, incoming: boolean): readonly number[] => {
+      rates.push([t, incoming]);
+      return reader.rate!(t, incoming);
+    },
+  });
+  const read: (t: number) => number = prepareReadPreparedScalar(curve);
+  // The middle piece is 2 + (t - 1)², the last is 2 + ((4 - t) / 2)².
+  for (const [t, expected] of [
+    [4, 2], [2, 3], [1.5, 2.25], [0.5, 1], [3, 2.25], [0, 0], [3.5, 2.0625],
+  ] as const)
+    assert.ok(nclose(read(t), expected, 1e-12));
+  assert.deepEqual(values, [0, 1, 2, 4]);
+  assert.deepEqual(rates, [[1, false], [2, true], [2, false], [4, true]]);
+});
+
+test("encodes short vector segments without rounding intermediate sample times", () => {
+  // At 2^30 seconds this interval contains only four binary64 steps.
+  const start: number = 1073741824;
+  const span: number = 1 / 1048576;
+  const curve: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
+    type: "vector",
+    keys: [
+      { type: "stop", time: start, value: { x: 1, y: 0, z: 4 } },
+      { type: "stop", time: start + span, value: { x: 5, y: -2, z: 4 } },
+    ],
+  });
+  const read: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(curve);
+  const quarter: IAutoMovieVector3 = read(start + span / 4);
+  assert.ok(nclose(quarter.x, 1 + 4 * 53 / 512, 1e-12));
+  assert.ok(nclose(quarter.y, -2 * 53 / 512, 1e-12));
+  assert.ok(nclose(quarter.z, 4, 1e-12));
+  assert.ok(nclose(read(start + span).x, 5, 1e-12));
+});
+
+test("keeps tangent refusals and samples arbitrary callbacks independently of the keyed values", () => {
+  const rejected: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader({
+    type: "scalar",
+    keys: [
+      { type: "stop", time: 0, value: 0 },
+      { type: "velocity", time: 1, value: 1, velocity: -1 },
+    ],
+  });
+  assert.ok(!rejected.success);
+  assert.equal(rejected.errors[0]?.kind, "parameter");
+  let calls: number = 0;
+  const read: (t: number) => number = prepareReadPreparedScalar(prepareHumanCurve({
+    type: "scalar",
+    keys: [{ type: "pass", time: 0, value: 0 }, { type: "pass", time: 1, value: 1 }],
+  }, false, {
+    at: (t: number): readonly number[] => {
+      ++calls;
+      return [t * t];
+    },
+  }));
+  assert.ok(nclose(read(0.5), 0.25, 1e-12));
+  assert.ok(nclose(read(0.25), 0.0625, 1e-12));
+  assert.equal(calls, 4);
+});
+
+test("the same short rotation survives quaternion sign changes and reverse reads", () => {
+  for (const sign of [1, -1]) {
+    const read: ReturnType<typeof prepareReadPreparedRotation> = prepareReadPreparedRotation(
+      prepareHumanCurve({
+        type: "rotation",
+        keys: [
+          { type: "stop", time: 0, value: AutoMovieCoreQuaternion.identity() },
+          {
+            type: "stop", time: 1,
+            value: { x: 0, y: sign * Math.SQRT1_2, z: 0, w: sign * Math.SQRT1_2 },
+          },
+        ],
+      }),
+    );
+    for (const [t, angle] of [[1, Math.PI / 4], [0.5, Math.PI / 8], [0, 0], [0.5, Math.PI / 8]] as const)
+      assert.ok(qclose(read(t), { x: 0, y: Math.sin(angle), z: 0, w: Math.cos(angle) }, 1e-12));
+  }
+});
 
 test("a returning slider remains inside both mechanical stops through the last instant", (): void => {
   const curve: IAutoMovieMotionHumanPreparedCurve = prepareMachineSlider([

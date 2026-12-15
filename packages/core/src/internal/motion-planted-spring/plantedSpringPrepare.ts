@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/AutoMovieCoreMotionPlantedSpring";
+import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/retarget/AutoMovieCoreMotionPlantedSpring";
 import { PLANTED_SPRING_STEP } from "./PLANTED_SPRING_STEP";
 import { advance } from "./advance";
 import { preparePlantedSpringSwing } from "./preparePlantedSpringSwing";

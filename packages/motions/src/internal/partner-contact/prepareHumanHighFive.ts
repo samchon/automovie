@@ -10,16 +10,16 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
+import { handShape } from "../hand/handShape";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { HIGH_FIVE_KINDS } from "./HIGH_FIVE_KINDS";
@@ -150,19 +150,17 @@ export function prepareHumanHighFive(
         ],
         back: "end",
       }),
-      // A bare hand opens flat for a low five and closes into a fist for a fist
-      // bump over `meet..rebound`, then relaxes back to its entered digits on
-      // retraction so a hip-rested hand does not return as a clenched fist into
-      // the hips; a hand holding a glass keeps its grip.
+      // Reach uses the closed knuckle or flat palm at both contact keys.
+      // Finish shaping on arrival and reopen only during withdrawal.
       ...(!upright && params.prop === undefined
         ? [
-            AutoMovieMotionHumanHand.shape(context, {
+            handShape(context, {
               phases,
               side,
               shape: kind === "fist" ? "fist" : "flat",
               start: "meet",
               end: "rebound",
-            }),
+            }, "contact"),
           ]
         : []),
       // The hand that brings a held glass grips it through the whole act and

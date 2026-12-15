@@ -1,7 +1,7 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionWing } from "../../motion/AutoMovieCoreMotionWing";
-import { AutoMovieCoreAir } from "../../physics/AutoMovieCoreAir";
+import type { AutoMovieCoreMotionWing } from "../../motion/evaluation/AutoMovieCoreMotionWing";
+import { AutoMovieCoreAir } from "../../physics/dynamics/AutoMovieCoreAir";
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";

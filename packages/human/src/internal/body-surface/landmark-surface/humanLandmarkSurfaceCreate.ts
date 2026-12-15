@@ -1,6 +1,6 @@
 import { AutoMovieCoreMath, AutoMovieCoreSolidVector } from "@automovie/core";
 
-import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovieHumanLandmarkSurface";
+import type { AutoMovieHumanLandmarkSurface } from "../../../generation/body/measurement/AutoMovieHumanLandmarkSurface";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 import type { HumanLandmarkSurfaceV } from "./HumanLandmarkSurfaceV";
 import type { IHumanLandmarkSurfacePolar } from "./IHumanLandmarkSurfacePolar";
@@ -11,14 +11,6 @@ import type { IHumanLandmarkSurfacePolar } from "./IHumanLandmarkSurfacePolar";
  * @param centre The point the polar chart turns about, mm: a joint centre between the landmarks.
  * @param landmarks At least three points of the surface, mm, not collinear and at distinct phases about the centre.
  * @param toward A point on the far side, mm.
- *
- * @evidence contracts/development/implementation.md#principled-implementation The plane's normal is the eigenvector of the landmarks' scatter with the least eigenvalue, found by power iteration on `trace I - S`; the offsets are joined by the periodic natural cubic, whose second derivatives solve one cyclic system.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure Plane, chart, spline, one closure.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts Fewer than three landmarks, landmarks at one phase and a centre on a landmark are refused.
- * @evidence contracts/development/implementation.md#efficient-algorithms A fixed 200 iterations for the normal and one elimination in the landmark count; each read is linear in it.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work The plane, the chart and the spline are prepared once and serve every read.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains the knots and their second derivatives.
- * @evidence contracts/development/common.md#meaningful-documentation States each input's role and each refusal.
  */
 export function humanLandmarkSurfaceCreate(centre: HumanLandmarkSurfaceV, landmarks: readonly HumanLandmarkSurfaceV[], toward: HumanLandmarkSurfaceV): AutoMovieHumanLandmarkSurface.ISurface {
   if (landmarks.length < 3) throw new Error("landmark surface needs at least three landmarks");

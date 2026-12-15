@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanTether,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { prepareHumanTetherSpan } from "./prepareHumanTetherSpan";
 import { requireMotionValue } from "../test/motions/requireMotionValue";

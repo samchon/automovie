@@ -1,0 +1,17 @@
+export type * from "./AutoMovieHumanSex";
+export type * from "./AutoMovieHumanSexPair";
+export type * from "./IAutoMovieHumanAppearance";
+export type * from "./IAutoMovieHumanBodyIdentity";
+export type * from "./IAutoMovieHumanBodyParameters";
+export type * from "./IAutoMovieHumanBuildTraits";
+export type * from "./IAutoMovieHumanComposition";
+export type * from "./IAutoMovieHumanF1";
+export type * from "./IAutoMovieHumanF1Engineering";
+export type * from "./IAutoMovieHumanF1Frames";
+export type * from "./IAutoMovieHumanF1Placement";
+export type * from "./IAutoMovieHumanF1Placing";
+export type * from "./IAutoMovieHumanF1SegmentLengths";
+export type * from "./IAutoMovieHumanIdentity";
+export type * from "./IAutoMovieHumanParameters";
+export type * from "./IAutoMovieHumanTraits";
+export type * from "./IAutoMovieHumanTrunkBuild";

@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanLimits } from "../../../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { standingWorkoutArms } from "../standing-workout/standingWorkoutArms";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
 import type { IStandingExerciseStride } from "./IStandingExerciseStride";

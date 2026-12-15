@@ -6,7 +6,7 @@ import {
   type IAutoMoviePassageBlockage,
 } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import { resolveBuiltElementRestMatrices } from "../built-element-transforms/resolveBuiltElementRestMatrices";
 import { placedPartBoxes } from "../built-placement/placedPartBoxes";
 import { unionSubjectBoxes } from "../shot-framing/unionSubjectBoxes";

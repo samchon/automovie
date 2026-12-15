@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
+import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { EMPTY_SKIN_MORPH_INFLUENCES } from "./EMPTY_SKIN_MORPH_INFLUENCES";
 import { EMPTY_SKIN_MORPH_TARGETS } from "./EMPTY_SKIN_MORPH_TARGETS";
 import type { ISkinPose } from "./ISkinPose";
@@ -13,12 +15,14 @@ import { blendDualSkinVertex } from "./blendDualSkinVertex";
 import { blendDualSkinVertex8 } from "./blendDualSkinVertex8";
 import { blendLinearSkinVertex } from "./blendLinearSkinVertex";
 import { blendLinearSkinVertex8 } from "./blendLinearSkinVertex8";
+import { evaluateSparseMorphPosition } from "./evaluateSparseMorphPosition";
 import { isNonzeroInfluence } from "./isNonzeroInfluence";
 import { prepareSkinPoseSkin } from "./prepareSkinPoseSkin";
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 import { refreshSkinPosePalette } from "./refreshSkinPosePalette";
 import { sameSkinPoseMorphs } from "./sameSkinPoseMorphs";
+import { sameSparseMorphWeights } from "./sameSparseMorphWeights";
 
 const _point: THREE.Vector3 = new THREE.Vector3();
 const _offsets8: Int32Array = new Int32Array(8);
@@ -53,32 +57,60 @@ export function evaluateSkinPose(
 
   const position: SkinPoseAttribute = geometry.attributes.position!;
   const version: number = readSkinAttributeVersion(position);
+  const sparseLayout: ISparseMorphLayout | undefined =
+    readSparseMorphLayout(geometry);
   const targets: SkinPoseAttribute[] =
     geometry.morphAttributes.position ?? EMPTY_SKIN_MORPH_TARGETS;
   const influences: number[] =
     mesh.morphTargetInfluences ?? EMPTY_SKIN_MORPH_INFLUENCES;
-  const morphing: boolean =
-    targets.length !== 0 && influences.some(isNonzeroInfluence);
+  const hasInfluence: boolean = influences.some(isNonzeroInfluence);
+  const sparseMorphing: boolean = sparseLayout !== undefined && hasInfluence;
+  const stockMorphing: boolean =
+    !sparseMorphing && targets.length !== 0 && hasInfluence;
   const relative: boolean = geometry.morphTargetsRelative;
   if (
     pose.posePosition?.attribute === position &&
     pose.posePosition.version === version &&
-    (morphing
-      ? pose.poseMorphsRelative === relative &&
-        sameSkinPoseMorphs(pose.poseMorphs, targets, influences)
-      : pose.poseMorphs.length === 0)
+    (sparseMorphing
+      ? pose.poseSparseMorphLayout === sparseLayout &&
+        pose.poseSparseMorphVersion === sparseLayout.version &&
+        sameSparseMorphWeights(
+          pose.poseSparseMorphWeights,
+          sparseLayout.targetCount,
+          influences,
+        ) &&
+        pose.poseMorphs.length === 0
+      : pose.poseSparseMorphLayout === null &&
+        (stockMorphing
+          ? pose.poseMorphsRelative === relative &&
+            sameSkinPoseMorphs(pose.poseMorphs, targets, influences)
+          : pose.poseMorphs.length === 0))
   )
     return;
 
   pose.posePosition = { attribute: position, version };
-  pose.poseMorphsRelative = relative;
-  pose.poseMorphs = morphing
-    ? targets.map((attribute: SkinPoseAttribute, i: number): ISkinPoseMorph => ({
-        attribute,
-        version: readSkinAttributeVersion(attribute),
-        weight: influences[i]!,
-      }))
-    : [];
+  if (sparseMorphing) {
+    pose.poseSparseMorphLayout = sparseLayout!;
+    pose.poseSparseMorphVersion = sparseLayout!.version;
+    pose.poseSparseMorphWeights = Array.from(
+      { length: sparseLayout!.targetCount },
+      (_: unknown, i: number): number => influences[i] ?? 0,
+    );
+    pose.poseMorphsRelative = true;
+    pose.poseMorphs = [];
+  } else {
+    pose.poseSparseMorphLayout = null;
+    pose.poseSparseMorphVersion = -1;
+    pose.poseSparseMorphWeights = [];
+    pose.poseMorphsRelative = relative;
+    pose.poseMorphs = stockMorphing
+      ? targets.map((attribute: SkinPoseAttribute, i: number): ISkinPoseMorph => ({
+          attribute,
+          version: readSkinAttributeVersion(attribute),
+          weight: influences[i]!,
+        }))
+      : [];
+  }
   const count: number = position.count;
   const t: Float64Array = pose.palette;
 
@@ -107,7 +139,23 @@ export function evaluateSkinPose(
     let px: number;
     let py: number;
     let pz: number;
-    if (morphing) {
+    if (sparseMorphing) {
+      const bx: number = p !== null ? p[v * 3]! : position.getX(v);
+      const by: number = p !== null ? p[v * 3 + 1]! : position.getY(v);
+      const bz: number = p !== null ? p[v * 3 + 2]! : position.getZ(v);
+      evaluateSparseMorphPosition(
+        sparseLayout!,
+        v,
+        bx,
+        by,
+        bz,
+        influences,
+        _point,
+      );
+      px = _point.x;
+      py = _point.y;
+      pz = _point.z;
+    } else if (stockMorphing) {
       morph.call(mesh, v, _point);
       px = _point.x;
       py = _point.y;

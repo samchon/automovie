@@ -55,28 +55,36 @@ export function prepareResolveHumanArmChain(
       const upper: IAutoMovieQuaternion = upperAt(c);
       return { upper, elbow: elbowAt(upper) };
     }
-    function resolve(c: readonly number[], fixed?: IProximal): IChain {
+    function forearm(c: readonly number[]): IAutoMovieQuaternion {
+      return AutoMovieCoreQuaternion.multiply(
+        rest.lower.rotation,
+        lower([c[3]!, c[4]!, c[5]!]),
+      );
+    }
+    function palm(c: readonly number[]): IAutoMovieQuaternion {
+      return AutoMovieCoreQuaternion.multiply(
+        rest.hand.rotation,
+        hand([c[6]!, c[7]!, c[8]!]),
+      );
+    }
+    function wristAt(elbow: IAutoMovieVector3, rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
+      return AutoMovieCoreVector3.add(
+        elbow,
+        AutoMovieCoreQuaternion.rotateVector(rotation, rest.hand.translation),
+      );
+    }
+    function compose(
+      c: readonly number[],
+      fixed?: IProximal,
+      fixedLower?: IAutoMovieQuaternion,
+      fixedHand?: IAutoMovieQuaternion,
+    ): IChain {
       const wu: IAutoMovieQuaternion = fixed?.upper ?? upperAt(c);
       const pu: IAutoMovieVector3 = { x: origin.x, y: origin.y, z: origin.z };
-      const wl: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-        wu,
-        AutoMovieCoreQuaternion.multiply(
-          rest.lower.rotation,
-          lower([c[3]!, c[4]!, c[5]!]),
-        ),
-      );
+      const wl: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(wu, fixedLower ?? forearm(c));
       const pl: IAutoMovieVector3 = fixed?.elbow ?? elbowAt(wu);
-      const wh: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-        wl,
-        AutoMovieCoreQuaternion.multiply(
-          rest.hand.rotation,
-          hand([c[6]!, c[7]!, c[8]!]),
-        ),
-      );
-      const ph: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-        pl,
-        AutoMovieCoreQuaternion.rotateVector(wl, rest.hand.translation),
-      );
+      const wh: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(wl, fixedHand ?? palm(c));
+      const ph: IAutoMovieVector3 = wristAt(pl, wl);
       return {
         shoulder: pu,
         elbow: pl,
@@ -86,7 +94,42 @@ export function prepareResolveHumanArmChain(
         hand: wh,
       };
     }
-    return Object.assign(resolve, { proximal, fromProximal: resolve });
+    function prepareSwivel(c: readonly number[]): Swivel {
+      const fixedLower: IAutoMovieQuaternion = forearm(c);
+      const fixedHand: IAutoMovieQuaternion = palm(c);
+      return (q: readonly number[]): IChain => compose(q, undefined, fixedLower, fixedHand);
+    }
+    // MoveIt RobotState::updateLinkTransforms (5399d2990c18) updates only
+    // descendants of the changed joint. Keep unchanged local rotations in
+    // their original multiplication order, including the clinical clamps.
+    function prepareDifference(c: readonly number[], base: IChain): Difference {
+      const fixedLower: IAutoMovieQuaternion = forearm(c);
+      const fixedHand: IAutoMovieQuaternion = palm(c);
+      return (coordinate: number, step: number): IChain => {
+        const q: number[] = [...c];
+        q[coordinate] = q[coordinate]! + step;
+        const { upper, elbow }: IProximal = coordinate < 3 ? proximal(q) : base;
+        const rotation: IAutoMovieQuaternion = coordinate >= 6
+          ? base.lower
+          : AutoMovieCoreQuaternion.multiply(upper, coordinate < 3 ? fixedLower : forearm(q));
+        return {
+          shoulder: base.shoulder,
+          upper,
+          elbow,
+          lower: rotation,
+          wrist: coordinate >= 6 ? base.wrist : wristAt(elbow, rotation),
+          hand: AutoMovieCoreQuaternion.multiply(rotation, coordinate < 6 ? fixedHand : palm(q)),
+        };
+      };
+    }
+    // A coordinate reader is also passed to Array.map. Keep its index and
+    // source array out of the partial-chain arguments.
+    function resolve(c: readonly number[]): IChain {
+      return compose(c);
+    }
+    return Object.assign(resolve, {
+      origin, upperAt, proximal, fromProximal: compose, prepareDifference, prepareSwivel,
+    });
   };
 }
 
@@ -95,13 +138,31 @@ type IChain = Omit<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes">;
 /** The coordinates and rotation upstream of forearm articulation. */
 type IProximal = Pick<IChain, "elbow" | "upper">;
 
+/** Move one coordinate from the same unperturbed iterate. */
+type Difference = (coordinate: number, step: number) => IChain;
+
+/** Move the shoulder with the distal angles held fixed. */
+type Swivel = (q: readonly number[]) => IChain;
+
 /** Close the chain from its coordinates or its unchanged proximal placement. */
 interface IReadChain {
   (c: readonly number[]): IChain;
+
+  /** The shoulder origin depends on the parent frame alone. */
+  readonly origin: IAutoMovieVector3;
+
+  /** Upper arm orientation without elbow or hand placement. */
+  upperAt: (c: readonly number[]) => IAutoMovieQuaternion;
+
+  /** Bind a swivel branch's projected elbow and wrist angles. */
+  prepareSwivel: (c: readonly number[]) => Swivel;
 
   /** Resolve the upper arm and elbow before changing distal coordinates. */
   proximal: (c: readonly number[]) => IProximal;
 
   /** Finish the forearm and hand from the current frame's unchanged prefix. */
   fromProximal: (c: readonly number[], fixed: IProximal) => IChain;
+
+  /** Bind an iterate and its resolved chain for forward differences. */
+  prepareDifference: (c: readonly number[], base: IChain) => Difference;
 }

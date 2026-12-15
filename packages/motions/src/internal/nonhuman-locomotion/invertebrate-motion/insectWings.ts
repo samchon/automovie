@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionWing } from "@automovie/core";
 
-import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
+import type { AutoMovieMotionInvertebrate } from "../../../primitives/legged/invertebrate/AutoMovieMotionInvertebrate";
 
 /**
  * Stage a mirrored wing stroke for an insect or butterfly.

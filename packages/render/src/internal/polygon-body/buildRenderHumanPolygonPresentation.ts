@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IHumanPolygonDrawing } from "./IHumanPolygonDrawing";
 import { buildHumanPolygon } from "./buildHumanPolygon";

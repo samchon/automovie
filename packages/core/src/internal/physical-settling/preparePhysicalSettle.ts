@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { ZERO } from "../vectors/vector3/ZERO";
 import type { IPhysicalSettleBody } from "./IPhysicalSettleBody";
 import type { IPhysicalSettlingBox } from "./IPhysicalSettlingBox";

@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import { planHumanGait } from "../gait-admission/planHumanGait";

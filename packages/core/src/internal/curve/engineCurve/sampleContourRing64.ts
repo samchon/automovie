@@ -5,7 +5,7 @@ import {
   type IAutoMovieSampleContourRing64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/AutoMovieCoreContourLoftCurves64";
+import { AutoMovieCoreContourLoftCurves64 } from "../../../geometry/loft/AutoMovieCoreContourLoftCurves64";
 
 /**
  * Sample one closed polynomial contour ring.

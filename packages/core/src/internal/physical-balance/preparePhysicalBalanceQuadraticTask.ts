@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { IPhysicalBalanceProgramTerms } from "./IPhysicalBalanceProgramTerms";
 import { physicalBalanceDiagonal } from "./physicalBalanceDiagonal";
 import { physicalBalanceWithBlock } from "./physicalBalanceWithBlock";

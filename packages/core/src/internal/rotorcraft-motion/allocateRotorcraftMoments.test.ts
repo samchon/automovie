@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionRotorcraft } from "../../motion/AutoMovieCoreMotionRotorcraft";
+import type { AutoMovieCoreMotionRotorcraft } from "../../motion/evaluation/AutoMovieCoreMotionRotorcraft";
 import { allocateRotorcraftMoments } from "./allocateRotorcraftMoments";
 
 const rotor = (

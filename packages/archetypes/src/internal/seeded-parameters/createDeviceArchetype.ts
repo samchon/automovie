@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
+import { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
 import { createCameraArchetype } from "../handheld-electronics/createCameraArchetype";
 import { createPhoneArchetype } from "../handheld-electronics/createPhoneArchetype";
 import { createRadioArchetype } from "../handheld-electronics/createRadioArchetype";

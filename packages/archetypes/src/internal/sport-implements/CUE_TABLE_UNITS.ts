@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeCueTable } from "../../sport/AutoMovieArchetypeCueTable";
+import type { AutoMovieArchetypeCueTable } from "../../sport/court/AutoMovieArchetypeCueTable";
 
 /** Each cue table dimension's unit. */
 export const CUE_TABLE_UNITS: Readonly<

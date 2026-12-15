@@ -1,5 +1,5 @@
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
-import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/AutoMovieCoreMotionPlantedSpring";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
+import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/retarget/AutoMovieCoreMotionPlantedSpring";
 import { advance } from "./advance";
 
 /** Read the piecewise-constant acceleration through the last admitted sample. */

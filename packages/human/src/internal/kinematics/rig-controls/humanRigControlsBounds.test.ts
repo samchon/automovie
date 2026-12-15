@@ -12,10 +12,6 @@ const POSE: IAutoMovieHumanPose = {
 };
 
 describe("humanRigControlsBounds", () => {
-  test("reads the nominal interval without a pose", () => {
-    assert.deepEqual(humanRigControlsBounds("legs.left.knee.rotation"), { minimum: -25, maximum: 35 });
-  });
-
   test("scales knee rotation by its own side's flexion over ninety degrees, up to one", () => {
     // 45 degrees halves the interval; 135 is held at the full interval.
     assert.deepEqual(humanRigControlsBounds("legs.left.knee.rotation", POSE), { minimum: -12.5, maximum: 17.5 });

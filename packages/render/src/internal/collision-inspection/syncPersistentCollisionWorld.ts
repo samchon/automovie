@@ -1,9 +1,13 @@
 import * as THREE from "three";
 
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
+import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
+import { isMesh } from "../three-kinds/isMesh";
 import { ASSEMBLY } from "./ASSEMBLY";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IPersistentAssemblyEntry } from "./IPersistentAssemblyEntry";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
@@ -15,6 +19,8 @@ import { compareCodeUnits } from "./compareCodeUnits";
 import { insertDynamicAabbLeaf } from "./insertDynamicAabbLeaf";
 import { placePersistentProxyGeometry } from "./placePersistentProxyGeometry";
 import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
+import { readBoundCollisionCord } from "./readBoundCollisionCord";
+import { readCollisionIntangible } from "./readCollisionIntangible";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
 import { sameMatrix16 } from "./sameMatrix16";
 import { updateDynamicAabbLeaf } from "./updateDynamicAabbLeaf";
@@ -45,9 +51,8 @@ const SCRATCH_ASM_MOTION: THREE.Matrix4 = new THREE.Matrix4();
  */
 export function syncPersistentCollisionWorld(
   world: IPersistentCollisionWorld,
+  opaque?: ICollisionPartLayer["opaque"],
 ): boolean {
-  if (world.unsupportedForPersistent) return false;
-
   // 1. Zero-allocation structural verification over the flattened scene DFS.
   const nodes: readonly IPersistentSceneNode[] = world.nodes;
   for (let i: number = 0; i < nodes.length; ++i) {
@@ -61,11 +66,25 @@ export function syncPersistentCollisionWorld(
     )
       return false;
     if (snap.visible) {
+      const excluded: boolean = readCollisionIntangible(obj) || opaque?.has(obj) === true;
+      if (excluded !== snap.excluded) return false;
+      if (excluded) continue;
       const children: readonly THREE.Object3D[] = obj.children;
       if (children.length !== snap.childCount) return false;
       for (let c: number = 0; c < snap.childCount; ++c)
         if (children[c] !== snap.children[c]) return false;
     }
+  }
+
+  // A blocked traversal ends on the first visible batch or cord. Its parts
+  // still come from full collection on every frame.
+  if (world.unsupportedForPersistent) {
+    const blocker: THREE.Object3D = nodes[nodes.length - 1]!.object;
+    return (
+      isMesh(blocker) &&
+      !isMorphRegionMesh(blocker) &&
+      (isInstancedMesh(blocker) || readBoundCollisionCord(blocker) !== undefined)
+    );
   }
 
   // 2. Check tracked rigid-assembly roots; if any moved internally, rebuild
@@ -87,6 +106,7 @@ export function syncPersistentCollisionWorld(
   for (let i: number = 0; i < proxies.length; ++i) {
     const p: IPersistentBodyProxy = proxies[i]!;
     const mesh: THREE.Mesh = p.mesh;
+    if (readBoundCollisionCord(mesh) !== undefined) return false;
     // A material edited in place can change collision admission without a
     // new material object. Reuse that decision when replacing the proxy.
     const stock: boolean = supportsStockDisplayedMaterial(mesh, "collision");

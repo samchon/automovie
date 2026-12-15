@@ -37,5 +37,4 @@ test("points the working face out of the tip and holds the handle round", (): vo
   near(face.frame.translation, { x: 0, y: 8.25 * INCH, z: 0 });
   near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(face.direction, "along");
-  assert.equal(screwdriver.affordance("grip").symmetry, "round");
 });

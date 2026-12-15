@@ -4,6 +4,7 @@ import { test } from "vitest";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
@@ -12,6 +13,7 @@ import type {
 
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { prepareSelectHumanPostureGoals } from "./prepareSelectHumanPostureGoals";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 /**
@@ -69,6 +71,44 @@ test("keeps a planted end joint on its goal while the pelvis sways", async () =>
     y: wrist.y + 0.1,
     z: wrist.z + 0.2,
   };
+  const feet = prepareResolveHumanPosture(body, ["leftFoot", "rightToes"]);
+  const select = prepareSelectHumanPostureGoals(body, ["leftFoot", "rightToes"]);
+  const hand: IAutoMovieHumanLimbGoal = {
+    point: held,
+    bend: elbow,
+    planted: true,
+    contact: { x: 0, y: 0, z: 0.04 },
+    rotation: rest[AutoMovieCoreBoneIndex.leftHand]!.worldRotation,
+  };
+  const contact: IAutoMovieMotionHumanPosture = {
+    ...standing,
+    root: { ...standing.root, y: standing.root.y - 0.04 },
+    limbs: {
+      leftLeg: { point: foot, bend: { ...knee, z: knee.z + 0.3 }, planted: true },
+      rightLeg: { point: at("rightFoot"), bend: { ...at("rightLowerLeg"), z: knee.z + 0.3 } },
+      leftArm: hand,
+    },
+  };
+  assert.equal(select(contact).leftArm, undefined);
+  const projected = feet(contact);
+  const full = resolve(contact);
+  const actual = poseBones(projected.pose);
+  const expected = poseBones(full.pose);
+  for (const bone of ["leftFoot", "rightToes"] as const) {
+    const index: number = AutoMovieCoreBoneIndex[bone];
+    assert.ok(vclose(actual[index]!.worldPosition, expected[index]!.worldPosition, 0));
+  }
+  assert.equal(projected.seeds.leftArm, undefined);
+  for (const goal of [
+    { ...hand, on: "chest" as const },
+    { ...hand, clear: [] },
+    { ...hand, seed: { branch: 0, swivel: 0 } },
+  ]) {
+    const limbs = { ...contact.limbs, leftArm: goal };
+    assert.equal(select({ ...contact, limbs }), limbs);
+  }
+  assert.equal(select({ ...contact, digits: {} }), contact.limbs);
+  assert.equal(prepareSelectHumanPostureGoals(body, ["leftFoot", "rightToes", "leftHand"])(contact), contact.limbs);
   const swayed: IAutoMovieResolvedBones[] = SWAY.map(
     (d: IAutoMovieVector3): IAutoMovieResolvedBones =>
       poseBones(

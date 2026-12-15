@@ -1,6 +1,6 @@
 import type { IAutoMovieViewChain } from "@automovie/interface";
 
-import { HUMAN_F1_TRUNK_CENTRE_PARAMS } from "../../../generation/f1/HUMAN_F1_TRUNK_CENTRE_PARAMS";
+import { HUMAN_F1_TRUNK_CENTRE_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_CENTRE_PARAMS";
 import { computeHumanSectionCentroid } from "../../trunk-connections/trunk-centre/computeHumanSectionCentroid";
 
 /**

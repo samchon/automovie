@@ -35,10 +35,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
@@ -48,7 +49,6 @@ import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../co
 import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
-import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
@@ -117,7 +117,7 @@ export function planHumanHeldSupport(
     body,
     other,
     "palm",
-    "flat",
+    "relaxed",
   )();
   const limits: IAutoMovieHumanEffectorPointLimit[] = [
     { x: 0, y: 0, z: 0 },
@@ -173,14 +173,11 @@ export function planHumanHeldSupport(
     body,
     other,
   )(at);
-  function goal(
-    around: ReturnType<typeof prepareHumanGraspReachAround>,
-    turn: number,
-    tilt: number,
-  ): IAutoMovieMotionHumanHand.IWrist {
-    return placed(around(turn), tilt);
-  }
   const limb: PlanHumanHeldSupportLimb = `${other}Arm`;
+  // The tool, its colliders and the lead fingers were all read on this
+  // presentation. Refitting both arms would move the support's target.
+  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb);
+  const fixed: readonly AutoMovieHumanSide[] = [held.side];
   const referenceOf: ReturnType<typeof prepareHumanLimbReference> =
     prepareHumanLimbReference(limb);
   const close: ReturnType<typeof prepareCloseHumanGrip> =
@@ -215,28 +212,33 @@ export function planHumanHeldSupport(
     );
   }
   let selected: IPlanHumanHeldSupportSelected | undefined;
-  for (const { grip, station, tilt, turns } of iterateHeldSupportStations(
+  // For every wrist rotation the palm lies in this shoulder-centred
+  // sphere. Use the same posed segments and gap as the acceptance test.
+  const shoulder = visible[AutoMovieCoreBoneIndex[supportUpper]]!.worldPosition;
+  const elbow = visible[AutoMovieCoreBoneIndex[supportLower]]!.worldPosition;
+  const radius: number = AutoMovieCoreVector3.distance(shoulder, elbow) +
+    AutoMovieCoreVector3.distance(elbow, visible[AutoMovieCoreBoneIndex[supportBone]]!.worldPosition) +
+    AutoMovieCoreVector3.length(palm.point) + AutoMovieCoreFilmTolerance.SELF;
+  for (const { grip, frames, tilt, last } of iterateHeldSupportStations(
     used,
     length,
   )) {
-    if (selected !== undefined && selected.station !== station) break;
-    const around: ReturnType<typeof prepareHumanGraspReachAround> =
-      prepareHumanGraspReachAround(grip);
-    for (const turn of turns) {
-      const target: IAutoMovieMotionHumanHand.IWrist = goal(around, turn, tilt);
+    for (const frame of frames) {
+      const target: IAutoMovieMotionHumanHand.IWrist = placed(frame, tilt);
+      const requested = palmPoint(target);
+      if (AutoMovieCoreVector3.distance(shoulder, requested) > radius) continue;
       const arm: IAutoMovieHumanLimbGoal = {
         ...target,
         bend,
         contact: palm.point,
         elbow: "strain",
       };
-      const pose: IAutoMoviePose = resolve({
-        ...at,
-        limbs:
-          other === "left"
-            ? { ...at.limbs, leftArm: arm }
-            : { ...at.limbs, rightArm: arm },
-      }).pose;
+      const fitted: ReturnType<typeof fit> = fit(presented, arm, fixed);
+      if (!fitted.success) {
+        if (fitted.errors.every(({ kind }) => kind === "reach")) continue;
+        return fitted;
+      }
+      const pose: IAutoMoviePose = fitted.value.pose;
       const shown: IAutoMovieResolvedBone =
         supportFit(pose)[AutoMovieCoreBoneIndex[supportBone]]!;
       const reached: IAutoMovieMotionHumanHand.IWrist = {
@@ -245,7 +247,7 @@ export function planHumanHeldSupport(
       };
       const gap: number = AutoMovieCoreVector3.distance(
         palmPoint(reached),
-        palmPoint(target),
+        requested,
       );
       if (gap > AutoMovieCoreFilmTolerance.SELF) continue;
 
@@ -269,9 +271,7 @@ export function planHumanHeldSupport(
         continue;
       const miss: number =
         AutoMovieCoreVector3.distance(reached.point, target.point) +
-        ((AutoMovieCoreQuaternion.angle(reached.rotation, target.rotation) *
-          Math.PI) /
-          180) *
+        AutoMovieCoreQuaternion.angle(reached.rotation, target.rotation) *
           body.measure.hand;
 
       const closed: IAutoMovieMotionHumanPosture["joints"] = close(
@@ -364,11 +364,11 @@ export function planHumanHeldSupport(
         wrist: reached,
         reference: referenceOf(pose),
         miss,
-        station,
         reserve,
         digits: closed,
       };
     }
+    if (last && selected !== undefined) break;
   }
   if (selected === undefined)
     return refuseHumanMotion({
@@ -504,7 +504,6 @@ type IPlanHumanHeldSupportSelected = {
   wrist: IAutoMovieMotionHumanHand.IWrist;
   reference: IAutoMovieHumanLimbReference;
   miss: number;
-  station: number;
   reserve: number;
   digits: IAutoMovieMotionHumanPosture["joints"];
 };

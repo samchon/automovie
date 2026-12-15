@@ -23,11 +23,12 @@ function axisY(dummy: Extract<ReturnType<typeof createWoodenDummyArchetype>, IAu
 
 describe("createWoodenDummyArchetype", (): void => {
   test("draws the trunk's height and diameter across the listings", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createWoodenDummyArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
-        { name: "trunk height", minimum: 55 * INCH, maximum: 60 * INCH, source: "wooden dummy listings", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createWoodenDummyArchetype({}, s)), "y", ["trunk"]).size },
-        { name: "trunk diameter", minimum: 8 * INCH, maximum: 9 * INCH, source: "wooden dummy listings", measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createWoodenDummyArchetype({}, s)), "x", ["trunk"]).size },
-      ]),
+      archetypeBandSweep.measure([
+        { name: "trunk height", minimum: 55 * INCH, maximum: 60 * INCH, source: "wooden dummy listings", measure: (sample: Sample): number => archetypeExtent(sample, "y", ["trunk"]).size },
+        { name: "trunk diameter", minimum: 8 * INCH, maximum: 9 * INCH, source: "wooden dummy listings", measure: (sample: Sample): number => archetypeExtent(sample, "x", ["trunk"]).size },
+      ], (seed: number): Sample => requireArchetypeFixture(createWoodenDummyArchetype({}, seed))),
       [],
     );
   });

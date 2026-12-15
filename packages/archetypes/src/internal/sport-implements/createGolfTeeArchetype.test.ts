@@ -2,17 +2,12 @@ import { AutoMovieCoreGeometry } from "@automovie/core";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeGolfTee } from "../../sport/AutoMovieArchetypeGolfTee";
-import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
+import { AutoMovieArchetypeGolfTee } from "../../sport/equipment/AutoMovieArchetypeGolfTee";
+import { AutoMovieArchetypeSphericalBall } from "../../sport/equipment/AutoMovieArchetypeSphericalBall";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation Measures ground support, the rendered cup and its stock golf-ball contact at both height limits and in the middle.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the public tee and measures its emitted geometry and physical shapes.
- * @evidence contracts/development/testing.md#independent-expectations Uses the authored heights and the ball's own geometry to judge the tee's bearing surface.
- */
 test("rests on the turf and bears a golf ball at the chosen height", () => {
   const radius: number = requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create({ kind: "golf" })).dimensions.diameter! / 2;
   for (const height of [0.015, 0.0214, 0.04]) {

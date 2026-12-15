@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1Bind } from "../../../generation/AutoMovieHumanF1Bind";
+import type { AutoMovieHumanF1Bind } from "../f1/AutoMovieHumanF1Bind";
 import { HUMAN_F1_BIND_ANKLE } from "./HUMAN_F1_BIND_ANKLE";
 import { HUMAN_F1_BIND_HIP } from "./HUMAN_F1_BIND_HIP";
 import { HUMAN_F1_BIND_SHOULDER } from "./HUMAN_F1_BIND_SHOULDER";

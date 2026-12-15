@@ -5,9 +5,9 @@ import { AutoMovieCoreNavigationMesh } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVerdictInspection } from "../../audit/AutoMovieMotionHumanVerdictInspection";
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanLocomotion } from "../../locomotion/AutoMovieMotionHumanLocomotion";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanLocomotion } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
+import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { readHumanWalkPath } from "./readHumanWalkPath";
 
@@ -153,10 +153,6 @@ describe("readHumanWalkPath", () => {
     assert.ok(vclose(pose(seconds + 0.4).root!.translation, limit, 1e-6));
   });
 
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Stage a public navigated action whose two authored endpoints both miss the fixed mesh.
-   * @evidence contracts/development/testing.md#independent-expectations The mesh runs from zero to ten metres. Neither a negative start nor a fifty-metre destination belongs to it; both findings survive and the original standing performer supplies playback.
-   */
   test("performance reports both rejected endpoints and keeps the standing entry", async () => {
     const body = await humanFixtureBody("m-average");
     const subject: string = "walker";

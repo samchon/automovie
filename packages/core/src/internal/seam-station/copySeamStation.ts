@@ -3,7 +3,7 @@ import type {
   IAutoMovieSeamStation,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../geometry/curve/AutoMovieCoreStationHermite";
 import { horizontal } from "../surface-frame/engineLoftFrame/horizontal";
 
 /**

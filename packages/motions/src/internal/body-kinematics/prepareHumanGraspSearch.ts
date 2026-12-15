@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,12 +21,18 @@ import type { IBest } from "./prepare-human-grasp-search/IBest";
 import type { ICandidate } from "./prepare-human-grasp-search/ICandidate";
 import type { IFitted } from "./prepare-human-grasp-search/IFitted";
 import type { IGoal } from "./prepare-human-grasp-search/IGoal";
+import type { ILiftReading } from "./prepare-human-grasp-search/ILiftReading";
 import type { IPair } from "./prepare-human-grasp-search/IPair";
 import type { IQuery } from "./prepare-human-grasp-search/IQuery";
 import type { IRequired } from "./prepare-human-grasp-search/IRequired";
 import type { IStages } from "./prepare-human-grasp-search/IStages";
 import type { IStroke } from "./prepare-human-grasp-search/IStroke";
+import type { IStrokeKey } from "./prepare-human-grasp-search/IStrokeKey";
+import { orderCarryGrasps } from "./prepare-human-grasp-search/orderCarryGrasps";
 import { prepareFit } from "./prepare-human-grasp-search/prepareFit";
+import type { GraspStance } from "./prepare-human-grasp-search/GraspStance";
+import { prepareGraspStance } from "./prepare-human-grasp-search/prepareGraspStance";
+import { rankFixedGrasps } from "./prepare-human-grasp-search/rankFixedGrasps";
 import { reached } from "./prepare-human-grasp-search/reached";
 
 /**
@@ -76,26 +83,44 @@ export function prepareHumanGraspSearch(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   fixedPosture: boolean = false,
+  stances?: ReadonlyMap<IAutoMovieMotionHumanPosture, () => GraspStance>,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   bend: IAutoMovieVector3,
+  reusePlacements?: boolean,
 ) => IQuery {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const fit: ReturnType<typeof prepareFit> = prepareFit(body, side);
+  const evaluate: ReturnType<typeof prepareFit> = prepareFit(body, side);
+  const prepareStance: ReturnType<typeof prepareGraspStance> | undefined =
+    fixedPosture && stances === undefined ? prepareGraspStance(body) : undefined;
   const referenceOf: ReturnType<typeof prepareHumanLimbReference> =
     prepareHumanLimbReference(limb);
   return (
     posture: IAutoMovieMotionHumanPosture,
     bend: IAutoMovieVector3,
+    reusePlacements: boolean = false,
   ): IQuery => {
-    function candidate(placement: IHumanGraspPlacement): ICandidate {
-      const grasp: IFitted = fit(
-        { posture, wrist: placement.wrist, bend },
-        undefined,
-        !fixedPosture,
-      );
-      return { ...placement, grasp, floor: grasp.miss + placement.preference };
+    // A moving course may share its explicit immutable support keys. Other
+    // stroke callbacks can change posture between successive candidates.
+    let stance: GraspStance | undefined;
+    function fit(
+      key: IAutoMovieMotionHumanGrasp.IKey,
+      reference: IAutoMovieHumanLimbReference | undefined,
+      full: boolean,
+      handJudge?: boolean,
+    ): IFitted {
+      let fixed: GraspStance | undefined;
+      if (key.posture.rotation === undefined && key.posture.digits === undefined) {
+        if (prepareStance !== undefined && key.posture === posture)
+          fixed = (stance ??= prepareStance(posture));
+        else fixed = stances?.get(key.posture)?.();
+      }
+      return evaluate(key, reference, full, handJudge, fixed);
     }
+    // Only overlapping immutable lists at this exact posture and elbow share
+    // the initial fit and its fixed lift. Demands and winners stay per query.
+    const fits: WeakMap<IHumanGraspPlacement, ICandidate> | undefined =
+      fixedPosture && reusePlacements ? new WeakMap() : undefined;
     return (
       goal: IGoal,
       tilts: readonly number[],
@@ -105,6 +130,19 @@ export function prepareHumanGraspSearch(
       admits?: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
       stages?: IStages,
     ): GraspReach => {
+      function candidate(placement: IHumanGraspPlacement): ICandidate {
+        const known: ICandidate | undefined = fits?.get(placement);
+        if (known !== undefined) return known;
+        const grasp: IFitted = fixedPosture && stages?.placement !== undefined
+          ? stages.placement(placement.wrist, (): IFitted =>
+              fit({ posture, wrist: placement.wrist, bend }, undefined, false))
+          : fit({ posture, wrist: placement.wrist, bend }, undefined, !fixedPosture);
+        const value: ICandidate = {
+          ...placement, grasp, floor: grasp.miss + placement.preference,
+        };
+        fits?.set(placement, value);
+        return value;
+      }
       // With a required measure, a candidate that holds it comes before any
       // that does not, whatever their costs; among those that do not, the one
       // that misses it least is kept, for the caller's refusal.
@@ -116,14 +154,28 @@ export function prepareHumanGraspSearch(
         use: stages?.use?.read,
       };
 
+      // Only internal fixed carries can suspend. Public strokes and use
+      // readers retain their ordinary callback and iterator lifetimes.
+      const carryTolerance: number | undefined =
+        fixedPosture && required === undefined
+          ? stages?.carryTolerance
+          : undefined;
+      const suspended: Map<ICandidate, (incumbent: IBest) => IBest> | undefined =
+        carryTolerance !== undefined && stroke !== undefined
+          ? new Map()
+          : undefined;
       // The better of the best so far and a candidate over the whole stroke.
       // Each stroke adds nonnegative errors to its grasp floor. Once its
       // complete score holds the required measure, an already beaten floor
       // cannot change the winner regardless of the remaining stroke keys.
       function better(
         best: IBest,
-        { turn, tilt, wrist, grasp, preference }: ICandidate,
+        next: ICandidate,
+        probe?: number,
       ): IBest {
+        const resume: ((incumbent: IBest) => IBest) | undefined = suspended?.get(next);
+        if (resume !== undefined) return probe === undefined ? resume(best) : best;
+        const { turn, tilt, wrist, grasp, preference }: ICandidate = next;
         const reference: IAutoMovieHumanLimbReference = referenceOf(grasp.pose);
         let miss: number = grasp.miss;
         let departure: number = grasp.departure;
@@ -133,16 +185,47 @@ export function prepareHumanGraspSearch(
 
         // The keys are built as they are reached, so a key a candidate never
         // reaches, beaten by an earlier one, is never built.
-        function lost(key: IAutoMovieMotionHumanGrasp.IKey): boolean {
-          const fitted: IFitted = fit(key, reference, false);
-          keys.push({
+        function lost(key: IStrokeKey): boolean {
+          const handJudge: boolean | undefined = fixedPosture && stages?.handJudge;
+          const fitted: Pick<IFitted, "miss" | "departure" | "judged"> =
+            handJudge && key.measure !== undefined
+              ? key.measure((): IFitted => fit(key, reference, false, true), reference)
+              : fit(key, reference, false, handJudge);
+          const reading: IAutoMovieMotionHumanGrasp.IKeyReading = {
             miss: fitted.miss,
             judged: fitted.judged,
             bound: key.bound ?? Infinity,
-          });
+          };
+          keys.push(reading);
           miss = Math.max(miss, fitted.miss);
           departure = Math.max(departure, fitted.departure);
-          return best.held && miss + preference >= best.least;
+          if (best.held && miss + preference >= best.least) return true;
+          // Only the fixed planners' worst-key measures have this bound.
+          // A refusal can still beat an earlier, more distant refusal.
+          if (
+            fixedPosture && stages?.worstKey && required !== undefined &&
+            best.reach !== undefined && key.judge !== undefined
+          ) {
+            const lower: number = required.measure([reading]);
+            return lower > required.bound && (best.held || lower >= best.nearest);
+          }
+          return false;
+        }
+        if (stages?.lift !== undefined) {
+          let lifted: ILiftReading | undefined = next.lift;
+          if (lifted?.read !== stages.lift) {
+            const fitted: IFitted = fit(
+              { posture, bend, wrist: stages.lift(wrist, grasp.shown) },
+              reference,
+              false,
+            );
+            lifted = { read: stages.lift, miss: fitted.miss, departure: fitted.departure };
+            if (fits !== undefined) next.lift = lifted;
+          }
+          keys.push({ miss: lifted.miss, judged: 0, bound: Infinity });
+          miss = Math.max(miss, lifted.miss);
+          departure = Math.max(departure, lifted.departure);
+          if (best.held && miss + preference >= best.least) return best;
         }
         for (const key of stages?.before?.(wrist, grasp.shown) ?? [])
           if (lost(key)) return best;
@@ -152,50 +235,70 @@ export function prepareHumanGraspSearch(
           if (best.use === undefined) best = { ...best, use };
           if (lost(use(grasp.shown))) return best;
         }
-        for (const key of stroke?.(wrist, grasp.shown) ?? [])
-          if (lost(key)) return best;
-        const cost: number = miss + preference;
-        const measured: number =
-          required === undefined ? 0 : required.measure(keys);
-        const holds: boolean =
-          required === undefined || measured <= required.bound;
-        if (
-          best.reach !== undefined &&
-          !(holds && !best.held) &&
-          !(
-            holds === best.held &&
-            (holds ? cost < best.least : measured < best.nearest)
+        if (probe !== undefined && stroke !== undefined) {
+          const iterator: Iterator<IAutoMovieMotionHumanGrasp.IKey> =
+            stroke(wrist, grasp.shown)[Symbol.iterator]();
+          // A prefix above the raw tolerance cannot win the nearest
+          // pass. It can still win on cost in stable grasp-floor order.
+          function advance(incumbent: IBest, limit?: number): IBest {
+            best = incumbent;
+            if (miss + preference >= best.least) return best;
+            for (;;) {
+              const step: IteratorResult<IAutoMovieMotionHumanGrasp.IKey> = iterator.next();
+              if (step.done) return finish();
+              if (lost(step.value)) return best;
+              if (limit !== undefined && miss > limit) {
+                suspended!.set(next, advance);
+                return best;
+              }
+            }
+          }
+          return advance(best, probe);
+        } else if (stroke !== undefined)
+          for (const key of stroke(wrist, grasp.shown))
+            if (lost(key)) return best;
+        return finish();
+
+        function finish(): IBest {
+          const cost: number = miss + preference;
+          const measured: number =
+            required === undefined ? 0 : required.measure(keys);
+          const holds: boolean =
+            required === undefined || measured <= required.bound;
+          if (
+            best.reach !== undefined &&
+            !(holds && !best.held) &&
+            !(
+              holds === best.held &&
+              (holds ? cost < best.least : measured < best.nearest)
+            )
           )
-        )
-          return best;
-        return {
-          held: holds,
-          nearest: measured,
-          least: cost,
-          use: best.use,
-          reach: {
-            turn,
-            tilt,
-            wrist,
-            shown: grasp.shown,
-            reference,
-            miss,
-            departure,
-            keys,
-            pose: grasp.pose,
-          },
-        };
+            return best;
+          return {
+            held: holds,
+            nearest: measured,
+            least: cost,
+            use: best.use,
+            reach: {
+              turn,
+              tilt,
+              wrist,
+              shown: grasp.shown,
+              reference,
+              miss,
+              departure,
+              keys,
+              pose: grasp.pose,
+            },
+          };
+        }
       }
 
       // With a fixed posture and no later keys or requirements, the grasp floor
       // is the final score. Admission can stop at the first valid candidate in
-      // score order. Other queries admit up front, and a general goal callback
-      // still builds the wrist immediately before fitting it.
-      const carryTolerance: number | undefined =
-        fixedPosture && required === undefined
-          ? stages?.carryTolerance
-          : undefined;
-      const orderedAdmission =
+      // score order. Other material goals admit on demand before the arm
+      // fit. General callbacks still admit up front and fit immediately.
+      const orderedAdmission: typeof admits =
         carryTolerance !== undefined ||
         (fixedPosture && stroke === undefined && required === undefined && stages === undefined)
           ? admits
@@ -204,30 +307,41 @@ export function prepareHumanGraspSearch(
       function search(
         best: IBest,
         rest: ICandidate[],
-        carried?: ReadonlyMap<ICandidate, IBest>,
       ): IBest {
         rest.sort((a: ICandidate, b: ICandidate): number => a.floor - b.floor);
         let found: IBest = best;
         for (const next of rest) {
           if (found.held && next.floor >= found.least) break;
-          const tested: IBest | undefined = carried?.get(next);
-          if (tested === undefined) found = better(found, next);
-          else if (tested.least < found.least) found = tested;
+          found = better(found, next);
         }
         return found;
       }
-      function admitted(
-        accepts: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
-        first: ICandidate | undefined,
-        rest: ICandidate[],
+      // With no admitted wrist, the unrestricted first floor is the
+      // fallback. Until a required measure holds, no cost can prune it.
+      function fixed(
+        choices: readonly IHumanGraspPlacement[],
+        accepts?: typeof admits,
+        screen?: typeof admits,
       ): IBest {
-        rest.sort((a: ICandidate, b: ICandidate): number => a.floor - b.floor);
-        // The unrestricted best grasp is used when none passes admission.
-        const chosen: ICandidate | undefined =
-          rest.find(({ wrist }: ICandidate): boolean => accepts(wrist)) ??
-          first ??
-          rest[0];
-        return chosen === undefined ? start : better(start, chosen);
+        let best: IBest = start;
+        let first: ICandidate | undefined;
+        for (const next of rankFixedGrasps(
+          choices,
+          screen === undefined ? candidate :
+            (placement: IHumanGraspPlacement): ICandidate | undefined =>
+              screen(placement.wrist) ? candidate(placement) : undefined,
+          (): number | undefined => best.held ? best.least : undefined,
+        )) {
+          if (accepts === undefined) best = better(best, next);
+          else {
+            first ??= next;
+            if (accepts(next.wrist)) return better(start, next);
+          }
+        }
+        // No screened placement survived. The original contract admits
+        // the whole family in this case, with the same stable order.
+        if (screen !== undefined && best.reach === undefined) return fixed(choices);
+        return first === undefined ? best : better(start, first);
       }
 
       // A carry takes the nearest closed grasp holding every key. A miss
@@ -235,31 +349,25 @@ export function prepareHumanGraspSearch(
       // Keep the fitted arm for the fallback ranking, in the original
       // order so an equal floor still breaks ties by authored order.
       function carry(
-        choices: IHumanGraspPlacement[],
+        choices: readonly IHumanGraspPlacement[],
         tolerance: number,
       ): IBest {
         const fitted: Map<IHumanGraspPlacement, ICandidate> = new Map();
-        const tested: Map<ICandidate, IBest> = new Map();
-        const order: IHumanGraspPlacement[] = [...choices].sort(
-          (a: IHumanGraspPlacement, b: IHumanGraspPlacement): number =>
-            Math.abs(a.turn) + Math.abs(a.tilt) - (Math.abs(b.turn) + Math.abs(b.tilt)),
-        );
-        for (const placement of order) {
+        for (const placement of orderCarryGrasps(choices, stages?.carryTier)) {
           if (admits !== undefined && !admits(placement.wrist)) continue;
           const next: ICandidate = candidate(placement);
           fitted.set(placement, next);
           if (next.grasp.miss > tolerance) continue;
-          const full: IBest = better(start, next);
-          if (full.reach!.miss <= tolerance) return full;
-          tested.set(next, full);
+          const full: IBest = better(start, next, tolerance);
+          if (full.reach !== undefined && full.reach.miss <= tolerance) return full;
         }
-        if (fitted.size === 0) return search(start, choices.map(candidate));
+        if (fitted.size === 0) return fixed(choices);
         const ranked: ICandidate[] = [];
         for (const placement of choices) {
           const next: ICandidate | undefined = fitted.get(placement);
           if (next !== undefined) ranked.push(next);
         }
-        return search(start, ranked, tested);
+        return search(start, ranked);
       }
 
       // The ordinary public query fits immediately after its goal callback.
@@ -267,54 +375,31 @@ export function prepareHumanGraspSearch(
         const found: IBest = search(start, Array.from(placements(), candidate));
         return reached(found);
       }
-      const pending: IHumanGraspPlacement[] = [...placements()];
+      const pending: readonly IHumanGraspPlacement[] =
+        typeof goal === "function" ? [...placements()] : goal;
       if (pending.length === 0) return reached(start);
       function complete(found: IBest): GraspReach {
+        // An arm fit already solves every coupled limb. Only an omitted
+        // digit goal can leave the winning pose incomplete.
+        if (posture.digits === undefined) return reached(found);
         const reach: IAutoMovieMotionHumanGrasp.IReach = found.reach!;
+        // Fixed material rankings consume the shown wrist, reference and
+        // misses. Finish the digits only for a consumer of the whole pose.
+        let pose: IAutoMovieMotionHumanGrasp.IReach["pose"] | undefined;
         return {
           ...reached(found),
-          pose: fit({ posture, wrist: reach.wrist, bend }, undefined, true).pose,
+          get pose(): IAutoMovieMotionHumanGrasp.IReach["pose"] {
+            pose ??= fit({ posture, wrist: reach.wrist, bend }, undefined, true).pose;
+            return pose;
+          },
         };
       }
       if (carryTolerance !== undefined) return complete(carry(pending, carryTolerance));
-      const first: IHumanGraspPlacement = pending.reduce(
-        (a: IHumanGraspPlacement, b: IHumanGraspPlacement): IHumanGraspPlacement =>
-          a.preference <= b.preference ? a : b,
-      );
-      const grasp: ICandidate = candidate(first);
-      // Wrist and stroke misses are nonnegative. A strict gap proves
-      // this is the first item of the original stable grasp-floor sort.
-      const leads: boolean = pending.every(
-        (other: IHumanGraspPlacement): boolean =>
-          other === first || grasp.floor < other.preference,
-      );
-      // The candidates after the one that leads, those the best so far has
-      // already beaten left out.
-      function others(best: IBest): ICandidate[] {
-        return pending.flatMap((other: IHumanGraspPlacement): ICandidate[] =>
-          other === first
-            ? leads
-              ? []
-              : [grasp]
-            : !best.held || other.preference < best.least
-              ? [candidate(other)]
-              : [],
-        );
-      }
-      let found: IBest;
-      if (orderedAdmission === undefined) {
-        const led: IBest = leads ? better(start, grasp) : start;
-        found = search(led, others(led));
-      } else
-        found =
-          leads && orderedAdmission(grasp.wrist)
-            ? better(start, grasp)
-            : admitted(
-                orderedAdmission,
-                leads ? grasp : undefined,
-                others(start),
-              );
-      return complete(found);
+      return complete(fixed(
+        pending,
+        orderedAdmission,
+        orderedAdmission === undefined && typeof goal !== "function" ? admits : undefined,
+      ));
 
       function* placements(): IterableIterator<IHumanGraspPlacement> {
         if (typeof goal !== "function") {
@@ -331,8 +416,21 @@ export function prepareHumanGraspSearch(
           admits === undefined || orderedAdmission !== undefined
             ? pairs
             : pairs.filter(({ turn, tilt }) => admits(goal(turn, tilt)));
-        for (const { turn, tilt } of taken.length === 0 ? pairs : taken)
-          yield graspPlacement(turn, tilt, goal(turn, tilt));
+        for (const { turn, tilt } of taken.length === 0 ? pairs : taken) {
+          const wrist: IAutoMovieMotionHumanHand.IWrist = goal(turn, tilt);
+          if (fixedPosture) {
+            yield graspPlacement(turn, tilt, wrist);
+            continue;
+          }
+          // A general callback may overwrite both nested objects on its
+          // next call. Later strokes and the winner need this exact goal.
+          const point: IAutoMovieVector3 = wrist.point;
+          const rotation: IAutoMovieQuaternion = wrist.rotation;
+          yield graspPlacement(turn, tilt, {
+            point: { x: point.x, y: point.y, z: point.z },
+            rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
+          });
+        }
       }
     };
   };

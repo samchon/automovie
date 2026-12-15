@@ -28,7 +28,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
 import { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
 import { prepareHumanArmOvershoot } from "../../arm-trajectory/kinematics/prepareHumanArmOvershoot";

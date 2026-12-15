@@ -1,4 +1,4 @@
-import type { AutoMovieMotionHumanDrill } from "../../exercise/AutoMovieMotionHumanDrill";
+import type { AutoMovieMotionHumanDrill } from "../../templates/activity/exercise/AutoMovieMotionHumanDrill";
 import { STANDING_WORKOUT_BOTH_FEET } from "../workout-planning/standing-workout/STANDING_WORKOUT_BOTH_FEET";
 import { STANDING_WORKOUT_REST } from "../workout-planning/standing-workout/STANDING_WORKOUT_REST";
 import { standingWorkoutArms } from "../workout-planning/standing-workout/standingWorkoutArms";

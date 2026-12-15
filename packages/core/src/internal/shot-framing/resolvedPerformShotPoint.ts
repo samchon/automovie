@@ -3,7 +3,7 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreFilmTypes } from "../../film/AutoMovieCoreFilmTypes";
+import type { AutoMovieCoreFilmTypes } from "../../film/composition/AutoMovieCoreFilmTypes";
 import { readTargetPoint } from "../film-shared/readTargetPoint";
 
 /** Resolve an already-gated target at the shot's opening. */

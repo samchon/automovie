@@ -6,7 +6,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkinCutSample";
@@ -30,6 +30,28 @@ export function createConstructionSkinCut(
   const high: number = Math.max(ordered[0]!, ordered[ordered.length - 1]!);
   const round: number | undefined = input.round;
 
+  // Plane coefficients staged flat once, so each field reading reuses the
+  // same lane arrays and work rows instead of mapping the planes anew; only
+  // the returned sample keeps its own gradient and (single-live) weights row.
+  const count: number = planes.length;
+  const nx: Float64Array = new Float64Array(count);
+  const ny: Float64Array = new Float64Array(count);
+  const nz: Float64Array = new Float64Array(count);
+  const px: Float64Array = new Float64Array(count);
+  const py: Float64Array = new Float64Array(count);
+  const pz: Float64Array = new Float64Array(count);
+  planes.forEach((plane: IAutoMovieConstructionSkinCut.IPlane, i: number): void => {
+    nx[i] = plane.normal[0];
+    ny[i] = plane.normal[1];
+    nz[i] = plane.normal[2];
+    px[i] = plane.point[0];
+    py[i] = plane.point[1];
+    pz[i] = plane.point[2];
+  });
+  const gRow: Float64Array = new Float64Array(count);
+  const eRow: Float64Array = new Float64Array(count);
+  const weightRow: number[] = new Array<number>(count).fill(0);
+
   /**
    * Read the cut field's residual at a point.
    *
@@ -37,27 +59,34 @@ export function createConstructionSkinCut(
    * derivatives.
    */
   function field(p: readonly number[], weights?: number[]): number {
-    const g: number[] = planes.map(
-      (plane: IAutoMovieConstructionSkinCut.IPlane): number =>
-        plane.normal[0] * (p[0]! - plane.point[0]) +
-        plane.normal[1] * (p[1]! - plane.point[1]) +
-        plane.normal[2] * (p[2]! - plane.point[2]),
-    );
-    const least: number = Math.min(...g);
+    for (let i: number = 0; i < count; ++i)
+      gRow[i] =
+        nx[i]! * (p[0]! - px[i]!) +
+        ny[i]! * (p[1]! - py[i]!) +
+        nz[i]! * (p[2]! - pz[i]!);
+    let least: number = gRow[0]!;
+    for (let i: number = 1; i < count; ++i) least = Math.min(least, gRow[i]!);
     if (round === undefined) {
       if (weights !== undefined) {
-        const first: number = g.indexOf(least);
-        for (let i: number = 0; i < g.length; ++i)
+        let first: number = 0;
+        for (let i: number = 0; i < count; ++i) {
+          const residual: number = gRow[i]!;
+          if (residual === least) {
+            first = i;
+            break;
+          }
+        }
+        for (let i: number = 0; i < count; ++i)
           weights[i] = i === first ? 1 : 0;
       }
       return least;
     }
-    const e: number[] = g.map((x: number): number =>
-      Math.exp(-(x - least) / round),
-    );
-    const sum: number = e.reduce((a: number, b: number): number => a + b, 0);
+    for (let i: number = 0; i < count; ++i)
+      eRow[i] = Math.exp(-(gRow[i]! - least) / round);
+    let sum: number = 0;
+    for (let i: number = 0; i < count; ++i) sum += eRow[i]!;
     if (weights !== undefined)
-      for (let i: number = 0; i < e.length; ++i) weights[i] = e[i]! / sum;
+      for (let i: number = 0; i < count; ++i) weights[i] = eRow[i]! / sum;
     return least - round * Math.log(sum);
   }
   /** Read the residual on the skin at a station and phase. */
@@ -75,16 +104,16 @@ export function createConstructionSkinCut(
     const read = surface.jet(u, psi);
     if (!read.success) return read;
     const jet: IAutoMovieSolidSurface.IJet = read.value;
-    const weights: number[] = [];
+    // The weights row is rewritten by every sample; only the latest sample's
+    // row is ever read, by the caller that asked for that sample.
+    const weights: number[] = weightRow;
     const F: number = field(jet.p, weights);
     const gradient: AutoMovieVector3Tuple = [0, 0, 0];
-    planes.forEach(
-      (plane: IAutoMovieConstructionSkinCut.IPlane, i: number): void => {
-        gradient[0] += weights[i]! * plane.normal[0];
-        gradient[1] += weights[i]! * plane.normal[1];
-        gradient[2] += weights[i]! * plane.normal[2];
-      },
-    );
+    for (let i: number = 0; i < count; ++i) {
+      gradient[0] += weights[i]! * nx[i]!;
+      gradient[1] += weights[i]! * ny[i]!;
+      gradient[2] += weights[i]! * nz[i]!;
+    }
     return {
       ...read,
       value: {

@@ -10,8 +10,8 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHumanoidJointAxes } from "../../kinematics/AutoMovieCoreHumanoidJointAxes";
-import { AutoMovieCoreMotionRetargeting } from "../../motion/AutoMovieCoreMotionRetargeting";
+import { AutoMovieCoreHumanoidJointAxes } from "../../kinematics/joint/AutoMovieCoreHumanoidJointAxes";
+import { AutoMovieCoreMotionRetargeting } from "../../motion/retarget/AutoMovieCoreMotionRetargeting";
 import { AutoMovieCoreHumanoidRestFrame } from "../../rom/AutoMovieCoreHumanoidRestFrame";
 import { AutoMovieCoreMotionValidation } from "../../validation/AutoMovieCoreMotionValidation";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
@@ -24,6 +24,7 @@ import { characterizeRig } from "./characterizeRig";
 import { collectRequiredBones } from "./collectRequiredBones";
 import { restVerticalSpan } from "./restVerticalSpan";
 import { retargetMotion } from "./retargetMotion";
+import { retargetingPreparePreserveRetargetContacts } from "./retargetingPreparePreserveRetargetContacts";
 import { validateAxes } from "./validateAxes";
 import { validateBinding } from "./validateBinding";
 import { validateSkeleton } from "./validateSkeleton";
@@ -181,7 +182,7 @@ export function retargetingRetargetHumanoidMotion(
 
   const contactsEnabled: boolean = props.contacts?.enabled ?? true;
   const motion: IAutoMovieMotion = contactsEnabled
-    ? AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts({
+    ? retargetingPreparePreserveRetargetContacts({
         source: props.source,
         target: props.target,
         rootScale,
@@ -192,7 +193,7 @@ export function retargetingRetargetHumanoidMotion(
         targetRestFrames,
         contacts: props.contacts,
         collector,
-      })({ sourceMotion: props.motion, retargeted: scaled })
+      }, "clip")({ sourceMotion: props.motion, retargeted: scaled })
     : scaled;
 
   const targetValidation: IAutoMovieConstraintValidation =

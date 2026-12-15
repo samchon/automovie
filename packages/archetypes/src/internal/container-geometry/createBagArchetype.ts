@@ -5,7 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";

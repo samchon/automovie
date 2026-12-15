@@ -14,24 +14,25 @@ const RULE = {
 
 describe("createDiscusArchetype", (): void => {
   test("draws each discus's diameter and centre thickness across the rule's bands", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createDiscusArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep(
-        (["men", "women"] satisfies ("men" | "women")[]).flatMap((kind) => [
+      (["men", "women"] satisfies ("men" | "women")[]).flatMap((kind) =>
+        archetypeBandSweep.measure([
           {
             name: `${kind}'s discus diameter`,
             minimum: RULE[kind].diameter[0],
             maximum: RULE[kind].diameter[1],
             source: "World Athletics Technical Rule 34.2",
-            measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createDiscusArchetype({ kind }, s)), "x").size,
+            measure: (sample: Sample): number => archetypeExtent(sample, "x").size,
           },
           {
             name: `${kind}'s discus thickness`,
             minimum: RULE[kind].thickness[0],
             maximum: RULE[kind].thickness[1],
             source: "World Athletics Technical Rule 34.2",
-            measure: (s: number): number => archetypeExtent(requireArchetypeFixture(createDiscusArchetype({ kind }, s)), "y").size,
+            measure: (sample: Sample): number => archetypeExtent(sample, "y").size,
           },
-        ]),
+        ], (seed: number): Sample => requireArchetypeFixture(createDiscusArchetype({ kind }, seed))),
       ),
       [],
     );
@@ -48,9 +49,7 @@ describe("createDiscusArchetype", (): void => {
     assert(Math.abs(y.low) <= 1e-12);
     const grip = discus.affordance("grip");
     assert.deepEqual(grip.frame.translation, { x: 0, y: y.size / 2, z: 0 });
-    assert(grip.aperture !== undefined && Math.abs(grip.aperture - y.size) <= 1e-12);
-    assert.equal(grip.grip, "hook");
-  });
+    assert(grip.aperture !== undefined && Math.abs(grip.aperture - y.size) <= 1e-12);  });
 
   test("puts the rim ledge on the disc's top edge toward +Z", (): void => {
     const discus = requireArchetypeFixture(createDiscusArchetype({ kind: "women" }, 4));

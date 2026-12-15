@@ -52,6 +52,7 @@
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
+    "@automovie/host": "workspace:^",
     "@automovie/archetypes": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/human": "workspace:^",

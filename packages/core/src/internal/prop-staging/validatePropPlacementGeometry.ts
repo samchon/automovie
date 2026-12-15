@@ -5,7 +5,7 @@ import {
   type IAutoMovieValidatePropPlacementGeometry,
 } from "@automovie/interface";
 
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import type { IStagedProp } from "./IStagedProp";
 import { createPropPassageBlocker } from "./createPropPassageBlocker";
 import { judgedEnvironment } from "./judgedEnvironment";

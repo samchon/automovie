@@ -3,7 +3,7 @@ import type {
   IAutoMoviePlantChain,
 } from "@automovie/interface";
 
-import { AutoMovieCoreHumanoidLegChains } from "../../motion/AutoMovieCoreHumanoidLegChains";
+import { AutoMovieCoreHumanoidLegChains } from "../../motion/retarget/AutoMovieCoreHumanoidLegChains";
 
 /**
  * The humanoid legs, named from the shared chain table so the ground-IK pass

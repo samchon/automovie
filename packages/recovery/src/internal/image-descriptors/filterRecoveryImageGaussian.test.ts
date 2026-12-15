@@ -50,10 +50,8 @@ describe("filterRecoveryImageGaussian", (): void => {
 
     const impulse: Float64Array = new Float64Array(81);
     impulse[4 * 9 + 4] = 1;
-    let total: number = 0;
-    for (let k: number = -4; k <= 4; k++) total += Math.exp(-0.5 * k * k);
-    const g0: number = 1 / total;
-    const g1: number = Math.exp(-0.5) / total;
+    // For r = exp(-1/2) and Z = 1 + 2(r + r⁴ + r⁹ + r¹⁶), the centre
+    // weighs 1/Z² and its right neighbour has x derivative -r/Z².
     const centre: Float64Array = filterRecoveryImageGaussian(
       impulse,
       9,
@@ -68,12 +66,12 @@ describe("filterRecoveryImageGaussian", (): void => {
       "x",
     );
     assert.equal(
-      nclose(centre[4 * 9 + 4], g0 * g0, 1e-12),
+      nclose(centre[4 * 9 + 4], 0.1591558917418797, 1e-12),
       true,
       "the impulse response at the centre",
     );
     assert.equal(
-      nclose(derivative[4 * 9 + 5], -g0 * g1, 1e-12),
+      nclose(derivative[4 * 9 + 5], -0.09653292801535476, 1e-12),
       true,
       "the derivative beside the impulse",
     );

@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
+import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCoreStationHermite";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { admit } from "./admit";

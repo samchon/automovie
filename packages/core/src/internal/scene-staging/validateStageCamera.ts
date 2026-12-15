@@ -4,7 +4,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieCoreStaging } from "../../film/AutoMovieCoreStaging";
+import { AutoMovieCoreStaging } from "../../film/composition/AutoMovieCoreStaging";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 import { length, subtract } from "../vectors/vector3";
 import { LOOK_DISTANCE_EPSILON } from "./LOOK_DISTANCE_EPSILON";

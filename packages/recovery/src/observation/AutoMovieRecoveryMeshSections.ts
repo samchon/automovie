@@ -1,7 +1,10 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryInput,
+  IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySourceLineage,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -22,7 +25,11 @@ export namespace AutoMovieRecoveryMeshSections {
     progress?: AutoMovieRecoveryBudgetCallback.Progress,
     sectionLimit?: number,
     onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
-  ): ReturnType<typeof extractRecoveryMeshSections> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryMeshSections,
+    IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoveryMeshSections | null
+  > {
     return extractRecoveryMeshSections(
       input,
       progress,

@@ -1,4 +1,4 @@
-import type { IAutoMovieScheduleSite } from "../motion/IAutoMovieScheduleSite";
+import type { IAutoMovieScheduleSite } from "../motion/target/IAutoMovieScheduleSite";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 
 /** A placement missed a schedule constraint at an authored site. */

@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1FieldModel } from "../../../generation/AutoMovieHumanF1FieldModel";
+import type { AutoMovieHumanF1FieldModel } from "../f1/AutoMovieHumanF1FieldModel";
 
 /** The primary working fields, from the skeleton outward. */
 export const HUMAN_F1_FIELD_MODEL_PRIMARY: readonly AutoMovieHumanF1FieldModel.IField[] = [

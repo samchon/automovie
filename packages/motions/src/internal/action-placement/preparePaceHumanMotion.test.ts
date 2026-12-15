@@ -1,4 +1,3 @@
-import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -9,6 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -17,11 +17,12 @@ import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
 describe("preparePaceHumanMotion", () => {
   /**
    * Pace a motion whose hands' span at a time scale is `had(tempo)` against a
-   * need of 0.6 s, returning the time scales it was prepared at and what the
+   * need of 0.6 s by default, returning the time scales it was prepared at and what the
    * pacing gave.
    */
   async function pace(
     had: (tempo: number) => number,
+    required: (tempo: number) => number = (): number => 0.6,
   ): Promise<IPaceTrial> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const tempos: number[] = [];
@@ -29,7 +30,8 @@ describe("preparePaceHumanMotion", () => {
       (context: IAutoMovieMotionHumanActionContext): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
         const tempo: number = context.tempo ?? 1;
         tempos.push(tempo);
-        if (had(tempo) >= 0.6 - 1e-12) return { success: true, value: tempo };
+        const needs: number = required(tempo);
+        if (had(tempo) >= needs - 1e-12) return { success: true, value: tempo };
         return {
           success: false,
           value: null,
@@ -37,7 +39,7 @@ describe("preparePaceHumanMotion", () => {
             kind: "reach",
             axis: "duration",
             value: had(tempo),
-            feasible: { kind: "range", minimum: 0.6, maximum: null, unit: "s" },
+            feasible: { kind: "range", minimum: needs, maximum: null, unit: "s" },
             reason: "the hand cannot arrive in time",
             fix: "give the action more time",
           })],
@@ -73,6 +75,61 @@ describe("preparePaceHumanMotion", () => {
     assert.ok(typeof outcome === "number" && nclose(outcome, 2.5, 1e-12), "met at the secant's time");
   });
 
+  test("closes the remaining deficit when the replanned path also takes longer", async (): Promise<void> => {
+    // The first trial grows from 0.4 to 0.6 seconds, but the new path
+    // needs 0.625. The two lines meet at 0.4t = 0.55 + 0.05t.
+    const { tempos, outcome }: IPaceTrial = await pace(
+      (tempo: number): number => 0.4 * tempo,
+      (tempo: number): number => 0.55 + 0.05 * tempo,
+    );
+    assert.ok(stepped(tempos, [1, 1.5, 11 / 7]));
+    assert.ok(typeof outcome === "number" && nclose(outcome, 11 / 7, 1e-12));
+  });
+
+  test("a fixed dwell cannot absorb a replanned transport's remaining deficit", async (): Promise<void> => {
+    // One second of dwell stays fixed. At 4/3 tempo the changed route
+    // still needs 0.3 s, paid by the two moving seconds per tempo unit.
+    const { tempos, outcome }: IPaceTrial = await pace(
+      (tempo: number): number => 1 + 2 * tempo,
+      (tempo: number): number => 4 - 0.1 * (tempo - 1),
+    );
+    const target: number = 4 / 3 + 0.3 / 2;
+    assert.ok(stepped(tempos, [1, 4 / 3, target]));
+    assert.ok(typeof outcome === "number" && nclose(outcome, target, 1e-12));
+  });
+
+  test("uses the refusing group's own transport clock on the first replan", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const tempos: number[] = [];
+    const prepare: ReturnType<typeof preparePaceHumanMotion<number, null>> =
+      preparePaceHumanMotion<number, null>((context: IAutoMovieMotionHumanActionContext): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
+        const tempo: number = context.tempo ?? 1;
+        tempos.push(tempo);
+        const end: number = 3 * tempo + 1;
+        if (end >= 4.25) return { success: true, value: end };
+        const error: IAutoMovieMotionError = toHumanMotionError({
+          kind: "reach", axis: "duration", value: end,
+          feasible: { kind: "range", minimum: 4.25, maximum: null, unit: "s" },
+          reason: "the hand needs another quarter second",
+          fix: "lengthen the moving phases",
+        });
+        const handover: IAutoMovieMotionHumanActionContext["handover"] = context.handover;
+        assert.ok(handover && HUMAN_ARM_PREPARATION_ABORT in handover);
+        const report: unknown = handover[HUMAN_ARM_PREPARATION_ABORT];
+        assert.ok(typeof report === "function");
+        handover.last.push({
+          group: "0:right",
+          span: { start: 0, ready: tempo, relax: tempo + 1, end },
+          state: { times: [0, end], x: [], penalty: 0 },
+        });
+        report("0:right", error, true);
+        return { success: false, value: null, errors: [error] };
+      });
+    const result: ReturnType<typeof prepare> = prepare(motionActionContext(body, {}));
+    assert.ok(result.motion.success);
+    assert.ok(stepped(tempos, [1, 13 / 12]));
+  });
+
   test("reports non-moving endpoints when the supplied span stays fixed through the trial tempos", async () => {
     // A stroke pinned to speech at both ends keeps its span however slow the
     // action runs: 1.5 times slower at each refusal until the replans run out.
@@ -88,6 +145,9 @@ describe("preparePaceHumanMotion", () => {
       "refused with the whole time the last refusal names",
     );
     assert.equal(outcome.source?.value, 0.4);
+    assert.ok(outcome.reason.endsWith(tempos.map(
+      (tempo: number): string => `tempo ${tempo}, had 0.4 s, needed 0.6 s`,
+    ).join(" then ")));
   });
 
   test("uses measured factors when the secant predicts a distant time", async () => {

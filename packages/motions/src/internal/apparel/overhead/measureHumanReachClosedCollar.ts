@@ -2,6 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -9,13 +10,12 @@ import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_P
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import { prepareHumanClosedCollarCourse as course } from "../hands/prepareHumanClosedCollarCourse";
 import type { HumanThreadInput } from "./HumanThreadInput";
-import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
 
 /** Measure a level held collar's approach and straight head passage. */
 export function measureHumanReachClosedCollar(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanThreadInput,
-): IAutoMovieResult<IHumanThreadMeasure, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanReach.IThreadMeasure, IAutoMovieMotionError, null> {
   const fitted = course(context, props, "measure");
   if (!fitted.success) return fitted;
   const { entry, opening, clear } = fitted.value;

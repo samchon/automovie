@@ -4,7 +4,7 @@ import {
   type IAutoMovieGenerateSupportCurve64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { powBinary64 } from "../../binary64/binary64Operations";
 
 /**

@@ -1,4 +1,4 @@
-import type { AutoMovieMotionHumanMat } from "../../exercise/AutoMovieMotionHumanMat";
+import type { AutoMovieMotionHumanMat } from "../../templates/activity/exercise/AutoMovieMotionHumanMat";
 import { MAT_ROWS } from "./MAT_ROWS";
 
 /** The mat row each push-up variant plays. */

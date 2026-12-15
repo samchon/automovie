@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
-import { AutoMovieCoreConstructionRelativeTolerance } from "../../../geometry/AutoMovieCoreConstructionRelativeTolerance";
+import { AutoMovieCoreConstructionRelativeTolerance } from "../../../geometry/construction/AutoMovieCoreConstructionRelativeTolerance";
 import { outsideParameter } from "./outsideParameter";
 
 /**
@@ -37,8 +37,7 @@ export function at(
   const a: number = within(station - parameter.bottom);
   const b: number = within(parameter.top - station);
   if (a < 0 || b < 0) throw outsideParameter(parameter, station);
-  const span: number = parameter.top - parameter.bottom;
   return a <= b
-    ? 2 * Math.asin(Math.sqrt(a / span))
-    : Math.PI - 2 * Math.asin(Math.sqrt(b / span));
+    ? 2 * Math.asin(Math.sqrt(a / extent))
+    : Math.PI - 2 * Math.asin(Math.sqrt(b / extent));
 }

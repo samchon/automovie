@@ -4,7 +4,7 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import type { AutoMovieArchetypeLongTool } from "../../props/tool/AutoMovieArchetypeLongTool";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
 import { buildForestAxe } from "./buildForestAxe";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
@@ -37,6 +37,23 @@ function axe() {
   buildForestAxe(builder, D);
   return builder.build(D.mass);
 }
+
+test("locates the animation marks on the displayed face and shaft", (): void => {
+  const model: ReturnType<typeof axe> = axe();
+  const z: ReturnType<typeof archetypeExtent> = archetypeExtent(model, "z", ["head"]);
+  const y: ReturnType<typeof archetypeExtent> = archetypeExtent(model, "y", ["head"]);
+  for (const id of ["edge", "strike"] as const) {
+    const mark: IAutoMovieAffordance = model.affordance(id);
+    near(mark.frame.translation, { x: 0, y: (y.low + y.high) / 2, z: z.high });
+    assert.equal(mark.direction, "normal");
+  }
+  const grip: IAutoMovieAffordance = model.affordance("grip");
+  const shaft: ReturnType<typeof archetypeExtent> = archetypeExtent(model, "y", ["shaft"]);
+  assert.equal(grip.kind, "handle");
+  assert.ok(grip.frame.translation.y > shaft.low && grip.frame.translation.y < shaft.high);
+  assert.equal(model.affordance("point").direction, "along");
+  close(model.affordance("point").frame.translation.y, y.low, "point");
+});
 
 test("sizes the hickory handle from its weight and runs it from the edge's top to the drawn length", (): void => {
   const model = axe();
@@ -73,5 +90,4 @@ test("cuts with the bit facing +Z and holds the handle two-handed over its lengt
   near(shaft.frame.translation, { x: 0, y: (D.edge + D.length) / 2, z: 0 });
   close(shaft.aperture ?? NaN, 2 * RADIUS, "aperture");
   close(shaft.length ?? NaN, D.length - D.edge, "length");
-  assert.equal(shaft.grip, "two-hand");
 });

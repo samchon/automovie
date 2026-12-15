@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import type { prepareHumanReachPartnerClearance } from "../reach-placement/prepareHumanReachPartnerClearance";
 import { reachPrepareArm } from "./reachPrepareArm";
 
 /**
@@ -17,10 +18,12 @@ import { reachPrepareArm } from "./reachPrepareArm";
 export function reachArm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<Instant>,
+  bindPartner?: typeof prepareHumanReachPartnerClearance,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const prepared: ReturnType<typeof reachPrepareArm> = reachPrepareArm(
     context,
     props,
+    bindPartner,
   );
   if (!prepared.success) return prepared;
   const { base, part }: IAutoMovieMotionHumanReach.IPreparedArm = prepared.value;

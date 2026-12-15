@@ -1,4 +1,4 @@
-import type { AutoMovieCoreGeometryObservation } from "../../../../geometry/AutoMovieCoreGeometryObservation";
+import type { AutoMovieCoreGeometryObservation } from "../../../../geometry/primitive/AutoMovieCoreGeometryObservation";
 
 /** Match a refused query at the field that made the measurement unavailable. */
 export function isMeasurementRefusal(

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { vectorOverflows } from "../motion-validation/vectorOverflows";
 import { ZERO } from "../vectors/vector3/ZERO";
 import { BASIS } from "./BASIS";

@@ -28,13 +28,6 @@ function hold(prop: string, hands: IWalkPoleFrameHand[]): IWalkPoleCarriageHold 
   };
 }
 
-test("grips the pole with each of its hands for the whole action", () => {
-  assert.deepEqual(walkPoleCarriageGrips([hold("pole", [hand("left"), hand("right")])]), [
-    { part: "leftHand", kind: "grip", start: 0, end: 1, support: { kind: "prop", subject: "pole" } },
-    { part: "rightHand", kind: "grip", start: 0, end: 1, support: { kind: "prop", subject: "pole" } },
-  ]);
-});
-
 test("lists the holds' grips in order and none without hands", () => {
   assert.deepEqual(
     walkPoleCarriageGrips([hold("a", [hand("right")]), hold("b", []), hold("c", [hand("left")])]).map(

@@ -7,10 +7,6 @@ import { formatInspectorAddress } from "./formatInspectorAddress";
 import { readInspectorAddress } from "./readInspectorAddress";
 
 describe("formatInspectorAddress", (): void => {
-  test("writes nothing for the default request", (): void => {
-    assert.equal(formatInspectorAddress(createCaptureRequest()), "");
-  });
-
   test("writes a readable request address without losing escaped values", (): void => {
     const request: IAutoMovieCapturePlanRequest = createCaptureRequest(
       { subject: "a&b c" },

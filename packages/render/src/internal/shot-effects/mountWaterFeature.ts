@@ -7,8 +7,8 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { IAutoMovieRenderFluidSprayObject } from "../../scene/IAutoMovieRenderFluidSprayObject";
-import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/IAutoMovieRenderFluidSurfaceObject";
+import type { IAutoMovieRenderFluidSprayObject } from "../../scene/geometry/IAutoMovieRenderFluidSprayObject";
+import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/geometry/IAutoMovieRenderFluidSurfaceObject";
 import { buildFluidSpray } from "../soft-surface/buildFluidSpray";
 import { buildFluidSurface } from "../soft-surface/buildFluidSurface";
 import type { IMountedWaterFeature } from "./IMountedWaterFeature";

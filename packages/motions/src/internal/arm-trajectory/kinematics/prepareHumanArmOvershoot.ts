@@ -149,14 +149,10 @@ function prepareCandidates(
       ? Infinity
       : own(hint, centre, out) - radius;
   const pressed: number = radius - AutoMovieCoreFilmTolerance.SELF;
-  const shapes: readonly IShapeReader[] = room.shapes.map(
-    (shape: IHumanArmOvershootRoomShape): IShapeReader => ({
-      shape,
-      distance: shape.distance,
-      beyond: prepareHumanShapeFramingBeyond(shape.framed),
-    }),
-  );
+  const shapes: readonly IHumanArmOvershootRoomShape[] = room.shapes;
   const shapeCount: number = shapes.length;
+  // Bind a hull's face-plane reader only if a candidate reaches its sphere.
+  const readers: (IShapeReader | undefined)[] = new Array(shapeCount);
   const sampleCount: number = samples.length;
   // Re-entrancy-guarded overwritten scratch workspace (zero per-call heap allocations).
   const sharedNear: IShapeReader[] = new Array<IShapeReader>(shapeCount);
@@ -189,48 +185,54 @@ function prepareCandidates(
 
       // A shape whose bounding sphere the forearm's axis stays a radius from
       // cannot be within a radius of any axis point, so it is not sampled.
+      const low: number = Math.min(elbow.y, wrist.y);
+      const high: number = Math.max(elbow.y, wrist.y);
       let nearCount: number = 0;
       for (let i: number = 0; i < shapeCount; ++i) {
-        const entry: IShapeReader = shapes[i]!;
-        const bound: IHumanShapeFramingFramed = entry.shape.framed;
-        if (bound.faces !== undefined || bound.hullFaces !== undefined) {
-          const bc: IAutoMovieVector3 = bound.centre;
-          const t: number =
-            segLenSq > 0
-              ? Math.min(
-                  1,
-                  Math.max(
-                    0,
-                    ((bc.x - elbow.x) * ex +
-                      (bc.y - elbow.y) * ey +
-                      (bc.z - elbow.z) * ez) *
-                      invSegLenSq,
-                  ),
-                )
-              : 0;
-          const qx: number = bc.x - (elbow.x + ex * t);
-          const qy: number = bc.y - (elbow.y + ey * t);
-          const qz: number = bc.z - (elbow.z + ez * t);
-          const limit: number = bound.radius + radius;
-          const dSq: number = qx * qx + qy * qy + qz * qz;
-          const farLimit: number = limit + MARGIN;
-          if (dSq > farLimit * farLimit) continue;
-          const gap: number = Math.sqrt(dSq) - limit;
-          if (gap > MARGIN) continue;
-          if (
-            gap >= -MARGIN &&
-            AutoMovieCoreMath.closestPointsBetweenSegments(
-              elbow,
-              wrist,
-              bc,
-              bc,
-            ).distance -
-              bound.radius >=
-              radius
-          )
-            continue;
-        }
-        near[nearCount++] = entry;
+        const shape: IHumanArmOvershootRoomShape = shapes[i]!;
+        const bound: IHumanShapeFramingFramed = shape.framed;
+        const bc: IAutoMovieVector3 = bound.centre;
+        const limit: number = bound.radius + radius;
+        const farLimit: number = limit + MARGIN;
+        // Most leg shapes are below the entire forearm.
+        if (bc.y < low - farLimit || bc.y > high + farLimit) continue;
+        const t: number =
+          segLenSq > 0
+            ? Math.min(
+                1,
+                Math.max(
+                  0,
+                  ((bc.x - elbow.x) * ex +
+                    (bc.y - elbow.y) * ey +
+                    (bc.z - elbow.z) * ez) *
+                    invSegLenSq,
+                ),
+              )
+            : 0;
+        const qx: number = bc.x - (elbow.x + ex * t);
+        const qy: number = bc.y - (elbow.y + ey * t);
+        const qz: number = bc.z - (elbow.z + ez * t);
+        const dSq: number = qx * qx + qy * qy + qz * qz;
+        if (dSq > farLimit * farLimit) continue;
+        const gap: number = Math.sqrt(dSq) - limit;
+        if (gap > MARGIN) continue;
+        if (
+          gap >= -MARGIN &&
+          AutoMovieCoreMath.closestPointsBetweenSegments(
+            elbow,
+            wrist,
+            bc,
+            bc,
+          ).distance -
+            bound.radius >=
+            radius
+        )
+          continue;
+        near[nearCount++] = readers[i] ??= {
+          shape,
+          distance: shape.distance,
+          beyond: prepareHumanShapeFramingBeyond(bound),
+        };
       }
       if (nearCount === 0) return degrees(depth, upperArm);
 

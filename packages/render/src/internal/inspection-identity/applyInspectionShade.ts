@@ -1,4 +1,4 @@
-import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { applyInspectionShadeImplementation } from "../diagnostic-overlays/applyInspectionShadeImplementation";
 
 /** Apply a named inspection shade and return update and restore operations. */

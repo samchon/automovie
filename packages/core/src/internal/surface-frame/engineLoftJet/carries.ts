@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-import { AutoMovieCoreLoftSection } from "../../../geometry/AutoMovieCoreLoftSection";
+import { AutoMovieCoreLoftSection } from "../../../geometry/loft/AutoMovieCoreLoftSection";
 
 /**
  * Tell whether a chain's interval owners and layers carry second-order jets.

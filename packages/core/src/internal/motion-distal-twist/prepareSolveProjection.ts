@@ -10,13 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreMotionDistalTwist } from "../../motion/AutoMovieCoreMotionDistalTwist";
-import { AutoMovieCoreMotionJointProjection } from "../../motion/AutoMovieCoreMotionJointProjection";
-import type { AutoMovieCoreMotionJointProjectionReader } from "../../motion/AutoMovieCoreMotionJointProjectionReader";
-import type { AutoMovieCoreMotionWristChord } from "../../motion/AutoMovieCoreMotionWristChord";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
+import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
+import type { AutoMovieCoreMotionJointProjectionReader } from "../../motion/retarget/AutoMovieCoreMotionJointProjectionReader";
+import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import type { IClamp } from "../joint-rom/IClamp";
 import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
@@ -419,7 +419,12 @@ export function prepareSolveProjection(
       start === asked ? askedJoint : clampedAt(start);
     const startRead: IMiss = missed(effectorOf(startJoint));
     const startLow: IAutoMovieQuaternion | undefined = lastLow;
-    if (startRead.miss <= TIE && startJoint.twist === start)
+    // A native box with a single admissible twist has no other candidate
+    // or crossing. Coupled and foreign clamps still take the full search.
+    if (
+      (startRead.miss <= TIE && startJoint.twist === start) ||
+      (fixedHasPlainBox && fixedLow === fixedHigh)
+    )
       return {
         joint: startJoint,
         projection: startRead.projection,
@@ -521,9 +526,11 @@ export function prepareSolveProjection(
       for (const r of sinusoidZeros(turning)) {
         // φ' = -(E G' - G E') / R², so φ'' there has the sign of
         // k1 sin r - k2 cos r: a peak of |φ| where it and φ differ in sign.
+        const cos: number = Math.cos(r);
+        const sin: number = Math.sin(r);
         const side: number =
-          Math.atan2(sinusoidAt(E, r), sinusoidAt(G, r)) *
-          (t1 * Math.sin(r) - t2 * Math.cos(r));
+          Math.atan2(A + B * cos + C * sin, g0 + g1 * cos + g2 * sin) *
+          (t1 * sin - t2 * cos);
         if (side !== 0)
           (side < 0 ? peaks : troughs).push(
             toClinical((r * 180) / Math.PI) ?? 0,
@@ -585,13 +592,13 @@ export function prepareSolveProjection(
       // Dowell and Jarratt (1971) close the bracket from its two known scores.
       const direction: number = Math.sign(chosen - start);
       const travel: number = Math.abs(chosen - start);
-      const readAt = (distance: number): IReading => {
+      function readAt(distance: number): IReading {
         const joint: IAutoMovieJointPose = clampedAt(
           start + direction * distance,
         );
         const demand: IAutoMovieQuaternion = effectorOf(joint);
         return { distance, joint, read: missed(demand), low: lastLow };
-      };
+      }
       let inside: IReading | undefined;
       const { high: inBand } = AutoMovieCoreMath.bracketedCrossing({
         f: (distance: number): number => {
@@ -629,15 +636,17 @@ export function prepareSolveProjection(
     }
 
     const middle: number = (low + high) / 2;
-    const candidates: number[] = [low, high];
-    for (const r of zeros) {
-      const clinical: number = toClinical((r * 180) / Math.PI) ?? 0;
-      candidates.push(clinical - 360 * Math.round((clinical - middle) / 360));
-    }
     // A candidate that clamps to a twist already read is the same pose: the
     // same miss, never strictly nearer, so it is not read again.
     const read: number[] = [startJoint.twist ?? 0];
-    for (const twist of candidates) {
+    for (let index: number = 0; index < 2 + zeros.length; ++index) {
+      let twist: number;
+      if (index === 0) twist = low;
+      else if (index === 1) twist = high;
+      else {
+        const clinical: number = toClinical((zeros[index - 2]! * 180) / Math.PI) ?? 0;
+        twist = clinical - 360 * Math.round((clinical - middle) / 360);
+      }
       const joint: IAutoMovieJointPose = clampedAt(twist);
       const clamped: number = joint.twist ?? 0;
       let seen: boolean = false;
@@ -649,6 +658,12 @@ export function prepareSolveProjection(
       }
       if (seen) continue;
       read.push(clamped);
+      // Miss is nonnegative. Once the incumbent is inside the tie width,
+      // only a strictly nearer twist can replace it, even with zero miss.
+      if (
+        chosenRead.miss <= TIE &&
+        Math.abs(clamped - start) >= Math.abs((chosenJoint.twist ?? 0) - start)
+      ) continue;
       const demand: IAutoMovieQuaternion = effectorOf(joint);
       const lowQ: IAutoMovieQuaternion | undefined = lastLow;
       if (chord !== undefined) {

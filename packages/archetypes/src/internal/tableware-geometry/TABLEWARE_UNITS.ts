@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
+import type { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
 
 /** Unit table shared by plate catalogue figures and the saucer bands. */
 export const TABLEWARE_UNITS: Readonly<

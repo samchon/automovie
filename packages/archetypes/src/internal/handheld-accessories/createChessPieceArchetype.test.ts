@@ -23,10 +23,8 @@ describe("createChessPieceArchetype", (): void => {
     }
   });
 
-  test("names the piece by its side, white by default, and pinches it below the head", (): void => {
-    assert.equal(requireArchetypeFixture(createChessPieceArchetype({ kind: "rook" })).name, "white rook");
+  test("pinches the piece below the head", (): void => {
     const piece = requireArchetypeFixture(createChessPieceArchetype({ kind: "queen", side: "black" }));
-    assert.equal(piece.name, "black queen");
     const grip: number = piece.affordance("grip").frame.translation.y;
     assert.ok(grip > archetypeExtent(piece, "y", ["body"]).low && grip < archetypeExtent(piece, "y", ["head"]).high);
   });

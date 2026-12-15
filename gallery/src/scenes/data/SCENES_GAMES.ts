@@ -24,6 +24,8 @@ import {
   GOLF_DRIVE,
   GOLF_PUTT,
   GREEN_TOP,
+  GROUND_CATCH,
+  GROUND_CATCH_TIME,
   PITCH_AIR_TIME,
   PUTT_BALL,
 } from "./sportImpact";
@@ -57,6 +59,9 @@ function fielderGlove(): ReturnType<typeof object> {
  * 2007, J Sports Sci Med 6:154), as kicks about a yard rather than shots.
  */
 const YARD_KICK_SPEED: number = 12;
+// Each receiver meets the same timed flight that the sender prepares.
+const YARD_THROW_SECONDS: number = 0.5;
+const YARD_PASS_SECONDS: number = 0.6;
 
 /**
  * Where the relay's outgoing runner holds the open right palm for the
@@ -360,7 +365,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       // A right-handed batter faces the plate from its first-base side, the
       // bat taken up from beside his back foot.
-      person("batter", "m1", 0.9, 0.7, 270, [
+      person("batter", "m1", 1.08, 0.7, 270, [
         act("pickUp", {
           prop: "bat",
           hand: "right",
@@ -381,13 +386,15 @@ export const SCENES_GAMES: readonly IScene[] = [
       person("cat", "f2", 0, 0, 0, [
         act("catcherCrouch", { hold: 4, glove: CATCHER_GLOVE }),
       ]),
-      person("fie", "f1", -2.36, 10.86, 190, [
+      // Face back along the drive. Leave the glove ahead of the crouch
+      // and to the fielder's left on the first hop.
+      person("fie", "f1", GROUND_CATCH.x + 0.06, GROUND_CATCH.z + 0.42, 164, [
         act("stand", { hold: 1 }),
         act(
           "fieldGrounder",
           { hold: 1.8, grounder: { ball: "baseball", partner: "hit", glove: "fielder-glove" } },
           {
-            sync: { of: "hit", event: "impact", align: "ready", offset: 0.47 },
+            sync: { of: "hit", event: "impact", align: "ready", offset: GROUND_CATCH_TIME },
             catching: { prop: "baseball", hands: ["left"] },
           },
         ),
@@ -396,7 +403,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       // The staged turf gives the batted ball a low hop for the fielder.
       object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
-      object("bat", "createBaseballBat", undefined, 0.6, 0.45),
+      object("bat", "createBaseballBat", undefined, 0.78, 0.45),
       fielderGlove(),
     ],
   ),
@@ -990,10 +997,16 @@ export const SCENES_GAMES: readonly IScene[] = [
     "ball-yard",
     [
       person("th", "m1", 0, 0, 0, [
-        act("pickUp", { prop: "handball", handle: "grip" }),
+        act("pickUp", { prop: "handball", handle: "grip", hand: "right" }),
         act(
-          "throwObject",
-          { style: "overarm", target: at("ca", "sternum"), prop: "handball" },
+          "ballSport",
+          {
+            kind: "handballThrow",
+            hand: "right",
+            prop: "handball",
+            at: { x: 0, y: 1.3, z: 4.45 },
+            flightDuration: YARD_THROW_SECONDS,
+          },
           { anchor: "th" },
         ),
         act("run", { to: to(0, 1.6), pace: "jog" }),
@@ -1004,16 +1017,18 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("walk", { to: to(-0.4, 1.8), face: 0 }),
       ]),
       person("ca", "f1", 0, 5, 180, [
-        // The palms take the throw 0.5 s after its launch, about 10 m/s over
-        // the 5 m between the two: the scene's choice, which the bake checks.
-        act("catchObject", {
-          partner: "th",
-          ball: "handball",
-          intercept: 0.5,
-        }),
         act(
-          "throwObject",
-          { style: "toss", target: at("ki", "sternum"), prop: "handball" },
+          "catchObject",
+          { partner: "th", ball: "handball", intercept: YARD_THROW_SECONDS },
+          { catching: { prop: "handball", hands: ["left", "right"] } },
+        ),
+        act(
+          "chestPass",
+          {
+            prop: "handball",
+            at: { x: 1.45, y: 1.3, z: 2 },
+            flightDuration: YARD_PASS_SECONDS,
+          },
           { anchor: "by-pass" },
         ),
         act("gestureClap"),
@@ -1029,13 +1044,11 @@ export const SCENES_GAMES: readonly IScene[] = [
           ...INSTEP_KICK,
         }),
         act("gestureBeckon"),
-        // The toss crosses the 3.6 m in 0.6 s: the scene's choice, which the
-        // bake checks.
-        act("catchObject", {
-          partner: "by-pass",
-          ball: "handball",
-          intercept: 0.6,
-        }),
+        act(
+          "catchObject",
+          { partner: "by-pass", ball: "handball", intercept: YARD_PASS_SECONDS },
+          { catching: { prop: "handball", hands: ["left", "right"] } },
+        ),
         act("walk", { to: to(2, 1.3), face: 270 }),
         act("kickLeft", {
           ball: "football2",

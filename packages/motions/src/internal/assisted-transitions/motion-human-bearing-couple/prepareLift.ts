@@ -1,7 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
+  AutoMovieCoreRigidTransform,
 } from "@automovie/core";
 import type {
   IAutoMovieMotionCoupling,
@@ -12,8 +11,6 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanTurnHumanPosture,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -21,15 +18,13 @@ import type {
 
 import {
   AutoMovieMotionHumanDefaults,
-} from "../../../authoring/AutoMovieMotionHumanDefaults";
-import {
-  humanPostureHeadingAngles,
-} from "../../body-kinematics/humanPostureHeadingAngles";
-import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
+} from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import {
   prepareHumanSettle,
 } from "../../posture-curves/quintic/prepareHumanSettle";
+import { prepareHumanSettleExpressed } from "../../posture-curves/quintic/prepareHumanSettleExpressed";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
+import { ZERO } from "../../reference-frames/ZERO";
 import type { ILift } from "./ILift";
 import type { IWindow } from "./IWindow";
 import type { Posture } from "./Posture";
@@ -37,7 +32,7 @@ import { footloose } from "./footloose";
 
 /**
  * The lift: the body settles from its entry onto the ride it holds at `from`,
- * expressed in the first bearer's resting bone and read live, so it meets a
+ * expressed in the designated bearer's anchor bone and read live, so it meets a
  * moving bearer exactly there. Its root first rises to a point `lift.height`
  * above where it will ride, then crosses onto the bearer, so it goes over the
  * bearer, never through.
@@ -53,27 +48,14 @@ export function prepareLift(
   const { phases }: typeof props = props;
   const reach: string = props.reach ?? props.start;
   const landing: IAutoMovieMotionHumanPosture = ridden(at.start);
-  const anchor: IAutoMovieResolvedBone = bearer.prepareBones()(
+  const anchor: IAutoMovieResolvedBone = bearer.prepareBones([coupling.anchor])(
     context.offset + at.start,
   )[AutoMovieCoreBoneIndex[coupling.anchor]]!;
-  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
-    anchor.worldRotation,
-  );
-  const placed: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
-    turnHumanPosture(landing);
-  const root: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-    unturn,
-    AutoMovieCoreVector3.subtract(placed.position, anchor.worldPosition),
-  );
-  const target: IAutoMovieMotionHumanPosture = {
-    root,
-    ...humanPostureHeadingAngles(
-      AutoMovieCoreQuaternion.multiply(unturn, placed.rotation),
-    ),
-    joints: landing.joints,
-    limbs: placed.limbs,
-    ...(landing.digits === undefined ? {} : { digits: landing.digits }),
-  };
+  const target: IAutoMovieMotionHumanPosture = prepareHumanSettleExpressed(
+    landing,
+    AutoMovieCoreRigidTransform.bone(anchor),
+  )({ position: ZERO, rotation: IDENTITY });
+  const root: IAutoMovieVector3 = target.root;
   const rise: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "lift.height" });
   // The lift leaves the floor: the entry's planted feet go with the body from
@@ -86,7 +68,7 @@ export function prepareLift(
   );
   const resting: IAutoMovieMotionFrameTarget = {
     type: "link",
-    entity: props.partners.bearer,
+    entity: coupling.bearer === "second" ? props.partners.second! : props.partners.bearer,
     link: coupling.anchor,
   };
   const lift: ReturnType<typeof prepareHumanSettle> = prepareHumanSettle(

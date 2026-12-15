@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
@@ -8,6 +8,8 @@ import type {
 
 import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
 import { humanBiteClearance } from "./humanBiteClearance";
+import { humanMouthArchEnvelope } from "./humanMouthArchEnvelope";
+import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /** Eight corners of an axis-aligned box spanning `[min, max]` per axis, metres. */
 function box(
@@ -79,6 +81,225 @@ describe("humanBiteClearance", (): void => {
     assert.ok(
       drop >= expected - 1e-6 && drop <= expected + HUMAN_MOUTH_CLOSED + 1e-6,
       `expected drop in [${expected}, ${expected + HUMAN_MOUTH_CLOSED}] mm, got ${drop} mm`,
+    );
+
+    // Laterally disjoint extra crown must not change clearance.
+    const farLower: IAutoMovieHumanToothPlacement = {
+      ...incisor("lower", -8),
+      name: "lower.right.secondMolar",
+      neck: [-40, -8, 30],
+    };
+    const withDisjoint: number = humanBiteClearance([
+      incisor("upper", 10),
+      incisor("lower", -10 + overlap),
+      farLower,
+    ]);
+    assert.equal(withDisjoint, drop);
+
+    // Deterministic work-count guard: left-side mirrored crowns (`neck[2] <= 0`)
+    // are filtered before hull construction (0 `crown` reads), and each
+    // right-side crown builds its convex hull once regardless of how many
+    // opposing crowns exist (O(U + L), never O(U * L) hull rebuilds).
+    let leftCrownReads: number = 0;
+    let rightCrownReads: number = 0;
+    function trackCrown(
+      tooth: IAutoMovieHumanToothPlacement,
+      onRead: () => void,
+    ): IAutoMovieHumanToothPlacement {
+      return new Proxy(tooth, {
+        get(
+          target: IAutoMovieHumanToothPlacement,
+          prop: string | symbol,
+        ): unknown {
+          if (prop === "crown") onRead();
+          return Reflect.get(target, prop);
+        },
+      });
+    }
+    const leftMirror: IAutoMovieHumanToothPlacement = trackCrown(
+      {
+        ...incisor("upper", 10),
+        name: "upper.left.centralIncisor",
+        neck: [0, 10, -5],
+      },
+      (): void => {
+        ++leftCrownReads;
+      },
+    );
+    const rightSingle: IAutoMovieHumanToothPlacement = trackCrown(
+      incisor("upper", 10),
+      (): void => {
+        ++rightCrownReads;
+      },
+    );
+    humanBiteClearance([
+      rightSingle,
+      leftMirror,
+      incisor("lower", -10 + overlap),
+    ]);
+    const singlePairReads: number = rightCrownReads;
+    assert.strictEqual(
+      leftCrownReads,
+      0,
+      "left-side mirrored crowns must never read crown geometry during bite clearance",
+    );
+
+    rightCrownReads = 0;
+    const manyDisjointLowers: IAutoMovieHumanToothPlacement[] = Array.from(
+      { length: 8 },
+      (_: unknown, k: number): IAutoMovieHumanToothPlacement => ({
+        ...incisor("lower", -8),
+        name: `lower.right.disjoint${k}`,
+        neck: [-25 - k * 12, -8, 12 + k * 4],
+      }),
+    );
+    const dropWithMany: number = humanBiteClearance([
+      rightSingle,
+      leftMirror,
+      incisor("lower", -10 + overlap),
+      ...manyDisjointLowers,
+    ]);
+    assert.strictEqual(dropWithMany, drop);
+    assert.strictEqual(leftCrownReads, 0);
+    assert.strictEqual(
+      rightCrownReads,
+      singlePairReads,
+      "adding 8 opposing crowns must not re-read the upper crown hull (O(1) per crown)",
+    );
+
+    // In-place mutation of a previously disjoint lower crown into deeper
+    // overlap must immediately increase the computed clearance drop.
+    const mutableLower: IAutoMovieHumanToothPlacement = {
+      ...farLower,
+      neck: [-40, -8, 30],
+    };
+    const beforeShift: number = humanBiteClearance([
+      incisor("upper", 10),
+      mutableLower,
+    ]);
+    assert.strictEqual(beforeShift, 0);
+    mutableLower.neck = [0, -7, 5];
+    const afterShift: number = humanBiteClearance([
+      incisor("upper", 10),
+      mutableLower,
+    ]);
+    assert.ok(
+      afterShift > drop,
+      `in-place neck mutation into 3 mm overlap must exceed 1.5 mm drop (${drop}), got ${afterShift}`,
+    );
+  });
+
+  test("humanMouthArchEnvelope matches direct Minkowski 32-gon expansion across positive and zero clearance", (): void => {
+    const teeth: IAutoMovieHumanToothPlacement[] = [
+      incisor("upper", 10),
+      {
+        ...incisor("lower", -10),
+        name: "lower.right.canine",
+        neck: [-6, -10, 14],
+      },
+      {
+        ...incisor("upper", 10),
+        name: "upper.left.canine",
+        neck: [-6, 10, -14],
+      },
+    ];
+    for (const clearance of [0, 1.8]) {
+      const fast: (x: number) => number = humanMouthArchEnvelope(
+        teeth,
+        clearance,
+      );
+      const radius: number = clearance / Math.cos(Math.PI / 32);
+      const rawPoints: IAutoMovieVector3[] = [];
+      for (const tooth of teeth) {
+        const crown: ReturnType<typeof humanToothCrownSections> =
+          humanToothCrownSections(tooth);
+        const r: number = (1 + crown.shoulder) / 2;
+        for (const [above, half, labial, lingual] of crown.held) {
+          const cx: number = tooth.neck[0] + crown.axis[0] * above;
+          const cz: number = tooth.neck[2] + crown.axis[2] * above;
+          const reaches: readonly [number, number][] = [
+            [half, 0],
+            [-half, 0],
+            [0, labial],
+            [0, -lingual],
+            [r * half, r * labial],
+            [-r * half, r * labial],
+            [r * half, -r * lingual],
+            [-r * half, -r * lingual],
+          ];
+          for (const [a, b] of reaches) {
+            const px: number = cx + crown.u[0] * a + crown.v[0] * b;
+            const pz: number = cz + crown.u[2] * a + crown.v[2] * b;
+            for (let k: number = 0; k < 32; ++k) {
+              const angle: number = (2 * Math.PI * k) / 32;
+              rawPoints.push({
+                x: px + radius * Math.cos(angle),
+                y: 0,
+                z: pz + radius * Math.sin(angle),
+              });
+            }
+          }
+        }
+      }
+      const refHull: IAutoMovieVector3[] =
+        AutoMovieCoreMath.prepareConvexHull2D()(rawPoints);
+      function reference(x: number): number {
+        let reach: number = 0;
+        for (let i: number = 0; i < refHull.length; ++i) {
+          const a: IAutoMovieVector3 = refHull[i]!;
+          const b: IAutoMovieVector3 = refHull[(i + 1) % refHull.length]!;
+          if ((a.x - x) * (b.x - x) > 0 || a.x === b.x) continue;
+          const z: number = a.z + ((b.z - a.z) * (x - a.x)) / (b.x - a.x);
+          reach = Math.max(reach, Math.abs(z));
+        }
+        return reach;
+      }
+      for (const x of [-12, -8, -4, 0, 2, 5]) {
+        assert.ok(
+          Math.abs(fast(x) - reference(x)) <= 1e-12,
+          `clearance=${clearance} x=${x}: ${fast(x)} vs ${reference(x)}`,
+        );
+      }
+    }
+
+    // Prepare-vs-sample closure guard: calling the returned envelope `(x) => number`
+    // 100 times must perform zero reads on the input `teeth` array or tooth fields.
+    let toothAccesses: number = 0;
+    const proxiedTeeth: IAutoMovieHumanToothPlacement[] = teeth.map(
+      (tooth: IAutoMovieHumanToothPlacement): IAutoMovieHumanToothPlacement =>
+        new Proxy(tooth, {
+          get(
+            target: IAutoMovieHumanToothPlacement,
+            prop: string | symbol,
+          ): unknown {
+            ++toothAccesses;
+            return Reflect.get(target, prop);
+          },
+        }),
+    );
+    const trackedTeeth: readonly IAutoMovieHumanToothPlacement[] = new Proxy(
+      proxiedTeeth,
+      {
+        get(
+          target: IAutoMovieHumanToothPlacement[],
+          prop: string | symbol,
+        ): unknown {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++toothAccesses;
+          return Reflect.get(target, prop);
+        },
+      },
+    );
+    const envelope: (x: number) => number = humanMouthArchEnvelope(
+      trackedTeeth,
+      1.8,
+    );
+    assert.ok(toothAccesses > 0, "prepare phase must read input teeth once");
+    toothAccesses = 0;
+    for (let i: number = 0; i < 100; ++i) envelope(-15 + i * 0.25);
+    assert.strictEqual(
+      toothAccesses,
+      0,
+      "returned humanMouthArchEnvelope closure must not re-read teeth during sampling",
     );
   });
 });

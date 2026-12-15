@@ -1,7 +1,7 @@
-import type { IAutoMovieMeshRayHit } from "@automovie/interface";
+import type { IAutoMovieMeshRayHit, IAutoMovieMeshRayQueryOptions } from "@automovie/interface";
 
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
-import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionTriangleDrawn";
+import { inspectionRayOptions } from "../collision-inspection/inspectionRayOptions";
 import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
 
 /**
@@ -13,21 +13,7 @@ export function drawnHit(
   surface: IInspectionSurface,
   ray: IInspectionFrameRay,
   maximum: number,
+  options: IAutoMovieMeshRayQueryOptions = inspectionRayOptions(surface.materials, surface.mirrored),
 ): IAutoMovieMeshRayHit | null {
-  let excluded: Set<number> | null = null;
-  for (;;) {
-    const hit: IAutoMovieMeshRayHit | null = surface.caster.nearestHit(
-      ray.origin,
-      ray.direction,
-      maximum,
-      0,
-      excluded === null ? undefined : { excludedTriangles: excluded },
-    );
-    if (
-      hit === null ||
-      isInspectionTriangleDrawn(surface, hit.triangle, ray.direction)
-    )
-      return hit;
-    (excluded ??= new Set<number>()).add(hit.triangle);
-  }
+  return surface.caster.nearestHit(ray.origin, ray.direction, maximum, 0, options);
 }

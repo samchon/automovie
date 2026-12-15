@@ -11,7 +11,7 @@ import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
-} from "../../authoring/index";
+} from "../../primitives/human/authoring/index";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";

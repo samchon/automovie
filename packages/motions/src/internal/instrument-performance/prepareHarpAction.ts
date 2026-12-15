@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import type { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { prepareInstrumentPlayAction } from "./prepareInstrumentPlayAction";
 
 /** Prepare open-string plucks on the staged harp through the shared score planner. */

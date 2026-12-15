@@ -8,7 +8,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
+import { AutoMovieArchetypeLariat } from "../../sport/equipment/AutoMovieArchetypeLariat";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { LARIAT_BANDS } from "./LARIAT_BANDS";
 import { LARIAT_COIL } from "./LARIAT_COIL";

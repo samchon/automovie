@@ -11,9 +11,9 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanStrike } from "../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { STRIKING_DISCIPLINE } from "./STRIKING_DISCIPLINE";
 
@@ -191,10 +191,6 @@ describe("prepareHumanStrikeDefend", () => {
    *    from `a` for the sway, each by at least the head's radius and half the
    *    fist's breadth (the clearance less its provisional margin), and drops
    *    for the roll by at least the head's radius (it aims at two).
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Each scenario names the strike, the side it lands on and the parts each kind moves.
-   * @evidence contracts/development/testing.md#behavioral-verification Two performers play a strike and the public defence on one performance; its offered limbs and the head's displayed path are read.
-   * @evidence contracts/development/testing.md#independent-expectations The limbs follow from the strike's side by the documented rule, the head's bounds and the check's knee and ankle from the body's own measures and rest joints, not from the plan's computed angles.
    */
   test("moves each kind's own parts into the strike's line", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
@@ -276,10 +272,6 @@ describe("prepareHumanStrikeDefend", () => {
    * 2. `b` guards until 0.05 s past that contact: the defence is refused on
    *    `against` with its opening second, naming the contact as the latest
    *    opening.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the busy defender's two openings and what each yields.
-   * @evidence contracts/development/testing.md#behavioral-verification Two performers play the strike and the public defence; the defence's events and refusal are read.
-   * @evidence contracts/development/testing.md#independent-expectations The openings are set from the strike's displayed contact in a first take, not from the defence's decision.
    */
   test("defends from its own opening when busy, and refuses one opened after the contact", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;

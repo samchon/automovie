@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/IAutoMovieRenderMaterialOverlayShape";
+import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShape";
 import { spliceDetailTangentNormal } from "./spliceDetailTangentNormal";
 
 /**

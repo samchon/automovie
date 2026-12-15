@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionPropDrive,
   IAutoMovieResult,
@@ -24,9 +23,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
+import type { IFixedHumanHandover } from "../../action-preparation/IFixedHumanHandover";
 import type { Pose as SitCarriedPose } from "../../action-preparation/sit-carried/Pose";
 import { prepare as sitCarriedPrepare } from "../../action-preparation/sit-carried/prepare";
+import { prepareCarriedSite } from "../../action-preparation/sit-carried/prepareCarriedSite";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
@@ -55,6 +55,8 @@ import { HUMAN_MOUNT_SWING_REACH } from "./HUMAN_MOUNT_SWING_REACH";
 import { HUMAN_MOUNT_TOE_ROLL } from "./HUMAN_MOUNT_TOE_ROLL";
 import type { IPlanContext } from "./HumanMountOnPlan-operations/IPlanContext";
 import type { PlanPart } from "./HumanMountOnPlan-operations/PlanPart";
+import type { IMountFixedPlans } from "./IMountFixedPlans";
+import type { IMountPalmPlacement } from "./IMountPalmPlacement";
 import { admitContactTime } from "./HumanMountOnPlan-operations/admitContactTime";
 import { HumanMountOnTrajectories } from "./HumanMountOnTrajectories";
 import { HumanMountPlace } from "./HumanMountPlace";
@@ -923,26 +925,40 @@ export function HumanMountOnPlan(
       crossingSwing !== null && t > crossingSwing[0] && t < crossingSwing[1]
     );
   }
+  const held: IAutoMovieMotionHumanPosture | undefined =
+    seatedKey === undefined
+      ? undefined
+      : {
+          ...seatedKey.posture,
+          limbs: {
+            leftLeg: seatedKey.feet.left,
+            rightLeg: seatedKey.feet.right,
+          },
+        };
   const carry: SitCarriedPose = sitCarriedPrepare(
     context,
     seat,
     duration,
     contacts,
+    material?.reader.prepareSite === undefined ? undefined : held,
   );
-  const materialReader: IAutoMovieMotionHumanPropReader | undefined =
-    material?.reader;
-  const siteAt: ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSite"]>> | undefined =
-    materialReader?.prepareSite?.(material!.seat.affordance.id);
+  const siteAt: ReturnType<typeof prepareCarriedSite> = material === undefined
+    ? undefined : prepareCarriedSite(material.reader, material.seat.affordance.id);
   const seatedSite: ReturnType<NonNullable<typeof siteAt>> | undefined =
     seatedKey === undefined ? undefined : siteAt?.(context.offset + climb);
   if (seatedSite?.success === false)
     return withContactWarnings({ ...seatedSite, value: null }, { warnings });
   warnings.push(...(seatedSite?.warnings ?? []));
+  // At the apex the crossing key omits the leading leg while the swivel
+  // fit omits the pushing leg. Only the carrier frame is common to both.
+  const apex: number | undefined = crossingSwing === null
+    ? undefined : (crossingSwing[0] + crossingSwing[1]) / 2;
+  let crossingCarrier: Parameters<SitCarriedPose>[2] = apex === undefined ? undefined : {};
   function placed(
     t: number,
     without?: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanPosture {
-    return carry(lower(t, without), t);
+    return carry(lower(t, without), t, t === apex ? crossingCarrier : undefined);
   }
   // Establish the far foot's first supported branch on its own tread.
   const landing: number | undefined = crossingSwing?.[1];
@@ -952,7 +968,12 @@ export function HumanMountOnPlan(
       : push === "left"
         ? resolve(placed(landing, lead)).seeds.leftLeg
         : resolve(placed(landing, lead)).seeds.rightLeg;
+  // The swivel fit and the arm planner ask for the same carried stance
+  // before the leg seeds are stamped. Playback must read the carrier live.
+  let stances: Map<number, IAutoMovieMotionHumanPosture> | undefined = new Map();
   function support(t: number): IAutoMovieMotionHumanPosture {
+    const stance: IAutoMovieMotionHumanPosture | undefined = stances?.get(t);
+    if (stance !== undefined) return stance;
     const posture: IAutoMovieMotionHumanPosture = placed(
       t,
       freeCrossing(t) ? push : undefined,
@@ -969,18 +990,19 @@ export function HumanMountOnPlan(
       if (push === "left") posture.limbs.leftLeg = { ...goal, seed };
       else posture.limbs.rightLeg = { ...goal, seed };
     }
+    stances?.set(t, posture);
     return posture;
   }
 
-  // Prepare the leg trajectory and the palm geometry before laying the arms on
-  // the displayed thighs.
-  const palms: ReturnType<typeof prepareSeatedPalms> = prepareSeatedPalms(
-    body,
-    context.entry.posture,
-  );
+  // The arms rest on the displayed thighs, including the live stirrup fit.
+  const handover: IFixedHumanHandover | undefined = context.handover;
+  const fixed: IMountFixedPlans | undefined = handover?.fixed;
   const preparedLegs: ReturnType<typeof trajectoryHumanLegs> = trajectoryHumanLegs(
     {
       body,
+      ...(fixed === undefined || seat.carrier === undefined
+        ? {}
+        : { legFits: (fixed.mountLegs ??= []) }),
       posture: support,
       span: { start: 0, end: duration },
       instants: [
@@ -1004,22 +1026,13 @@ export function HumanMountOnPlan(
           position: seatedKey.posture.root,
           rotation: humanPostureHeading(seatedKey.posture),
         });
-  const held: IAutoMovieMotionHumanPosture | undefined =
-    seatedKey === undefined
-      ? undefined
-      : {
-          ...seatedKey.posture,
-          limbs: {
-            leftLeg: seatedKey.feet.left,
-            rightLeg: seatedKey.feet.right,
-          },
-        };
   function settledAt(t: number): IAutoMovieMotionHumanPosture {
-    const posture: IAutoMovieMotionHumanPosture = carry(held!, t);
-    if (siteAt === undefined || localHeld === undefined) return posture;
+    if (siteAt === undefined || localHeld === undefined) return carry(held!, t);
+    const sample: NonNullable<Parameters<SitCarriedPose>[2]> = {};
+    const posture: IAutoMovieMotionHumanPosture = carry(held!, t, sample);
     const site: IAutoMovieRigidTransform | null = t === climb && seatedSite !== undefined
       ? seatedSite.value
-      : readSupportObservation(context, siteAt(context.offset + t));
+      : readSupportObservation(context, siteAt(context.offset + t, sample.frame));
     if (site === null) return posture;
     const carried: IAutoMovieRigidTransform =
       AutoMovieCoreRigidTransform.prepareCompose(site)(localHeld);
@@ -1042,7 +1055,7 @@ export function HumanMountOnPlan(
           push,
           crossingSwing,
           supported,
-          placed((crossingSwing[0] + crossingSwing[1]) / 2, lead),
+          placed(apex!, lead),
         );
   const crossingLength: number = keys === null ? 0 : keys.end - keys.start;
   const swungAt: ReturnType<typeof prepareHumanSwungLegAt> | null =
@@ -1112,27 +1125,36 @@ export function HumanMountOnPlan(
         );
 
   // The swung legs and the hands are laid as trajectories over the climb (`HumanMountOnTrajectories`).
-  const planned: IAutoMovieMotionHumanActionPlan = HumanMountOnTrajectories({
+  let placement: IMountPalmPlacement | undefined = fixed?.mountPalms;
+  if (placement?.body !== body || placement.entry !== entry.posture)
+    placement = undefined;
+  const palms: ReturnType<typeof prepareSeatedPalms> =
+    placement?.palms ?? prepareSeatedPalms(body, entry.posture);
+  if (fixed !== undefined && seat.carrier !== undefined && handover?.placing === true) {
+    placement = { body, entry: entry.posture, palms, stations: new Map() };
+    fixed.mountPalms = placement;
+  }
+  const resolved: ReturnType<typeof HumanMountOnTrajectories> = HumanMountOnTrajectories({
     body,
     plan: mounted,
     pose: context.entry.pose,
     palms,
+    ...(placement === undefined ? {} : { palmStations: placement.stations }),
     climb,
     // A prescribed clock changes the available seconds. The arm planner
     // measures the original reach pace on the uncompressed mount.
     tempo: clock === undefined ? (context.tempo ?? 1) : climb / natural,
     duration,
     ...(seatedKey === undefined ? {} : { materialSeat: true }),
-    ...(keys === null ? {} : { crossing: { side: push, landing: keys.end } }),
+    ...(keys === null ? {} : {
+      crossing: { side: push, apex: (keys.start + keys.end) / 2, landing: keys.end },
+    }),
     swing: (side: AutoMovieHumanSide): IHumanSwungLegSwing | null =>
       side === push && keys !== null ? null : swingOf(side),
   });
-  // The arms depend only on the rider's own displayed thighs. Resolve
-  // their admission before the seating clock exposes any contact. Keep
-  // the resolved plan so placement never repeats the arm solve.
-  const resolved: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
-    planned,
-  );
+  stances = undefined;
+  crossingCarrier = undefined;
+  if (handover?.placing !== true) placement?.stations.clear();
   if (!resolved.success)
     return withContactWarnings({ ...resolved, value: null }, { warnings });
   warnings.push(...(resolved.warnings ?? []));

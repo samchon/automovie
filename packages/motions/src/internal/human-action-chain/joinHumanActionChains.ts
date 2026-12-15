@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 
 /** Join each distinct performer's prefix before their shared act. */
 export function joinHumanActionChains<Params extends readonly object[]>(

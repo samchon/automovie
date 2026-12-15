@@ -4,7 +4,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 /**
  * Report an exact pixel count that breaks the authored limit or finds no

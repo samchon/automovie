@@ -7,8 +7,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanNativeScaleProfile as Profile } from "../../../generation/AutoMovieHumanNativeScaleProfile";
-import { AutoMovieHumanNativeSourceLaw } from "../../../generation/AutoMovieHumanNativeSourceLaw";
+import { AutoMovieHumanNativeScaleProfile as Profile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
+import { AutoMovieHumanNativeSourceLaw } from "../../../generation/body/surface/AutoMovieHumanNativeSourceLaw";
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanThighSeparationParams } from "./IHumanThighSeparationParams";

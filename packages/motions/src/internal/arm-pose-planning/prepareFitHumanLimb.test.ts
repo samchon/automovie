@@ -12,6 +12,7 @@ import {
   prepareStandPosture,
 } from "../locomotion/prepareStandPosture";
 import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHumanLimbFit";
+import type { IHumanLimbTrials } from "../limb-chain-placement/IHumanLimbTrials";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieMotionHumanChain,
@@ -82,6 +83,44 @@ describe("prepareFitHumanLimb", async () => {
     point: { x: rest.x, y: rest.y + 0.15, z: rest.z + 0.2 },
     bend: { x: elbow.x + 0.1, y: elbow.y, z: elbow.z - 0.1 },
   };
+
+  test("mirrored alternatives read their source once and invalidate it for a placed arm or a new pose", (): void => {
+    const [alone, beside]: IAutoMovieMotionHumanBody["reads"]["rightArm"] = body.reads.rightArm;
+    const reads: number[] = [0, 0];
+    function count(input: typeof alone, slot: number): typeof alone {
+      return {
+        ...input,
+        demand: {
+          ...input.demand,
+          map(source: IAutoMoviePose): IAutoMovieResolvedBones {
+            reads[slot] = reads[slot]! + 1;
+            return input.demand.map(source);
+          },
+        },
+      };
+    }
+    const counted: IAutoMovieMotionHumanBody = {
+      ...body,
+      reads: { ...body.reads, rightArm: [count(alone, 0), count(beside, 1)] },
+    };
+    const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(counted, "leftArm");
+    const trials: IHumanLimbTrials = {};
+    const free: readonly [] = [];
+    const placed: readonly ["right"] = ["right"];
+    for (const lift of [0, 0.02]) {
+      const point: IAutoMovieVector3 = { ...goal.point, y: goal.point.y + lift };
+      const result: IAutoMovieSeededChainFit = requireMotionValue(
+        fit(pose, { ...goal, point }, free, undefined, undefined, 0, trials),
+      );
+      const hand: IAutoMovieResolvedBone =
+        body.poseResolution.resolveMap(result.pose)[AutoMovieCoreBoneIndex.leftHand]!;
+      assert.ok(AutoMovieCoreVector3.distance(hand.worldPosition, point) <= REACH);
+    }
+    assert.deepEqual(reads, [1, 0]);
+    requireMotionValue(fit(pose, goal, placed, undefined, undefined, 0, trials));
+    requireMotionValue(fit({ ...pose }, goal, placed, undefined, undefined, 0, trials));
+    assert.deepEqual(reads, [1, 2]);
+  });
 
   test("puts the hand on its goal within a millimetre and leaves a seed", () => {
     const fitted: IAutoMovieSeededChainFit = requireMotionValue(prepareFitHumanLimb(body, "leftArm")(pose, goal, [
@@ -259,10 +298,6 @@ describe("prepareFitHumanLimb reach", () => {
  * 3. Continue a hand turn no elbow path takes, whose cold fit misses it, with the
  *    hand on its point and the turn giving way, and refuse one another elbow
  *    path takes, whose cold fit meets it.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Covers mirrored free-leg continuity and a disconnected wrist branch in single-arm and paired fits.
- * @evidence contracts/development/testing.md#behavioral-verification Fits both ankles across a time interval, compares the cold wrist with the continued refusal, and checks its structured and textual arm labels through both reflection boundaries.
- * @evidence contracts/development/testing.md#independent-expectations Each ankle moves upward at 1 m/s within 1e-6. The cold wrist reaches its goal while the continued wrist refuses. Reflecting the input arm also reflects the refusal's arm label.
  */
 describe("prepareFitHumanLimb continuation", () => {
   /** A shifted hip swivel interval still admits the mirrored free-leg targets. */

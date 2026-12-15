@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeInsect } from "../../animals/AutoMovieArchetypeInsect";
+import type { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** The unit of each insect dimension. */

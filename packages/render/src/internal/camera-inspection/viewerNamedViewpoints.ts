@@ -1,4 +1,4 @@
-import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
+import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
 
 /**
  * The eight views an inspection asks for by name: the six along the world

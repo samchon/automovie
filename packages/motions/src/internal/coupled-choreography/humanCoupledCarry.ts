@@ -11,33 +11,35 @@ import type { HumanCoupledCarryRole } from "./HumanCoupledCarryRole";
  * (`IAutoMovieMotionHumanCoupled.ICarry`, provisional); a rescue, a
  * piggyback, carrying a child or a casualty.
  */
-export const humanCoupledCarry: IAutoMovieMotionHumanMutual<
+export function humanCoupledCarry(): IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanCoupled.ICarry,
   HumanCoupledCarryRole
-> = {
-  name: "carry",
-  roles: ["bearer", "borne"],
-  act: (
-    role: HumanCoupledCarryRole,
-    params: IAutoMovieMotionHumanCoupled.ICarry,
-    cast: Readonly<Record<HumanCoupledCarryRole, string>>,
-  ): IAutoMovieMotionHumanMutual.IAct => {
-    const shared: object = {
-      ...(params?.carry === undefined ? {} : { carry: params.carry }),
-      ...(params?.hold === undefined ? {} : { hold: params.hold }),
-      ...(params?.mass === undefined ? {} : { mass: params.mass }),
-      lift: params?.lift ?? 0,
-      ...(params?.setDown === undefined ? {} : { setDown: params.setDown }),
-      ...(params?.down === undefined ? {} : { down: params.down }),
-    };
-    return role === "bearer"
-      ? { name: "bearing", params: { ...shared, of: cast.borne } }
-      : {
-          name: "borne",
-          params: {
-            ...shared,
-            partner: cast.bearer,
-          },
-        };
-  },
-};
+> {
+  return {
+    name: "carry",
+    roles: ["bearer", "borne"],
+    act: (
+      role: HumanCoupledCarryRole,
+      params: IAutoMovieMotionHumanCoupled.ICarry,
+      cast: Readonly<Record<HumanCoupledCarryRole, string>>,
+    ): IAutoMovieMotionHumanMutual.IAct => {
+      const shared: object = {
+        ...(params?.carry === undefined ? {} : { carry: params.carry }),
+        ...(params?.hold === undefined ? {} : { hold: params.hold }),
+        ...(params?.mass === undefined ? {} : { mass: params.mass }),
+        lift: params?.lift ?? 0,
+        ...(params?.setDown === undefined ? {} : { setDown: params.setDown }),
+        ...(params?.down === undefined ? {} : { down: params.down }),
+      };
+      return role === "bearer"
+        ? { name: "bearing", params: { ...shared, of: cast.borne } }
+        : {
+            name: "borne",
+            params: {
+              ...shared,
+              partner: cast.bearer,
+            },
+          };
+    },
+  };
+}

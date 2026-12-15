@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { nclose, qclose, vclose } from "@automovie/config";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionConveyor, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionConveyor, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { conveyorPrepare } from "./conveyorPrepare";
 
 /**
@@ -56,6 +58,89 @@ describe("conveyorPrepare", () => {
       ["constraint", "$input.path", 1, "a closed path needs two vertices, not 1"],
       ["constraint", "$input.path", 2, "the closed path has no length"],
     ]);
+  });
+});
+
+describe("conveyorPrepare on a rectangular loop", () => {
+  /** A 22 m loop: 10 m along +Z, a 1 m riser, 10 m back and 1 m down. */
+  const RECTANGLE: readonly IAutoMovieVector3[] = [
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 0, z: 10 },
+    { x: 0, y: 1, z: 10 },
+    { x: 0, y: 1, z: 0 },
+  ];
+
+  function admitted(props: IAutoMovieMotionConveyor.IProps): IAutoMovieMotionConveyor.IPrepared {
+    const result: IAutoMovieMotionConveyor.IResult = conveyorPrepare(props);
+    if (!result.success) throw new Error(result.errors[0]!.reason);
+    return result.value;
+  }
+
+  test("carries each station to (station + travel) mod length, both ways round", () => {
+    let readsOfTravel: number = 0;
+    const level: IAutoMovieMotionConveyor.IPrepared = admitted({
+      path: RECTANGLE,
+      travel: (t: number): number => {
+        ++readsOfTravel;
+        return 0.5 * t;
+      },
+      orientation: { type: "level" },
+    });
+    assert.ok(nclose(level.length, 22, 1e-12));
+    for (const [name, station, t, expected] of [
+      ["station 0 after 4 s", 0, 4, { x: 0, y: 0, z: 2 }],
+      ["station 21 wraps to 1", 21, 4, { x: 0, y: 0, z: 1 }],
+      ["station 9.5 climbs the riser", 9.5, 2, { x: 0, y: 0.5, z: 10 }],
+      ["station 0 runs back", 0, -4, { x: 0, y: 1, z: 1 }],
+    ] as const)
+      assert.ok(vclose(level.frame(station)(t).translation, expected, 1e-12), name);
+    assert.equal(readsOfTravel, 4, "one travel lookup per read");
+    assert.ok(
+      qclose(level.frame(10.5)(0).rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-15),
+      "level links keep the identity on the riser",
+    );
+  });
+
+  test("turns tangent links up the riser and lets the outgoing tangent own a repeated corner", () => {
+    const tangent: IAutoMovieMotionConveyor.IPrepared = admitted({
+      path: RECTANGLE,
+      travel: (t: number): number => 0.5 * t,
+      orientation: { type: "tangent", axis: { x: 1, y: 0, z: 0 } },
+    });
+    assert.ok(qclose(tangent.frame(3)(0).rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-12));
+    const riser: IAutoMovieTransform = tangent.frame(10.5)(0);
+    assert.ok(vclose(rotateVector(riser.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 1, z: 0 }, 1e-12));
+    assert.ok(vclose(rotateVector(riser.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 }, 1e-12));
+
+    const repeated: IAutoMovieMotionConveyor.IPrepared = admitted({
+      path: [RECTANGLE[0]!, RECTANGLE[1]!, RECTANGLE[1]!, RECTANGLE[2]!, RECTANGLE[3]!],
+      travel: (t: number): number => 0.5 * t,
+      orientation: { type: "tangent", axis: { x: 1, y: 0, z: 0 } },
+    });
+    const turn: IAutoMovieTransform = repeated.frame(10)(0);
+    assert.ok(vclose(turn.translation, { x: 0, y: 0, z: 10 }, 0));
+    assert.ok(
+      vclose(rotateVector(turn.rotation, { x: 0, y: 0, z: 1 }), { x: 0, y: 1, z: 0 }, 1e-12),
+      "the exact corner station faces along the outgoing riser",
+    );
+    assert.ok(
+      qclose(repeated.frame(10 - 2 ** -49)(0).rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-12),
+      "the representable station before the corner stays on the approach",
+    );
+    // Links two metres apart keep that spacing across the riser.
+    const first: (t: number) => IAutoMovieTransform = repeated.frame(8);
+    const second: (t: number) => IAutoMovieTransform = repeated.frame(10);
+    assert.ok(vclose(first(2).translation, { x: 0, y: 0, z: 9 }, 1e-12));
+    assert.ok(vclose(second(2).translation, { x: 0, y: 1, z: 10 }, 1e-12));
+    assert.ok(vclose(first(4).translation, { x: 0, y: 0, z: 10 }, 1e-12));
+    assert.ok(vclose(second(4).translation, { x: 0, y: 1, z: 9 }, 1e-12));
+
+    // Reads are a pure function of time.
+    const frame: (t: number) => IAutoMovieTransform = tangent.frame(4.2);
+    const times: number[] = Array.from({ length: 50 }, (_: unknown, i: number): number => i * 0.37);
+    const sequential: IAutoMovieTransform[] = times.map(frame);
+    for (const i of [...times.map((_: number, k: number): number => (k * 31) % times.length), 3, 3])
+      assert.deepEqual(frame(times[i]!), sequential[i], `read ${i}`);
   });
 });
 

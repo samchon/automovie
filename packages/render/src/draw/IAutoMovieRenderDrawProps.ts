@@ -1,6 +1,6 @@
 /**
  * What a host injects into a draw page before it loads, under
- * `AutoMovieRenderDrawGlobals.props`: which subject to create and the data its
+ * `AutoMovieRenderDrawGlobals.names().props`: which subject to create and the data its
  * module reads.
  *
  * It arrives through an init script, so the page's modules see it before their
@@ -11,6 +11,9 @@
 export interface IAutoMovieRenderDrawProps<Props = unknown> {
   /** Name of the subject to create, or null for the page's only subject. */
   subject: string | null;
+
+  /** Beauty samples per output pixel side, defaulting to two. */
+  supersample?: 1 | 2;
 
   /** Data the subject module reads, as JSON, or null when it reads none. */
   props: Props;

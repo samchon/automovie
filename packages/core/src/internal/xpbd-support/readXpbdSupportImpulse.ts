@@ -1,4 +1,4 @@
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
 import { readXpbdSpatialImpulse } from "../xpbd-articulation/readXpbdSpatialImpulse";
 
 /** A row's spatial impulse about the tree origin. */

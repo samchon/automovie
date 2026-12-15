@@ -20,6 +20,33 @@ export interface IProfileStage {
   enteredMs: number;
 }
 
+/** One timed placement of an action in the schedule. */
+export interface IProfilePlacement {
+  performer: string;
+  act: string;
+  elapsedMs: number;
+}
+
+/** Inclusive outer intervals count nested work only once. */
+export interface IProfilePlacements {
+  count: number;
+  elapsedMs: number;
+  longest?: IProfilePlacement;
+}
+
+/** The last outer action to start and the prefix completed before it. */
+export interface IProfileCheckpoint {
+  placement: string;
+  observedMs: number;
+  completed: IProfilePlacements;
+}
+
+/** Age of the last reported placement at interruption. */
+export interface IProfileObservation {
+  placement: string;
+  ageMs: number;
+}
+
 /** Milliseconds from the take observer. A refusal may precede the observer. */
 export interface IProfileTiming {
   preparationMs: number;
@@ -42,6 +69,8 @@ export interface IProfileResult {
   refusal?: Pick<IPlaygroundRefusal | IAutoMovieMotionError, "kind" | "act" | "performer" | "instance" | "axis" | "feasible" | "fix">;
   stoppedIn?: IProfileStage["stage"];
   stageElapsedMs?: number;
+  placements?: IProfilePlacements;
+  lastObserved?: IProfileObservation;
 }
 
 /** Stable positions expose missing and duplicate results across CI shards. */

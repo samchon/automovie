@@ -4,7 +4,7 @@ import type {
 
 import type {
   IAutoMovieCorePhysicalBinding,
-} from "../../physics/IAutoMovieCorePhysicalBinding";
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 
 /** An admitted simulation input and its coupled-target schedule. */
 export interface IPhysicalSimulationAdmitted {

@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { prepareElbowCircle } from "./prepareElbowCircle";

@@ -3,7 +3,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeGamingChip } from "../../props/AutoMovieArchetypeGamingChip";
+import { AutoMovieArchetypeGamingChip } from "../../props/equipment/AutoMovieArchetypeGamingChip";
 import { GAMING_CHIP } from "./GAMING_CHIP";
 import { contactsTabletopStack } from "./contactsTabletopStack";
 

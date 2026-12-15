@@ -38,10 +38,6 @@ describe("AutoMovieCoreSupportValidation.detectSupportToppling", (): void => {
    *    `.margin`.
    * 6. A unit-square stack-top 0.5 above a parent at (3, 0, 2) supports a centre at
    *    (3, 1, 2); 0.7 m along +x it overhangs and falls toward +x.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers support hull stability, overhang, intent and moving a stack-top footprint into world coordinates.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls detectSupportToppling with literal points and centres, then uses affordanceSupportContacts to form a placed unit-square support for two centres.
-   * @evidence contracts/development/testing.md#independent-expectations The square's far edge at x = 2 gives the outward +X tip and an overhang one before allowance. Crossing input order leaves the convex hull unchanged. Moving 0.7 beyond a unit-square centre leaves its half-metre extent.
    */
   test("detectSupportToppling compares a centre of mass with the convex hull of its support contacts; affordanceSupportContacts places a stack-top's footprint in the world", (): void => {
     function v(x: number, z: number): IAutoMovieVector3 {
@@ -224,10 +220,6 @@ describe("AutoMovieCoreSupportValidation prepared support contacts", (): void =>
    *    mass overhangs: the same call now suggests a topple.
    * 5. Fully over void there are no contacts, and the topple judgment rejects the
    *    empty support with a `type` violation (its existing guard).
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares a single contact reader from the table and slope, then passes the projected centered, overhanging and void footprints to detectSupportToppling. Checks heights, retained coordinates, positive topple overshoot and the empty-support refusal.
-   * @evidence contracts/development/testing.md#independent-expectations The table footprint includes four centered corners at height 1 but only the x=1.5 pair of a half-overhanging footprint. Ramp rise 2 over span 4 gives heights 0.5 and 1.5 at x=11 and 13. Center x=2 is outside the remaining support segment x=1.5; assertions require positive rather than exact overshoot.
-   * @evidence contracts/development/common.md#meaningful-documentation Checks per-corner contacts on a flat surface and ramp. Exercises centered, overhanging and unsupported footprints through the topple check and observes the empty-support refusal.
    */
   test("prepared contact projection finds support for objects, including on no-go tops", (): void => {
     const contacts: ReturnType<
@@ -402,10 +394,6 @@ describe("AutoMovieCoreSupportValidation.validateBalanceSupport", (): void => {
    *    non-physics failures before sampling.
    * 7. Each reversed or empty support interval reports its own temporal violation
    *    before the shared grid reads it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers foot support margins, mass-weighted balance, intent suppression and refusal of invalid windows or settings.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateBalanceSupport on stock pose and support fixtures that vary the support hull, requested centre, limit and temporal input.
-   * @evidence contracts/development/testing.md#independent-expectations Projected line and polygon fixtures expose known interior, edge and outside positions. The leaned trunk moves the weighted centre past the feet while the pelvis stays within the segment. Invalid temporal windows retain their own paths.
    */
   test("validateBalanceSupport pins the balance heuristic: callers declare a support window, the validator projects the center of mass and support contacts to XZ, then warns when COM falls outside the support hull margin", (): void => {
     const outsideLine: IAutoMovieSkeleton = skeleton(0.5, 0);
@@ -876,10 +864,6 @@ describe("AutoMovieCoreSupportValidation detached bones", (): void => {
    *    endpoint paths; collision emits no events or response.
    * 3. An absent foot reports must-exist rather than not-reachable, and a connected
    *    rig succeeds for footskate and balance.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers detached endpoint reachability, absent bones and connected controls in four physics validators.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls foot skate, balance support, self-intersection and body collision on rigs whose relevant named bones are detached or unspecified.
-   * @evidence contracts/development/testing.md#independent-expectations A bone with no path from a root has no resolved frame despite being declared. That differs from an undeclared bone and from a connected control. Missing collision endpoints cannot witness a contact or response.
    */
   test("A physics validator's bone membership is checked against the DECLARED set (skeleton.bones), but resolvePose returns only the FK-REACHABLE set: the bones its root-anchored walk visits", (): void => {
     // footskate: a contact on the detached bone reports, does not crash.
@@ -1122,10 +1106,6 @@ describe("AutoMovieCoreSupportValidation.validateFootSkate", (): void => {
    *    `$contactPlan.contacts[0].bone`.
    * 4. Each reversed or empty contact interval reports its own temporal violation
    *    before the shared grid reads it.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers planted-foot horizontal speed, advisory overshoot, intent, rate limits and independent invalid contact findings.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateFootSkate with authored root travel on a typed leg fixture and varies the contact window, bone and allowed speed.
-   * @evidence contracts/development/testing.md#independent-expectations Linear travel of 0.2 metres over one second is 0.2 metres per second. It exceeds 0.05 by 0.15 and fits 0.25. The rig and interval literals define the absent bone and malformed-window paths.
    */
   test("validateFootSkate advises where a foot declared planted moves faster than its window allows", (): void => {
     function at(x: number, y: number, z: number): IAutoMovieTransform {
@@ -1276,10 +1256,6 @@ describe("AutoMovieCoreSupportValidation.validateGroundContact", (): void => {
    * 3. A still clip over ground raised to 0.1, at 1 Hz with path `$motion`, warns at
    *    both samples under `$motion.samples[0]...`.
    * 4. A zero or unbounded sample rate produces a range finding at `.sampleRate`.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Covers penetration warnings, tolerance, raised ground, authored diagnostic paths and invalid sampling options.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls validateGroundContact on a typed leg and dip clip, then varies depth, ground level, intent and rate and tolerance settings.
-   * @evidence contracts/development/testing.md#independent-expectations The neutral rest heights sum to foot y = 0, so a root dip of 0.2 places the sampled foot that far underground. A dip 0.02 fits tolerance 0.03. At 4 Hz, time 0.5 is sample two.
    */
   test("validateGroundContact samples a clip through forward kinematics and advises (warns, never fails) where a foot point sinks below the ground; malformed settings fail admission", (): void => {
     function at(x: number, y: number, z: number): IAutoMovieTransform {

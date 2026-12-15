@@ -25,7 +25,7 @@ At each audit, check these invariants on the actual diff, tests and captures:
   - Check topology diagnostics, clearances and whole-figure consistency for unintended side effects.
 - Cost and packaging
   - Verify retained preparation lifetimes and [pose by time](../../../../../.agents/skills/motion/laws/law-design.md#pose-by-time) compliance; stop and profile any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget.
-  - Verify `src/index.ts` exports and `package.json` `files` exclude `src/capture`, `src/executable`, `src/internal/test` and `.agents`, and confirm no local reference assets or capture images enter commits.
+  - Verify `src/index.ts` exports and `package.json` `files` exclude `src/executable`, `src/internal/test` and `.agents`, and confirm no local reference assets or capture images enter commits.
 
 ## Correcting by cause
 

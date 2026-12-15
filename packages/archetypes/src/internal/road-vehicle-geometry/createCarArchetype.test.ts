@@ -4,7 +4,8 @@ import { describe, test } from "vitest";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createCarArchetype } from "./createCarArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -54,10 +55,33 @@ function tyre(width: number, aspect: number, rim: number): number {
   return rim * IN + (2 * width * aspect) / 100000;
 }
 
-function figures(kind: AutoMovieArchetypeCar.Kind, names: readonly AutoMovieArchetypeCar.Dimension[]): (seed: number) => number[] {
+type Car = NonNullable<ReturnType<typeof createCarArchetype>["value"]>;
+
+/** The middle of a part's colliders along one axis. */
+function centre(car: Car, part: string, axis: "x" | "y" | "z"): number {
+  const extent = archetypeExtent(car, axis, [part]);
+  return (extent.low + extent.high) / 2;
+}
+
+/** Each swept figure measured on the built car, never read from its record. */
+const MEASURES = {
+  // The floor runs bumper to tail across the body's full width.
+  length: (car: Car): number => archetypeExtent(car, "z", ["floor"]).size,
+  width: (car: Car): number => archetypeExtent(car, "x", ["floor"]).size,
+  // The roof's top over wheels standing on the ground.
+  height: (car: Car): number => archetypeExtent(car, "y").high,
+  wheelbase: (car: Car): number => centre(car, "wheel-front-left", "z") - centre(car, "wheel-rear-left", "z"),
+  wheelDiameter: (car: Car): number => archetypeExtent(car, "y", ["wheel-front-left"]).size,
+  // The steering wheel turns half the lock-to-lock count each way.
+  lockTurns: (car: Car): number => (2 * car.affordance("wheel").travel!) / 360,
+  mass: (car: Car): number => car.body.mass,
+  bedFloor: (car: Car): number => archetypeExtent(car, "y", ["bed-floor"]).high,
+} satisfies Partial<Record<AutoMovieArchetypeCar.Dimension, (car: Car) => number>>;
+
+function figures(kind: AutoMovieArchetypeCar.Kind, names: readonly (keyof typeof MEASURES)[]): (seed: number) => number[] {
   return (seed: number): number[] => {
-    const dimensions = requireArchetypeFixture(createCarArchetype({ kind }, seed)).dimensions;
-    return names.map((name): number => dimensions[name]!);
+    const car: Car = requireArchetypeFixture(createCarArchetype({ kind }, seed));
+    return names.map((name): number => MEASURES[name](car));
   };
 }
 
@@ -181,13 +205,69 @@ describe("createCarArchetype packaging", (): void => {
       // A van's cab closes at its bulkhead, the load length ahead of its rear doors' 0.04 m panel, on a 958 mm front overhang.
       const pillar: number = kind === "van" ? wheelbase / 2 + 0.958 - car.dimensions.length! + 0.04 + car.dimensions.loadLength! : hinge - 1.155;
       close(wheelbase / 2 - hinge, 0.5786, `${label} hinge behind the axle`);
-      close(aperture.width!, hinge - pillar, `${label} opening length`);
+      const jamb: number = kind === "van" ? pillar + 0.04 : pillar;
+      close(aperture.width!, hinge - jamb, `${label} opening length`);
       const mm: number = h30 * 1000;
       const ball: IAutoMovieVector3 = ballOf(car.affordance("accelerator").frame, pedalAngle(h30));
-      close(ball.z, pillar + 0.262 + (793.7 + 0.903387 * mm - 0.00225518 * mm * mm) / 1000, `${label} tool reference distance`);
+      const reference: number = car.affordance("driverSeat").frame.translation.z - 0.38;
+      if (kind !== "van" && kind !== "pickup")
+        close(reference, pillar + 0.262, `${label} seating reference`);
+      close(ball.z, reference + (793.7 + 0.903387 * mm - 0.00225518 * mm * mm) / 1000, `${label} tool reference distance`);
       close(aperture.frame.translation.y, floor, `${label} threshold`);
       if (kind !== "pickup") close(floor + aperture.height!, 0.176 + 0.745 + 0.413, `${label} window top`);
     }
+  });
+
+  test("keeps each commercial seating package accessible and clear of its partition through full recline", (): void => {
+    for (const spec of [
+      { kind: "van", model: "transitL1" },
+      { kind: "van", model: "transitL2" },
+      { kind: "pickup", model: "ranger4x2" },
+      { kind: "pickup", model: "ranger4x4" },
+    ] as const)
+      for (const drive of ["left", "right"] as const) {
+        const car: Car = requireArchetypeFixture(createCarArchetype({ ...spec, drive, recline: 30 }));
+        const van: boolean = spec.kind === "van";
+        const wall = archetypeExtent(car, "z", [van ? "bulkhead" : "cab-back"]);
+        const load = car.affordance(van ? "cargo" : "bed");
+        close(load.frame.translation.z + load.depth! / 2, wall.low, "load face");
+        const seat = car.affordance("driverSeat").frame.translation;
+        const ball = ballOf(car.affordance("accelerator").frame, pedalAngle(car.dimensions.seatHeight!));
+        const heel: number = ball.z - 0.203 * Math.cos(pedalAngle(car.dimensions.seatHeight!));
+        for (const id of ["driverLeftRest", "passengerLeftRest", "passengerRightRest"] as const) {
+          const at = car.affordance(id).frame.translation;
+          close(at.z, heel, id);
+          close(at.y, floorOf(car, spec.kind), id);
+          assert.ok(at.z > seat.z && at.z < ball.z);
+        }
+        close(car.affordance("rightSteeringGrip").frame.translation.z, ball.z - 0.55, "steering reach");
+        for (const [name, aperture] of [
+          ["driver", "driverAperture"],
+          ["passenger", "passengerAperture"],
+          ["rear", "rearLeftAperture"],
+          ["rear", "rearRightAperture"],
+        ] as const) {
+          if (name === "rear" && van) continue;
+          const entry = car.affordance(aperture);
+          const cushion = archetypeExtent(car, "z", [`cushion-${name}`]);
+          assert.ok(cushion.low > entry.frame.translation.z - entry.width! / 2, aperture);
+          assert.ok(cushion.high < entry.frame.translation.z + entry.width! / 2, aperture);
+          if (van || name === "rear")
+            close(entry.frame.translation.z - entry.width! / 2, wall.high, "cabin face");
+        }
+        for (const angle of [0, 7.5, 15, 22.5, 30]) {
+          const posed = requireArchetypeFixture(car.articulate({
+            driverSeatBack: angle,
+            passengerSeatBack: angle,
+            ...(van ? {} : { rearSeatBack: angle }),
+          })).shapes();
+          for (const id of van ? ["driver", "passenger"] : ["rear"]) {
+            const back = archetypeExtent(posed, "z", [`backrest-${id}`]);
+            assert.ok(back.low > wall.high, `${spec.model} ${drive} ${id} at ${angle}`);
+            if (angle === 30) close(back.low - wall.high, 0.01, "running clearance");
+          }
+        }
+      }
   });
 
   test("seats the rear bench 963 mm behind the driver at the driver's height, the rear opening 904 mm long", (): void => {

@@ -2,16 +2,16 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPlaceOverHead,
+  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
 import type { IHumanNeckLoopCourse } from "./IHumanNeckLoopCourse";
-import type { IHumanOverHeadMeasure } from "./IHumanOverHeadMeasure";
 import type { INeckLoopBearing } from "./INeckLoopBearing";
 
 /** Fit each wrist at the stops of one certified neck-loop course. */
@@ -19,7 +19,7 @@ export function prepareNeckLoopBearing(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPlaceOverHead.IMeasure,
   route: IHumanNeckLoopCourse,
-  { lifted, placed, release }: IHumanOverHeadMeasure,
+  { lifted, placed, release }: IAutoMovieMotionHumanReach.IOverHeadMeasure,
   end: number,
 ): IAutoMovieResult<INeckLoopBearing, IAutoMovieMotionError, null> {
   const releasedEarly: boolean = route.path.released;

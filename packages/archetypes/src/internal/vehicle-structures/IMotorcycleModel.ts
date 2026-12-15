@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/land/AutoMovieArchetypeMotorcycle";
 
 /**
  * The motorcycle model the draw picked, as its read figures.

@@ -5,10 +5,10 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 
 export function solidRailSolveSection(
   surface: IAutoMovieSolidSurface,
@@ -38,7 +38,7 @@ export function solidRailSolveSection(
   const scale: number = width + AutoMovieCoreSolidVector.norm(from);
   let x: [number, number] = [start[0], start[1]];
   for (let step: number = 0; step < steps; step++) {
-    const sampled = solidDomainJet(surface, x[0], x[1]);
+    const sampled = solidDomainJet1(surface, x[0], x[1]);
     if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
     if (!sampled.success)
       return warnings.length === 0 ? sampled : { ...sampled, warnings };

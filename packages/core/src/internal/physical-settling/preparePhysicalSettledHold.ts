@@ -1,6 +1,6 @@
 import type { IAutoMovieContactReceipt } from "@automovie/interface";
 
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 
 /**
  * Prepare the keeping of a completed step's open receipts between settled

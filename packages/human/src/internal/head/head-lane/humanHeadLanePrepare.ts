@@ -23,14 +23,6 @@ import { HUMAN_HEAD_LANE_SEARCH } from "./HUMAN_HEAD_LANE_SEARCH";
 
 /**
  * Prepare the exact material source and body/appearance records first.
- *
- * @evidence contracts/common.md#principled-implementation The public layout and selected tragion, ear-top and face-fullness laws prepare the canonical mass; the same closed plan supplies all records.
- * @evidence contracts/common.md#clear-and-simple-design Independent body observations need no regional face source or complete head tree.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts No regional failure is hidden or replaced, and source preparation claims no completed merge or head skin.
- * @evidence contracts/common.md#meaningful-documentation Inputs are the immutable invocation reused by create; calibration-mm sources remain distinct from metre operators.
- * @evidence contracts/performance.md#efficient-algorithms One layout and mass preparation plus constant-size records; no regional part or final body realization occurs.
- * @evidence contracts/performance.md#reuse-equivalent-work A later create borrows these exact sources and records without rebuilding mass or neck.
- * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns the source, records and fixed-size placement context; no global cache is added.
  */
 export function humanHeadLanePrepare(
   inputs: IAutoMovieHumanHeadInputs,

@@ -31,6 +31,26 @@ describe("revolveProfile", (): void => {
     assert.ok(apex[0]![1]! > 0.99, `apex ${apex[0]}`);
   });
 
+  test("closes a profile that meets the axis at both ends with zero-area pole triangles in shared seam meridians", (): void => {
+    const mesh: IAutoMovieMesh = revolveProfile({
+      profile: [{ x: 0, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: 0, y: 1 }],
+      segments: 8,
+    });
+    // Nine seam-inclusive meridians of four points; three quads per segment.
+    assert.equal(mesh.positions.length, 9 * 4 * 3);
+    assert.equal(mesh.indices!.length, 8 * 3 * 2 * 3);
+    // Each pole quad has two corners on the axis, so one of its two triangles
+    // spans no area: one per segment at each pole.
+    let degenerate: number = 0;
+    for (let t: number = 0; t < mesh.indices!.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k: number): number[] => mesh.positions.slice(3 * mesh.indices![t + k]!, 3 * mesh.indices![t + k]! + 3));
+      const u: number[] = [0, 1, 2].map((k: number): number => b![k]! - a![k]!);
+      const v: number[] = [0, 1, 2].map((k: number): number => c![k]! - a![k]!);
+      if (Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) <= 1e-12) ++degenerate;
+    }
+    assert.equal(degenerate, 8 * 2);
+  });
+
   test("refuses a single point, fewer than three segments and a negative radius", (): void => {
     assert.throws(() => revolveProfile({ profile: [{ x: 1, y: 0 }], segments: 4 }), /^Error: revolve profile needs at least two points$/);
     assert.throws(

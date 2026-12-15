@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderUpdateComparisonCameraProps } from "../../scene/IAutoMovieRenderUpdateComparisonCameraProps";
+import type { IAutoMovieRenderUpdateComparisonCameraProps } from "../../scene/camera/IAutoMovieRenderUpdateComparisonCameraProps";
 import { MATRIX_ELEMENT_LIMIT } from "../scene-assembly/MATRIX_ELEMENT_LIMIT";
 
 /** Update a matched parallel comparison from a standalone perspective view. */

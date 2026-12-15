@@ -7,9 +7,12 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import { HUMAN_BODY_WEIGHTS_HM08 } from "./HUMAN_BODY_WEIGHTS_HM08";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
+import type { IHumanBodyWeightDenseRows } from "./IHumanBodyWeightDenseRows";
+import { createHumanBodyWeightDenseRows } from "./createHumanBodyWeightDenseRows";
 import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
 import { prepareHumanBodyWeightQuery } from "./prepareHumanBodyWeightQuery";
 import { transferHumanBodyWeights } from "./transferHumanBodyWeights";
@@ -230,4 +233,228 @@ test("inpainting a thin symmetric patch preserves the two distinct centre rows",
   for (const k of [0, 1])
     assert.ok(Math.abs(weights[16 + k]! - weights[20 + k]!) < 2 ** -24);
   assert.ok(weights[16]! > 0.5 && weights[16]! < 1);
+});
+
+test("flat CSR denseRowsCsr and slot sharing match Map denseRows bit-for-bit across transfer and inpainting", (): void => {
+  const data: typeof HUMAN_BODY_WEIGHTS_HM08 = HUMAN_BODY_WEIGHTS_HM08;
+  const vertices: Float32Array = new Float32Array(
+    Uint8Array.from(Buffer.from(data.positions, "base64")).buffer,
+  );
+  const triangles: Uint16Array = new Uint16Array(
+    Uint8Array.from(Buffer.from(data.indices, "base64")).buffer,
+  );
+  const landmarks: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
+  for (const joint of data.palette) landmarks.set(joint, data.landmarks[joint]!);
+  const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
+    AutoMovieCoreGeometry.createSignedMeshQuery({
+      positions: Array.from(vertices),
+      indices: Array.from(triangles),
+      normals: null,
+      uvs: null,
+      skin: null,
+    }, { boundary: "open" });
+
+  // Four boundary vertices (matched on HM08) plus one untrusted centre inpainted from them.
+  const baseV: number = 4584;
+  const k0: number[] = Array.from(vertices.slice(3 * baseV, 3 * (baseV + 1)));
+  const n0: number[] = nearest(k0).normal;
+  const positions: number[] = [
+    k0[0]! - 0.002, k0[1]! - 0.002, k0[2]!,
+    k0[0]! + 0.002, k0[1]! - 0.002, k0[2]!,
+    k0[0]! + 0.002, k0[1]! + 0.002, k0[2]!,
+    k0[0]! - 0.002, k0[1]! + 0.002, k0[2]!,
+    k0[0]!, k0[1]!, k0[2]!,
+    k0[0]!, k0[1]!, -k0[2]!,
+  ];
+  const normals: number[] = [
+    ...n0, ...n0, ...n0, ...n0,
+    // Opposite normal forces vertex 4 into inpainting.
+    -n0[0]!, -n0[1]!, -n0[2]!,
+    n0[0]!, n0[1]!, -n0[2]!,
+  ];
+  const indices: number[] = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4];
+  const coincident: Int32Array = Int32Array.of(0, 1, 2, 3, 4, 5);
+  const paletteIndex: Map<AutoMovieSkinJoint, number> = new Map(
+    data.palette.map((joint: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [joint, i]),
+  );
+
+  const mapRows: Map<number, Map<AutoMovieSkinJoint, number>> = new Map();
+  const mapBinding: IHumanBodyWeightBinding = {
+    positions,
+    normals,
+    indices,
+    coincident,
+    jointPositions: landmarks,
+    palette: data.palette,
+    paletteIndex,
+    boneIndices: new Array<number>(24).fill(0),
+    weights: Array.from({ length: 6 }, (): number[] => [1, 0, 0, 0]).flat(),
+    denseRows: mapRows,
+  };
+  transferHumanBodyWeights(mapBinding);
+  const mapOutBones: number[] = new Array<number>(48);
+  const mapOutWeights: number[] = new Array<number>(48);
+  shareHumanBodySkinWeights({
+    ...mapBinding,
+    share(): void {},
+    slots: 8,
+    outBoneIndices: mapOutBones,
+    outWeights: mapOutWeights,
+  });
+
+  const csrRows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(6);
+  const csrBinding: IHumanBodyWeightBinding = {
+    positions,
+    normals,
+    indices,
+    coincident,
+    jointPositions: landmarks,
+    palette: data.palette,
+    paletteIndex,
+    boneIndices: new Array<number>(24).fill(0),
+    weights: Array.from({ length: 6 }, (): number[] => [1, 0, 0, 0]).flat(),
+    denseRowsCsr: csrRows,
+  };
+  transferHumanBodyWeights(csrBinding);
+  const csrOutBones: number[] = new Array<number>(48);
+  const csrOutWeights: number[] = new Array<number>(48);
+  shareHumanBodySkinWeights({
+    ...csrBinding,
+    share(): void {},
+    prepareSlotShare: () => (
+      _x: number,
+      _y: number,
+      _z: number,
+      _acc: Float64Array,
+      _used: Int32Array,
+      _mark: Uint8Array,
+      usedCount: number,
+    ): number => usedCount,
+    slots: 8,
+    outBoneIndices: csrOutBones,
+    outWeights: csrOutWeights,
+  });
+
+  assert.deepEqual(csrOutBones, mapOutBones);
+  for (let i: number = 0; i < 48; ++i)
+    assert.ok(Math.abs(csrOutWeights[i]! - mapOutWeights[i]!) <= 1e-14);
+});
+
+test("bilateral twins reflect weights bit-for-bit while perturbed asymmetric vertices evaluate independently", (): void => {
+  const data: typeof HUMAN_BODY_WEIGHTS_HM08 = HUMAN_BODY_WEIGHTS_HM08;
+  const vertices: Float32Array = new Float32Array(
+    Uint8Array.from(Buffer.from(data.positions, "base64")).buffer,
+  );
+  const triangles: Uint16Array = new Uint16Array(
+    Uint8Array.from(Buffer.from(data.indices, "base64")).buffer,
+  );
+  const landmarks: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
+  for (const joint of data.palette) landmarks.set(joint, data.landmarks[joint]!);
+  const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
+    AutoMovieCoreGeometry.createSignedMeshQuery(
+      {
+        positions: Array.from(vertices),
+        indices: Array.from(triangles),
+        normals: null,
+        uvs: null,
+        skin: null,
+      },
+      { boundary: "open" },
+    );
+  const knee: number[] = Array.from(vertices.slice(3 * 4584, 3 * 4585));
+  const n: number[] = nearest(knee).normal;
+  const perturbed: number[] = [knee[0]! + 0.008, knee[1]!, -knee[2]!];
+  const counts: Record<string, number>[] = [];
+  const binding: IHumanBodyWeightBinding = {
+    positions: [...knee, knee[0]!, knee[1]!, -knee[2]!, ...perturbed],
+    normals: [...n, n[0]!, n[1]!, -n[2]!, n[0]!, n[1]!, -n[2]!],
+    indices: [],
+    coincident: Int32Array.of(0, 1, 2),
+    jointPositions: landmarks,
+    palette: data.palette,
+    paletteIndex: new Map(
+      data.palette.map(
+        (joint: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [
+          joint,
+          i,
+        ],
+      ),
+    ),
+    boneIndices: new Array<number>(12).fill(0),
+    weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+  };
+  transferHumanBodyWeights(
+    binding,
+    undefined,
+    (entry: IHumanSkinSubStageProfile): void => {
+      if (entry.subStage === "vertexQuery" && entry.counts !== undefined)
+        counts.push(entry.counts);
+    },
+  );
+  assert.equal(counts.length, 1);
+  assert.equal(counts[0]!.signedMeshCalls, 3);
+  // Exact left twin matches right knee with reflected joint names bit-for-bit.
+  assert.equal(data.palette[binding.boneIndices[0]!], "rightUpperLeg");
+  assert.equal(data.palette[binding.boneIndices[4]!], "leftUpperLeg");
+  assert.equal(binding.weights[4], binding.weights[0]);
+  assert.equal(binding.weights[5], binding.weights[1]);
+  // Perturbed vertex evaluates independently (does not blindly copy twin weight).
+  assert.equal(data.palette[binding.boneIndices[8]!], "leftUpperLeg");
+  assert.ok(
+    binding.weights[8] !== binding.weights[4] ||
+      binding.weights[9] !== binding.weights[5],
+  );
+});
+
+test("work-count guard: inpaintHumanBodyWeights keeps 2-ring active set, triplets, and factor edges invariant to unrelated mesh growth", (): void => {
+  function countInpaint(extraTriangles: number): Record<string, number> {
+    const positions: number[] = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 0, 0, 0];
+    const indices: number[] = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4];
+    const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+    const boneIndices: number[] = [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let nextV: number = 5;
+    for (let t: number = 0; t < extraTriangles; ++t) {
+      const ox: number = 20 + t * 3;
+      positions.push(ox, 0, 0, ox + 1, 0, 0, ox, 1, 0);
+      indices.push(nextV, nextV + 1, nextV + 2);
+      for (let k: number = 0; k < 3; ++k) {
+        weights.push(1, 0, 0, 0);
+        boneIndices.push(0, 0, 0, 0);
+      }
+      nextV += 3;
+    }
+    const coincident: Int32Array = Int32Array.from(
+      { length: nextV },
+      (_: unknown, i: number): number => i,
+    );
+    let counts: Record<string, number> | undefined;
+    inpaintHumanBodyWeights(
+      {
+        positions,
+        normals: [],
+        indices,
+        jointPositions: new Map(),
+        coincident,
+        palette: ["leftUpperLeg", "rightUpperLeg"],
+        paletteIndex: new Map([
+          ["leftUpperLeg", 0],
+          ["rightUpperLeg", 1],
+        ]),
+        weights,
+        boneIndices,
+      },
+      [4],
+      (entry: IHumanSkinSubStageProfile): void => {
+        if (entry.subStage === "inpaint" && entry.counts !== undefined)
+          counts = entry.counts;
+      },
+    );
+    assert.ok(counts !== undefined);
+    return counts;
+  }
+
+  const base: Record<string, number> = countInpaint(0);
+  const withUnrelated: Record<string, number> = countInpaint(120);
+  assert.equal(base.activeVertices, 5);
+  assert.deepEqual(withUnrelated, base);
 });

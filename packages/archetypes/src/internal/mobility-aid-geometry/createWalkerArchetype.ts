@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeWalker } from "../../props/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../../props/equipment/AutoMovieArchetypeWalker";
 import { walkerMobilityAidConstruction } from "./walkerMobilityAidConstruction";
 
 /**

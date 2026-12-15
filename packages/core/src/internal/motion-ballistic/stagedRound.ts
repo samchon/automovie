@@ -5,7 +5,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import type { IStagedRoundLookup } from "./IStagedRoundLookup";
 import type { IStagedRoundShape } from "./IStagedRoundShape";
 

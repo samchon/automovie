@@ -1,6 +1,6 @@
 import type { IAutoMovieHingedArticulation } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/AutoMovieCoreKinematicsTypes";
+import type { AutoMovieCoreKinematicsTypes } from "../../kinematics/forward/AutoMovieCoreKinematicsTypes";
 
 /*
  * A prepared two-bone solve at one target.

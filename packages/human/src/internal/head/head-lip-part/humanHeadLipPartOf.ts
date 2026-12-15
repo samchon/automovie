@@ -29,13 +29,6 @@ import { humanHeadLipContactCreate } from "../head-lip-contact/humanHeadLipConta
  * @param mass The identical original material parent.
  * @param attachment One native contact field borrowed by both lips.
  * @returns The original lip source, retaining its actual parent callback.
- * @evidence contracts/common.md#principled-implementation Both resting guides evaluate the same native parent curve; each other border reads that same parent's actual height, with the supplied Euclidean midline distance and the declared lateral bow.
- * @evidence contracts/common.md#clear-and-simple-design Original source functions own all four outlines and the axis; the engine performs the loft.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts Keeps hidden roots separate from visible borders and uses no emitted mesh, parent-foot translation or person branch.
- * @evidence contracts/common.md#meaningful-documentation Explains border fairing, parallel lateral planes, native incidence and Euclidean distances; true corners retain a finite frame value while physical frame2 is unavailable.
- * @evidence contracts/performance.md#efficient-algorithms Border preparation is linear in named sites. A default contact admits the parent once; each uncached section uses one outline reading and the contact owner's at-most-48-step chord inverse, original section inverses and world2 queries. Selected-coordinate jets add constant vector arithmetic.
- * @evidence contracts/performance.md#reuse-equivalent-work The prepared border supplies both frames and supporting outlines; one last-section record shares repeated at/jet and polar queries without retaining a growing station cache.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Returns one call-owned view, with no global generated data.
  */
 export function humanHeadLipPartOf(
   plan: IAutoMovieHumanHeadLayout,

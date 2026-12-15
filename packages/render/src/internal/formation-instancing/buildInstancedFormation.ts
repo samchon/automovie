@@ -19,9 +19,10 @@ import {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderFormationViewerObject } from "../../scene/IAutoMovieRenderFormationViewerObject";
-import type { IAutoMovieRenderFormationViewerStats } from "../../scene/IAutoMovieRenderFormationViewerStats";
+import type { IAutoMovieRenderBuildInstancedFormationProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedFormationProps";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
+import type { IAutoMovieRenderFormationViewerStats } from "../../scene/formation/IAutoMovieRenderFormationViewerStats";
 import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
 import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
@@ -30,7 +31,6 @@ import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSc
 import { objectTransform } from "../scene-assembly/objectTransform";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { toThreeVector } from "../scene-assembly/toThreeVector";
-import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IChunkObject } from "./IChunkObject";
 import type { IFormationChunkSlot } from "./IFormationChunkSlot";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
@@ -46,7 +46,7 @@ import { prepareSlotMatrix } from "./prepareSlotMatrix";
 
 /** Build one compact formation as chunked instance batches. */
 export function buildInstancedFormation(
-  input: IBuildInstancedFormationProps,
+  input: IAutoMovieRenderBuildInstancedFormationProps,
 ): IAutoMovieResult<IAutoMovieRenderFormationViewerObject, IAutoMovieConstraintError, null> {
   return constructOwnedSceneResources(
     (

@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDistalEndSwivelReadings } from "../../kinematics/AutoMovieCoreDistalEndSwivelReadings";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
-import { AutoMovieCoreSwingTwistRange } from "../../kinematics/AutoMovieCoreSwingTwistRange";
-import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
+import { AutoMovieCoreDistalEndSwivelReadings } from "../../kinematics/inverse/AutoMovieCoreDistalEndSwivelReadings";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import { AutoMovieCoreSwingTwistRange } from "../../kinematics/joint/AutoMovieCoreSwingTwistRange";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { ISwivelJoint } from "../joint-rom/ISwivelJoint";
 import { prepareBoxExcludedSwivels } from "../joint-rom/prepareBoxExcludedSwivels";
 import { prepareBoxLeastSwivels } from "../joint-rom/prepareBoxLeastSwivels";

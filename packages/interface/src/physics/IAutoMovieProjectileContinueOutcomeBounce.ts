@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieProjectileContinue } from "./IAutoMovieProjectileContinue";
 
 /** The `kind: "bounce"` variant of `Outcome`. */

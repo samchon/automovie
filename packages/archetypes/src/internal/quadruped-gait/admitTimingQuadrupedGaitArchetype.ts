@@ -4,7 +4,7 @@ import type {
   IAutoMovieGaitTable,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { IQuadrupedGaitClockAdmission } from "./IQuadrupedGaitClockAdmission";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanDress,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
+import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { prepareWardrobeHeadwear } from "./prepareWardrobeHeadwear";
 
 /** Bind the named headwear row before preparing its custody transfer. */

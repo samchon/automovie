@@ -1,17 +1,9 @@
-import type { AutoMovieHumanKnotRule } from "../../../generation/AutoMovieHumanKnotRule";
+import type { AutoMovieHumanKnotRule } from "../../../generation/body/surface/AutoMovieHumanKnotRule";
 
 /**
  * The knots of a family: its run ends, its sites and its outlines' extrema, thinned so no two stand closer than the form's scale.
  *
  * @param input The runs, sites, outlines and scale.
- *
- * @evidence contracts/development/implementation.md#principled-implementation An extremum of a smooth outline is bracketed where its difference over one step changes sign and placed by ternary search inside the two steps round it, where the outline has one extremum when the step is finer than its narrowest belly. Thinning keeps run ends first, then sites, then extrema in station order, and drops a candidate nearer a kept knot than `share` times the mean reach at the candidate.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure One scan an outline, one thinning pass by rank.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No station is a stored number of a person; fewer than two run ends, unordered runs, a site outside the runs and nonpositive scale, share or step are refused.
- * @evidence contracts/development/common.md#meaningful-documentation States units, which knots are always kept and what the share is a share of.
- * @evidence contracts/development/implementation.md#efficient-algorithms Each outline is read once a step and `HALVINGS` times an extremum.
- * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure rule coordinates no shared work.
- * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one array.
  */
 export function humanKnotRuleKnots(input: IInput): IKnot[] {
   if (input.runs.length < 2 || input.runs.some((s: number, k: number): boolean => k > 0 && s <= input.runs[k - 1]!)) throw new Error("knot rule: the run ends must be at least two, increasing");

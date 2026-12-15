@@ -9,13 +9,20 @@ export function same(a: unknown, b: unknown, numeric: boolean = false): boolean 
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
       return false;
+    if (numeric) {
+      for (let q: number = 0; q < a.length; ++q) {
+        const x: unknown = a[q];
+        const y: unknown = b[q];
+        if (x !== y || typeof x !== "number") return false;
+      }
+      return true;
+    }
     for (let q: number = 0; q < a.length; q++) {
       const left: unknown = a[q];
       const right: unknown = b[q];
       if (typeof left === "number") {
         if (left !== right) return false;
       } else if (
-        numeric ||
         !Array.isArray(left) ||
         !Array.isArray(right) ||
         !same(left, right)

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
+import { AutoMovieCoreMotionPlanting } from "../../motion/retarget/AutoMovieCoreMotionPlanting";
 import type { IFrames as IPrepareResolvePreparedChainFramesFrames } from "./prepare-resolve-prepared-chain-frames/IFrames";
 import type { IFramesReader as IPrepareResolvePreparedChainFramesFramesReader } from "./prepare-resolve-prepared-chain-frames/IFramesReader";
 import type { IReading } from "./prepare-resolve-prepared-chain-frames/IReading";

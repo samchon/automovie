@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
+import type { AutoMovieArchetypeHandhold } from "../../architecture/structure/AutoMovieArchetypeHandhold";
 
 /**
  * The strap model a handhold selected, with the figures it fixes.

@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalJoint } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdJoint } from "../../physics/AutoMovieCoreXpbdJoint";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { prepareReachesXpbdJointBound } from "./prepareReachesXpbdJointBound";
 import { prepareReadXpbdJointCoordinate } from "./prepareReadXpbdJointCoordinate";
 import { readXpbdJointAxisUnit } from "./readXpbdJointAxisUnit";

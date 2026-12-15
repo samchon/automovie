@@ -1,6 +1,6 @@
 import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { EQUINE_SPANISH_WALK_FORES } from "./EQUINE_SPANISH_WALK_FORES";
 import type { EquineSpanishWalkFore } from "./EquineSpanishWalkFore";

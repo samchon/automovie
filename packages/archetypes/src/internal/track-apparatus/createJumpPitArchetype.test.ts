@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeJumpPit } from "../../sport/AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetypeJumpPit } from "../../sport/field/AutoMovieArchetypeJumpPit";
 import { createJumpPitArchetype } from "./createJumpPitArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 

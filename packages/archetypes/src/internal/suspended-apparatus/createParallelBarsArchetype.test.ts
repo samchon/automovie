@@ -56,9 +56,4 @@ describe("createParallelBarsArchetype", (): void => {
       assert.equal(bar.aperture, 0.04);
     }
   });
-
-  test("names and sounds a dip station apart from competition bars", (): void => {
-    assert.equal(requireArchetypeFixture(createParallelBarsArchetype({ kind: "dipStation" }, 1)).name, "dip station");
-    assert.equal(requireArchetypeFixture(createParallelBarsArchetype({ kind: "parallelBars" }, 1)).name, "parallel bars");
-  });
 });

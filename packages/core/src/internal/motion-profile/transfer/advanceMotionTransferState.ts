@@ -1,4 +1,4 @@
-import type { AutoMovieCoreMotionProfile as Profile } from "../../../motion/AutoMovieCoreMotionProfile";
+import type { AutoMovieCoreMotionProfile as Profile } from "../../../motion/evaluation/AutoMovieCoreMotionProfile";
 
 /** Integrate a state under constant jerk for some seconds, as Ruckig's `integrate`. */
 export function advanceMotionTransferState(

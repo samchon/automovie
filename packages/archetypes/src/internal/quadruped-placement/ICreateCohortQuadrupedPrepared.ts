@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
 import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
 

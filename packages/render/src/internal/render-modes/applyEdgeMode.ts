@@ -1,14 +1,16 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
 import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
+import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
 import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
 import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
+import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import { EDGE_SHELL_NAME } from "./EDGE_SHELL_NAME";
 import type { IEdgeShell } from "./IEdgeShell";
 import type { RenderModeMesh } from "./RenderModeMesh";
@@ -32,12 +34,13 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  * is a section of its outline.
  *
  * A shell is a shallow copy of its mesh, so it shares the geometry and the
- * skeleton and follows a skinned pose by itself. What the copy took by value is
- * brought up to date by the handle's `update()`: the local transform, the
- * visibility flag, the morph target influences, an instanced mesh's count and
- * instance matrices, and the culling volumes a skinned or instanced mesh
- * carries. A mesh attached, detached or moved to another parent after
- * application is not followed.
+ * skeleton and follows a skinned pose by itself. What the copy took by value
+ * (and any detached geometry after `applyShape` or contact) is brought up to
+ * date by the handle's `update()`: the geometry reference, the local
+ * transform, the visibility flag, the morph target influences, an instanced
+ * mesh's count and instance matrices, and the culling volumes a skinned or
+ * instanced mesh carries. A mesh attached, detached or moved to another parent
+ * after application is not followed.
  *
  * Active or failed scene retirement refuses before setup. Failed restore keeps
  * its shell/fill population and cause, while nested fill cleanup still runs.
@@ -73,7 +76,8 @@ export function applyEdgeMode(
       readBoundFormationCycle(mesh);
     const dual: boolean = readDualQuaternionSkinning(mesh);
     const eight: boolean = readEightSlotSkinning(mesh);
-    const modeKey: string = `${dual}:${eight}`;
+    const sparse: boolean = readSparseMorphMesh(mesh);
+    const modeKey: string = `${dual}:${eight}:${sparse}`;
     let cache:
       | Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>
       | undefined = shellMaterials.get(modeKey);
@@ -91,6 +95,7 @@ export function applyEdgeMode(
         );
       if (eight) applyEightSlotSkinning(shellMaterial, dual);
       else if (dual) applyDualQuaternionSkinning(shellMaterial);
+      if (sparse) applySparseMorphMaterial(shellMaterial);
       cache.set(cycle, shellMaterial);
     }
     const shell: RenderModeMesh = mesh.clone(false);

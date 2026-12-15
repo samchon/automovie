@@ -8,10 +8,10 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanUtensilTasks,
-} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+} from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Guide a held lid or cap while maintaining the container's support. */

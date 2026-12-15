@@ -4,8 +4,8 @@ import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createTablewareArchetype } from "./createTablewareArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
-import { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
+import { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
 import { createFoodArchetype } from "../handheld-accessories/createFoodArchetype";
 import { AutoMovieCorePhysics, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
@@ -24,19 +24,25 @@ function ware(kind: Kind, seed: number): Extract<ReturnType<typeof createTablewa
 
 describe("createTablewareArchetype", (): void => {
   test("draws plates, platters and saucers inside their makers' sizes", (): void => {
+    type Samples = Readonly<Record<Kind, ReturnType<typeof ware>>>;
     assert.deepEqual(
-      archetypeBandSweep(
+      archetypeBandSweep.measure(
         (
           [
-            ["plate diameter", 0.2, 0.27, IKEA_365, (s: number) => archetypeExtent(ware("plate", s), "x").size],
-            ["plate face height", 0.02, 0.03, IKEA_365, (s: number) => ware("plate", s).affordance("top").frame.translation.y],
-            ["platter length", 0.27, 0.338, PLATTERS, (s: number) => archetypeExtent(ware("platter", s), "x").size],
-            ["platter width", 0.15, 0.24, PLATTERS, (s: number) => archetypeExtent(ware("platter", s), "z").size],
-            ["platter face height", 0.03, 0.038, PLATTERS, (s: number) => archetypeExtent(ware("platter", s), "y").high],
-            ["saucer diameter", 0.12, 0.12, SONETTO, (s: number) => archetypeExtent(ware("saucer", s), "x").size],
-            ["saucer height", 0.014, 0.014, SONETTO, (s: number) => archetypeExtent(ware("saucer", s), "y").size],
-          ] satisfies [string, number, number, string, (s: number) => number][]
+            ["plate diameter", 0.2, 0.27, IKEA_365, (samples: Samples): number => archetypeExtent(samples.plate, "x").size],
+            ["plate face height", 0.02, 0.03, IKEA_365, (samples: Samples): number => samples.plate.affordance("top").frame.translation.y],
+            ["platter length", 0.27, 0.338, PLATTERS, (samples: Samples): number => archetypeExtent(samples.platter, "x").size],
+            ["platter width", 0.15, 0.24, PLATTERS, (samples: Samples): number => archetypeExtent(samples.platter, "z").size],
+            ["platter face height", 0.03, 0.038, PLATTERS, (samples: Samples): number => archetypeExtent(samples.platter, "y").high],
+            ["saucer diameter", 0.12, 0.12, SONETTO, (samples: Samples): number => archetypeExtent(samples.saucer, "x").size],
+            ["saucer height", 0.014, 0.014, SONETTO, (samples: Samples): number => archetypeExtent(samples.saucer, "y").size],
+          ] satisfies [string, number, number, string, (samples: Samples) => number][]
         ).map(([name, minimum, maximum, source, measure]) => ({ name, minimum, maximum, source, measure })),
+        (seed: number): Samples => ({
+          plate: ware("plate", seed),
+          platter: ware("platter", seed),
+          saucer: ware("saucer", seed),
+        }),
       ),
       [],
     );

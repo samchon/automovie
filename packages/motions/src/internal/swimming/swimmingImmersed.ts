@@ -9,8 +9,8 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanPhases,
-} from "../../authoring/index";
-import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWater";
+} from "../../primitives/human/authoring/index";
+import { AutoMovieMotionHumanWater } from "../../primitives/human/perform/AutoMovieMotionHumanWater";
 
 /**
  * Float, glide head first or perform one breaststroke in still water.

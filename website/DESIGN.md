@@ -35,8 +35,8 @@ The page follows one scene, the kickboxing round, from its brief to its frames. 
 
 1. Hero. The headline "Write the film. Program the motion." in the display serif on the left; on the right one sentence, Read the docs and Scene studies, and the copyable `npx automovie create my-film`. Under them, across the width, the screenplay scene file in the typewriter face beside the scene's baked take drawn flat; the beat whose actions are playing is lit, and a timeline of the beats runs under the take.
 2. Why. Two columns: what a prompt cannot fix about motion, and what a motion hint gives a model.
-3. The chain. Five steps, Decide, Write, Program, Answer and Render, each a text beside the document it produces: a brief file, a beat record, the scene module stating how it plays its beats, a beat's answer file stating how it keeps each principle and decision, and the take's still with the channels a hint delivers.
-4. The evidence graph, the page's one dark band and its peak. The brief's decisions, the beats, the modules and the film; pointing at a node lights what it answers to and what answers to it and shows the written statement, and a switch deletes one statement so the report beside the graph fails.
+3. The chain. Pair Decide, Write, Program and Render with the brief, beat record, scene module and take still.
+4. The scene graph. Follow a choice from the brief to the screenplay, the module and the film. Toggle the final beat to inspect the gap in coverage.
 5. The library. How any action is composed from the engine's primitives, a rail of motion stills, and links to the scene studies, the motion and archetype catalogues, and their gallery. No page states how many motions, rows or archetypes there are: the number changes with every release, and the claim is the composition, not the size.
 6. Simple bodies, precise motion. The second module of the hero's scene, from Kai's answer to the knockdown, its key lines marked. The hero already plays the motion, so the page shows the code behind it rather than the same take again in 3D; the landing page creates no WebGL context.
 7. Start. The commands, the kind of sentence to say to the agent, and links to Setup and Your first film.
@@ -119,7 +119,7 @@ Motion. One ease-out curve and 180 ms for interface responses; a block rises 14 
 - Every colour is a token in `tokens.css` with its light and dark value, or one value for the viewport and the dark band, which keep theirs in both themes; a colour text sits on has its pair in `build/contrast.ts`.
 - The display serif sets headings, the typewriter face screenplay text, the mono face code, ids and values, and the sans face the rest.
 - The amber accent marks what is selected, the one primary action and a motion's paths, and nothing else.
-- A page has at most one dark band, and the landing page one engineered moment, the evidence graph.
+- A page has at most one dark band, and the landing page one engineered moment, the scene graph.
 - Things move only through `transform` and `opacity`; a colour may fade.
 - Every image and canvas has its size before it loads, and an image below the first screen loads lazily.
 - A card shows a baked still and plays only while pointed at or focused.
@@ -129,7 +129,7 @@ Motion. One ease-out curve and 180 ms for interface responses; a block rises 14 
 - Every region is a labelled landmark or a section with a heading; the catalogues' indexes are navigation landmarks.
 - Every control has a visible label, and focus is a 2 px ring in `--am-focus`.
 - A card's still and view are decoration inside a link named by its title.
-- The evidence graph is an image described in words, its citations listed in its description; pointing at a node lights its chain, the switch is its one control, a toggle button, and its report is a polite live region.
+- Describe the scene graph in words. Its toggle removes and restores a beat in the illustration. Announce the updated coverage in a polite live region.
 - A refusal and a load failure use `role="alert"`; progress and a copied command use `role="status"`.
 - The scene page's tabs follow the WAI-ARIA tabs pattern: one stop in the tab order, the arrow keys, Home and End between them.
 - What a canvas shows is also text: a scene's code and timeline, a motion's parameters, an archetype's dimensions.

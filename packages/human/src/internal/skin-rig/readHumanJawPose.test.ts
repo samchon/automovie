@@ -5,11 +5,8 @@ import type {
   IAutoMovieHumanPreparedSkinJaw,
 } from "@automovie/interface";
 
-import { AutoMovieHumanJawPose } from "../../skeleton/AutoMovieHumanJawPose";
+import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
 
-/**
- * @evidence contracts/development/testing.md#independent-expectations The opening read back from the flexion is the chord of a circle of the jaw's reach, compared with the pose's opening; channel weights are compared with the shifts' ratios.
- */
 describe("AutoMovieHumanJawPose", (): void => {
   const jaw: IAutoMovieHumanPreparedSkinJaw = {
     reach: 80,

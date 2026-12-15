@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
+import type { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */

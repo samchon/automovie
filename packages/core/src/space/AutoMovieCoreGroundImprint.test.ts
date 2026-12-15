@@ -203,10 +203,6 @@ describe("AutoMovieCoreGroundImprint contact prints", (): void => {
    * 2. Rigid support retains its identity and yields no print or penetration.
    * 3. Material, interval and grid refusals occur in preparation.
    * 4. Read shared edges, simultaneous starts, uncovered points and earlier seconds again.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies persistence, preparation refusals, shared footprint boundaries, and coincident starts.
-   * @evidence contracts/development/testing.md#behavioral-verification Exercises public preparation, surface reads, paired samples, print metadata and bound contact readers. Reads authored seconds in both orders across closed footprint bounds.
-   * @evidence contracts/development/testing.md#independent-expectations Winkler compliance 0.01 m/Pa times 100 N over 4 m² gives 0.25 m. A 0.2 m cap sets that print. A corner cell has one lowered node, so its midpoint is 0.2/4 m below the original ground.
    */
   test("A contact lowers the support samples at its start and leaves a permanent print", (): void => {
     const ground: IAutoMovieMotionGround = {
@@ -401,10 +397,6 @@ describe("AutoMovieCoreGroundImprint outline grid vertices", (): void => {
    * 1. Read lower endpoints on the rim and upper endpoints at the first lowered column.
    * 2. Read mixed endpoints, then interpolate along one or both lattice axes.
    * 3. Read the same lowered grid vertex through the ground sample and inspect its normal.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies represented grid endpoints, the rim, interpolation, and the ground sample.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls the public imprint preparation and reads the held ground at exact and intermediate coordinates.
-   * @evidence contracts/development/testing.md#independent-expectations The L-shaped sole covers 28 lattice squares. The given load lowers interior columns by 0.05 m. In the first cell the sole lowers only the upper corner, giving half depth along either adjoining edge and quarter depth at the centre.
    */
   test("concave imprint height reads the represented lattice vertex at each boundary", (): void => {
     const spacing: number = 0.1;
@@ -475,10 +467,6 @@ describe("AutoMovieCoreGroundImprint outline slab joins", (): void => {
    * 1. Lower both separated spans at each of the first two slab joins.
    * 2. Lower the continuing span at the last join and leave the ending span's rim at grade.
    * 3. Keep the notch at grade and interpolate at the step in the upper span.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Identifies multiple joins, the free rim and the interpolated step.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares a real ground imprint and samples its height on a lattice and between vertices.
-   * @evidence contracts/development/testing.md#independent-expectations The four slab areas total 134 square metres, giving 0.2 m of penetration at the stated load. The upper step interpolates halfway from grade to the interior depth.
    */
   test("separate spans at a shared slab edge contribute only overlapping interior vertices", (): void => {
     const ring: readonly (readonly [number, number])[] = [
@@ -539,10 +527,6 @@ describe("AutoMovieCoreGroundImprint wheel tracks", (): void => {
    * 1. Read a narrow rut on graded ground as its two sections appear in order.
    * 2. Read active sink on either side of the section handoff and after release.
    * 3. Replay the same loads on rigid ground with no track or sink.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes the order of the two wheel sections, the active sink during their handoff, the retained track and the rigid ground case.
-   * @evidence contracts/development/testing.md#behavioral-verification Prepares authored wheel contacts through the public imprint operation and observes the timeline of prints, the sampled ground and the active sink.
-   * @evidence contracts/development/testing.md#independent-expectations Each section covers one square metre. The first load reaches the 0.06 m cap, the second sinks by 0.04 m, and the second section's outer cell interpolates halfway back to grade at 0.125 m.
    */
   test("A wheel track prepared from fixed sections persists after the wheel leaves", (): void => {
     const ground: IAutoMovieMotionGround = {
@@ -606,10 +590,6 @@ describe("AutoMovieCoreGroundImprint wheel track extent", (): void => {
    * Scenarios:
    * 1. Admit 128 touching sections and read the last section at its onset.
    * 2. Reject the first section that overlaps an earlier section's interior.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names the 128 accepted sections, the last section's onset, and the overlapping section refused at the end of the track.
-   * @evidence contracts/development/testing.md#behavioral-verification The public imprint preparation reads each staged wheel contact on its authored clock and returns history or the first refusal.
-   * @evidence contracts/development/testing.md#independent-expectations Each section covers one square metre, so 400 N lowers its centre by 0.04 m on the supplied material. Shared edges remain at base height and the returning section overlaps the first.
    */
   test("adjacent wheel sections can extend on either side of earlier presses", (): void => {
     const ground: IAutoMovieMotionGround = { height: (): number => 3 };

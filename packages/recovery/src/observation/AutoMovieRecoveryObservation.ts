@@ -24,6 +24,7 @@ import type {
   IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryCameraSceneInput,
+  IAutoMovieRecoveryCameraSetObservation,
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryChartAreaObservations,
   IAutoMovieRecoveryChartAssembly,
@@ -63,6 +64,7 @@ import type {
   IAutoMovieRecoveryIndexedCrease,
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
+  IAutoMovieRecoveryMetaball,
   IAutoMovieRecoveryMultiBoundaryChart,
   IAutoMovieRecoveryObservationChart,
   IAutoMovieRecoveryObservationChartSeed,
@@ -77,6 +79,7 @@ import type {
   IAutoMovieRecoverySectionsInput,
   IAutoMovieRecoverySlabs,
   IAutoMovieRecoverySlabsInput,
+  IAutoMovieRecoveryTrackLinkage,
   IAutoMovieRecoveryTrackPair,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -242,6 +245,8 @@ import { observeRecoverySlabs } from "../internal/mesh-observations/observeRecov
 import {
   prepareRecoveryMeshInput,
 } from "../internal/mesh-observations/prepareRecoveryMeshInput";
+import { observeMetaballs as fitMetaballs } from "../internal/metaball-fitting/observeMetaballs";
+import { registerMetaballMesh } from "../internal/metaball-fitting/registerMetaballMesh";
 import {
   resumeRecoveryContours,
 } from "../internal/mesh-observations/resumeRecoveryContours";
@@ -251,6 +256,31 @@ import {
 
 /** Observes calibrated images, registered meshes and contours. */
 export namespace AutoMovieRecoveryObservation {
+  /**
+   * Fit independent closed components from registered millimetre triples.
+   *
+   * Cancellation is polled per component and local step. A usable partial
+   * artifact names unresolved IDs. Check both surfaces after extraction.
+   */
+  export function observeMetaballs(
+    source: IAutoMovieRecoveryMetaball.ISource,
+    policy: IAutoMovieRecoveryMetaball.IPolicy,
+    options: Pick<IAutoMovieRecoveryOptions, "cancelled"> = {},
+  ): IAutoMovieRecoveryResult<IAutoMovieRecoveryMetaball> {
+    return fitMetaballs(source, policy, options);
+  }
+
+  /**
+   * Copy an indexed replay surface into registered millimetre triples.
+   * Use outward orientation and recompute incidence with observeMesh.
+   * Throws if the extraction supplied no indexed surface.
+   */
+  export function metaballComponent(
+    surface: IAutoMovieRecoveryMetaball.ISurface,
+  ): IAutoMovieRecoveryMetaball.IComponent {
+    return registerMetaballMesh(surface);
+  }
+
   /**
    * Detect multiscale Harris features in one admitted resident RGB8 chart.
    * Positions use the original image's pixel-centre coordinates. Orientations
@@ -262,7 +292,11 @@ export namespace AutoMovieRecoveryObservation {
     view: IAutoMovieRecoveryCameraPairInput["views"][number],
     policy: IAutoMovieRecoveryCameraPairInput["policy"],
     budget: IAutoMovieRecoveryCameraPairInput["budget"],
-  ): ReturnType<typeof extractRecoveryImageFeatures> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryImageFeaturesExtraction.IResult,
+    IAutoMovieRecoveryError.ICameraBudget,
+    null
+  > {
     return extractRecoveryImageFeatures(view, policy, budget);
   }
 
@@ -277,7 +311,11 @@ export namespace AutoMovieRecoveryObservation {
     features: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult[],
     pairs: readonly IAutoMovieRecoveryTrackPair[],
     budget: IAutoMovieRecoveryCameraMapBudget,
-  ): ReturnType<typeof linkRecoveryCameraTracks> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryTrackLinkage,
+    IAutoMovieRecoveryError.ICameraBudget,
+    null
+  > {
     return linkRecoveryCameraTracks(features, pairs, budget);
   }
 
@@ -294,7 +332,11 @@ export namespace AutoMovieRecoveryObservation {
     budget: IAutoMovieRecoveryCameraBudget,
     maximumComparisons: number,
     checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
-  ): ReturnType<typeof observeRecoveryCameraSet> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryCameraSetObservation,
+    IAutoMovieRecoveryError,
+    IAutoMovieRecoveryCameraSetObservation | null
+  > {
     return observeRecoveryCameraSet(
       views,
       policy,
@@ -582,7 +624,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function observeAtlasChart(
     context: IAutoMovieRecoveryAtlasObservationChart.IContext,
-  ): ReturnType<typeof observeRecoveryAtlasChart> {
+  ): IAutoMovieResult<null, IAutoMovieRecoveryError.IAdmission> {
     return observeRecoveryAtlasChart(context);
   }
 
@@ -620,7 +662,11 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function prepareAnnularChart(
     input: IAutoMovieRecoveryAnnularChartPreparation.IInput,
-  ): ReturnType<typeof prepareRecoveryAnnularChart> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryAnnularChartPreparation.IResult,
+    IAutoMovieRecoveryError.IAdmission,
+    null
+  > {
     return prepareRecoveryAnnularChart(input);
   }
 
@@ -674,7 +720,11 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function collectChartAreaObservations(
     input: IAutoMovieRecoveryChartAreaObservations.IInput,
-  ): ReturnType<typeof collectRecoveryChartAreaObservations> {
+  ): IAutoMovieResult<
+    IAutoMovieRecoveryChartAreaObservations.IResult,
+    IAutoMovieRecoveryError.IAdmission,
+    IAutoMovieRecoveryChartAreaObservations.IResult | null
+  > {
     return collectRecoveryChartAreaObservations(input);
   }
 

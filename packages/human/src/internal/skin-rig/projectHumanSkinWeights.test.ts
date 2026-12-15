@@ -6,11 +6,6 @@ import { packHumanSkinWeights } from "./packHumanSkinWeights";
 import { projectHumanSkinWeights } from "./projectHumanSkinWeights";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 
-/**
- * @evidence contracts/development/common.md#meaningful-documentation The four-slot projection claims to be sparsemax of the scores scaled by their surviving excess, so its shares must be that projection and not an arbitrary truncation.
- * @evidence contracts/development/testing.md#behavioral-verification Project rows of five to seven scores, normalize the survivors and compare every joint's share with sparsemax of the scaled row; a row of four is left unchanged.
- * @evidence contracts/development/testing.md#independent-expectations Martins and Astudillo 2016, Algorithm 1, as entmax's `_sparsemax_threshold_and_support` computes it: sort descending, keep the largest k with 1 + k z_k > z_1 + ... + z_k, threshold (z_1 + ... + z_k - 1) / k. Allow 1e-12 for summation order.
- */
 test("packs four slots as sparsemax of the scores scaled by their surviving excess", (): void => {
   const joints: AutoMovieSkinJoint[] = ["hips", "spine", "chest", "upperChest", "neck", "rightShoulder", "rightUpperArm"];
   const rows: number[][] = [

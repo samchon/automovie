@@ -32,23 +32,28 @@ export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, pr
     props.side,
     props.grip,
   );
+  function admitted(
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ): IAutoMovieMotionHumanGrip.ICloseResult | null {
+    const result: IAutoMovieMotionHumanGrip.ICloseResult = close(
+      wrist,
+      props.target.colliders,
+      props.from,
+    );
+    return Object.values(result.gaps).some(
+      (gap: number | undefined): boolean =>
+        gap !== undefined && gap < -HUMAN_GRIP_CANDIDATES_CONTACT,
+    ) ? null : result;
+  }
   return {
     turns: HUMAN_GRIP_CANDIDATES_TURNS[props.symmetry],
     tilts: own,
     other: bar ? own.map((tilt: number): number => tilt + 180) : [],
+    admitted,
+    accepts: (wrist: IAutoMovieMotionHumanHand.IWrist): boolean => admitted(wrist) !== null,
     closed: (wrist: IAutoMovieMotionHumanHand.IWrist): IHumanGripCandidatesClosed | null => {
-      const result: IAutoMovieMotionHumanGrip.ICloseResult = close(
-        wrist,
-        props.target.colliders,
-        props.from,
-      );
-      if (
-        Object.values(result.gaps).some(
-          (gap: number | undefined): boolean =>
-            gap !== undefined && gap < -HUMAN_GRIP_CANDIDATES_CONTACT,
-        )
-      )
-        return null;
+      const result: IAutoMovieMotionHumanGrip.ICloseResult | null = admitted(wrist);
+      if (result === null) return null;
       const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
         wrist.rotation,
       );

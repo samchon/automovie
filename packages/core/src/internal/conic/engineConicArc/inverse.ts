@@ -1,5 +1,3 @@
-import { weight } from "../engineConicArcField/weight";
-import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { half } from "./half";
 import type { Inverse } from "./types/Inverse";
 
@@ -18,7 +16,7 @@ export function inverse(
 
   const A: number = a * Math.sin(phi);
   const B: number = b * Math.cos(phi);
-  const w: number = weight(NUMBER, r);
+  const w: number = r / (1 - r);
   const reverse: boolean = phi === Math.PI / 2 || A > B;
   const t: number =
     phi === Math.PI / 2 ? 0 : half(reverse ? B / A : A / B, w);

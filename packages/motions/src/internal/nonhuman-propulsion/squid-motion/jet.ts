@@ -1,6 +1,6 @@
 import { AutoMovieCoreMotionJet } from "@automovie/core";
 
-import type { AutoMovieMotionSquid } from "../../../entity/AutoMovieMotionSquid";
+import type { AutoMovieMotionSquid } from "../../../primitives/entity/aquatic/AutoMovieMotionSquid";
 
 /**
  * Prepare mantle pulses with a fixed attitude across reversal.

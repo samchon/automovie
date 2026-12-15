@@ -22,5 +22,16 @@ describe("prepareConvexHull2D", () => {
   test("returns a collinear set's two extremes and two or fewer points as given", () => {
     assert.deepEqual(hull([p(0, 0), p(1, 1), p(3, 3)]), [p(0, 0), p(3, 3)]);
     assert.deepEqual(hull([p(4, 4), p(1, 1)]), [p(4, 4), p(1, 1)]);
+    assert.deepEqual(hull([p(0, 0)]), [p(0, 0)]);
+    assert.deepEqual(hull([]), []);
+  });
+
+  test("keeps both points that share the least x", () => {
+    assert.equal(hull([p(0, 2), p(0, 0), p(2, 1)]).length, 3);
+  });
+
+  test("drops a repeated first corner and an interior point of a square", () => {
+    const square: IAutoMovieVector3[] = [p(0, 0), p(2, 0), p(2, 2), p(0, 2)];
+    assert.deepEqual(new Set(hull([...square, square[0]!, p(1, 1)])), new Set(square));
   });
 });

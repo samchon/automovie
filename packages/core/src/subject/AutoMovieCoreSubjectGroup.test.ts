@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { nclose } from "@automovie/config";
 import type { IAutoMovieBuiltEnvironment, IAutoMovieBuiltSpace, IAutoMovieModel, IAutoMovieShotBuildContext, IAutoMovieSpace, IAutoMovieStageSetPiece, IAutoMovieSubjectContribution, IAutoMovieTransform } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieCoreBuiltEnvironmentWorkflow } from "../architecture/AutoMovieCoreBuiltEnvironmentWorkflow";
@@ -322,10 +321,6 @@ describe("AutoMovieCoreSubjectGroup", (): void => {
    * 7. A population reaches the record as one compact entry however large its count,
    *    since composing is not where ten thousand members become ten thousand
    *    nodes.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Distinguishes ordered heterogeneous fields, absent and empty fields, duplicate ids, nested and additive groups, and a compact population.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls Subjects.mergeContributions and renders small groups whose leaf subclasses return resident contributions. Examines field order, omitted fields, occurrence counts, one nested group and one additive override.
-   * @evidence contracts/development/testing.md#independent-expectations Literal expected records preserve both copies of a repeated id and the unrelated banner and actor entries. The forest count of 10000 must remain in one record. The nested comparison checks consistency with the separately asserted flat result. Partial references exercise merging.
    */
   test("A subject contributes its own part of a shot, and a group is its members", (): void => {
     assert.ok(test12ValuesClose(
@@ -437,10 +432,6 @@ describe("AutoMovieCoreSubjectGroup", (): void => {
    * 4. This population-free leaf contributes exactly the
    *    builtEnvironments/models/set/spaces keys; its fixture render ignores the
    *    supplied context.
-   *
-   * @evidence contracts/development/testing.md#behavioral-verification Calls AutoMovieCoreSubjectGroup.render through Wings/Campus and lowerBuiltEnvironment through LoopedWing.render, observing merged id order, complete nested-versus-flat plain data, ownership-prefix counts and the leaf's contribution keys. Omitted members, changed merge order or extra contribution domains change these observations; render here returns CPU records and invokes no image renderer.
-   * @evidence contracts/development/testing.md#independent-expectations Literal north/south/east storey counts 2/3/1 determine the explicit model/node/space lists. Nested and flat results must match through sameProductData with numeric tolerance zero, so this relational check proves grouping equivalence for these leaves while both sides share the same lowerer. The separately rendered three-storey leaf fixes the four-key expectation; duplicate ids, empty contributions and arbitrary context-dependent subjects are not exercised.
-   * @evidence contracts/development/common.md#meaningful-documentation Nested building groups match the flat contribution and preserve visible node bindings to semantic spaces. The population-free leaf pins the single-building merge input.
    */
   test("render existing subject groups and compare their ordered merged contributions with the authored leaf contributions", (): void => {
     const looped: LoopedWing = new LoopedWing("north", 3);
@@ -486,11 +477,8 @@ describe("AutoMovieCoreSubjectGroup", (): void => {
         ],
       }, "a group render is the stable merge of its leaves");
     assert.ok(sameProductData(nested.render(context), merged), "grouping depth does not change what a group contributes");
-    assert.ok(((): boolean => {
-        const observed: {
-          unnamespacedNodes: number;
-          unnamespacedSpaces: number;
-        } = {
+    assert.deepEqual(
+        {
           unnamespacedNodes: (merged.set ?? []).filter(
             (piece: IAutoMovieStageSetPiece): boolean =>
               !(merged.builtEnvironments ?? []).some(
@@ -505,21 +493,10 @@ describe("AutoMovieCoreSubjectGroup", (): void => {
                   space.id.startsWith(`${value.id}/`),
               ),
           ).length,
-        };
-        return (
-          typeof observed === "object" &&
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 2 &&
-          Object.hasOwn(observed, "unnamespacedNodes") &&
-          typeof observed["unnamespacedNodes"] === "number" &&
-          nclose(observed["unnamespacedNodes"], 0, 0) &&
-          Object.hasOwn(observed, "unnamespacedSpaces") &&
-          typeof observed["unnamespacedSpaces"] === "number" &&
-          nclose(observed["unnamespacedSpaces"], 0, 0)
-        );
-      })(), "merged visible nodes and merged spaces stay owned by their building");
+        },
+        { unnamespacedNodes: 0, unnamespacedSpaces: 0 },
+        "merged visible nodes and merged spaces stay owned by their building",
+      );
     assert.deepEqual(Object.keys(looped.render(context)).sort(alphabetical), ["builtEnvironments", "models", "set", "spaces"], "a lowered building contributes nothing beyond its own graphs");
   });
 });

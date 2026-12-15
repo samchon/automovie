@@ -3,7 +3,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { AutoMovieCoreFraming } from "../../film/AutoMovieCoreFraming";
+import { AutoMovieCoreFraming } from "../../film/camera/AutoMovieCoreFraming";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { ICollisionGroup } from "./ICollisionGroup";
 import type { IPreparedPart } from "./IPreparedPart";

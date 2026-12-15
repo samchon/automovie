@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases } 
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareStepFollow } from "./prepareStepFollow";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 

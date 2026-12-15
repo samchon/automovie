@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { powBinary64 } from "../binary64/binary64Operations";
+import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
+import { solveFlatDenseSystem } from "../dense-linear-algebra/solveFlatDenseSystem";
 import type { IHermiteField } from "./IHermiteField";
 import { evaluateHermiteField } from "./evaluateHermiteField";
 import { fitHermiteField } from "./fitHermiteField";
@@ -22,11 +25,6 @@ describe("fitHermiteField", (): void => {
   const field: IHermiteField = fitHermiteField(centres, normals)!;
   const gradient: Float64Array = new Float64Array(3);
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Every sample on the sphere constrains both value and gradient.
-   * @evidence contracts/development/testing.md#behavioral-verification Evaluate the fitted field at all forty input centres.
-   * @evidence contracts/development/testing.md#independent-expectations The surface has zero distance and radial unit normals. A picometre in value and ten parts per billion in gradient allow for roundoff in the dense solve.
-   */
   it("interpolates zero and the normal at every centre", (): void => {
     for (let k: number = 0; k < count; ++k) {
       const value: number = evaluateHermiteField(
@@ -42,21 +40,11 @@ describe("fitHermiteField", (): void => {
     }
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation The sign separates the interior and exterior of a closed sphere.
-   * @evidence contracts/development/testing.md#behavioral-verification Sample the fitted field at the origin and twice the radius.
-   * @evidence contracts/development/testing.md#independent-expectations Outward normals make the centre negative and the exterior point positive.
-   */
   it("is negative inside and positive outside", (): void => {
     assert.ok(evaluateHermiteField(field, 0, 0, 0, gradient) < 0);
     assert.ok(evaluateHermiteField(field, 0, 2 * radius, 0, gradient) > 0);
   });
 
-  /**
-   * @evidence contracts/development/common.md#meaningful-documentation Test all three gradient components inside and outside the sphere.
-   * @evidence contracts/development/testing.md#behavioral-verification Evaluate each point and offsets one micrometre to either side along each axis.
-   * @evidence contracts/development/testing.md#independent-expectations Central differences use field values alone. The step is one fifty-thousandth of the radius, so a one-part-per-million allowance covers its quadratic error and cancellation.
-   */
   it("matches its gradient by central differences", (): void => {
     const step: number = 1e-6;
     for (const point of [
@@ -77,5 +65,86 @@ describe("fitHermiteField", (): void => {
         assert.ok(Math.abs(numeric - analytic[axis]!) < 1e-6, `${numeric} ${analytic[axis]}`);
       }
     }
+  });
+
+  it("matches legacy number[][] solveDenseSystem bitwise (0 ULP) and returns null on singular input", (): void => {
+    const subCount: number = 10;
+    const subCentres: number[] = centres.slice(0, subCount * 3);
+    const subNormals: number[] = normals.slice(0, subCount * 3);
+    const rows: number[][] = [];
+    const right: number[] = [];
+    for (let k: number = 0; k < subCount; ++k) {
+      const value: number[] = [];
+      const grad: number[][] = [[], [], []];
+      for (let j: number = 0; j < subCount; ++j) {
+        const ux: number = subCentres[3 * k]! - subCentres[3 * j]!;
+        const uy: number = subCentres[3 * k + 1]! - subCentres[3 * j + 1]!;
+        const uz: number = subCentres[3 * k + 2]! - subCentres[3 * j + 2]!;
+        const u: number[] = [ux, uy, uz];
+        const r: number = Math.hypot(ux, uy, uz);
+        value.push(powBinary64(r, 3), 3 * r * ux, 3 * r * uy, 3 * r * uz);
+        for (let b: number = 0; b < 3; ++b) {
+          grad[b]!.push(3 * r * u[b]!);
+          for (let a: number = 0; a < 3; ++a)
+            grad[b]!.push(
+              r === 0 ? 0 : 3 * ((u[a]! * u[b]!) / r + (a === b ? r : 0)),
+            );
+        }
+      }
+      rows.push(value, ...grad);
+      right.push(
+        0,
+        subNormals[3 * k]!,
+        subNormals[3 * k + 1]!,
+        subNormals[3 * k + 2]!,
+      );
+    }
+    const legacy: number[] | null = solveDenseSystem(rows, right);
+    assert.ok(legacy !== null);
+    const fastField: IHermiteField | null = fitHermiteField(
+      subCentres,
+      subNormals,
+    );
+    assert.ok(fastField !== null);
+    for (let j: number = 0; j < subCount; ++j) {
+      assert.ok(Object.is(fastField.alphas[j], legacy[4 * j]));
+      assert.ok(Object.is(fastField.betas[3 * j], legacy[4 * j + 1]));
+      assert.ok(Object.is(fastField.betas[3 * j + 1], legacy[4 * j + 2]));
+      assert.ok(Object.is(fastField.betas[3 * j + 2], legacy[4 * j + 3]));
+    }
+    // Singular duplicate-centre input must return null identically.
+    const singularMatrix: Float64Array = new Float64Array(2 * 3);
+    assert.equal(solveFlatDenseSystem(singularMatrix, 2, 1), null);
+    assert.equal(
+      fitHermiteField([0, 0, 0, 0, 0, 0], [1, 0, 0, 1, 0, 0]),
+      null,
+    );
+  });
+
+  it("snapshots the centres once and reads each constraint normal once", (): void => {
+    const m: number = 12;
+    const rawCentres: number[] = centres.slice(0, m * 3);
+    const rawNormals: number[] = normals.slice(0, m * 3);
+    let centreReads: number = 0;
+    let normalReads: number = 0;
+    const countingCentres: ArrayLike<number> = new Proxy<number[]>(rawCentres, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) centreReads += 1;
+        return Reflect.get(target, prop);
+      },
+    });
+    const countingNormals: ArrayLike<number> = new Proxy<number[]>(rawNormals, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) normalReads += 1;
+        return Reflect.get(target, prop);
+      },
+    });
+    const fitted: IHermiteField | null = fitHermiteField(
+      countingCentres,
+      countingNormals,
+    );
+    assert.ok(fitted !== null);
+    assert.equal(centreReads, 3 * m);
+    assert.equal(normalReads, 3 * m);
   });
 });

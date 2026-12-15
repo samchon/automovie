@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMotionSampling } from "../../../motion/AutoMovieCoreMotionSampling";
+import { AutoMovieCoreMotionSampling } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { prepareMotionUnitRatio } from "./prepareMotionUnitRatio";
 
 /** Compose only the positions of the minimum-jerk units. */

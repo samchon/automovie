@@ -1,8 +1,8 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionPath as Path } from "../../motion/AutoMovieCoreMotionPath";
-import type { AutoMovieCoreMotionTraffic as Traffic } from "../../motion/AutoMovieCoreMotionTraffic";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionPath as Path } from "../../motion/trajectory/AutoMovieCoreMotionPath";
+import type { AutoMovieCoreMotionTraffic as Traffic } from "../../motion/schedule/AutoMovieCoreMotionTraffic";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { refuseKernel } from "../motion-validation/refuseKernel";

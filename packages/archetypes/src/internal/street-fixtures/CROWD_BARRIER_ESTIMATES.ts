@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
+import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/structure/AutoMovieArchetypeCrowdBarrier";
 
 /** The estimated feet, bottom-rail height and picket diameter, metres. */
 export const CROWD_BARRIER_ESTIMATES: Readonly<AutoMovieArchetypeCrowdBarrier.IEstimates> =

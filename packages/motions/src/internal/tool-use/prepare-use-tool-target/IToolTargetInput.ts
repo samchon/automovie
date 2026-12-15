@@ -38,12 +38,6 @@ export interface IToolTargetInput {
    */
   phaseAt: (t: number) => number;
 
-  /**
-   * Read the elbow at a cycle knot using the same prepared arm and wrist
-   * geometry as the working pose's admission. The first knot is phase zero.
-   */
-  bend: (
-    pose: ReturnType<IToolTargetInput["cycle"]>,
-    first: boolean,
-  ) => IAutoMovieVector3;
+  /** The same quarter-phase elbows used to time the cycle. */
+  bends: readonly IAutoMovieVector3[];
 }

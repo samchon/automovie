@@ -1,7 +1,7 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { AutoMovieRenderInspectionMarks } from "../../scene/AutoMovieRenderInspectionMarks";
+import type { AutoMovieRenderInspectionMarks } from "../../scene/inspection/AutoMovieRenderInspectionMarks";
 import { isObjectVisibleInHierarchy } from "../displayed-geometry/isObjectVisibleInHierarchy";
 
 /**

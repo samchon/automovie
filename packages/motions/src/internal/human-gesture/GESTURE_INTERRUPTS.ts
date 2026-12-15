@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 
 /** Cut rules for the Everyday gesture template. */
 export const GESTURE_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {

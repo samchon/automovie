@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { AutoMovieHumanoidBone } from "./AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "./IAutoMovieJointAxes";
 import type { IAutoMovieJointConstraint } from "./IAutoMovieJointConstraint";

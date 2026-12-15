@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/AutoMovieCorePhysicalDisturbanceForm";
+import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
 import { scaledPhysicalDisturbanceForm } from "./scaledPhysicalDisturbanceForm";
 
 export function preparePhysicalDisturbanceFormShift(

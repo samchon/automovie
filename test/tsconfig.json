@@ -7,13 +7,16 @@
     "resolveJsonModule": false,
     "jsx": "react-jsx",
     "paths": {
+      "typescript/unstable/ast": ["./node_modules/typescript/dist/ast/index"],
+      "typescript/unstable/fs": ["./node_modules/typescript/dist/api/fs"],
       "typescript/unstable/sync": ["./node_modules/typescript/dist/api/sync/api"]
     },
     "types": ["*"]
   },
   "include": [
     "src",
-    "../packages/template/build/*.ts",
+    "../packages/cli/build/*.ts",
+    "../config/check-sdk.ts",
     "../config/src/**/*.test.ts",
     "../config/src/**/*.test.tsx",
     "../gallery/src/**/*.test.ts",

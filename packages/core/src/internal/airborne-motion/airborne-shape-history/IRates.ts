@@ -1,6 +1,6 @@
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
-import type { AutoMovieCoreKinematicsTypes } from "../../../kinematics/AutoMovieCoreKinematicsTypes";
+import type { AutoMovieCoreKinematicsTypes } from "../../../kinematics/forward/AutoMovieCoreKinematicsTypes";
 
 /**
  * Actual simultaneous common-frame bone-origin metres/second and angular

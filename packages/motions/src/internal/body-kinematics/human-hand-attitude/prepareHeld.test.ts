@@ -33,10 +33,6 @@ import { prepareHeld } from "./prepareHeld";
  * 2. On the default route the same request uses the forearm's twist.
  * 3. A pure turn about the elbow-to-wrist axis leaves the planned arm's wrist
  *    and elbow centres where they were.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the position and orientation obligations for planned and unplanned carries.
- * @evidence contracts/development/testing.md#behavioral-verification Uses one typed stock rig pose, resolves the requested hand orientation from explicit joint angles and calls the held-attitude owner in its planned and default modes.
- * @evidence contracts/development/testing.md#independent-expectations A pure turn around the elbow-to-wrist axis cannot change the arm's endpoints. The planned forearm must retain its known zero twist and the resulting wrist must move away from neutral. The same request can use forearm twist on the default route.
  */
 describe("prepareHeld", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

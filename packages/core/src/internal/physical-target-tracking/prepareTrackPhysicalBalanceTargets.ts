@@ -13,22 +13,22 @@ import type {
 
 import type {
   AutoMovieCorePhysicalBalance,
-} from "../../physics/AutoMovieCorePhysicalBalance";
+} from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import type {
   AutoMovieCorePhysicalRecoverySupportGoals,
-} from "../../physics/AutoMovieCorePhysicalRecoverySupportGoals";
+} from "../../physics/contact/AutoMovieCorePhysicalRecoverySupportGoals";
 import type {
   AutoMovieCorePhysicalSupportFit,
-} from "../../physics/AutoMovieCorePhysicalSupportFit";
+} from "../../physics/contact/AutoMovieCorePhysicalSupportFit";
 import type {
   AutoMovieCorePhysics,
-} from "../../physics/AutoMovieCorePhysics";
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import type {
   AutoMovieCorePhysicsTrackingTypes,
-} from "../../physics/AutoMovieCorePhysicsTrackingTypes";
+} from "../../physics/solver/AutoMovieCorePhysicsTrackingTypes";
 import type {
   AutoMovieCoreXpbdBody,
-} from "../../physics/AutoMovieCoreXpbdBody";
+} from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { preparePhysicalBalancePlanTargets } from "../physical-balance/preparePhysicalBalancePlanTargets";
 import { preparePhysicalBalanceReference } from "../physical-balance/preparePhysicalBalanceReference";
 import {

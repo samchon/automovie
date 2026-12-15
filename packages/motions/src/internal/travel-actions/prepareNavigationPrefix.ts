@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanNavigation } from "../../authoring/AutoMovieMotionHumanNavigation";
+import type { AutoMovieMotionHumanNavigation } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanNavigation";
 import type { prepareLocomotion } from "../step/prepareLocomotion";
 
 /** Fit a shorter continuous part of the same route to the available clock. */

@@ -1,7 +1,7 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
 import { segmentOf } from "../inspection-identity/segmentOf";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
@@ -11,6 +11,7 @@ import { ASSEMBLY } from "./ASSEMBLY";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IDynamicAabbTree } from "./IDynamicAabbTree";
@@ -46,6 +47,7 @@ export function createPersistentCollisionWorld(
   root: THREE.Object3D,
   layerId: string,
   readings: ICollisionGeometryReadings,
+  opaque?: ICollisionPartLayer["opaque"],
 ): IPersistentCollisionWorld {
   const nodes: IPersistentSceneNode[] = [];
   const frontiers: Map<
@@ -102,16 +104,18 @@ export function createPersistentCollisionWorld(
       object.userData[ASSEMBLY];
     const jointedRecord: IJointedRecord | undefined = object.userData[JOINTED];
     const children: readonly THREE.Object3D[] = object.children;
+    const excluded: boolean = readCollisionIntangible(object) || opaque?.has(object) === true;
     nodes.push({
       object,
+      excluded,
       visible: object.visible,
       name: object.name,
-      childCount: object.visible ? children.length : 0,
-      children: object.visible ? [...children] : [],
+      childCount: object.visible && !excluded ? children.length : 0,
+      children: object.visible && !excluded ? [...children] : [],
       assemblyRecord,
       jointedRecord,
     });
-    if (!object.visible) continue;
+    if (!object.visible || excluded) continue;
 
     const entityPath: () => string = (): string =>
       (item.base === "" ? "scene" : item.base) +
@@ -157,6 +161,8 @@ export function createPersistentCollisionWorld(
         isInstancedMesh(object)
       ) {
         unsupportedForPersistent = true;
+        // Only the path to this blocker needs validation on the next draw.
+        break;
       } else {
         meshEntries.push({
           mesh: object,
@@ -168,12 +174,10 @@ export function createPersistentCollisionWorld(
 
     for (let i: number = children.length - 1; i >= 0; --i) {
       const child: THREE.Object3D = children[i]!;
-      // The parent's snapshot keeps the child itself, so only changes inside a
-      // subtree that is no solid go unwatched.
-      if (readCollisionIntangible(child)) continue;
       if (!child.visible) {
         nodes.push({
           object: child,
+          excluded: false,
           visible: false,
           name: child.name,
           childCount: 0,

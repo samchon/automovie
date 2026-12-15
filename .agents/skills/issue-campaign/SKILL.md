@@ -22,7 +22,7 @@ Finish when:
 
 1. Run a complete round over the declared scope under the [review rules](../review/SKILL.md#review-rules).
    - Include real workflows and related issues and pull requests.
-   - Check the [contracts](../contracts/SKILL.md) even where tests pass.
+   - Check behavior against the documented API and its callers even where tests pass.
 2. Check each finding's owner, history and duplicates.
 3. Accept, merge, split or reject each finding.
 4. Repeat full rounds on one baseline until one yields no accepted finding.

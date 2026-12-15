@@ -4,7 +4,7 @@ import {
   type IAutoMovieEvaluateBernstein64,
 } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import type { IBernsteinSample } from "./IBernsteinSample";
 
 /**

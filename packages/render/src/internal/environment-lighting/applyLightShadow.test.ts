@@ -12,6 +12,28 @@ function light(value: object): IAutoMovieLight {
 const shadow = { mapSize: 512, bias: -0.001, normalBias: 0.02, near: 0.5, far: 40 };
 
 describe("applyLightShadow", (): void => {
+  test("retains a device-clamped map until the authored resolution changes", (): void => {
+    const built: THREE.DirectionalLight = new THREE.DirectionalLight();
+    const staged: IAutoMovieLight = light({ castShadow: true, shadow });
+    applyLightShadow(built, staged);
+    built.shadow.mapSize.setScalar(256);
+    const map: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(256, 256);
+    let disposals: number = 0;
+    map.addEventListener("dispose", (): void => { ++disposals; });
+    built.shadow.map = map;
+    applyLightShadow(built, staged);
+    applyLightShadow(built, light({ ...staged, shadow: { ...shadow, bias: 0 } }));
+    assert.equal(disposals, 0);
+    assert.equal(built.shadow.map, map);
+    assert.equal(built.shadow.mapSize.width, 256);
+    assert.equal(built.shadow.bias, 0);
+    applyLightShadow(built, light({ ...staged, shadow: { ...shadow, mapSize: 128 } }));
+    assert.equal(disposals, 1);
+    assert.equal(built.shadow.map, null);
+    assert.equal(built.shadow.mapSize.width, 128);
+    built.dispose();
+  });
+
   test("copies the authored shadow map, bias and camera range onto a shadow-capable light", (): void => {
     const built: THREE.SpotLight = new THREE.SpotLight();
     applyLightShadow(built, light({ castShadow: true, shadow }));

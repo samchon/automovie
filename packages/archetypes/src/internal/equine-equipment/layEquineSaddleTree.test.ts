@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -57,7 +57,6 @@ describe("layEquineSaddleTree", (): void => {
     assert.ok(AutoMovieCoreVector3.distance(seat.frame.translation, { x: 0, y: PROPS.top, z: front }) <= 1e-12);
     assert.ok(seat.depth !== undefined && Math.abs(seat.depth - (front - back)) <= 1e-12);
     assert.equal(seat.width, EQUINE_SADDLE_TREE_WIDTHS.broad);
-    assert.equal(seat.astride, true);
     assert.equal(seat.mount, "left");
     assert.deepEqual(seat.footrests, PROPS.footrests);
   });

@@ -7,13 +7,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import type { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareMeasureHumanGaze as prepareMeasure } from "./prepareMeasureHumanGaze";
+import { prepareHumanGazeRequest } from "./prepareHumanGazeRequest";
 
 /** Bind reaction, turn and seeded dwell to the orienting clock. */
 export function prepareHumanOrientingResponse(
@@ -21,21 +22,26 @@ export function prepareHumanOrientingResponse(
   props: AutoMovieMotionHumanLook.IOrienting,
 ): IAutoMovieResult<AutoMovieMotionHumanLook.IOriented, IAutoMovieMotionError, null> {
   const { cue, duration, field, hold, recruit, target }: AutoMovieMotionHumanLook.IOrienting = props;
+  const read: ReturnType<typeof prepareHumanGazeRequest> =
+    prepareHumanGazeRequest(context, recruit ?? "auto", cue !== undefined);
   const measured: ReturnType<ReturnType<typeof prepareMeasure>> = prepareMeasure(context, {
     target,
     ...(recruit === undefined ? {} : { recruit }),
     ...(cue === undefined ? {} : { cue }),
-  })(0);
+  }, read)(0);
   if (!measured.success) return measured;
   const shift: IAutoMovieMotionHumanLook.IMeasured = measured.value;
-  if (cue === undefined && field !== undefined) {
+  if (field === "recruited" || (cue === undefined && field !== undefined)) {
+    const limit: number = field === "recruited"
+      ? read.shares.eyes + read.shares.head + read.shares.trunk
+      : field;
     const yaw: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
       "yaw",
       shift.yaw,
       {
         kind: "range",
-        minimum: -field === -Infinity ? null : -field,
-        maximum: field === Infinity ? null : field,
+        minimum: limit === Infinity ? null : -limit,
+        maximum: limit === Infinity ? null : limit,
         unit: "degrees",
       },
     );

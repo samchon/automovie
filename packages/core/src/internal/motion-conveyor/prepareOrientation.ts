@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSweepRotation } from "../../geometry/AutoMovieCoreSweepRotation";
+import { AutoMovieCoreSweepRotation } from "../../geometry/sweep/AutoMovieCoreSweepRotation";
 
 /** Use the local basis X = axis, Z = tangent and Y = Z × X. */
 export function prepareOrientation(

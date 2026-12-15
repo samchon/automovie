@@ -1,7 +1,7 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
+import type { AutoMovieArchetypeKayak } from "../../vehicles/water/AutoMovieArchetypeKayak";
 import type { IKayakHullStation } from "./IKayakHullStation";
 import { KAYAK_FLOOR } from "./KAYAK_FLOOR";
 import { KAYAK_PAINT } from "./KAYAK_PAINT";

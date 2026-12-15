@@ -41,9 +41,22 @@ const ray: IInspectionFrameRay = {
 };
 
 test("passes a culled nearer triangle and returns the drawn one behind it", () => {
-  const hit: IAutoMovieMeshRayHit | null = drawnHit(surface(THREE.FrontSide), ray, 2);
+  const pane: IInspectionSurface = surface(THREE.FrontSide);
+  let visits: number = 0;
+  const counted: IInspectionSurface = {
+    ...pane,
+    caster: {
+      ...pane.caster,
+      nearestHit(...args: Parameters<typeof pane.caster.nearestHit>): IAutoMovieMeshRayHit | null {
+        ++visits;
+        return pane.caster.nearestHit(...args);
+      },
+    },
+  };
+  const hit: IAutoMovieMeshRayHit | null = drawnHit(counted, ray, 2);
   assert.equal(hit?.triangle, 1);
   assert.equal(hit?.distance, 1);
+  assert.equal(visits, 1);
 });
 
 test("returns the nearest triangle when both sides draw, and nothing out of reach", () => {

@@ -7,10 +7,6 @@ import type { IAutoMovieHumanSkinPoint } from "@automovie/interface";
 import { prepareLocateHumanSkinPoint } from "./prepareLocateHumanSkinPoint";
 
 describe("prepareLocateHumanSkinPoint", (): void => {
-  /**
-   * @evidence contracts/development/testing.md#behavioral-verification Count triangle range reads before and across two material queries.
-   * @evidence contracts/development/testing.md#independent-expectations Rendering needs no chart. The immutable triangle range is shared by both attachment points.
-   */
   test("builds the chart once on the first attachment query", (): void => {
     let scans: number = 0;
     const indices: ArrayLike<number> = {
@@ -60,5 +56,88 @@ describe("prepareLocateHumanSkinPoint", (): void => {
     assert.equal(edge.weights[edge.vertices.indexOf(1)], 0);
     for (const v of [0, 2])
       assert.ok(nclose(edge.weights[edge.vertices.indexOf(v)]!, 0.5, 1e-13));
+  });
+
+  test("closure-prepare guard: returned locate() performs zero index or coordinate reads after initial lazy build", (): void => {
+    const rawCoordinates: number[] = [
+      0, 0, 0,
+      0, 1, 0,
+      0, 0, 1,
+      0, 1, 1,
+      0, 5, 0,
+      0, 6, 0,
+      0, 5, 1,
+    ];
+    const rawIndices: number[] = [0, 1, 2, 1, 3, 2, 4, 5, 6];
+    let indexReads: number = 0;
+    let coordReads: number = 0;
+    const trackedIndices: ArrayLike<number> = new Proxy(rawIndices, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && Number.isInteger(Number(prop)))
+          ++indexReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const trackedCoords: ArrayLike<number> = new Proxy(rawCoordinates, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && Number.isInteger(Number(prop)))
+          ++coordReads;
+        return Reflect.get(target, prop);
+      },
+    });
+
+    const locate: ReturnType<typeof prepareLocateHumanSkinPoint> =
+      prepareLocateHumanSkinPoint({
+        owners: ["skin"],
+        coordinates: trackedCoords,
+        indices: trackedIndices,
+      });
+    assert.equal(indexReads, 0);
+    assert.equal(coordReads, 0);
+
+    // First query builds the frozen chart index once.
+    const first: IAutoMovieHumanSkinPoint = locate({
+      owner: "skin",
+      station: 0.25,
+      phase: 0.25,
+    });
+    assert.ok(nclose(first.weights[0], 0.5, 1e-12));
+    assert.ok(nclose(first.weights[1], 0.25, 1e-12));
+    assert.ok(nclose(first.weights[2], 0.25, 1e-12));
+    const idxAfterFirst: number = indexReads;
+    const coordAfterFirst: number = coordReads;
+    assert.ok(idxAfterFirst > 0 && coordAfterFirst > 0);
+
+    // Snapshot isolation: mutating raw caller arrays after the lazy chart build
+    // must not alter cached lookup tables.
+    rawCoordinates.fill(99);
+    rawIndices.fill(0);
+
+    // Shuffled and reversed exact-corner and off-vertex queries must match
+    // exact analytic barycentric weights with zero additional index or coordinate reads.
+    const checks: readonly {
+      station: number;
+      phase: number;
+      expectedVerts: readonly [number, number, number];
+      expectedWeights: readonly [number, number, number];
+    }[] = [
+      { station: 5.25, phase: 0.25, expectedVerts: [4, 5, 6], expectedWeights: [0.5, 0.25, 0.25] },
+      { station: 0.75, phase: 0.75, expectedVerts: [1, 3, 2], expectedWeights: [0.25, 0.5, 0.25] },
+      { station: 0, phase: 0, expectedVerts: [0, 1, 2], expectedWeights: [1, 0, 0] },
+      { station: 5, phase: 1, expectedVerts: [4, 5, 6], expectedWeights: [0, 0, 1] },
+      { station: 0.25, phase: 0.25, expectedVerts: [0, 1, 2], expectedWeights: [0.5, 0.25, 0.25] },
+    ];
+    for (const c of checks) {
+      const pt: IAutoMovieHumanSkinPoint = locate({
+        owner: "skin",
+        station: c.station,
+        phase: c.phase,
+      });
+      assert.deepEqual(pt.vertices, c.expectedVerts);
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(nclose(pt.weights[k]!, c.expectedWeights[k]!, 1e-12));
+    }
+    assert.equal(indexReads, idxAfterFirst);
+    assert.equal(coordReads, coordAfterFirst);
   });
 });

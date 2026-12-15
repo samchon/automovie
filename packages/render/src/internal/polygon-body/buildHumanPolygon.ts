@@ -8,7 +8,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import type { AutoMovieRenderHumanPolygon } from "../../scene/skeletal/AutoMovieRenderHumanPolygon";
+import { bindCollisionIntangible } from "../collision-inspection/bindCollisionIntangible";
 import { HUMANOID_JOINT_SOURCES } from "../render-modes/HUMANOID_JOINT_SOURCES";
 import type { IPoseFigure } from "../render-modes/IPoseFigure";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
@@ -18,6 +19,7 @@ import type { IBuildHumanPolygonOptions } from "./IBuildHumanPolygonOptions";
 import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
 import type { IHumanPolygonDrawing } from "./IHumanPolygonDrawing";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
+import { buildHumanPolygonHair } from "./buildHumanPolygonHair";
 import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
 import { createHumanPolygonPalette } from "./createHumanPolygonPalette";
@@ -77,15 +79,6 @@ export function buildHumanPolygon(
 
   /**
    * Resolve an original construction joint or refuse its missing identity.
-   *
-   * Principled implementation: Reads the fixed rest map by exact bone id and
-   * throws instead of inventing a joint. Clear and simple design: One lookup
-   * serves original shape selection. Prohibited implementation shortcuts: No
-   * fallback anatomy or fixture selector is used. Meaningful documentation:
-   * States exact identity and missing-joint refusal. Efficient algorithms:
-   * Constant map lookup. Reuse equivalent work: Reads the map built once from
-   * the supplied rest bones. Bound retention and release resources: Borrows map
-   * entries only for synchronous construction.
    */
   function boneAt(name: string): IAutoMovieHumanBindBone {
     const bone: IAutoMovieHumanBindBone | undefined = bones.get(name);
@@ -117,22 +110,38 @@ export function buildHumanPolygon(
   const palette: ReturnType<typeof createHumanPolygonPalette> =
     createHumanPolygonPalette(material, partMeshes);
   let disposed: boolean = false;
+  const opaque: Map<THREE.Object3D, readonly never[]> = new Map();
+  const detachments: Set<() => void> = new Set();
+
+  /** Keep visual-only ownership on a wrapper so detaching restores the caller's mesh. */
+  function attachAccessory(
+    bone: string,
+    accessory: THREE.Object3D,
+    release?: () => void,
+  ): () => void {
+    if (disposed) throw new Error("Polygon drawing is disposed");
+    const joint: THREE.Group | undefined = groups.get(bone);
+    if (joint === undefined) throw new Error(`Unknown polygon attachment bone: ${bone}`);
+    const mount: THREE.Group = new THREE.Group();
+    bindCollisionIntangible(mount);
+    mount.add(accessory);
+    joint.add(mount);
+    opaque.set(mount, []);
+    function detach(): void {
+      if (!detachments.delete(detach)) return;
+      opaque.delete(mount);
+      mount.removeFromParent();
+      mount.remove(accessory);
+      release?.();
+    }
+    detachments.add(detach);
+    return detach;
+  }
   let applyPose: ReturnType<typeof prepareHumanPolygonPose> | undefined;
   let retirementFailure: IPrimaryFailure | undefined;
 
   /**
    * Guard the existing palette lifetime before replacing display colours.
-   *
-   * Principled implementation: Refuses a disposed drawing and delegates RGB
-   * admission/allocation to the original palette owner. Clear and simple
-   * design: The drawing owns the disposal guard and the palette owns materials.
-   * Prohibited implementation shortcuts: Palette changes alter no geometry or
-   * pose. Meaningful documentation: States lifetime refusal and palette
-   * delegation. Efficient algorithms: Constant guard plus the palette's O(P)
-   * assignment scan. Reuse equivalent work: Reuses emitted meshes and
-   * equal-current-RGB materials. Bound retention and release resources: The
-   * palette owns current/uncertain material pools; this guard adds no native
-   * resource.
    */
   function setPartColors(colors?: Readonly<Record<string, number>>): void {
     if (disposed) throw new Error("Polygon drawing is disposed");
@@ -141,19 +150,6 @@ export function buildHumanPolygon(
 
   /**
    * Register the original module's actual surface and diagnostic bone frames.
-   *
-   * Principled implementation: Calls the unchanged module assembler with the
-   * selected sections and supplied bind-relative placement, then registers its
-   * actual returned objects by exact bone identity. Clear and simple design:
-   * One assembly seam connects original geometry to stable public mesh/group
-   * registries. Prohibited implementation shortcuts: Registry values are
-   * displayed objects rather than collision proxies or reconstructed forms.
-   * Meaningful documentation: States actual-object registration and shared
-   * diagnostic placement. Efficient algorithms: One map lookup/registration
-   * plus the assembler's ring/index work per emitted part. Reuse equivalent
-   * work: Reuses borrowed default materials and a single geometry retirement
-   * inventory. Bound retention and release resources: Newly emitted buffers
-   * transfer to the drawing inventory and registries until terminal disposal.
    */
   function add(
     bone: IAutoMovieHumanBindBone,
@@ -197,21 +193,6 @@ export function buildHumanPolygon(
 
   /**
    * Preserve original one-attempt resource retirement and sticky failures.
-   *
-   * Principled implementation: Attempts every owned geometry/material/palette
-   * and graph-detach operation through the existing reporter; completed
-   * disposal clears registries, and failure is retained/rethrown without retry.
-   * Clear and simple design: One terminal drawing owner coordinates palette
-   * retirement and actual graph release. Prohibited implementation shortcuts:
-   * Separately attached faces/equipment are not silently claimed or disposed.
-   * Meaningful documentation: States one-attempt cleanup, failure retention and
-   * attached-resource ownership. Efficient algorithms: O(R+P) retirement for R
-   * owned buffers/materials and P registered parts; successful repeat is
-   * constant. Reuse equivalent work: Repeated disposal returns or rethrows its
-   * original terminal result instead of rerunning effectful release. Bound
-   * retention and release resources: Clears geometry and registry populations
-   * on success; failed retirement preserves the bounded uncertain owners and
-   * original cause.
    */
   function dispose(primary?: IPrimaryFailure): void {
     if (retirementFailure !== undefined) throw retirementFailure.error;
@@ -221,6 +202,8 @@ export function buildHumanPolygon(
     try {
       reportSceneRetirement(
         [
+          ...detachments,
+          (): void => opaque.clear(),
           ...geometries.map(
             (geometry: THREE.BufferGeometry): (() => void) =>
               (): void =>
@@ -314,6 +297,12 @@ export function buildHumanPolygon(
     },
   );
   const drawing: IHumanPolygonDrawing = {
+    opaque,
+    attachAccessory,
+    attachHair: (hair: AutoMovieRenderHumanPolygon.IHair): (() => void) => {
+      if (disposed) throw new Error("Polygon drawing is disposed");
+      return buildHumanPolygonHair(headBox, hair, attachAccessory);
+    },
     chestDepth,
     object,
     surface,

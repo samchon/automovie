@@ -1,11 +1,9 @@
 import {
-  AutoMovieCoreFilmTolerance,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
@@ -22,22 +20,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareArm as auditArmTangle } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { span } from "../action-placement/span";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
+import { preparePickUpClearance } from "./preparePickUpClearance";
+import { preparePickUpReplacement } from "./preparePickUpReplacement";
 import { resolvePickUpLift } from "./resolvePickUpLift";
 
 /**
@@ -104,18 +100,28 @@ export function preparePickUp(
     ...(calibrated.warnings ?? []),
   ];
   if (!calibrated.success) return warnings.length === 0 ? calibrated : { ...calibrated, warnings };
-  if (calibrated.value !== undefined) {
-    const action: NonNullable<typeof calibrated.value> = calibrated.value;
+  function fromTrajectory(
+    action: NonNullable<typeof calibrated.value>,
+    previous: readonly IAutoMovieMotionError[],
+  ): ReturnType<typeof preparePickUp> {
     const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
       action,
       context,
     );
     const findings: readonly IAutoMovieMotionError[] = [
-      ...warnings,
+      ...previous,
       ...(placed.warnings ?? []),
     ];
     if (!placed.success) return { ...placed, value: null, warnings: findings };
     const plan: typeof placed.value = placed.value;
+    const closed: number | undefined = plan.events.find((event) => event.name === "gripClosed")?.time;
+    const clearance: ReturnType<typeof preparePickUpClearance> | undefined =
+      closed === undefined || closed <= 0 ? undefined : preparePickUpClearance(
+        context, side, closed,
+        plan.events.find((event) => event.name === "liftOff")?.time ?? closed,
+        plan.events.find((event) => event.name === "lifted")?.time ?? closed,
+        plan.end,
+      );
     const pickup: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"pickup">> =
       AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [
@@ -128,7 +134,17 @@ export function preparePickUp(
         ...pickup,
         value: {
           phases: pickup.value,
-          base: prepareHumanPlan(plan),
+          base: prepareHumanPlan(clearance === undefined ? plan : {
+            ...plan,
+            verifyDisplayed: (prepare, span, translation) => [
+              ...(plan.verifyDisplayed?.(prepare, span, translation) ?? []),
+              ...(clearance.verifyDisplayed(prepare, span, translation) ?? []).map(
+                (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+                  ...error, reason: `calibrated pickup: ${error.reason}`,
+                }),
+              ),
+            ],
+          }),
           parts: [],
           decisive: "gripClosed",
         },
@@ -136,6 +152,8 @@ export function preparePickUp(
       { warnings: findings },
     );
   }
+  if (calibrated.value !== undefined)
+    return fromTrajectory(calibrated.value, warnings);
   const lift: number = liftPlan.height;
   const loading: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "grip.load" });
@@ -296,120 +314,83 @@ export function preparePickUp(
       ];
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const gripped: ReturnType<typeof gripOn> = gripOn(
+  const request: IAutoMovieMotionHumanGrip.IOn<string> = {
+    phases,
+    target: grip,
+    side,
+    time: "gripClosed",
+    ...(params.along === undefined ? {} : { along: params.along }),
+    ...(params.use === undefined ? {} : { use: params.use }),
+    stages,
+  };
+  let gripped: ReturnType<typeof gripOn> = gripOn(
     context,
-    {
-      phases,
-      target: grip,
-      side,
-      time: "gripClosed",
-      ...(params.along === undefined ? {} : { along: params.along }),
-      ...(params.use === undefined ? {} : { use: params.use }),
-      stages,
-    },
+    request,
     context.params.use === undefined,
     true,
   );
-  // Escalate an obstructed direct grip approach (for example from a crossed-arm
-  // entry such as brace) to the arm-trajectory planner only when the cheap
-  // keyed reach actually clips the performer's own body.
+  // A floor ball may need a deeper stance than the direct wrist can reach.
+  // Preserve every other refusal and only replace a complete physical grasp.
+  let retry: "reach" | "obstruction" | undefined =
+    !gripped.success && gripped.errors.every((error) => error.kind === "reach")
+      ? "reach"
+      : undefined;
   if (
     gripped.success &&
     context.carrier === undefined &&
-    context.entry.base.kind === "standing"
+    (context.entry.base.kind === "standing" || context.entry.base.kind === "seated")
   ) {
     const closeAt: number = phases.time("gripClosed");
     if (closeAt > 0) {
-      const sample: ReturnType<typeof prepareHumanBeneathObservation> =
-        prepareHumanBeneathObservation(
-          AutoMovieMotionHumanAuthoring.over(context, [base, gripped.value]),
-          phases.end,
-        );
-      const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-        prepareAssembleHumanPosture(context.body);
-      const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
-        context.body,
+      const clearance: ReturnType<typeof preparePickUpClearance> = preparePickUpClearance(
+        context, side, closeAt,
+        lifting ? phases.time("liftOff") : closeAt,
+        lifting ? phases.time("lifted") : closeAt,
+        phases.end,
       );
-      const mine: readonly boolean[] =
-        side === "left"
-          ? context.body.tangle.arms.left
-          : context.body.tangle.arms.right;
-      const segments: AutoMovieHumanoidBone[] = [];
-      const obstacles: AutoMovieHumanoidBone[] = [];
-      for (let index: number = 0; index < context.body.tangle.parts.length; ++index)
-        (mine[index] ? segments : obstacles).push(
-          context.body.tangle.parts[index]!.bone,
-        );
-      const tangle: ReturnType<typeof auditArmTangle> = auditArmTangle(
-        context.body,
-        side,
-        {
-          segments,
-          obstacles,
-          allowance: AutoMovieCoreFilmTolerance.SELF,
-        },
-      );
-      let obstructed: boolean = false;
-      for (const ratio of [0.25, 0.5, 0.75]) {
-        const observed: ReturnType<typeof sample> = sample(closeAt * ratio);
-        if (!observed.success) break;
-        if (
-          tangle(
-            bones(assemble(observed.value).pose),
-            undefined,
-            (degrees: number): boolean => degrees > 0,
-          ) > 0
-        ) {
-          obstructed = true;
-          break;
-        }
+      const direct: ReturnType<typeof gripOn> = clearance.admit(base, gripped.value);
+      if (!direct.success) {
+        if (!direct.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach"))
+          return withContactWarnings(direct, gripped, { warnings: findings });
+        retry = "obstruction";
       }
-      if (obstructed) {
-        const cleared: ReturnType<typeof planCalibratedPickUpGrasp> =
-          planCalibratedPickUpGrasp(context, side, liftPlan, true);
-        if (
-          cleared.success &&
-          cleared.value !== undefined &&
-          cleared.value.contact !== undefined
-        ) {
-          const placed: ReturnType<typeof readHumanActionPlan> =
-            readHumanActionPlan(cleared.value, context);
-          const clearedWarnings: readonly IAutoMovieMotionError[] = [
-            ...warnings,
-            ...(cleared.warnings ?? []),
-            ...(placed.warnings ?? []),
-          ];
-          if (
-            placed.success &&
-            placed.value.events.some(
-              (event: { name: string }): boolean => event.name === "gripClosed",
-            )
-          ) {
-            const plan: typeof placed.value = placed.value;
-            const pickup: ReturnType<
-              typeof AutoMovieMotionHumanPhases.sequenceResult<"pickup">
-            > = AutoMovieMotionHumanPhases.sequenceResult(context, {
-              phases: [
-                { name: "pickup", length: plan.end, fixed: true, event: false },
-              ],
-            });
-            if (pickup.success)
-              return withContactWarnings(
-                {
-                  ...pickup,
-                  value: {
-                    phases: pickup.value,
-                    base: prepareHumanPlan(plan),
-                    parts: [],
-                    decisive: "gripClosed",
-                  },
-                },
-                { warnings: clearedWarnings },
-              );
-          }
-        }
-      }
+      gripped = withContactWarnings(direct, gripped);
     }
+  }
+  if (retry !== undefined && !gripped.success) {
+    const cleared: ReturnType<typeof preparePickUpReplacement> =
+      preparePickUpReplacement(planCalibratedPickUpGrasp(context, side, liftPlan, retry));
+    let rejected: readonly IAutoMovieMotionError[] = cleared.success ? [] : cleared.errors;
+    if (cleared.success && cleared.value !== undefined) {
+      const replacement: ReturnType<typeof preparePickUp> = fromTrajectory(
+        cleared.value,
+        [...warnings, ...(cleared.warnings ?? [])],
+      );
+      if (replacement.success) return replacement;
+      rejected = replacement.errors;
+    }
+    // A stationary alternative that only lacks time is a candidate for
+    // preparePaceHumanMotion. Keep its single error by identity so the
+    // handover can identify the group and whether its clock can stretch.
+    // The direct path's obstruction concerns a different trajectory.
+    if (rejected.length === 1) {
+      const timing: ReturnType<typeof span> = span(rejected[0]);
+      if (timing !== undefined && timing.needs > timing.had)
+        return withContactWarnings(
+          { success: false, value: null, errors: [rejected[0]!] },
+          gripped, cleared, { warnings: findings },
+        );
+    }
+    if (rejected.length !== 0)
+      gripped = {
+        ...gripped,
+        errors: [
+          ...gripped.errors,
+          ...rejected.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+            ...error, reason: `calibrated pickup retry: ${error.reason}`,
+          })),
+        ],
+      };
   }
   const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {
     phases,

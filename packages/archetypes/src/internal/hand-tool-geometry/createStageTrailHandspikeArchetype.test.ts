@@ -22,5 +22,4 @@ test("builds the 53 in, 7.25 lb trail handspike with positive conserved part mas
   }
   close(totalMass, handspike.body.mass, "mass conservation");
   assert.equal(handspike.id, "battery/handspike");
-  assert.equal(handspike.name, "trailHandspike");
 });

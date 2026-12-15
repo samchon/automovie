@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
+import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { CLI_USAGE } from "./CLI_USAGE";
 import { describeCliError } from "./describeCliError";
 import { readCliArguments } from "./readCliArguments";
@@ -68,7 +68,7 @@ export async function runCliCommand(
   cwd: string,
 ): Promise<number> {
   try {
-    const command: AutoMovieCommand = readCliArguments(argv.slice(2));
+    const command: IAutoMovieCommand = readCliArguments(argv.slice(2));
     if (command.command === "help") {
       process.stdout.write(CLI_USAGE);
       return 0;
@@ -77,155 +77,16 @@ export async function runCliCommand(
       process.stdout.write(`${readCliPackageVersion(commandDirectory)}\n`);
       return 0;
     }
-    if (command.command === "capture") {
-      const {
-        runCaptureCommand,
-      }: typeof import("../capture/runCaptureCommand") = await import(
-        "../capture/runCaptureCommand"
-      );
-      return await runCaptureCommand({
-        args: command.args,
-        root: cwd,
-        env: process.env,
-      });
-    }
-    if (command.command === "inspect") {
-      const {
-        runInspectCommand,
-      }: typeof import("../inspect/runInspectCommand") = await import(
-        "../inspect/runInspectCommand"
-      );
-      return await runInspectCommand(
-        { args: command.args, root: cwd },
-        commandDirectory,
-      );
-    }
-    if (command.command === "check") {
-      const { check }: typeof import("../production/check/check") =
-        await import("../production/check/check");
-      return await check({
-        args: command.args,
-        root: cwd,
-        env: process.env,
-      });
-    }
-    if (command.command === "render") {
-      const {
-        runRenderCommand,
-      }: typeof import("../render/runRenderCommand") = await import(
-        "../render/runRenderCommand"
-      );
-      return await runRenderCommand({
-        args: command.args,
-        root: cwd,
-        env: process.env,
-      });
-    }
-    if (command.command === "review") {
-      const {
-        runReviewCommand,
-      }: typeof import("../review/runReviewCommand") = await import(
-        "../review/runReviewCommand"
-      );
-      return await runReviewCommand({
-        args: command.args,
-        root: cwd,
-        env: process.env,
-      });
-    }
-    if (command.command === "physics") {
-      const {
-        runProductionPhysics,
-      }: typeof import("../physics/runProductionPhysics") = await import(
-        "../physics/runProductionPhysics"
-      );
-      const result: Awaited<ReturnType<typeof runProductionPhysics>> =
-        await runProductionPhysics(cwd, command.args);
-      if (!result.success) {
-        console.error(
-          JSON.stringify(
-            {
-              errors: result.errors,
-              completed: result.value === null
-                ? null
-                : {
-                    end: result.value.end,
-                    rate: result.value.rate,
-                    frames: result.value.frames.length,
-                  },
-            },
-            null,
-            2,
-          ),
-        );
-        return 1;
-      }
-      console.log(result.value);
-      return 0;
-    }
-    if (command.command === "candidate") {
-      const {
-        runCandidateCommand,
-      }: typeof import("../candidate/runCandidateCommand") = await import(
-        "../candidate/runCandidateCommand"
-      );
-      console.log(
-        await runCandidateCommand({
-          root: cwd,
-          args: command.args,
-        }),
-      );
-      return 0;
-    }
-    if (command.command === "test") {
-      const {
-        runProductionTests,
-      }: typeof import("../testing/runProductionTests") = await import(
-        "../testing/runProductionTests"
-      );
-      return await runProductionTests(cwd, command.args);
-    }
-    if (command.command === "build") {
-      const [{ buildProductionPage }, { loadProductionDependency }]: [
-        typeof import("../build/buildProductionPage"),
-        typeof import("../production/imports/loadProductionDependency"),
-      ] = await Promise.all([
-        import("../build/buildProductionPage"),
-        import("../production/imports/loadProductionDependency"),
-      ]);
-      return await buildProductionPage({
-        root: cwd,
-        args: command.args,
-        vite: loadProductionDependency(cwd, "vite"),
-      });
-    }
-    if (command.command === "motion-take") {
-      const {
-        runMotionTakeCommand,
-      }: typeof import("../motionTake/runMotionTakeCommand") = await import(
-        "../motionTake/runMotionTakeCommand"
-      );
-      const result: Awaited<ReturnType<typeof runMotionTakeCommand>> =
-        await runMotionTakeCommand({
-          root: cwd,
-          args: command.args,
-        });
-      for (const warning of result.warnings ?? []) console.warn(JSON.stringify(warning));
-      if (!result.success) {
-        for (const error of result.errors) console.error(JSON.stringify(error));
-        return 1;
-      }
-      console.log(result.value);
-      return 0;
+    if (command.command !== "create" && command.command !== "add") {
+      const { loadProductionHost } = await import("./loadProductionHost");
+      return await (
+        await loadProductionHost(cwd)
+      ).run(argv, cwd, commandDirectory);
     }
     const [
       { writeScaffold },
       { selectScaffoldProjectName },
       { promptScaffoldProjectName },
-    ]: [
-      typeof import("../scaffold/writeScaffold"),
-      typeof import("../scaffold/selectScaffoldProjectName"),
-      typeof import("../scaffold/promptScaffoldProjectName"),
     ] = await Promise.all([
       import("../scaffold/writeScaffold"),
       import("../scaffold/selectScaffoldProjectName"),

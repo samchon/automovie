@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
@@ -91,24 +91,51 @@ export function prepareHumanReachEffectorFrame(
       ),
     };
   }
-  // Resolve an authored world frame once. Preserve the normal read path
-  // for a finding so the caller gets its actual sample time and warnings.
-  if (goal.target.type === "world") {
+  // A direct external selector at the frozen opening has no dependency
+  // on the actor's current posture. Composite targets can still depend on
+  // the actor through a second selector. Keep the external opening's
+  // findings together with its value, even if the provider later changes.
+  const external: boolean = !live &&
+    (goal.target.type === "root" || goal.target.type === "link" ||
+      goal.target.type === "site" || goal.target.type === "segment") &&
+    goal.target.entity !== undefined && goal.target.entity !== context.subject;
+  if (goal.target.type === "world" || external) {
     const sample: ReturnType<typeof target.at> = target.at(
       (): IAutoMovieMotionHumanPosture => context.entry.posture,
       props.opening,
     );
-    if (sample.success && !sample.warnings?.length) {
+    if (external && !sample.success) {
+      // Playback admits no refused frame. Report the original failure to
+      // preparation without requesting a possibly different second reading.
+      return Object.assign(
+        (): never => {
+          throw new Error("An admitted frame lost its transform during playback.", { cause: sample });
+        },
+        { observe: (): typeof sample => sample },
+      );
+    }
+    if (sample.success && (external || !sample.warnings?.length)) {
       const fixed: IAutoMovieRigidTransform = locate(sample.value);
-      return Object.assign((): IAutoMovieRigidTransform => fixed, {
-        fixed,
+      const warnings: readonly IAutoMovieMotionError[] | undefined = sample.warnings;
+      // The provider may reuse its rotation. Neither its next read nor a
+      // consumer writing through the returned transform may alter this key.
+      const orientation: IAutoMovieQuaternion = { ...sample.value.rotation };
+      function snapshot(): IAutoMovieRigidTransform {
+        return { position: { ...fixed.position }, rotation: { ...fixed.rotation } };
+      }
+      return Object.assign(snapshot, {
+        ...(warnings?.length ? {} : { fixed: snapshot() }),
         observe(
           _posture: IAutoMovieMotionHumanPosture,
           _time: number,
           axes?: (rotation: IAutoMovieQuaternion) => void,
         ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-          axes?.(sample.value.rotation);
-          return { success: true, value: fixed };
+          axes?.({ ...orientation });
+          return {
+            success: true,
+            value: snapshot(),
+            ...(warnings === undefined ? {} : { warnings }),
+          };
         },
       });
     }
@@ -131,8 +158,9 @@ export function prepareHumanReachEffectorFrame(
       live ? t : props.opening,
     );
     if (!frame.success) return frame;
-    axes?.(frame.value.rotation);
-    return { ...frame, value: locate(frame.value) };
+    const value: IAutoMovieRigidTransform = locate(frame.value);
+    axes?.({ ...frame.value.rotation });
+    return { ...frame, value };
   }
   return Object.assign(read, { observe });
 }

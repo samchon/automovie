@@ -27,6 +27,7 @@ export type * from "./IAutoMovieFrameEdgeError";
 export type * from "./IAutoMovieGeometryError";
 export type * from "./IAutoMovieInspectionCameraRecordError";
 export type * from "./IAutoMovieInspectionError";
+export type * from "./IAutoMovieInspectionRayError";
 export type * from "./IAutoMovieInspectionViewError";
 export type * from "./IAutoMovieMotionError";
 export type * from "./IAutoMovieNavigationRouteOffFloor";

@@ -11,6 +11,8 @@ const { act, object, person, scene } = SceneBuild;
 const LENGTH: number = 3;
 const ROWS: number = 31;
 const DIAMETER: number = 0.02;
+// Support the full radius of the two endpoint particles.
+const BENCH_LENGTH: number = (LENGTH + DIAMETER) / 2;
 const BENCH: number = 1.067;
 const BENCH_DEPTH: number = 0.813;
 const DEPTH: number = 0.06;
@@ -39,8 +41,8 @@ const CORD: IPlaygroundComposition.IObject = {
     },
     colliders: [
       { kind: "box", id: "benches",
-        min: { x: -LENGTH / 2, y: BENCH - 0.04, z: DEPTH - BENCH_DEPTH / 2 },
-        max: { x: LENGTH / 2, y: BENCH, z: DEPTH + BENCH_DEPTH / 2 } },
+        min: { x: -BENCH_LENGTH, y: BENCH - 0.04, z: DEPTH - BENCH_DEPTH / 2 },
+        max: { x: BENCH_LENGTH, y: BENCH, z: DEPTH + BENCH_DEPTH / 2 } },
       { kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 },
     ],
   },
@@ -92,17 +94,17 @@ export const SCENE_TUG_OF_WAR: IScene = scene(
   [
     person("ari", "m1", -MARK, 0.12, 90, [
       act("stand", { hold: READY, sway: 0 }),
-      act("pullRope", pull(29, 28), { sync: { of: "rehearsal", event: "ready" } }),
+      act("pullRope", pull(30, 28), { sync: { of: "rehearsal", event: "ready" } }),
     ]),
     person("bez", "m2", MARK, 0, -90, [
       act("stand", { hold: READY, sway: 0 }),
-      act("pullRope", pull(1, 2), { sync: { of: "rehearsal", event: "ready" } }),
+      act("pullRope", pull(0, 2), { sync: { of: "rehearsal", event: "ready" } }),
     ]),
   ],
   [
     CORD,
-    object("tug-bench-west", "createTable", "bar", -LENGTH / 4, DEPTH, 0, 0, { length: LENGTH / 2, depth: BENCH_DEPTH }),
-    object("tug-bench-east", "createTable", "bar", LENGTH / 4, DEPTH, 0, 0, { length: LENGTH / 2, depth: BENCH_DEPTH }),
+    object("tug-bench-west", "createTable", "bar", -BENCH_LENGTH / 2, DEPTH, 0, 0, { length: BENCH_LENGTH, depth: BENCH_DEPTH }),
+    object("tug-bench-east", "createTable", "bar", BENCH_LENGTH / 2, DEPTH, 0, 0, { length: BENCH_LENGTH, depth: BENCH_DEPTH }),
   ],
   [],
   [],

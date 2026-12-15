@@ -1,6 +1,6 @@
 import type { IAutoMoviePatternTextureTransform } from "../architecture/IAutoMoviePatternTextureTransform";
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
-import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 
 /**
  * A surface whose colour, roughness and relief are generated in code from a

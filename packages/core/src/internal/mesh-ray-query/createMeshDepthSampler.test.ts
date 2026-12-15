@@ -29,6 +29,22 @@ describe("createMeshDepthSampler", () => {
     assert.equal(createMeshDepthSampler(mesh(CUBE, []), "z")(0, 0), null);
   });
 
+  test("spans two stacked sheets by their least and greatest depth and samples a snapshot of the mesh", () => {
+    // Sheets z = u + 2 v and z = 4 + 2 v + u over the same unit corner, meeting
+    // the sampled diagonal's end (1, 1) at neither.
+    const stacked = mesh([0, 0, 0, 1, 0, 1, 0, 1, 2, 0, 0, 4, 0, 1, 6, 1, 0, 5], [0, 1, 2, 3, 4, 5]);
+    const sample = createMeshDepthSampler(stacked, "z");
+    assert.deepEqual([sample(0.25, 0.25), sample(0.5, 0.5), sample(1, 1)], [{ minimum: 0.75, maximum: 4.75 }, { minimum: 1.5, maximum: 5.5 }, null]);
+    stacked.positions.fill(1234);
+    assert.deepEqual(sample(0.25, 0.25), { minimum: 0.75, maximum: 4.75 });
+  });
+
+  test("skips an edge-on triangle and keeps the largest finite depth", () => {
+    assert.equal(createMeshDepthSampler(mesh([0, 0, 0, 1, 0, 1, 2, 0, 0], null), "z")(0.5, 0), null);
+    const M: number = Number.MAX_VALUE;
+    assert.deepEqual(createMeshDepthSampler(mesh([0, 0, M, 1, 0, M, 0, 1, M], null), "z")(0.5, 0.5), { minimum: M, maximum: M });
+  });
+
   test("refuses projected areas and extents that overflow", () => {
     assert.throws(() => createMeshDepthSampler(mesh([0, 0, 0, 1e200, 0, 0, 0, 1e200, 0], null), "z"), /triangle arithmetic must remain finite/);
     const apart: number[] = [-1e308, 0, 0, -1e308 + 1e300, 0, 0, -1e308, 1, 0, 1e308, 0, 0, 1e308 + 1e300, 0, 0, 1e308, 1, 0];

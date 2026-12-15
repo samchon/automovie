@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalBalance } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 
 export function physicalBalanceRetarget(
   input: AutoMovieCorePhysicalBalance.IRetargetInput,

@@ -6,8 +6,6 @@ import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 /**
  * Adjacent columns have different mean shifts. A commissure can receive
  * either side from its incident triangles or neither at exact cancellation.
- *
- * @evidence contracts/development/testing.md#independent-expectations Projecting two upward shifts onto equality preserves their sum. The shared corner has no partner and keeps its shift.
  */
 test("a bilabial stop closes corresponding columns with or without classified corners", (): void => {
   const positions: number[] = [

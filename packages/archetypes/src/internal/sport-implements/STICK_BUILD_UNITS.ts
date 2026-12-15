@@ -1,7 +1,7 @@
 import "@automovie/core";
 
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
+import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArchetypeStick";
 
 /*
  * The sport-stick draw and contacts shared by the individual shape producers.

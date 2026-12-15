@@ -1,4 +1,4 @@
-import type { AutoMovieCorePhysicalDisturbanceFollow } from "../../physics/AutoMovieCorePhysicalDisturbanceFollow";
+import type { AutoMovieCorePhysicalDisturbanceFollow } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceFollow";
 import { preparePhysicalIcpPlannerToolsCubic } from "../icp-planner/preparePhysicalIcpPlannerToolsCubic";
 
 export function preparePhysicalDisturbanceFollowSwing(swing: Omit<AutoMovieCorePhysicalDisturbanceFollow.ISwing, "at">): AutoMovieCorePhysicalDisturbanceFollow.ISwing {

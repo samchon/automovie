@@ -14,25 +14,28 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 const THICK: number = 0.75 * INCH;
 
 test("draws every maker's opening and the provisional 18 to 24 in floor gap", (): void => {
+  type Doors = NonNullable<ReturnType<typeof createSaloonDoorArchetype>["value"]>;
+  const drawn: Doors[] = [];
+  const doors = (seed: number): Doors => (drawn[seed] ??= requireArchetypeFixture(createSaloonDoorArchetype({}, seed)));
   assert.deepEqual(
     [
-      ...archetypeModelSweep([
+      ...archetypeModelSweep.measure([
         {
           name: "saloon door opening",
-          measure: (seed: number): readonly number[] => [requireArchetypeFixture(createSaloonDoorArchetype({}, seed)).affordance("passage").width ?? NaN],
+          measure: (made: Doors): readonly number[] => [made.affordance("passage").width ?? NaN],
           models: [[30 * INCH], [32 * INCH], [36 * INCH]],
           source: "Swinging Cafe Doors",
         },
-      ]),
-      ...archetypeBandSweep([
+      ], doors),
+      ...archetypeBandSweep.measure([
         {
           name: "saloon door floor gap",
-          measure: (seed: number): number => archetypeExtent(requireArchetypeFixture(createSaloonDoorArchetype({}, seed)), "y").low,
+          measure: (made: Doors): number => archetypeExtent(made, "y").low,
           minimum: 18 * INCH,
           maximum: 24 * INCH,
           source: "unbranded installation sheet",
         },
-      ]),
+      ], doors),
     ],
     [],
   );

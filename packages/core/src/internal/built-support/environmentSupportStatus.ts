@@ -8,7 +8,7 @@ import type {
 import {
   AutoMovieCoreSupportTolerance,
 } from "../../architecture/AutoMovieCoreSupportTolerance";
-import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
+import { AutoMovieCoreProp } from "../../film/composition/AutoMovieCoreProp";
 import {
   environmentPlacementBounds,
 } from "../built-placement/environmentPlacementBounds";

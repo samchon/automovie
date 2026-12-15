@@ -3,7 +3,7 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { solidMeshWriteNormal } from "./solidMeshWriteNormal";
 
 export function solidMeshWriteEmit(
@@ -30,8 +30,11 @@ export function solidMeshWriteEmit(
     );
     flip = best >= 0 && AutoMovieCoreSolidVector.dot(solidMeshWriteNormal(mesh, triangles[best]!), sign(best)) < 0;
   }
-  for (const triangle of triangles) {
-    const [a, b, c]: [number, number, number] = triangle;
-    mesh.indices.push(...(flip ? [a, c, b] : [a, b, c]));
+  if (flip) {
+    for (const triangle of triangles)
+      mesh.indices.push(triangle[0], triangle[2], triangle[1]);
+  } else {
+    for (const triangle of triangles)
+      mesh.indices.push(triangle[0], triangle[1], triangle[2]);
   }
 }

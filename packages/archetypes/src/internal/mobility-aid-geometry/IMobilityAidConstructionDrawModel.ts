@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
 
 /** The selected mobility-aid entry and its authored dimensions. */
 export interface IMobilityAidConstructionDrawModel {

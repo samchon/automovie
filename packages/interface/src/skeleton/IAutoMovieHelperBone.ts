@@ -1,4 +1,4 @@
-import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
 import type { AutoMovieSkinHelperBone } from "./AutoMovieSkinHelperBone";
 import type { AutoMovieSkinJoint } from "./AutoMovieSkinJoint";
 import type { IAutoMovieHelperClosure } from "./IAutoMovieHelperClosure";

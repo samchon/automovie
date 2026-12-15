@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -17,7 +18,6 @@ import { wardrobeFinding } from "../../apparel/hands/wardrobeFinding";
 import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "../../apparel/overhead/IHumanClosedCollarRemovalCourse";
-import type { IHumanThreadMeasure } from "../../apparel/overhead/IHumanThreadMeasure";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareLayPreparedLimb } from "../../prepared-track-sampling/prepareLayPreparedLimb";
@@ -36,11 +36,11 @@ export function prepareLiftWrist(
   context: IAutoMovieMotionHumanActionContext,
   track: IAutoMovieMotionHumanPreparedLimb,
   route: IRemovalCourse,
-  times: IHumanThreadMeasure,
+  times: IAutoMovieMotionHumanReach.IThreadMeasure,
   radius: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedLimb | null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const { opening, clear }: IHumanThreadMeasure = times;
+  const { opening, clear }: IAutoMovieMotionHumanReach.IThreadMeasure = times;
   const side = track.limb === "rightArm" ? "right" : "left";
   const hand = prepareHumanPostureLinkFrame(body, `${side}Hand`);
   const elbow = prepareHumanPostureLinkFrame(body, `${side}LowerArm`);

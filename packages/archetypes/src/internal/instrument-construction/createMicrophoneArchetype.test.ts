@@ -28,7 +28,6 @@ describe("createMicrophoneArchetype", (): void => {
   test("holds the handheld by its handle up to the head and sings into its far end", (): void => {
     const microphone = requireArchetypeFixture(createMicrophoneArchetype({ kind: "handheld" }, 2));
     const grip = microphone.affordance("grip");
-    assert.equal(grip.grip, "power");
     near(grip.frame.translation.x, (E835.length - E835.head) / 2, 1e-12, "grip at the handle's middle");
     assert.equal(grip.length, E835.length - E835.head);
     assert.equal(grip.aperture, E835.tail);
@@ -36,23 +35,24 @@ describe("createMicrophoneArchetype", (): void => {
   });
 
   test("draws the stand's low height and boom across the read bands", (): void => {
+    type Sample = NonNullable<ReturnType<typeof createMicrophoneArchetype>["value"]>;
     assert.deepEqual(
-      archetypeBandSweep([
+      archetypeBandSweep.measure([
         {
           name: "stand low height",
           minimum: MS5230F.low[0],
           maximum: MS5230F.low[1],
           source: "Auray MS-5230F",
-          measure: (s: number): number => requireArchetypeFixture(createMicrophoneArchetype({ kind: "boomStand" }, s)).affordance("clip").frame.translation.y,
+          measure: (sample: Sample): number => sample.affordance("clip").frame.translation.y,
         },
         {
           name: "boom",
           minimum: MS5230F.boom[0],
           maximum: MS5230F.boom[1],
           source: "Auray MS-5230F",
-          measure: (s: number): number => requireArchetypeFixture(createMicrophoneArchetype({ kind: "boomStand" }, s)).affordance("clip").frame.translation.z,
+          measure: (sample: Sample): number => sample.affordance("clip").frame.translation.z,
         },
-      ]),
+      ], (seed: number): Sample => requireArchetypeFixture(createMicrophoneArchetype({ kind: "boomStand" }, seed))),
       [],
     );
   });

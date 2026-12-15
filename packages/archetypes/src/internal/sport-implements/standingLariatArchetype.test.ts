@@ -3,7 +3,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
+import type { AutoMovieArchetypeLariat } from "../../sport/equipment/AutoMovieArchetypeLariat";
 import { requireArchetypeFinding } from "../test/archetypes/requireArchetypeFinding";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { standingLariatArchetype } from "./standingLariatArchetype";

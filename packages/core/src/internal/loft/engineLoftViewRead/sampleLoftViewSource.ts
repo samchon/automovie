@@ -13,11 +13,16 @@ import { cap } from "./cap";
 import { chained } from "./chained";
 import { structure } from "./structure";
 
-/** Sample each declared outline once and retain its findings. */
+/** Each read produces a fresh sample. Label only the outlines that fail. */
 export function sampleLoftViewSource<T>(
   source: IAutoMovieLoftViewSource.ISource,
   station: number,
-  read: (outline: IAutoMovieViewOutline.IOutline, station: number, name: string) => IAutoMovieResult<T, IAutoMovieGeometryError, null>,
+  read: (
+    outline: IAutoMovieViewOutline.IOutline,
+    station: number,
+    label: (index: number) => string,
+    index: number,
+  ) => IAutoMovieResult<T, IAutoMovieGeometryError, null>,
   scale: (value: T, sign: number) => T,
   add: (first: T, second: T) => T,
   blend: (value: T, cap: CapReading) => T,
@@ -25,22 +30,24 @@ export function sampleLoftViewSource<T>(
   const accepted: ReturnType<typeof structure> = structure(source);
   const describe = (reason: string): string => `View source at station ${station} mm: ${reason}`;
   if (!accepted.success) return mapGeometryFailureReason(accepted, describe);
-  const errors: IAutoMovieGeometryError[] = [];
-  const warnings: IAutoMovieGeometryError[] = [...(accepted.warnings ?? [])];
+  let errors: IAutoMovieGeometryError[] | undefined;
+  let warnings: IAutoMovieGeometryError[] | undefined =
+    accepted.warnings === undefined ? undefined : [...accepted.warnings];
 
   /** Read an ordered list of equally owned outlines. */
   function list(
     outlines: readonly IAutoMovieViewOutline.IOutline[],
     label: (index: number) => string,
-    map: (value: T, index: number) => T = (value: T): T => value,
+    map?: (value: T, index: number) => T,
   ): T[] {
     const values: T[] = [];
-    for (const [index, outline] of outlines.entries()) {
+    for (let index: number = 0; index < outlines.length; ++index) {
       const sampled: IAutoMovieResult<T, IAutoMovieGeometryError, null> =
-        read(outline, station, label(index));
-      if (sampled.success) values.push(map(sampled.value, index));
-      else errors.push(...mapGeometryFailureReason(sampled, describe).errors);
-      if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
+        read(outlines[index]!, station, label, index);
+      if (sampled.success) values.push(map === undefined ? sampled.value : map(sampled.value, index));
+      else (errors ??= []).push(...mapGeometryFailureReason(sampled, describe).errors);
+      if (sampled.warnings !== undefined)
+        (warnings ??= []).push(...sampled.warnings);
     }
     return values;
   }
@@ -48,7 +55,7 @@ export function sampleLoftViewSource<T>(
   const extents: T[] = list(
     source.extents,
     (q: number): string => `extent ${q}`,
-    (value: T, q: number): T => scale(value, q < 2 ? 1 : -1),
+    (value: T, q: number): T => q < 2 ? value : scale(value, -1),
   );
   const fullness: IAutoMovieLoftViewSource.ISource["fullness"] = source.fullness;
   let shoulders: T[];
@@ -66,14 +73,18 @@ export function sampleLoftViewSource<T>(
       : departures === null ? [owner, owner, owner, owner]
       : departures.map((departure: T): T => add(owner, departure));
   }
-  const w: CapReading = cap(source.caps, station);
-  const eased: boolean = w.active && !chained(source);
-  const output: ILoftViewSample<T> = {
-    extents,
-    shoulders: shoulders.map((value: T): T =>
-      eased ? blend(value, w) : scale(value, 1),
-    ),
-  };
+  // Chain shoulders keep their authored shape even inside an active cap.
+  const w: CapReading | undefined =
+    source.caps.length === 0 || chained(source) ? undefined : cap(source.caps, station);
+  if (w?.active === true) {
+    for (let q: number = 0; q < shoulders.length; ++q)
+      shoulders[q] = blend(shoulders[q]!, w);
+  } else if (fullness.kind === "shoulder" && fullness.departures === null) {
+    // Only the single-owner case aliases one jet across the quarters.
+    for (let q: number = 1; q < shoulders.length; ++q)
+      shoulders[q] = scale(shoulders[q]!, 1);
+  }
+  const output: ILoftViewSample<T> = { extents, shoulders };
   if (fullness.kind === "top") {
     if (fullness.touch !== null)
       output.touch = list(fullness.touch, (q: number): string => `touch ${q}`);
@@ -88,9 +99,11 @@ export function sampleLoftViewSource<T>(
         ),
       );
   }
-  const finding: Pick<IAutoMovieResult.ISuccess<ILoftViewSample<T>, IAutoMovieGeometryError>, "warnings"> =
-    warnings.length === 0 ? {} : { warnings };
-  return errors.length === 0
-    ? { success: true, value: output, ...finding }
-    : { success: false, value: null, errors, ...finding };
+  if (warnings === undefined || warnings.length === 0)
+    return errors === undefined
+      ? { success: true, value: output }
+      : { success: false, value: null, errors };
+  return errors === undefined
+    ? { success: true, value: output, warnings }
+    : { success: false, value: null, errors, warnings };
 }

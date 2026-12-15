@@ -8,7 +8,7 @@ import type {
 
 import {
   AutoMovieMotionHumanFrame,
-} from "../../../../authoring/AutoMovieMotionHumanFrame";
+} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 
 /**

@@ -3,8 +3,8 @@ import type {
   IAutoMovieHumanCalibrationBone,
 } from "@automovie/interface";
 
-import "../../../generation/AutoMovieHumanHandEvents";
-import "../../../generation/AutoMovieHumanHandSide";
+import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
+import "../../../generation/hand/palm/AutoMovieHumanHandSide";
 import { humanHandSideSided } from "../../hand/hand-side/humanHandSideSided";
 
 /**

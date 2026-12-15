@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalControllerCheckpoint } from "@automovie/interface";
 
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/IAutoMovieCorePhysicalBinding";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type { IPhysicalSettledMembership } from "./IPhysicalSettledMembership";
 
 /**

@@ -1,5 +1,7 @@
 import {
   AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
   type AutoMovieCoreMotionKeyCurve,
 } from "@automovie/core";
 import type {
@@ -52,6 +54,24 @@ export function prepareHumanLimbTrackResult(
       return { ...reading, ...(warnings.length === 0 ? {} : { warnings }) };
     fittedKeys.push(reading.value);
   }
+  // The velocity check compares these two displayed keys, so a tangent
+  // adjustment between them cannot recover a missed material point.
+  if (props.shinTime !== undefined) {
+    const center: number = props.keys.findIndex(
+      (key: IHumanLimbKey): boolean => key.time === props.shinTime,
+    );
+    const shin: IFittedHumanLimbKey["shin"] = fittedKeys[center]?.shin;
+    if (shin !== undefined) {
+      for (const index of [center - 1, center + 1]) {
+        const continued: ReturnType<NonNullable<IFittedHumanLimbKey["continueShin"]>> =
+          fittedKeys[index]?.continueShin?.(shin);
+        if (continued?.success) {
+          warnings.push(...(continued.warnings ?? []));
+          fittedKeys[index] = continued.value;
+        }
+      }
+    }
+  }
   for (let from: number = 0; from < fittedKeys.length;) {
     if (fittedKeys[from]!.continueSwivel === undefined) {
       ++from;
@@ -97,6 +117,7 @@ export function prepareHumanLimbTrackResult(
                 ...key.goal,
                 point: seed.wrist.position,
                 rotation: seed.wrist.rotation,
+                ...(seed.knee === undefined ? {} : { bend: seed.knee }),
               },
             };
       return {
@@ -127,14 +148,28 @@ export function prepareHumanLimbTrackResult(
       value: prepareHumanCurve(channel, false, read.value),
     };
   }
-  let position: IAutoMovieMotionHumanPreparedCurve | undefined = placed?.value ?? props.position?.(props.keys);
+  // A free turn about a material contact changes the joint's position.
+  // The prescribed drive must join the same fitted frames as the rotation.
+  let position: IAutoMovieMotionHumanPreparedCurve | undefined = placed?.value ??
+    props.position?.(fittedKeys.some((seed: IFittedHumanLimbKey): boolean => seed.wrist !== undefined)
+      ? fitted.map(({ key }: IFitted): IHumanLimbKey => key)
+      : props.keys);
   if (position === undefined) {
     const path: ReturnType<typeof curve> = curve({
       type: "vector",
-      keys: fitted.map(
-        ({ key }: IFitted): ReturnType<typeof keyHumanLimbPoint> =>
-          keyHumanLimbPoint(key),
-      ),
+      keys: fitted.map(({ key, rotation }: IFitted): ReturnType<typeof keyHumanLimbPoint> => {
+        const point: ReturnType<typeof keyHumanLimbPoint> = keyHumanLimbPoint(key);
+        if (props.pivot === undefined) return point;
+        // Use the displayed key's turn, including any free roll around a bar.
+        // Playback subtracts this same rotated offset at the requested time.
+        return {
+          ...point,
+          value: AutoMovieCoreVector3.add(
+            point.value,
+            AutoMovieCoreQuaternion.rotateVector(rotation, props.pivot),
+          ),
+        };
+      }),
     });
     if (!path.success) return path;
     position = path.value;
@@ -174,6 +209,7 @@ export function prepareHumanLimbTrackResult(
     type: "limb",
     ...prepareHumanTrackBase(props),
     limb: props.limb,
+    ...(props.pivot === undefined ? {} : { pivot: props.pivot }),
     ...(props.input === undefined ? {} : { input: props.input }),
     position,
     rotation: rotation.value,

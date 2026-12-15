@@ -3,8 +3,8 @@ import { nclose, vclose } from "@automovie/config";
 import type { IAutoMovieFramingGoal, IAutoMoviePhysicalSegment, IAutoMovieResolveRelationalGoal, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { PhysicalModelFixtures } from "../internal/test/engine/PhysicalModelFixtures";
-import { AutoMovieCoreQuaternion } from "../math/AutoMovieCoreQuaternion";
-import { AutoMovieCoreVector3 } from "../math/AutoMovieCoreVector3";
+import { AutoMovieCoreQuaternion } from "../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../math/algebra/AutoMovieCoreVector3";
 import { AutoMovieCoreCompositionPose } from "./AutoMovieCoreCompositionPose";
 
 describe("AutoMovieCoreCompositionPose.prepareResolveFraming", (): void => {
@@ -22,10 +22,6 @@ describe("AutoMovieCoreCompositionPose.prepareResolveFraming", (): void => {
    * 2. Two unit spheres at x = -2 and x = 2, bearing pi / 2: target (0, 0, 0),
    *    radius 3, distance 6, camera (6, 0, 0).
    * 3. An unknown subject, a fill of 0 and no subjects are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes one and two enclosing spheres and the unknown subject, zero fill and empty subject refusals.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls CompositionPose.resolveFraming with resident subject spheres and authored bearing, fill and field of view, then checks the returned target, radius and camera coordinates.
-   * @evidence contracts/development/testing.md#independent-expectations The symmetric spheres centred at x = -2 and x = 2 with radius 1 extend to x = -3 and +3. At half fill and a right-angle field, camera distances are twice the measured radii along the declared bearings.
    */
   test("AutoMovieCoreCompositionPose.resolveFraming places a camera so the subjects' enclosing sphere fills the declared share of the vertical field of view, at distance d = r / (fill tan(fov / 2))", (): void => {
     function goal(
@@ -125,10 +121,6 @@ describe("AutoMovieCoreCompositionPose.prepareMutualGoal", (): void => {
    * 5. 2 m apart preferring 1.5 m: no point lies within both limits, refused at the
    *    1.6 m the straight arms span.
    * 6. A zero reach, a reach past the limit and coincident shoulders are refused.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Names intersecting and disjoint reach spheres, preferred-height retention and clamping, straight-arm limits and malformed sides.
-   * @evidence contracts/development/testing.md#behavioral-verification Supplies equal-height shoulder coordinates and reach limits directly to CompositionPose.mutualGoal, then reads the point, reach distances and refusal messages.
-   * @evidence contracts/development/testing.md#independent-expectations Equal sphere radii put the goal midway between shoulders. Pythagoras gives the comfortable drop sqrt(0.11) and the straight-arm drop sqrt(0.39). A gap of 1.5 m gives two 0.75 m reaches, and gaps beyond 1.6 m exceed both limits.
    */
   test("resolveMutualGoal finds where two hands meet", (): void => {
     const reach = { reach: 0.6, limit: 0.8 };
@@ -207,10 +199,6 @@ describe("AutoMovieCoreCompositionPose relational goals", (): void => {
    *    centimetre, the hand's surface on the frozen point.
    * 2. At 2.5 s, past the window, the goal is inactive, has no point, and the
    *    targets are `a`'s prior pose.
-   *
-   * @evidence contracts/development/common.md#meaningful-documentation Describes frozen and tracked reads of a named body region, the centimetre reach limit and inactive restoration of the prior pose.
-   * @evidence contracts/development/testing.md#behavioral-verification Calls CompositionPose.relationalGoal on posed stick figures, checks the named region returned by both lock modes and measures the frozen hand's transformed contact point.
-   * @evidence contracts/development/testing.md#independent-expectations The target translates as -0.4 - 0.1t metres in Z, giving -0.5 m at the window start and -0.55 m at observation. The transformed hand position must be within the authored 0.01 m tolerance, and after 2 s the fixture's prior pose is returned.
    */
   test("resolveRelationalGoal resolves a goal on another subject's named region, never on a scene coordinate: within its window the performer's surface is reached onto the target, read at the window's start under freeze and at the instant under track; outside the window the prior pose returns unchanged", (): void => {
     const { profile } = PhysicalModelFixtures.stickman();

@@ -4,7 +4,7 @@ import type {
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { prepareMotionSpeedProfile } from "../../motion-trajectory/speed-profile/prepareMotionSpeedProfile";
 import type { IMotionTrajectoryPath } from "../geometry/IMotionTrajectoryPath";
 import type { IMotionTrajectoryPathJoin } from "../geometry/IMotionTrajectoryPathJoin";

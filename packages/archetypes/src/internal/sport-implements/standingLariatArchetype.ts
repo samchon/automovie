@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
+import type { AutoMovieArchetypeLariat } from "../../sport/equipment/AutoMovieArchetypeLariat";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
 

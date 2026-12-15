@@ -10,7 +10,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { humanCustodyFrame } from "../prop-custody/humanCustodyFrame";
 import { UP } from "../reference-frames/UP";
 import type { IGrasp } from "./IGrasp";

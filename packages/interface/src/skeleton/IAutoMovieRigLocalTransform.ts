@@ -1,5 +1,5 @@
-import type { AutoMovieQuaternionTuple } from "../geometry/AutoMovieQuaternionTuple";
-import type { AutoMovieVector3Tuple } from "../geometry/AutoMovieVector3Tuple";
+import type { AutoMovieQuaternionTuple } from "../geometry/primitive/AutoMovieQuaternionTuple";
+import type { AutoMovieVector3Tuple } from "../geometry/primitive/AutoMovieVector3Tuple";
 
 /**
  * An absolute rig transform in the parent frame, without scale, supplied as a

@@ -18,6 +18,7 @@ import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShape
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
+import type { HumanArmLinkStations } from "../kinematics/HumanArmLinkStations";
 import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
 import { HUMAN_ARM_EXCESS_CROSSING } from "../solver/HUMAN_ARM_EXCESS_CROSSING";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
@@ -60,6 +61,7 @@ export function prepareCrossing(
   second: IAutoMovieMotionHumanArmGeometry.IPlaced,
   excess?: IHumanArmExcess,
   colliders?: readonly IPlacedHumanArmColliders[],
+  stations?: readonly HumanArmLinkStations[],
 ) => IHumanArmTrajectoryOverlapCrossing[] {
   const floor: number = cut / 1000;
   const certifies: boolean = floor < Infinity;
@@ -139,6 +141,7 @@ export function prepareCrossing(
     second: IAutoMovieMotionHumanArmGeometry.IPlaced,
     excess?: IHumanArmExcess,
     colliders?: readonly IPlacedHumanArmColliders[],
+    stations?: readonly HumanArmLinkStations[],
   ) => IHumanArmTrajectoryOverlapCrossing[]) => {
     const arms: readonly ICrossingArm[] = armsByWaypoint[k]!;
     return (
@@ -146,6 +149,7 @@ export function prepareCrossing(
       second: IAutoMovieMotionHumanArmGeometry.IPlaced,
       excess?: IHumanArmExcess,
       colliders?: readonly IPlacedHumanArmColliders[],
+      stations?: readonly HumanArmLinkStations[],
     ): IHumanArmTrajectoryOverlapCrossing[] => {
       const out: IHumanArmTrajectoryOverlapCrossing[] = [];
       const placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[] = [
@@ -160,6 +164,7 @@ export function prepareCrossing(
         const theirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
           other.shapes;
         const theirCount: number = theirs.length;
+        if (theirCount === 0) continue;
         const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[a]!;
 
         // Each segment's sphere is screened against each shape before its
@@ -167,7 +172,7 @@ export function prepareCrossing(
         const ownCentres: readonly IAutoMovieVector3[] = arm.centres(own);
         const ownerCount: number = ownCentres.length;
         const spaced: Float64Array = new Float64Array(ownerCount * theirCount);
-        const screened: Uint8Array = new Uint8Array(ownerCount * theirCount);
+        let inReach: boolean = false;
         for (let o: number = 0; o < ownerCount; ++o) {
           const centre: IAutoMovieVector3 = ownCentres[o]!;
           const ocx: number = centre.x;
@@ -183,9 +188,12 @@ export function prepareCrossing(
               shape.radius -
               oRad;
             spaced[baseIdx + i] = gap;
-            if (gap < HUMAN_ARM_TRAJECTORY_REACH) screened[baseIdx + i] = 1;
+            if (gap < HUMAN_ARM_TRAJECTORY_REACH) inReach = true;
           }
         }
+        // The margin belongs only to segments that have links. With no
+        // margin requested a separated arm needs no link placements.
+        if (!inReach && excess === undefined) continue;
         const bounds: (HumanArmTrajectoryBox | undefined)[] = new Array(
           theirCount,
         );
@@ -196,7 +204,8 @@ export function prepareCrossing(
         const places: readonly number[][] = OWNERS.map((): number[] =>
           new Array<number>(theirCount).fill(-1),
         );
-        const links = arm.links(own, colliders?.[a]);
+        const links: ReturnType<typeof arm.links> =
+          stations?.[a]?.[k] ?? arm.links(own, colliders?.[a]);
         for (let li: number = 0; li < links.length; ++li) {
           const link = links[li]!;
           let probeBox: HumanArmTrajectoryBox | undefined;
@@ -215,7 +224,7 @@ export function prepareCrossing(
           const lr: number = link.radius;
           for (let i: number = 0; i < theirCount; ++i) {
             const shape: IAutoMovieMotionHumanArmGeometry.IShape = theirs[i]!;
-            if (screened[baseIdx + i] === 0) {
+            if (!(spaced[baseIdx + i]! < HUMAN_ARM_TRAJECTORY_REACH)) {
               if (excess !== undefined)
                 note(
                   excess,

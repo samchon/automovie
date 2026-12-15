@@ -13,7 +13,7 @@ import type {
   IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/AutoMovieHumanCanonicalBind";
+import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
 import { humanShoulderDatumCreate } from "../../arm/shoulder-datum/humanShoulderDatumCreate";
 import { humanBodyAnatomySexOf } from "../../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";

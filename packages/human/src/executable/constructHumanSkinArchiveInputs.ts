@@ -1,0 +1,203 @@
+import { AutoMovieCoreConstruction } from "@automovie/core";
+import type {
+  IAutoMovieConstructionRealization,
+  IAutoMovieHumanF1,
+  IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanSkinPreparationStage,
+} from "@automovie/interface";
+
+import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import { AutoMovieHumanF1 } from "../internal/native-body/f1/AutoMovieHumanF1";
+import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
+import type { IHumanContactRunner } from "../internal/self-contact/IHumanContactRunner";
+import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
+import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
+import { AutoMovieHumanF1EyelidPort } from "../internal/native-body/f1/AutoMovieHumanF1EyelidPort";
+import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
+import { realizeHumanEyePieces } from "../internal/head/eye-construction/realizeHumanEyePieces";
+import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
+import type { IHumanPieceTask } from "./IHumanPieceTask";
+import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
+
+/**
+ * Realize body, eyes, mouth pieces and preparation options from one
+ * pre-realization spec so the Node archive host and Chromium fallback build
+ * identical inputs without duplicating construction wiring.
+ */
+export function constructHumanSkinArchiveInputs(
+  spec: IHumanSkinPreparationSpec,
+  hooks?: {
+    readonly phase?: (name: string) => void;
+    readonly onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
+    readonly onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
+    readonly runPieces?: IHumanSkinArchiveHost["runPieces"];
+    readonly runContact?: IHumanContactRunner;
+    readonly profile?: IHumanConstructionProfile;
+    readonly realizationProfile?: AutoMovieCoreConstruction.IRealizationProfile;
+  },
+): IHumanCaptureSkinFallback {
+  const person: string = spec.revision;
+  const profile: IHumanConstructionProfile | undefined = hooks?.profile;
+  const realizationProfile:
+    | AutoMovieCoreConstruction.IRealizationProfile
+    | undefined = hooks?.realizationProfile;
+  hooks?.phase?.("construction");
+  const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble(
+    undefined,
+    undefined,
+    profile,
+  );
+  const overriddenPhaseFaces: ReadonlySet<string> | undefined =
+    spec.grid === undefined
+      ? undefined
+      : new Set<string>(
+          Object.entries(spec.grid)
+            .filter(
+              ([, faceGrid]: [
+                string,
+                IAutoMovieConstructionRealization.IFaceGrid,
+              ]): boolean => faceGrid.phases !== undefined,
+            )
+            .map(([name]: [string, unknown]): string => name),
+        );
+  const declared: Omit<IAutoMovieHumanF1.IConstruction, "mouth"> & {
+    readonly mouth?: { readonly mouth: IAutoMovieHumanOralAnatomy };
+  } = AutoMovieHumanF1.constructionFrom(
+    placed,
+    spec.construction.sampling.layerMm,
+    undefined,
+    spec.construction,
+    profile,
+    overriddenPhaseFaces,
+    false,
+  );
+  hooks?.phase?.("realization");
+  const chords: Map<string, number> | undefined =
+    spec.chords === undefined
+      ? undefined
+      : new Map<string, number>(Object.entries(spec.chords));
+  const grid:
+    | Map<string, IAutoMovieConstructionRealization.IFaceGrid>
+    | undefined =
+    spec.grid === undefined
+      ? undefined
+      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
+          Object.entries(spec.grid),
+        );
+  if (declared.mouth === undefined)
+    throw new Error(`${person} declares no mouth to prepare its skin with`);
+  const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
+  const eyeGrid:
+    | Map<string, IAutoMovieConstructionRealization.IFaceGrid>
+    | undefined =
+    spec.eyeGrid === undefined
+      ? undefined
+      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
+          Object.entries(spec.eyeGrid),
+        );
+  function realizeBody(): IAutoMovieConstructionRealization.IRealization {
+    const body: IAutoMovieConstructionRealization.IRealization =
+      AutoMovieCoreConstruction.realize(
+        {
+          name: `${person}.body`,
+          root: declared.root,
+          fills: declared.fills,
+        },
+        {
+          chord: spec.chord,
+          ...(chords === undefined ? {} : { chords }),
+          ...(grid === undefined ? {} : { grid }),
+          sources: declared.sources,
+          ...(declared.lofts === undefined ? {} : { lofts: declared.lofts }),
+          ...(realizationProfile === undefined
+            ? {}
+            : { profile: realizationProfile }),
+        },
+      );
+    // Start the detached tail at body completion, before joining any workers.
+    hooks?.phase?.("pieces");
+    return body;
+  }
+  // Keep the instrumented serial reference intact. Only the realized pocket
+  // names determine which globes survive publication, never their geometry.
+  let real: IAutoMovieConstructionRealization.IRealization;
+  let groups: IAutoMovieHumanF1.IPiece[][] | undefined;
+  if (hooks?.runPieces !== undefined && profile === undefined) {
+    const tasks: IHumanPieceTask[] = [];
+    for (const group of ["upper", "lower", "tongue"] as const)
+      tasks.push({
+        group,
+        mouth,
+        ...(spec.mouthLod === undefined ? {} : { lod: spec.mouthLod }),
+      });
+    tasks.push({
+      group: "eye",
+      frames: placed.frames,
+      chord: spec.piecesChord,
+      ...(eyeGrid === undefined ? {} : { grid: eyeGrid }),
+    });
+    [real, groups] = hooks.runPieces(tasks, realizeBody);
+  } else real = realizeBody();
+  const eyes: IAutoMovieHumanF1.IPiece[] = realizeHumanEyePieces(
+    placed,
+    HUMAN_F1_EYE_PARAMS,
+    real.chains,
+    AutoMovieHumanF1EyelidPort.band,
+    spec.piecesChord,
+    profile,
+    eyeGrid,
+    groups === undefined ? undefined : groups[3]![0],
+  );
+  const mouthPieces: IAutoMovieHumanF1.IPiece[] =
+    groups === undefined
+      ? AutoMovieHumanF1.mouthPieces(
+          declared,
+          profile,
+          hydrateHumanSkinMouthLod(spec.mouthLod),
+        )
+      : [
+          groups[0]![0]!,
+          groups[1]![0]!,
+          groups[0]![1]!,
+          groups[1]![1]!,
+          groups[2]![0]!,
+        ];
+  const phase: ((name: string) => void) | undefined = hooks?.phase;
+  return {
+    mesh: real.mesh,
+    frames: placed.frames,
+    options: {
+      revision: spec.revision,
+      ...(spec.skeletonId === undefined ? {} : { skeletonId: spec.skeletonId }),
+      ...(spec.method === undefined ? {} : { method: spec.method }),
+      ...(spec.correctives === undefined
+        ? {}
+        : { correctives: spec.correctives }),
+      ...(spec.contact === undefined ? {} : { contact: spec.contact }),
+      ...(spec.bodyRig === undefined ? {} : { bodyRig: spec.bodyRig }),
+      ...(hooks?.runContact === undefined
+        ? {}
+        : { runContact: hooks.runContact }),
+      ...(phase === undefined
+        ? {}
+        : { onContactProgress: (part: string): void => phase(`contact.${part}`) }),
+      ...(hooks?.onStage === undefined ? {} : { onStage: hooks.onStage }),
+      ...(hooks?.onSubStage === undefined
+        ? {}
+        : { onSubStage: hooks.onSubStage }),
+      eyePieces: eyes,
+      mouthPieces,
+      mouth,
+      faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
+      diagnostics: real.diagnostics,
+      pieceDiagnostics: Object.fromEntries(
+        [...eyes, ...mouthPieces].map(
+          (piece: IAutoMovieHumanF1.IPiece): [string, readonly string[]] => [
+            piece.name,
+            piece.diagnostics,
+          ],
+        ),
+      ),
+    },
+  };
+}

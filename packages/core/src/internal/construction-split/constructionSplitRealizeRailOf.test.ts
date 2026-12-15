@@ -7,8 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieCoreConstruction } from "../../geometry/AutoMovieCoreConstruction";
-import { AutoMovieCoreSolidChain } from "../../geometry/AutoMovieCoreSolidChain";
+import { AutoMovieCoreConstruction } from "../../geometry/construction/AutoMovieCoreConstruction";
+import { AutoMovieCoreSolidChain } from "../../geometry/solid/AutoMovieCoreSolidChain";
 import { ConstructionNativeContinuation } from "../test/engine/construction/ConstructionNativeContinuation";
 import { ConstructionSplitFan } from "../test/engine/construction/ConstructionSplitFan";
 import { ConstructionSplitSeam } from "../test/engine/construction/ConstructionSplitSeam";

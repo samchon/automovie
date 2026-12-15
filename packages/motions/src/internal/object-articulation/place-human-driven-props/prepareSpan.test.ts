@@ -2,13 +2,19 @@ import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieMotionHumanPreparedProp } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPreparedProp,
+  IAutoMoviePose,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { preparedMotion } from "../../test/motions/preparedMotion";
 
 import { prepareSpan } from "./prepareSpan";
+import type { Action } from "./Action";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
@@ -35,6 +41,49 @@ describe("prepareSpan", () => {
       origins: [tilted.x, tilted.y, tilted.z, tilted.w],
     },
   };
+
+  test("an independent root carries the prop through its entry blend", async () => {
+    const track: IAutoMovieMotionHumanPreparedProp = {
+      ...baseTrack, input: "carrier", source: 0,
+    };
+    const action: Action = {
+      offset: 2,
+      entryTime: 2,
+      end: 3.5,
+      context: motionActionContext(await humanFixtureBody("m-average"), {}),
+      motion: {
+        ...preparedMotion.part({ tracks: [track] }),
+        inputs: [{ name: "carrier", target: { type: "root" } }],
+        end: 1.5,
+        interrupts: {},
+      },
+    };
+    const plain: ReturnType<typeof prepareSpan> = prepareSpan({ ...action }, track);
+    const reference: NonNullable<typeof plain.value> = requireMotionValue(plain);
+    action.transition = {
+      duration: 0.5,
+      cut: 2,
+      offset(elapsed: number, pose: IAutoMoviePose): IAutoMoviePose {
+        assert.ok(pose.root);
+        const translation: IAutoMovieVector3 = pose.root.translation;
+        return {
+          ...pose,
+          root: {
+            ...pose.root,
+            translation: { ...translation, y: translation.y + (0.5 - elapsed) / 100 },
+          },
+        };
+      },
+    };
+    const blended: NonNullable<typeof plain.value> = requireMotionValue(
+      prepareSpan(action, track),
+    );
+    const at: IAutoMovieRigidTransform = reference.frame(2.25);
+    assert.ok(vclose(blended.frame(2.25).position, {
+      ...at.position, y: at.position.y + 0.0025,
+    }, 1e-12));
+    assert.deepEqual(blended.frame(2.75), reference.frame(2.75));
+  });
 
   test("evaluates local prop curves on the film clock, uprights tilted frames when upright is true, and refuses self-referential inputs", async () => {
     const body = await humanFixtureBody("m-average");

@@ -1,6 +1,6 @@
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionAirborneTakeoff } from "../../motion/AutoMovieCoreMotionAirborneTakeoff";
+import type { AutoMovieCoreMotionAirborneTakeoff } from "../../motion/trajectory/AutoMovieCoreMotionAirborneTakeoff";
 import type { IAggregate as IAirborneQuadratureAggregateTypesAggregate } from "../airborne-motion/airborne-quadrature-aggregate-types/IAggregate";
 import type { INode as IAirborneQuadratureAggregateTypesNode } from "../airborne-motion/airborne-quadrature-aggregate-types/INode";
 import type { IPanel as IAirborneQuadratureAggregateTypesPanel } from "../airborne-motion/airborne-quadrature-aggregate-types/IPanel";

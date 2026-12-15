@@ -11,24 +11,26 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-} from "../../authoring";
+} from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanUtensilTasks,
-} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+} from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 
-/** Share the fixed world course across the entering shaft or handle grips. */
+/** Share one world course across the shaft or handle grips. */
 export function prepareHumanCleaningStroke(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IFloorStroke>,
   family: "sweep" | "mop" | "vacuum",
   turn: "swept" | "pushed" | "forward",
   holders: readonly IAutoMovieMotionHumanCustody.IHolder<"start" | "stroke" | typeof turn | "recovered" | "end">[],
+  approachSeconds?: number,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { tool, frame, ready, far, recovered, strokeSeconds, recoverSeconds } =
     context.params;
   for (const [axis, value] of [
+    ...(approachSeconds === undefined ? [] : [["approachSeconds", approachSeconds] as const]),
     ["strokeSeconds", strokeSeconds],
     ["recoverSeconds", recoverSeconds],
   ] as const) {
@@ -40,16 +42,19 @@ export function prepareHumanCleaningStroke(
     if (!duration.success)
       return humanValidationFailure(context, duration.errors);
   }
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"stroke" | typeof turn | "recovered">> =
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "stroke" | typeof turn | "recovered">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
+        ...(approachSeconds === undefined ? [] : [
+          { name: "approach" as const, length: approachSeconds, fixed: true },
+        ]),
         { name: "stroke", length: strokeSeconds, fixed: true },
         { name: turn, length: recoverSeconds, fixed: true },
         { name: "recovered", length: 0, fixed: true },
       ],
     });
   if (!timed.success) return timed;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | typeof turn | "recovered" | "end"> =
+  const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "stroke" | typeof turn | "recovered" | "end"> =
     timed.value;
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
@@ -64,10 +69,15 @@ export function prepareHumanCleaningStroke(
             phases,
             prop: tool,
             frame,
-            holders,
-            recourse: [],
+            ...(approachSeconds === undefined
+              ? { holders, recourse: [] }
+              : {
+                  approach: "together" as const,
+                  holders: holders.map((holder) => ({ ...holder, start: "stroke" as const })),
+                  recourse: ["lean", "lower"] as const,
+                }),
             path: [
-              { time: "start", pose: ready },
+              { time: "stroke", pose: ready },
               { time: turn, pose: far },
               { time: "recovered", pose: recovered },
             ],

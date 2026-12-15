@@ -6,10 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreShot } from "../../film/AutoMovieCoreShot";
+import { AutoMovieCoreShot } from "../../film/grammar/AutoMovieCoreShot";
 import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
 import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 import type { ICompilePerformShotFocusPullResult } from "./ICompilePerformShotFocusPullResult";
+import type { IPointAt } from "./IPointAt";
 import { prepareSampledPoint } from "./prepareSampledPoint";
 
 /**
@@ -88,6 +89,10 @@ export function compilePerformShotFocusPull(
     return prepared;
   }
 
+  // Only the two marks of this pull share fixed readers. A live resolver
+  // can edit the borrowed motions just as it can edit the object clips.
+  const roots: Map<string, IPointAt> | undefined =
+    context.targetAt === undefined ? new Map() : undefined;
   const motionContext: IAutoMovieCorePerformShotGateContext = {
     ...context,
     targetAt: (
@@ -95,7 +100,7 @@ export function compilePerformShotFocusPull(
       t: number,
     ): IAutoMovieVector3 | null =>
       context.targetAt?.(target, t) ??
-      prepareSampledPoint(context, props, target, prepareObjects)(t),
+      prepareSampledPoint(context, props, target, prepareObjects, roots)(t),
   };
   const focus: IAutoMovieVector3 | null =
     action.focus === undefined

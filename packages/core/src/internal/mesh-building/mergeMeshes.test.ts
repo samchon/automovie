@@ -36,6 +36,28 @@ describe("mergeMeshes", (): void => {
     assert.deepEqual(merged.reliefWeights, [0, 0.5, 1, 1, 1, 1]);
   });
 
+  test("merges arrays past the argument-spread limit and an empty list", (): void => {
+    const vertexCount: number = 48_004;
+    const large: IAutoMovieMesh = {
+      positions: Array<number>(vertexCount * 3).fill(0),
+      normals: null,
+      uvs: null,
+      indices: Array<number>(216_000).fill(vertexCount - 1),
+      skin: null,
+    };
+    const result: IAutoMovieMesh = mergeMeshes([large, triangle(0)]);
+    assert.equal(result.positions.length, (vertexCount + 3) * 3);
+    assert.equal(result.indices!.length, 216_003);
+    assert.deepEqual(result.indices!.slice(-4), [vertexCount - 1, vertexCount, vertexCount + 1, vertexCount + 2]);
+    assert.equal(result.normals, null);
+    assert.equal(result.uvs, null);
+    assert.deepEqual(mergeMeshes([]).positions, []);
+  });
+
+  test("refuses a member index past its own vertices", (): void => {
+    assert.throws(() => mergeMeshes([{ ...triangle(0), indices: [0, 1, 3] }]), /indexes a vertex/);
+  });
+
   test("refuses skinning and per-vertex attributes of the wrong length", (): void => {
     assert.throws(
       () => mergeMeshes([{ ...triangle(0), skin: {} as IAutoMovieMesh["skin"] }]),

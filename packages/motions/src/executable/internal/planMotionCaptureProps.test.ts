@@ -14,10 +14,6 @@ import { assertDeepClose } from "../../internal/test/motions/assertDeepClose";
 /**
  * Plan a case's playback props: its drawn instants, then the 32 Hz grid up to
  * the last, with its ghost styling kept.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Defines the capture frame grid and ghost styling.
- * @evidence contracts/development/testing.md#behavioral-verification Builds capture props from unordered requested times and a ghost.
- * @evidence contracts/development/testing.md#independent-expectations Instants at 0.1 s and 0.05 s keep their order, the 32 Hz grid covers 0 through 3/32 s and the case lasts 4/32 s, with the ghost's 0.4 opacity.
  */
 test("plans the drawn instants, the 32 Hz grid and the ghost", async () => {
   const fixture: IHumanFixture = await humanFixture("m-average");

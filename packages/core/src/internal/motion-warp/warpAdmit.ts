@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionWarp } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionWarp } from "../../motion/AutoMovieCoreMotionWarp";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionWarp } from "../../motion/interpolation/AutoMovieCoreMotionWarp";
 
 /**
  * Admit a landing correction within its stretch and turn limits.

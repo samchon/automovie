@@ -3,7 +3,7 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 
 export function solidMeshWriteNormal(
   mesh: Pick<IAutoMovieSolidMesh.IMesh, "positions">,

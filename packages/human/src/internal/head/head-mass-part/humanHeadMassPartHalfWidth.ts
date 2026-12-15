@@ -13,13 +13,6 @@ import { humanHeadVaultCranialWidth } from "../head-vault/humanHeadVaultCranialW
  *
  * @param plan The landmark skeleton.
  * @param y Height, mm.
- * @evidence contracts/common.md#principled-implementation Reads the retained analytic vault/base/jaw width convention for HeadMasses' separate relief transfer.
- * @evidence contracts/common.md#clear-and-simple-design This template helper is distinct from emitted source constraints and actual native section readers.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts It is neither an actual mesh width nor proof of a named emitted caliper.
- * @evidence contracts/common.md#meaningful-documentation Names template ownership and calibration units.
- * @evidence contracts/performance.md#efficient-algorithms Constant branch and polynomial arithmetic.
- * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
- * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources Returns one scalar with no retained resources.
  */
 export function humanHeadMassPartHalfWidth(
   plan: IAutoMovieHumanHeadLayout,

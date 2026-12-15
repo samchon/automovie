@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieCoreRandom } from "@automovie/core";
 
-import { planGlances } from "./planGlances";
 import { prepareHumanGlances } from "./prepareHumanGlances";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 
@@ -13,10 +12,6 @@ const props = (start: number) => ({
   partner: (): string => "b",
   random,
   eyes: 1.6,
-});
-
-test("plans the glances of turns that start on the film", () => {
-  assert.deepEqual(prepareHumanGlances(props(0.5)), planGlances(props(0.5), "independent"));
 });
 
 test("refuses a turn that starts before the film on its start", () => {

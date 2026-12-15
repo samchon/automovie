@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreDistalEndSwivelReadings } from "../../kinematics/AutoMovieCoreDistalEndSwivelReadings";
-import type { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/AutoMovieCoreKinematicsJointRotation";
+import type { AutoMovieCoreDistalEndSwivelReadings } from "../../kinematics/inverse/AutoMovieCoreDistalEndSwivelReadings";
+import type { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import type { prepareBoxExcludedSwivels } from "../joint-rom/prepareBoxExcludedSwivels";
 import type { prepareBoxLeastSwivels } from "../joint-rom/prepareBoxLeastSwivels";
 import type { prepareDistalEndSwivelArcs } from "../joint-rom/prepareDistalEndSwivelArcs";

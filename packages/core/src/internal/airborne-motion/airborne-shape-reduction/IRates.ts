@@ -1,4 +1,4 @@
-import type { AutoMovieCoreKinematicsTypes } from "../../../kinematics/AutoMovieCoreKinematicsTypes";
+import type { AutoMovieCoreKinematicsTypes } from "../../../kinematics/forward/AutoMovieCoreKinematicsTypes";
 
 export type IRates = readonly (
   | AutoMovieCoreKinematicsTypes.IAutoMovieCoreKinematicsBoneRate

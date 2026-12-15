@@ -1,0 +1,10 @@
+export type * from "./IAutoMovieCaptureDrawing";
+export type * from "./IAutoMovieCaptureRecordDrawnCell";
+export type * from "./IAutoMovieDrawCall";
+export type * from "./IAutoMovieDrawDescription";
+export type * from "./IAutoMovieDrawResult";
+export type * from "./IAutoMovieDrawnMouth";
+export type * from "./IAutoMovieDrawnPass";
+export type * from "./IAutoMovieDrawnPicture";
+export type * from "./IAutoMovieDrawnVideoResult";
+export type * from "./IAutoMoviePlanViewerFrameTimesRequest";

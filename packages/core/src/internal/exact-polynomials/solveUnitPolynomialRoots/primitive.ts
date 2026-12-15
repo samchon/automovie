@@ -1,3 +1,5 @@
+import { gcd } from "../motionKeyFraction/gcd";
+
 /**
  * Divide a polynomial by its positive content.
  *
@@ -7,11 +9,8 @@
 export function primitive(polynomial: bigint[]): bigint[] {
   let content: bigint = 0n;
   for (const coefficient of polynomial) {
-    let remainder: bigint = coefficient;
-    while (remainder !== 0n)
-      [content, remainder] = [remainder, content % remainder];
-    if (content === 1n || content === -1n) return polynomial;
+    content = gcd(content, coefficient);
+    if (content === 1n) return polynomial;
   }
-  if (content < 0n) content = -content;
   return polynomial.map((coefficient: bigint): bigint => coefficient / content);
 }

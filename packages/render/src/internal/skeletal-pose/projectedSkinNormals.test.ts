@@ -3,20 +3,17 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
-import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { applySceneExpression } from "./applySceneExpression";
+import { evaluateSparseMorphNormal } from "./evaluateSparseMorphNormal";
 
 for (const method of ["linear", "dual-quaternion"] as const)
   for (const scaled of [false, true])
-    /**
-     * @evidence contracts/development/common.md#meaningful-documentation A bend with or without a scaled helper changes the tangent plane of the tube's three mixed rings and both adjacent rigid rings. A position-only correction leaves highlights on the old surface.
-     * @evidence contracts/development/testing.md#behavioral-verification Reassemble the bent tube across render pieces. Compare each projected normal with the drawn surface, check a sibling and return to rest.
-     * @evidence contracts/development/testing.md#independent-expectations Three computes area-weighted vertex normals on the original connectivity from independently skinned float positions. The tolerance allows float32 subtraction on a tube with 78 mm edges.
-     */
     test(`the projected tube's normals follow its surface under ${method} with helper scale ${scaled}`, (): void => {
       const model: IAutoMovieModel = createSkinnedTubeModel(method);
       const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
@@ -105,11 +102,16 @@ for (const method of ["linear", "dual-quaternion"] as const)
             }
             piece.getVertexPosition(k, p).toArray(positions, 3 * v);
             n.set(normal.getX(k), normal.getY(k), normal.getZ(k), 0);
-            for (const [i, delta] of (piece.geometry.morphAttributes.normal ?? []).entries()) {
-              const weight: number = piece.morphTargetInfluences![i]!;
-              n.x += weight * delta.getX(k);
-              n.y += weight * delta.getY(k);
-              n.z += weight * delta.getZ(k);
+            const sparse = readSparseMorphLayout(piece.geometry);
+            if (sparse !== undefined && piece.morphTargetInfluences !== undefined) {
+              evaluateSparseMorphNormal(sparse, k, piece.morphTargetInfluences, n);
+            } else {
+              for (const [i, delta] of (piece.geometry.morphAttributes.normal ?? []).entries()) {
+                const weight: number = piece.morphTargetInfluences![i]!;
+                n.x += weight * delta.getX(k);
+                n.y += weight * delta.getY(k);
+                n.z += weight * delta.getZ(k);
+              }
             }
             piece.applyBoneTransform(k, n);
             p.set(n.x, n.y, n.z).normalize().toArray(normals, 3 * v);

@@ -7,15 +7,17 @@ import { requireSceneResult } from "./requireSceneResult";
 import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
+import { checkBallYard } from "./checkBallYard";
 
 /** The stock `contact.point` allowance at a displayed strike, in metres. */
 const CONTACT_POINT: number = 0.001;
 
 /** The normal scene job reads actual material contact and ball ownership. */
 export namespace checkSportImpacts {
-  /** The authored first takes of the public sports scenes. */
+  /** Check ball transfers and releases on their played takes. */
   export const READERS: readonly checkSceneTakes.IReader[] = [
-    { scene: "at-bat", takes: [0], read: atBat },
+    { scene: "ball-yard", takes: [0, 1, 2, 3], read: checkBallYard },
+    { scene: "at-bat", takes: [0, 1, 2, 3], read: atBat },
     { scene: "golf", takes: [0], read: golf },
     { scene: "throwing-circle", takes: [0], read: hammer },
   ];
@@ -35,6 +37,9 @@ function atBat(played: checkSceneTakes.IPlayed): void {
   contact(bat, baseball, hit, "bat", "strike");
   assert(pitch.published.velocity.z < 0 && hit.published.velocity.z > 0, "the bat sends the ball back into the field");
   assert(hit.capturedAt !== undefined && hit.capturedAt > hit.launch, "the fielder takes the ball out of play");
+  assert.equal(hit.contact?.struck.kind, "ground");
+  assert.equal(hit.contact?.outcome, "bounce");
+  assert(hit.end < hit.capturedAt, "the ball bounces before it reaches the glove");
   const glove = fielderGlove(hit.capturedAt)("pocket").pose;
   const caught = baseball(hit.capturedAt)("grip");
   const diameter = caught.site.aperture;

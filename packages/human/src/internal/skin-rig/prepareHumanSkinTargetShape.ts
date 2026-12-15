@@ -7,6 +7,13 @@
  * the rest normal, so the shading follows the shape the target makes. The
  * triangles round each vertex are gathered once and serve every target.
  *
+ * When `reach` names the superset of vertices the caller's targets may move,
+ * the vertex-triangle fan, stamp buffers and lazy posed cache are scoped to
+ * the two-ring submesh around `reach` instead of the entire body, producing
+ * bit-identical outputs while avoiding whole-body buffer allocations. If a
+ * later call moves a vertex outside `reach`, the fan transparently expands to
+ * the full mesh once.
+ *
  * A target the skinning turns as it applies, a corrective stored by the
  * skinning's inverse (Lewis, Cordner and Fong 2000), takes its normal from
  * the posed surface it makes instead, carried back by the same inverse: the
@@ -18,16 +25,20 @@
  *
  * @param mesh The skin's rest positions, area-weighted unit normals and
  *   triangles.
+ * @param reach Optional superset of vertex indices that targets may move.
  * @returns For a shift per vertex and the vertices it moves, and for a
  *   target the skinning turns its posed surface by vertex and the inverse
  *   that carries a normal back to the rest frame, the target's ascending
  *   indices, position deltas and normal deltas; the caller clears its shifts.
  */
-export function prepareHumanSkinTargetShape(mesh: {
-  positions: ArrayLike<number>;
-  normals: ArrayLike<number>;
-  indices: ArrayLike<number>;
-}): (
+export function prepareHumanSkinTargetShape(
+  mesh: {
+    positions: ArrayLike<number>;
+    normals: ArrayLike<number>;
+    indices: ArrayLike<number>;
+  },
+  reach?: Iterable<number>,
+): (
   shift: Float64Array,
   moved: readonly number[],
   pose?: {
@@ -37,25 +48,199 @@ export function prepareHumanSkinTargetShape(mesh: {
 ) => { indices: number[]; positions: number[]; normals: number[] } {
   const vertexCount: number = mesh.positions.length / 3;
   const triangleCount: number = mesh.indices.length / 3;
-  const fanStarts: Int32Array = new Int32Array(vertexCount + 1);
-  for (let k: number = 0; k < 3 * triangleCount; ++k)
-    ++fanStarts[mesh.indices[k]! + 1]!;
-  for (let v: number = 0; v < vertexCount; ++v)
-    fanStarts[v + 1]! += fanStarts[v]!;
-  const fans: Int32Array = new Int32Array(3 * triangleCount);
-  const next: Int32Array = fanStarts.slice(0, vertexCount);
-  for (let k: number = 0; k < 3 * triangleCount; ++k)
-    fans[next[mesh.indices[k]!]!++] = Math.floor(k / 3);
-  const turned: Uint8Array = new Uint8Array(vertexCount);
-  const stamps: Int32Array = new Int32Array(triangleCount);
+  const meshPositions: ArrayLike<number> = mesh.positions;
+  const meshNormals: ArrayLike<number> = mesh.normals;
+  const meshIndices: ArrayLike<number> = mesh.indices;
+
+  interface IScopedFan {
+    full: boolean;
+    /** Exact membership mask for declared `reach` (`1` inside, `0` outside), or `null` when `full`. */
+    inReach: Uint8Array | null;
+    /** Local vertex id in `[0, ring1Count)` for 1-ring vertices, `[ring1Count, ring2Count)` for 2-ring corners, `-1` outside. */
+    localOf: Int32Array | null;
+    ring1Count: number;
+    ring2Count: number;
+    /** Triangle vertices as global vertex indices, 3 per kept triangle (or `meshIndices` when `full`). */
+    triVerts: ArrayLike<number>;
+    fanStarts: Int32Array;
+    fans: Int32Array;
+    turned: Uint8Array;
+    turnedBuffer: Int32Array;
+    stamps: Int32Array;
+    accumulated: Float64Array;
+    posed: Float64Array | null;
+    posedStamps: Int32Array | null;
+  }
+
+  function buildFull(): IScopedFan {
+    const fanStarts: Int32Array = new Int32Array(vertexCount + 1);
+    const indexLen: number = 3 * triangleCount;
+    for (let k: number = 0; k < indexLen; ++k) {
+      const idx: number = meshIndices[k]! + 1;
+      fanStarts[idx] = fanStarts[idx]! + 1;
+    }
+    for (let v: number = 0; v < vertexCount; ++v)
+      fanStarts[v + 1] = fanStarts[v + 1]! + fanStarts[v]!;
+    const fans: Int32Array = new Int32Array(indexLen);
+    const next: Int32Array = fanStarts.slice(0, vertexCount);
+    for (let t: number = 0; t < triangleCount; ++t) {
+      const base: number = 3 * t;
+      const v0: number = meshIndices[base]!;
+      const v1: number = meshIndices[base + 1]!;
+      const v2: number = meshIndices[base + 2]!;
+      const p0: number = next[v0]!;
+      next[v0] = p0 + 1;
+      fans[p0] = t;
+      const p1: number = next[v1]!;
+      next[v1] = p1 + 1;
+      fans[p1] = t;
+      const p2: number = next[v2]!;
+      next[v2] = p2 + 1;
+      fans[p2] = t;
+    }
+    return {
+      full: true,
+      inReach: null,
+      localOf: null,
+      ring1Count: vertexCount,
+      ring2Count: vertexCount,
+      triVerts: meshIndices,
+      fanStarts,
+      fans,
+      turned: new Uint8Array(vertexCount),
+      turnedBuffer: new Int32Array(vertexCount),
+      stamps: new Int32Array(triangleCount),
+      accumulated: new Float64Array(3 * vertexCount),
+      posed: null,
+      posedStamps: null,
+    };
+  }
+
+  function buildScoped(scope: Iterable<number>): IScopedFan {
+    const inReach: Uint8Array = new Uint8Array(vertexCount);
+    let reachCount: number = 0;
+    for (const v of scope) {
+      if (v >= 0 && v < vertexCount && inReach[v] === 0) {
+        inReach[v] = 1;
+        ++reachCount;
+      }
+    }
+    if (reachCount === 0 || reachCount * 2 >= vertexCount) return buildFull();
+
+    // Pass 1: mark the 1-ring of `reach` (every vertex that can enter `turnedVertices`).
+    const inRing1: Uint8Array = new Uint8Array(vertexCount);
+    for (let v: number = 0; v < vertexCount; ++v)
+      if (inReach[v] === 1) inRing1[v] = 1;
+    for (let t: number = 0; t < triangleCount; ++t) {
+      const base: number = 3 * t;
+      const v0: number = meshIndices[base]!;
+      const v1: number = meshIndices[base + 1]!;
+      const v2: number = meshIndices[base + 2]!;
+      if (inReach[v0] === 1 || inReach[v1] === 1 || inReach[v2] === 1) {
+        inRing1[v0] = 1;
+        inRing1[v1] = 1;
+        inRing1[v2] = 1;
+      }
+    }
+
+    const localOf: Int32Array = new Int32Array(vertexCount).fill(-1);
+    let ring1Count: number = 0;
+    for (let v: number = 0; v < vertexCount; ++v)
+      if (inRing1[v] === 1) localOf[v] = ring1Count++;
+    if (ring1Count * 2 >= vertexCount) return buildFull();
+
+    // Pass 2: count 2-ring triangles and fan degrees for ring-1 vertices, and
+    // assign compact ids `[ring1Count, ring2Count)` to remaining 2-ring corners.
+    const fanStarts: Int32Array = new Int32Array(ring1Count + 1);
+    let ring2Count: number = ring1Count;
+    let scopedTriCount: number = 0;
+    for (let t: number = 0; t < triangleCount; ++t) {
+      const base: number = 3 * t;
+      const v0: number = meshIndices[base]!;
+      const v1: number = meshIndices[base + 1]!;
+      const v2: number = meshIndices[base + 2]!;
+      const l0: number = localOf[v0]!;
+      const l1: number = localOf[v1]!;
+      const l2: number = localOf[v2]!;
+      const r0: boolean = l0 >= 0 && l0 < ring1Count;
+      const r1: boolean = l1 >= 0 && l1 < ring1Count;
+      const r2: boolean = l2 >= 0 && l2 < ring1Count;
+      if (!r0 && !r1 && !r2) continue;
+      ++scopedTriCount;
+      if (r0) fanStarts[l0 + 1] = fanStarts[l0 + 1]! + 1;
+      else if (l0 < 0) localOf[v0] = ring2Count++;
+      if (r1) fanStarts[l1 + 1] = fanStarts[l1 + 1]! + 1;
+      else if (l1 < 0) localOf[v1] = ring2Count++;
+      if (r2) fanStarts[l2 + 1] = fanStarts[l2 + 1]! + 1;
+      else if (l2 < 0) localOf[v2] = ring2Count++;
+    }
+    for (let l: number = 0; l < ring1Count; ++l)
+      fanStarts[l + 1] = fanStarts[l + 1]! + fanStarts[l]!;
+
+    const fans: Int32Array = new Int32Array(fanStarts[ring1Count]!);
+    const next: Int32Array = fanStarts.slice(0, ring1Count);
+    const triVerts: Int32Array = new Int32Array(3 * scopedTriCount);
+    let st: number = 0;
+    for (let t: number = 0; t < triangleCount; ++t) {
+      const base: number = 3 * t;
+      const v0: number = meshIndices[base]!;
+      const v1: number = meshIndices[base + 1]!;
+      const v2: number = meshIndices[base + 2]!;
+      const l0: number = localOf[v0]!;
+      const l1: number = localOf[v1]!;
+      const l2: number = localOf[v2]!;
+      const r0: boolean = l0 >= 0 && l0 < ring1Count;
+      const r1: boolean = l1 >= 0 && l1 < ring1Count;
+      const r2: boolean = l2 >= 0 && l2 < ring1Count;
+      if (!r0 && !r1 && !r2) continue;
+      const sBase: number = 3 * st;
+      triVerts[sBase] = v0;
+      triVerts[sBase + 1] = v1;
+      triVerts[sBase + 2] = v2;
+      if (r0) {
+        const p: number = next[l0]!;
+        next[l0] = p + 1;
+        fans[p] = st;
+      }
+      if (r1) {
+        const p: number = next[l1]!;
+        next[l1] = p + 1;
+        fans[p] = st;
+      }
+      if (r2) {
+        const p: number = next[l2]!;
+        next[l2] = p + 1;
+        fans[p] = st;
+      }
+      ++st;
+    }
+
+    return {
+      full: false,
+      inReach,
+      localOf,
+      ring1Count,
+      ring2Count,
+      triVerts,
+      fanStarts,
+      fans,
+      turned: new Uint8Array(ring1Count),
+      turnedBuffer: new Int32Array(ring1Count),
+      stamps: new Int32Array(scopedTriCount),
+      accumulated: new Float64Array(3 * ring1Count),
+      posed: null,
+      posedStamps: null,
+    };
+  }
+
+  let state: IScopedFan =
+    reach !== undefined ? buildScoped(reach) : buildFull();
   let stamp: number = 0;
-  const accumulated: Float64Array = new Float64Array(3 * vertexCount);
-  const posed: Float64Array = new Float64Array(3 * vertexCount);
-  const posedStamps: Int32Array = new Int32Array(vertexCount);
   const a: number[] = [0, 0, 0];
   const b: number[] = [0, 0, 0];
   const c: number[] = [0, 0, 0];
   const sum: number[] = [0, 0, 0];
+
   return (
     shift: Float64Array,
     moved: readonly number[],
@@ -64,39 +249,99 @@ export function prepareHumanSkinTargetShape(mesh: {
       back: (v: number, normal: readonly number[], out: number[]) => void;
     },
   ): { indices: number[]; positions: number[]; normals: number[] } => {
+    // Expand transparently to the full mesh if any moved vertex lies outside `reach`
+    // (including 1-ring neighbours of `reach`, whose incident triangles reach 2-ring vertices).
+    if (!state.full) {
+      const reachMask: Uint8Array = state.inReach!;
+      for (let i: number = 0; i < moved.length; ++i) {
+        const v: number = moved[i]!;
+        if (v < 0 || v >= vertexCount || reachMask[v] !== 1) {
+          state = buildFull();
+          stamp = 0;
+          break;
+        }
+      }
+    }
+
+    const {
+      full,
+      localOf,
+      ring1Count,
+      ring2Count,
+      triVerts,
+      fanStarts,
+      fans,
+      turned,
+      turnedBuffer,
+      stamps,
+      accumulated,
+    }: IScopedFan = state;
+
+    let posed: Float64Array | null = state.posed;
+    let posedStamps: Int32Array | null = state.posedStamps;
+    if (pose !== undefined && posed === null) {
+      posed = new Float64Array(3 * ring2Count);
+      posedStamps = new Int32Array(ring2Count);
+      state.posed = posed;
+      state.posedStamps = posedStamps;
+    }
+
     // A corner's posed position is computed once per call.
     const corner = (v: number, out: number[]): void => {
       if (pose === undefined) {
-        for (let k: number = 0; k < 3; ++k)
-          out[k] = mesh.positions[3 * v + k]! + shift[3 * v + k]!;
+        const o: number = 3 * v;
+        out[0] = meshPositions[o]! + shift[o]!;
+        out[1] = meshPositions[o + 1]! + shift[o + 1]!;
+        out[2] = meshPositions[o + 2]! + shift[o + 2]!;
         return;
       }
-      if (posedStamps[v] !== stamp) {
-        posedStamps[v] = stamp;
+      const lv: number = full ? v : localOf![v]!;
+      const lo: number = 3 * lv;
+      if (posedStamps![lv] !== stamp) {
+        posedStamps![lv] = stamp;
         pose.at(v, out);
-        for (let k: number = 0; k < 3; ++k) posed[3 * v + k] = out[k]!;
+        posed![lo] = out[0]!;
+        posed![lo + 1] = out[1]!;
+        posed![lo + 2] = out[2]!;
         return;
       }
-      for (let k: number = 0; k < 3; ++k) out[k] = posed[3 * v + k]!;
+      out[0] = posed![lo]!;
+      out[1] = posed![lo + 1]!;
+      out[2] = posed![lo + 2]!;
     };
-    const turnedVertices: number[] = [];
-    for (const v of moved)
-      for (let q: number = fanStarts[v]!; q < fanStarts[v + 1]!; ++q)
-        for (let k: number = 3 * fans[q]!; k < 3 * fans[q]! + 3; ++k) {
-          const u: number = mesh.indices[k]!;
-          if (turned[u] === 1) continue;
-          turned[u] = 1;
-          turnedVertices.push(u);
+
+    let turnedCount: number = 0;
+    for (let i: number = 0; i < moved.length; ++i) {
+      const lv: number = full ? moved[i]! : localOf![moved[i]!]!;
+      const fEnd: number = fanStarts[lv + 1]!;
+      for (let q: number = fanStarts[lv]!; q < fEnd; ++q) {
+        const tBase: number = 3 * fans[q]!;
+        for (let k: number = tBase; k < tBase + 3; ++k) {
+          const u: number = triVerts[k]!;
+          const lu: number = full ? u : localOf![u]!;
+          if (turned[lu] === 1) continue;
+          turned[lu] = 1;
+          turnedBuffer[turnedCount++] = u;
         }
+      }
+    }
+
     ++stamp;
-    for (const u of turnedVertices)
-      for (let q: number = fanStarts[u]!; q < fanStarts[u + 1]!; ++q) {
+    for (let i: number = 0; i < turnedCount; ++i) {
+      const u: number = turnedBuffer[i]!;
+      const lu: number = full ? u : localOf![u]!;
+      const fEnd: number = fanStarts[lu + 1]!;
+      for (let q: number = fanStarts[lu]!; q < fEnd; ++q) {
         const t: number = fans[q]!;
         if (stamps[t] === stamp) continue;
         stamps[t] = stamp;
-        corner(mesh.indices[3 * t]!, a);
-        corner(mesh.indices[3 * t + 1]!, b);
-        corner(mesh.indices[3 * t + 2]!, c);
+        const tBase: number = 3 * t;
+        const v0: number = triVerts[tBase]!;
+        const v1: number = triVerts[tBase + 1]!;
+        const v2: number = triVerts[tBase + 2]!;
+        corner(v0, a);
+        corner(v1, b);
+        corner(v2, c);
         const abx: number = b[0]! - a[0]!;
         const aby: number = b[1]! - a[1]!;
         const abz: number = b[2]! - a[2]!;
@@ -106,41 +351,75 @@ export function prepareHumanSkinTargetShape(mesh: {
         const nx: number = aby * acz - abz * acy;
         const ny: number = abz * acx - abx * acz;
         const nz: number = abx * acy - aby * acx;
-        for (let k: number = 3 * t; k < 3 * t + 3; ++k) {
-          const v: number = mesh.indices[k]!;
-          if (turned[v] === 0) continue;
-          accumulated[3 * v]! += nx;
-          accumulated[3 * v + 1]! += ny;
-          accumulated[3 * v + 2]! += nz;
+        const l0: number = full ? v0 : localOf![v0]!;
+        if (l0 >= 0 && l0 < ring1Count && turned[l0] === 1) {
+          const ao: number = 3 * l0;
+          accumulated[ao] = accumulated[ao]! + nx;
+          accumulated[ao + 1] = accumulated[ao + 1]! + ny;
+          accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+        }
+        const l1: number = full ? v1 : localOf![v1]!;
+        if (l1 >= 0 && l1 < ring1Count && turned[l1] === 1) {
+          const ao: number = 3 * l1;
+          accumulated[ao] = accumulated[ao]! + nx;
+          accumulated[ao + 1] = accumulated[ao + 1]! + ny;
+          accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+        }
+        const l2: number = full ? v2 : localOf![v2]!;
+        if (l2 >= 0 && l2 < ring1Count && turned[l2] === 1) {
+          const ao: number = 3 * l2;
+          accumulated[ao] = accumulated[ao]! + nx;
+          accumulated[ao + 1] = accumulated[ao + 1]! + ny;
+          accumulated[ao + 2] = accumulated[ao + 2]! + nz;
         }
       }
-
-    turnedVertices.sort((a: number, b: number): number => a - b);
-    const positions: number[] = new Array<number>(3 * turnedVertices.length);
-    const normals: number[] = new Array<number>(3 * turnedVertices.length);
-    turnedVertices.forEach((v: number, r: number): void => {
-      sum[0] = accumulated[3 * v]!;
-      sum[1] = accumulated[3 * v + 1]!;
-      sum[2] = accumulated[3 * v + 2]!;
-      if (pose !== undefined) pose.back(v, sum, a);
-      else for (let k: number = 0; k < 3; ++k) a[k] = sum[k]!;
-      const x: number = a[0]!;
-      const y: number = a[1]!;
-      const z: number = a[2]!;
-      const length: number = Math.hypot(x, y, z);
-      const scale: number = length > 1e-12 ? 1 / length : 0;
-      for (let k: number = 0; k < 3; ++k)
-        positions[3 * r + k] = shift[3 * v + k]!;
-      normals[3 * r] = length > 1e-12 ? x * scale - mesh.normals[3 * v]! : 0;
-      normals[3 * r + 1] =
-        length > 1e-12 ? y * scale - mesh.normals[3 * v + 1]! : 0;
-      normals[3 * r + 2] =
-        length > 1e-12 ? z * scale - mesh.normals[3 * v + 2]! : 0;
-    });
-    for (const v of turnedVertices) {
-      turned[v] = 0;
-      accumulated.fill(0, 3 * v, 3 * v + 3);
     }
-    return { indices: turnedVertices, positions, normals };
+
+    if (turnedCount > 1) turnedBuffer.subarray(0, turnedCount).sort();
+    const indices: number[] = new Array<number>(turnedCount);
+    const positions: number[] = new Array<number>(3 * turnedCount);
+    const normals: number[] = new Array<number>(3 * turnedCount);
+    for (let r: number = 0; r < turnedCount; ++r) {
+      const v: number = turnedBuffer[r]!;
+      indices[r] = v;
+      const lv: number = full ? v : localOf![v]!;
+      const ao: number = 3 * lv;
+      const sx: number = accumulated[ao]!;
+      const sy: number = accumulated[ao + 1]!;
+      const sz: number = accumulated[ao + 2]!;
+      accumulated[ao] = 0;
+      accumulated[ao + 1] = 0;
+      accumulated[ao + 2] = 0;
+      turned[lv] = 0;
+      let x: number = sx;
+      let y: number = sy;
+      let z: number = sz;
+      if (pose !== undefined) {
+        sum[0] = sx;
+        sum[1] = sy;
+        sum[2] = sz;
+        pose.back(v, sum, a);
+        x = a[0]!;
+        y = a[1]!;
+        z = a[2]!;
+      }
+      const length: number = Math.hypot(x, y, z);
+      const rOff: number = 3 * r;
+      const vOff: number = 3 * v;
+      positions[rOff] = shift[vOff]!;
+      positions[rOff + 1] = shift[vOff + 1]!;
+      positions[rOff + 2] = shift[vOff + 2]!;
+      if (length > 1e-12) {
+        const inv: number = 1 / length;
+        normals[rOff] = x * inv - meshNormals[vOff]!;
+        normals[rOff + 1] = y * inv - meshNormals[vOff + 1]!;
+        normals[rOff + 2] = z * inv - meshNormals[vOff + 2]!;
+      } else {
+        normals[rOff] = 0;
+        normals[rOff + 1] = 0;
+        normals[rOff + 2] = 0;
+      }
+    }
+    return { indices, positions, normals };
   };
 }

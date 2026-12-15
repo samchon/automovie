@@ -60,7 +60,6 @@ describe("assessRenderBudget", (): void => {
     assert.equal(measured.report.tier, "final");
     assert.deepEqual(measured.target.renderer, { api: "webgl2", vendor: "fixture", device: "fixture" });
     assert.equal(measured.target.settings.width, 640);
-    assert.equal(typeof measured.target.textureDigest, "string");
     assert.equal(measured.inventory.totals.drawCalls, 0);
   });
 

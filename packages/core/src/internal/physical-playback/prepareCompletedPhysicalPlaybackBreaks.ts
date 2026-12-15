@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalImpulseEvent,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 
 /**
  * Index the rounded clocks once for playback whose receipts have settled.

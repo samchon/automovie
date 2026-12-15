@@ -4,7 +4,6 @@ import { describe, test } from "vitest";
 
 import type { IHumanDigitRootSetParams } from "./IHumanDigitRootSetParams";
 import type { IHumanDigitRootSpec } from "./IHumanDigitRootSpec";
-import { resolveHumanDigitRoot } from "./resolveHumanDigitRoot";
 import { scaleHumanDigitRootChords } from "./scaleHumanDigitRootChords";
 import { validateHumanDigitRootSpec } from "./validateHumanDigitRootSpec";
 
@@ -41,25 +40,6 @@ describe("digit root parameterization", () => {
     assert.deepStrictEqual(
       scaleHumanDigitRootChords(mirrored, 1, true),
       [...chords],
-    );
-  });
-
-  test("resolves and validates digit specs from either limb table", () => {
-    const alpha: IHumanDigitRootSpec = resolveHumanDigitRoot(
-      "digit.alpha",
-      SYNTHETIC_SET,
-    );
-    const beta: IHumanDigitRootSpec = resolveHumanDigitRoot(
-      "digit.beta",
-      SYNTHETIC_SET,
-    );
-    assert.strictEqual(alpha.root.bury, 10);
-    assert.strictEqual(beta.root.bury, 12);
-    assert.ok(
-      throwsError(
-        () => resolveHumanDigitRoot("digit.missing", SYNTHETIC_SET),
-        "no entry",
-      ),
     );
   });
 

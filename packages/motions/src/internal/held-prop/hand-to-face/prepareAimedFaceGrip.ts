@@ -1,6 +1,5 @@
 import {
   AutoMovieCoreFilmTolerance,
-  AutoMovieCoreMath,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -17,11 +16,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { readHumanHeldPoint } from "../readHumanHeldPoint";
+import { orientFaceGrip } from "./orientFaceGrip";
 
 /** Pivot a kept grasp at the face while pointing a separate prop site outward. */
 export function prepareAimedFaceGrip(
@@ -88,15 +88,12 @@ export function prepareAimedFaceGrip(
     offset,
     AutoMovieCoreVector3.scale(ray.direction, forward),
   );
-  const initial: IAutoMovieQuaternion = grip.wrist.rotation;
-  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
-    AutoMovieCoreQuaternion.multiply(
-      AutoMovieCoreMath.rotationBetween(
-        AutoMovieCoreQuaternion.rotateVector(initial, hit),
-        toward,
-      ),
-      initial,
-    ),
+  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(hit);
+  const rotation: IAutoMovieQuaternion = orientFaceGrip(
+    grip.wrist.rotation,
+    anchor.point,
+    direction,
+    AutoMovieCoreVector3.normalize(toward),
   );
   const local: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     prepareOffset(context.body, side, "grip")().point,
@@ -110,7 +107,6 @@ export function prepareAimedFaceGrip(
   const lever: number = bound / Math.sin(
     (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 360,
   );
-  const direction: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(hit);
   return {
     success: true,
     warnings: [...warnings, ...(targetFrame.warnings ?? [])],

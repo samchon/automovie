@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChessBoard } from "../../props/AutoMovieArchetypeChessBoard";
+import type { AutoMovieArchetypeChessBoard } from "../../props/equipment/AutoMovieArchetypeChessBoard";
 
 /**
  * The ranks from White's side, along `+Z`.

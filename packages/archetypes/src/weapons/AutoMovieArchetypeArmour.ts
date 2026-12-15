@@ -309,28 +309,76 @@ export namespace AutoMovieArchetypeArmour {
 
   /** Resolves the kind-specific public factory when its key is read. */
   export const PRODUCERS = {
-    get openHelmet(): typeof AutoMovieArchetypeCostumeHelmet.create {
+    get openHelmet(): (
+      params: AutoMovieArchetypeCostumeHelmet.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCostumeHelmet.Affordance,
+      AutoMovieArchetypeCostumeHelmet.Dimension
+    > {
       return AutoMovieArchetypeCostumeHelmet.create;
     },
-    get closedHelmet(): typeof AutoMovieArchetypeCostumeHelmet.create {
+    get closedHelmet(): (
+      params: AutoMovieArchetypeCostumeHelmet.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCostumeHelmet.Affordance,
+      AutoMovieArchetypeCostumeHelmet.Dimension
+    > {
       return AutoMovieArchetypeCostumeHelmet.create;
     },
-    get brimmedHelmet(): typeof AutoMovieArchetypeCostumeHelmet.create {
+    get brimmedHelmet(): (
+      params: AutoMovieArchetypeCostumeHelmet.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCostumeHelmet.Affordance,
+      AutoMovieArchetypeCostumeHelmet.Dimension
+    > {
       return AutoMovieArchetypeCostumeHelmet.create;
     },
-    get cuirass(): typeof AutoMovieArchetypeCostumeCuirass.create {
+    get cuirass(): (
+      params?: AutoMovieArchetypeCostumeCuirass.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCostumeCuirass.Affordance,
+      AutoMovieArchetypeCostumeCuirass.Dimension
+    > {
       return AutoMovieArchetypeCostumeCuirass.create;
     },
-    get mail(): typeof AutoMovieArchetypeCostumeMail.create {
+    get mail(): (
+      params?: AutoMovieArchetypeCostumeMail.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCostumeMail.Affordance,
+      AutoMovieArchetypeCostumeMail.Dimension
+    > {
       return AutoMovieArchetypeCostumeMail.create;
     },
-    get gauntlet(): typeof AutoMovieArchetypeCostumeGauntlet.create {
+    get gauntlet(): (
+      params?: AutoMovieArchetypeCostumeGauntlet.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCostumeGauntlet.Affordance,
+      AutoMovieArchetypeCostumeGauntlet.Dimension
+    > {
       return AutoMovieArchetypeCostumeGauntlet.create;
     },
-    get vambrace(): typeof AutoMovieArchetypeCostumeVambrace.create {
+    get vambrace(): (
+      params?: AutoMovieArchetypeCostumeVambrace.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCostumeVambrace.Affordance,
+      AutoMovieArchetypeCostumeVambrace.Dimension
+    > {
       return AutoMovieArchetypeCostumeVambrace.create;
     },
-    get greave(): typeof AutoMovieArchetypeCostumeGreave.create {
+    get greave(): (
+      params?: AutoMovieArchetypeCostumeGreave.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCostumeGreave.Affordance,
+      AutoMovieArchetypeCostumeGreave.Dimension
+    > {
       return AutoMovieArchetypeCostumeGreave.create;
     },
   } satisfies Readonly<Record<Kind, unknown>>;

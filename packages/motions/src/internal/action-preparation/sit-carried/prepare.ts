@@ -21,6 +21,7 @@ import { readSupportObservation } from "../../carrier-support/readSupportObserva
 import type { IFootSupport } from "./IFootSupport";
 import type { Pose as SitCarriedPose } from "./Pose";
 import type { SitCarriedContext } from "./SitCarriedContext";
+import { prepareCarriedSite } from "./prepareCarriedSite";
 import { prepareGroundWindows } from "./prepareGroundWindows";
 
 /**
@@ -32,6 +33,8 @@ import { prepareGroundWindows } from "./prepareGroundWindows";
  * Parameter seat: The seat, read where its carrier stands at the sit's start.
  * Parameter duration: The plan's length, seconds.
  * Parameter contacts: The mount's explicit ground and carrier contact windows.
+ * Parameter anchored: A fixed seated key whose caller places the pelvis
+ * directly on the live seat after carrying the feet.
  * Returns: The frame change shared by preparation and the displayed posture.
  */
 export function prepare(
@@ -39,12 +42,15 @@ export function prepare(
   seat: IAutoMovieMotionHumanSeated.ISeat,
   duration: number,
   contacts?: readonly IAutoMovieMotionHumanContactWindow[],
+  anchored?: IAutoMovieMotionHumanPosture,
 ): SitCarriedPose {
   if (seat.carrier === undefined) return (posture) => posture;
   const read: IAutoMovieMotionHumanPropReader = context.prop(seat.carrier);
   const origin: IAutoMovieRigidTransform = read.frame(context.offset);
   const carry: ReturnType<typeof prepareCarryHumanPosture> =
     prepareCarryHumanPosture(origin);
+  const held: ReturnType<typeof carry> | undefined =
+    anchored === undefined ? undefined : carry(anchored);
   const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     origin.rotation,
   );
@@ -54,19 +60,18 @@ export function prepare(
     id: string,
   ): (
     film: number,
-    fallback: IAutoMovieQuaternion,
+    carrier: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform | undefined {
-    if (read.prepareSite !== undefined) {
-      const site: ReturnType<typeof read.prepareSite> = read.prepareSite(id);
-      return (film: number): IAutoMovieRigidTransform | undefined =>
-        readSupportObservation(context, site(film)) ?? undefined;
-    }
+    const site: ReturnType<typeof prepareCarriedSite> = prepareCarriedSite(read, id);
+    if (site !== undefined)
+      return (film: number, carrier: IAutoMovieRigidTransform): IAutoMovieRigidTransform | undefined =>
+        readSupportObservation(context, site(film, carrier)) ?? undefined;
     const at:
       | ReturnType<NonNullable<IAutoMovieMotionHumanProp["point"]>>
       | undefined = read.prop.point?.(id);
     return (
       film: number,
-      fallback: IAutoMovieQuaternion,
+      carrier: IAutoMovieRigidTransform,
     ): IAutoMovieRigidTransform | undefined => {
       const point: IAutoMovieMotionHumanProp.IPlacedPoint | undefined = at?.(
         film,
@@ -74,7 +79,7 @@ export function prepare(
       );
       return point === undefined
         ? undefined
-        : { position: point.point, rotation: point.rotation ?? fallback };
+        : { position: point.point, rotation: point.rotation ?? carrier.rotation };
     };
   }
   const seatId: string | undefined = seat.point;
@@ -82,7 +87,7 @@ export function prepare(
     seatId === undefined ? undefined : named(seatId);
   const began: IAutoMovieVector3 | undefined = seatAt?.(
     context.offset,
-    origin.rotation,
+    origin,
   )?.position;
   const seatOffset: IAutoMovieVector3 | undefined =
     began === undefined
@@ -112,7 +117,7 @@ export function prepare(
             id === undefined ? undefined : named(id);
           const frame: IAutoMovieRigidTransform | undefined = footAt?.(
             context.offset,
-            origin.rotation,
+            origin,
           );
           const floor: IAutoMovieMotionHumanContactWindow | undefined =
             ground.find((item) => item.start === 0);
@@ -137,11 +142,14 @@ export function prepare(
                 }),
           };
         });
-  return (source, t) => {
+  return (source, t, sample) => {
     const clamped: number = Math.min(duration, Math.max(0, t));
     const film: number = context.offset + clamped;
-    const now: IAutoMovieRigidTransform = read.frame(film);
-    const posture: IAutoMovieMotionHumanPosture = carry(source)(now);
+    const now: IAutoMovieRigidTransform = sample === undefined
+      ? read.frame(film)
+      : (sample.frame ??= read.frame(film));
+    const posture: IAutoMovieMotionHumanPosture =
+      source === anchored && held !== undefined ? held(now) : carry(source)(now);
     for (const { side, grounded, part } of feet) {
       const left: boolean = side === "left";
       const raw: IAutoMovieHumanLimbGoal | undefined = left
@@ -159,7 +167,7 @@ export function prepare(
       if (part === undefined || clamped < part.release) continue;
       const target: IAutoMovieRigidTransform | undefined = part.at(
         film,
-        now.rotation,
+        now,
       );
       if (target === undefined) continue;
       const bearing: boolean = clamped >= part.bearing;
@@ -211,10 +219,13 @@ export function prepare(
       if (left) posture.limbs.leftLeg = carriedGoal;
       else posture.limbs.rightLeg = carriedGoal;
     }
+    // The seat anchor replaces the whole root frame. The rigid root above
+    // remains its fallback when the live site has no displayed frame.
+    if (source === anchored) return posture;
     const moved: IAutoMovieVector3 | undefined =
       seatOffset === undefined || seatAt === undefined
         ? undefined
-        : seatAt(film, now.rotation)?.position;
+        : seatAt(film, now)?.position;
     if (seatOffset === undefined || moved === undefined) return posture;
     const carried: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       now.position,

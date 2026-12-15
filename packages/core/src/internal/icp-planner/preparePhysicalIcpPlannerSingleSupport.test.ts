@@ -51,6 +51,27 @@ describe("preparePhysicalIcpPlannerSingleSupport", () => {
     assert.ok(near(plan.segments.world.finalCmp, { x: 0.08, z: -0.1 }));
   });
 
+  test("propagates the landing pivot backward to the spline end and the initial capture point, decaying by the declared rate", () => {
+    const decaying = preparePhysicalIcpPlannerSingleSupport({
+      support: { side: "left", frame: leftFrame, polygon },
+      omega: 3,
+      parameters: { ...parameters, velocityDecay: 0.5 },
+    })({ side: "right", frame: rightFrame, polygon });
+    assert.equal(decaying.decay, 0.5);
+    // The final landing pivot lies midway between (0, -0.1) and (0.3, 0.1),
+    // (0.15, 0) at chicken = 0.5. Backward propagation over onExit = 0.3 +
+    // 0.125 = 0.425 s and forward divergence over endOfSpline - onInitial =
+    // 0.4 - 0.3 = 0.1 s give the spline end exit + exp(-omega (0.425 - 0.1))
+    // (final - exit).
+    const end: number = Math.exp(-3 * 0.325);
+    assert.ok(near(decaying.segments.world.end.position, {
+      x: 0.08 + end * (0.15 - 0.08),
+      z: -0.1 + end * (0 - -0.1),
+    }));
+    const finalCornerX: number = 0.08 + Math.exp(-3 * 0.425) * (0.15 - 0.08);
+    assert.ok(Math.abs(decaying.segments.world.initialIcp.x - Math.exp(-3 * 0.3) * finalCornerX) < 1e-12);
+  });
+
   test("takes a given swing time", () => {
     const short = preparePhysicalIcpPlannerSingleSupport({
       support: { side: "left", frame: leftFrame, polygon },

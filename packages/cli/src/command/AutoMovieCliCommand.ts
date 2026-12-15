@@ -1,6 +1,6 @@
 import { readCliArguments } from "../internal/command/readCliArguments";
 import { runCliCommand } from "../internal/command/runCliCommand";
-import type { AutoMovieCommand } from "./AutoMovieCommand";
+import type { IAutoMovieCommand } from "./IAutoMovieCommand";
 
 /** Parse and run the installed `automovie` command. */
 export namespace AutoMovieCliCommand {
@@ -14,16 +14,15 @@ export namespace AutoMovieCliCommand {
    * once each. A name must be nonblank and cannot start with `-`.
    *
    * The scaffold validates the chosen name during execution. Production
-   * commands receive the remaining tokens in order.
+   * commands receive the remaining tokens in order. `check --preflight`
+   * routes to `doctor`, which loads subjects in Node.
    *
    * @param args Command tokens without the executable and script.
    * @returns A request discriminated by its command.
    * @throws For an unknown command, excess standalone flags or invalid
    * scaffold arguments.
    */
-  export function readArguments(
-    args: readonly string[],
-  ): AutoMovieCommand {
+  export function readArguments(args: readonly string[]): IAutoMovieCommand {
     return readCliArguments(args);
   }
 

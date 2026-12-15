@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieCoreMath } from "../../../math/AutoMovieCoreMath";
+import type { AutoMovieCoreMath } from "../../../math/algebra/AutoMovieCoreMath";
 import { bracketedMinimum } from "./bracketedMinimum";
 
 describe("bracketedMinimum", () => {
+  test("finds a smooth minimum in either input order and the kink of a nonsmooth one", () => {
+    for (const [low, high] of [[0, 1], [1, 0]] as const) {
+      const found = bracketedMinimum((x: number): number => (x - 0.3) ** 2, low, high, 1e-9);
+      assert.ok(Math.abs(found.at - 0.3) <= 1e-4 && Math.abs(found.value) <= 1e-8, `${low}..${high}`);
+    }
+    assert.ok(Math.abs(bracketedMinimum((x: number): number => Math.abs(x - 0.7), 0, 1, 1e-9).at - 0.7) <= 1e-4);
+  });
+
   test("locates the minimum of x³ - 2x - 5 on [0, 1] at √(2/3)", () => {
     // Brent 1973, chapter 5's test function; f'(x) = 3x² - 2 vanishes at √(2/3).
     const found: AutoMovieCoreMath.IBracketedMinimumResult = bracketedMinimum(

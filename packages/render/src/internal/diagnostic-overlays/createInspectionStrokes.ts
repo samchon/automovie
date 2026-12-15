@@ -2,7 +2,7 @@ import { LineMaterial } from "#three-addon/lines/LineMaterial";
 import { LineSegments2 } from "#three-addon/lines/LineSegments2";
 import { LineSegmentsGeometry } from "#three-addon/lines/LineSegmentsGeometry";
 
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";

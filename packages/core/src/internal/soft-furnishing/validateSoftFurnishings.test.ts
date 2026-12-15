@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieSoftBodyDomain,
@@ -8,6 +8,10 @@ import type {
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
+import { hasViolation } from "../test/archetypes/hasViolation";
+import { softPanel } from "../test/engine/softPanel";
+import { roomEnvironment } from "../test/render/roomEnvironment";
+import { softFurnishing } from "../test/render/softFurnishing";
 import { validateSoftFurnishings } from "./validateSoftFurnishings";
 
 /** A room bounded by one box cell, |x|, |z| <= 2 and 0 <= y <= 2, and a volume-less yard. */
@@ -173,6 +177,46 @@ test("re-paths each domain's own findings and refuses a duplicated domain id", (
   assert.equal(paths[0], "$input.domains[1].id");
   assert.ok(paths.length > 1);
   for (const path of paths.slice(1)) assert.ok(path.startsWith("$input.domains[1]"), path);
+});
+
+describe("a 3 x 3 window curtain on its hook", () => {
+  /** A 3 x 3 curtain hung from a hook, well inside the room's convex cell, with an "open" state. */
+  const hung = (overrides: Partial<IAutoMovieSoftBodyDomain> = {}): IAutoMovieSoftBodyDomain =>
+    softPanel({
+      columns: 3,
+      rows: 3,
+      overrides: {
+        anchors: [{ id: "hook", particle: 0, position: null }],
+        states: [{ id: "open", anchors: [{ anchor: "hook", position: { x: 0.5, y: 0, z: 0 } }] }],
+        ...overrides,
+      },
+    });
+  const check = (input: { furnishings?: IAutoMovieSoftFurnishing[]; domains?: IAutoMovieSoftBodyDomain[] }): IAutoMovieConstraintValidation =>
+    validateSoftFurnishings({ environment: roomEnvironment({}), furnishings: input.furnishings ?? [softFurnishing()], domains: input.domains ?? [hung()] });
+  /** Whether no violation lands on the furnishing's containment path. */
+  const notAccusedOfHanging = (validation: IAutoMovieConstraintValidation): boolean =>
+    validation.success === false && validation.errors.every((item) => !item.path.includes("furnishings[0].domain"));
+
+  test("admits a declared state and two furnishings that draw distinct domains", () => {
+    assert.ok(check({}).success);
+    assert.ok(check({ furnishings: [softFurnishing({ state: "open" })] }).success);
+    assert.ok(check({ furnishings: [softFurnishing(), softFurnishing({ id: "second-curtain", domain: "twin" })], domains: [hung(), hung({ id: "twin" })] }).success);
+  });
+
+  test("never accuses a malformed rest of hanging outside the room", () => {
+    const malformed: IAutoMovieConstraintValidation = check({ domains: [hung({ rest: [0, 0, 0] })] });
+    assert.ok(hasViolation(malformed, "type", "domains[0].rest"));
+    assert.ok(notAccusedOfHanging(malformed));
+  });
+
+  test("checks the panel where it is held, not where it was drawn", () => {
+    const beyond = { x: 40, y: 0, z: 0 };
+    const swung: IAutoMovieSoftBodyDomain = hung({ states: [{ id: "swung", anchors: [{ anchor: "hook", position: beyond }] }] });
+    assert.ok(hasViolation(check({ domains: [hung({ anchors: [{ id: "hook", particle: 0, position: beyond }], states: [] })] }), "type", "furnishings[0].domain"), "anchor beyond the wall");
+    assert.ok(hasViolation(check({ furnishings: [softFurnishing({ state: "swung" })], domains: [swung] }), "type", "furnishings[0].domain"), "held state beyond the wall");
+    assert.ok(check({ domains: [swung] }).success, "an unheld state is not applied");
+    assert.ok(notAccusedOfHanging(check({ furnishings: [softFurnishing({ state: "shut" })], domains: [swung] })), "nor an undeclared one");
+  });
 });
 
 test("refuses references that do not resolve and a duplicated support", () => {

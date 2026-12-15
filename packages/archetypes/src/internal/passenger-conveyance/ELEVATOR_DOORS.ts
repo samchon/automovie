@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 
 /** The door's clear heights, metres, the least first. */
 export const ELEVATOR_DOORS: Readonly<

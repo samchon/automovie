@@ -8,6 +8,7 @@ import type {
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareRoutedHumanTravel as prepareRouted } from "../gait-admission/prepareRoutedHumanTravel";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { PHASE_END_HINT } from "../phase-clock/PHASE_END_HINT";
 import { placeHumanTravelLeg } from "./placeHumanTravelLeg";
 import { planHumanTravelPassing as passing } from "./planHumanTravelPassing";
 
@@ -37,7 +38,7 @@ export function planHumanTravel<Instant extends string>(
           ? { kind: "range", minimum: 0, maximum: end - seconds, unit: "s" }
           : null,
       reason: `the route takes ${seconds.toFixed(3)} s, but "${String(props.end)}" falls ${(end - start).toFixed(3)} s after "${String(props.start)}"`,
-      fix: "open the travel earlier, or size its phase by AutoMovieMotionHumanBase.route",
+      fix: end === start ? PHASE_END_HINT : "open the travel earlier, or size its phase by AutoMovieMotionHumanBase.route",
     }], start, context.entry.posture.root);
     return {
       ...timing,

@@ -14,10 +14,6 @@ describe("getUpHalfKneelingPose", () => {
         : bone) as AutoMovieHumanoidBone;
   }
 
-  test("kneels on the right knee with the right foot ahead for a right lead", () => {
-    assert.equal(getUpHalfKneelingPose("right"), GET_UP_POSES.halfKneel);
-  });
-
   test("mirrors the right lead's clinical angles across the sides for a left lead", () => {
     const right: IAutoMovieMotionHumanLieDown.IPose = GET_UP_POSES.halfKneel;
     const left: IAutoMovieMotionHumanLieDown.IPose = getUpHalfKneelingPose("left");

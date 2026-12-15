@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetSurfaceGoal } from "../../arm-targeting/prepareHumanArmTargetSurfaceGoal";
 import { humanArmCarryCarried } from "../../arm-trajectory/humanArmCarryCarried";
 import type { IBrace as IBraceOnThighBrace } from "./brace-on-thigh/IBrace";

@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/AutoMovieArchetypeEquineJointLimits";
+import type { AutoMovieArchetypeEquineJointLimits } from "../../animals/equine/AutoMovieArchetypeEquineJointLimits";
 import { compareEquineJointLimitsArchetype } from "./compareEquineJointLimitsArchetype";
 
 const FORE: AutoMovieArchetypeEquineJointLimits.IStudy["doi"] = "10.3389/fvets.2021.752375";

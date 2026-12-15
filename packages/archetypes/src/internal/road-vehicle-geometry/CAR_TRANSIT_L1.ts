@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 import { CAR_TRANSIT_NOSE } from "./CAR_TRANSIT_NOSE";
 
 /**

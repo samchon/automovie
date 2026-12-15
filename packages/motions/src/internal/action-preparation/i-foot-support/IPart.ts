@@ -7,12 +7,11 @@ import type {
 /** A foothold mount's prop reader, start, release and bearing seconds. */
 export interface IPart {
   /**
-   * The reader of the prop's affordance, at a film second and the rotation
-   * that stands for a frame without one.
+   * The reader of the prop's affordance on its sampled carrier frame.
    */
   at: (
     film: number,
-    fallback: IAutoMovieQuaternion,
+    carrier: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform | undefined;
 
   /**

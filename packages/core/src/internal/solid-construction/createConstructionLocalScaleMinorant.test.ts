@@ -26,6 +26,7 @@ interface IRefusal {
 function refuses(cases: IRefusal[]): void {
   for (const { values, caps, stage, index, calls, certify, reason } of cases) {
     let count: number = 0;
+    const before: string = JSON.stringify([values, caps]);
     const result: Result = createConstructionLocalScaleMinorant(
       values,
       caps,
@@ -34,11 +35,13 @@ function refuses(cases: IRefusal[]): void {
         return certify?.(column, factor, forward) ?? null;
       },
     );
+    assert.equal(JSON.stringify([values, caps]), before, `${stage} keeps its inputs`);
     if (result.success) assert.fail(`${stage} was accepted`);
     assert.equal(result.value.stage, stage);
     assert.equal(result.value.index, index);
     assert.equal(count, calls, stage);
     assert.equal(result.errors.length, 1);
+    assert.equal(result.errors[0]!.kind, "construction");
     if (reason === undefined) assert.ok(result.errors[0]!.reason.length > 0);
     else assert.equal(result.errors[0]!.reason, reason);
   }
@@ -52,11 +55,13 @@ describe("createConstructionLocalScaleMinorant", () => {
       [[Number.MIN_VALUE], [cap(0, Number.MIN_VALUE)], 2],
     ] as const) {
       let calls: number = 0;
+      const before: string = JSON.stringify([values, caps]);
       const result: Result = createConstructionLocalScaleMinorant(
         values, caps, () => { calls++; return null; },
       );
       assert.deepEqual(result, { success: true, value: { alpha: 1, field: values, limitingIndices: [] } });
       assert.equal(calls, expectedCalls);
+      assert.equal(JSON.stringify([values, caps]), before, "inputs kept");
     }
   });
 

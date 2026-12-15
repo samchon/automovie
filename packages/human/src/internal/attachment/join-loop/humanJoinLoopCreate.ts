@@ -7,7 +7,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanJoinLoop } from "../../../generation/AutoMovieHumanJoinLoop";
+import type { AutoMovieHumanJoinLoop } from "../../../generation/attachment/AutoMovieHumanJoinLoop";
 import { humanSkinCutLoopShares } from "../../body-surface/skin-cut-loop/humanSkinCutLoopShares";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { humanResultReason } from "../../result/humanResultReason";
@@ -23,14 +23,6 @@ import { humanJoinLoopAddress } from "./humanJoinLoopAddress";
  * @param part The part's complete source on the stored side (+Z), carried inward past the surface.
  * @param count The join's column count: the loop's shares.
  * @param side The dividing surface, mm: positive on the part's side, zero on it.
- *
- * @evidence contracts/development/implementation.md#principled-implementation Each part station line is walked for the one place it passes the surface and bisected; each point is given its address on the host's chart (the station whose section plane holds it, found by stepping along the path by the point's distance ahead of the plane, and its polar angle in that station's frame); the loop's centre and half extents are those addresses' centroid and extents; its shares are the host's own skin cut by the surface along each column's ray (`AutoMovieHumanSkinCutLoop.shares`), so the loop lies on the surface at every column and is interpolated nowhere.
- * @evidence contracts/development/implementation.md#clear-and-simple-structure Cut the part, address the host, cut the host.
- * @evidence contracts/development/implementation.md#prohibited-implementation-shortcuts No stored loop, landmark or person enters and nothing is faired; a point with no address on the host, a station line that passes the surface more or less than once, a loop that is not star-shaped about its centre and a ray without a crossing are refused with their numbers.
- * @evidence contracts/development/implementation.md#efficient-algorithms 360 station lines of at most the part's length in half millimetres with 40 bisections, and `count` rays of 256 steps with at most 60 bisections; no loft and no mesh.
- * @evidence contracts/development/implementation.md#reuse-equivalent-work Both source readers are prepared once and serve every read.
- * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; the readers die with the call.
- * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
  */
 export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): AutoMovieHumanJoinLoop.IContact {
   const [onto, from]: IAutoMovieLoftViewFullSource.IReader[] = [

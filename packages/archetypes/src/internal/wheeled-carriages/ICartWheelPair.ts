@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 
 /** Where a pair of road wheels stands and what it is called, the input of `buildCartWheelPair`. */
 export interface ICartWheelPair {

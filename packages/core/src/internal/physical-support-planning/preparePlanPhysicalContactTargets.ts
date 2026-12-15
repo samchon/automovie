@@ -10,7 +10,7 @@ import type {
 
 import type {
   AutoMovieCorePhysics,
-} from "../../physics/AutoMovieCorePhysics";
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import {
   prepareInitialPhysicalContactTargets,
 } from "../physical-contact-targets/prepareInitialPhysicalContactTargets";

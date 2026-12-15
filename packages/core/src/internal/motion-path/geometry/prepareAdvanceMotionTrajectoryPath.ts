@@ -1,4 +1,4 @@
-import { AutoMovieCoreKeyframeSearch } from "../../../math/AutoMovieCoreKeyframeSearch";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";

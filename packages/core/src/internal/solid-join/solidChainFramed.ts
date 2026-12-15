@@ -4,9 +4,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftFrame } from "../../geometry/AutoMovieCoreLoftFrame";
-import { AutoMovieCoreLoftJet } from "../../geometry/AutoMovieCoreLoftJet";
-import { AutoMovieCoreLoftSection } from "../../geometry/AutoMovieCoreLoftSection";
+import { AutoMovieCoreLoftFrame } from "../../geometry/loft/AutoMovieCoreLoftFrame";
+import { AutoMovieCoreLoftJet } from "../../geometry/loft/AutoMovieCoreLoftJet";
+import { AutoMovieCoreLoftSection } from "../../geometry/loft/AutoMovieCoreLoftSection";
 import { continueSeamStations } from "../seam-station/continueSeamStations";
 
 export function solidChainFramed(

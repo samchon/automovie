@@ -21,13 +21,6 @@ import { HUMAN_HEAD_TREE_TOLERANCE } from "./HUMAN_HEAD_TREE_TOLERANCE";
  *
  * @param composed The composer's output.
  * @returns The tree.
- * @evidence contracts/common.md#principled-implementation Nests each actual child under its named parent, then folds top-level parts onto the actual head-mass leaf in authored order.
- * @evidence contracts/common.md#clear-and-simple-design Separate subtree and root passes express containment without sharing solid nodes.
- * @evidence contracts/common.md#prohibited-implementation-shortcuts It adds no corrective movement, source replacement or synthetic successful join.
- * @evidence contracts/common.md#meaningful-documentation States that Composer supplies original source leaves while the engine owns realization.
- * @evidence contracts/performance.md#efficient-algorithms Two O(P) passes and a P-entry temporary map.
- * @evidence contracts/performance.md#reuse-equivalent-work Reuses every supplied leaf and the same feature join contract.
- * @evidence contracts/performance.md#bound-retention-and-release-resources Returns the caller-owned tree; the temporary subtree map is released after construction.
  */
 export function humanHeadTreeOf(
   composed: Pick<IAutoMovieHumanHeadComposer.IOutput, "massView" | "parts">,

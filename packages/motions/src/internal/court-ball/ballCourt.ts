@@ -9,33 +9,35 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanReach,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-} from "../../authoring/AutoMovieMotionHumanAuthoring";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
   AutoMovieMotionHumanBase,
-} from "../../authoring/AutoMovieMotionHumanBase";
+} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
   AutoMovieMotionHumanCustody,
-} from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanDominance } from "../../authoring/AutoMovieMotionHumanDominance";
+} from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import {
   AutoMovieMotionHumanFrame,
-} from "../../authoring/AutoMovieMotionHumanFrame";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanLook,
-} from "../../authoring/AutoMovieMotionHumanLook";
+} from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import {
   AutoMovieMotionHumanReach,
-} from "../../authoring/AutoMovieMotionHumanReach";
+} from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import {
   AutoMovieMotionHumanTrunk,
-} from "../../authoring/AutoMovieMotionHumanTrunk";
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { BALL_SPORT_INTERRUPTS } from "../ball-sport/BALL_SPORT_INTERRUPTS";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { BallCourtInstant } from "./BallCourtInstant";
@@ -49,6 +51,7 @@ import { headingTurn } from "./ball-court/headingTurn";
 import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtSphere } from "./ballCourtSphere";
 import { prepareBallCourtHand } from "./prepareBallCourtHand";
+import { prepareCourtBallTurn } from "./prepareCourtBallTurn";
 
 /**
  * Plan a planted basketball or handball phrase on the same clock as its
@@ -146,6 +149,9 @@ export function ballCourt(
     origin.value.position,
   );
   const heading: IAutoMovieQuaternion = headingTurn(context.entry.posture.yaw);
+  // World-axis offsets still compose their rotation after the chest turn.
+  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(origin.value.rotation);
+  const inverseHeading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(heading);
   // A key in the body's frame (+X left, +Y up, +Z ahead, from the shoulders'
   // midpoint), carried with the chest.
   function key(
@@ -161,7 +167,7 @@ export function ballCourt(
           shoulders,
           AutoMovieCoreQuaternion.rotateVector(heading, local),
         ),
-        rotation,
+        rotation: AutoMovieCoreQuaternion.multiply(unturn, rotation),
       },
     };
   }
@@ -220,12 +226,22 @@ export function ballCourt(
     };
   }
   function held(u: number, follow: number): IAutoMovieMotionHumanEffectorGoal {
+    const at: IAutoMovieVector3 = centre(u, follow);
+    const rotation: IAutoMovieQuaternion = turn(
+      AutoMovieCoreQuaternion.rotateVector(heading, at),
+    );
+    // The held effector is the prop origin. The planned point belongs to
+    // the sphere centre, which can be a full radius above that origin.
+    const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      inverseHeading,
+      AutoMovieCoreQuaternion.rotateVector(rotation, ball.sphere.centre),
+    );
     return {
       effector: { type: "held", prop: prop! },
       // The ball is placed, held as the hands took it, and the hands turn as
       // the arms need: its own turn is no part of the phrase.
       tolerance: { rotation: { type: "angle", degrees: 180 } },
-      target: key(centre(u, follow)),
+      target: key(AutoMovieCoreVector3.subtract(at, offset), rotation),
       track: "live",
     };
   }
@@ -262,6 +278,17 @@ export function ballCourt(
   const holding = (side: AutoMovieHumanSide): boolean =>
     context.entry.holds[side] === prop;
   const carriers: readonly AutoMovieHumanSide[] = hands.filter(holding);
+  const entry: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
+    readHumanValidation(context, () => ball.reader.frame(context.offset));
+  if (!entry.success) return withContactWarnings(entry, clock, admitted, left, right, origin);
+  const turn: ReturnType<typeof prepareCourtBallTurn> = prepareCourtBallTurn(
+    context,
+    carriers.length === 1
+      ? carriers[0]!
+      : AutoMovieMotionHumanDominance.hand(context, params.hand),
+    entry.value,
+    ball.sphere.centre,
+  );
   const extend: boolean = kind === "setShot" || kind === "handballThrow";
   const arms: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = hands.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
@@ -308,7 +335,7 @@ export function ballCourt(
   if (parts.every((part: IAutoMovieMotionHumanAuthoring.IPartOutcome): boolean =>
     !("success" in part) || part.success,
   )) {
-    const shot: ReturnType<typeof aim> = aim(context, ball, kind, row, target);
+    const shot: ReturnType<typeof aim> = aim(context, ball, kind, row, target, entry.value);
     parts.push(
       shot.success
         ? withContactWarnings(
@@ -334,5 +361,5 @@ export function ballCourt(
       interrupts: BALL_SPORT_INTERRUPTS,
     },
   );
-  return withContactWarnings(prepared, clock, admitted, left, right, origin);
+  return withContactWarnings(prepared, clock, admitted, left, right, origin, entry);
 }

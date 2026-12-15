@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreVector3 } from "../../math/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionWarp } from "../../motion/AutoMovieCoreMotionWarp";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import type { AutoMovieCoreMotionWarp } from "../../motion/interpolation/AutoMovieCoreMotionWarp";
 import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
 import { warpPrepareShare } from "./warpPrepareShare";
 

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";
 import type { IPhysicalSettlingBox } from "./IPhysicalSettlingBox";

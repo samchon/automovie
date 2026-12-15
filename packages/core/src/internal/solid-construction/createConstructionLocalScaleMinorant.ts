@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { createConstructionLocalScaleMinorantRefuse } from "./createConstructionLocalScaleMinorantRefuse";
 
 export function createConstructionLocalScaleMinorant(

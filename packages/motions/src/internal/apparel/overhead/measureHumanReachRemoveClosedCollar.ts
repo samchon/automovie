@@ -2,24 +2,24 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
+import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
 import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import {
   prepareHumanClosedCollarRemovalCourse as course,
 } from "../hands/prepareHumanClosedCollarRemovalCourse";
 import type { HumanThreadInput } from "./HumanThreadInput";
-import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
 
 /** Time the approach and axial lift of the collar from its displayed seat. */
 export function measureHumanReachRemoveClosedCollar(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanThreadInput,
-): IAutoMovieResult<IHumanThreadMeasure, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanReach.IThreadMeasure, IAutoMovieMotionError, null> {
   const fitted = course(context, props);
   if (!fitted.success) return fitted;
   const route = fitted.value;

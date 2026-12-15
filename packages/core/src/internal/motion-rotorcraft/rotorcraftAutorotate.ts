@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { AutoMovieCoreMotionRotorcraft } from "../../motion/AutoMovieCoreMotionRotorcraft";
+import type { AutoMovieCoreMotionRotorcraft } from "../../motion/evaluation/AutoMovieCoreMotionRotorcraft";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { prepareRotorcraftAutorotation } from "../rotorcraft-motion/prepareRotorcraftAutorotation";

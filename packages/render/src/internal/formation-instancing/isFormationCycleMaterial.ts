@@ -1,18 +1,15 @@
-import type * as THREE from "three";
-
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
-import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
-import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
+import { FORMATION_CYCLE_PATCHES } from "./FORMATION_CYCLE_PATCHES";
 
 /**
  * Whether a material carries the formation cycle's shader patch, whatever other
  * patches it carries beside it.
  */
 export function isFormationCycleMaterial(
-  material: THREE.Material,
+  patches: readonly IAutoMovieRenderMaterialShaderPatch[],
 ): boolean {
-  return readMaterialShaderPatches(material).some(
+  return patches.some(
     (patch: IAutoMovieRenderMaterialShaderPatch): boolean =>
-      patch.key === FORMATION_CYCLE_PATCH_KEY,
+      FORMATION_CYCLE_PATCHES.has(patch),
   );
 }

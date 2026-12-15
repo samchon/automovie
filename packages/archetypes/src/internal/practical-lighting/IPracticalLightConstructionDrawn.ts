@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
 import type { PracticalLightConstructionBuilder } from "./PracticalLightConstructionBuilder";
 import type { PracticalLightConstructionDimensions } from "./PracticalLightConstructionDimensions";
 

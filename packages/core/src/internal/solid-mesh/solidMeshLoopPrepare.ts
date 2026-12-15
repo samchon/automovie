@@ -4,7 +4,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import type { ISolidMeshLoopState } from "./ISolidMeshLoopState";
 import { solidMeshLoopDistance } from "./solidMeshLoopDistance";
@@ -38,6 +38,10 @@ export function solidMeshLoopPrepare(
     const E: number = AutoMovieCoreSolidVector.dot(jet.u, jet.u);
     const F: number = AutoMovieCoreSolidVector.dot(jet.u, jet.v);
     const G: number = AutoMovieCoreSolidVector.dot(jet.v, jet.v);
+    const shear: number =
+      E > 0 && G > 0 ? Math.abs(F) / Math.sqrt(E * G) : 1;
+    const shearFactor: number = 1 - shear;
+    const marginLimit: number = margin * margin * (1 + 1e-9);
     for (const state of states) {
       if (!state.side(u, v)) return false;
 
@@ -56,11 +60,9 @@ export function solidMeshLoopPrepare(
           solidCycleShift(v, box[2], period) - box[2],
         ) - box[3],
       );
-      const shear: number =
-        E > 0 && G > 0 ? Math.abs(F) / Math.sqrt(E * G) : 1;
       if (
-        (1 - shear) * (E * gapU * gapU + G * gapV * gapV) >
-        margin * margin * (1 + 1e-9)
+        shearFactor * (E * gapU * gapU + G * gapV * gapV) >
+        marginLimit
       )
         continue;
       if (solidMeshLoopDistance(state.chart, u, v, E, F, G, period, state.deltas) < margin)

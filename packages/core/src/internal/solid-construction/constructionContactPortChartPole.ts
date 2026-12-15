@@ -1,6 +1,6 @@
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
-import { AutoMovieCoreMath } from "../../math/AutoMovieCoreMath";
+import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2";
 import { constructionContactPortCross } from "./constructionContactPortCross";
 
