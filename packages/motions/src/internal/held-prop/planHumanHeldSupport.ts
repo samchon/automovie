@@ -49,7 +49,6 @@ import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../co
 import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
-import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
@@ -174,13 +173,6 @@ export function planHumanHeldSupport(
     body,
     other,
   )(at);
-  function goal(
-    around: ReturnType<typeof prepareHumanGraspReachAround>,
-    turn: number,
-    tilt: number,
-  ): IAutoMovieMotionHumanHand.IWrist {
-    return placed(around(turn), tilt);
-  }
   const limb: PlanHumanHeldSupportLimb = `${other}Arm`;
   // The tool, its colliders and the lead fingers were all read on this
   // presentation. Refitting both arms would move the support's target.
@@ -227,15 +219,12 @@ export function planHumanHeldSupport(
   const radius: number = AutoMovieCoreVector3.distance(shoulder, elbow) +
     AutoMovieCoreVector3.distance(elbow, visible[AutoMovieCoreBoneIndex[supportBone]]!.worldPosition) +
     AutoMovieCoreVector3.length(palm.point) + AutoMovieCoreFilmTolerance.SELF;
-  for (const { grip, station, tilt, turns } of iterateHeldSupportStations(
+  for (const { grip, frames, tilt, last } of iterateHeldSupportStations(
     used,
     length,
   )) {
-    if (selected !== undefined && selected.station !== station) break;
-    const around: ReturnType<typeof prepareHumanGraspReachAround> =
-      prepareHumanGraspReachAround(grip);
-    for (const turn of turns) {
-      const target: IAutoMovieMotionHumanHand.IWrist = goal(around, turn, tilt);
+    for (const frame of frames) {
+      const target: IAutoMovieMotionHumanHand.IWrist = placed(frame, tilt);
       const requested = palmPoint(target);
       if (AutoMovieCoreVector3.distance(shoulder, requested) > radius) continue;
       const arm: IAutoMovieHumanLimbGoal = {
@@ -375,11 +364,11 @@ export function planHumanHeldSupport(
         wrist: reached,
         reference: referenceOf(pose),
         miss,
-        station,
         reserve,
         digits: closed,
       };
     }
+    if (last && selected !== undefined) break;
   }
   if (selected === undefined)
     return refuseHumanMotion({
@@ -515,7 +504,6 @@ type IPlanHumanHeldSupportSelected = {
   wrist: IAutoMovieMotionHumanHand.IWrist;
   reference: IAutoMovieHumanLimbReference;
   miss: number;
-  station: number;
   reserve: number;
   digits: IAutoMovieMotionHumanPosture["joints"];
 };

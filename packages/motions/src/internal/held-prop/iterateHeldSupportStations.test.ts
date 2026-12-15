@@ -1,8 +1,9 @@
+import type { IAutoMovieMotionHumanGrasp } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieMotionHumanGrasp } from "@automovie/interface";
 
-
+import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
+import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { iterateHeldSupportStations } from "./iterateHeldSupportStations";
 
 const GRIP: IAutoMovieMotionHumanGrasp.ITarget = {
@@ -39,4 +40,27 @@ test("keeps a point grip at its authored place for every attempted tilt", (): vo
     assert.equal(station, 0);
     assert.equal(grip, GRIP);
   }
+});
+
+test("shares ordered turns across tilts only at one station of one presentation", (): void => {
+  const attempts = Array.from(iterateHeldSupportStations(GRIP, 0.8));
+  assert.equal(attempts.length, 5 * GRASP_USE_TILTS.length);
+  for (let i = 0; i < attempts.length; i += GRASP_USE_TILTS.length) {
+    const { grip, frames } = attempts[i]!;
+    const around = prepareHumanGraspReachAround(grip);
+    const step: number = i === 0 ? 15 : 7.5;
+    assert.equal(frames.length, 180 / step + 1);
+    for (const [index, frame] of frames.entries())
+      assert.deepEqual(frame, around(-90 + step * index));
+    for (const [index, tilt] of GRASP_USE_TILTS.entries()) {
+      const attempt = attempts[i + index]!;
+      assert.equal(attempt.tilt, tilt);
+      assert.equal(attempt.frames, frames);
+      assert.equal(attempt.last, index === GRASP_USE_TILTS.length - 1);
+    }
+  }
+  const moved = { ...GRIP, point: { x: 4, y: 1, z: 0 } };
+  const next = Array.from(iterateHeldSupportStations(moved, 0));
+  assert.notEqual(next[0]!.frames, attempts[0]!.frames);
+  for (const frame of next[0]!.frames) assert.deepEqual(frame.point, moved.point);
 });

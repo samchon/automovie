@@ -63,10 +63,14 @@ import { prepareHumanPrimitiveReads } from "./prepareHumanPrimitiveReads";
  * dependencies backward and leaves unrelated writers unevaluated; omitted
  * dependencies require all channels.
  * Parameter props: The base, the clock and the primitives.
+ * Parameter retain: Receive bound writers after successful planning. Reuse
+ * them only on the same base and clock with unchanged planning inputs.
+ * Their placement checks still run on the resulting composition.
  * Returns: The admitted plan or its playable prefix and planning findings.
  */
 export function composeMotionHumanAction(
   props: IAutoMovieMotionHumanComposeAutoMovieMotionHumanAction.IProps,
+  retain?: (writers: readonly IAutoMovieMotionHumanPrimitive[]) => void,
 ): IAutoMovieResult<IComposedHumanActionPlan, IAutoMovieMotionError, IComposedHumanActionPlan | null> {
   const duration: number = props.clock.end;
   if (Math.abs(props.base.end - duration) > 1e-6)
@@ -425,6 +429,7 @@ export function composeMotionHumanAction(
   const warnings = provisional.warnings.length === 0
     ? {}
     : { warnings: provisional.warnings };
+  if (complete) retain?.(admitted);
   return provisional.errors === undefined
     ? { success: true, value: plan, ...warnings }
     : { success: false, value: plan, errors: provisional.errors, ...warnings };

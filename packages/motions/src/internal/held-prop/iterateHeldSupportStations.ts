@@ -2,6 +2,7 @@ import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanGrasp } from "@automovie/interface";
 
 import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
+import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
 import { HUMAN_GRASP_TURNS } from "./HUMAN_GRASP_TURNS";
 import type { IHeldSupportStation } from "./IHeldSupportStation";
 
@@ -14,8 +15,7 @@ export function* iterateHeldSupportStations(
   middle: IAutoMovieMotionHumanGrasp.ITarget,
   length: number,
 ): Iterable<IHeldSupportStation> {
-  for (const tilt of GRASP_USE_TILTS)
-    yield { grip: middle, station: 0, tilt, turns: HUMAN_GRASP_TURNS };
+  yield* tilts(middle, 0, HUMAN_GRASP_TURNS);
   if (length <= 0) return;
 
   const turns: number[] = HUMAN_GRASP_TURNS.flatMap(
@@ -30,6 +30,17 @@ export function* iterateHeldSupportStations(
         AutoMovieCoreVector3.scale(middle.axis, station * length),
       ),
     };
-    for (const tilt of GRASP_USE_TILTS) yield { grip, station, tilt, turns };
+    yield* tilts(grip, station, turns);
+  }
+
+  function* tilts(
+    grip: IAutoMovieMotionHumanGrasp.ITarget,
+    station: number,
+    turns: readonly number[],
+  ): Iterable<IHeldSupportStation> {
+    const frames: readonly IAutoMovieMotionHumanGrasp.ITarget[] =
+      turns.map(prepareHumanGraspReachAround(grip));
+    for (const [index, tilt] of GRASP_USE_TILTS.entries())
+      yield { grip, station, tilt, frames, last: index === GRASP_USE_TILTS.length - 1 };
   }
 }

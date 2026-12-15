@@ -637,14 +637,27 @@ export function plan(
         primitives.push(...touch.value);
       }
       if (support && carried !== undefined && p.other !== undefined) {
-        // Preparation publishes the lead group's trajectory. The final composer
-        // reuses that trajectory and adds the independently admitted support.
+        // The support fits against this roll's exact lead. Only a single
+        // full-span playback can keep that fit when the other arm is added.
+        const arms = primitives.flatMap(({ armPlan }) =>
+          armPlan === undefined ? [] : [armPlan],
+        );
+        const arm = arms.length === 1 ? arms[0] : undefined;
+        const fixed: boolean =
+          arm?.stage !== undefined &&
+          arm.carry.side === first &&
+          arm.carry.span?.start === 0 &&
+          arm.carry.span.end === clock.end &&
+          arm.carry.tracked !== true &&
+          arm.carry.attitude === undefined;
+        let leadWriters: readonly IAutoMovieMotionHumanPrimitive[] = primitives;
         const leading: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
           {
             base,
             clock,
             primitives,
           },
+          fixed ? (writers): void => { leadWriters = writers; } : undefined,
         );
         warnings.push(...(leading.warnings ?? []));
         if (!leading.success)
@@ -675,68 +688,86 @@ export function plan(
           value: { ...lead, events: [] },
           ...(warnings.length === 0 ? {} : { warnings }),
         };
+        if (leadWriters !== primitives) {
+          const retained: ReturnType<typeof plan> = finish(
+            [...leadWriters, ...supported.value],
+            [...warnings],
+          );
+          if (retained.success || !retryable(retained.errors)) return retained;
+          // A coupled reach or clearance refusal still gets the original
+          // whole solve on this roll before trying another roll.
+        }
         primitives.push(...supported.value);
       }
-      const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
-        {
-          base,
-          clock,
-          primitives,
-          contact: row.at,
-        },
-      );
-      warnings.push(...(composed.warnings ?? []));
-      if (!composed.success) return { ...composed, ...(warnings.length === 0 ? {} : { warnings }) };
-      const checked: ReturnType<typeof prepareHandToFaceHeldPhone> | undefined =
-        screen && p.prop !== undefined && body.profile.earRayOrigin !== undefined
-          ? prepareHandToFaceHeldPhone(context, first, p.prop, clock)
-          : undefined;
-      warnings.push(...(checked?.warnings ?? []));
-      if (checked?.success === false) return { ...checked, warnings };
-      const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] = checked?.value;
-      function prepareVerification(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
-        if (verify === undefined) return source;
-        const { prepare, ...prepared }: IAutoMovieMotionHumanActionPlan = source;
-        return {
-          ...prepared,
-          verifyDisplayed: (
-            bones: Parameters<NonNullable<IAutoMovieMotionHumanActionPlan["verifyDisplayed"]>>[0],
-            interval?: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
-          ): readonly IAutoMovieMotionError[] | undefined => {
-            const declared: readonly IAutoMovieMotionError[] = [
-              ...(source.verifyDisplayed?.(bones, interval) ?? []),
-              ...(verify(bones, interval) ?? []),
-            ];
-            return declared.length === 0 ? undefined : declared;
-          },
-          ...(prepare === undefined
-            ? {}
-            : { prepare: (): ReturnType<typeof mapPreparedHumanPlan> => mapPreparedHumanPlan(source, prepareVerification) }),
-        };
-      }
-      const verified: IAutoMovieMotionHumanActionPlan = prepareVerification(
-        composed.value,
-      );
+      return finish(primitives, warnings);
 
-      // With a prop, the hand grips it through the whole task and keeps it after.
-      const value: IAutoMovieMotionHumanActionPlan = carried === undefined
-        ? verified
-        : keepHumanHeldContact(context, verified, carried.value);
-      return {
-        ...composed,
-        value,
-        ...(warnings.length === 0 ? {} : { warnings }),
-      };
+      function finish(
+        primitives: IAutoMovieMotionHumanPrimitive[],
+        warnings: IAutoMovieMotionError[],
+      ): ReturnType<typeof plan> {
+        const composed: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
+          {
+            base,
+            clock,
+            primitives,
+            contact: row.at,
+          },
+        );
+        warnings.push(...(composed.warnings ?? []));
+        if (!composed.success) return { ...composed, ...(warnings.length === 0 ? {} : { warnings }) };
+        const checked: ReturnType<typeof prepareHandToFaceHeldPhone> | undefined =
+          screen && p.prop !== undefined && body.profile.earRayOrigin !== undefined
+            ? prepareHandToFaceHeldPhone(context, first, p.prop, clock)
+            : undefined;
+        warnings.push(...(checked?.warnings ?? []));
+        if (checked?.success === false) return { ...checked, warnings };
+        const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] = checked?.value;
+        function prepareVerification(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+          if (verify === undefined) return source;
+          const { prepare, ...prepared }: IAutoMovieMotionHumanActionPlan = source;
+          return {
+            ...prepared,
+            verifyDisplayed: (
+              bones: Parameters<NonNullable<IAutoMovieMotionHumanActionPlan["verifyDisplayed"]>>[0],
+              interval?: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
+            ): readonly IAutoMovieMotionError[] | undefined => {
+              const declared: readonly IAutoMovieMotionError[] = [
+                ...(source.verifyDisplayed?.(bones, interval) ?? []),
+                ...(verify(bones, interval) ?? []),
+              ];
+              return declared.length === 0 ? undefined : declared;
+            },
+            ...(prepare === undefined
+              ? {}
+              : { prepare: (): ReturnType<typeof mapPreparedHumanPlan> => mapPreparedHumanPlan(source, prepareVerification) }),
+          };
+        }
+        const verified: IAutoMovieMotionHumanActionPlan = prepareVerification(
+          composed.value,
+        );
+
+        // With a prop, the hand grips it through the whole task and keeps it after.
+        const value: IAutoMovieMotionHumanActionPlan = carried === undefined
+          ? verified
+          : keepHumanHeldContact(context, verified, carried.value);
+        const candidate = {
+          ...composed,
+          value,
+          ...(warnings.length === 0 ? {} : { warnings }),
+        };
+        if (limits?.length !== 2 || value.prepare === undefined) return candidate;
+        return withContactWarnings(readPreparedHumanPlan(value), candidate);
+      }
     };
+    function retryable(errors: readonly IAutoMovieMotionError[]): boolean {
+      return errors.every(({ kind }) => kind === "reach" || kind === "rule");
+    }
     if (limits?.length !== 2) return present(undefined, warnings);
     function admit(roll?: number): ReturnType<typeof plan> {
-      const candidate: ReturnType<typeof plan> = present(roll, [...warnings]);
-      if (!candidate.success || candidate.value.prepare === undefined) return candidate;
-      return withContactWarnings(readPreparedHumanPlan(candidate.value), candidate);
+      return present(roll, [...warnings]);
     }
     const initial: ReturnType<typeof plan> = admit();
-    if (initial.success ||
-        !initial.errors.every(({ kind }) => kind === "reach" || kind === "rule"))
+    if (initial.success || !retryable(initial.errors))
       return initial;
     // A roll accepted by the lead arm may put the support beyond the other
     // arm. Pin the roll about the two material sites and admit both arms.

@@ -20,7 +20,10 @@ export interface IHeldSupportStation {
   tilt: number;
 
   /**
-   * The roll turns tried about the grip axis, degrees.
+   * The ordered grip frames shared by every tilt at this station.
    */
-  turns: readonly number[];
+  frames: readonly IAutoMovieMotionHumanGrasp.ITarget[];
+
+  /** Whether this tilt completes the station's search. */
+  last: boolean;
 }
