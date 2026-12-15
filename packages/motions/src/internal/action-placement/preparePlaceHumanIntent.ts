@@ -121,6 +121,13 @@ export function preparePlaceHumanIntent(
     true,
   );
   const locate: ReturnType<typeof prepareLocate> = prepareLocate(self, intent);
+  const carrierAt: ReturnType<typeof prepareCarrier> = prepareCarrier(
+    self,
+    person,
+    intent,
+    entries,
+    over,
+  );
   return (start: number) => {
     const initialRecorded: number = meetings.records.length;
     const initialTimings: number = self.timings.length;
@@ -176,23 +183,9 @@ export function preparePlaceHumanIntent(
       const prior = prepareFindEnteredHumanSegment(person.segments)(start);
       return prepareReadHumanEntry(person, prior)(start, 0).posture.root;
     }
-    let before: IAutoMovieScheduleEntry | undefined;
-    for (let i: number = entries.length - 1; i >= 0; --i) {
-      const entry: IAutoMovieScheduleEntry = entries[i]!;
-      if (entry.subject !== intent.subject || self.riding[entry.index] === true)
-        continue;
-      before = entry;
-      break;
-    }
-    const carried = prepareCarrier(
-      self,
-      person,
-      intent,
-      before,
-      over,
-    )(start);
+    const carried: ReturnType<typeof carrierAt> = carrierAt(start);
     if (!carried.success) return incomplete(entryPoint(), carried.errors);
-    const { previous, admit, entry }: ICarrier = carried.value;
+    const { before, previous, admit, entry }: ICarrier = carried.value;
     const admitted = admit(start);
     if (!admitted.success) return incomplete(entryPoint(), admitted.errors);
     function prepared(

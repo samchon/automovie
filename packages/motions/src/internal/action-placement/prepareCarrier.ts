@@ -23,36 +23,49 @@ export function prepareCarrier(
   self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   intent: IAutoMovieIntent,
-  before: IAutoMovieScheduleEntry | undefined,
+  entries: readonly IAutoMovieScheduleEntry[],
   over: boolean,
 ): (start: number) => IAutoMovieResult<ICarrier, IAutoMovieMotionError, null> {
   const name: AutoMovieMotionHumanActionKey = intent.capability;
-  if (over) {
-    const admit: ICarrier["admit"] = prepareAdmitStart(name, undefined, 0);
-    const entered: ReturnType<
-      typeof prepareFindEnteredHumanSegment<IAutoMovieMotionHumanSegment>
-    > = prepareFindEnteredHumanSegment(person.segments);
-    return (start: number): IAutoMovieResult<ICarrier, IAutoMovieMotionError, null> => {
-      const found = carrier(entered, intent, start);
+  const entered: ReturnType<
+    typeof prepareFindEnteredHumanSegment<IAutoMovieMotionHumanSegment>
+  > | undefined = over ? prepareFindEnteredHumanSegment(person.segments) : undefined;
+  let placed: number = -1;
+  let before: IAutoMovieScheduleEntry | undefined;
+  let saved: ICarrier | undefined;
+  return (start: number): IAutoMovieResult<ICarrier, IAutoMovieMotionError, null> => {
+    // Alignment can walk backwards across a carrier or place a dependency.
+    // Share only the reader for the current segment and committed prefix.
+    let previous: IAutoMovieMotionHumanSegment | undefined;
+    if (entered !== undefined) {
+      const found: ReturnType<typeof carrier> = carrier(entered, intent, start);
       if (!found.success) return found;
-      return {
-        success: true,
-        value: {
-          previous: found.value,
-          admit,
-          entry: prepareReadHumanEntry(person, found.value),
-        },
+      previous = found.value;
+    } else previous = person.segments.at(-1);
+    const count: number = entries.length;
+    if (!over && count !== placed) {
+      before = undefined;
+      for (let i: number = count - 1; i >= 0; --i) {
+        const entry: IAutoMovieScheduleEntry = entries[i]!;
+        if (entry.subject !== intent.subject || self.riding[entry.index] === true)
+          continue;
+        before = entry;
+        break;
+      }
+    }
+    if (previous !== undefined && before !== undefined)
+      previous.end = self.clipped[before.index] ?? before.end;
+    if (saved === undefined || count !== placed || previous !== saved.previous) {
+      saved = {
+        before,
+        previous,
+        admit: over
+          ? prepareAdmitStart(name, undefined, 0)
+          : prepareAdmitStart(name, previous, previous?.entryTime ?? 0),
+        entry: prepareReadHumanEntry(person, previous),
       };
-    };
-  }
-  const previous: IAutoMovieMotionHumanSegment | undefined =
-    person.segments.at(-1);
-  if (previous !== undefined && before !== undefined)
-    previous.end = self.clipped[before.index] ?? before.end;
-  const followed: ICarrier = {
-    previous,
-    admit: prepareAdmitStart(name, previous, previous?.entryTime ?? 0),
-    entry: prepareReadHumanEntry(person, previous),
+      placed = count;
+    }
+    return { success: true, value: saved };
   };
-  return () => ({ success: true, value: followed });
 }
