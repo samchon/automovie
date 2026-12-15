@@ -106,3 +106,34 @@ test("a carried site's difference columns move only the changed joints", async (
   );
   assert.deepEqual({ clamps, tips }, { clamps: 3 * perPose, tips: 0 });
 });
+
+test("carried tangent rows move the normal without placing the touched solid", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const arms = [fixture.setup(body, "left"), fixture.setup(body, "right")];
+  const frames = arms.map((setup, a) => [fixture.frame(setup, a / 8, [], 1 / 32)]);
+  const context: IContext = fixture.context(arms, frames, [0], true);
+  const x: number[][][] = arms.map((setup) => [fixture.rest(setup)]);
+  const placed = arms.map((setup, a) => [
+    preparePlaceHumanArm(setup)(frames[a]![0]!)(x[a]![0]!),
+  ]);
+  const site: ISite = {
+    point: fixture.point(0), contact: fixture.point(1 / 16), disc: 0,
+    on: { arm: 1, owner: "hand", point: fixture.point(-1 / 32), normal: fixture.point(1) },
+  };
+  const prepare = prepareReadHumanArmTrajectorySiteError(context, 0, (a, _k, f) => context.offset[a]! + f);
+  const expected = prepare(0, site)(placed, x);
+  assert.equal(expected.offsetRows.length, 2);
+  const collider = frames[1]![0]!.colliders[0]!;
+  const pose = collider.pose;
+  let reads: number = 0;
+  collider.pose = {
+    ...pose,
+    get position(): IAutoMovieVector3 {
+      ++reads;
+      return pose.position;
+    },
+  };
+  context.touched[0]![0] = 0;
+  assert.deepEqual(prepare(0, site)(placed, x), expected);
+  assert.equal(reads, 0);
+});

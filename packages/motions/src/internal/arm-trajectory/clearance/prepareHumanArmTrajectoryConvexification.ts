@@ -165,7 +165,7 @@ export function prepareHumanArmTrajectoryConvexification(
                 ? undefined
                 : {
                     site,
-                    locate: humanArmTrajectoryPairsPrepareLocated(c, a)(
+                    locate: humanArmTrajectoryPairsPrepareLocated(c, a, "frame")(
                       k,
                       site,
                     ),

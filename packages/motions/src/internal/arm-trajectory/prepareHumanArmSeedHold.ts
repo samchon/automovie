@@ -552,7 +552,7 @@ function prepareFollow(
       if (site === undefined) return undefined;
       return {
         site,
-        locate: humanArmTrajectoryPairsPrepareLocated(c, a)(1, site),
+        locate: humanArmTrajectoryPairsPrepareLocated(c, a, "frame")(1, site),
         pad: humanArmTrajectoryPairsPreparePad(site.contact),
         step: prepareSolveHumanArmDifferentialStep(
           c.setups[a]!,

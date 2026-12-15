@@ -27,12 +27,15 @@ import { prepareRiddenShape } from "./prepareRiddenShape";
  *
  * @param c The context.
  * @param a The arm whose site it is.
+ * @param mode A frame reading retains the moving point, turn and normal.
+ *   Only the surface lift needs the touched solid and its distance readers.
  * @returns The preparation by the waypoint and its site, whose reader gives
  *   the site as placed by a reader of the arms placed at that one waypoint.
  */
 export function prepareLocated(
   c: IHumanArmTrajectoryModelContext,
   a: number,
+  mode: "surface" | "frame" = "surface",
 ): (
   k: number,
   site: IHumanArmTrajectoryModelSite,
@@ -41,7 +44,7 @@ export function prepareLocated(
     k: number,
     site: IHumanArmTrajectoryModelSite,
   ): ((placed: LocatedPlaced) => IHumanArmTrajectoryPairsLocated) => {
-    const where: number = c.touched[a]![k]!;
+    const where: number = mode === "surface" ? c.touched[a]![k]! : -1;
     if (site.on === undefined) {
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
       const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =

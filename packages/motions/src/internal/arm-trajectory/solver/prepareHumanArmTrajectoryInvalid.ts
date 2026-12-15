@@ -67,7 +67,7 @@ export function prepareHumanArmTrajectoryInvalid(
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
     prepareNameArmTrajectoryPair(c);
   const locate = c.setups.map((_, a: number) =>
-    humanArmTrajectoryPairsPrepareLocated(c, a),
+    humanArmTrajectoryPairsPrepareLocated(c, a, "frame"),
   );
   const deepestAt = c.setups.map((_, a: number) =>
     humanArmTrajectoryPairsPrepareDeepest(c, a, 0),

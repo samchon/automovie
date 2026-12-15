@@ -52,7 +52,7 @@ export function prepareHumanArmTrajectoryLimitRows(
     prepareHumanArmTrajectoryLimits(site, c.frames[a]![k]!);
   const locate: ReturnType<
     ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>
-  > = humanArmTrajectoryPairsPrepareLocated(c, a)(k, site);
+  > = humanArmTrajectoryPairsPrepareLocated(c, a, "frame")(k, site);
   const variables: readonly number[] = c.free[a]!.map(
     (_: number, f: number): number => index(a, k, f),
   );

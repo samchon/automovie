@@ -138,7 +138,7 @@ function prepareValue(
   moved?: IAutoMovieMotionHumanArmJacobian.IChain,
 ) => IValue {
   const locatedAt: ReturnType<typeof humanArmTrajectoryPairsPrepareLocated> =
-    humanArmTrajectoryPairsPrepareLocated(c, a);
+    humanArmTrajectoryPairsPrepareLocated(c, a, "frame");
   return (
     k: number,
     site: IHumanArmTrajectoryModelSite,
