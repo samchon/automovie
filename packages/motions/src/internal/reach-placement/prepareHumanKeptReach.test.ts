@@ -20,7 +20,12 @@ import { prepareHumanKeptReach } from "./prepareHumanKeptReach";
 
 test("only a pacing pass hands off an arm refused for speed", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  // Compress an authored one-second reach into 40 ms. Shortening the span
+  // alone also raises its allowed pace, leaving no forced speed refusal.
+  const context: IAutoMovieMotionHumanActionContext = {
+    ...motionActionContext(body, {}),
+    tempo: 0.04,
+  };
   const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
     context.entry.pose,
   )[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;

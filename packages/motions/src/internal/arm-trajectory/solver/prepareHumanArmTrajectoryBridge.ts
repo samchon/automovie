@@ -52,8 +52,8 @@ export function prepareHumanArmTrajectoryBridge(
       if (poses.length === 1) return undefined;
       clock.push(times[times.length - 1]!);
       poses.push(final);
-      const curve: ReturnType<typeof prepareHumanArmHermite> =
-        prepareHumanArmHermite(clock, poses);
+      const curve: ReturnType<ReturnType<typeof prepareHumanArmHermite>> =
+        prepareHumanArmHermite(clock)(poses);
       result.push(
         frames.map(
           (pose: number[] | undefined, k: number): number[] =>

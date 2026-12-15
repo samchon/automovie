@@ -110,6 +110,7 @@ export function prepareHumanArmTrajectoryEvaluate(
 ) => IHumanArmTrajectoryModelEvaluation {
   const n: number = c.n;
   const times: readonly number[] = c.times;
+  let hermite: ReturnType<typeof prepareHumanArmHermite> | undefined;
   // Whether each waypoint's clearance is read.
   const reads: readonly boolean[] = times.map(
     (_: number, k: number): boolean =>
@@ -749,9 +750,10 @@ export function prepareHumanArmTrajectoryEvaluate(
       if (!c.still && native) {
         // Every material witness reads this candidate's whole-arm curve.
         // Prepare it at the first witness and share it across its intervals.
-        let curve: ReturnType<typeof prepareHumanArmHermite> | undefined;
-        function readCurve(): ReturnType<typeof prepareHumanArmHermite> {
-          return (curve ??= prepareHumanArmHermite(times, arm));
+        type Curve = ReturnType<ReturnType<typeof prepareHumanArmHermite>>;
+        let curve: Curve | undefined;
+        function readCurve(): Curve {
+          return (curve ??= (hermite ??= prepareHumanArmHermite(times))(arm));
         }
         for (let k: number = 0; k + 1 < n; ++k) {
           const sweepMaterial: MaterialSweep | undefined = material[k];

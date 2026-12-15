@@ -13,7 +13,7 @@ import { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmT
 export interface IReachable {
   index: number;
   box: HumanArmTrajectoryBox;
-  slot: number;
+  fixed: boolean;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
   fixedSolid: ReturnType<IContext["fixedSolid"]>;
   carries: readonly ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[];

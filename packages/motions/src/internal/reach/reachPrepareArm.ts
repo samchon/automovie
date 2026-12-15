@@ -18,6 +18,7 @@ import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { IHumanReachTrajectoryGoal } from "../reach-placement/IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
 import { prepareHumanKeptReach } from "../reach-placement/prepareHumanKeptReach";
+import type { prepareHumanReachPartnerClearance } from "../reach-placement/prepareHumanReachPartnerClearance";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import type { IReachObservation } from "./IReachObservation";
 import type { ITrajectory } from "./ITrajectory";
@@ -36,6 +37,7 @@ import { withParts } from "./withParts";
 export function reachPrepareArm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IArm<Instant>,
+  bindPartner?: typeof prepareHumanReachPartnerClearance,
 ): IAutoMovieResult<IAutoMovieMotionHumanReach.IPreparedArm, IAutoMovieMotionError, null> {
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
@@ -208,6 +210,7 @@ export function reachPrepareArm<Instant extends string>(
               knots: trajectory.keys.map((key): number => key.time),
             },
           },
+          bindPartner,
         );
   const findings: readonly IAutoMovieMotionError[] = [
     ...warnings,

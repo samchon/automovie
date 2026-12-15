@@ -29,44 +29,56 @@ export function prepareHumanKeptReachAdmission(
 ) => IAutoMovieResult<IPartnerOverlap[], IAutoMovieMotionError, null> {
   type Admission = ReturnType<typeof prepareHumanKeptReachAdmission>;
   type Read = Parameters<Admission>[1];
-  const own = context.body.tangle;
-  const other = partner.body.tangle;
-  const shape = prepareAssembleHumanPosture(context.body);
-  const bones = preparePoseBones(context.body, context.body.colliders.bones);
-  const place = prepareHumanColliderPlacement(context.body);
-  const placePartner = prepareHumanColliderPlacement(partner.body);
-  const entering =
-    prepareEnteringFrame(own);
-  const enteringPartner =
-    prepareEnteringFrame(other);
-  const forward =
-    prepareEnteringReadings(own, other);
-  const reverse =
-    prepareEnteringReadings(other, own);
-  const arm = own.arms[side];
-  const ownArm = (index: number): boolean => arm[Math.floor(
-    index / other.parts.length,
-  )]!;
-  const intoArm = (index: number): boolean => arm[index % own.parts.length]!;
+  const own: typeof context.body.tangle = context.body.tangle;
+  const other: typeof partner.body.tangle = partner.body.tangle;
+  const shape: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(context.body);
+  const bones: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(context.body, context.body.colliders.bones);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(context.body);
+  const placePartner: typeof place = prepareHumanColliderPlacement(partner.body);
+  const entering: ReturnType<typeof prepareEnteringFrame> = prepareEnteringFrame(own);
+  const enteringPartner: typeof entering = prepareEnteringFrame(other);
+  const arm: typeof own.arms[typeof side] = own.arms[side];
+  function ownArm(index: number): boolean {
+    return arm[Math.floor(index / other.parts.length)]!;
+  }
+  function intoArm(index: number): boolean {
+    return arm[index % own.parts.length]!;
+  }
+  const forward: ReturnType<typeof prepareEnteringReadings> =
+    prepareEnteringReadings(own, other, ownArm);
+  const reverse: typeof forward = prepareEnteringReadings(other, own, intoArm);
+  // Only the moving arm changes between waypoint refinements. Share the
+  // partner's grid stations for this admission alone. Stream the three
+  // interior probes so a long hold does not retain four frames per step.
+  type Frame = ReturnType<typeof enteringPartner>;
+  const frames: Map<number, Frame> = new Map();
   return (span: IAutoMovieMotionHumanArmPlanned.ISpan, read: Read): ReturnType<Admission> => {
     const times: readonly number[] = humanArmTrajectoryGrid(span);
     const warnings: IAutoMovieMotionError[] = [];
     const failures: IPartnerOverlap[] = [];
-    function check(time: number): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
+    function check(
+      time: number,
+      station: boolean,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
       const observed: ReturnType<Read> = read(time);
       if (observed.warnings !== undefined) warnings.push(...observed.warnings);
       if (!observed.success) return { ...observed, warnings };
       const mine: ReturnType<typeof entering> = entering(
         place(bones(shape(observed.value).pose)),
       );
-      const theirs: ReturnType<typeof enteringPartner> = enteringPartner(
-        placePartner(partnerBones(time)),
-      );
+      let theirs: Frame | undefined = frames.get(time);
+      if (theirs === undefined) {
+        theirs = enteringPartner(placePartner(partnerBones(time)));
+        if (station) frames.set(time, theirs);
+      }
       let worst: IPartnerOverlap | undefined;
       for (const from of ["performer", "partner"] as const) {
         const readings: ReturnType<typeof forward> = from === "performer"
-          ? forward(mine, theirs, ownArm)
-          : reverse(theirs, mine, intoArm);
+          ? forward(mine, theirs)
+          : reverse(theirs, mine);
         for (const { depth, pair } of readings)
           if (depth > (worst?.depth ?? AutoMovieCoreFilmTolerance.SELF))
             // Every reading beyond the skin allowance has a witness.
@@ -80,11 +92,11 @@ export function prepareHumanKeptReachAdmission(
       const start: number = times[i]!;
       const width: number = times[i + 1]! - start;
       for (const share of [0, 0.25, 0.5, 0.75]) {
-        const refused: ReturnType<typeof check> = check(start + share * width);
+        const refused: ReturnType<typeof check> = check(start + share * width, share === 0);
         if (refused !== undefined) return refused;
       }
     }
-    const refused: ReturnType<typeof check> = check(span.end);
+    const refused: ReturnType<typeof check> = check(span.end, true);
     return refused ?? { success: true, value: failures, ...(warnings.length ? { warnings } : {}) };
   };
 }

@@ -24,6 +24,7 @@ export function prepareReadHumanArmKnots(
 ) => number[][][] {
   const positions: ReturnType<typeof prepareHumanArmKnotPositions> =
     prepareHumanArmKnotPositions(knots);
+  let hermite: ReturnType<typeof prepareHumanArmHermite> | undefined;
   return (
     x: readonly (readonly (readonly number[])[])[],
     rates?: IHumanArmTrajectoryKnotRates,
@@ -31,7 +32,7 @@ export function prepareReadHumanArmKnots(
     x.map((arm: readonly (readonly number[])[], a: number): number[][] => {
       const curve: (t: number) => IHumanArmTrajectoryKnotPosition =
         rates === undefined
-          ? prepareHumanArmHermite(knots, arm)
+          ? (hermite ??= prepareHumanArmHermite(knots))(arm)
           : positions(arm, rates.velocities[a]!, rates.accelerations[a]!);
       return grid.map((t: number): number[] => curve(t).coordinates);
     });

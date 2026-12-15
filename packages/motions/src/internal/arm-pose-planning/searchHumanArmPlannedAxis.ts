@@ -4,7 +4,7 @@ import type { IHumanArmPlannedAxisFound } from "./IHumanArmPlannedAxisFound";
 
 /**
  * The admitted value of one axis nearest its preferred end: a discrete axis's
- * values in their order after the preferred one, which was read with every
+ * distinct values in their order after the preferred one, which was read with every
  * axis at its preferred value; a range's found coarse to fine and refined to
  * its resolution. None where no value admits.
  *
@@ -18,7 +18,16 @@ export function searchHumanArmPlannedAxis<Trial>(
 ): IHumanArmPlannedAxisFound<Trial> {
   let lays: number = 0;
   if ("values" in axis) {
-    for (const value of axis.values.slice(1)) {
+    if (axis.values.length === 1) return { lays };
+    // The other axes are fixed for this search. An exact repeat is the
+    // same candidate, including a repeat of the caller's preferred value.
+    // Keep the sign of zero for readers that derive an angle with atan2.
+    const seen: Set<number | "-0"> = new Set();
+    for (const value of axis.values.slice()) {
+      const key: number | "-0" = Object.is(value, -0) ? "-0" : value;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (seen.size === 1) continue;
       ++lays;
       const trial: Trial | undefined = admits(value);
       if (trial !== undefined) return { value, trial, lays };
@@ -35,30 +44,29 @@ export function searchHumanArmPlannedAxis<Trial>(
   // when the entire axis is infeasible, while preserving exact resolution once
   // any feasible bracket is discovered (Boost/Brent bracket-and-bisect).
   for (let level: number = 0; level <= MAX_COARSE_LEVEL; ++level) {
-    const step: number = Math.abs(span) / 2 ** level;
+    const divisions: number = 1 << level;
+    const step: number = Math.abs(span) / divisions;
     if (level > 0 && step < axis.resolution) return { lays };
     // This level's new points: the odd multiples of the step (the far end
     // alone at the first level), nearest the preferred end first.
-    const offsets: number[] = [];
-    if (level === 0) offsets.push(1);
-    else
-      for (let k: number = 1; k < 2 ** level; k += 2)
-        offsets.push(k / 2 ** level);
-    for (const offset of offsets)
+    for (let k: number = 1; k <= divisions; k += 2) {
+      const offset: number = k / divisions;
       for (const sign of signs) {
         // A periodic axis's two far ends are one value, read once.
         if (level === 0 && sign < 0 && axis.periodic === true) continue;
         const value: number = axis.from + sign * offset * span;
+        if (value === axis.from) continue;
         ++lays;
         let kept: Trial | undefined = admits(value);
         if (kept === undefined) continue;
         // Its neighbour on the preferred side was refused (or is the
         // preferred end itself): bisect between the two.
         let refused: number =
-          axis.from + sign * (offset - 1 / 2 ** level) * span;
+          axis.from + sign * (offset - 1 / divisions) * span;
         let admitted: number = value;
         while (Math.abs(admitted - refused) > axis.resolution) {
           const middle: number = (refused + admitted) / 2;
+          if (middle === refused || middle === admitted) break;
           ++lays;
           const trial: Trial | undefined = admits(middle);
           if (trial !== undefined) {
@@ -68,6 +76,7 @@ export function searchHumanArmPlannedAxis<Trial>(
         }
         return { value: admitted, trial: kept, lays };
       }
+    }
   }
   return { lays };
 }

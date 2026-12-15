@@ -43,6 +43,8 @@ import { readHumanPropBinding } from "../../human-performance-reading/readHumanP
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { canRepaceHumanReach } from "../../reach-placement/canRepaceHumanReach";
+import { prepareHumanReachPartnerTrials } from "../../reach-placement/prepareHumanReachPartnerTrials";
+import { reachArm } from "../../reach/reachArm";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { reportHumanVariations } from "../../seeded-variation/reportHumanVariations";
 import { HUMAN_TOUCH_EFFECTORS } from "../HUMAN_TOUCH_EFFECTORS";
@@ -737,8 +739,12 @@ export function act(
       ? context
       : AutoMovieMotionHumanAuthoring.over(context, [presentation]);
     type Plan = ReturnType<typeof AutoMovieMotionHumanReach.arm>;
+    const bindPartner: ReturnType<typeof prepareHumanReachPartnerTrials> | undefined =
+      partnerContact && partnerPath !== undefined && (pointing || backhand || normalApproach)
+        ? prepareHumanReachPartnerTrials(base, partnerPath.region)
+        : undefined;
     function plan(request: IAutoMovieMotionHumanReach.IArm<TouchInstant>): Plan {
-      return AutoMovieMotionHumanReach.arm(base, request);
+      return reachArm(base, request, bindPartner);
     }
     const nominal: IAutoMovieMotionHumanReach.IArm<TouchInstant> = armOf(first, firstGoal);
     const arm: Plan = plan(nominal);

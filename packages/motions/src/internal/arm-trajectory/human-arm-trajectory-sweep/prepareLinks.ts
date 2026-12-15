@@ -17,13 +17,13 @@ import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/p
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IHumanArmSweepStepNear } from "../clearance/IHumanArmSweepStepNear";
 import type { IHumanArmSweepStepTravel } from "../clearance/IHumanArmSweepStepTravel";
+import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import { isHumanArmTrajectoryBoxSeparated } from "../clearance/isHumanArmTrajectoryBoxSeparated";
 import { prepareHumanArmSweepBound } from "../clearance/prepareHumanArmSweepBound";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import { prepareHumanArmSweepHalfStepPoint } from "../clearance/prepareHumanArmSweepHalfStepPoint";
 import { prepareHumanArmSweepHalfStepTravel } from "../clearance/prepareHumanArmSweepHalfStepTravel";
-import { prepareHumanArmTrajectoryBoxCandidates } from "../clearance/prepareHumanArmTrajectoryBoxCandidates";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
@@ -105,7 +105,6 @@ export function prepareLinks(
     readonly shapes: readonly IAutoMovieMotionHumanArmGeometry.IShape[];
     readonly fixedSolids: readonly ReturnType<IHumanArmTrajectoryModelContext["fixedSolid"]>[];
     readonly related: readonly (readonly boolean[])[];
-    readonly candidates: ReturnType<typeof prepareHumanArmTrajectoryBoxCandidates>;
   }
   interface IFrameSweepStatic {
     readonly pointOf: ReturnType<typeof prepareHumanArmSweepHalfStepPoint>;
@@ -114,12 +113,9 @@ export function prepareLinks(
     readonly placeColliders: ReturnType<typeof preparePlacedHumanArmColliders>;
     readonly audited: readonly number[];
     readonly certify: readonly ReturnType<typeof prepareHumanLinkCertificateCertify>[];
-    readonly places: readonly number[];
     readonly stationary?: IStationarySweep;
   }
-  // Precompute deduplicated per-frame sweep metadata and stationary SAP
-  // structures once inside `prepareLinks` for the requested waypoints; local
-  // dedup maps are discarded before returning the interval reader.
+  // Prepare each frame's sweep metadata and stationary boxes once.
   const frameCache: Map<
     IAutoMovieMotionHumanArmGeometry.IFrame,
     IFrameSweepStatic
@@ -148,15 +144,11 @@ export function prepareLinks(
         (part: number, i: number, parts: readonly number[]): boolean =>
           i === 0 || parts[i - 1] !== part,
       );
-    const certify = audited.map((part: number) =>
+    const certify: IFrameSweepStatic["certify"] = audited.map((part: number) =>
       prepareHumanLinkCertificateCertify(
         part < tangleParts.length ? tangleParts[part]!.offset : 0,
       ),
     );
-    const places: number[] = tangleParts.map((): number => -1);
-    audited.forEach((part: number, p: number): void => {
-      places[part] = p;
-    });
     const partShapeIndices: (number[] | undefined)[] = [];
     let shapeCursor: number = 0;
     for (let ci: number = 0; ci < frame.colliders.length; ++ci) {
@@ -205,7 +197,6 @@ export function prepareLinks(
         shapes,
         fixedSolids,
         related,
-        candidates: prepareHumanArmTrajectoryBoxCandidates(boxes),
       };
     }
     const built: IFrameSweepStatic = {
@@ -217,7 +208,6 @@ export function prepareLinks(
         c.placeColliders?.(frame) ?? preparePlacedHumanArmColliders(frame),
       audited,
       certify,
-      places,
       ...(stationary === undefined ? {} : { stationary }),
     };
     frameCache.set(frame, built);
@@ -264,7 +254,6 @@ export function prepareLinks(
       Float64Array | undefined
     >(reachableIndices.length);
     let reachable: readonly IReachable[];
-    let candidates: ReturnType<typeof prepareHumanArmTrajectoryBoxCandidates>;
     const precomputedStationary: IStationarySweep | undefined =
       allSameFrame &&
       frameStatic.stationary !== undefined &&
@@ -272,11 +261,10 @@ export function prepareLinks(
         ? frameStatic.stationary
         : undefined;
     if (precomputedStationary !== undefined) {
-      candidates = precomputedStationary.candidates;
       reachable = reachableIndices.map(
         (shape: number, rIdx: number): IReachable => ({
           box: precomputedStationary.boxes[rIdx]!,
-          slot: rIdx,
+          fixed: true,
           carries: stationaryCarries,
           index: shape,
           shape: precomputedStationary.shapes[rIdx]!,
@@ -285,7 +273,6 @@ export function prepareLinks(
         }),
       );
     } else {
-      const stationary: HumanArmTrajectoryBox[] = [];
       reachable = reachableIndices.map(
         (shape: number, rIdx: number): IReachable => {
           const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
@@ -300,10 +287,8 @@ export function prepareLinks(
               samePose(s.pose, then.pose)
             );
           });
-          const slot: number = fixed ? stationary.length : -1;
           let carries: readonly ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[];
           if (fixed) {
-            stationary.push(box);
             carries = stationaryCarries;
           } else {
             carries = frames.map((at: number) =>
@@ -347,7 +332,7 @@ export function prepareLinks(
           }
           return {
             box,
-            slot,
+            fixed,
             carries,
             index: shape,
             shape: s,
@@ -358,7 +343,6 @@ export function prepareLinks(
           };
         },
       );
-      candidates = prepareHumanArmTrajectoryBoxCandidates(stationary);
     }
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
@@ -377,8 +361,12 @@ export function prepareLinks(
 
       // The part's sphere screens the shape's over what either travels on the
       // way. Prepare the solids once only when there is a cast to certify.
-      const close: IReachable[][] = new Array<IReachable[]>(parts.length);
+      const closeForPart: IReachable[] = [];
+      let steps: IHumanArmTrajectoryLinksStep[] | undefined;
+      let stepSolids: (AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined)[][] | undefined;
+      let stepColliders: (IPlacedHumanArmColliders | undefined)[] | undefined;
       for (let p: number = 0; p < parts.length; ++p) {
+        closeForPart.length = 0;
         const link: IHumanArmTrajectoryLinksLink = parts[p]!;
         const linkProbes: readonly number[] = link.probes;
         const linkProbeCount: number = linkProbes.length;
@@ -390,11 +378,10 @@ export function prepareLinks(
         const lcz: number = link.centre.z;
         const lr: number = link.radius;
         const reachPlusTravelled: number = HUMAN_ARM_TRAJECTORY_REACH + travelled;
-        let fixed: ReadonlySet<number> | undefined;
-        const closeForLink: IReachable[] = [];
+        let swept: HumanArmTrajectoryBox | undefined;
         for (let rIdx: number = 0; rIdx < reachable.length; ++rIdx) {
           const shape: IReachable = reachable[rIdx]!;
-          const { index, shape: s, related, slot, box, carries }: IReachable =
+          const { index, shape: s, related, fixed, box, carries }: IReachable =
             shape;
           if (related[p]) continue;
           const dx: number = lcx - s.centre.x;
@@ -414,8 +401,8 @@ export function prepareLinks(
             reachPlusTravelled + moving.shapes[index]!
           )
             continue;
-          if (slot >= 0) {
-            if (fixed === undefined) {
+          if (fixed) {
+            if (swept === undefined) {
               let minX: number = Infinity;
               let minY: number = Infinity;
               let minZ: number = Infinity;
@@ -451,15 +438,14 @@ export function prepareLinks(
                   if (pMaxZ > maxZ) maxZ = pMaxZ;
                 }
               }
-              fixed = candidates(
-                {
-                  min: { x: minX, y: minY, z: minZ },
-                  max: { x: maxX, y: maxY, z: maxZ },
-                },
-                0,
-              );
+              swept = {
+                min: { x: minX, y: minY, z: minZ },
+                max: { x: maxX, y: maxY, z: maxZ },
+              };
             }
-            if (fixed.has(slot)) closeForLink.push(shape);
+            // The sphere scan already visits each eligible shape once.
+            // Apply the padded six-axis test only to its survivors.
+            if (humanArmTrajectoryBoxGap(box, swept) <= 0) closeForPart.push(shape);
             continue;
           }
           // Moving shape: sweep probes in this shape's frame without allocating
@@ -560,17 +546,9 @@ export function prepareLinks(
               break;
             }
           }
-          if (overlaps) closeForLink.push(shape);
+          if (overlaps) closeForPart.push(shape);
         }
-        close[p] = closeForLink;
-      }
-      let steps: IHumanArmTrajectoryLinksStep[] | undefined;
-      let stepSolids: (AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined)[][] | undefined;
-      let stepColliders: (IPlacedHumanArmColliders | undefined)[] | undefined;
-      for (let p: number = 0; p < parts.length; ++p) {
-        const closeForPart: IReachable[] = close[p]!;
         if (closeForPart.length === 0) continue;
-        const link: IHumanArmTrajectoryLinksLink = parts[p]!;
         let partStepsLoaded: boolean = false;
         for (const shape of closeForPart) {
           // A declared rest touches its shape by design: no cast certifies it,
@@ -618,8 +596,7 @@ export function prepareLinks(
           const solid: AutoMovieCorePhysicsGjkTypes.ISolid | undefined =
             casts ? shape.fixedSolid() : undefined;
 
-      // The cast's certified clearance, metres; negative infinity where
-      // no cast is read.
+          // Certified clearance in metres, or negative infinity without a cast.
           function certified(from: number, through: number): number {
             return solid === undefined
               ? -Infinity
@@ -637,47 +614,40 @@ export function prepareLinks(
           }
           if (frames.length > 2 && certified(0, frames.length - 1) > 0) continue;
 
-      // Conservative advancement over the steps (Mirtich 1996, ch. 3): a
-      // step's cast is the hull of the part's solids' points at its two
-      // frames, each within the points' travel since the last certified
-      // step of that step's, and a hull's distance to a convex shape
-      // changes no more than its points move, so a step that clearance
-      // still covers is clear and its cast is not read.
+          // Conservative advancement (Mirtich 1996, ch. 3). The distance
+          // between the cast hull and a convex shape changes by at most the
+          // travel of the hull points since the last certified step.
           const bound: AutoMovieCoreMotionBound.IWindow | undefined =
-        solid === undefined || frames.length <= 2
-          ? undefined
-          : (shape.bound ??= prepareHumanArmSweepBound(clock, shape.carries))(
-              steps!,
-              link.part,
-            );
+            solid === undefined || frames.length <= 2
+              ? undefined
+              : (shape.bound ??= prepareHumanArmSweepBound(clock, shape.carries))(
+                  steps!,
+                  link.part,
+                );
           let anchor: number = -1;
           let margin: number = 0;
           for (let i: number = 0; i + 1 < frames.length; ++i) {
             const travelled: number | undefined =
-          anchor >= 0
-            ? bound?.travel(clock[anchor]!, clock[i + 1]!)
-            : undefined;
+              anchor >= 0
+                ? bound?.travel(clock[anchor]!, clock[i + 1]!)
+                : undefined;
             if (travelled !== undefined && margin > travelled) continue;
             const clearance: number =
-          solid === undefined ? -Infinity : certified(i, i + 1);
+              solid === undefined ? -Infinity : certified(i, i + 1);
             if (clearance > 0) {
               anchor = i;
               margin = clearance;
               continue;
             }
             if (shape.steps === undefined) {
-              const readStep = prepareHumanArmTrajectoryDeepestStep(
-                c,
-                a,
-                k,
-                shape.index,
-              );
-              shape.steps = path.map((end, j) =>
+              const readStep: ReturnType<typeof prepareHumanArmTrajectoryDeepestStep> =
+                prepareHumanArmTrajectoryDeepestStep(c, a, k, shape.index);
+              shape.steps = path.map((end: number, j: number): ReturnType<typeof readStep> =>
                 readStep(frames[j]!, end, shape.carries[j]!, shape.carries[j + 1]!),
               );
             }
             const sweep: IHumanArmTrajectorySweepSwept | undefined =
-          shape.steps[i]!(placed, link);
+              shape.steps[i]!(placed, link);
             if (sweep !== undefined) out.push(sweep);
           }
         }

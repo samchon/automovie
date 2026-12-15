@@ -52,6 +52,25 @@ const X: number[][][] = [
  *    0.103515625, 0.52734375 per second and 1.40625 per second squared.
  */
 describe("prepareReadHumanArmKnots", () => {
+  test("solves new coordinates on a shared clock without retaining another arm's rates", (): void => {
+    const read: ReturnType<typeof prepareReadHumanArmKnots> =
+      prepareReadHumanArmKnots(KNOTS, [1, 0.25, 0, 0.55, 0.25]);
+    const path: number[][] = [[0], [2], [-1], [1]];
+    const reflected: number[][] = path.map((p: number[]): number[] => [4 - p[0]!]);
+    const first: number[][][] = read([path, reflected]);
+    const swapped: number[][][] = read([reflected, path]);
+    // Reflection and translation preserve squared jerk and all endpoint
+    // conditions. The unique minimisers therefore sum to four everywhere.
+    for (let i: number = 0; i < 5; ++i) {
+      const x: number = first[0]![i]![0]!;
+      assert.ok(nclose(first[1]![i]![0]!, 4 - x, ROUNDING));
+      assert.ok(nclose(swapped[0]![i]![0]!, 4 - x, ROUNDING));
+      assert.ok(nclose(swapped[1]![i]![0]!, x, ROUNDING));
+    }
+    assert.ok(nclose(first[0]![3]![0]!, -1, ROUNDING));
+    assert.ok(nclose(first[0]![1]![0]!, first[0]![4]![0]!, ROUNDING));
+  });
+
   test("joins knots by the quintic meeting both ends' position, velocity and acceleration", () => {
     const rates: IHumanArmTrajectoryKnotRates =
       prepareHumanArmKnotRates(KNOTS)(X);

@@ -19,7 +19,8 @@ import type {
  * `trajopt_sco/src/optimizers.cpp`,
  * `BasicTrustRegionSQP::setTrustBoxConstraints`), and the shared solver keeps
  * its symbolic factorization across them (Clarabel.rs b6aa042,
- * `src/qdldl/qdldl.rs`). A row whose activity stays in its interval across
+ * `src/solver/core/kktsolvers/direct/quasidef/ldlsolvers/qdldl.rs`).
+ * A row whose activity stays in its interval across
  * the trust box needs no epigraph.
  */
 export function prepareHumanArmTrajectoryQuadratic(
@@ -84,35 +85,41 @@ function prepareProgram(
   const linear: number[] = Array.from(model.q);
   const lower: number[] = [];
   const upper: number[] = [];
-  const columns: IEntry[][] = linear.map((): IEntry[] => []);
+  // Append (row, coefficient) pairs in row order. Neither the solver nor
+  // the CSC conversion needs one heap object per nonzero.
+  const columns: number[][] = linear.map((): number[] => []);
+  const terms: Map<number, number> = new Map();
 
-  function add(
-    terms: Iterable<readonly [number, number]>,
-    l: number,
-    u: number,
-  ): void {
+  function add(l: number, u: number): void {
     const row: number = lower.length;
     lower.push(l);
     upper.push(u);
     for (const [column, value] of terms)
-      if (value !== 0) columns[column]!.push({ row, value });
+      columns[column]!.push(row, value);
+  }
+
+  function unit(column: number, l: number, u: number): void {
+    columns[column]!.push(lower.length, 1);
+    lower.push(l);
+    upper.push(u);
   }
 
   for (const row of model.rows) {
     const { index, coef, l, u, weight }: IRow = row;
     if ((!soft && weight !== undefined) || (l === -Infinity && u === Infinity))
       continue;
-    const terms: Map<number, number> = new Map();
+    terms.clear();
     let repeated: boolean = false;
-    index.forEach((column: number, i: number): void => {
+    for (let i: number = 0; i < index.length; ++i) {
+      const column: number = index[i]!;
       const previous: number | undefined = terms.get(column);
       const coefficient: number = coef[i]!;
       if (previous !== undefined && coefficient !== 0) repeated = true;
       const value: number = (previous ?? 0) + coefficient;
       if (value === 0) terms.delete(column);
       else terms.set(column, value);
-    });
-    if (weight === undefined) add(terms, l, u);
+    }
+    if (weight === undefined) add(l, u);
     else if (terms.size !== 0) {
       if (
         screen !== undefined &&
@@ -127,19 +134,19 @@ function prepareProgram(
       columns.push([]);
       if (l !== -Infinity) {
         terms.set(slack, 1);
-        add(terms, l, Infinity);
+        add(l, Infinity);
       }
       if (u !== Infinity) {
         terms.set(slack, -1);
-        add(terms, -Infinity, u);
+        add(-Infinity, u);
       }
-      add([[slack, 1]], 0, Infinity);
+      unit(slack, 0, Infinity);
     }
   }
   const trustStart: number = lower.length;
-  for (let i: number = 0; i < model.n; ++i) add([[i, 1]], 0, 0);
+  for (let i: number = 0; i < model.n; ++i) unit(i, 0, 0);
 
-  const curvature: IEntry[][] = columns.map((): IEntry[] => []);
+  const curvature: number[][] = columns.map((): number[] => []);
   for (let row: number = 0; row < model.n; ++row) {
     const band: Float64Array = model.p[row]!;
     for (
@@ -148,7 +155,7 @@ function prepareProgram(
       ++off
     )
       if (band[off] !== 0)
-        curvature[row + off]!.push({ row, value: band[off]! });
+        curvature[row + off]!.push(row, band[off]!);
   }
 
   const constraints: AutoMovieCoreSparseQuadratic.IMatrix = csc(
@@ -162,28 +169,39 @@ function prepareProgram(
   const prepared: AutoMovieCoreSparseQuadratic.IPrepared =
     AutoMovieCoreSparseQuadratic.prepare({ hessian, constraints });
   let appliedPenalty: number | undefined;
+  let previous: readonly number[] | undefined;
   return (
     trust: readonly IInterval[],
     penalty: number,
   ): Step => {
-    if (appliedPenalty !== penalty) {
+    // Clipping a smaller trust box to active joint limits can leave the
+    // entire program unchanged. Only this linearisation owns its solution.
+    if (!Object.is(appliedPenalty, penalty)) {
+      previous = undefined;
       linear.fill(penalty, model.n);
       appliedPenalty = penalty;
     }
     for (let i: number = 0; i < model.n; ++i) {
-      lower[trustStart + i] = trust[i]!.l;
-      upper[trustStart + i] = trust[i]!.u;
+      const { l, u }: IInterval = trust[i]!;
+      if (previous !== undefined &&
+          (!Object.is(lower[trustStart + i], l) || !Object.is(upper[trustStart + i], u)))
+        previous = undefined;
+      lower[trustStart + i] = l;
+      upper[trustStart + i] = u;
     }
-    const result: ReturnType<typeof prepared.solve> = prepared.solve({
-      hessian,
-      constraints,
-      linear,
-      lower,
-      upper,
-    });
-    if (!result.success) return result;
+    if (previous === undefined) {
+      const result: ReturnType<typeof prepared.solve> = prepared.solve({
+        hessian,
+        constraints,
+        linear,
+        lower,
+        upper,
+      });
+      if (!result.success) return result;
+      previous = result.value.x;
+    }
     const step: Float64Array = new Float64Array(model.n);
-    for (let i: number = 0; i < model.n; ++i) step[i] = result.value.x[i]!;
+    for (let i: number = 0; i < model.n; ++i) step[i] = previous[i]!;
     return { success: true, value: step };
   };
 }
@@ -238,28 +256,22 @@ function outward(value: number, upper: boolean): number {
       : -Infinity;
 }
 
-/** Compress entries already in row order within their columns. */
+/** Compress alternating row indices and values, already ordered by row. */
 function csc(
   rows: number,
-  columns: readonly (readonly IEntry[])[],
+  columns: readonly (readonly number[])[],
 ): AutoMovieCoreSparseQuadratic.IMatrix {
   const start: number[] = [0];
   const index: number[] = [];
   const value: number[] = [];
   for (const entries of columns) {
-    for (const entry of entries) {
-      index.push(entry.row);
-      value.push(entry.value);
+    for (let i: number = 0; i < entries.length; i += 2) {
+      index.push(entries[i]!);
+      value.push(entries[i + 1]!);
     }
     start.push(index.length);
   }
   return { rows, columns: columns.length, start, index, value };
-}
-
-/** One coefficient in a column. */
-interface IEntry {
-  row: number;
-  value: number;
 }
 
 type IRow = IAutoMovieMotionHumanQuadraticProgram.IRow;

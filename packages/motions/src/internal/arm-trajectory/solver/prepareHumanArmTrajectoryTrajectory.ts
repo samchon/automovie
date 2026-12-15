@@ -14,7 +14,6 @@ import { preparePosedHumanArmClearance } from "../../arm-clearance/HumanArmClear
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import type { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
 import { captureHumanArmFitInput } from "../../arm-targeting/captureHumanArmFitInput";
-import { sameHumanArmFitInput } from "../../arm-targeting/sameHumanArmFitInput";
 import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanArmTrajectoryProps } from "../IHumanArmTrajectoryProps";
@@ -96,7 +95,7 @@ export function prepareHumanArmTrajectoryTrajectory(
     ): ((t: number) => IAutoMovieHumanLimbGoal) => props.aimed(a),
   );
   // What a hold's instant is fitted of: every arm's goal and the base pose.
-  function knotOf(k: number): IKnot {
+  function knotOf(k: number, prior?: IKnot["input"]): IKnot {
     const t: number = times[k]!;
     const goals: IAutoMovieHumanLimbGoal[] = goalOf.map(
       (goal: (t: number) => IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal =>
@@ -105,7 +104,7 @@ export function prepareHumanArmTrajectoryTrajectory(
     const pose: IAutoMoviePose = props.at(t).pose;
     return props.steady || held.length === 1
       ? { t, goals, pose }
-      : { t, goals, pose, input: captureHumanArmFitInput([goals, pose]) };
+      : { t, goals, pose, input: captureHumanArmFitInput([goals, pose], prior) };
   }
   // A hold from the trajectory's start, with no reach before it, starts on the
   // arms the trajectory leaves from; after a reach the reader lays the way to
@@ -143,9 +142,8 @@ export function prepareHumanArmTrajectoryTrajectory(
       trajectory[k] = previous.arms;
       continue;
     }
-    const next: IKnot = knotOf(k);
-    const still: boolean = sameHumanArmFitInput(next.input!, knot.input!);
-    if (still) {
+    const next: IKnot = knotOf(k, knot.input);
+    if (next.input === knot.input) {
       trajectory[k] = previous.arms;
       continue;
     }

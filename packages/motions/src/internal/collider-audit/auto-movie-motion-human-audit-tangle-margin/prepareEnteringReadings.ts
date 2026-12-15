@@ -14,11 +14,13 @@ import { prepareEnteringPairWith } from "./prepareEnteringPairWith";
  * Read the due pairs of two frames in their original order. A pair's index is
  * `i * other's parts + j`; one that is not `due` is not read, and every pair
  * read gives a reading as `prepareWithin` does, its base being
- * `prepareAcross`'s.
+ * `prepareAcross`'s. Bind an invariant subset once, retaining the original
+ * indices for any per-frame filter and for witnesses.
  */
 export function prepareEnteringReadings(
   m: IAutoMovieMotionHumanAuditTangleModel.IModel,
   o: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  include?: AutoMovieMotionHumanAuditTangleMarginDue,
 ): (from: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame, to: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame, due?: AutoMovieMotionHumanAuditTangleMarginDue) => IAutoMovieMotionHumanAuditTangleMarginReading[] {
   const targeted: readonly Depths[] = o.parts.map(
     (part: IAutoMovieMotionHumanAuditTangleModel.IPart): Depths =>
@@ -26,25 +28,25 @@ export function prepareEnteringReadings(
   );
   if (m.parts.length === 0 || targeted.length === 0)
     return (): IAutoMovieMotionHumanAuditTangleMarginReading[] => [];
-  const sources = m.parts.map(prepareHumanLinkCertificateSegment);
-  const targets = o.parts.map(prepareHumanLinkCertificateSegment);
-  const pairs: readonly AutoMovieMotionHumanAuditTangleMarginEnteringPair[] = m.parts.flatMap(
-    (
-      _: IAutoMovieMotionHumanAuditTangleModel.IPart,
-      i: number,
-    ): AutoMovieMotionHumanAuditTangleMarginEnteringPair[] =>
-      targeted.map(
-        (target: Depths, j: number): AutoMovieMotionHumanAuditTangleMarginEnteringPair =>
-          prepareEnteringPairWith(
-            m,
-            i,
-            o,
-            j,
-            target,
-            prepareHumanLinkCertificatePair(sources[i]!, targets[j]!),
-          ),
-      ),
-  );
+  const sources: ReturnType<typeof prepareHumanLinkCertificateSegment>[] =
+    m.parts.map(prepareHumanLinkCertificateSegment);
+  const targets: typeof sources = o.parts.map(prepareHumanLinkCertificateSegment);
+  const pairs: AutoMovieMotionHumanAuditTangleMarginEnteringPair[] = [];
+  const indices: number[] | undefined = include === undefined ? undefined : [];
+  for (let i = 0; i < sources.length; ++i)
+    for (let j = 0; j < targets.length; ++j) {
+      const index: number = i * targets.length + j;
+      if (include !== undefined && !include(index)) continue;
+      indices?.push(index);
+      pairs.push(prepareEnteringPairWith(
+        m,
+        i,
+        o,
+        j,
+        targeted[j]!,
+        prepareHumanLinkCertificatePair(sources[i]!, targets[j]!),
+      ));
+    }
   return (
     from: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame,
     to: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame,
@@ -52,7 +54,8 @@ export function prepareEnteringReadings(
   ): IAutoMovieMotionHumanAuditTangleMarginReading[] => {
     const out: IAutoMovieMotionHumanAuditTangleMarginReading[] = [];
     for (let index: number = 0; index < pairs.length; ++index)
-      if (due === undefined || due(index)) out.push(pairs[index]!(from, to));
+      if (due === undefined || due(indices?.[index] ?? index))
+        out.push(pairs[index]!(from, to));
     return out;
   };
 }

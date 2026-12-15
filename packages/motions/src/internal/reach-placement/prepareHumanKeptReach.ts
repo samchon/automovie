@@ -29,13 +29,13 @@ import { observeStrokeGoal } from "../repeat-placement/observeStrokeGoal";
 import { canRepaceHumanReach } from "./canRepaceHumanReach";
 import type { IPartnerOverlap } from "./prepare-human-kept-reach-admission/IPartnerOverlap";
 import type { IKeptReach } from "./prepare-human-kept-reach/IKeptReach";
-import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
 
 /** Plan clearance over the swept arm, then play the joints that were checked. */
 export function prepareHumanKeptReach(
   context: IAutoMovieMotionHumanActionContext,
   props: IKeptReach,
+  bindPartner: typeof prepareHumanReachPartnerClearance = prepareHumanReachPartnerClearance,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPosture, IAutoMovieMotionError, null> {
   const { side, span }: IKeptReach = props;
   const lower: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
@@ -64,7 +64,7 @@ export function prepareHumanKeptReach(
   const partner: ReturnType<typeof prepareHumanReachPartnerClearance> | undefined =
     performer === undefined
       ? undefined
-      : prepareHumanReachPartnerClearance(context, performer, onPartner?.region);
+      : bindPartner(context, performer, onPartner?.region);
   const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rise: (ratio: number) => number = props.rise ?? share;
@@ -168,13 +168,8 @@ export function prepareHumanKeptReach(
   let planned: ReturnType<typeof plan> = plan(refined);
   if (!planned.success) return planned;
   let played: IAutoMovieMotionHumanArmTrajectory.Played = planned.value[0]!;
-  if (performer !== undefined && partner !== undefined) {
-    const admit: ReturnType<typeof prepareHumanKeptReachAdmission> = prepareHumanKeptReachAdmission(
-      context,
-      side,
-      performer,
-      partner.bones,
-    );
+  if (partner !== undefined) {
+    const admit: ReturnType<typeof partner.admission> = partner.admission(side);
     for (let attempt = 0; ; ++attempt) {
       const admitted: ReturnType<typeof admit> = admit(
         refined,

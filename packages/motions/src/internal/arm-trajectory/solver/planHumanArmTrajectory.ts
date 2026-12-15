@@ -122,9 +122,9 @@ export function planHumanArmTrajectory(
   if (inside !== undefined) return refused(inside);
   // An earlier trajectory can suggest the constrained poses where no lay
   // exists, even if the changed sites prevent using that trajectory directly.
-  const warmCurves: readonly ReturnType<typeof prepareHumanArmHermite>[] | undefined =
+  const warmCurves: readonly ReturnType<ReturnType<typeof prepareHumanArmHermite>>[] | undefined =
     warm !== undefined && warm.x.length === problem.arms.length
-      ? warm.x.map((arm) => prepareHumanArmHermite(warm.times, arm))
+      ? warm.x.map(prepareHumanArmHermite(warm.times))
       : undefined;
   if (trajectory === undefined) {
     const proposed: number[][][] | undefined =
