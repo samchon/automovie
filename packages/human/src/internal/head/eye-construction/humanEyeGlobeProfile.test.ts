@@ -236,4 +236,69 @@ describe("humanEyeGlobeProfile", () => {
       ),
     );
   });
+
+  test("memoizes globe profiles by value across distinct params objects without leaking mutations, and builds single-side globes bit-identically", (): void => {
+    const baseParams: IHumanEyeConstructionParams = syntheticEyeParams(25, {
+      apexRecessionMm: 0.15,
+      equatorRecessionMm: 0.85,
+      posteriorRecessionMm: 1.05,
+      visibleCapAdvanceMm: 0.4,
+    });
+    const cloneWithOtherPort: IHumanEyeConstructionParams = {
+      ...baseParams,
+      eyelidPort: {
+        ...baseParams.eyelidPort,
+        columns: 48,
+      },
+    };
+    const first: ReturnType<typeof humanEyeGlobeProfile> =
+      humanEyeGlobeProfile(baseParams);
+    const second: ReturnType<typeof humanEyeGlobeProfile> =
+      humanEyeGlobeProfile(cloneWithOtherPort);
+    assert.deepEqual(first, second);
+
+    // Mutating the caller's returned section array must not poison cached entries.
+    const savedLength: number = first.sections.length;
+    first.sections.pop();
+    const third: ReturnType<typeof humanEyeGlobeProfile> =
+      humanEyeGlobeProfile(baseParams);
+    assert.strictEqual(third.sections.length, savedLength);
+
+    // Changing a profile scalar invalidates the cache key cleanly.
+    const larger: ReturnType<typeof humanEyeGlobeProfile> =
+      humanEyeGlobeProfile(syntheticEyeParams(30));
+    assert.notStrictEqual(larger.cornealApexMm, third.cornealApexMm);
+
+    const placed: Pick<IHumanEyePlacement, "frames"> = syntheticPlacement([
+      78, 1510, 31,
+    ]);
+    const both: IAutoMovieViewPart[] = buildHumanEyeGlobes(placed, baseParams);
+    const positiveOnly: IAutoMovieViewPart[] = buildHumanEyeGlobes(
+      placed,
+      baseParams,
+      1,
+    );
+    const negativeOnly: IAutoMovieViewPart[] = buildHumanEyeGlobes(
+      placed,
+      baseParams,
+      -1,
+    );
+    assert.strictEqual(positiveOnly.length, 1);
+    assert.strictEqual(negativeOnly.length, 1);
+
+    function assertPartEqual(
+      a: IAutoMovieViewPart,
+      b: IAutoMovieViewPart,
+    ): void {
+      const { axis: axisA, ...dataA }: IAutoMovieViewPart = a;
+      const { axis: axisB, ...dataB }: IAutoMovieViewPart = b;
+      assert.deepEqual(dataA, dataB);
+      for (let i: number = 0; i < a.stations.length; ++i) {
+        const s: number = a.stations[i]!;
+        assert.deepEqual(axisA.at(s), axisB.at(s));
+      }
+    }
+    assertPartEqual(positiveOnly[0]!, both[0]!);
+    assertPartEqual(negativeOnly[0]!, both[1]!);
+  });
 });

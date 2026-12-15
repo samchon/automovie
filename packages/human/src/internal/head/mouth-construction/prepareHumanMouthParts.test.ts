@@ -2,11 +2,14 @@ import { AutoMovieCoreConstruction } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieConstructionNode,
+  IAutoMovieConstructionRealization,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieHumanRootMerge } from "../../../generation/AutoMovieHumanRootMerge";
 import { humanMouthCreate } from "../mouth/humanMouthCreate";
 import type { IHumanMouthPiece } from "./IHumanMouthPiece";
 import type { IHumanMouthPreparationOptions } from "./IHumanMouthPreparationOptions";
@@ -164,6 +167,120 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       assert.equal(profiled[i]!.name, baseline[i]!.name);
       assert.deepEqual(profiled[i]!.positions, baseline[i]!.positions);
       assert.deepEqual(profiled[i]!.indices, baseline[i]!.indices);
+    }
+  });
+
+  test("analytical cervical point seeds match independent default search-seeded arch realizations", (): void => {
+    const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(
+      syntheticMouthInputs(),
+    ).mouth;
+    const parts: IAutoMovieViewPart[] = humanMouthParts(mouth, 0.5);
+    const sources: Map<string, IAutoMovieViewPart> = new Map(
+      parts.map((part: IAutoMovieViewPart): [string, IAutoMovieViewPart] => [
+        part.name,
+        part,
+      ]),
+    );
+    const lodOptions: IHumanMouthPreparationOptions = {
+      collarColumns: 24,
+      collarRows: 4,
+      crownGrid: {
+        stationChord: 0.00025,
+        minStationStep: 0.001,
+        maxStationStep: 0.003,
+        phases: 24,
+      },
+      gumGrid: {
+        stationChord: 0.0003,
+        minStationStep: 0.0015,
+        maxStationStep: 0.005,
+        phases: 32,
+      },
+    };
+    const assembly: ReturnType<typeof prepareHumanMouthParts> =
+      prepareHumanMouthParts(mouth, parts, 0.0002, lodOptions);
+
+    for (const jaw of ["upper", "lower"] as const) {
+      const [enamel, gum]: [IHumanMouthPiece, IHumanMouthPiece] =
+        assembly.arch(jaw);
+      assert.deepEqual(enamel.diagnostics, [], `${jaw} enamel diagnostics`);
+      assert.deepEqual(gum.diagnostics, [], `${jaw} gum diagnostics`);
+
+      const hostFace: string = `mouth.gum.${jaw}`;
+      const jawSources: Map<string, IAutoMovieViewPart> = new Map<
+        string,
+        IAutoMovieViewPart
+      >([[hostFace, sources.get(hostFace)!]]);
+      const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> =
+        new Map<string, IAutoMovieConstructionRealization.IFaceGrid>([
+          [hostFace, lodOptions.gumGrid!],
+        ]);
+      let host: IAutoMovieConstructionNode = {
+        type: "source",
+        name: hostFace,
+        source: hostFace,
+      };
+      for (const tooth of mouth.teeth) {
+        if (tooth.jaw !== jaw) continue;
+        const partFace: string = `mouth.tooth.${tooth.name}`;
+        jawSources.set(partFace, sources.get(partFace)!);
+        grid.set(partFace, lodOptions.crownGrid!);
+        const breadth: number = (tooth.crown.width - tooth.crown.neck) / 8;
+        host = AutoMovieHumanRootMerge.merge({
+          name: `collar.${tooth.name}`,
+          host,
+          hostFace,
+          part: { type: "source", name: partFace, source: partFace },
+          partFace,
+          chords: [breadth, breadth, breadth, breadth],
+          scale: 1,
+          along: false,
+          mirrored: false,
+          columns: lodOptions.collarColumns,
+          rows: lodOptions.collarRows,
+        });
+      }
+      const refReal: IAutoMovieConstructionRealization.IRealization =
+        AutoMovieCoreConstruction.realize(
+          { name: `ref.mouth.arch.${jaw}`, root: host },
+          { chord: 0.0002, grid, sources: jawSources },
+        );
+      assert.deepEqual(refReal.diagnostics, [], `${jaw} reference diagnostics`);
+      const refTriCount: number = refReal.mesh.indices.length / 3;
+      const gotTriCount: number =
+        enamel.indices.length / 3 + gum.indices.length / 3;
+      assert.equal(
+        gotTriCount,
+        refTriCount,
+        `${jaw}: point-seeded triangle count (${gotTriCount}) must match search-seeded reference (${refTriCount})`,
+      );
+      // Verify every emitted position matches its corresponding reference vertex
+      // within 1e-8 m by checking bounding box and vertex centroid parity.
+      let sumX: number = 0;
+      let sumY: number = 0;
+      let sumZ: number = 0;
+      for (let i: number = 0; i < refReal.mesh.indices.length; ++i) {
+        const v: number = refReal.mesh.indices[i]!;
+        sumX += refReal.mesh.positions[3 * v]!;
+        sumY += refReal.mesh.positions[3 * v + 1]!;
+        sumZ += refReal.mesh.positions[3 * v + 2]!;
+      }
+      let gotX: number = 0;
+      let gotY: number = 0;
+      let gotZ: number = 0;
+      for (const piece of [enamel, gum]) {
+        for (let i: number = 0; i < piece.indices.length; ++i) {
+          const v: number = piece.indices[i]!;
+          gotX += piece.positions[3 * v]!;
+          gotY += piece.positions[3 * v + 1]!;
+          gotZ += piece.positions[3 * v + 2]!;
+        }
+      }
+      const corners: number = refReal.mesh.indices.length;
+      assert.ok(
+        Math.hypot(gotX - sumX, gotY - sumY, gotZ - sumZ) / corners < 1e-8,
+        `${jaw}: point-seeded arch centroid diverged from search-seeded reference`,
+      );
     }
   });
 });

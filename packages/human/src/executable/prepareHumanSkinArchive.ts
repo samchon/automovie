@@ -32,15 +32,16 @@ export async function prepareHumanSkinArchive(
   host?: IHumanSkinArchiveHost,
 ): Promise<{ identity: string; archive: Uint8Array }> {
   const start: number = performance.now();
-  const phase = (name: string): void => {
+  function phase(name: string): void {
     console.error(
       "human.skin.stage " +
         JSON.stringify({ phase: name, elapsedMs: performance.now() - start }),
     );
-  };
-  const onStage = (stage: IAutoMovieHumanSkinPreparationStage): void => {
+    host?.onPhase?.(name);
+  }
+  function onStage(stage: IAutoMovieHumanSkinPreparationStage): void {
     console.error("human.skin.stage " + JSON.stringify(stage));
-  };
+  }
   const spec: IHumanSkinPreparationSpec = readSpec(input);
   const identity: string = digestHumanSkinSpec(spec);
   const env: Readonly<Record<string, string | undefined>> | undefined = (

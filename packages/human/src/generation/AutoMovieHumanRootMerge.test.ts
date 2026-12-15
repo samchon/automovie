@@ -1,5 +1,13 @@
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionJoin,
+  IAutoMovieConstructionSeed,
   IAutoMovieHumanConicLoft,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -7,6 +15,7 @@ import { describe, test } from "vitest";
 
 import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicLoftResolver";
+import { humanCalibratedSection } from "../internal/result/humanCalibratedSection";
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
@@ -175,5 +184,197 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
     assert.deepEqual(positivePartOnce.side, positivePartTwice.side);
     assert.deepEqual(negativePartOnce.front, negativePartTwice.front);
     assert.deepEqual(negativePartOnce.side, negativePartTwice.side);
+  });
+
+  test("lazy ray-sphere caster matches an independent brute-force full-ring ray-caster on plain and relieved parents", (): void => {
+    function makeRelievedParent(): IAutoMovieHumanConicLoft.IFamily {
+      const base: IAutoMovieHumanConicLoft.IFamily = makeParent();
+      const rows: number = 6;
+      const cols: number = 8;
+      const heights: number[] = Array.from(
+        { length: rows * cols },
+        (_: unknown, idx: number): number => {
+          const r: number = Math.floor(idx / cols);
+          const c: number = idx % cols;
+          if (r === 0 || r === rows - 1) return 0;
+          return 1.5 * Math.sin((Math.PI * r) / (rows - 1)) * Math.cos((2 * Math.PI * c) / cols);
+        },
+      );
+      return {
+        ...base,
+        reliefs: [
+          {
+            name: "synthetic.bump",
+            stations: { start: 40, end: 88 },
+            phases: { start: -Math.PI, end: Math.PI },
+            axis: [1, 0, 0],
+            rows,
+            columns: cols,
+            heights,
+          },
+        ],
+      };
+    }
+
+    function bruteForceRayDistance(
+      parent: IAutoMovieHumanConicLoft.IFamily,
+      origin: AutoMovieVector3Tuple,
+      direction: AutoMovieVector3Tuple,
+    ): number | null {
+      const tip: IAutoMovieHumanConicLoft.ITip | null = parent.tips?.[1] ?? null;
+      const to: number = tip === null ? parent.knots.at(-1)! : tip.from;
+      const from: number = Math.max(parent.knots[0]!, to - 130);
+      const count: number = Math.ceil(to - from);
+      const stations: number[] = Array.from(
+        { length: count + 1 },
+        (_: unknown, k: number): number =>
+          k === count ? to : from + ((to - from) * k) / count,
+      );
+      const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
+        { ...parent, turn: undefined },
+        stations,
+      );
+      assert.ok(loft.chain !== null);
+      const chain: IAutoMovieLoftChain = loft.chain;
+      const dome: number[] =
+        tip === null
+          ? []
+          : Array.from(
+              { length: 24 },
+              (_: unknown, k: number): number =>
+                tip.from + ((tip.tip - tip.from) * (k + 1)) / 25,
+            );
+      const rings: AutoMovieVector3Tuple[][] = [...stations, ...dome].map(
+        (s: number): AutoMovieVector3Tuple[] => {
+          const pt: (t: number) => AutoMovieVector3Tuple =
+            humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
+          return Array.from(
+            { length: 240 },
+            (_: unknown, k: number): AutoMovieVector3Tuple =>
+              pt((2 * Math.PI * k) / 240),
+          );
+        },
+      );
+      let best: number | null = null;
+      function triHit(
+        a: AutoMovieVector3Tuple,
+        b: AutoMovieVector3Tuple,
+        c: AutoMovieVector3Tuple,
+      ): void {
+        const ex: number = b[0] - a[0];
+        const ey: number = b[1] - a[1];
+        const ez: number = b[2] - a[2];
+        const fx: number = c[0] - a[0];
+        const fy: number = c[1] - a[1];
+        const fz: number = c[2] - a[2];
+        const qx: number = direction[1] * fz - direction[2] * fy;
+        const qy: number = direction[2] * fx - direction[0] * fz;
+        const qz: number = direction[0] * fy - direction[1] * fx;
+        const det: number = ex * qx + ey * qy + ez * qz;
+        if (det === 0) return;
+        const wx: number = origin[0] - a[0];
+        const wy: number = origin[1] - a[1];
+        const wz: number = origin[2] - a[2];
+        const u: number = (wx * qx + wy * qy + wz * qz) / det;
+        if (u < 0 || u > 1) return;
+        const rx: number = wy * ez - wz * ey;
+        const ry: number = wz * ex - wx * ez;
+        const rz: number = wx * ey - wy * ex;
+        const v: number =
+          (direction[0] * rx + direction[1] * ry + direction[2] * rz) / det;
+        if (v < 0 || u + v > 1) return;
+        const h: number = (fx * rx + fy * ry + fz * rz) / det;
+        if (h > 0 && (best === null || h < best)) best = h;
+      }
+      for (let i: number = 0; i + 1 < rings.length; ++i) {
+        const low: AutoMovieVector3Tuple[] = rings[i]!;
+        const high: AutoMovieVector3Tuple[] = rings[i + 1]!;
+        for (let k: number = 0; k < 240; ++k) {
+          const j: number = (k + 1) % 240;
+          triHit(low[k]!, high[k]!, high[j]!);
+          triHit(low[k]!, high[j]!, low[j]!);
+        }
+      }
+      return best;
+    }
+
+    const child: IAutoMovieHumanConicLoft.IFamily = makeChild();
+    const childAxis: IAutoMovieViewAxis.IAxis =
+      AutoMovieHumanConicLoft.axis(child);
+    const nonArcPlaces: readonly AutoMovieHumanRootMerge.IPlace[] = [
+      { knot: 0, side: 0, proud: 2 },
+      { knot: 1, side: 1, proud: 1.5 },
+    ];
+    const at: number[] = AutoMovieHumanConicSection.offsets(child.layout).at;
+
+    for (const parent of [makeParent(), makeRelievedParent()]) {
+      const reg: IAutoMovieHumanConicLoft.IFamily =
+        AutoMovieHumanRootMerge.register(child, parent, nonArcPlaces);
+      for (const place of nonArcPlaces) {
+        const f: number = at[place.side]!;
+        const u0: number = child.values[f]![place.knot]!;
+        const v0: number = child.values[f + 1]![place.knot]!;
+        const size0: number = Math.hypot(u0, v0);
+        const frame: IAutoMovieLoftSectionFrame = childAxis.at(
+          child.knots[place.knot]!,
+        );
+        const dir: AutoMovieVector3Tuple = [
+          (u0 * frame.u[0] + v0 * frame.v[0]) / size0,
+          (u0 * frame.u[1] + v0 * frame.v[1]) / size0,
+          (u0 * frame.u[2] + v0 * frame.v[2]) / size0,
+        ];
+        const expectedHit: number | null = bruteForceRayDistance(
+          parent,
+          frame.origin,
+          dir,
+        );
+        assert.ok(expectedHit !== null, `${parent.name} knot=${place.knot} must hit`);
+        const regSize: number = Math.hypot(
+          reg.values[f]![place.knot]!,
+          reg.values[f + 1]![place.knot]!,
+        );
+        assert.ok(
+          Math.abs(regSize - (expectedHit + place.proud)) <= 1e-11,
+          `${parent.name} knot=${place.knot}: registered ${regSize} vs expected ${expectedHit + place.proud}`,
+        );
+      }
+    }
+  });
+
+  test("merge forwards an explicit seed verbatim and defaults to station-line search when omitted", (): void => {
+    const explicitSeed: IAutoMovieConstructionSeed = {
+      type: "point",
+      partFace: "part.a",
+      hostFace: "host.a",
+      part: { station: 2, phase: 0 },
+      host: { station: 15, phase: Math.PI },
+    };
+    const withSeed: IAutoMovieConstructionJoin = AutoMovieHumanRootMerge.merge({
+      name: "merge.explicit",
+      host: { type: "source", name: "host.a", source: "host.a" },
+      hostFace: "host.a",
+      part: { type: "source", name: "part.a", source: "part.a" },
+      partFace: "part.a",
+      chords: [1, 1, 1, 1],
+      scale: 1,
+      along: false,
+      mirrored: false,
+      seed: explicitSeed,
+    });
+    const withDefault: IAutoMovieConstructionJoin =
+      AutoMovieHumanRootMerge.merge({
+        name: "merge.default",
+        host: { type: "source", name: "host.a", source: "host.a" },
+        hostFace: "host.a",
+        part: { type: "source", name: "part.a", source: "part.a" },
+        partFace: "part.a",
+        chords: [1, 1, 1, 1],
+        scale: 1,
+        along: false,
+        mirrored: false,
+      });
+
+    assert.deepEqual(withSeed.seed, explicitSeed);
+    assert.equal(withDefault.seed.type, "search");
   });
 });

@@ -316,8 +316,11 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
     } = readHumanMouthInputs(PLACEMENT, jetOnlySurface, PARAMS);
 
     assert.equal(pointCalls, 1, "expected chinSample to use surface.point");
+    // Exact 0.2/0.25 mm scanning grid evaluates ~630 scan points across the
+    // stomion/valley/labrale windows (~2.8 warm-started Newton steps per point
+    // ≈ 1,940 calls, versus >3,500 without warm-starting).
     assert.ok(
-      jetCalls < 1800,
+      jetCalls < 2400,
       `expected warm-started derivative search to keep jet calls low, got ${jetCalls}`,
     );
     assert.deepEqual(withPoint.inputs.menton, withoutPoint.inputs.menton);
@@ -415,15 +418,25 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
       contactSamples: 4,
     });
     const middle: IHumanMouthValleyRow = result.valley[0]!;
+    const [, middleDr]: [number, number] = radiusAndDeriv(middle.y);
     assert.ok(
-      Math.abs(middle.y - 0.5) < 1e-5,
-      `expected deeper narrow valley at y=0.5, got ${middle.y}`,
+      Math.abs(middleDr) < 1e-8,
+      `expected stationary valley (|dr/dy| < 1e-8), got dr/dy=${middleDr} at y=${middle.y}`,
+    );
+    assert.ok(
+      Math.abs(middle.y - 0.5) < 2e-3,
+      `expected deeper narrow valley near y=0.5 (shifted slightly by neighbouring Gaussian tails), got ${middle.y}`,
     );
     assert.ok(middle.x > 80, `must remain on front sheet (x > 80), got ${middle.x}`);
     const labraleY: number = result.inputs.stomion + result.inputs.upper;
+    const [, labraleDr]: [number, number] = radiusAndDeriv(labraleY);
     assert.ok(
-      Math.abs(labraleY - 8.5) < 1e-5,
-      `expected taller upper-lip peak at y=8.5, got ${labraleY}`,
+      Math.abs(labraleDr) < 1e-8,
+      `expected stationary upper-lip peak (|dr/dy| < 1e-8), got dr/dy=${labraleDr} at y=${labraleY}`,
+    );
+    assert.ok(
+      Math.abs(labraleY - 8.5) < 2e-3,
+      `expected taller upper-lip peak near y=8.5, got ${labraleY}`,
     );
     for (let k: number = 0; k < result.valley.length; ++k) {
       const row: IHumanMouthValleyRow = result.valley[k]!;
@@ -566,14 +579,25 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
           mentonStationMm: 0,
         },
       );
+      const foundValleyY: number = res.valley[0]!.y;
+      const [, valleyDr]: [number, number] = scaledRadiusAndDeriv(foundValleyY);
       assert.ok(
-        Math.abs(res.valley[0]!.y - valleyY) < 1e-5 * scale,
-        `scale=${scale}: valley ${res.valley[0]!.y} vs ${valleyY}`,
+        Math.abs(valleyDr) < 1e-8,
+        `scale=${scale}: expected stationary valley (|dr/dy| < 1e-8), got ${valleyDr} at y=${foundValleyY}`,
+      );
+      assert.ok(
+        Math.abs(foundValleyY - valleyY) < 1e-3 * scale,
+        `scale=${scale}: valley ${foundValleyY} vs ${valleyY}`,
       );
       assert.ok(res.valley[0]!.x > 0, `scale=${scale}: must stay on front sheet`);
       const foundLabrale: number = res.inputs.stomion + res.inputs.upper;
+      const [, labraleDr]: [number, number] = scaledRadiusAndDeriv(foundLabrale);
       assert.ok(
-        Math.abs(foundLabrale - labraleY) < 1e-5 * scale,
+        Math.abs(labraleDr) < 1e-8,
+        `scale=${scale}: expected stationary labrale (|dr/dy| < 1e-8), got ${labraleDr} at y=${foundLabrale}`,
+      );
+      assert.ok(
+        Math.abs(foundLabrale - labraleY) < 1e-3 * scale,
         `scale=${scale}: labrale ${foundLabrale} vs ${labraleY}`,
       );
     }

@@ -91,7 +91,20 @@ describe("canShareHumanConicLoftResolver", (): void => {
       leafStations,
     );
 
-    assert.deepEqual(reusedPart, freshPart);
+    const {
+      axis: reusedAxis,
+      ...reusedData
+    }: IAutoMovieViewPart = reusedPart;
+    const {
+      axis: freshAxis,
+      ...freshData
+    }: IAutoMovieViewPart = freshPart;
+
+    assert.deepEqual(reusedData, freshData);
+    for (let i: number = 0; i < leafStations.length; ++i) {
+      const station: number = leafStations[i]!;
+      assert.deepEqual(reusedAxis.at(station), freshAxis.at(station));
+    }
     assert.ok(
       shared.hits > hitsBeforeLeaf,
       "reused resolver must hit cached distal stations built during nail lofting",

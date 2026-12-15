@@ -128,4 +128,11 @@ export interface IHumanConstructionProfile {
    * when `AutoMovieHumanF1.mouthPieces` runs with an opt-in profile.
    */
   mouthRealizations?: Record<string, AutoMovieCoreConstruction.IRealizationProfile>;
+
+  /**
+   * Optional core realization profile captured for the positive globe inside
+   * `AutoMovieHumanF1.eyePieces`. Populated only when an opt-in profile is
+   * passed.
+   */
+  eyeRealization?: AutoMovieCoreConstruction.IRealizationProfile;
 }

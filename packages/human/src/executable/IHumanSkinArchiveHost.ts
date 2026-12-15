@@ -12,4 +12,13 @@ export interface IHumanSkinArchiveHost {
    * field fitting and hinge baking.
    */
   readonly runContact?: IHumanContactRunner;
+
+  /**
+   * Optional phase lifecycle hook invoked as `prepareHumanSkinArchive` enters
+   * each preparation stage (`construction`, `realization`, `pieces`, `prepare`,
+   * `encode`, `contact.*`), allowing hosts to overlap deferred worker spawning
+   * with post-realization work without contending with single-threaded
+   * construction and realization.
+   */
+  readonly onPhase?: (name: string) => void;
 }

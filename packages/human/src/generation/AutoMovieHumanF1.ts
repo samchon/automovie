@@ -36,6 +36,7 @@ import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicL
 import { humanF1NailsCreate } from "../internal/digit/f1-nails/humanF1NailsCreate";
 import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
 import { HUMAN_F1_MOUTH_PARAMS } from "../internal/head/HUMAN_F1_MOUTH_PARAMS";
+import { buildHumanEyeGlobes } from "../internal/head/eye-construction/buildHumanEyeGlobes";
 import { reflectHumanMeshPiece } from "../internal/head/eye-construction/reflectHumanMeshPiece";
 import type { IHumanMouthPreparationOptions } from "../internal/head/mouth-construction/IHumanMouthPreparationOptions";
 import { prepareHumanMouthParts } from "../internal/head/mouth-construction/prepareHumanMouthParts";
@@ -411,6 +412,31 @@ export namespace AutoMovieHumanF1 {
     );
   }
 
+  let cachedNativeReferenceBank:
+    | IAutoMovieHumanF1NativeLaw.IPrepared
+    | undefined;
+
+  function referenceNativeBank(): IAutoMovieHumanF1NativeLaw.IPrepared {
+    if (cachedNativeReferenceBank === undefined) {
+      const original: IAutoMovieHumanF1.IAssembly = assemble();
+      const originals: ReadonlyMap<string, IAutoMovieViewPart> =
+        constructionFrom(
+          original,
+          PARAMS.sampling.layerMm,
+          undefined,
+          PARAMS,
+          undefined,
+          undefined,
+          false,
+        ).sources;
+      cachedNativeReferenceBank = AutoMovieHumanF1NativeLaw.prepare(
+        original,
+        originals,
+      );
+    }
+    return cachedNativeReferenceBank;
+  }
+
   /**
    * Assemble the supplied body support field through its one source chain. The
    * only accepted body field is explicit hipJointCentreBreadth; no missing
@@ -425,18 +451,8 @@ export namespace AutoMovieHumanF1 {
       Pick<IAutoMovieHumanBodyIdentity, "hipJointCentreBreadth">
     >,
   ): IAutoMovieHumanF1.IAssembly {
-    const original: IAutoMovieHumanF1.IAssembly = assemble();
-    const originals: ReadonlyMap<string, IAutoMovieViewPart> =
-      constructionFrom(
-        original,
-        PARAMS.sampling.layerMm,
-        undefined,
-        PARAMS,
-        undefined,
-        undefined,
-        false,
-      ).sources;
-    const prepared = AutoMovieHumanF1NativeLaw.prepare(original, originals);
+    const prepared: IAutoMovieHumanF1NativeLaw.IPrepared =
+      referenceNativeBank();
     return nativeFrom(
       {
         ...prepared.fields,
@@ -455,22 +471,7 @@ export namespace AutoMovieHumanF1 {
   export function assembleNative(
     fields: IAutoMovieHumanF1NativeLaw.IFields,
   ): IAutoMovieHumanF1.IAssembly {
-    const original: IAutoMovieHumanF1.IAssembly = assemble();
-    return nativeFrom(
-      fields,
-      AutoMovieHumanF1NativeLaw.prepare(
-        original,
-        constructionFrom(
-          original,
-          PARAMS.sampling.layerMm,
-          undefined,
-          PARAMS,
-          undefined,
-          undefined,
-          false,
-        ).sources,
-      ),
-    );
+    return nativeFrom(fields, referenceNativeBank());
   }
 
   /**
@@ -1222,6 +1223,20 @@ export namespace AutoMovieHumanF1 {
     const lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> = new Map();
     const digits: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map();
     const registered: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map();
+    // Exact bilateral twins created by `twin()` share the positive side's
+    // z=0-reflected sagitta geometry; record origin names and positive folded
+    // station results so mirrored families without asymmetric creases avoid
+    // rebuilding throwaway probe lofts.
+    const twinOrigins: Map<IAutoMovieHumanConicLoft.IFamily, string> =
+      new Map();
+    const foldedByPositiveFamily: Map<
+      string,
+      {
+        readonly input: readonly number[];
+        readonly output: readonly number[];
+        readonly unchanged: boolean;
+      }
+    > = new Map();
     // Preserve full-res (`shape.length === count`) loop objects verbatim while
     // opting into source periodic-curve sampling when LOD changes column count.
     function portLoopFor(
@@ -1589,6 +1604,20 @@ export namespace AutoMovieHumanF1 {
       return { stations: out, loftBuilt };
     }
 
+    function sameFrameOrientation(
+      a: IAutoMovieLoftSectionFrame,
+      b: IAutoMovieLoftSectionFrame,
+    ): boolean {
+      return (
+        a.u[0] === b.u[0] &&
+        a.u[1] === b.u[1] &&
+        a.u[2] === b.u[2] &&
+        a.v[0] === b.v[0] &&
+        a.v[1] === b.v[1] &&
+        a.v[2] === b.v[2]
+      );
+    }
+
     function swept(
       family: IAutoMovieHumanConicLoft.IFamily,
       stations: number[],
@@ -1607,67 +1636,89 @@ export namespace AutoMovieHumanF1 {
       const frames: IAutoMovieLoftSectionFrame[] = stations.map(
         (s: number): IAutoMovieLoftSectionFrame => path.at(s),
       );
-      const [bottom, top]: [
-        IAutoMovieHumanConicLoft.ITip | null,
-        IAutoMovieHumanConicLoft.ITip | null,
-      ] = family.tips ?? [null, null];
-      let canSampleDirectly: boolean = family.native === undefined;
-      if (canSampleDirectly) {
-        for (let i: number = 0; i < stations.length; ++i) {
-          const s: number = stations[i]!;
-          if (
-            (bottom !== null && s < bottom.from) ||
-            (top !== null && s > top.from)
-          ) {
-            canSampleDirectly = false;
-            break;
-          }
+      // On any interval where adjacent frames share identical orientation
+      // (fU === tU and fV === tV, including straight distal tip-dome spans),
+      // every ring point translates uniformly by |tO - fO|, so reach() equals
+      // Math.hypot(tO - fO) exactly without sampling any ring.
+      const intervalRotated: Uint8Array = new Uint8Array(stations.length);
+      const needsRing: Uint8Array = new Uint8Array(stations.length);
+      let anyRotated: boolean = false;
+      for (let i: number = 1; i < stations.length; ++i) {
+        if (!sameFrameOrientation(frames[i - 1]!, frames[i]!)) {
+          intervalRotated[i] = 1;
+          needsRing[i - 1] = 1;
+          needsRing[i] = 1;
+          anyRotated = true;
         }
       }
-      let rings: Float64Array[] | null = null;
+      let rings: (Float64Array | undefined)[] | null = null;
       let chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null = null;
       let loftBuilt: boolean = false;
-      if (canSampleDirectly) {
-        const directRings: Float64Array[] = new Array<Float64Array>(
-          stations.length,
-        );
-        let allDirect: boolean = true;
-        for (let i: number = 0; i < stations.length; ++i) {
-          const ring: Float64Array | null = sampleHumanConicRing(
-            resolver.resolve(stations[i]!).input,
-            frames[i]!,
-            phaseCount,
-          );
-          if (ring === null) {
-            allDirect = false;
-            break;
+      if (anyRotated) {
+        const [bottom, top]: [
+          IAutoMovieHumanConicLoft.ITip | null,
+          IAutoMovieHumanConicLoft.ITip | null,
+        ] = family.tips ?? [null, null];
+        let canSampleDirectly: boolean = family.native === undefined;
+        if (canSampleDirectly) {
+          for (let i: number = 0; i < stations.length; ++i) {
+            if (needsRing[i] === 0) continue;
+            const s: number = stations[i]!;
+            if (
+              (bottom !== null && s < bottom.from) ||
+              (top !== null && s > top.from)
+            ) {
+              canSampleDirectly = false;
+              break;
+            }
           }
-          directRings[i] = ring;
         }
-        if (allDirect) rings = directRings;
+        if (canSampleDirectly) {
+          const directRings: (Float64Array | undefined)[] = new Array<
+            Float64Array | undefined
+          >(stations.length);
+          let allDirect: boolean = true;
+          for (let i: number = 0; i < stations.length; ++i) {
+            if (needsRing[i] === 0) continue;
+            const ring: Float64Array | null = sampleHumanConicRing(
+              resolver.resolve(stations[i]!).input,
+              frames[i]!,
+              phaseCount,
+            );
+            if (ring === null) {
+              allDirect = false;
+              break;
+            }
+            directRings[i] = ring;
+          }
+          if (allDirect) rings = directRings;
+        }
+        if (rings === null) {
+          loftBuilt = true;
+          const loft: IAutoMovieViewLoft.IResult =
+            AutoMovieHumanConicLoft.create(
+              { ...family, reliefs: undefined, turn: undefined },
+              stations,
+              resolver,
+            );
+          if (loft.chain === null)
+            return { stations, chain: null, unchanged: true, loftBuilt: true };
+          chain = loft.chain;
+          const fallbackChain: NonNullable<
+            IAutoMovieViewLoft.IResult["chain"]
+          > = chain;
+          rings = new Array<Float64Array | undefined>(stations.length);
+          for (let i: number = 0; i < stations.length; ++i) {
+            if (needsRing[i] === 0) continue;
+            rings[i] = sampleFlatRing(fallbackChain, stations[i]!, phaseCount);
+          }
+        }
       }
-      if (rings === null) {
-        loftBuilt = true;
-        const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-          { ...family, reliefs: undefined, turn: undefined },
-          stations,
-          resolver,
-        );
-        if (loft.chain === null)
-          return { stations, chain: null, unchanged: true, loftBuilt: true };
-        chain = loft.chain;
-        const fallbackChain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
-          chain;
-        rings = stations.map(
-          (s: number): Float64Array =>
-            sampleFlatRing(fallbackChain, s, phaseCount),
-        );
-      }
-      const activeRings: Float64Array[] = rings;
+      const activeRings: (Float64Array | undefined)[] | null = rings;
       function reach(fromIndex: number, toIndex: number): number {
         const from: IAutoMovieLoftSectionFrame = frames[fromIndex]!;
         const to: IAutoMovieLoftSectionFrame = frames[toIndex]!;
-        const ring: Float64Array = activeRings[fromIndex]!;
+        const ring: Float64Array = activeRings![fromIndex]!;
         const fOx: number = from.origin[0]!;
         const fOy: number = from.origin[1]!;
         const fOz: number = from.origin[2]!;
@@ -1715,10 +1766,19 @@ export namespace AutoMovieHumanF1 {
           continue;
         }
         const before: number = stations[i - 1]!;
-        const cuts: number = Math.max(
-          1,
-          Math.ceil(Math.max(reach(i - 1, i), reach(i, i - 1)) / layer - 1e-9),
-        );
+        let spanDist: number;
+        if (intervalRotated[i] === 0) {
+          const from: IAutoMovieLoftSectionFrame = frames[i - 1]!;
+          const to: IAutoMovieLoftSectionFrame = frames[i]!;
+          spanDist = Math.hypot(
+            to.origin[0]! - from.origin[0]!,
+            to.origin[1]! - from.origin[1]!,
+            to.origin[2]! - from.origin[2]!,
+          );
+        } else {
+          spanDist = Math.max(reach(i - 1, i), reach(i, i - 1));
+        }
+        const cuts: number = Math.max(1, Math.ceil(spanDist / layer - 1e-9));
         if (cuts > 1) unchanged = false;
         for (let k: number = 0; k < cuts; ++k)
           out.push(before + ((s - before) * (k + 1)) / cuts);
@@ -1729,6 +1789,17 @@ export namespace AutoMovieHumanF1 {
         unchanged,
         loftBuilt,
       };
+    }
+
+    function sameStationList(
+      a: readonly number[],
+      b: readonly number[],
+    ): boolean {
+      if (a.length !== b.length) return false;
+      for (let i: number = 0; i < a.length; ++i) {
+        if (a[i] !== b[i]) return false;
+      }
+      return true;
     }
 
     function folded(
@@ -1768,6 +1839,34 @@ export namespace AutoMovieHumanF1 {
           unchanged: true,
           loftBuilt: false,
         };
+      const hasCreaseWindow: boolean = fold.creases.some(
+        (crease: {
+          readonly family: string;
+          readonly stations: readonly [number, number];
+        }): boolean => crease.family === family.name,
+      );
+      const originFamilyName: string | undefined = twinOrigins.get(family);
+      if (!hasCreaseWindow && originFamilyName !== undefined) {
+        const mirroredCache:
+          | {
+              readonly input: readonly number[];
+              readonly output: readonly number[];
+              readonly unchanged: boolean;
+            }
+          | undefined = foldedByPositiveFamily.get(originFamilyName);
+        if (
+          mirroredCache !== undefined &&
+          sameStationList(mirroredCache.input, stations)
+        ) {
+          return {
+            stations: [...mirroredCache.output],
+            probePart: null,
+            probeLoft: null,
+            unchanged: mirroredCache.unchanged,
+            loftBuilt: false,
+          };
+        }
+      }
       const probePart: IAutoMovieViewPart = AutoMovieHumanConicLoft.part(
         family.turn === undefined ? family : { ...family, turn: undefined },
         stations,
@@ -1841,13 +1940,30 @@ export namespace AutoMovieHumanF1 {
       }
 
       const windows: [number, number][] = fold.creases
-        .filter((crease): boolean => crease.family === family.name)
-        .map((crease): [number, number] => [
-          placed.station(family.name, crease.stations[0]),
-          placed.station(family.name, crease.stations[1]),
-        ]);
+        .filter(
+          (crease: {
+            readonly family: string;
+            readonly stations: readonly [number, number];
+          }): boolean => crease.family === family.name,
+        )
+        .map(
+          (crease: {
+            readonly family: string;
+            readonly stations: readonly [number, number];
+          }): [number, number] => [
+            placed.station(family.name, crease.stations[0]),
+            placed.station(family.name, crease.stations[1]),
+          ],
+        );
       if (windows.length === 0) {
         const unchanged: boolean = cut.length === stations.length;
+        if (originFamilyName === undefined) {
+          foldedByPositiveFamily.set(family.name, {
+            input: stations,
+            output: cut,
+            unchanged,
+          });
+        }
         return {
           stations: cut,
           probePart: unchanged ? probePart : null,
@@ -1932,7 +2048,10 @@ export namespace AutoMovieHumanF1 {
     function twin(
       family: IAutoMovieHumanConicLoft.IFamily,
     ): IAutoMovieHumanConicLoft.IFamily {
-      return AutoMovieHumanConicLoft.mirror(family, family.name + ".mirror");
+      const mirrored: IAutoMovieHumanConicLoft.IFamily =
+        AutoMovieHumanConicLoft.mirror(family, family.name + ".mirror");
+      twinOrigins.set(mirrored, family.name);
+      return mirrored;
     }
     function stored(name: string): IAutoMovieHumanConicLoft.IFamily {
       return placed.reference(name);
@@ -2577,28 +2696,37 @@ export namespace AutoMovieHumanF1 {
     profile?: IHumanConstructionProfile,
     grid?: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>,
   ): IAutoMovieHumanF1.IPiece[] {
-    const published = new Set(faces.map(({ name }) => name));
-    const admitted = ["eye.pocket", "eye.pocket.mirror"].filter(
-      (pocket) =>
+    const published: Set<string> = new Set<string>(
+      faces.map(({ name }: { name: string }): string => name),
+    );
+    const admitted: string[] = ["eye.pocket", "eye.pocket.mirror"].filter(
+      (pocket: string): boolean =>
         published.has(AutoMovieHumanF1EyelidPort.band(pocket)) ||
         published.has("cut." + pocket),
     );
     if (admitted.length === 0) return [];
     const start: number = profile === undefined ? 0 : performance.now();
     // The mirrored globe shares the positive one's gaze and profile, seated
-    // across the median plane: it is the exact mirror, so realize the
-    // positive globe once and reflect the mesh rather than realizing twice.
-    // Bitwise the reflection departs from an independent mirrored
-    // realization by about one ULP on roughly half the vertices — libm's
-    // sine and cosine do not commute exactly with the axis negation — which
-    // is geometrically nil; the reflection is perfectly symmetric where the
-    // independent build is not.
-    const positive: IAutoMovieViewPart | undefined =
-      AutoMovieHumanF1EyeConstruction.globes(placed).find(
-        (globe: IAutoMovieViewPart): boolean => globe.name === "eye.globe",
-      );
+    // across the median plane: it is the exact mirror, so construct and realize
+    // only the positive globe once and reflect the mesh rather than building or
+    // realizing the mirror side. Bitwise the reflection departs from an
+    // independent mirrored realization by about one ULP on roughly half the
+    // vertices — libm's sine and cosine do not commute exactly with the axis
+    // negation — which is geometrically nil; the reflection is perfectly
+    // symmetric where the independent build is not.
+    const positive: IAutoMovieViewPart | undefined = buildHumanEyeGlobes(
+      placed,
+      HUMAN_F1_EYE_PARAMS,
+      1,
+    )[0];
     if (positive === undefined)
       throw new Error("eye construction published no positive globe");
+    const eyeRealization:
+      | AutoMovieCoreConstruction.IRealizationProfile
+      | undefined =
+      profile === undefined
+        ? undefined
+        : AutoMovieCoreConstruction.createRealizationProfile();
     const eye: IAutoMovieConstructionRealization.IRealization =
       AutoMovieCoreConstruction.realize(
         {
@@ -2608,7 +2736,12 @@ export namespace AutoMovieHumanF1 {
         {
           chord,
           ...(grid === undefined ? {} : { grid }),
-          sources: new Map([[positive.name, positive]]),
+          sources: new Map<string, IAutoMovieViewPart>([
+            [positive.name, positive],
+          ]),
+          ...(eyeRealization === undefined
+            ? {}
+            : { profile: eyeRealization }),
         },
       );
     const piece: IAutoMovieHumanF1.IPiece = {
@@ -2616,7 +2749,15 @@ export namespace AutoMovieHumanF1 {
       positions: Array.from(eye.mesh.positions),
       indices: Array.from(eye.mesh.indices),
       diagnostics: eye.diagnostics.map(
-        ({ node, contract, detail }): string => `${node} (${contract}): ${detail}`,
+        ({
+          node,
+          contract,
+          detail,
+        }: {
+          node: string;
+          contract: string;
+          detail: string;
+        }): string => `${node} (${contract}): ${detail}`,
       ),
     };
     const pieces: IAutoMovieHumanF1.IPiece[] = [];
@@ -2624,6 +2765,8 @@ export namespace AutoMovieHumanF1 {
     if (admitted.includes("eye.pocket.mirror"))
       pieces.push(reflectHumanMeshPiece(piece, "eye.globe.mirror"));
     if (profile !== undefined) {
+      if (eyeRealization !== undefined)
+        profile.eyeRealization = eyeRealization;
       for (const emitted of pieces)
         profile.pieces.push({
           owner: emitted.name,
