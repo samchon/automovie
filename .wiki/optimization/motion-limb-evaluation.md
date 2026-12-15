@@ -178,6 +178,18 @@ The display matches that input to roundoff. Reconcile the target contract at
 its owner before claiming scene parity. The 237.66 s run spent 78% in
 transformation and 17% in imports. It does not establish a real-time rate.
 
+[CI 49507991480](https://github.com/samchon/automovie/actions/runs/49507991480/job/152415064482)
+also reported the named-site miss. The animation's endpoint variation
+requested an unbounded two-dimensional draw even though the shin has to
+land on a fixed site. Reserve 1 mm of its 5 mm radius for projected FK.
+The [existing variation law](../../packages/motions/src/internal/seeded-variation/varyHumanOffset.ts)
+scales the truncated distribution before drawing. The seed, dimension and
+nonzero variation survive. An authored tangent offset still moves the
+nominal site. A rigid transform preserves the length of the remaining
+local offset as in [MoveIt 5399d299](https://github.com/moveit/moveit2/blob/5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b/moveit_core/robot_state/src/attached_body.cpp).
+The public regression checks the original site tolerance and the agreement
+between the reported variation and the independently displayed point.
+
 ## Verification still due
 
 - Check [mirrored source counts and placement changes](../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb.test.ts), [the ankle bracket](../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbFit.test.ts), [fixed wrist acceptance](../../packages/motions/src/internal/hand-kinematics/prepareFitHumanFixedWrist.test.ts). The [curve checks](../../packages/motions/src/internal/reach/prepareStrikePosition.test.ts) passed at `aa3bd4c174` and need repeating against the new placement.

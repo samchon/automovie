@@ -324,7 +324,12 @@ export function weaponStrike<Instant extends string>(
     AutoMovieMotionHumanVariation.offset(context, {
       key: "weapon.aim",
       deviation: accurate.value.scatter,
-      bound: Infinity,
+      // A shin's material point must stay on the authored site. Reserve
+      // the projection resolution and vary the remaining tangent radius
+      // through the seeded distribution, without clipping individual draws.
+      bound: effector.type === "shin" && outcome.type === "land"
+        ? AutoMovieCoreFilmTolerance.SITE - AutoMovieCoreFilmTolerance.REFINEMENT
+        : Infinity,
       dimensions: outcome.type === "miss" ? 3 : 2,
     });
   warnings.push(...(drawnResult.warnings ?? []));

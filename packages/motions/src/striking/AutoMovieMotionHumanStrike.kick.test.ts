@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -167,6 +168,14 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
         )(0.7);
         assert.ok(AutoMovieCoreVector3.distance(shin, mark) <= AutoMovieCoreFilmTolerance.SITE,
           "the lower shin reaches the mark at impact");
+        const scatter: number | undefined = motion.variations?.find(
+          (use: IAutoMovieMotionHumanVariation.IUse): boolean => use.key === "weapon.aim",
+        )?.value;
+        assert.ok(scatter !== undefined && scatter > 0 &&
+          scatter <= AutoMovieCoreFilmTolerance.SITE - AutoMovieCoreFilmTolerance.REFINEMENT,
+          "the seeded endpoint varies within the site's remaining projection budget");
+        assert.ok(Math.abs(AutoMovieCoreVector3.distance(shin, mark) - scatter) <=
+          AutoMovieCoreFilmTolerance.REFINEMENT, "playback carries the reported endpoint variation");
         const leg = motion.tracks.find((track) =>
           track.type === "limb" && track.limb === `${stance.rear}Leg` &&
           track.position.times.includes(time("impact")),
