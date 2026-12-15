@@ -105,6 +105,9 @@ export function solidRailSolveAtlas(
   // The face the last crossing left: a step is not taken straight back across that seam.
   let came: number | null = current.crossed ? face : null;
   const scale: number = width + AutoMovieCoreSolidVector.norm(from);
+  // A trial accepted from a kept point has already passed this face's trim.
+  // An untrimmed chart step or a mapped foot still needs classification.
+  let classifiedKept: boolean = false;
 
   /** Measure an admitted trial's plane-and-chord residual, in mm. */
   function residual(trial: { readonly jet: ISolidSurfaceJet1 }): number {
@@ -163,8 +166,10 @@ export function solidRailSolveAtlas(
         v1,
         false,
       );
-      if (next !== null && residual(next) < bound)
+      if (next !== null && residual(next) < bound) {
+        classifiedKept = held.value;
         return { success: true, value: next };
+      }
     }
     return { success: true, value: null };
   }
@@ -186,10 +191,14 @@ export function solidRailSolveAtlas(
       chordResidual: f2,
       switchesLeft: left,
     };
-    const kept = host.kept(current.face, current.u, current.v);
-    if (!kept.success)
-      return fail(readGeometryFailureReason(kept), here, kept.errors);
-    const held: boolean = kept.value;
+    let held: boolean = classifiedKept;
+    classifiedKept = false;
+    if (!held) {
+      const kept = host.kept(current.face, current.u, current.v);
+      if (!kept.success)
+        return fail(readGeometryFailureReason(kept), here, kept.errors);
+      held = kept.value;
+    }
     if (done) {
       if (held) {
         const d: [number, number] | null = solidRailSolveProject(j, direction);
@@ -321,6 +330,7 @@ export function solidRailSolveAtlas(
             );
           if (clipped !== null && lower(clipped)) {
             current = clipped;
+            classifiedKept = held;
             accepted = true;
             break;
           }
@@ -372,6 +382,7 @@ export function solidRailSolveAtlas(
       if (next === null) continue;
       if (lower(next)) {
         current = next;
+        classifiedKept = held;
         accepted = true;
         break;
       }

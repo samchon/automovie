@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import { gridSolidMesh } from "../solid-chart-mesh/gridSolidMesh";
 import { openSolidMesh } from "../solid-chart-mesh/openSolidMesh";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
@@ -25,18 +26,19 @@ export function solidMeshFace(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
   profiler?: IRealizationProfiler,
+  sampled?: ISolidGridReadings,
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[], IAutoMovieGeometryError | IAutoMovieSolidMeshPlan.IError, IAutoMovieSolidMesh.IOpen[] | null> {
   const faceName: string = input.surface.name;
   const path: string = `surfaces.${faceName}`;
   const grid: IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> =
     profiler === undefined
-      ? gridSolidMesh(mesh, input)
+      ? gridSolidMesh(mesh, input, sampled)
       : profiler.measure(
           "mesh.grid",
           faceName,
           "face",
           (): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> =>
-            gridSolidMesh(mesh, input),
+            gridSolidMesh(mesh, input, sampled),
         );
   if (!grid.success) return grid;
   if (grid.value === null) return { success: true, value: [] };

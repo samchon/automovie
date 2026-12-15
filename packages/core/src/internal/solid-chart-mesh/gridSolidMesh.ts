@@ -24,6 +24,7 @@ import { GRID_SOLID_MESH_BEND } from "./GRID_SOLID_MESH_BEND";
 import { GRID_SOLID_MESH_DIAGONAL_ROUNDING } from "./GRID_SOLID_MESH_DIAGONAL_ROUNDING";
 import type { IGridSolidMeshCut } from "./IGridSolidMeshCut";
 import type { IGridSolidMeshSums } from "./IGridSolidMeshSums";
+import type { ISolidGridReadings } from "./ISolidGridReadings";
 import { domainSolidMesh } from "./domainSolidMesh";
 import { gridSolidMeshBend } from "./gridSolidMeshBend";
 import { gridSolidMeshInterval } from "./gridSolidMeshInterval";
@@ -33,6 +34,7 @@ import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
 export function gridSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
+  sampled?: ISolidGridReadings,
 ): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> {
   const { surface, stations, phases, loops }: IAutoMovieSolidMesh.IFace = input;
   const period: number | undefined = surface.period;
@@ -79,13 +81,23 @@ export function gridSolidMesh(
     authorityResult.value;
   const barriers: IAutoMovieSolidMeshConstraints.ISegment[] =
     domainAuthorities.length === 0 ? trim : [...trim, ...domainAuthorities];
-  // Only trim classification needs first-order tangents after the next read.
-  // The source may overwrite its returned vectors on that read.
+  // Consume the tangents before the source overwrites them on the next
+  // read. The trim margin and uniform metric share the two tangent norms.
   const points: AutoMovieVector3Tuple[][] = [];
-  const tangents: Float64Array | undefined =
-    loops.length === 0
-      ? undefined
-      : new Float64Array(6 * stations.length * phases.length);
+  const dv: number[] = new Array<number>(phases.length);
+  for (let j: number = 0; j < phases.length; ++j) {
+    const next: number =
+      phases[j + 1] ??
+      (period === undefined ? phases[j - 1]! : phases[0]! + period);
+    dv[j] = Math.abs(next - phases[j]!);
+  }
+  const classify: IAutoMovieSolidMeshLoop.Classifier | undefined =
+    loops.length === 0 ? undefined : AutoMovieCoreSolidMeshLoop.prepare(loops, period);
+  const kept: boolean[][] | undefined = classify === undefined ? undefined : [];
+  const zero: AutoMovieVector3Tuple = [0, 0, 0];
+  const scratchJet: IAutoMovieSolidSurface.IJet = {
+    p: zero, u: zero, v: zero, uu: zero, uv: zero, vv: zero,
+  };
   const readJet1:
     | ((
         u: number,
@@ -96,33 +108,48 @@ export function gridSolidMesh(
   // Accumulate the uniform metric in station then phase order.
   let first: number = 0;
   let second: number = 0;
-  let tangentOffset: number = 0;
-  for (const u of stations) {
+  // Display budgets can alter either axis after the blend was admitted.
+  // Never substitute a nearby phase or even a one-ULP endpoint.
+  const samePhases: boolean =
+    sampled !== undefined && sampled.phases.length === phases.length &&
+    phases.every((v: number, i: number): boolean => Object.is(v, sampled.phases[i]));
+  for (let i: number = 0; i < stations.length; ++i) {
+    const u: number = stations[i]!;
+    const prepared: readonly ISolidSurfaceJet1[] | undefined =
+      samePhases && sampled !== undefined && Object.is(u, sampled.stations[i])
+        ? sampled.jets
+        : undefined;
     const row: AutoMovieVector3Tuple[] = [];
+    const accepted: boolean[] | undefined = kept === undefined ? undefined : [];
+    const du: number = Math.min(
+      i > 0 ? Math.abs(stations[i - 1]! - u) : Infinity,
+      i + 1 < stations.length ? Math.abs(stations[i + 1]! - u) : Infinity,
+    );
     for (const v of phases) {
-      const read: IAutoMovieResult<
-        ISolidSurfaceJet1,
-        IAutoMovieGeometryError,
-        null
-      > = readJet1 !== undefined ? readJet1(u, v) : surface.jet(u, v);
-      if (!read.success) return read;
-      const jet: ISolidSurfaceJet1 = read.value;
+      let jet: ISolidSurfaceJet1;
+      if (prepared !== undefined) jet = prepared[i * phases.length + row.length]!;
+      else {
+        const read: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
+          readJet1 !== undefined ? readJet1(u, v) : surface.jet(u, v);
+        if (!read.success) return read;
+        jet = read.value;
+      }
       const error: ReturnType<typeof gridSolidMeshRegular> =
         gridSolidMeshRegular(jet);
       if (error) return error;
       row.push([jet.p[0], jet.p[1], jet.p[2]]);
-      if (tangents !== undefined) {
-        tangents[tangentOffset] = jet.u[0];
-        tangents[tangentOffset + 1] = jet.u[1];
-        tangents[tangentOffset + 2] = jet.u[2];
-        tangents[tangentOffset + 3] = jet.v[0];
-        tangents[tangentOffset + 4] = jet.v[1];
-        tangents[tangentOffset + 5] = jet.v[2];
-        tangentOffset += 6;
+      const speedU: number = AutoMovieCoreSolidVector.norm(jet.u);
+      const speedV: number = AutoMovieCoreSolidVector.norm(jet.v);
+      first += speedU ** 2;
+      second += speedV ** 2;
+      if (accepted !== undefined && classify !== undefined) {
+        scratchJet.u = jet.u;
+        scratchJet.v = jet.v;
+        const margin: number = 0.5 * Math.min(speedU * du, speedV * dv[accepted.length]!);
+        accepted.push(classify(u, v, scratchJet, margin));
       }
-      first += AutoMovieCoreSolidVector.norm(jet.u) ** 2;
-      second += AutoMovieCoreSolidVector.norm(jet.v) ** 2;
     }
+    if (accepted !== undefined) kept!.push(accepted);
     points.push(row);
   }
   // A grid without second-direction jets has a zero metric, or none at all
@@ -269,61 +296,11 @@ export function gridSolidMesh(
     const scale: number = Math.sqrt(g / e - shear * shear);
     return scale > 0 ? { shear, scale } : { shear: 0, scale: metric };
   }
-  const dv: number[] = new Array<number>(phases.length);
-  for (let j: number = 0; j < phases.length; ++j) {
-    const next: number =
-      phases[j + 1] ??
-      (period === undefined ? phases[j - 1]! : phases[0]! + period);
-    dv[j] = Math.abs(next - phases[j]!);
-  }
   if (
     period !== undefined &&
     dv.some((gap: number): boolean => gap > period / 2)
   )
     return refuseGeometry("mesh", "periodic face grid exceeds the local half-period family");
-  function classifyGrid(flatTangents: Float64Array): boolean[][] {
-    const classify: IAutoMovieSolidMeshLoop.Classifier =
-      AutoMovieCoreSolidMeshLoop.prepare(loops, period);
-    const zero: AutoMovieVector3Tuple = [0, 0, 0];
-    const scratchU: AutoMovieVector3Tuple = [0, 0, 0];
-    const scratchV: AutoMovieVector3Tuple = [0, 0, 0];
-    const scratchJet: IAutoMovieSolidSurface.IJet = {
-      p: zero,
-      u: scratchU,
-      v: scratchV,
-      uu: zero,
-      uv: zero,
-      vv: zero,
-    };
-    const phaseCount: number = phases.length;
-    return stations.map((u: number, i: number): boolean[] => {
-      let du: number = Infinity;
-      if (i > 0) du = Math.abs(stations[i - 1]! - u);
-      if (i + 1 < stations.length)
-        du = Math.min(du, Math.abs(stations[i + 1]! - u));
-      const rowBase: number = i * phaseCount;
-      return phases.map((v: number, j: number): boolean => {
-        const off: number = 6 * (rowBase + j);
-        scratchU[0] = flatTangents[off]!;
-        scratchU[1] = flatTangents[off + 1]!;
-        scratchU[2] = flatTangents[off + 2]!;
-        scratchV[0] = flatTangents[off + 3]!;
-        scratchV[1] = flatTangents[off + 4]!;
-        scratchV[2] = flatTangents[off + 5]!;
-        return classify(
-          u,
-          v,
-          scratchJet,
-          0.5 *
-            Math.min(
-              AutoMovieCoreSolidVector.norm(scratchU) * du,
-              AutoMovieCoreSolidVector.norm(scratchV) * dv[j]!,
-            ),
-        );
-      });
-    });
-  }
-  const kept: boolean[][] | undefined = tangents && classifyGrid(tangents);
   const columns: number =
     period === undefined ? phases.length - 1 : phases.length;
   const cells: boolean[][] = Array.from(

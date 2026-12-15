@@ -3,8 +3,10 @@ import type {
   IAutoMovieSolidBody,
   IAutoMovieSolidCycle,
   IAutoMovieSolidMesh,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidMeshFace } from "../solid-mesh/solidMeshFace";
@@ -12,6 +14,7 @@ import { solidMeshFace } from "../solid-mesh/solidMeshFace";
 export function solidBodyDraw(
   body: IAutoMovieSolidBody.IBody,
   profiler?: IRealizationProfiler,
+  readings?: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings>,
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[][], IAutoMovieSolidMesh.IDrawError> {
   const open: IAutoMovieSolidMesh.IOpen[][] = [];
   const errors: IAutoMovieSolidMesh.IDrawError[] = [];
@@ -34,16 +37,18 @@ export function solidBodyDraw(
       ),
       inverted: f.inverted,
     };
+    const sampled: ISolidGridReadings | undefined = readings?.get(f.surface);
     const result: ReturnType<typeof solidMeshFace> =
       profiler === undefined
-        ? solidMeshFace(body.mesh, faceInput)
+        ? solidMeshFace(body.mesh, faceInput, undefined, sampled)
         : profiler.measure(
             "mesh.draw",
             f.surface.name,
             "face",
             (): ReturnType<typeof solidMeshFace> =>
-              solidMeshFace(body.mesh, faceInput, profiler),
+              solidMeshFace(body.mesh, faceInput, profiler, sampled),
           );
+    if (sampled !== undefined) readings?.delete(f.surface);
     if (profiler !== undefined) {
       profiler.record.counters.meshFacesDrawn += 1;
       const entry: IRealizationFamilyProfile = profiler.family(f.surface.name);

@@ -47,6 +47,7 @@ import { solidBodyDraw } from "../solid-body/solidBodyDraw";
 import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
+import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
@@ -169,6 +170,8 @@ export function realizeConstruction(
    * The call's request, read once without changing construction admission.
    */
   const withSkin: boolean = props.skin !== false;
+  const gridReadings: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings> | undefined =
+    withSkin ? new WeakMap() : undefined;
   const bisectRings:
     | Map<string, Map<number, LoftStationRing>>
     | undefined =
@@ -701,7 +704,7 @@ export function realizeConstruction(
         : { interiorGuide: node.interiorGuide }),
     };
     const attempted: ReturnType<typeof solidBodyMergeMerge> =
-      solidBodyMergeMerge(body, mergeInput, profiler, { atlas, index });
+      solidBodyMergeMerge(body, mergeInput, profiler, { atlas, index }, gridReadings);
     if (attempted.warnings !== undefined)
       for (const warning of attempted.warnings)
         report(node.name, "merge", warning.reason, [warning]);
@@ -1050,9 +1053,7 @@ export function realizeConstruction(
       bisectRings?.clear();
     }
     const drawn: ReturnType<typeof AutoMovieCoreSolidBody.draw> =
-      profiler === undefined
-        ? AutoMovieCoreSolidBody.draw(body)
-        : solidBodyDraw(body, profiler);
+      solidBodyDraw(body, profiler, gridReadings);
     if (drawn.warnings !== undefined)
       for (const warning of drawn.warnings)
         report(warning.face, "face triangulation", warning.reason, [warning]);

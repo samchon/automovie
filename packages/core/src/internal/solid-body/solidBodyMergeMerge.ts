@@ -15,6 +15,7 @@ import { readGeometryFailureReason } from "../geometry-result/readGeometryFailur
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
 import { raiseSolidBlendGuide } from "../solid-blending/raiseSolidBlendGuide";
+import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
 import type { ISolidJoinComposeScope } from "../solid-join/ISolidJoinComposeScope";
 import { solidBlendChainOf } from "../solid-join/solidBlendChainOf";
@@ -37,6 +38,7 @@ export function solidBodyMergeMerge(
   input: IAutoMovieSolidBody.IMerge,
   profiler?: IRealizationProfiler,
   precomputedAtlas?: IAutoMovieSolidBody.IAtlasResult,
+  readings?: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings>,
 ): IAutoMovieResult<IAutoMovieSolidBody.IMerged, IAutoMovieGeometryError> {
   const op: "merge" | "diff" = input.kind === "merge" ? "merge" : "diff";
   const owner: string = input.name;
@@ -256,6 +258,7 @@ export function solidBodyMergeMerge(
               band.blend.length,
               band.rows,
               input.count,
+              readings,
             )
           : profiler.measure(
               `${op}.normals`,
@@ -267,6 +270,7 @@ export function solidBodyMergeMerge(
                   band.blend.length,
                   band.rows,
                   input.count,
+                  readings,
                 ),
             );
       if (!reversed.success) return fail("blend surface", readGeometryFailureReason(reversed), reversed);
@@ -305,6 +309,7 @@ export function solidBodyMergeMerge(
                     alternative.blend.length,
                     alternative.rows,
                     input.count,
+                    readings,
                   )
                 : profiler.measure(
                     `${op}.normals`,
@@ -316,6 +321,7 @@ export function solidBodyMergeMerge(
                         alternative.blend.length,
                         alternative.rows,
                         input.count,
+                        readings,
                       ),
                   );
             if (folded.success && !folded.value) {
