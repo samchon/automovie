@@ -3,6 +3,8 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
+  IAutoMovieSolidRail,
+  IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import type { ISolidRailContactCache } from "../solid-rail/ISolidRailContactCache";
@@ -13,6 +15,11 @@ import type { ISolidRailContactCache } from "../solid-rail/ISolidRailContactCach
  */
 export interface ISolidJoinComposeScope {
   active: boolean;
+  part?: IAutoMovieSolidSurface;
+  host?: IAutoMovieSolidJoin.IHost;
+  curve?: IAutoMovieSolidIntersection.ICurve;
+  keep?: IAutoMovieSolidRail.Keep;
+  toward?: IAutoMovieSolidJoin.IInput["toward"];
   readonly curvePoints: Map<number, IAutoMovieSolidIntersection.IPoint | null>;
   readonly columns: Map<
     number,

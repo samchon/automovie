@@ -125,6 +125,7 @@ export function prepareOriginalViewJet(
       IAutoMovieGeometryError,
       null
     > = prepareStation(station);
+    if (!created.success) return created;
     if (count < STATION_CACHE_LIMIT) {
       cachedStations.push(station);
       cachedEntries.push(created);

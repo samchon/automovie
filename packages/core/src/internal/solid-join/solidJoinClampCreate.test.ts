@@ -320,5 +320,113 @@ describe("solidJoinClampCreate", () => {
     assert.equal(towardCalls, 3 * count);
     assert.equal(contactPartJet1Calls, 3 * count);
     assert.equal(contactHostJet1Calls, 3 * count);
+
+    // Caller mutation on returned column and explain results must not corrupt subsequent reads.
+    const t0: number = ringCurve.points[0]!.t;
+    const firstCol: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> =
+      result.join.column(t0);
+    assert.ok(firstCol.success && firstCol.value !== null);
+    const savedHostX: number = firstCol.value.rail.host[0];
+    firstCol.value.rail.host[0] = 9999;
+    const secondCol: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> =
+      result.join.column(t0);
+    assert.ok(secondCol.success && secondCol.value !== null);
+    assert.equal(secondCol.value.rail.host[0], savedHostX);
+
+    const firstExp: ReturnType<IAutoMovieSolidJoin.IJoin["explain"]> =
+      result.join.explain(t0);
+    assert.ok(firstExp !== null && firstExp.rail !== null);
+    firstExp.rail.host[0] = -9999;
+    const secondExp: ReturnType<IAutoMovieSolidJoin.IJoin["explain"]> =
+      result.join.explain(t0);
+    assert.ok(secondExp !== null && secondExp.rail !== null);
+    assert.equal(secondExp.rail.host[0], savedHostX);
+
+    // Reusing an active scope with a changed toward callback must invalidate towardSides and contacts.
+    const sharedScope: ISolidJoinComposeScope = {
+      active: true,
+      curvePoints: new Map(),
+      columns: new Map(),
+      towardSides: new Map(),
+      contacts: new Map(),
+    };
+    let towardACalls: number = 0;
+    let towardBCalls: number = 0;
+    const towardA = (
+      p: IAutoMovieSolidIntersection.IPoint,
+    ): IAutoMovieResult<
+      { part: AutoMovieVector3Tuple; host: AutoMovieVector3Tuple } | null,
+      IAutoMovieGeometryError,
+      null
+    > => {
+      ++towardACalls;
+      return {
+        success: true,
+        value: {
+          part: [0, 1, 0],
+          host: [Math.cos(p.phi), 0, Math.sin(p.phi)],
+        },
+      };
+    };
+    const towardB = (
+      p: IAutoMovieSolidIntersection.IPoint,
+    ): IAutoMovieResult<
+      { part: AutoMovieVector3Tuple; host: AutoMovieVector3Tuple } | null,
+      IAutoMovieGeometryError,
+      null
+    > => {
+      ++towardBCalls;
+      return {
+        success: true,
+        value: {
+          part: [0, 1, 0],
+          host: [Math.cos(p.phi), 0, Math.sin(p.phi)],
+        },
+      };
+    };
+    const resA: IAutoMovieSolidJoin.IResult = solidJoinCompose(
+      {
+        part: cyl,
+        host: floor,
+        seed: { s: 0, phi: 0, y: 2, theta: 0 },
+        count,
+        tolerance: 1e-9,
+        grazing: 0.01,
+        curve: ringCurve,
+        width: { part: (): number => 0.4, host: (): number => 0.4 },
+        clamp: false,
+        toward: towardA,
+      },
+      "outside",
+      false,
+      undefined,
+      undefined,
+      "merge",
+      sharedScope,
+    );
+    assert.ok(resA.join !== null);
+    assert.equal(towardACalls, 3 * count);
+    const resB: IAutoMovieSolidJoin.IResult = solidJoinCompose(
+      {
+        part: cyl,
+        host: floor,
+        seed: { s: 0, phi: 0, y: 2, theta: 0 },
+        count,
+        tolerance: 1e-9,
+        grazing: 0.01,
+        curve: ringCurve,
+        width: { part: (): number => 0.4, host: (): number => 0.4 },
+        clamp: false,
+        toward: towardB,
+      },
+      "outside",
+      false,
+      undefined,
+      undefined,
+      "merge",
+      sharedScope,
+    );
+    assert.ok(resB.join !== null);
+    assert.equal(towardBCalls, 3 * count);
   });
 });

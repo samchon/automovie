@@ -126,6 +126,26 @@ export function solidJoinCompose(
       : undefined;
   const activeScope: ISolidJoinComposeScope =
     ownedScope !== undefined ? ownedScope : scope!;
+  if (activeScope.active) {
+    if (
+      activeScope.curve !== undefined &&
+      (activeScope.part !== input.part ||
+        activeScope.host !== input.host ||
+        activeScope.curve !== curve ||
+        activeScope.keep !== keep ||
+        activeScope.toward !== input.toward)
+    ) {
+      activeScope.curvePoints.clear();
+      activeScope.columns.clear();
+      activeScope.towardSides?.clear();
+      activeScope.contacts?.clear();
+    }
+    activeScope.part = input.part;
+    activeScope.host = input.host;
+    activeScope.curve = curve;
+    activeScope.keep = keep;
+    activeScope.toward = input.toward;
+  }
   const explanations: Map<number, IAutoMovieSolidRail.IExplanation | null> =
     new Map();
 
@@ -227,7 +247,7 @@ export function solidJoinCompose(
         rail: null,
         refusal: readGeometryFailureReason(sides),
         quantities: {},
-        errors: sides.errors,
+        errors: [...sides.errors],
       };
     } else if (sides?.value === null) {
       result = { rail: null, refusal: "the loop has no kept direction", quantities: {} };
@@ -301,6 +321,10 @@ export function solidJoinCompose(
     const rail = result.rail;
     return {
       ...result,
+      ...(result.errors === undefined ? {} : { errors: [...result.errors] }),
+      ...(result.warnings === undefined
+        ? {}
+        : { warnings: [...result.warnings] }),
       quantities: { ...result.quantities },
       rail: rail === null
         ? null
@@ -648,6 +672,11 @@ export function solidJoinCompose(
   } finally {
     if (ownedScope !== undefined) {
       ownedScope.active = false;
+      ownedScope.part = undefined;
+      ownedScope.host = undefined;
+      ownedScope.curve = undefined;
+      ownedScope.keep = undefined;
+      ownedScope.toward = undefined;
       ownedScope.curvePoints.clear();
       ownedScope.columns.clear();
       ownedScope.towardSides?.clear();

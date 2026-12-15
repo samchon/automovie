@@ -5,9 +5,12 @@ import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample"
 import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieLoftRelief,
+  IAutoMovieLoftSectionFrame,
   IAutoMovieLoftSurfaceJet,
   IAutoMovieLoftViewFullSource,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -192,5 +195,84 @@ describe("create", () => {
     }
     assert.equal(axisJetCalls, 1);
     assert.equal(reliefStationReads, beforeJetReliefReads + 1);
+  });
+
+  test("snapshots axis.at frames and isolates failure objects without evicting valid LRU stations", (): void => {
+    const scratchOrigin: AutoMovieVector3Tuple = [0, 0, 0];
+    const scratchU: AutoMovieVector3Tuple = [1, 0, 0];
+    const scratchV: AutoMovieVector3Tuple = [0, 0, 1];
+    const scratchFrame: IAutoMovieLoftSectionFrame = {
+      origin: scratchOrigin,
+      u: scratchU,
+      v: scratchV,
+    };
+    let axisAtCalls: number = 0;
+    const reader: IAutoMovieLoftViewFullSource.IReader = requireGeometryValue(
+      create({
+        ...part,
+        axis: {
+          ...part.axis,
+          at: (s: number): IAutoMovieLoftSectionFrame => {
+            ++axisAtCalls;
+            const real: IAutoMovieLoftSectionFrame = part.axis.at(s);
+            scratchOrigin[0] = real.origin[0];
+            scratchOrigin[1] = real.origin[1];
+            scratchOrigin[2] = real.origin[2];
+            scratchU[0] = real.u[0];
+            scratchU[1] = real.u[1];
+            scratchU[2] = real.u[2];
+            scratchV[0] = real.v[0];
+            scratchV[1] = real.v[1];
+            scratchV[2] = real.v[2];
+            return scratchFrame;
+          },
+        },
+      }),
+    );
+
+    // Held pointAt(0.5) and cached point(0.5, phi) must not see mutated scratch after other stations.
+    const held: ReturnType<typeof reader.pointAt> = reader.pointAt(0.5);
+    const pAtHalf: AutoMovieVector3Tuple = requireGeometryValue(
+      reader.point(0.5, 0.77),
+    );
+    requireGeometryValue(reader.point(0.125, 0.77));
+    requireGeometryValue(reader.point(0.9, 0.77));
+    const heldAfter: AutoMovieVector3Tuple = requireLoftSample(held, 0.77);
+    const cachedAfter: AutoMovieVector3Tuple = requireGeometryValue(
+      reader.point(0.5, 0.77),
+    );
+    assert.deepEqual(heldAfter, pAtHalf);
+    assert.deepEqual(cachedAfter, pAtHalf);
+    assert.ok(near(cachedAfter, Made.oracle(0.5, 0.77, 1).p));
+
+    // Repeated out-of-domain failures must not evict cached station 0.5 or share failure objects.
+    const beforeOutCalls: number = axisAtCalls;
+    const firstFail: IAutoMovieResult<
+      AutoMovieVector3Tuple,
+      IAutoMovieGeometryError,
+      null
+    > = reader.point(-0.5, 0);
+    assert.equal(firstFail.success, false);
+    for (let i: number = 0; i < 12; ++i) {
+      const fail: IAutoMovieResult<
+        AutoMovieVector3Tuple,
+        IAutoMovieGeometryError,
+        null
+      > = reader.point(-0.5 - i * 0.1, 0);
+      assert.equal(fail.success, false);
+      assert.notEqual(fail, firstFail);
+    }
+    const repeatFail: IAutoMovieResult<
+      AutoMovieVector3Tuple,
+      IAutoMovieGeometryError,
+      null
+    > = reader.point(-0.5, 0);
+    assert.equal(repeatFail.success, false);
+    assert.notEqual(repeatFail, firstFail);
+    const afterOut: AutoMovieVector3Tuple = requireGeometryValue(
+      reader.point(0.5, 0.77),
+    );
+    assert.deepEqual(afterOut, pAtHalf);
+    assert.equal(axisAtCalls, beforeOutCalls);
   });
 });

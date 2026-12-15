@@ -129,6 +129,11 @@ export function solidJoinClampCreate(
   } finally {
     if (ownedScope !== undefined) {
       ownedScope.active = false;
+      ownedScope.part = undefined;
+      ownedScope.host = undefined;
+      ownedScope.curve = undefined;
+      ownedScope.keep = undefined;
+      ownedScope.toward = undefined;
       ownedScope.curvePoints.clear();
       ownedScope.columns.clear();
       ownedScope.towardSides?.clear();

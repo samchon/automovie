@@ -23,6 +23,7 @@ export function openSolidMesh(
   last: number,
   period?: number,
 ): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> {
+  const MAX_PACKED_TURN_BOUND: number = 54_794_158;
   let maxId: number = -1;
   for (let i: number = 0; i < constraints.length; ++i) {
     const edge: IAutoMovieSolidMeshConstraints.IEdge = constraints[i]!;
@@ -37,12 +38,22 @@ export function openSolidMesh(
   }
   const bound: number = maxId + 1;
   const packable: boolean =
-    bound > 0 && bound * bound * 3 <= Number.MAX_SAFE_INTEGER;
+    Number.isInteger(bound) && bound > 0 && bound <= MAX_PACKED_TURN_BOUND;
   function edgeKey(a: number, b: number, turn: number): number | string {
-    const lo: number = a < b ? a : b;
-    const hi: number = a < b ? b : a;
-    const signedTurn: number = a < b ? turn : -turn;
-    if (packable && lo >= 0 && signedTurn >= -1 && signedTurn <= 1)
+    const forward: boolean = a < b || (a === b && turn > 0);
+    const lo: number = forward ? a : b;
+    const hi: number = forward ? b : a;
+    const signedTurn: number = forward ? turn : -turn;
+    if (
+      packable &&
+      Number.isInteger(lo) &&
+      Number.isInteger(hi) &&
+      Number.isInteger(signedTurn) &&
+      lo >= 0 &&
+      hi < bound &&
+      signedTurn >= -1 &&
+      signedTurn <= 1
+    )
       return (lo * bound + hi) * 3 + (signedTurn + 1);
     return AutoMovieCoreSolidMeshConstraints.turnKey(a, b, turn);
   }

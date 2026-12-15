@@ -56,11 +56,13 @@ export function legalizeSolidMesh(
       if (id > maxId) maxId = id;
     }
   }
+  const MAX_PACKED_PAIR_BOUND: number = 94_906_265;
+  const MAX_PACKED_TURN_BOUND: number = 54_794_158;
   const bound: number = maxId + 1;
   const packPairSafe: boolean =
-    bound > 0 && bound * bound <= Number.MAX_SAFE_INTEGER;
+    Number.isInteger(bound) && bound > 0 && bound <= MAX_PACKED_PAIR_BOUND;
   const packTurnSafe: boolean =
-    bound > 0 && bound * bound * 3 <= Number.MAX_SAFE_INTEGER;
+    Number.isInteger(bound) && bound > 0 && bound <= MAX_PACKED_TURN_BOUND;
 
   function turnKey(a: number, b: number, turn: number): number | string {
     const forward: boolean = a < b || (a === b && turn > 0);
@@ -69,6 +71,9 @@ export function legalizeSolidMesh(
     const signedTurn: number = forward ? turn : -turn;
     if (
       packTurnSafe &&
+      Number.isInteger(lo) &&
+      Number.isInteger(hi) &&
+      Number.isInteger(signedTurn) &&
       lo >= 0 &&
       hi < bound &&
       signedTurn >= -1 &&
@@ -93,7 +98,14 @@ export function legalizeSolidMesh(
   function pairKey(a: number, b: number): number | string {
     const lo: number = a < b ? a : b;
     const hi: number = a < b ? b : a;
-    if (packPairSafe && lo >= 0 && hi < bound) return lo * bound + hi;
+    if (
+      packPairSafe &&
+      Number.isInteger(lo) &&
+      Number.isInteger(hi) &&
+      lo >= 0 &&
+      hi < bound
+    )
+      return lo * bound + hi;
     return `${lo}/${hi}`;
   }
 

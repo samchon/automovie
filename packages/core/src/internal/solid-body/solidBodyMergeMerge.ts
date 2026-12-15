@@ -328,6 +328,11 @@ export function solidBodyMergeMerge(
     }
   } finally {
     joinScope.active = false;
+    joinScope.part = undefined;
+    joinScope.host = undefined;
+    joinScope.curve = undefined;
+    joinScope.keep = undefined;
+    joinScope.toward = undefined;
     joinScope.curvePoints.clear();
     joinScope.columns.clear();
     joinScope.towardSides?.clear();

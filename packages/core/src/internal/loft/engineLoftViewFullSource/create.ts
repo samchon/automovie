@@ -56,6 +56,7 @@ export function create(
     entries: T[],
     s: number,
     build: (station: number) => T,
+    shouldCache: (entry: T) => boolean = (): boolean => true,
   ): T {
     const count: number = stations.length;
     if (count > 0 && Object.is(s, stations[count - 1]))
@@ -74,6 +75,7 @@ export function create(
       }
     }
     const created: T = build(s);
+    if (!shouldCache(created)) return created;
     if (count < STATION_CACHE_LIMIT) {
       stations.push(s);
       entries.push(created);
@@ -110,7 +112,12 @@ export function create(
     const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> =
       readValues(source, s);
     if (!reading.success) return reading;
-    const frame: IAutoMovieLoftSectionFrame = axis.at(s);
+    const rawFrame: IAutoMovieLoftSectionFrame = axis.at(s);
+    const frame: IAutoMovieLoftSectionFrame = {
+      origin: [rawFrame.origin[0], rawFrame.origin[1], rawFrame.origin[2]],
+      u: [rawFrame.u[0], rawFrame.u[1], rawFrame.u[2]],
+      v: [rawFrame.v[0], rawFrame.v[1], rawFrame.v[2]],
+    };
     const values: IAutoMovieLoftViewRead.IValues = reading.value;
     const pole: boolean = source.caps.some(
       (cap: IAutoMovieLoftViewSource.ISource["caps"][number]): boolean =>
@@ -152,7 +159,19 @@ export function create(
     pointAt,
     point: (s: number, t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> =>
       withSectionReading(
-        lookupCache(pointStations, pointReaders, s, pointAt),
+        lookupCache(
+          pointStations,
+          pointReaders,
+          s,
+          pointAt,
+          (
+            entry: IAutoMovieResult<
+              IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+              IAutoMovieGeometryError,
+              null
+            >,
+          ): boolean => entry.success,
+        ),
         (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) => read(t),
       ),
     jet: (s: number, t: number): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> => {

@@ -79,7 +79,7 @@ export function solidChainSurface(
   const jet1Stations: number[] = [];
   const jet1Samplers: ReturnType<typeof loftJetSampler1>[] = [];
 
-  function lookupStation<T>(
+  function lookupStation<T extends { readonly success: boolean }>(
     stations: number[],
     entries: T[],
     u: number,
@@ -102,6 +102,7 @@ export function solidChainSurface(
       }
     }
     const created: T = create(u);
+    if (!created.success) return created;
     if (count < STATION_CACHE_LIMIT) {
       stations.push(u);
       entries.push(created);
