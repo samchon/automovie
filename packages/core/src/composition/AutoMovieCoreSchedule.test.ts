@@ -3,6 +3,7 @@ import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieInt
 import { describe, test } from "vitest";
 import { AutoMovieCoreComposition } from "./AutoMovieCoreComposition";
 import { AutoMovieCoreSchedule } from "./AutoMovieCoreSchedule";
+import { AutoMovieCoreScheduleWalk } from "./AutoMovieCoreScheduleWalk";
 
 describe("AutoMovieCoreSchedule.prepareAdvanceGrid", (): void => {
   /**
@@ -297,6 +298,46 @@ describe("AutoMovieCoreSchedule.measure", (): void => {
 });
 
 describe("AutoMovieCoreSchedule played cues", (): void => {
+  test("caller-managed walks observe edits and cue refusals retain declaration order", (): void => {
+    const laws: IAutoMovieScheduleLaws = {
+      timing: (): ReturnType<IAutoMovieScheduleLaws["timing"]> =>
+        ({ success: true, value: { duration: 1 } }),
+      cues: {
+        track: [
+          { name: "z", time: 0 },
+          { name: "a", time: 0.25 },
+          { name: "z", time: 0.5 },
+        ],
+      },
+    };
+    const walk: ReturnType<typeof AutoMovieCoreScheduleWalk.create> =
+      AutoMovieCoreScheduleWalk.create(laws);
+    const intent: IAutoMovieIntent = { subject: "reader", capability: "read", anchor: "old" };
+    const entry: IAutoMovieScheduleEntry = {
+      subject: intent.subject, index: 0, start: 0, end: 1, intent,
+    };
+    walk.anchored.push(entry);
+    assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "old"), entry);
+    intent.anchor = "new";
+    assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "old"), undefined);
+    assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "new"), entry);
+    walk.anchored.pop();
+    assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "new"), undefined);
+    function alternatives(event: string): readonly string[] {
+      const result: AutoMovieCoreSchedule.PlacementResult =
+        AutoMovieCoreSchedule.resolveResult(
+          AutoMovieCoreComposition.at("track", intent, 0, { event, index: 2 }),
+          laws,
+        );
+      assert.ok(!result.success);
+      const error: AutoMovieCoreSchedule.PlacementError = result.errors[0]!;
+      assert.ok(error.domain === "schedule" && (error.kind === "event" || error.kind === "index"));
+      return error.alternatives;
+    }
+    assert.deepEqual(alternatives("absent"), ["z", "a"]);
+    assert.deepEqual(alternatives("z"), ["0", "1"]);
+  });
+
   test("nested readers reuse admitted anchors and stop at the requested occurrence", (): void => {
     let reads: number = 0;
     let admittedReads: number = 0;
