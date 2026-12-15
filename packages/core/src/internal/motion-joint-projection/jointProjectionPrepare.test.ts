@@ -48,6 +48,46 @@ describe("jointProjectionPrepare", () => {
     return { x: scratch[0]!, y: scratch[1]!, z: scratch[2]!, w: scratch[3]! };
   }
 
+  test("stationary angle screens preserve edges, corners and near-boundary ties", (): void => {
+    const box: IAutoMovieJointConstraint = {
+      flexion: { min: -40, max: 60 },
+      abduction: { min: -25, max: 30 },
+      twist: null,
+    };
+    const values: ReturnType<typeof prepareClampJointRomValues> =
+      prepareClampJointRomValues("rightHand", box);
+    const clamp: AutoMovieCoreMotionJointProjection.IProps["clamp"] = declareOwnedClamp(
+      (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
+        values(joint.flexion, joint.abduction, joint.twist, joint),
+      box,
+    );
+    const props: AutoMovieCoreMotionJointProjection.IProps = {
+      domain: { bone: "rightHand", constraint: box },
+      basis: DEFAULT_JOINT_AXES,
+      frame,
+      clamp,
+    };
+    const fast: ReturnType<typeof jointProjectionPrepare> = jointProjectionPrepare(props);
+    // The forwarding clamp has no ownership declaration, so it must score
+    // the general bilinear candidates without the native phase screens.
+    const full: typeof fast = jointProjectionPrepare({
+      ...props, clamp: (joint: IAutoMovieJointPose): IAutoMovieJointPose => clamp(joint),
+    });
+    for (const [flexion, abduction, twist] of [
+      [-90, -65, 20], [-90, 65, 20], [90, -65, -20], [90, 65, -20],
+      [-90, -5, 0], [90, -5, 0], [10, -65, 0], [10, 65, 0],
+      [60 - 1e-12, 45, 0], [60 + 1e-12, 45, 0], [-70, -25 + 1e-12, 0],
+      [-70, -25 - 1e-12, 0], [10, -5, 35], [10, -5, 90],
+    ] as const) {
+      const q: IAutoMovieQuaternion = composeAngles(flexion, abduction, twist);
+      for (const target of [q, { x: -q.x, y: -q.y, z: -q.z, w: -q.w }]) {
+        const expected: ReturnType<typeof full.withQuaternion> = full.withQuaternion(target);
+        assert.deepEqual(fast(target), expected.joint);
+        assert.deepEqual(fast.withQuaternion(target), expected);
+      }
+    }
+  });
+
   test("native plain-box interior and boundary fast paths match foreign path bit-for-bit", () => {
     const fast = jointProjectionPrepare({
       domain: { bone: "rightHand", constraint },

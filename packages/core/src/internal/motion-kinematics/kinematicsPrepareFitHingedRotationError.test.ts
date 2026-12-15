@@ -4,6 +4,8 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
   IAutoMovieSkeleton,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -12,6 +14,8 @@ import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSke
 import { AutoMovieCoreQuaternion } from "../../math/AutoMovieCoreQuaternion";
 import { prepareChainFit } from "../motion-chain/prepareChainFit";
 import { kinematicsPrepareFitHingedRotationError } from "./kinematicsPrepareFitHingedRotationError";
+import type { IHingedRotationModel } from "./IHingedRotationModel";
+import { prepareHingedRotationModel } from "./prepareHingedRotationModel";
 
 const axes: IAutoMovieJointAxes = {
   flexion: { x: 1, y: 0, z: 0 },
@@ -44,6 +48,59 @@ function error(rotation: ReturnType<typeof AutoMovieCoreQuaternion.identity>): n
 }
 
 describe("kinematicsPrepareFitHingedRotationError", () => {
+  test("a swivel branch shares its articulated lower rotation until the clamp changes it", (): void => {
+    const base: IHingedRotationModel = prepareHingedRotationModel(
+      source, workspace.prepared!, axes, workspace.rig,
+    );
+    const joint: IAutoMovieJointPose = {
+      bone: "rightLowerArm", flexion: 30, abduction: 0, twist: 0,
+    };
+    const articulated: IAutoMovieQuaternion = base.composeLower(joint);
+    let reads: number = 0;
+    let compositions: number = 0;
+    let clamps: number = 0;
+    let limited: boolean = false;
+    const model: IHingedRotationModel = {
+      ...base,
+      twist: null,
+      composeLower(input: Parameters<IHingedRotationModel["composeLower"]>[0]): IAutoMovieQuaternion {
+        ++compositions;
+        return base.composeLower(input);
+      },
+      clampLower(input: IAutoMovieJointPose): IAutoMovieJointPose {
+        ++clamps;
+        if (limited) input.flexion = 10;
+        return input;
+      },
+    };
+    const score: ReturnType<typeof kinematicsPrepareFitHingedRotationError> =
+      kinematicsPrepareFitHingedRotationError(
+        source, workspace.prepared!, axes, identity, workspace.rig, model,
+      );
+    const branch: NonNullable<Parameters<typeof score>[4]> = {
+      joint,
+      readArticulated(): IAutoMovieQuaternion {
+        ++reads;
+        return articulated;
+      },
+      readUntwisted(): never {
+        throw new Error("A non-distal joint needs no twist search.");
+      },
+    };
+    const turn: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieCoreQuaternion.prepareAxisAngle(axes.flexion);
+    for (const angle of [65, 75, 65]) {
+      const miss: number = score(identity, articulated, turn(angle), undefined, branch);
+      assert.ok(nclose(miss, angle + 30 - 70, 1e-6));
+    }
+    limited = true;
+    assert.ok(nclose(score(identity, articulated, turn(75), undefined, branch), 15, 1e-6));
+    assert.equal(clamps, 4);
+    assert.equal(reads, 3);
+    assert.equal(compositions, 1);
+    assert.equal(joint.flexion, 30);
+  });
+
   test("misses nothing when the end joint takes the requested rotation inside its range", () => {
     assert.ok(nclose(error(identity), 0, 1e-9));
     assert.ok(nclose(error(AutoMovieCoreQuaternion.prepareAxisAngle(axes.abduction)(25)), 0, 1e-9));

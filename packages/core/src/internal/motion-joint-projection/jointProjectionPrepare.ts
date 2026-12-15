@@ -301,6 +301,45 @@ export function jointProjectionPrepare(
   const svdY1Cos: number = canInteriorSvd ? Math.cos(svdYMax * halfDeg2Rad) : 1;
   const svdY1Sin: number = canInteriorSvd ? Math.sin(svdYMax * halfDeg2Rad) : 0;
 
+  // The unconstrained phases add for X and subtract for Y. Their complex
+  // products point along the full angles modulo one turn. For spans below
+  // 180 degrees each valid direction lies inside both boundary half-planes.
+  // Components of the scaled products have magnitude <= 8. Keep a 1e-10
+  // cross-product guard for rounding and use the original lift near edges.
+  function prepareOutside(
+    cos0: number,
+    sin0: number,
+    cos1: number,
+    sin1: number,
+  ): (x: number, y: number) => boolean {
+    const c0: number = cos0 * cos0 - sin0 * sin0;
+    const s0: number = 2 * cos0 * sin0;
+    const c1: number = cos1 * cos1 - sin1 * sin1;
+    const s1: number = 2 * cos1 * sin1;
+    return (x: number, y: number): boolean =>
+      c0 * y - s0 * x < -1e-10 || x * s1 - y * c1 < -1e-10;
+  }
+  const outsideX: ReturnType<typeof prepareOutside> | undefined =
+    canInteriorSvd ? prepareOutside(svdX0Cos, svdX0Sin, svdX1Cos, svdX1Sin) : undefined;
+  const outsideY: ReturnType<typeof prepareOutside> | undefined =
+    canInteriorSvd ? prepareOutside(svdY0Cos, svdY0Sin, svdY1Cos, svdY1Sin) : undefined;
+
+  // Along an edge the signed dot is a cos(t) + b sin(t) in half-angle
+  // radians. Its derivative has at most one zero in this interval (< pi/2).
+  // Equal nonzero signs therefore exclude an interior maximum of |dot|.
+  // Each coefficient is bounded by 2 after matrix scaling. Mandate a
+  // product well above roundoff or retain the original atan2 and alias test.
+  function mayTurn(
+    a: number,
+    b: number,
+    cos0: number,
+    sin0: number,
+    cos1: number,
+    sin1: number,
+  ): boolean {
+    return (b * cos0 - a * sin0) * (b * cos1 - a * sin1) <= 1e-10;
+  }
+
   // Cached unpacked native box clamp metadata keyed by liveClamp identity.
   let cachedClamp: IJointClamp | undefined;
   let cachedNative: boolean = false;
@@ -569,9 +608,9 @@ export function jointProjectionPrepare(
               const v1: number = mc - mb;
               const u2: number = ma - md;
               const v2: number = mc + mb;
-              if (u1 * u1 + v1 * v1 > 1e-8 && u2 * u2 + v2 * v2 > 1e-8) {
-                const rotPhase: number = Math.atan2(v1, u1);
-                const refPhase: number = Math.atan2(v2, u2);
+              const norm1Squared: number = u1 * u1 + v1 * v1;
+              const norm2Squared: number = u2 * u2 + v2 * v2;
+              if (norm1Squared > 1e-8 && norm2Squared > 1e-8) {
                 const anchorX: number =
                   refRig0 < svdXMin
                     ? svdXMin
@@ -584,17 +623,25 @@ export function jointProjectionPrepare(
                     : refRig1 > svdYMax
                       ? svdYMax
                       : refRig1;
-                const rawX: number = (rotPhase + refPhase) * RAD2DEG;
-                const rawY: number = (refPhase - rotPhase) * RAD2DEG;
-                const svdX: number =
-                  rawX + 360 * Math.round((anchorX - rawX) / 360);
-                const svdY: number =
-                  rawY + 360 * Math.round((anchorY - rawY) / 360);
+                const outside: boolean =
+                  outsideX!(u1 * u2 - v1 * v2, u1 * v2 + v1 * u2) ||
+                  outsideY!(u1 * u2 + v1 * v2, u1 * v2 - v1 * u2);
+                let svdX: number = 0;
+                let svdY: number = 0;
+                if (!outside) {
+                  const rotPhase: number = Math.atan2(v1, u1);
+                  const refPhase: number = Math.atan2(v2, u2);
+                  const rawX: number = (rotPhase + refPhase) * RAD2DEG;
+                  const rawY: number = (refPhase - rotPhase) * RAD2DEG;
+                  svdX = rawX + 360 * Math.round((anchorX - rawX) / 360);
+                  svdY = rawY + 360 * Math.round((anchorY - rawY) / 360);
+                }
                 let directBest: number = -1;
                 let directR0: number = 0;
                 let directR1: number = 0;
                 const margin: number = 1e-7;
                 if (
+                  !outside &&
                   svdX > svdXLow &&
                   svdX < svdXHigh &&
                   svdY > svdYLow &&
@@ -604,16 +651,10 @@ export function jointProjectionPrepare(
                   pairsBuf[0] = svdX;
                   pairsBuf[1] = svdY;
                   pairs = pairsBuf;
-                  directBest =
-                    0.5 *
-                    (Math.sqrt(u1 * u1 + v1 * v1) +
-                      Math.sqrt(u2 * u2 + v2 * v2));
+                  directBest = 0.5 * (Math.sqrt(norm1Squared) + Math.sqrt(norm2Squared));
                   directR0 = svdX;
                   directR1 = svdY;
-                } else if (
-                  u1 * u1 + v1 * v1 > 1e-2 &&
-                  u2 * u2 + v2 * v2 > 1e-2
-                ) {
+                } else if (norm1Squared > 1e-2 && norm2Squared > 1e-2) {
                   // Boundary-clamped non-singular 2-DOF box: use the exact same
                   // invScale-normalized entries (ma, mb, mc, md) as
                   // `prepareBilinearBox` for bit-exact edge atan2 parity,
@@ -632,13 +673,12 @@ export function jointProjectionPrepare(
                   const s10: number = Math.abs(a1 * svdY0Cos + b1 * svdY0Sin);
                   const s11: number = Math.abs(a1 * svdY1Cos + b1 * svdY1Sin);
                   const sSvd: number =
+                    !outside &&
                     svdX >= svdXMin &&
                     svdX <= svdXMax &&
                     svdY >= svdYMin &&
                     svdY <= svdYMax
-                      ? 0.5 *
-                        (Math.sqrt(u1 * u1 + v1 * v1) +
-                          Math.sqrt(u2 * u2 + v2 * v2))
+                      ? 0.5 * (Math.sqrt(norm1Squared) + Math.sqrt(norm2Squared))
                       : -1;
 
                   let best: number = s00 > s01 ? s00 : s01;
@@ -649,7 +689,10 @@ export function jointProjectionPrepare(
                   let e0Score: number = -1;
                   let e0Opt: number = 0;
                   const e0Bound: number = Math.sqrt(a0 * a0 + b0 * b0);
-                  if (e0Bound >= best - margin && (a0 !== 0 || b0 !== 0)) {
+                  if (
+                    e0Bound >= best - margin && (a0 !== 0 || b0 !== 0) &&
+                    mayTurn(a0, b0, svdY0Cos, svdY0Sin, svdY1Cos, svdY1Sin)
+                  ) {
                     const raw: number = 2 * Math.atan2(b0, a0) * RAD2DEG;
                     const opt: number =
                       raw + 360 * Math.round((anchorY - raw) / 360);
@@ -663,7 +706,10 @@ export function jointProjectionPrepare(
                   let e1Score: number = -1;
                   let e1Opt: number = 0;
                   const e1Bound: number = Math.sqrt(a1 * a1 + b1 * b1);
-                  if (e1Bound >= best - margin && (a1 !== 0 || b1 !== 0)) {
+                  if (
+                    e1Bound >= best - margin && (a1 !== 0 || b1 !== 0) &&
+                    mayTurn(a1, b1, svdY0Cos, svdY0Sin, svdY1Cos, svdY1Sin)
+                  ) {
                     const raw: number = 2 * Math.atan2(b1, a1) * RAD2DEG;
                     const opt: number =
                       raw + 360 * Math.round((anchorY - raw) / 360);
@@ -677,7 +723,10 @@ export function jointProjectionPrepare(
                   let e2Score: number = -1;
                   let e2Opt: number = 0;
                   const e2Bound: number = Math.sqrt(c0 * c0 + d0 * d0);
-                  if (e2Bound >= best - margin && (c0 !== 0 || d0 !== 0)) {
+                  if (
+                    e2Bound >= best - margin && (c0 !== 0 || d0 !== 0) &&
+                    mayTurn(c0, d0, svdX0Cos, svdX0Sin, svdX1Cos, svdX1Sin)
+                  ) {
                     const raw: number = 2 * Math.atan2(d0, c0) * RAD2DEG;
                     const opt: number =
                       raw + 360 * Math.round((anchorX - raw) / 360);
@@ -691,7 +740,10 @@ export function jointProjectionPrepare(
                   let e3Score: number = -1;
                   let e3Opt: number = 0;
                   const e3Bound: number = Math.sqrt(c1 * c1 + d1 * d1);
-                  if (e3Bound >= best - margin && (c1 !== 0 || d1 !== 0)) {
+                  if (
+                    e3Bound >= best - margin && (c1 !== 0 || d1 !== 0) &&
+                    mayTurn(c1, d1, svdX0Cos, svdX0Sin, svdX1Cos, svdX1Sin)
+                  ) {
                     const raw: number = 2 * Math.atan2(d1, c1) * RAD2DEG;
                     const opt: number =
                       raw + 360 * Math.round((anchorX - raw) / 360);

@@ -49,7 +49,7 @@ export function kinematicsPrepareFitHingedRotationError(
   const effectorHeld: IAutoMovieJointPose = held;
   const {
     effectorBasis, effectorFrame, restInverse, clampLower, project,
-    decomposeLower, composeLower, untwisted, twist,
+    decomposeLower, composeLower, twist,
   }: IHingedRotationModel = model;
 
   // The held world rotation and its inverse: the rig's own, or composed here.
@@ -65,8 +65,12 @@ export function kinematicsPrepareFitHingedRotationError(
   const heldInverse: IAutoMovieQuaternion =
     rig?.heldRotationInverse() ??
     AutoMovieCoreQuaternion.inverse(heldRotation);
-  const readHeldRotation = (): IAutoMovieQuaternion => heldRotation;
-  const readHeldInverse = (): IAutoMovieQuaternion => heldInverse;
+  function readHeldRotation(): IAutoMovieQuaternion {
+    return heldRotation;
+  }
+  function readHeldInverse(): IAutoMovieQuaternion {
+    return heldInverse;
+  }
   const rx: number = rest.x;
   const ry: number = rest.y;
   const rz: number = rest.z;
@@ -115,24 +119,28 @@ export function kinematicsPrepareFitHingedRotationError(
             above,
             rotation,
             ...(near?.twist === undefined ? {} : { reference: near.twist }),
-            readArticulated:
-              branchLower !== undefined
-                ? branchLower.readArticulated
-                : (): IAutoMovieQuaternion => composeLower(joint),
-            readUntwisted:
-              branchLower !== undefined
-                ? branchLower.readUntwisted
-                : (): IAutoMovieQuaternion =>
-                    composeLower({ ...joint, twist: untwisted }),
+            // Without a shared branch the model's distal solver already
+            // owns this composer and neutral twist.
+            readArticulated: branchLower?.readArticulated,
+            readUntwisted: branchLower?.readUntwisted,
             readHeldRotation,
             readHeldInverse,
           });
     const projected: AutoMovieCoreMotionDistalTwist.IProjection | undefined =
       result?.projection;
-    const lowQ: IAutoMovieQuaternion =
-      result === null
-        ? composeLower(clampLower({ ...joint }))
-        : (result.lowerQuaternion ?? composeLower(result.joint));
+    let lowQ: IAutoMovieQuaternion;
+    if (result === null) {
+      // Swivel changes the upper frame, but the branch owns a single
+      // articulation. A live clamp still has to admit it on every reading.
+      const admitted: IAutoMovieJointPose = clampLower({ ...joint });
+      lowQ = branchLower !== undefined &&
+        admitted.bone === joint.bone &&
+        Object.is(admitted.flexion, joint.flexion) &&
+        Object.is(admitted.abduction, joint.abduction) &&
+        Object.is(admitted.twist, joint.twist)
+        ? branchLower.readArticulated()
+        : composeLower(admitted);
+    } else lowQ = result.lowerQuaternion ?? composeLower(result.joint);
     // Inline mid = above * lowQ, invMid = inverse(mid), local = normalize(restInverse * (invMid * rotation)).
     const abx: number = above.x;
     const aby: number = above.y;
