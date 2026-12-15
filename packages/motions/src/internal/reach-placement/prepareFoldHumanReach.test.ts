@@ -1,7 +1,7 @@
 import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -19,6 +19,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { observeHumanReach } from "./observeHumanReach";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
+import { prepareKnee } from "./prepare-human-reach-trajectory-leg/prepareKnee";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -31,6 +32,26 @@ describe("prepareFoldHumanReach", async () => {
     rotation: identity,
   });
   const toward = () => ({ x: -0.45, y: 0.95, z: 0.1 });
+
+  test("the implicit knee uses one live yaw per posture and never reads seconds as degrees", (): void => {
+    const knee: ReturnType<typeof prepareKnee> = prepareKnee(context, "right", undefined);
+    const rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.rightLowerLeg]!;
+    let reads: number = 0;
+    let angle: number = 90;
+    const pose: IAutoMovieMotionHumanPosture = {
+      ...context.entry.posture,
+      root: { x: 2, y: 3, z: 4 },
+      get yaw(): number { ++reads; return angle; },
+    };
+    for (const time of [0, 0.6, 0.125, 0.6]) {
+      assert.ok(vclose(knee(pose, time), { x: 3 + rest.z, y: 3 + rest.y, z: 4 - rest.x }, 1e-12));
+    }
+    angle = -90;
+    assert.ok(vclose(requireMotionValue(observeHumanReach(knee, pose, 0.6)), {
+      x: 1 - rest.z, y: 3 + rest.y, z: 4 + rest.x,
+    }, 1e-12));
+    assert.equal(reads, 5);
+  });
 
   test("one link binding follows changed postures at the same and shuffled seconds", (): void => {
     let bindings: number = 0;
