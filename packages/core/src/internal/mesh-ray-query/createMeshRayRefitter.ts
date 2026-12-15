@@ -1,6 +1,6 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieMeshRayCaster,
+  IAutoMovieDetailedMeshRayCaster,
 } from "@automovie/interface";
 
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
@@ -17,14 +17,14 @@ import { refitRayHierarchy } from "./refitRayHierarchy";
 // https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/geometry/bvh/BVH_model-inl.h#L942-L1027
 export function createMeshRayRefitter(
   mesh: IAutoMovieMesh,
-): (positions: readonly number[]) => IAutoMovieMeshRayCaster {
+): (positions: readonly number[]) => IAutoMovieDetailedMeshRayCaster {
   const indices: number[] = triangleIndicesOf(
     mesh,
     "Ray casting (complete triangle buffers)",
   );
   const tree: IRayHierarchy = buildRayHierarchy(mesh.positions, indices);
   const length: number = mesh.positions.length;
-  return (positions: readonly number[]): IAutoMovieMeshRayCaster => {
+  return (positions: readonly number[]): IAutoMovieDetailedMeshRayCaster => {
     if (positions.length !== length)
       throw new Error(
         "A ray refit needs the vertex count of its initial mesh.",

@@ -57,6 +57,8 @@ export type * from "./IAutoMovieCurveLengthMeasurement64";
 export type * from "./IAutoMovieCurveLengthQuadrature64";
 export type * from "./IAutoMovieCurveMath64";
 export type * from "./IAutoMovieCurvePrimitive64";
+export type * from "./IAutoMovieDetailedMeshRayCaster";
+export type * from "./IAutoMovieDetailedMeshRayHit";
 export type * from "./IAutoMovieDisplaceSurface";
 export type * from "./IAutoMovieEuler";
 export type * from "./IAutoMovieEvaluateBernstein64";

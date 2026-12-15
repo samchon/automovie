@@ -121,6 +121,7 @@ export type * from "./IAutoMovieInspectionLegendEntry";
 export type * from "./IAutoMovieInspectionPick";
 export type * from "./IAutoMovieInspectionPickHit";
 export type * from "./IAutoMovieInspectionPickPoint";
+export type * from "./IAutoMovieInspectionRayHit";
 export type * from "./IAutoMovieInspectionRequest";
 export type * from "./IAutoMovieInspectionSweepProps";
 export type * from "./IAutoMovieInspectionSweepUnit";

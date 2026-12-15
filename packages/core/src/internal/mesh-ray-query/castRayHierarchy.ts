@@ -1,5 +1,6 @@
 import type {
-  IAutoMovieMeshRayCaster,
+  IAutoMovieDetailedMeshRayCaster,
+  IAutoMovieDetailedMeshRayHit,
   IAutoMovieMeshRayHit,
   IAutoMovieMeshRayQueryOptions,
 } from "@automovie/interface";
@@ -10,7 +11,8 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { assertRayTrial } from "./assertRayTrial";
 import { slabTravel } from "./slabTravel";
 
-export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieMeshRayCaster {
+/** Share leaf tests across visibility, nearest and exhaustive queries. */
+export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRayCaster {
   const count: number = tree.order.length;
   const { box, leftChild, rightChild, first, span, order, edge } = tree;
   // A median split halves the range rounded up. Depth-first traversal needs
@@ -21,16 +23,24 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieMeshRayCaster {
     direction: readonly number[],
     maximum: number,
     minimum: number | undefined,
-    any: boolean,
+    mode: "any" | "nearest" | "detailed" | "all",
     options?: IAutoMovieMeshRayQueryOptions,
-  ): IAutoMovieMeshRayHit | null {
+    hits?: IAutoMovieDetailedMeshRayHit[],
+  ): IAutoMovieMeshRayHit | IAutoMovieDetailedMeshRayHit | null {
     const minimumTravel: number = minimum === undefined ? 0 : minimum;
     if (
       origin.length !== 3 ||
       direction.length !== 3 ||
+      !Number.isFinite(origin[0]) ||
+      !Number.isFinite(origin[1]) ||
+      !Number.isFinite(origin[2]) ||
+      !Number.isFinite(direction[0]) ||
+      !Number.isFinite(direction[1]) ||
+      !Number.isFinite(direction[2]) ||
       (direction[0] === 0 && direction[1] === 0 && direction[2] === 0) ||
+      !Number.isFinite(minimumTravel) ||
       minimumTravel < 0 ||
-      minimumTravel > maximum
+      !(maximum >= minimumTravel)
     )
       throw new Error(
         "A ray needs a three-coordinate origin, a nonzero direction and 0 <= minimum <= maximum.",
@@ -44,7 +54,7 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieMeshRayCaster {
       options?.excludedTriangles;
     if (excluded !== undefined)
       for (const triangle of excluded)
-        if (triangle < 0 || triangle >= count)
+        if (!Number.isSafeInteger(triangle) || triangle < 0 || triangle >= count)
           throw new Error(
             "Ray exclusions must address original triangles of this mesh.",
           );
@@ -79,6 +89,9 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieMeshRayCaster {
     const iz: number = 1 / dz;
     let best: number = maximum;
     let bestTriangle: number = Infinity;
+    let bestU: number = 0;
+    let bestV: number = 0;
+    let frontFacing: boolean = false;
     let found: boolean = false;
     const stack: number[] = new Array<number>(stackCapacity);
     let top: number = 0;
@@ -182,16 +195,40 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieMeshRayCaster {
         const hit: number = (hx + hy + hz) * inv;
         assertRayTrial(hit, 0, 0, ordinal);
         if (hit < minimumTravel || hit > best) continue;
+        // Möller–Trumbore's determinant is -direction · (e1 × e2).
+        // Admission must precede narrowing the travel interval.
+        if (options?.acceptTriangle?.(ordinal, det > 0) === false) continue;
+        if (hits !== undefined) {
+          hits.push({
+            distance: hit,
+            triangle: ordinal,
+            barycentric: [1 - (u + v), u, v],
+            frontFacing: det > 0,
+          });
+          continue;
+        }
         // Every admitted equal hit is visited, so the attributed triangle is
         // the lowest original ordinal and `best` keeps the raw computed zero.
-        if (hit < best) bestTriangle = ordinal;
-        else bestTriangle = Math.min(bestTriangle, ordinal);
+        if (hit < best || ordinal < bestTriangle) {
+          bestTriangle = ordinal;
+          bestU = u;
+          bestV = v;
+          frontFacing = det > 0;
+        }
         best = hit;
         found = true;
-        if (any) return { distance: best, triangle: bestTriangle };
+        if (mode === "any") return { distance: best, triangle: bestTriangle };
       }
     }
-    return found ? { distance: best, triangle: bestTriangle } : null;
+    if (!found) return null;
+    if (mode === "detailed")
+      return {
+        distance: best,
+        triangle: bestTriangle,
+        barycentric: [1 - (bestU + bestV), bestU, bestV],
+        frontFacing,
+      };
+    return { distance: best, triangle: bestTriangle };
   }
   return {
     nearest: (
@@ -201,7 +238,7 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieMeshRayCaster {
       minimum?: number,
       options?: IAutoMovieMeshRayQueryOptions,
     ): number | null =>
-      cast(origin, direction, maximum, minimum, false, options)?.distance ??
+      cast(origin, direction, maximum, minimum, "nearest", options)?.distance ??
       null,
     nearestHit: (
       origin: readonly number[],
@@ -210,7 +247,31 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieMeshRayCaster {
       minimum?: number,
       options?: IAutoMovieMeshRayQueryOptions,
     ): IAutoMovieMeshRayHit | null =>
-      cast(origin, direction, maximum, minimum, false, options),
+      cast(origin, direction, maximum, minimum, "nearest", options),
+    nearestDetailed: (
+      origin: readonly number[],
+      direction: readonly number[],
+      maximum: number,
+      minimum?: number,
+      options?: IAutoMovieMeshRayQueryOptions,
+    ): IAutoMovieDetailedMeshRayHit | null => {
+      const hit = cast(origin, direction, maximum, minimum, "detailed", options);
+      return hit !== null && "barycentric" in hit ? hit : null;
+    },
+    allHits: (
+      origin: readonly number[],
+      direction: readonly number[],
+      maximum: number,
+      minimum?: number,
+      options?: IAutoMovieMeshRayQueryOptions,
+    ): IAutoMovieDetailedMeshRayHit[] => {
+      const hits: IAutoMovieDetailedMeshRayHit[] = [];
+      cast(origin, direction, maximum, minimum, "all", options, hits);
+      return hits.sort(
+        (a: IAutoMovieDetailedMeshRayHit, b: IAutoMovieDetailedMeshRayHit): number =>
+          a.distance - b.distance || a.triangle - b.triangle,
+      );
+    },
     blocked: (
       origin: readonly number[],
       direction: readonly number[],
@@ -218,6 +279,6 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieMeshRayCaster {
       minimum?: number,
       options?: IAutoMovieMeshRayQueryOptions,
     ): boolean =>
-      cast(origin, direction, maximum, minimum, true, options) !== null,
+      cast(origin, direction, maximum, minimum, "any", options) !== null,
   };
 }

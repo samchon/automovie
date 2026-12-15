@@ -34,7 +34,7 @@ import {
   type IAutoMovieMeshPart,
   type IAutoMovieMeshPiece,
   type IAutoMovieMeshQueryHierarchy,
-  type IAutoMovieMeshRayCaster,
+  type IAutoMovieDetailedMeshRayCaster,
   type IAutoMovieMeshSeparationQuery,
   type IAutoMovieMeshTarget,
   type IAutoMovieMeshTopology,
@@ -501,17 +501,17 @@ export namespace AutoMovieCoreGeometry {
    * closed interval from a finite nonnegative minimum (default 0) to the
    * maximum. Use positive infinity for an unbounded maximum.
    *
-   * The caller may exclude original triangle ordinals. Nearest hit returns the
-   * lowest ordinal among equal travels. A miss returns null through the nearest
-   * operations and false through blocked. Winding is immaterial and shared
-   * edges qualify for either neighbour.
+   * The caller may exclude original triangle ordinals or select by facing.
+   * Equal travel selects the lowest ordinal for a nearest query. All hits
+   * retain both neighbours along a shared edge and both windings by default.
+   * Detailed hits include the original corner weights and winding.
    *
    * The index splits triangles by the median along the widest centroid axis,
    * following PBRT v3's EqualCounts build. Each query owns its traversal stack
    * and reads the prepared bounds and edges.
    *
    * @param mesh Resident triangle mesh in local metres, copied into the index.
-   * @returns Nearest travel, attributed hit and blocked reads over one index.
+   * @returns Visibility, nearest and ordered intersection reads over one index.
    * @throws Error for malformed geometry or ray queries, or unrepresentable
    *   triangle intersection arithmetic.
    * @see https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/accelerators/bvh.cpp#L294
@@ -519,7 +519,7 @@ export namespace AutoMovieCoreGeometry {
    */
   export function createMeshRayCaster(
     mesh: IAutoMovieMesh,
-  ): IAutoMovieMeshRayCaster {
+  ): IAutoMovieDetailedMeshRayCaster {
     return createMeshRayCasterImplementation(mesh);
   }
 
@@ -542,7 +542,7 @@ export namespace AutoMovieCoreGeometry {
    */
   export function createMeshRayRefitter(
     mesh: IAutoMovieMesh,
-  ): (positions: readonly number[]) => IAutoMovieMeshRayCaster {
+  ): (positions: readonly number[]) => IAutoMovieDetailedMeshRayCaster {
     return createMeshRayRefitterImplementation(mesh);
   }
 

@@ -7,11 +7,14 @@ import type {
   IAutoMovieInspectionLabelPlacement,
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickPoint,
+  IAutoMovieInspectionRayError,
+  IAutoMovieInspectionRayHit,
   IAutoMovieInspectionTrail,
   IAutoMovieMark,
   IAutoMovieObservedRenderResult,
   IAutoMoviePlanInspectionTrailTimesProps,
   IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieResult,
   IAutoMovieSceneCollision,
   IAutoMovieSectionPlane,
   IAutoMovieSweptCapsuleCollision,
@@ -19,6 +22,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { prepareInspectionRayQuery } from "../internal/collision-inspection/prepareInspectionRayQuery";
 import type { IPlaceInspectionLabelsProps } from "../internal/inspection-identity/IPlaceInspectionLabelsProps";
 import { applyInspectionSection } from "../internal/inspection-identity/applyInspectionSection";
 import { applyInspectionShade } from "../internal/inspection-identity/applyInspectionShade";
@@ -487,6 +491,63 @@ export namespace AutoMovieRenderInspection {
     min: IAutoMovieVector3;
     /** The bounds' maximum corner, world metres. */
     max: IAutoMovieVector3;
+  }
+
+  /** Choose visible meshes by camera layers alone, including those behind the eye. */
+  export interface IPrepareRayQueryProps {
+    scene: THREE.Scene;
+    camera: THREE.Camera;
+    /** Nonnegative safe integer counting complete drawn triangles after filtering. */
+    triangleBudget: number;
+    /** Exclude blended and transmissive materials. Masks remain geometric candidates. */
+    opaqueOnly: boolean;
+  }
+
+  /**
+   * A fixed world pose. Rebuild after pose, material or visibility changes.
+   *
+   * Each ray takes a finite XYZ origin and a finite nonzero direction.
+   * Travel in metres includes both bounds. Minimum defaults to zero and
+   * maximum may be positive infinity. Invalid rays throw.
+   * A miss cannot establish clear space when skipped paths remain.
+   */
+  export interface IRayQuery {
+    readonly triangles: number;
+    /** Instanced, batched or GPU-displaced meshes omitted from all queries. */
+    readonly skipped: readonly string[];
+    /** First hit in the order used by all, or null on a miss. */
+    nearest: (
+      origin: readonly number[],
+      direction: readonly number[],
+      maximum: number,
+      minimum?: number,
+    ) => IAutoMovieInspectionRayHit | null;
+    /** All drawn sides by travel, path, triangle then traversal order, including ties. */
+    all: (
+      origin: readonly number[],
+      direction: readonly number[],
+      maximum: number,
+      minimum?: number,
+    ) => IAutoMovieInspectionRayHit[];
+    /** Whether any admitted triangle intersects the segment, regardless of opacity. */
+    blocked: (
+      origin: readonly number[],
+      direction: readonly number[],
+      maximum: number,
+      minimum?: number,
+    ) => boolean;
+  }
+
+  /**
+   * Index a settled pose for repeated geometric queries outside camera clipping.
+   *
+   * Reads posed CPU vertices once, without sampling material textures or pixels.
+   * An invalid or exceeded triangle budget returns an error and no partial index.
+   */
+  export function prepareRayQuery(
+    props: IPrepareRayQueryProps,
+  ): IAutoMovieResult<IRayQuery, IAutoMovieInspectionRayError, null> {
+    return prepareInspectionRayQuery(props);
   }
 
   /** The settled scene, the camera a frame is drawn through and one point. */

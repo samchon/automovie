@@ -12,4 +12,7 @@ export interface IAutoMovieMeshRayQueryOptions {
    * is a target; an empty set means the same.
    */
   excludedTriangles?: ReadonlySet<number>;
+
+  /** Filter in-range intersections by input ordinal and wound front face. */
+  acceptTriangle?: (triangle: number, frontFacing: boolean) => boolean;
 }

@@ -5,6 +5,7 @@ import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRan
 import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
@@ -60,35 +61,37 @@ export function snapshotInspectionSurfaces(
   scene.traverseVisible((object: THREE.Object3D): void => {
     if (
       !isMesh(object) ||
-      !object.layers.test(camera.layers)
+      !object.layers.test(camera.layers) ||
+      object.geometry.getAttribute("position") === undefined
     )
       return;
     const path: string = readRenderInspectionPath({
       root: scene,
       object,
     });
-    const ranges: IDrawnMaterialRange[] = readDrawnRanges(object);
-    if (ranges.length === 0) return;
-    const local: THREE.Box3 | null = collisionMeshBox(object);
-    if (local === null || local.isEmpty()) return;
+    // Camera witnesses report unsupported meshes before opacity filtering.
+    const drawn: IDrawnMaterialRange[] = readDrawnRanges(object);
+    const ranges: IDrawnMaterialRange[] = drawn.filter(
+      (range: IDrawnMaterialRange): boolean =>
+        range.end - range.start >= 3 && (!opaqueOnly || drawsOpaque(range.material)),
+    );
+    const coverage: IDrawnMaterialRange[] = admit === undefined ? ranges : drawn;
+    if (coverage.length === 0) return;
     // A displacement map moves each vertex along its normal by at most its
     // reach, so the drawn surface stays inside the box grown by it.
-    const displaced: IDrawnMaterialRange[] = ranges.filter(
+    const displaced: IDrawnMaterialRange[] = coverage.filter(
       (range: IDrawnMaterialRange): boolean =>
         hasMaterialDisplacement(range.material),
     );
-    world
-      .copy(local)
-      .expandByScalar(
-        Math.max(
-          0,
-          ...displaced.map((range: IDrawnMaterialRange): number =>
-            displacementReach(range.material),
-          ),
-        ),
-      )
-      .applyMatrix4(object.matrixWorld);
-    if (!admit(world)) return;
+    if (admit !== undefined) {
+      const local: THREE.Box3 | null = collisionMeshBox(object);
+      if (local === null || local.isEmpty()) return;
+      let reach: number = 0;
+      for (const range of displaced)
+        reach = Math.max(reach, displacementReach(range.material));
+      world.copy(local).expandByScalar(reach).applyMatrix4(object.matrixWorld);
+      if (!admit(world)) return;
+    }
     if (
       displaced.length !== 0 ||
       isInstancedMesh(object) ||
@@ -101,9 +104,9 @@ export function snapshotInspectionSurfaces(
     for (const range of ranges) {
       const complete: number = Math.floor((range.end - range.start) / 3);
       corners += complete * 3;
-      if (!opaqueOnly || drawsOpaque(range.material)) triangles += complete;
+      triangles += complete;
     }
-    chosen.push({ object, path, ranges, corners });
+    if (corners !== 0) chosen.push({ object, path, ranges, corners });
   });
   if (triangles > triangleBudget)
     return {
@@ -115,6 +118,10 @@ export function snapshotInspectionSurfaces(
   const surfaces: IInspectionSurface[] = [];
   const point: THREE.Vector3 = new THREE.Vector3();
   for (const { object, path, ranges, corners } of chosen) {
+    // The frame box check refreshes the palette. A world query omits that
+    // check, so compare live joint matrices once after budget admission.
+    if (admit === undefined && isAutoMovieSkinnedMesh(object))
+      object.computeBoundingBox();
     const index: THREE.BufferAttribute | null = object.geometry.index;
     const count: number = object.geometry.getAttribute("position").count;
     const positions: number[] = [];
@@ -128,7 +135,6 @@ export function snapshotInspectionSurfaces(
       positions,
     );
     for (const range of ranges) {
-      if (opaqueOnly && !drawsOpaque(range.material)) continue;
       for (let i: number = range.start; i + 2 < range.end; i += 3)
         for (let k: number = 0; k < 3; ++k) {
           const vertex: number = index === null ? i + k : index.getX(i + k);
