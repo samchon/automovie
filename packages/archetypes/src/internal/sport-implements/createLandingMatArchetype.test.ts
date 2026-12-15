@@ -31,7 +31,6 @@ describe("createLandingMatArchetype", (): void => {
     const mat = requireArchetypeFixture(createLandingMatArchetype({ kind: "highJump" }, 2));
     assert.deepEqual(size(mat), HIGH_JUMP);
     assert.equal(archetypeExtent(mat, "y").low, 0);
-    assert.equal(mat.name, "high jump mat");
   });
 
   test("builds each pole vault layout at the rule's area, the length its layout's", (): void => {

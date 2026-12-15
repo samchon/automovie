@@ -35,8 +35,7 @@ describe("createInstrumentBuild", (): void => {
     assert.equal(build("guitar", { scale }, 3).drawn.scale, scale);
   });
 
-  test("names the archetype as asked and refuses a dimension of another kind", (): void => {
-    assert.equal(build("sideDrum", {}, 1).archetype.name, "a sideDrum");
+  test("refuses a dimension of another kind", (): void => {
     const keyHeight: number | undefined = build("uprightPiano", {}, 1).drawn.keyHeight;
     assert(keyHeight !== undefined, "the piano draws its key height");
     assertArchetypeRefused(

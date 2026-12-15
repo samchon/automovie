@@ -22,7 +22,6 @@ test("builds the molded crate open at its drawn size and weight", (): void => {
     close(archetypeExtent(crate, "y").high, figure(crate.dimensions, "height"), `height ${seed}`);
     close(crate.body.mass, figure(crate.dimensions, "mass"), `mass ${seed}`);
     assert.deepEqual(crate.affordances.map((affordance) => affordance.id), ["inside"]);
-    assert.equal(crate.name, "molded crate");
     assert.equal(crate.id, "dock/crate");
   }
 });

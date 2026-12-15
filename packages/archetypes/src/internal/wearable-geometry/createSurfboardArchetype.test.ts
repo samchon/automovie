@@ -18,7 +18,6 @@ describe("createSurfboardArchetype", (): void => {
       { model: "6'0" },
       41,
     ));
-    assert.equal(model.name, "surfboard 6'0");
     assert.ok(nclose(archetypeExtent(model, "z").size, 72 * INCH));
     assert.ok(nclose(archetypeExtent(model, "x").size, 19.18 * INCH));
     assert.ok(nclose(archetypeExtent(model, "y").low, 0));

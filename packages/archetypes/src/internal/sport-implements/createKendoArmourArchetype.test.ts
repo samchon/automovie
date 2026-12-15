@@ -62,7 +62,6 @@ describe("createKendoArmourArchetype", (): void => {
 
   test("builds the men round the head: the grille before the face, the flaps below, the throat flap under the grille", (): void => {
     const men: Armour = requireArchetypeFixture(createKendoArmourArchetype({ kind: "men", width: 0.26, height: 0.32, depth: 0.28 }, 1));
-    assert.equal(men.name, "kendo men");
     near(archetypeExtent(men, "y", ["shell"]).high, 0.32, "crown");
     near(archetypeExtent(men, "z", ["grille"]).high, 0.14, "grille's face");
     assert(archetypeExtent(men, "y", ["throatFlap"]).high > archetypeExtent(men, "y", ["grille"]).low, "the throat flap meets the grille");

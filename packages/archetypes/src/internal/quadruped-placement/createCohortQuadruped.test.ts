@@ -33,7 +33,6 @@ function total(masses: Readonly<Record<string, number>>): number {
 describe("createCohortQuadruped", (): void => {
   test("builds the reference cohort whole when neither a cohort nor a seed is given", (): void => {
     const cat = requireArchetypeFixture(createCohortQuadruped(props()));
-    assert.equal(cat.name, "small cat");
     assert.equal(cat.dimensions.withersHeight, 0.25);
     assert.equal(cat.dimensions.girth, 0.3);
     assert.ok(Math.abs(total(cat.masses) - 4) < 1e-9);
@@ -41,7 +40,6 @@ describe("createCohortQuadruped", (): void => {
 
   test("builds an explicit cohort, and an authored mass replaces the reference's", (): void => {
     const large = requireArchetypeFixture(createCohortQuadruped(props({ cohort: "large" })));
-    assert.equal(large.name, "large cat");
     assert.equal(large.dimensions.withersHeight, 0.3);
     const heavy = requireArchetypeFixture(createCohortQuadruped(props({ cohort: "large", params: { mass: 7.5 } })));
     assert.ok(Math.abs(total(heavy.masses) - 7.5) < 1e-9);

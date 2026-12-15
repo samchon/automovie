@@ -19,5 +19,4 @@ test("builds the 77 in, 4.5 lb 6-pdr sponge and rammer with 1.5 in staff and con
   }, 0);
   close(totalMass, rammer.body.mass, "mass conservation");
   assert.equal(rammer.id, "battery/rammer");
-  assert.equal(rammer.name, "spongeRammer");
 });

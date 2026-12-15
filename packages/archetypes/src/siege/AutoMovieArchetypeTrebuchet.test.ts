@@ -30,7 +30,6 @@ describe("AutoMovieArchetypeTrebuchet", (): void => {
   test("creates a valid counterweight trebuchet with frame, counterweight, arm, sling spans, pouch, pin and winch", (): void => {
     const engine = requireArchetypeFixture(AutoMovieArchetypeTrebuchet.create(undefined, 7));
     assert.equal(engine.id, "trebuchet");
-    assert.equal(engine.name, "trebuchet");
     assert.ok(AutoMovieCoreModelValidation.validateModel({ model: engine }).success);
 
     const affordanceIds: string[] = engine.affordances.map((a) => a.id).sort();

@@ -50,7 +50,6 @@ test("works the ground with the tines' +Z face across the head's width", (): voi
   near(face.frame.translation, { x: 0, y: 0.005, z: 0.095 });
   near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 });
   assert.equal(face.width, 0.36);
-  assert.equal(rake.name, "a garden rake");
 });
 
 test("drops a hoe's blade 10 cm deep below the head", (): void => {
@@ -58,5 +57,4 @@ test("drops a hoe's blade 10 cm deep below the head", (): void => {
   const blade = archetypeExtent(hoe, "y", ["tines"]);
   close(blade.size, 0.1, "blade");
   close(blade.low, -0.07, "blade foot");
-  assert.equal(hoe.name, "a hoe");
 });

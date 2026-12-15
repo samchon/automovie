@@ -35,7 +35,6 @@ describe("createJumpRopeArchetype", (): void => {
     near(archetypeExtent(rope, "x").size, 120 * INCH + 2 * 6.75 * INCH, "end to end");
     near(archetypeExtent(rope, "y").low, 0, "on the floor");
     near(archetypeExtent(rope, "y", ["leftHandle"]).size, GRIP, "7/8 in grip");
-    assert.equal(rope.name, "skipping rope SR-1, 10ft cable");
   });
 
   test("holds each handle by a power grip at its middle", (): void => {

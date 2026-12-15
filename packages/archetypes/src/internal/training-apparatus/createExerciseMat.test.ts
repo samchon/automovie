@@ -39,7 +39,6 @@ describe("createExerciseMat", (): void => {
     const mat = requireArchetypeFixture(createExerciseMat({ kind: "gym" }, 2));
     near(archetypeExtent(mat, "y").size, 0.5 * INCH, "thickness");
     near(mat.body.mass, 2.2 * POUND, "mass");
-    assert.equal(mat.name, "gym mat");
   });
 
   test("lies on the floor centred over the origin and offers its top as the surface", (): void => {

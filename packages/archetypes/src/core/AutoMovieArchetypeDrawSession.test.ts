@@ -31,3 +31,28 @@ test("keeps the partial map's v0.5.0 result for a call naming its dimensions", (
   const drawn: Partial<Record<"width" | "depth", number>> = session().dimensions<"width" | "depth">(partial);
   assert.deepEqual(drawn, { depth: 0.5 });
 });
+
+test("moves a derived dimension's provenance off its band or figure, keeping the catalogue choice and every other source", (): void => {
+  const draw = new AutoMovieArchetypeDrawSession<Dimension | "mass">("crate", { width: "m", depth: "m", height: "m", mass: "kg" }, undefined);
+  draw.dimensions(BANDS);
+  assert.equal(draw.model("size", "tall", { tall: { height: 2 }, low: { height: 1 } }).name, "tall");
+  const before = draw.provenance;
+  assert.deepEqual(before.bands, BANDS);
+  assert.deepEqual(before.figures, { height: "size" });
+
+  assert.equal(draw.derive("width", 1.75), 1.75);
+  assert.equal(draw.derive("height", 1.2), 1.2);
+  // A derived kilogram figure with no earlier source records its own unit.
+  assert.equal(draw.derive("mass", 40), 40);
+
+  assert.deepEqual(draw.values, { width: 1.75, depth: 0.5, height: 1.2, mass: 40 });
+  const after = draw.provenance;
+  assert.deepEqual(after.bands, { depth: BANDS.depth });
+  assert.deepEqual(after.figures, {});
+  assert.deepEqual(after.models, { size: "tall" });
+  assert.equal(after.units.width, "m");
+  assert.equal(after.units.height, "m");
+  assert.equal(after.units.mass, "kg");
+  // The snapshot read before deriving is the caller's own copy.
+  assert.deepEqual(before.figures, { height: "size" });
+});

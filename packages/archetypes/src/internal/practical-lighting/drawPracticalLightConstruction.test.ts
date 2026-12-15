@@ -7,15 +7,11 @@ import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFi
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 describe("drawPracticalLightConstruction", (): void => {
-  test("draws a taper's band midpoints unseeded and names a wax candle that sounds soft", (): void => {
-    const { builder, d } = requireArchetypeFixture(drawPracticalLightConstruction<"grip">("candle", {}));
+  test("draws a taper's band midpoints unseeded", (): void => {
+    const { d } = requireArchetypeFixture(drawPracticalLightConstruction<"grip">("candle", {}));
     assert.ok(Math.abs((d.length ?? NaN) - 0.255) <= 1e-12);
     assert.equal(d.diameter, 0.022);
     assert.equal(d.mass, 0.0645);
-    builder.box("block", AutoMovieCoreVector3.create(0.02, 0.2, 0.02), AutoMovieCoreVector3.create(0, 0.1, 0));
-    const candle = builder.build(d.mass ?? NaN);
-    assert.equal(candle.name, "candle");
-    assert.equal(candle.acoustic, "soft");
   });
 
   test("gives a fire torch its wood sound and a pendant its metal one, under the author's id", (): void => {

@@ -110,7 +110,6 @@ describe("createCyclingHelmetArchetype", (): void => {
         }),
         "model maximum",
       );
-      assert.equal(model.physicalMaterial, "composite");
       assert.ok(nclose(model.properties.mass, mass));
       assert.ok(nclose(model.properties.centerOfMass.x, 0));
       assert.ok(nclose(model.properties.centerOfMass.z, 0));

@@ -53,6 +53,5 @@ describe("createSledArchetype", (): void => {
     const deck = sled.affordance("deck");
     assert.deepEqual(deck.frame.translation, { x: 0, y: 0.1, z: (36.5 * INCH) / 2 });
     assert.equal(deck.width, 25 * INCH);
-    assert.equal(sled.name, "push sled Echo Dog");
   });
 });

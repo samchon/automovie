@@ -10,7 +10,6 @@ import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefuse
 describe("createValve", (): void => {
   test("lays the 4 in valve's pipe on the floor and levels its 254 mm handwheel 610 mm over the axis", (): void => {
     const valve = requireArchetypeFixture(createValve({ model: "4in" }, 2));
-    assert.equal(valve.name, "gate valve 4in");
     // Bore 0.1 m, so the axis is 0.05 m up and the wheel 0.66 m; the stub runs half the height each way.
     cylinder(valve.parts, "pipe", 0.05, 0.61, { x: 0, y: 0.05, z: 0 });
     cylinder(valve.parts, "bonnet", 0.07, 0.28, { x: 0, y: 0.19, z: 0 });

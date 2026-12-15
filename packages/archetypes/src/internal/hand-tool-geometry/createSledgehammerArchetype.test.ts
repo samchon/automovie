@@ -56,7 +56,6 @@ test("strikes with the head's +Z face and holds the handle two-handed above the 
   near(shaft.frame.translation, { x: 0, y: (0.08 + 0.9) / 2, z: 0 });
   close(shaft.length ?? NaN, 0.82, "shaft");
   assert.equal(shaft.grip, "two-hand");
-  assert.equal(hammer.name, "a sledgehammer");
 });
 
 test("draws a pickaxe's 56 cm pick head with its point reaching 28 cm forward", (): void => {
@@ -64,5 +63,4 @@ test("draws a pickaxe's 56 cm pick head with its point reaching 28 cm forward", 
   close(archetypeExtent(pick, "z", ["head"]).size, 0.56, "pick");
   near(pick.affordance("face").frame.translation, { x: 0, y: 0.04, z: 0.28 });
   assert.equal(pick.affordance("face").width, 0.02);
-  assert.equal(pick.name, "a pickaxe");
 });

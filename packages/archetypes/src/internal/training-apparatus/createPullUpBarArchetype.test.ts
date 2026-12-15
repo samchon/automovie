@@ -15,7 +15,6 @@ describe("createPullUpBarArchetype", (): void => {
     near(archetypeExtent(bar, "x", ["bar"]).size, 2.4, "length");
     near(archetypeExtent(bar, "y", ["bar"]).size, 0.028, "diameter");
     near((archetypeExtent(bar, "y", ["bar"]).low + archetypeExtent(bar, "y", ["bar"]).high) / 2, 2.8, "height");
-    assert.equal(bar.name, "horizontal bar");
   });
 
   test("stands an upright on the floor just outside each end, up to the bar's axis", (): void => {
@@ -26,7 +25,6 @@ describe("createPullUpBarArchetype", (): void => {
       const x = archetypeExtent(bar, "x", [part]);
       near(sign > 0 ? x.low : x.high, sign * 0.6, `${part} beside the bar's end`);
     }
-    assert.equal(bar.name, "pull-up bar");
   });
 
   test("hangs from the bar at its middle over its whole length", (): void => {

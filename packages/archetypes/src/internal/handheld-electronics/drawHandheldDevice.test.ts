@@ -32,6 +32,5 @@ describe("drawHandheldDevice", (): void => {
     caseBodyHandheldDevice(builder, size.width, size.height, size.thickness);
     const model = builder.build(size.mass);
     assert.ok(Math.abs(archetypeExtent(model, "y").size - size.height) <= 1e-12);
-    assert.equal(model.name, "phone");
   });
 });

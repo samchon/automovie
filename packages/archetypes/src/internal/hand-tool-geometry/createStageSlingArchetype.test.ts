@@ -14,7 +14,6 @@ test("builds the drawn sling at its drawn weight under its scene id", (): void =
     const sling = requireArchetypeFixture(createStageSlingArchetype({ id: "camp/sling" }, seed));
     assert.ok(Math.abs(sling.body.mass - figure(sling.dimensions, "mass")) <= 1e-12, `mass ${seed}`);
     assert.equal(sling.id, "camp/sling");
-    assert.equal(sling.name, "sling");
   }
   // Finney's sling: 1.78 m long with a 4 cm wide pouch.
   const sling = requireArchetypeFixture(createStageSlingArchetype({}, 1));

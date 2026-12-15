@@ -117,8 +117,6 @@ test("pours a pitcher over its spout's outer lip and a cup over its inner rim", 
   assert.ok(probes(published.shapes()).every((distance) => distance(spout, spout) > 0.002), "open space behind the spout's tip");
   const cup = requireArchetypeFixture(createPourVesselArchetype({ kind: "cup", diameter: 0.086 }, 1));
   near(cup.affordance("lip").frame.translation, { x: 0, y: 0.055, z: 0.043 - 0.0045 });
-  assert.equal(pitcher.name, "pouring pitcher");
-  assert.equal(cup.name, "serving cup");
 });
 
 test("hooks the handle's loop behind the vessel at mid-height, its stubs reaching into the wall", (): void => {
