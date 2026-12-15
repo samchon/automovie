@@ -61,7 +61,7 @@ export function preparePickUpTrials(
   const ancestors: AutoMovieHumanoidBone[] = [];
   if (isolated)
     for (let bone: AutoMovieHumanoidBone | null | undefined = parent;
-      bone != null; bone = body.bones[AutoMovieCoreBoneIndex[bone]]!.parent)
+      bone !== null && bone !== undefined; bone = body.bones[AutoMovieCoreBoneIndex[bone]]!.parent)
       ancestors.push(bone);
   const prefixes: Map<number | "-0", IAutoMovieMotionHumanPosture> = new Map();
   function prefix(time: number): IAutoMovieMotionHumanPosture {
