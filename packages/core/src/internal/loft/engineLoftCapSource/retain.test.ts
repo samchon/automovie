@@ -77,6 +77,7 @@ describe("retain", () => {
       name: "capsule",
       axis: AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
       stations,
+      pole: "both",
       front: { positive: outline("fp", 1), negative: outline("fn", -1) },
       side: { positive: outline("sp", 1), negative: outline("sn", -1) },
       fullness: { kind: "shoulder", shoulder },

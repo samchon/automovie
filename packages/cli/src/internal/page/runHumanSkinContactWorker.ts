@@ -276,7 +276,7 @@ function extractTransferableBuffer(
  * Avoids `Map` and closure allocations on empty, rest-angle, and 1-result waves
  * while matching exact multiplicity-1 exclusion across all aliasing patterns.
  */
-function collectTransferableSampleBuffers(
+export function collectTransferableSampleBuffers(
   results: readonly IHumanSkinContactSampleResult[],
 ): readonly ArrayBuffer[] {
   return collectUniqueTransferableBuffers(
@@ -307,40 +307,40 @@ function collectUniqueTransferableBuffers(
   let secondCount: number = 0;
   let counts: Map<ArrayBuffer, number> | null = null;
 
-  function record(buffer: ArrayBuffer | null): void {
-    if (buffer === null) return;
-    if (counts !== null) {
-      counts.set(buffer, (counts.get(buffer) ?? 0) + 1);
-      return;
-    }
-    if (first === null) {
-      first = buffer;
-      firstCount = 1;
-      return;
-    }
-    if (buffer === first) {
-      firstCount += 1;
-      return;
-    }
-    if (second === null) {
-      second = buffer;
-      secondCount = 1;
-      return;
-    }
-    if (buffer === second) {
-      secondCount += 1;
-      return;
-    }
-    counts = new Map<ArrayBuffer, number>();
-    counts.set(first, firstCount);
-    counts.set(second, secondCount);
-    counts.set(buffer, 1);
-  }
-
   for (let i: number = 0; i < count; ++i) {
     const result: IHumanSkinContactSampleResult = readResult(i);
-    record(extractTransferableBuffer(result.vertices));
-    record(extractTransferableBuffer(result.shifts));
+    for (let slot: number = 0; slot < 2; ++slot) {
+      const buffer: ArrayBuffer | null = extractTransferableBuffer(
+        slot === 0 ? result.vertices : result.shifts,
+      );
+      if (buffer === null) continue;
+      if (counts !== null) {
+        counts.set(buffer, (counts.get(buffer) ?? 0) + 1);
+        continue;
+      }
+      if (first === null) {
+        first = buffer;
+        firstCount = 1;
+        continue;
+      }
+      if (buffer === first) {
+        firstCount += 1;
+        continue;
+      }
+      if (second === null) {
+        second = buffer;
+        secondCount = 1;
+        continue;
+      }
+      if (buffer === second) {
+        secondCount += 1;
+        continue;
+      }
+      counts = new Map<ArrayBuffer, number>();
+      counts.set(first, firstCount);
+      counts.set(second, secondCount);
+      counts.set(buffer, 1);
+    }
   }
 
   if (counts !== null) {
