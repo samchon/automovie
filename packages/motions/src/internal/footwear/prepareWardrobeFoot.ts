@@ -119,7 +119,7 @@ export function prepareWardrobeFoot(
   side: AutoMovieHumanSide,
   hand: AutoMovieHumanSide,
   remove: boolean,
-  clock?: IWardrobeFootClock,
+  placed?: IWardrobeFootClock,
 ): IAutoMovieResult<IWardrobeFootPreparation, IAutoMovieMotionError, null> {
   const { body, entry, params }: typeof context = context;
   const opposite: AutoMovieHumanoidBone =
@@ -427,6 +427,7 @@ export function prepareWardrobeFoot(
     depth?: number;
   };
   const rejected: Rejection[] = [];
+  let placedClock: IWardrobeFootClock | undefined;
   const presentations = wardrobeFootPresentations(side, hand);
   // Certify the admitted presentations in rank order until one holds, as the
   // Fallbacks container of MoveIt Task Constructor tries its children in
@@ -708,6 +709,11 @@ export function prepareWardrobeFoot(
       clear: raised + wait * WARDROBE_FOOT_PHASES.finish,
       end: natural.end,
     };
+    // Both clock maps and every alternative must use the same phase
+    // boundaries as their prepared rates, including on reverse playback.
+    const clock: IWardrobeFootClock | undefined = placed === undefined
+      ? undefined
+      : (placedClock ??= { opening: placed.opening, clear: placed.clear, end: placed.end });
     const write: (time: number) => number =
       clock === undefined
         ? (time: number): number => time
