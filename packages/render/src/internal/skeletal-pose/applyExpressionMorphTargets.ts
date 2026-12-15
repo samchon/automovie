@@ -4,6 +4,8 @@ import { isMesh } from "../three-kinds/isMesh";
 import { EXPRESSION_SINK_CHANNELS } from "./EXPRESSION_SINK_CHANNELS";
 
 interface ICompiledMorphDictionary {
+  readonly keys: readonly string[];
+  readonly values: readonly number[];
   readonly folded: Map<string, number>;
   readonly sinkIndices: Int32Array;
 }
@@ -13,15 +15,42 @@ const COMPILED_DICTIONARIES: WeakMap<
   ICompiledMorphDictionary
 > = new WeakMap();
 
+function matchesSnapshot(
+  dictionary: Record<string, number>,
+  cached: ICompiledMorphDictionary,
+): boolean {
+  if (Object.isFrozen(dictionary)) return true;
+  const keys: readonly string[] = cached.keys;
+  const values: readonly number[] = cached.values;
+  let count: number = 0;
+  for (const key in dictionary) {
+    if (!Object.prototype.hasOwnProperty.call(dictionary, key)) continue;
+    if (
+      count >= keys.length ||
+      keys[count] !== key ||
+      !Object.is(values[count], dictionary[key])
+    )
+      return false;
+    count += 1;
+  }
+  return count === keys.length;
+}
+
 function compileMorphDictionary(
   dictionary: Record<string, number>,
 ): ICompiledMorphDictionary {
   const cached: ICompiledMorphDictionary | undefined =
     COMPILED_DICTIONARIES.get(dictionary);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined && matchesSnapshot(dictionary, cached))
+    return cached;
+  const keys: string[] = [];
+  const values: number[] = [];
   const folded: Map<string, number> = new Map();
-  for (const name of Object.keys(dictionary)) {
+  for (const name in dictionary) {
+    if (!Object.prototype.hasOwnProperty.call(dictionary, name)) continue;
     const index: number | undefined = dictionary[name];
+    keys.push(name);
+    values.push(index as number);
     if (index !== undefined) folded.set(name.toLowerCase(), index);
   }
   const matched: number[] = [];
@@ -31,6 +60,8 @@ function compileMorphDictionary(
     if (index !== undefined) matched.push(index);
   }
   const compiled: ICompiledMorphDictionary = {
+    keys,
+    values,
     folded,
     sinkIndices: Int32Array.from(matched),
   };

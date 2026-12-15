@@ -112,4 +112,52 @@ describe("applySceneExpression", (): void => {
     assert.equal(skinned.boundingBox, null);
     assert.equal(skinned.boundingSphere, null);
   });
+
+  test("invalidates cached dictionary lookups when morphTargetDictionary is mutated in place", (): void => {
+    const mesh: THREE.Mesh = new THREE.Mesh();
+    const dictionary: Record<string, number> = {
+      JawOpen: 0,
+      browInnerUp: 1,
+      custom: 2,
+    };
+    mesh.morphTargetDictionary = dictionary;
+    mesh.morphTargetInfluences = [0.5, 0.5, 0.77];
+    const group: THREE.Group = new THREE.Group().add(mesh);
+
+    // Populate cache on the initial dictionary snapshot.
+    sink(
+      {
+        preset: "neutral",
+        intensity: 1,
+        blendshapes: [{ channel: "jawOpen", weight: 0.4 }],
+      },
+      undefined,
+      group,
+    );
+    assert.deepEqual(mesh.morphTargetInfluences, [0.4, 0, 0.77]);
+
+    // Mutate the same dictionary object in place: delete JawOpen, remap
+    // browInnerUp from 1 -> 2, custom from 2 -> 1, and add MouthSmileLeft at 0.
+    delete dictionary.JawOpen;
+    dictionary.MouthSmileLeft = 0;
+    dictionary.custom = 1;
+    dictionary.browInnerUp = 2;
+    mesh.morphTargetInfluences = [0.9, 0.77, 0.8];
+
+    sink(
+      {
+        preset: "neutral",
+        intensity: 1,
+        blendshapes: [
+          { channel: "jawOpen", weight: 0.4 },
+          { channel: "mouthSmileLeft", weight: 0.25 },
+        ],
+      },
+      undefined,
+      group,
+    );
+    // Index 0 gets mouthSmileLeft (not stale JawOpen), index 1 keeps custom
+    // untouched (not zeroed by stale browInnerUp sink), and index 2 resets browInnerUp.
+    assert.deepEqual(mesh.morphTargetInfluences, [0.25, 0.77, 0]);
+  });
 });
