@@ -106,6 +106,34 @@ describe("AutoMovieCoreSchedule.prepareAdvanceGrid", (): void => {
     assert.deepEqual(far(1_000_000, 5), { success: true, value: 1_000_001 });
     assert.equal(calls, 0, "no margin and the grid end need no bound");
   });
+
+  /**
+   * Each read keeps its own search: a bound that reads the same reader from
+   * another instant mid-search leaves both answers equal to plain reads. With
+   * travel(at, j) = j - at, margin 5 from 0 stops at 5 and margin 2.5 from 7
+   * stops at 10.
+   */
+  test("answers a read made from inside another read's bound", (): void => {
+    let depth: number = 0;
+    let advance: ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid> | undefined;
+    const inner: ReturnType<ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid>>[] = [];
+    function travel(from: number, to: number): number {
+      if (depth === 0) {
+        ++depth;
+        inner.push(advance!(7, 2.5));
+        --depth;
+      }
+      return to - from;
+    }
+    advance = AutoMovieCoreSchedule.prepareAdvanceGrid(128, travel);
+    for (const [at, margin, value] of [[0, 5, 5], [7, 2.5, 10], [0, 5, 5]] as const) {
+      inner.length = 0;
+      assert.deepEqual(advance(at, margin), { success: true, value }, `outer read from ${at}`);
+      assert.ok(inner.length > 0, "the bound read the reader again");
+      for (const got of inner)
+        assert.deepEqual(got, { success: true, value: 10 }, "inner read from 7");
+    }
+  });
 });
 
 describe("AutoMovieCoreSchedule.checkLegality", (): void => {
@@ -445,6 +473,81 @@ describe("AutoMovieCoreSchedule.prepareEvaluate", (): void => {
         end: 7,
       });
     assert.deepEqual(backward(2), { time: 2, active: [], states: { a: "a0", b: "b-back" } });
+  });
+
+  /**
+   * Each sample keeps its own working lists: a state getter that samples the
+   * same reader at 0.5 s mid-sample leaves both answers equal to plain reads.
+   *
+   * Schedule: a [0, 1] a0, b [0, 2] b0, a [1, 3] a1, c [2, 4] c2.
+   *
+   * - At 3.5 s c2 runs at local 1.5, phase 0.75; a reads a1 and b reads b0.
+   * - At 1.5 s b0 runs at local 1.5, phase 0.75, and a1 at local 0.5, phase
+   *   0.25; a reads a0.
+   * - At 0.5 s a0 runs at local 0.5, phase 0.5, and b0 at local 0.5, phase
+   *   0.25; nothing has ended, so no state is read.
+   */
+  test("answers a sample read from inside another sample of the same reader", (): void => {
+    let depth: number = 0;
+    let evaluate: ReturnType<typeof AutoMovieCoreSchedule.prepareEvaluate> | undefined;
+    const inner: [number[][], Record<string, unknown>][] = [];
+    function read(
+      instant: IAutoMovieEvaluateSchedule.IInstant,
+    ): [number[][], Record<string, unknown>] {
+      return [
+        instant.active.map(
+          ({ entry: { index }, local, ratio }: IAutoMovieEvaluateSchedule.IActive): number[] =>
+            [index, local, ratio],
+        ),
+        instant.states,
+      ];
+    }
+    function entry(
+      index: number,
+      subject: string,
+      start: number,
+      end: number,
+      state: string,
+    ): IAutoMovieScheduleEntry {
+      return {
+        index,
+        subject,
+        intent: { subject, capability: "act" },
+        start,
+        end,
+        get state(): string {
+          if (depth === 0) {
+            ++depth;
+            inner.push(read(evaluate!(0.5)));
+            --depth;
+          }
+          return state;
+        },
+      };
+    }
+    evaluate = AutoMovieCoreSchedule.prepareEvaluate({
+      entries: [
+        entry(0, "a", 0, 1, "a0"),
+        entry(1, "b", 0, 2, "b0"),
+        entry(2, "a", 1, 3, "a1"),
+        entry(3, "c", 2, 4, "c2"),
+      ],
+      end: 4,
+    });
+    const nested: [number[][], Record<string, unknown>] = [
+      [[0, 0.5, 0.5], [1, 0.5, 0.25]],
+      {},
+    ];
+    for (const [t, expected] of [
+      [3.5, [[[3, 1.5, 0.75]], { a: "a1", b: "b0" }]],
+      [1.5, [[[1, 1.5, 0.75], [2, 0.5, 0.25]], { a: "a0" }]],
+      [3.5, [[[3, 1.5, 0.75]], { a: "a1", b: "b0" }]],
+    ] as const) {
+      inner.length = 0;
+      assert.deepEqual(read(evaluate(t)), expected, `outer sample at ${t} s`);
+      assert.ok(inner.length > 0, "a state getter sampled the reader again");
+      for (const got of inner) assert.deepEqual(got, nested, "inner sample at 0.5 s");
+    }
   });
 });
 
