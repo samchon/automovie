@@ -101,6 +101,8 @@ export function prepareApplyShape(
     IPreparedShapePart,
     Map<string, IPartMorphSupport>
   > = new Map();
+  const contactRestPositionsByPart: Map<string, Float64Array> = new Map();
+  const contactRestNormalsByPart: Map<string, Float64Array> = new Map();
   let hasBoundRestFrames: boolean = false;
   let lastRestFrames:
     | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
@@ -240,7 +242,16 @@ export function prepareApplyShape(
           restStats,
           restWriteWorkspace,
         );
-        if (restWriteWorkspace.lastChanged) {
+        const contactRestChanged: boolean =
+          part.contact !== undefined &&
+          updateContactRestSnapshot(
+            id,
+            positions,
+            written,
+            contactRestPositionsByPart,
+            contactRestNormalsByPart,
+          );
+        if (restWriteWorkspace.lastChanged || contactRestChanged) {
           part.contact?.({ positions, normals: written });
           rewritten = true;
         }
@@ -383,6 +394,44 @@ export function prepareApplyShape(
     target.rebind(patchedSkeleton!, nextFramesSnapshot);
     return { restBonesUpdated: updatedBones, poseWriterRebound: true };
   }
+}
+
+function updateContactRestSnapshot(
+  partId: string,
+  positions: ArrayLike<number>,
+  normals: ArrayLike<number>,
+  positionsByPart: Map<string, Float64Array>,
+  normalsByPart: Map<string, Float64Array>,
+): boolean {
+  let cachedPos: Float64Array | undefined = positionsByPart.get(partId);
+  let cachedNorm: Float64Array | undefined = normalsByPart.get(partId);
+  let changed: boolean =
+    cachedPos === undefined ||
+    cachedNorm === undefined ||
+    cachedPos.length !== positions.length ||
+    cachedNorm.length !== normals.length;
+  if (!changed) {
+    for (let i: number = 0; i < positions.length; ++i) {
+      if (cachedPos![i] !== positions[i] || cachedNorm![i] !== normals[i]) {
+        changed = true;
+        break;
+      }
+    }
+  }
+  if (!changed) return false;
+  if (cachedPos === undefined || cachedPos.length !== positions.length) {
+    cachedPos = new Float64Array(positions.length);
+    positionsByPart.set(partId, cachedPos);
+  }
+  if (cachedNorm === undefined || cachedNorm.length !== normals.length) {
+    cachedNorm = new Float64Array(normals.length);
+    normalsByPart.set(partId, cachedNorm);
+  }
+  for (let i: number = 0; i < positions.length; ++i) {
+    cachedPos[i] = positions[i]!;
+    cachedNorm[i] = normals[i]!;
+  }
+  return true;
 }
 
 function sameRestTransform(

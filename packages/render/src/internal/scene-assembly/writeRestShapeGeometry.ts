@@ -129,6 +129,7 @@ function ensureAttributeUploadState(
     workspace.attributeStates.set(attribute, state);
     const tracked: IShapeAttributeUploadState = state;
     attribute.onUpload((): void => {
+      if (!tracked.uploaded) attribute.clearUpdateRanges();
       tracked.uploaded = true;
       tracked.fullPending = false;
     });
@@ -197,10 +198,15 @@ function scatterAndMarkAttribute(
 
     if (maxChanged < 0) return 0;
     const spanCount: number = maxChanged - minChanged + 1;
+    const hasFullRangePending: boolean =
+      attribute.updateRanges.length > 0 &&
+      attribute.updateRanges[0]!.start === 0 &&
+      attribute.updateRanges[0]!.count === totalFloats;
     if (
       state !== undefined &&
       state.uploaded &&
       !state.fullPending &&
+      !hasFullRangePending &&
       spanCount <= totalFloats * 0.5 &&
       attribute.updateRanges.length < MAX_VBO_UPDATE_RANGES
     ) {
@@ -209,7 +215,13 @@ function scatterAndMarkAttribute(
       return spanCount * raw.BYTES_PER_ELEMENT;
     }
     attribute.clearUpdateRanges();
-    if (state !== undefined) state.fullPending = true;
+    if (state !== undefined) {
+      // On an already-uploaded VBO, record an explicit full-length range so a
+      // subsequent `prepareRenderContact.mark` before draw cannot narrow a
+      // pending full rewrite down to contact vertices alone.
+      if (state.uploaded) attribute.addUpdateRange(0, totalFloats);
+      state.fullPending = true;
+    }
     attribute.needsUpdate = true;
     return raw.byteLength;
   }
@@ -232,7 +244,10 @@ function scatterAndMarkAttribute(
   }
   if (!changed) return 0;
   attribute.clearUpdateRanges();
-  if (state !== undefined) state.fullPending = true;
+  if (state !== undefined) {
+    if (state.uploaded) attribute.addUpdateRange(0, raw.length);
+    state.fullPending = true;
+  }
   attribute.needsUpdate = true;
   return raw.byteLength;
 }

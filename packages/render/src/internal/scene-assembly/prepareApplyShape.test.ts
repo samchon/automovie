@@ -2290,7 +2290,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         );
       });
 
-      // 3. Simulate completed WebGL initial uploads (onUploadCallback / onUpdate), then apply a localized 1-vertex edit.
+      // 3. Simulate completed WebGL initial uploads (onUploadCallback), then queue two distinct sparse edits.
       let totalPosBytes: number = 0;
       for (const p of pieces) {
         const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
@@ -2302,13 +2302,6 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         totalPosBytes += posAttr.array.byteLength;
         posAttr.onUploadCallback();
         normAttr.onUploadCallback();
-        const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
-          p.geometry,
-        );
-        if (layout !== undefined) {
-          layout.posEntryTexture.onUpdate?.(layout.posEntryTexture);
-          layout.normEntryTexture?.onUpdate?.(layout.normEntryTexture);
-        }
       }
 
       posBuf[0] = posBuf[0]! + 0.02;
@@ -2323,16 +2316,28 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         },
       });
       assert.ok(partialDiag !== undefined);
-      assert.ok(partialDiag.restUploadBytes > 0 && partialDiag.restUploadBytes < totalPosBytes);
+      assert.ok(
+        partialDiag.restUploadBytes > 0 &&
+          partialDiag.restUploadBytes < totalPosBytes,
+      );
       assert.ok(partialDiag.morphUploadBytes > 0);
 
-      let sawPartialVboRange: boolean = false;
+      // Queue a second sparse edit on a different vertex before draw so both ranges stay queued.
+      const lastVertexOffset: number = posBuf.length - 3;
+      posBuf[lastVertexOffset] = posBuf[lastVertexOffset]! - 0.02;
+      live.applyShape({
+        positions: new Map([["tube", posBuf]]),
+        normals: new Map([["tube", normBuf]]),
+      });
+
+      let sawQueuedPartialRanges: boolean = false;
+      let sawMorphLayout: boolean = false;
       for (const p of pieces) {
         const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
           "position",
         ) as THREE.BufferAttribute;
         if (posAttr.updateRanges.length > 0) {
-          sawPartialVboRange = true;
+          sawQueuedPartialRanges = true;
           for (const range of posAttr.updateRanges) {
             assert.ok(range.count > 0 && range.count < posAttr.array.length);
           }
@@ -2340,17 +2345,14 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
           p.geometry,
         );
-        if (layout !== undefined && layout.posEntryTexture.updateRanges.length > 0) {
-          const width: number = layout.posEntrySize.x;
-          for (const range of layout.posEntryTexture.updateRanges) {
-            assert.equal(range.start % (width * 4), 0);
-            assert.equal(range.count, width * 4);
-            const x: number = (range.start / 4) % width;
-            assert.ok(x + range.count / 4 <= width);
-          }
+        if (layout !== undefined) {
+          sawMorphLayout = true;
+          // Conservatively full texture uploads keep updateRanges empty across contexts/renderers.
+          assert.equal(layout.posEntryTexture.updateRanges.length, 0);
         }
       }
-      assert.equal(sawPartialVboRange, true);
+      assert.equal(sawQueuedPartialRanges, true);
+      assert.equal(sawMorphLayout, true);
 
       // 4. Mutating caller restFrames after snapshot still triggers rebind cleanly.
       mutableFrames.spine.flexion.neutral = 20;
@@ -2363,6 +2365,245 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       });
       assert.equal(frameChangeDiag!.restBonesUpdated, 0);
       assert.equal(frameChangeDiag!.poseWriterRebound, true);
+    } finally {
+      live.dispose();
+      template.dispose(true);
+    }
+  });
+
+  test("preserves pending full VBO rewrite across contact mark and multi-renderer draw, rebases Float64 contact rest when matching deformed VBO, and keeps multi-row morph textures full across contexts", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry: IAutoMovieModel["parts"][number]["geometry"] =
+      model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+
+    // Ensure at least one target carries >= 25 entries so posEntrySize.y > 1 (true multi-row CSR texture).
+    const vertexCount: number = mesh.positions.length / 3;
+    const multiIndices: number[] = [];
+    const multiPositions: number[] = [];
+    const multiCount: number = Math.min(vertexCount, 25);
+    for (let k: number = 0; k < multiCount; ++k) {
+      multiIndices.push(k);
+      multiPositions.push(0.005, 0, 0);
+    }
+    mesh.targets = [
+      ...mesh.targets!,
+      {
+        name: "multiRow",
+        indices: multiIndices,
+        positions: multiPositions,
+        normals: null,
+      },
+    ];
+
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const neutralPose: IAutoMoviePose = {
+      skeleton: "tube-rig",
+      root: null,
+      joints: [],
+    };
+    const bentPose: IAutoMoviePose = {
+      skeleton: "tube-rig",
+      root: null,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    };
+
+    try {
+      const posBuf: Float64Array = Float64Array.from(mesh.positions);
+      const normBuf: Float64Array = Float64Array.from(
+        radialNormals(Array.from(posBuf)),
+      );
+      const multiDeltaBuf: Float32Array = Float32Array.from(multiPositions);
+
+      // 1. Initial detach + simulated Renderer A initial GPU upload.
+      live.applyShape({
+        positions: new Map([["tube", posBuf]]),
+        normals: new Map([["tube", normBuf]]),
+        morphDeltas: new Map([
+          [
+            "tube",
+            [
+              {
+                name: "multiRow",
+                indices: multiIndices,
+                positions: multiDeltaBuf,
+                normals: null,
+              },
+            ],
+          ],
+        ]),
+      });
+      const pieces: PosedSkinnedMesh[] = piecesOf(live);
+      let multiRowLayout: ISparseMorphLayout | undefined;
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        const normAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "normal",
+        ) as THREE.BufferAttribute;
+        posAttr.onUploadCallback();
+        normAttr.onUploadCallback();
+        const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+          p.geometry,
+        );
+        if (layout !== undefined && layout.names.includes("multiRow")) {
+          multiRowLayout = layout;
+          assert.ok(layout.posEntrySize.y > 1);
+          layout.posEntryTexture.onUpdate?.(layout.posEntryTexture);
+        }
+      }
+      assert.ok(multiRowLayout !== undefined);
+
+      // 2. Multi-row morph texture: single-entry edit after Renderer A upload keeps updateRanges empty
+      //    so Renderer B or a restored WebGL context initializes all rows completely.
+      const versionBeforeMorphEdit: number = multiRowLayout.version;
+      multiDeltaBuf[0] = multiDeltaBuf[0]! + 0.01;
+      let multiMorphDiag: IAutoMovieRenderShapeDiagnostics | undefined;
+      live.applyShape({
+        morphDeltas: new Map([
+          [
+            "tube",
+            [
+              {
+                name: "multiRow",
+                indices: multiIndices,
+                positions: multiDeltaBuf,
+                normals: null,
+              },
+            ],
+          ],
+        ]),
+        onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+          multiMorphDiag = d;
+        },
+      });
+      assert.equal(multiRowLayout.posEntryTexture.updateRanges.length, 0);
+      assert.equal(multiRowLayout.version, versionBeforeMorphEdit + 1);
+      assert.equal(
+        multiMorphDiag!.morphUploadBytes,
+        multiRowLayout.posEntries.byteLength,
+      );
+
+      // 3. Full VBO rewrite (>50% vertices) emits explicit [0, totalFloats) range so
+      //    subsequent contact `applyPose(bent)` before draw cannot narrow away non-contact edits.
+      for (let i: number = 0; i < posBuf.length; i += 3)
+        posBuf[i] = posBuf[i]! * 1.15;
+      live.applyShape({
+        positions: new Map([["tube", posBuf]]),
+        normals: new Map([["tube", normBuf]]),
+      });
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        assert.equal(posAttr.updateRanges.length, 1);
+        assert.equal(posAttr.updateRanges[0]!.start, 0);
+        assert.equal(posAttr.updateRanges[0]!.count, posAttr.array.length);
+      }
+
+      live.applyPose(bentPose);
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        assert.ok(posAttr.updateRanges.length >= 1);
+        assert.equal(posAttr.updateRanges[0]!.start, 0);
+        assert.equal(posAttr.updateRanges[0]!.count, posAttr.array.length);
+      }
+
+      // Simulate independent Renderer B creating its buffer first (`onUploadCallback` without clearing
+      // updateRanges), followed by a sparse edit before Renderer A draws: full range [0, len) remains intact.
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        posAttr.onUploadCallback();
+      }
+      posBuf[0] = posBuf[0]! + 0.005;
+      live.applyShape({
+        positions: new Map([["tube", posBuf]]),
+        normals: new Map([["tube", normBuf]]),
+      });
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        assert.equal(posAttr.updateRanges[0]!.start, 0);
+        assert.equal(posAttr.updateRanges[0]!.count, posAttr.array.length);
+      }
+
+      // Simulate Renderer A updateBuffer (clears updateRanges then fires onUploadCallback),
+      // then verify next single-vertex edit resumes emitting a partial updateRange.
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        posAttr.clearUpdateRanges();
+        posAttr.onUploadCallback();
+      }
+      posBuf[0] = posBuf[0]! + 0.005;
+      live.applyShape({
+        positions: new Map([["tube", posBuf]]),
+        normals: new Map([["tube", normBuf]]),
+      });
+      let resumedPartial: boolean = false;
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        if (
+          posAttr.updateRanges.length === 1 &&
+          posAttr.updateRanges[0]!.count < posAttr.array.length
+        )
+          resumedPartial = true;
+      }
+      assert.equal(resumedPartial, true);
+
+      // 4. Contact Float64 rest rebase: applyPose(bent) shifts live VBO away from rest `posBuf`.
+      //    Setting new rest equal to that live deformed Float32 VBO (zero VBO diff!) MUST still
+      //    rebase `part.contact` so subsequent `applyPose(neutral)` preserves it instead of restoring stale `posBuf`.
+      live.applyPose(bentPose);
+      const deformedRest: Float64Array = new Float64Array(posBuf.length);
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        const map: Int32Array | undefined =
+          p.geometry.userData.automovieSourceVertices;
+        for (let local: number = 0; local < posAttr.count; ++local) {
+          const src: number = map?.[local] ?? local;
+          deformedRest[3 * src] = posAttr.getX(local);
+          deformedRest[3 * src + 1] = posAttr.getY(local);
+          deformedRest[3 * src + 2] = posAttr.getZ(local);
+        }
+      }
+      let maxBentDiff: number = 0;
+      for (let i: number = 0; i < posBuf.length; ++i) {
+        const diff: number = Math.abs(deformedRest[i]! - posBuf[i]!);
+        if (diff > maxBentDiff) maxBentDiff = diff;
+      }
+      assert.ok(maxBentDiff > 1e-4);
+
+      live.applyShape({
+        positions: new Map([["tube", deformedRest]]),
+        normals: new Map([["tube", normBuf]]),
+      });
+      live.applyPose(neutralPose);
+      compareRest(live, Array.from(deformedRest));
+
+      // Sub-Float32 edit (1e-9 m) also triggers Float64 contact rest snapshot update cleanly.
+      const subF32Rest: Float64Array = deformedRest.slice();
+      subF32Rest[1] = subF32Rest[1]! + 1e-9;
+      live.applyShape({
+        positions: new Map([["tube", subF32Rest]]),
+        normals: new Map([["tube", normBuf]]),
+      });
+      live.applyPose(neutralPose);
+      compareRest(live, Array.from(subF32Rest));
     } finally {
       live.dispose();
       template.dispose(true);

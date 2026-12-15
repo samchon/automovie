@@ -10,9 +10,6 @@ import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
-/** Maximum queued single-row `DataTexture.addUpdateRange` spans before full fallback. */
-const MAX_TEXTURE_UPDATE_RANGES: number = 64;
-
 /**
  * Rewrite transported morph target deltas in place on one part's pieces for
  * one instance (#5154).
@@ -103,23 +100,9 @@ export function writeShapeMorphDeltas(
     const normTargetStarts: Int32Array | null = cache.normTargetStarts;
     const normEntryOffsets: Int32Array | null = cache.normEntryOffsets;
     const normSourceVertices: Int32Array | null = cache.normSourceVertices;
-    const posWidth: number = layout.posEntrySize.x;
-    const posHeight: number = layout.posEntrySize.y;
-    const posDirtyRows: Uint8Array = cache.posDirtyRows;
-    const normWidth: number = layout.normEntrySize?.x ?? 0;
-    const normHeight: number = layout.normEntrySize?.y ?? 0;
-    const normDirtyRows: Uint8Array | null = cache.normDirtyRows;
-    const trackPosRows: boolean = !newlyDetached && cache.posUploaded && !cache.posFullPending;
-    const trackNormRows: boolean =
-      !newlyDetached &&
-      normDirtyRows !== null &&
-      cache.normUploaded &&
-      !cache.normFullPending;
 
     let posUpdated: boolean = false;
     let normUpdated: boolean = false;
-    let posDirtyRowCount: number = 0;
-    let normDirtyRowCount: number = 0;
 
     for (let d: number = 0; d < deltas.length; ++d) {
       const delta: IAutoMovieRenderShapeMorphDelta = deltas[d]!;
@@ -169,13 +152,6 @@ export function writeShapeMorphDeltas(
             posEntries[dst + 2] = nz;
             posUpdated = true;
             targetPosChanged += 1;
-            if (trackPosRows) {
-              const row: number = Math.floor((dst >>> 2) / posWidth);
-              if (posDirtyRows[row] === 0) {
-                posDirtyRows[row] = 1;
-                posDirtyRowCount += 1;
-              }
-            }
           }
         }
         if (writeNormals && normStart < normEnd) {
@@ -197,13 +173,6 @@ export function writeShapeMorphDeltas(
               normEntries![dst + 2] = hz;
               normUpdated = true;
               targetNormChanged += 1;
-              if (trackNormRows) {
-                const row: number = Math.floor((dst >>> 2) / normWidth);
-                if (normDirtyRows![row] === 0) {
-                  normDirtyRows![row] = 1;
-                  normDirtyRowCount += 1;
-                }
-              }
             }
           }
         }
@@ -235,13 +204,6 @@ export function writeShapeMorphDeltas(
             posEntries[dst + 2] = nz;
             posUpdated = true;
             targetPosChanged += 1;
-            if (trackPosRows) {
-              const row: number = Math.floor((dst >>> 2) / posWidth);
-              if (posDirtyRows[row] === 0) {
-                posDirtyRows[row] = 1;
-                posDirtyRowCount += 1;
-              }
-            }
           }
         }
 
@@ -267,13 +229,6 @@ export function writeShapeMorphDeltas(
               normEntries![dst + 2] = hz;
               normUpdated = true;
               targetNormChanged += 1;
-              if (trackNormRows) {
-                const row: number = Math.floor((dst >>> 2) / normWidth);
-                if (normDirtyRows![row] === 0) {
-                  normDirtyRows![row] = 1;
-                  normDirtyRowCount += 1;
-                }
-              }
             }
           }
         }
@@ -289,66 +244,28 @@ export function writeShapeMorphDeltas(
       }
     }
 
+    // Keep DataTexture uploads conservatively full (empty `updateRanges`) when
+    // entries change: Three.js r187 `WebGLTextures.uploadTexture` allocates blank
+    // `texStorage2D` on any new renderer or restored WebGL context and then
+    // honors `updateRanges` on the first upload, which would leave untouched rows
+    // uninitialized. Unchanged pieces/entries still skip uploads and `version`
+    // bumps completely.
     if (posUpdated) {
-      if (
-        trackPosRows &&
-        posDirtyRowCount > 0 &&
-        posDirtyRowCount <= posHeight * 0.5 &&
-        layout.posEntryTexture.updateRanges.length + posDirtyRowCount <=
-          MAX_TEXTURE_UPDATE_RANGES
-      ) {
-        const rowComponents: number = posWidth * 4;
-        for (let row: number = 0; row < posHeight; ++row) {
-          if (posDirtyRows[row] === 0) continue;
-          posDirtyRows[row] = 0;
-          layout.posEntryTexture.addUpdateRange(
-            row * rowComponents,
-            rowComponents,
-          );
-        }
-        layout.posEntryTexture.needsUpdate = true;
-        if (stats !== undefined)
-          stats.morphUploadBytes += posDirtyRowCount * posWidth * 16;
-      } else {
-        if (posDirtyRowCount > 0) posDirtyRows.fill(0);
-        layout.posEntryTexture.clearUpdateRanges();
-        cache.posFullPending = true;
-        layout.posEntryTexture.needsUpdate = true;
-        if (stats !== undefined)
-          stats.morphUploadBytes += layout.posEntries.byteLength;
-      }
+      layout.posEntryTexture.clearUpdateRanges();
+      layout.posEntryTexture.needsUpdate = true;
+      if (stats !== undefined)
+        stats.morphUploadBytes += layout.posEntries.byteLength;
     }
 
-    if (normUpdated && layout.normEntryTexture !== null && layout.normEntries !== null) {
-      if (
-        trackNormRows &&
-        normDirtyRows !== null &&
-        normDirtyRowCount > 0 &&
-        normDirtyRowCount <= normHeight * 0.5 &&
-        layout.normEntryTexture.updateRanges.length + normDirtyRowCount <=
-          MAX_TEXTURE_UPDATE_RANGES
-      ) {
-        const rowComponents: number = normWidth * 4;
-        for (let row: number = 0; row < normHeight; ++row) {
-          if (normDirtyRows[row] === 0) continue;
-          normDirtyRows[row] = 0;
-          layout.normEntryTexture.addUpdateRange(
-            row * rowComponents,
-            rowComponents,
-          );
-        }
-        layout.normEntryTexture.needsUpdate = true;
-        if (stats !== undefined)
-          stats.morphUploadBytes += normDirtyRowCount * normWidth * 8;
-      } else {
-        if (normDirtyRows !== null && normDirtyRowCount > 0)
-          normDirtyRows.fill(0);
-        layout.normEntryTexture.clearUpdateRanges();
-        cache.normFullPending = true;
-        layout.normEntryTexture.needsUpdate = true;
-        if (stats !== undefined)
-          stats.morphUploadBytes += layout.normEntries.byteLength;
-      }
+    if (
+      normUpdated &&
+      layout.normEntryTexture !== null &&
+      layout.normEntries !== null
+    ) {
+      layout.normEntryTexture.clearUpdateRanges();
+      layout.normEntryTexture.needsUpdate = true;
+      if (stats !== undefined)
+        stats.morphUploadBytes += layout.normEntries.byteLength;
     }
 
     if (posUpdated || normUpdated) {
@@ -447,7 +364,7 @@ function buildPieceMorphDeltaCache(
     }
   }
 
-  const cache: IPieceMorphDeltaCache = {
+  return {
     layout,
     targetIndexByName,
     posTargetStarts,
@@ -456,27 +373,7 @@ function buildPieceMorphDeltaCache(
     normTargetStarts,
     normEntryOffsets,
     normSourceVertices,
-    posUploaded: false,
-    posFullPending: true,
-    posDirtyRows: new Uint8Array(layout.posEntrySize.y),
-    normUploaded: false,
-    normFullPending: true,
-    normDirtyRows:
-      layout.normEntrySize === null
-        ? null
-        : new Uint8Array(layout.normEntrySize.y),
   };
-  layout.posEntryTexture.onUpdate = (): void => {
-    cache.posUploaded = true;
-    cache.posFullPending = false;
-  };
-  if (layout.normEntryTexture !== null) {
-    layout.normEntryTexture.onUpdate = (): void => {
-      cache.normUploaded = true;
-      cache.normFullPending = false;
-    };
-  }
-  return cache;
 }
 
 function ownPieceGeometry(

@@ -32,22 +32,4 @@ export interface IPieceMorphDeltaCache {
 
   /** Source mesh vertex index corresponding to each normal CSR entry, or null when `!layout.hasNormals`. */
   readonly normSourceVertices: Int32Array | null;
-
-  /** True once WebGL has completed at least one upload of `layout.posEntryTexture`. */
-  posUploaded: boolean;
-
-  /** True while a full `posEntryTexture` upload is pending before the next render. */
-  posFullPending: boolean;
-
-  /** Reusable per-row dirty flags (`length === posEntrySize.y`) for single-row `texSubImage2D` ranges. */
-  readonly posDirtyRows: Uint8Array;
-
-  /** True once WebGL has completed at least one upload of `layout.normEntryTexture`. */
-  normUploaded: boolean;
-
-  /** True while a full `normEntryTexture` upload is pending before the next render. */
-  normFullPending: boolean;
-
-  /** Reusable per-row dirty flags (`length === normEntrySize.y`), or null when `!layout.hasNormals`. */
-  readonly normDirtyRows: Uint8Array | null;
 }

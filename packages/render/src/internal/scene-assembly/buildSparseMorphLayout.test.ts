@@ -910,7 +910,7 @@ describe("buildSparseMorphLayout", (): void => {
       assert.equal(layout.hasNormals, true);
 
       const pos0: THREE.Vector3 = new THREE.Vector3(0, 0, 0);
-      evaluateSparseMorphPosition(layout, 0, [1, 1, 1, 1], pos0);
+      evaluateSparseMorphPosition(layout, 0, 0, 0, 0, [1, 1, 1, 1], pos0);
       assert.ok(nclose(pos0.x, 0.1, 1e-6));
       assert.ok(nclose(pos0.z, 0.3, 1e-6));
 

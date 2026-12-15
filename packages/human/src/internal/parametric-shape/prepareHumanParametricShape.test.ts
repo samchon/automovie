@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieLoftSectionFrame,
   IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -612,12 +613,7 @@ describe("AutoMovieHumanParametricShape unified evaluator (#5154)", () => {
         },
       ],
     };
-    const targets: readonly {
-      readonly name: string;
-      readonly indices: readonly number[];
-      readonly positions: readonly number[];
-      readonly normals: null;
-    }[] = [
+    const targets: readonly IAutoMovieMeshMorphTarget[] = [
       {
         name: "lowerTarget",
         indices: [0, 1],
