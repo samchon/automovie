@@ -25,9 +25,8 @@ import type { SupportWalkInstant } from "./SupportWalkInstant";
  * over `drape`, which every role agrees as the longest any of them needs
  * (`IAutoMovieMotionHumanActionContext.timing`; its own need alone outside a
  * performance). From `walk` the role walks straight ahead along its entry
- * heading, the arms not swinging, at the speed all three share
- * (`SUPPORT_WALK_SPEED`), as far as that speed goes in `duration` seconds; the
- * walk ends the act.
+ * heading without arm swing. Each covers the nominal distance in the
+ * longest planned walk time so the four hand contacts end together.
  *
  * @param context The role's context; its entry stands on the floor.
  * @param role The role.
@@ -84,17 +83,21 @@ export function prepareSupportWalk(
   const agreed: ReturnType<NonNullable<typeof context.timing>> | undefined = locomotion.success
     ? context.timing?.("supportWalk", role, partners, [
         { name: "drape", least: need },
+        { name: "walk", least: planned.end },
       ])
     : undefined;
   if (agreed?.success === false)
     return withContactWarnings(agreed, duration, aheadFrame, floorFrame, locomotion);
   const drape: number =
     agreed === undefined ? need : agreed.value.phases[0]!.end - context.offset;
+  const travel: number = agreed === undefined
+    ? planned.end
+    : agreed.value.phases[1]!.end - agreed.value.phases[1]!.start;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<SupportWalkInstant>> =
     AutoMovieMotionHumanPhases.sequenceResult<SupportWalkInstant>(context, {
       phases: [
         { name: "drape", length: drape, fixed: true },
-        { name: "walk", length: planned.end, fixed: true },
+        { name: "walk", length: travel, fixed: true },
       ],
     });
   if (!clock.success) return withContactWarnings({

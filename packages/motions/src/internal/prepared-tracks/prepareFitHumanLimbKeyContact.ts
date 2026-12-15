@@ -31,6 +31,7 @@ export function prepareFitHumanLimbKeyContact(
   fitted: IAutoMovieSeededChainFit,
   goal: IAutoMovieHumanLimbGoal,
   placed: readonly AutoMovieHumanSide[],
+  pointTolerance?: number,
 ) => IAutoMovieSeededChainFit {
   const limb = `${side}Arm` as const;
   const chain = body.chains[limb]!.chain;
@@ -40,7 +41,7 @@ export function prepareFitHumanLimbKeyContact(
   const elbow: number = AutoMovieCoreBoneIndex[chain.lower];
   const wrist: number = AutoMovieCoreBoneIndex[chain.effector];
   const room = prepareHumanArmOvershoot(body, side);
-  return (fitted, goal, placed): IAutoMovieSeededChainFit => {
+  return (fitted, goal, placed, pointTolerance): IAutoMovieSeededChainFit => {
     if (goal.contact === undefined || goal.rotation === undefined) return fitted;
     const frame: IAutoMovieRigidTransform = {
       position: goal.point,
@@ -55,6 +56,7 @@ export function prepareFitHumanLimbKeyContact(
         topology: body.topology,
         rig: body.poseResolution,
         bones,
+        ...(pointTolerance === undefined ? {} : { pointTolerance }),
         effector: {
           bone: chain.effector,
           point: goal.contact,
@@ -69,7 +71,7 @@ export function prepareFitHumanLimbKeyContact(
       fitted.pose,
       target,
     );
-    if (closed.residual > AutoMovieCoreFilmTolerance.REFINEMENT) return fitted;
+    if (closed.residual > (pointTolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT)) return fitted;
     const joints = new Set(bones);
     const candidate: IAutoMoviePose = {
       ...fitted.pose,

@@ -246,7 +246,8 @@ export function prepareFitHumanLimbKey(
         const actual: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(world)(
           goal.contact,
         );
-        if (AutoMovieCoreVector3.distance(anchor, actual) > AutoMovieCoreFilmTolerance.REFINEMENT) {
+        if (AutoMovieCoreVector3.distance(anchor, actual) >
+            (key.contactTolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT)) {
           props.work?.({
             kind: "fit",
             operation: "prepareFitHumanLimbKeyContact",
@@ -256,6 +257,7 @@ export function prepareFitHumanLimbKey(
             fitted,
             goal,
             key.placed ?? [],
+            key.contactTolerance,
           );
           if (candidate !== fitted) {
             fitted = candidate;

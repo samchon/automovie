@@ -173,6 +173,13 @@ describe("coupled support walk", () => {
       assert.ok(arrival);
       const first: number = walk.offset + arrival.time;
       const last: number = walk.offset + walk.motion.end;
+      for (const role of ["helper", "second"] as const) {
+        const helper: IAutoMovieMotionHumanSegment = take.segments(CAST[role])[1]!;
+        const start = helper.motion.events.find(({ name }) => name === "walk");
+        assert.ok(start);
+        assert.ok(Math.abs(helper.offset + start.time - first) <= 1e-12, `${label}: ${role} starts together`);
+        assert.ok(Math.abs(helper.offset + helper.motion.end - last) <= 1e-12, `${label}: ${role} finishes together`);
+      }
       // Seek backwards across the join after reading a moving hand.
       for (const time of [first, (first + last) / 2, last, (first + 3 * last) / 4, first]) {
         const helped = take.bones(CAST.helped)(time);

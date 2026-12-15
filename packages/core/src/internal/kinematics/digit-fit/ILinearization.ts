@@ -7,6 +7,9 @@ export interface ILinearization {
    */
   met: number;
 
+  /** Smallest useful correction for this linearization, in variable units. */
+  convergenceStep: number;
+
   /**
    * Whether the primary is served under that unchanged tolerance.
    */

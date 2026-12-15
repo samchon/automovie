@@ -560,7 +560,7 @@ export const SCENES_DAILY: readonly IScene[] = [
 
         // Make room for both forearms before the two separate hand meetings.
         act("walk", {
-          to: to(0, -0.58),
+          to: to(0, -0.595),
           face: 0,
           facing: { type: "yaw", yaw: 0 },
           pace: "slow",
@@ -579,9 +579,8 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
       // Val is composed before Uli, whose pat waits for her hand on the heart:
       // an action waits only for an anchor composed earlier.
-      // Give the offered cheek room above the chest. Tia's step back keeps
-      // the same 1.21 m separation for the two hand meetings.
-      person("val", "f2", 0, 0.63, 175, [
+      // Leave 0.615 m for the kisses and 1.21 m for the hand meetings.
+      person("val", "f2", 0, 0.615, 175, [
         act(
           "cheekKiss",
           { partner: "tia", side: "left", hold: 0.32 },
@@ -606,7 +605,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       ]),
       // Stand directly behind Val along her heading. Both palms can approach
       // their own side without reaching diagonally across her back.
-      person("uli", "m1", -0.046, 1.16, 175, [
+      person("uli", "m1", -0.046, 1.145, 175, [
         act("stand", { hold: 18.9, sway: 0 }),
         // Val's right hand crosses the left shoulder area on its way down.
         // Approach after it clears, on the upper part of the same shoulder.

@@ -204,22 +204,22 @@ function on(region: IAutoMovieMotionTargetPerson["region"]): IAutoMovieMotionTar
  * 4. Each row strikes with the performer's dominant hand when none is named.
  */
 describe("AutoMovieMotionHumanStageFight rows", () => {
-  test("Each open-hand strike is a touch row", async () => {
-    const rows: readonly [
-      string,
-      (context: IAutoMovieMotionHumanActionContext<never>) => ReturnType<typeof AutoMovieMotionHumanTouch.touch>,
-      Omit<IAutoMovieMotionHumanTouch.IParams, "target">,
-      IAutoMovieMotionTargetPerson,
-      object,
-    ][] = [
-      ["slap", AutoMovieMotionHumanStageFight.slap, { effector: "palm", kind: "tap", count: 1, tangent: "across" }, on("cheekLeft"), {}],
-      ["stageSlap", AutoMovieMotionHumanStageFight.stageSlap, { effector: "palm", kind: "tap", count: 1, tangent: "across", clear: 0.5 }, on("cheekLeft"), {}],
-      ["backhand", AutoMovieMotionHumanStageFight.backhand, { effector: "handBack", kind: "tap", count: 1, tangent: "across" }, on("cheekRight"), {}],
-      ["poke", AutoMovieMotionHumanStageFight.poke, { effector: "forefinger", kind: "tap", count: 2 }, on("chestLeft"), { count: 2 }],
-      ["shove", AutoMovieMotionHumanStageFight.shove, { effector: "palm", kind: "press", count: 1 }, on("sternum"), {}],
-    ];
-    const entry: IAutoMovieMotionHumanActionContext<object> = await facing({});
-    for (const [name, row, fixed, target, given] of rows) {
+  const rows: readonly [
+    string,
+    (context: IAutoMovieMotionHumanActionContext<never>) => ReturnType<typeof AutoMovieMotionHumanTouch.touch>,
+    Omit<IAutoMovieMotionHumanTouch.IParams, "target">,
+    IAutoMovieMotionTargetPerson,
+    object,
+  ][] = [
+    ["slap", AutoMovieMotionHumanStageFight.slap, { effector: "palm", kind: "tap", count: 1, tangent: "across" }, on("cheekLeft"), {}],
+    ["stageSlap", AutoMovieMotionHumanStageFight.stageSlap, { effector: "palm", kind: "tap", count: 1, tangent: "across", clear: 0.5 }, on("cheekLeft"), {}],
+    ["backhand", AutoMovieMotionHumanStageFight.backhand, { effector: "handBack", kind: "tap", count: 1, tangent: "across" }, on("cheekRight"), {}],
+    ["poke", AutoMovieMotionHumanStageFight.poke, { effector: "forefinger", kind: "tap", count: 2 }, on("chestLeft"), { count: 2 }],
+    ["shove", AutoMovieMotionHumanStageFight.shove, { effector: "palm", kind: "press", count: 1 }, on("sternum"), {}],
+  ];
+  for (const [name, row, fixed, target, given] of rows)
+    test(`${name} is a touch row`, async () => {
+      const entry: IAutoMovieMotionHumanActionContext<object> = await facing({});
       const context: IAutoMovieMotionHumanActionContext<object> = { ...entry, params: { target, ...given } };
       assert.deepEqual(
         shape(requireMotionValue(row(context as IAutoMovieMotionHumanActionContext<never>))),
@@ -235,8 +235,7 @@ describe("AutoMovieMotionHumanStageFight rows", () => {
         ),
         name,
       );
-    }
-  });
+    });
 });
 
 /**

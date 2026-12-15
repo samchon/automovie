@@ -251,6 +251,7 @@ export function prepareDescendDigitTasks(
         }
         return {
           met,
+          convergenceStep: props.convergenceStep?.(J1) ?? step,
           served,
           primarySquared,
           secondarySquared,
@@ -393,7 +394,7 @@ export function prepareDescendDigitTasks(
           const absV: number = Math.abs(h[i]!);
           if (absV > maximum) maximum = absV;
         }
-        if (maximum <= step) break;
+        if (maximum <= linearization.convergenceStep) break;
 
       // Damped N is an approximate null complement. Once the primary is met,
       // its leakage can reject the full secondary step even when a shorter

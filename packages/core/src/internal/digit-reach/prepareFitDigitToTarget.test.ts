@@ -60,6 +60,26 @@ function vector(
 }
 
 describe("prepareFitDigitToTarget", () => {
+  test("closes a sub-resolution point gap without extending the joint range", () => {
+    const rig: IAutoMovieSkeleton = skeleton(
+      { flexion: Z, abduction: Y, twist: X },
+      { flexion: { min: 0, max: 90 }, abduction: null, twist: null },
+    );
+    const fit: ReturnType<typeof prepareFitDigitToTarget> = prepareFitDigitToTarget({
+      skeleton: rig,
+      bones: [DIGIT],
+      effector: { bone: DIGIT, point: X, normal: Z },
+      pointTolerance: 1e-6,
+    });
+    const angle: number = 0.001 * RADIAN_PER_DEGREE;
+    const start: IAutoMoviePose = pose(rig, 0, null);
+    const target: IAutoMovieVector3 = { x: Math.cos(angle), y: Math.sin(angle), z: 0 };
+    vector(fit(start, target).point, target, 1e-6);
+    const beyond = fit(start, { ...target, y: -target.y });
+    assert.ok(beyond.residual > 1e-6);
+    assert.ok(beyond.joints[0]!.flexion! >= 0);
+  });
+
   for (const explicitOrder of [false, true])
     test(
       explicitOrder

@@ -78,7 +78,7 @@ export function fitHumanMeetingLinkHand(
       // The fitted hand may pivot about the held point as the partner moves.
       // Keep the opening bearing's authored wrist strict.
       ...(index > 0 || hand.kind === "grip"
-        ? { retainFittedWrist: true, refineContact: true }
+        ? { retainFittedWrist: true, refineContact: true, contactTolerance: touch }
         : {}),
       goal: {
         point,

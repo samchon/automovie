@@ -89,6 +89,7 @@ describe("act", async () => {
   for (const [kind, region, x, z, yaw, moving] of [
     ["hold", "shoulderLeft", 0, 0.6, 180, false],
     ["press", "shoulderLeft", -0.05, 0.55, 90, false],
+    ["press", "shoulderLeft", -0.05, 0.55, 90, true],
     ["hold", "upperArmLeft", 0.22, 0.55, 180, false],
     ["hold", "shoulderLeft", 0, 0.6, 180, true],
   ] as const)

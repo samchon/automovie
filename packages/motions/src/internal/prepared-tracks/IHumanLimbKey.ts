@@ -28,6 +28,9 @@ export interface IHumanLimbKey {
   /** The wrist may turn to keep a link's contact point on its moving frame. */
   refineContact?: true;
 
+  /** Maximum distance in metres from the held point during wrist refinement. */
+  contactTolerance?: number;
+
   /** The grasp owning this key requires the assigned wrist frame. */
   fixedWrist?: true;
 

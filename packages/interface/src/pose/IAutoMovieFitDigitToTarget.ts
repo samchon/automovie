@@ -43,6 +43,13 @@ export namespace IAutoMovieFitDigitToTarget {
     target: IAutoMovieVector3;
 
     /**
+     * Requested positive distance in metres for a point alone. The solver
+     * stops when it meets this distance or cannot improve the projected fit.
+     * Without it, or with a normal or coupling, use joint resolution.
+     */
+    pointTolerance?: number;
+
+    /**
      * The world direction the effector's normal is turned onto, when the
      * contact needs one (a pad laid on a key faces against the key's normal);
      * none when absent.

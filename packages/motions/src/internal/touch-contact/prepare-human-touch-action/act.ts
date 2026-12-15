@@ -529,22 +529,20 @@ export function act(
   // height of the normal leg itself.
   const journey: number =
     travel + (normalApproach ? 2 * approachHeight : approachHeight);
-  const raised: IAutoMovieMotionHumanEffectorGoal | undefined =
-    (partnerContact || backhand) && lift > 0 && stroke?.type === "between"
-      ? lateralPartner
-        ? {
-            ...stroke.to,
-            target: {
-              type: "offset",
-              of: stroke.from.target,
-              transform: {
-                position: { x: 0, y: approachHeight, z: 0 },
-                rotation: IDENTITY,
-              },
-            },
-          }
-        : stroke.to
-      : undefined;
+  function raisedAt(height: number): IAutoMovieMotionHumanEffectorGoal | undefined {
+    if (!(partnerContact || backhand) || lift <= 0 || stroke?.type !== "between")
+      return undefined;
+    if (!lateralPartner) return stroke.to;
+    return {
+      ...stroke.to,
+      target: {
+        type: "offset",
+        of: stroke.from.target,
+        transform: { position: { x: 0, y: height, z: 0 }, rotation: IDENTITY },
+      },
+    };
+  }
+  const raised: IAutoMovieMotionHumanEffectorGoal | undefined = raisedAt(approachHeight);
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "lower" | "strokeStart" | "strokeEnd" | "relax", "ready">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
@@ -596,9 +594,12 @@ export function act(
   const armOf = (
     side: AutoMovieHumanSide,
     goal: IAutoMovieMotionHumanEffectorGoal,
+    leg: number = approachHeight,
   ): IAutoMovieMotionHumanReach.IArm<TouchInstant> => {
     const own: IAutoMovieMotionHumanRepeat.IStroke | null =
       side === first ? stroke : strokeOf(goal);
+    const waypoint: IAutoMovieMotionHumanEffectorGoal | undefined =
+      leg === approachHeight ? raised : raisedAt(leg);
     const site: IAutoMovieMotionTarget | undefined = side === first
       ? p.target
       : p.other;
@@ -621,7 +622,7 @@ export function act(
               {
                 type: "goal",
                 goal: normalApproach
-                  ? { ...goal, setback: approachHeight, retreat: approachHeight }
+                  ? { ...goal, setback: leg, retreat: leg }
                   : goal,
                 start: "strokeStart",
                 end: "relax",
@@ -629,9 +630,9 @@ export function act(
               },
             ]
           : [
-              ...(raised === undefined ? [] : [{
+              ...(waypoint === undefined ? [] : [{
                 type: "goal" as const,
-                goal: { ...raised, delay: 0 },
+                goal: { ...waypoint, delay: 0 },
                 start: "lower" as const,
               }]),
               {
@@ -651,7 +652,7 @@ export function act(
                       ...goal,
                       delay: 0,
                       // Lift from the surface before returning a lateral/shoulder touch to rest.
-                      ...(lateralPartner && lift > 0 ? { retreat: approachHeight } : {}),
+                      ...(lateralPartner && lift > 0 ? { retreat: leg } : {}),
                     },
                     start: "relax" as const,
                     ...(partnerContact ? { touch: true as const } : {}),
@@ -726,12 +727,45 @@ export function act(
   function oneArm(
     presentation: IAutoMovieMotionHumanPreparedPart | undefined,
   ): ReturnType<typeof AutoMovieMotionHumanReach.both> {
-    const arm: ReturnType<typeof AutoMovieMotionHumanReach.arm> = AutoMovieMotionHumanReach.arm(
-      presentation === undefined
-        ? context
-        : AutoMovieMotionHumanAuthoring.over(context, [presentation]),
-      armOf(first, firstGoal),
-    );
+    const base: IAutoMovieMotionHumanActionContext = presentation === undefined
+      ? context
+      : AutoMovieMotionHumanAuthoring.over(context, [presentation]);
+    type Plan = ReturnType<typeof AutoMovieMotionHumanReach.arm>;
+    function plan(request: IAutoMovieMotionHumanReach.IArm<TouchInstant>): Plan {
+      return AutoMovieMotionHumanReach.arm(base, request);
+    }
+    const nominal: IAutoMovieMotionHumanReach.IArm<TouchInstant> = armOf(first, firstGoal);
+    const arm: Plan = plan(nominal);
+    if (!arm.success && partnerContact && (pointing || backhand || normalApproach)) {
+      // A free palm can swivel the fingers into the neck before the stroke.
+      // Constrain the spin to zero while keeping the opposing normal.
+      if (still && firstGoal.freedom?.type === "slab") {
+        const aligned: Plan = plan(armOf(first, {
+          ...firstGoal,
+          freedom: { type: "fixed" },
+        }));
+        if (aligned.success) return aligned;
+      }
+      // Keep both motion clocks and the contact fixed. A tap can withdraw
+      // through its own lift when the half-hand path crosses the torso.
+      const compact: typeof nominal | undefined = lift > 0 && lift < approachHeight
+        ? armOf(first, firstGoal, lift)
+        : undefined;
+      if (compact !== undefined) {
+        const closer: Plan = plan(compact);
+        if (closer.success) return closer;
+      }
+      if (p.elbow === undefined) {
+        const elbow: IAutoMovieMotionHumanReach.IElbow =
+          backhand ? { type: "preset", preset: "raised" } : { type: "level" };
+        const alternate: Plan = plan({ ...nominal, elbow });
+        if (alternate.success) return alternate;
+        if (compact !== undefined) {
+          const closer: Plan = plan({ ...compact, elbow });
+          if (closer.success) return closer;
+        }
+      }
+    }
     if (!arm.success || !traceArm) return arm;
     return withContactWarnings(
       AutoMovieMotionHumanReach.trajectory(context, {

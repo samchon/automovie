@@ -65,7 +65,7 @@ export function prepareTabletopArmWrestle(
   type Placement = IAutoMovieResult<IArmWrestleElbowPlacement, IAutoMovieMotionError, null>;
   interface ITurnMiss {
     ratio: number;
-    error: IAutoMovieMotionError;
+    errors: readonly IAutoMovieMotionError[];
   }
   type Direction = "reflected" | "shoulder" | "palm" | "between";
   type Pad = IAutoMovieMotionHumanArmWrestle.IParamsPad;
@@ -230,7 +230,7 @@ export function prepareTabletopArmWrestle(
     }
     return withContactWarnings({
       success: false, value: null,
-      errors: nearest !== undefined ? [nearest.error] :
+      errors: nearest !== undefined ? nearest.errors :
         rejected ?? [...refuse("clasp", props.table, "the elbow supports do not define a turn axis", instants.stroke).errors],
     }, ...openings);
 
@@ -268,9 +268,14 @@ export function prepareTabletopArmWrestle(
           if (AutoMovieCoreVector3.length(axis) <= AutoMovieCoreFilmTolerance.SITE)
             continue;
           const rotate = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
-          const firstMiss: ITurnMiss | undefined = firstTurn(one, rotate, angles);
+          const warnings: IAutoMovieMotionError[] = [];
+          const firstMiss: ITurnMiss | undefined = firstTurn(one, rotate, angles, warnings);
+          if (firstMiss?.ratio === Infinity) {
+            nearest ??= firstMiss;
+            continue;
+          }
           if (firstMiss !== undefined && best < Infinity && firstMiss.ratio >= best) continue;
-          const secondMiss: ITurnMiss | undefined = secondTurn(two, rotate, angles);
+          const secondMiss: ITurnMiss | undefined = secondTurn(two, rotate, angles, warnings);
           const failure: ITurnMiss | undefined =
             secondMiss === undefined || (firstMiss !== undefined && firstMiss.ratio >= secondMiss.ratio)
               ? firstMiss : secondMiss;
@@ -289,7 +294,7 @@ export function prepareTabletopArmWrestle(
               pitch: { loser: one.pitch, winner: two.pitch },
               bearings: { loser: one.bearing, winner: two.bearing },
             },
-          }, ...openings, challenger, champion);
+          }, ...openings, challenger, champion, { warnings });
           return 0;
         }
       }
@@ -317,6 +322,7 @@ export function prepareTabletopArmWrestle(
       placed: IArmWrestleElbowPlacement,
       rotate: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle>,
       angles: ReadonlyMap<number, number>,
+      warnings: IAutoMovieMotionError[],
     ): ITurnMiss | undefined => {
       const set = lean(role.entry!.posture, { pitch: placed.pitch, roll: 0 });
       const wrist = placed.wrist;
@@ -326,13 +332,18 @@ export function prepareTabletopArmWrestle(
         const spin = rotate(angle);
         const point = AutoMovieCoreVector3.add(placed.elbow, AutoMovieCoreQuaternion.rotateVector(spin, offset));
         const rotation = AutoMovieCoreQuaternion.multiply(spin, wrist.worldRotation);
-        const bones = read(resolve({
+        const resolved: ReturnType<typeof resolve> = resolve({
           ...set,
           limbs: {
             ...set.limbs,
             rightArm: { point, rotation, bend: placed.elbow, elbow: "placed" },
           },
-        }).pose);
+        });
+        if (resolved.admission?.success === false)
+          return { ratio: Infinity, errors: resolved.admission.errors };
+        if (resolved.admission?.warnings !== undefined)
+          warnings.push(...resolved.admission.warnings);
+        const bones = read(resolved.pose);
         const elbow = bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
         const hand = bones[AutoMovieCoreBoneIndex.rightHand]!;
         const bearing = placed.bearing.read(bones);
@@ -350,10 +361,10 @@ export function prepareTabletopArmWrestle(
         if (ratio > (worst?.ratio ?? 1))
           worst = {
             ratio,
-            error: support === ratio
-              ? refuse("pin", angle, "the turn breaks the elbow bearing", time, role.subject, elbow).errors[0]!
+            errors: support === ratio
+              ? refuse("pin", angle, "the turn breaks the elbow bearing", time, role.subject, elbow).errors
               : refuse("clasp", angle, `the wrist misses the ${angle} degree turn by ${distance} m and ${attitude} degrees`,
-                  time, role.subject, hand.worldPosition).errors[0]!,
+                  time, role.subject, hand.worldPosition).errors,
           };
       }
       return worst;
@@ -495,8 +506,7 @@ export function prepareTabletopArmWrestle(
             },
           },
           material,
-          initial,
-          settled === initial ? undefined : settled,
+          settled,
         );
 
         function measure(bones: IAutoMovieResolvedBones): ReturnType<typeof contact> {
@@ -527,7 +537,7 @@ export function prepareTabletopArmWrestle(
               time, role.subject, elbow,
             );
           const set = leaning(reach.at);
-          const pose = resolve({
+          const resolved: ReturnType<typeof resolve> = resolve({
             ...set,
             limbs: {
               ...set.limbs,
@@ -538,7 +548,9 @@ export function prepareTabletopArmWrestle(
                 elbow: "placed",
               },
             },
-          }).pose;
+          });
+          if (resolved.admission?.success === false) return resolved.admission;
+          const { pose } = resolved;
           const bones = read(pose);
           const lower = bones[AutoMovieCoreBoneIndex.rightLowerArm]!;
           const reached = bones[AutoMovieCoreBoneIndex.rightHand]!;
@@ -551,9 +563,9 @@ export function prepareTabletopArmWrestle(
               AutoMovieCoreVector3.dot(shown.forward, UP) < TABLETOP_COSINE ||
               bearing === undefined)
             return refuse("clasp", role.subject, "the solved palm and elbow cannot share the authored key within the film contact bounds", time, role.subject);
-          return { success: true, value: {
+          return withContactWarnings({ success: true, value: {
             pose, bearing, pitch: reach.at, elbow: lower.worldPosition, wrist: reached,
-          } };
+          } }, resolved.admission);
 
           function leaning(pitch: number): IAutoMovieMotionHumanPosture {
             return lean(entered, { pitch, roll: 0 });
