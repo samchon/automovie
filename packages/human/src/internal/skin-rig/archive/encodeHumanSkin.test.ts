@@ -143,7 +143,7 @@ describe("prepared skin archive", (): void => {
     const marker: string = '"version":"';
     const at: number = Buffer.from(changed.buffer).indexOf(marker);
     assert.ok(at > 0);
-    changed[at + marker.length] = 48;
+    Buffer.from(changed.buffer).write(String(Skin.version - 1), at + marker.length);
     changed.set(createHash("sha256").update(changed.subarray(0, -32)).digest(), changed.length - 32);
     assert.throws(() => Skin.decode(changed, identity, maximumBytes), /version/u);
   });
@@ -421,7 +421,7 @@ describe("prepared skin archive", (): void => {
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [54, "666da89b96f445f05a402e051d729277336174755c9b701c76555fa8f5a89c44"],
+      [55, "4021fddbb297c4455a5e02da0e455e603fe59b197450ab3a392099639d476a6e"],
     );
   });
 });
