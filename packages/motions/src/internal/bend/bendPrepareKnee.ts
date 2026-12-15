@@ -16,16 +16,11 @@ export function bendPrepareKnee(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   splay: number,
+  rest: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!,
 ): (
   posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   heading?: number,
 ) => IAutoMovieVector3 {
-  const rest: IAutoMovieVector3 =
-    body.rest[
-      side === "left"
-        ? AutoMovieCoreBoneIndex.leftLowerLeg
-        : AutoMovieCoreBoneIndex.rightLowerLeg
-    ]!;
   const opened: number = side === "left" ? splay : -splay;
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
