@@ -17,11 +17,12 @@ import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
 describe("preparePaceHumanMotion", () => {
   /**
    * Pace a motion whose hands' span at a time scale is `had(tempo)` against a
-   * need of 0.6 s, returning the time scales it was prepared at and what the
+   * need of 0.6 s by default, returning the time scales it was prepared at and what the
    * pacing gave.
    */
   async function pace(
     had: (tempo: number) => number,
+    required: (tempo: number) => number = (): number => 0.6,
   ): Promise<IPaceTrial> {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const tempos: number[] = [];
@@ -29,7 +30,8 @@ describe("preparePaceHumanMotion", () => {
       (context: IAutoMovieMotionHumanActionContext): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
         const tempo: number = context.tempo ?? 1;
         tempos.push(tempo);
-        if (had(tempo) >= 0.6 - 1e-12) return { success: true, value: tempo };
+        const needs: number = required(tempo);
+        if (had(tempo) >= needs - 1e-12) return { success: true, value: tempo };
         return {
           success: false,
           value: null,
@@ -37,7 +39,7 @@ describe("preparePaceHumanMotion", () => {
             kind: "reach",
             axis: "duration",
             value: had(tempo),
-            feasible: { kind: "range", minimum: 0.6, maximum: null, unit: "s" },
+            feasible: { kind: "range", minimum: needs, maximum: null, unit: "s" },
             reason: "the hand cannot arrive in time",
             fix: "give the action more time",
           })],
@@ -71,6 +73,17 @@ describe("preparePaceHumanMotion", () => {
     const { tempos, outcome } = await pace((tempo: number): number => 0.1 + 0.2 * tempo);
     assert.ok(stepped(tempos, [1, 2, 2.5]), `the factor, then the secant: ${tempos}`);
     assert.ok(typeof outcome === "number" && nclose(outcome, 2.5, 1e-12), "met at the secant's time");
+  });
+
+  test("closes the remaining deficit when the replanned path also takes longer", async (): Promise<void> => {
+    // The first trial grows from 0.4 to 0.6 seconds, but the new path
+    // needs 0.625. The two lines meet at 0.4t = 0.55 + 0.05t.
+    const { tempos, outcome }: IPaceTrial = await pace(
+      (tempo: number): number => 0.4 * tempo,
+      (tempo: number): number => 0.55 + 0.05 * tempo,
+    );
+    assert.ok(stepped(tempos, [1, 1.5, 11 / 7]));
+    assert.ok(typeof outcome === "number" && nclose(outcome, 11 / 7, 1e-12));
   });
 
   test("reports non-moving endpoints when the supplied span stays fixed through the trial tempos", async () => {

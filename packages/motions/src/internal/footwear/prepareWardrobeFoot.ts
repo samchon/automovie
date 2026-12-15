@@ -876,9 +876,9 @@ export function prepareWardrobeFoot(
         : clearPlane(raisedRecovery, finish, lowerTime, bodyHeading);
     const recoveryLift =
       corrected && clearedRecovery !== undefined
-        ? nearestRecovery(clearedRecovery)
+        ? nearestClear(clearedRecovery, lowerTime)
         : clearedRecovery;
-    const arrival =
+    const arrival: IWardrobeFootFreeKey | undefined =
       crossBodyFront === undefined || approachLift === undefined
         ? undefined
         : approachWaypoint(approachLift);
@@ -1107,19 +1107,36 @@ export function prepareWardrobeFoot(
     }
     function approachWaypoint(
       from: IAutoMovieRigidTransform,
-    ): { time: number; grip: IAutoMovieRigidTransform } | undefined {
-      const raised = lifted(taking, taking.rotation, gripTime, false);
-      const grip = clearPlane(raised, holdStart, gripTime, bodyHeading);
-      const enter = AutoMovieCoreVector3.distance(from.position, grip.position);
-      const leave = AutoMovieCoreVector3.distance(
-        grip.position,
-        taking.position,
-      );
-      if (enter === 0 || leave === 0) return undefined;
-      return {
-        time: holdStart + ((gripTime - holdStart) * enter) / (enter + leave),
-        grip,
-      };
+    ): IWardrobeFootFreeKey | undefined {
+      const raised: IAutoMovieRigidTransform =
+        lifted(taking, taking.rotation, gripTime, false);
+      const ahead: IAutoMovieRigidTransform =
+        clearPlane(raised, holdStart, gripTime, bodyHeading);
+      const direct: IWardrobeFootFreeKey | undefined = bind(ahead);
+      if (direct === undefined || direct.room >= 0) return direct;
+
+      // A wrist ahead of the knees can still fold the forearm through
+      // the supporting thigh. Move the crossing towards the carrying
+      // shoulder while preserving the forward and vertical clearances.
+      const near: IAutoMovieRigidTransform = nearestClear(ahead, direct.time);
+      const outside: IWardrobeFootFreeKey | undefined = bind(near);
+      if (outside !== undefined && outside.room >= 0) return outside;
+      // A guide seeds the swept solve. Keep the original if no alternative
+      // improves it, so final admission can still repair a blocked bend.
+      return outside !== undefined && outside.room > direct.room ? outside : direct;
+
+      function bind(grip: IAutoMovieRigidTransform): IWardrobeFootFreeKey | undefined {
+        const enter: number = AutoMovieCoreVector3.distance(from.position, grip.position);
+        const leave: number = AutoMovieCoreVector3.distance(grip.position, taking.position);
+        if (enter === 0 || leave === 0) return undefined;
+        const time: number = holdStart + ((gripTime - holdStart) * enter) / (enter + leave);
+        const at: IAutoMovieMotionHumanPosture = support(time);
+        const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(grip.position, grip.rotation);
+        const outward: IAutoMovieVector3 = crossingBounds!(at).axis;
+        // Keep the elbow on the carrying shoulder's side while the wrist
+        // crosses the lap. The other side is still available if obstructed.
+        return { time, grip, ...freeElbow(at, wrist, outward, true) };
+      }
     }
     function clearPlane(
       grip: IAutoMovieRigidTransform,
@@ -1145,8 +1162,8 @@ export function prepareWardrobeFoot(
         rotation: grip.rotation,
       };
     }
-    function nearestRecovery(grip: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
-      const at = support(lowerTime);
+    function nearestClear(grip: IAutoMovieRigidTransform, time: number): IAutoMovieRigidTransform {
+      const at: IAutoMovieMotionHumanPosture = support(time);
       const shoulder: IAutoMovieVector3 = shoulderOf(at);
       const wrist = wristAt(grip.position, grip.rotation);
       const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -1177,21 +1194,29 @@ export function prepareWardrobeFoot(
       at: IAutoMovieMotionHumanPosture,
       wrist: IAutoMovieMotionHumanHand.IWrist,
       away: IAutoMovieVector3,
+      bothSides: boolean = false,
     ): Omit<IWardrobeFootFreeKey, "time" | "grip"> {
       const point = AutoMovieCoreVector3.add(
         wrist.point,
         AutoMovieCoreQuaternion.rotateVector(wrist.rotation, gripSite),
       );
-      const outward = place(
+      let best: Omit<IWardrobeFootFreeKey, "time" | "grip"> = place(
         AutoMovieCoreVector3.addScaled(
           wrist.point,
           away,
           body.measure.upperArm,
         ),
       );
-      if (outward.room >= 0) return outward;
-      const natural = place(prepareHeldBend(at)(wrist));
-      return outward.room > natural.room ? outward : natural;
+      if (best.room >= 0) return best;
+      if (bothSides) {
+        const across: typeof best = place(
+          AutoMovieCoreVector3.addScaled(wrist.point, away, -body.measure.upperArm),
+        );
+        if (across.room >= 0) return across;
+        if (across.room > best.room) best = across;
+      }
+      const natural: typeof best = place(prepareHeldBend(at)(wrist));
+      return best.room > natural.room ? best : natural;
 
       function place(
         bend: IAutoMovieVector3,
@@ -1307,6 +1332,10 @@ export function prepareWardrobeFoot(
         : prepareHeldBend(hovered());
     const fittedKeys: IWardrobeFootFittedKey[] = [];
     for (const time of keys) {
+      if (arrival !== undefined && time === arrival.time) {
+        fittedKeys.push(arrival);
+        continue;
+      }
       if (withdrawal !== undefined && time === withdrawal.time) {
         fittedKeys.push(withdrawal);
         continue;
@@ -1314,15 +1343,8 @@ export function prepareWardrobeFoot(
       const grip = target(time);
       const wrist = wristFor(grip);
       const at = support(time);
-      if (
-        time === arrival?.time ||
-        (bodyFront !== undefined && time === lowerTime)
-      ) {
-        const away =
-          time === lowerTime
-            ? bodyHeading
-            : AutoMovieCoreVector3.scale(crossingBounds!(at).axis, -1);
-        fittedKeys.push({ time, grip, ...freeElbow(at, wrist, away) });
+      if (bodyFront !== undefined && time === lowerTime) {
+        fittedKeys.push({ time, grip, ...freeElbow(at, wrist, bodyHeading) });
         continue;
       }
       // Keep the prepared held elbow as the toes and heel move past this grasp.

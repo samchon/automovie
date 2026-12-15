@@ -40,7 +40,9 @@ test("the admitted threading plan transfers its shoe to the foot at clearance", 
     obstacles: bones,
     allowance: AutoMovieCoreFilmTolerance.SELF,
   });
-  const times: number[] = [end, clear, opening];
+  // The approach crossed the supporting thigh between audit frames at
+  // 1.064 s on the natural clock and 1.277 s on this extended clock.
+  const times: number[] = [end, clear, opening, 1.277, 1.064 * (opening / 1.796)];
   for (let frame: number = 0; frame / 30 < end; ++frame) times.push(frame / 30);
   for (const time of times) {
     const depth: number = excess(display(plan.posture(time)).bones);

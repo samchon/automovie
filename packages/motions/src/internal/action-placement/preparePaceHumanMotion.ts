@@ -1,3 +1,4 @@
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -26,7 +27,9 @@ import { span } from "./span";
  * path stays. A span held by another clock at one end, such as speech or a
  * partner, grows by less than that proportion: a source's second refusal steps
  * to the later of that factor's time and the time the secant through its two
- * refusals puts the need at. The secant can accelerate placement within two
+ * refusals puts the remaining time deficit at zero. A replanned arm can
+ * follow a different path, changing the required span as well as the time
+ * available. The secant can accelerate placement within two
  * ordinary factor steps, the greatest tempo those steps would ask at the
  * current reading. A distant estimate leaves the next step to the measured
  * factor so weak slopes cannot trigger an arbitrarily large extrapolation.
@@ -48,6 +51,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
   previous?: IPreparePaceHumanMotionResults,
 ) => IPreparePaceHumanMotionPaced<IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null>> {
   type Outcome = IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null>;
+  type Trial = ISource & { needs: number };
   return (
     context: IAutoMovieMotionHumanActionContext,
     previous?: IPreparePaceHumanMotionResults,
@@ -55,7 +59,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
     const first: number = context.tempo ?? 1;
     function attempt(
       tempo: number,
-      sources: readonly ISource[],
+      sources: readonly Trial[],
       earlier: IPreparePaceHumanMotionResults | undefined,
     ): IPreparePaceHumanMotionPaced<Outcome> {
       const paced: IAutoMovieMotionHumanActionContext =
@@ -95,8 +99,8 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       if (read === undefined || factor <= 1 || source?.stretches === false)
         return finish(motion);
       const group: ISource["group"] = source?.group ?? read.group;
-      const last: ISource | undefined = sources.find(
-        (source: ISource): boolean => source.group === group,
+      const last: Trial | undefined = sources.find(
+        (source: Trial): boolean => source.group === group,
       );
       const replans: number = last?.replans ?? 0;
       if (replans >= REPLANS) {
@@ -120,22 +124,27 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       // Ask for at most the extrapolation of two measured factor steps.
       const measured: number = tempo * factor;
       if (!Number.isFinite(measured) || measured <= tempo) return finish(motion);
-      const grown: number =
-        last === undefined || tempo <= last.tempo ? 0 : read.had - last.had;
+      const deficit: number = read.needs - read.had;
+      const closed: number =
+        last === undefined || tempo <= last.tempo || read.had <= last.had
+          ? 0
+          : (last.needs - last.had) - deficit;
       const secant: number =
-        grown > 0
-          ? tempo + ((read.needs - read.had) * (tempo - last!.tempo)) / grown
+        closed > 0
+          ? tempo + (deficit * (tempo - last!.tempo)) / closed
           : 0;
-      const nextTempo: number =
-        Number.isFinite(secant) && secant > measured && secant / measured <= factor
-          ? secant
-          : measured;
+      // Cover rounding at the root without crossing the two-step bound.
+      let nextTempo: number = measured;
+      if (Number.isFinite(secant) && secant > measured && secant / measured <= factor) {
+        const outward: number = AutoMovieCoreMath.adjacentFloat64(secant, true);
+        nextTempo = outward / measured <= factor ? outward : secant;
+      }
       if (!Number.isFinite(nextTempo) || nextTempo <= tempo) return finish(motion);
       return attempt(
         nextTempo,
         [
-          ...sources.filter((source: ISource): boolean => source !== last),
-          { group, replans: replans + 1, tempo, had: read.had },
+          ...sources.filter((source: Trial): boolean => source !== last),
+          { group, replans: replans + 1, tempo, had: read.had, needs: read.needs },
         ],
         preparePaceHumanMotionResults(handover),
       );
