@@ -115,6 +115,7 @@ import { collectSpatialQueryCandidates as collectSpatialQueryCandidatesImplement
 import { refitMeshQueryHierarchy as refitMeshQueryHierarchyImplementation } from "../internal/mesh-query-hierarchy/refitMeshQueryHierarchy";
 import { createMeshDepthSampler as createMeshDepthSamplerImplementation } from "../internal/mesh-ray-query/createMeshDepthSampler";
 import { createMeshRayCaster as createMeshRayCasterImplementation } from "../internal/mesh-ray-query/createMeshRayCaster";
+import { prepareBoxRay } from "../internal/mesh-ray-query/prepareBoxRay";
 import { createMeshRayRefitter as createMeshRayRefitterImplementation } from "../internal/mesh-ray-query/createMeshRayRefitter";
 import { boundConvexSeparation as proveConvexSeparation } from "../internal/mesh-separation/boundConvexSeparation";
 import { boundProjectionSeparation as proveProjectionSeparation } from "../internal/mesh-separation/boundProjectionSeparation";
@@ -508,7 +509,7 @@ export namespace AutoMovieCoreGeometry {
    *
    * The index splits triangles by the median along the widest centroid axis,
    * following PBRT v3's EqualCounts build. Each query owns its traversal stack
-   * and reads the prepared bounds and edges.
+   * and reads the prepared bounds and corners.
    *
    * @param mesh Resident triangle mesh in local metres, copied into the index.
    * @returns Visibility, nearest and ordered intersection reads over one index.
@@ -520,8 +521,22 @@ export namespace AutoMovieCoreGeometry {
    */
   export function createMeshRayCaster(
     mesh: IAutoMovieMesh,
+    strategy: "indexed" | "linear" = "indexed",
   ): IAutoMovieDetailedMeshRayCaster {
-    return createMeshRayCasterImplementation(mesh);
+    return createMeshRayCasterImplementation(mesh, strategy);
+  }
+
+  /**
+   * Prepare conservative entry distances for world-space boxes on one closed
+   * ray segment. A null result rules out the box. Confirm hits on its surfaces.
+   */
+  export function prepareRayBoxQuery(
+    origin: readonly number[],
+    direction: readonly number[],
+    maximum: number,
+    minimum?: number,
+  ): (low: readonly number[], high: readonly number[]) => number | null {
+    return prepareBoxRay(origin, direction, maximum, minimum).entry;
   }
 
   /**

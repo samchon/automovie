@@ -52,10 +52,10 @@ describe("buildRayHierarchy", () => {
     assert.equal(reached.length, 607);
     assert.equal(new Set(reached).size, 607);
 
-    // Each traversal position stores its face's first corner and two edges.
+    // Each traversal position stores its face's original corners.
     for (let i: number = 0; i < 607; ++i) {
       const x: number = positions[9 * tree.order[i]!]!;
-      assert.deepEqual(Array.from(tree.edge.subarray(9 * i, 9 * i + 9)), [x, 0, 0, 1, 0, 0, 0, 1, 0]);
+      assert.deepEqual(Array.from(tree.corner.subarray(9 * i, 9 * i + 9)), [x, 0, 0, x + 1, 0, 0, x, 1, 0]);
     }
   });
 
@@ -70,7 +70,7 @@ describe("buildRayHierarchy", () => {
     assert.deepEqual(Array.from(tree.box), [0, 0, 0, 3, 3, 0]);
 
     const empty: IRayHierarchy = buildRayHierarchy([], []);
-    assert.deepEqual([empty.box.length, empty.leftChild.length, empty.order.length, empty.edge.length], [0, 0, 0, 0]);
+    assert.deepEqual([empty.box.length, empty.leftChild.length, empty.order.length, empty.corner.length], [0, 0, 0, 0]);
   });
 
   test("bounds centroids of coordinates whose sum overflows by their largest magnitude", () => {

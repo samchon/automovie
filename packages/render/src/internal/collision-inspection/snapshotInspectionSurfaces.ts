@@ -167,7 +167,7 @@ export function snapshotInspectionSurfaces(
         uvs: null,
         indices: null,
         skin: null,
-      }),
+      }, props.singleRay ? "linear" : "indexed"),
     });
   }
   return { success: true, value: { surfaces, skipped, triangles } };

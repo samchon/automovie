@@ -1,4 +1,4 @@
-import { AutoMovieCoreText } from "@automovie/core";
+import { AutoMovieCoreGeometry, AutoMovieCoreText } from "@automovie/core";
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,
@@ -46,11 +46,16 @@ export function pickInspection(
     new THREE.Vector3(...ray.origin),
     new THREE.Vector3(...ray.direction),
   );
+  const entry: (low: readonly number[], high: readonly number[]) => number | null =
+    AutoMovieCoreGeometry.prepareRayBoxQuery(ray.origin, ray.direction, ray.travel);
+  const low: number[] = [];
+  const high: number[] = [];
   const snapshot: InspectionSurfacesResult =
     snapshotInspectionSurfaces({
       scene,
       camera,
-      admit: (box: THREE.Box3): boolean => line.intersectsBox(box),
+      admit: (box: THREE.Box3): boolean => entry(box.min.toArray(low), box.max.toArray(high)) !== null,
+      singleRay: true,
       opaqueOnly: false,
       triangleBudget: Number.MAX_SAFE_INTEGER,
     });

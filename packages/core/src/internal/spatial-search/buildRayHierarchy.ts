@@ -3,7 +3,7 @@ import { centroid } from "./centroid";
 import { partitionMeshOrdinals } from "./partitionMeshOrdinals";
 
 /**
- * Build the median-split hierarchy and the per-triangle edge table of a mesh.
+ * Build the median-split hierarchy and the per-triangle corner table of a mesh.
  *
  * Each node splits its range at the median centroid along its widest centroid
  * axis, so every original triangle lands in exactly one leaf of at most four
@@ -12,12 +12,14 @@ import { partitionMeshOrdinals } from "./partitionMeshOrdinals";
  *
  * @param positions Flat XYZ vertex coordinates.
  * @param indices Three vertex indices per triangle.
+ * @param linear Keep all faces in one leaf for a single ray.
  * @returns The hierarchy in traversal order.
  * @see https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/accelerators/bvh.cpp#L294
  */
 export function buildRayHierarchy(
   positions: readonly number[],
   indices: readonly number[],
+  linear: boolean = false,
 ): IRayHierarchy {
   const count: number = indices.length / 3;
   // Triangle corners, flat: a, b, c for each triangle.
@@ -29,6 +31,21 @@ export function buildRayHierarchy(
           positions[3 * indices[3 * t + k]! + axis]!;
   const order: Int32Array = new Int32Array(count);
   for (let t: number = 0; t < count; ++t) order[t] = t;
+  if (linear && count > 0) {
+    // No centroids, partitioning or second corner array for one-shot picks.
+    const box: Float64Array = Float64Array.of(Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity);
+    for (let i: number = 0; i < corner.length; i += 3)
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const value: number = corner[i + axis]!;
+        if (value < box[axis]!) box[axis] = value;
+        if (value > box[axis + 3]!) box[axis + 3] = value;
+      }
+    return {
+      box, order, corner,
+      leftChild: Int32Array.of(-1), rightChild: Int32Array.of(-1),
+      first: Int32Array.of(0), span: Int32Array.of(count),
+    };
+  }
   // Each triangle's centroid is fixed for all levels of the build.
   const centroids: Float64Array = new Float64Array(3 * count);
   for (let t: number = 0; t < count; ++t)
@@ -103,15 +120,12 @@ export function buildRayHierarchy(
     return node;
   }
   if (count > 0) build(0, count, []);
-  const edge: Float64Array = new Float64Array(9 * count);
-  for (let i: number = 0; i < count; ++i) {
-    const c: number = 9 * order[i]!;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      edge[9 * i + axis] = corner[c + axis]!;
-      edge[9 * i + 3 + axis] = corner[c + 3 + axis]! - corner[c + axis]!;
-      edge[9 * i + 6 + axis] = corner[c + 6 + axis]! - corner[c + axis]!;
-    }
-  }
+  // Keep the original binary64 corner coordinates. Reconstructing a shared
+  // endpoint as a + (b - a) would let neighbouring triangles disagree.
+  const sorted: Float64Array = new Float64Array(9 * count);
+  for (let i: number = 0; i < count; ++i)
+    for (let k: number = 0; k < 9; ++k)
+      sorted[9 * i + k] = corner[9 * order[i]! + k]!;
   return {
     box: new Float64Array(bounds),
     leftChild: Int32Array.from(left),
@@ -119,6 +133,6 @@ export function buildRayHierarchy(
     first: Int32Array.from(start),
     span: Int32Array.from(size),
     order,
-    edge,
+    corner: sorted,
   };
 }

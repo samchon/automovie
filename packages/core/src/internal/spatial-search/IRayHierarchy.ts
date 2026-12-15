@@ -1,5 +1,5 @@
 /**
- * The flat median-split hierarchy and edge table that mesh ray queries read.
+ * The flat median-split hierarchy and corner table that mesh ray queries read.
  *
  * Node 0 is the root when the mesh has a triangle. A leaf owns the traversal
  * positions `first` to `first + span`, and an interior node has span zero.
@@ -36,7 +36,7 @@ export interface IRayHierarchy {
   order: Int32Array;
 
   /**
-   * First corner and two edges, nine values per traversal position.
+   * Original corners, nine values per traversal position.
    */
-  edge: Float64Array;
+  corner: Float64Array;
 }

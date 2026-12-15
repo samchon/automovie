@@ -29,4 +29,7 @@ export interface ISnapshotInspectionSurfacesProps {
    * Most triangles the snapshot may read.
    */
   triangleBudget: number;
+
+  /** Skip median partitioning when a frame pick consumes the snapshot once. */
+  singleRay?: boolean;
 }

@@ -14,7 +14,7 @@ const TWIN: IRayHierarchy = {
   first: Int32Array.from([0]),
   span: Int32Array.from([2]),
   order: Int32Array.from([1, 0]),
-  edge: Float64Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0]),
+  corner: Float64Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0]),
 };
 const EMPTY: IRayHierarchy = {
   box: new Float64Array(0),
@@ -23,7 +23,7 @@ const EMPTY: IRayHierarchy = {
   first: new Int32Array(0),
   span: new Int32Array(0),
   order: new Int32Array(0),
-  edge: new Float64Array(0),
+  corner: new Float64Array(0),
 };
 
 describe("castRayHierarchy", (): void => {

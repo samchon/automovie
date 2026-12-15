@@ -6,15 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { assertRayTrial } from "./assertRayTrial";
-import { slabTravel } from "./slabTravel";
+import { prepareBoxRay } from "./prepareBoxRay";
 
 /** Share leaf tests across visibility, nearest and exhaustive queries. */
 export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRayCaster {
   const count: number = tree.order.length;
-  const { box, leftChild, rightChild, first, span, order, edge } = tree;
+  const { box, leftChild, rightChild, first, span, order, corner } = tree;
   // A median split halves the range rounded up. Depth-first traversal needs
   // room for the root and at most one pending sibling per descent.
   const stackCapacity: number = 1 + Math.ceil(Math.log2(Math.max(1, count)));
@@ -28,21 +27,7 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
     hits?: IAutoMovieDetailedMeshRayHit[],
   ): IAutoMovieMeshRayHit | IAutoMovieDetailedMeshRayHit | null {
     const minimumTravel: number = minimum === undefined ? 0 : minimum;
-    if (
-      origin.length !== 3 ||
-      direction.length !== 3 ||
-      (direction[0] === 0 && direction[1] === 0 && direction[2] === 0) ||
-      minimumTravel < 0 ||
-      minimumTravel > maximum
-    )
-      throw new Error(
-        "A ray needs a three-coordinate origin, a nonzero direction and 0 <= minimum <= maximum.",
-      );
-    const length: number = Math.hypot(
-      direction[0]!,
-      direction[1]!,
-      direction[2]!,
-    );
+    const { dx, dy, dz, entry } = prepareBoxRay(origin, direction, maximum, minimum);
     const excluded: ReadonlySet<number> | undefined =
       options?.excludedTriangles;
     if (excluded !== undefined)
@@ -52,81 +37,65 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
             "Ray exclusions must address original triangles of this mesh.",
           );
     if (count === 0) return null;
-    const ox: number = origin[0]!;
-    const oy: number = origin[1]!;
-    const oz: number = origin[2]!;
-    let dx: number = direction[0]! / length;
-    let dy: number = direction[1]! / length;
-    let dz: number = direction[2]! / length;
-    if (
-      overflowsBinary64(length) ||
-      length < powBinary64(2, -1022)
-    ) {
-      // Binary64's smallest normal marks a representation regime, not an
-      // admitted direction range: scale so one component has magnitude one.
-      const scale: number = Math.max(
-        Math.abs(direction[0]!),
-        Math.abs(direction[1]!),
-        Math.abs(direction[2]!),
-      );
-      const x: number = direction[0]! / scale;
-      const y: number = direction[1]! / scale;
-      const z: number = direction[2]! / scale;
-      const scaledLength: number = Math.hypot(x, y, z);
-      dx = x / scaledLength;
-      dy = y / scaledLength;
-      dz = z / scaledLength;
-    }
-    const ix: number = 1 / dx;
-    const iy: number = 1 / dy;
-    const iz: number = 1 / dz;
+    const root: number | null = entry(box, box, 0, 3);
+    if (root === null) return null;
+    // Project along the strongest component. Scaling the direction by
+    // one power of two keeps exact ratios between its components. Unlike
+    // constructing edges from each triangle's own base, both neighbours
+    // evaluate a common edge with the same products in opposite order.
+    // https://github.com/mmp/pbrt-v3/blob/13d871faae88/src/shapes/triangle.cpp#L198-L250
+    const z: number = Math.abs(dx) > Math.abs(dy)
+      ? Math.abs(dx) > Math.abs(dz) ? 0 : 2
+      : Math.abs(dy) > Math.abs(dz) ? 1 : 2;
+    const x: number = (z + 1) % 3;
+    const y: number = (z + 2) % 3;
+    const ox: number = origin[x]!;
+    const oy: number = origin[y]!;
+    const oz: number = origin[z]!;
+    const scale: number = powBinary64(2, Math.min(1023, -Math.floor(Math.log2(Math.abs(direction[z]!)))));
+    const sx: number = direction[x]! * scale;
+    const sy: number = direction[y]! * scale;
+    const sz: number = direction[z]! * scale;
+    const normalZ: number = z === 0 ? dx : z === 1 ? dy : dz;
+    const determinantFloor: number = 1e-18 * Math.abs(sz) * Math.hypot(sx, sy, sz);
     let best: number = maximum;
     let bestTriangle: number = Infinity;
+    let bestA: number = 0;
     let bestU: number = 0;
     let bestV: number = 0;
     let frontFacing: boolean = false;
     let found: boolean = false;
-    const stack: number[] = new Array<number>(stackCapacity);
+    // Store the near bound with each pending node. A closer leaf can
+    // discard it without a second slab test, including after a refit.
+    const stack: number[] = new Array<number>(2 * stackCapacity);
     let top: number = 0;
     stack[top++] = 0;
+    stack[top++] = root;
     while (top > 0) {
+      const start: number = stack[--top]!;
       const node: number = stack[--top]!;
-      const b: number = 6 * node;
-      // Slab test; a zero direction component leaves its slab unbounded
-      // when the origin lies within it and empty otherwise.
-      let t0: number = minimumTravel;
-      let t1: number = best;
-      if (dx === 0) {
-        if (ox < box[b]! || ox > box[b + 3]!) continue;
-      } else {
-        let a: number = slabTravel(box[b]!, ox, ix, dx);
-        let c: number = slabTravel(box[b + 3]!, ox, ix, dx);
-        if (a > c) [a, c] = [c, a];
-        if (a > t0) t0 = a;
-        if (c < t1) t1 = c;
-      }
-      if (dy === 0) {
-        if (oy < box[b + 1]! || oy > box[b + 4]!) continue;
-      } else {
-        let a: number = slabTravel(box[b + 1]!, oy, iy, dy);
-        let c: number = slabTravel(box[b + 4]!, oy, iy, dy);
-        if (a > c) [a, c] = [c, a];
-        if (a > t0) t0 = a;
-        if (c < t1) t1 = c;
-      }
-      if (dz === 0) {
-        if (oz < box[b + 2]! || oz > box[b + 5]!) continue;
-      } else {
-        let a: number = slabTravel(box[b + 2]!, oz, iz, dz);
-        let c: number = slabTravel(box[b + 5]!, oz, iz, dz);
-        if (a > c) [a, c] = [c, a];
-        if (a > t0) t0 = a;
-        if (c < t1) t1 = c;
-      }
-      if (t0 > t1) continue;
-      if (leftChild[node]! >= 0) {
-        stack[top++] = leftChild[node]!;
-        stack[top++] = rightChild[node]!;
+      if (start > best) continue;
+      const left: number = leftChild[node]!;
+      if (left >= 0) {
+        const right: number = rightChild[node]!;
+        const a: number | null = entry(box, box, 6 * left, 6 * left + 3);
+        const b: number | null = entry(box, box, 6 * right, 6 * right + 3);
+        // Ties retain the original right-first traversal and zero signs.
+        if (a !== null && b !== null && a < b && b <= best) {
+          stack[top++] = right;
+          stack[top++] = b;
+          stack[top++] = left;
+          stack[top++] = a;
+        } else {
+          if (a !== null && a <= best) {
+            stack[top++] = left;
+            stack[top++] = a;
+          }
+          if (b !== null && b <= best) {
+            stack[top++] = right;
+            stack[top++] = b;
+          }
+        }
         continue;
       }
       const end: number = first[node]! + span[node]!;
@@ -134,69 +103,52 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
         const ordinal: number = order[i]!;
         if (excluded?.has(ordinal)) continue;
         const c: number = 9 * i;
-        const e1x: number = edge[c + 3]!;
-        const e1y: number = edge[c + 4]!;
-        const e1z: number = edge[c + 5]!;
-        const e2x: number = edge[c + 6]!;
-        const e2y: number = edge[c + 7]!;
-        const e2z: number = edge[c + 8]!;
-        // A unit direction times a finite edge stays finite, so only these
-        // differences can overflow. Every later product or difference is
-        // tested before it can meet an opposite infinity.
-        const px: number = dy * e2z - dz * e2y;
-        const py: number = dz * e2x - dx * e2z;
-        const pz: number = dx * e2y - dy * e2x;
-        assertRayTrial(px, py, pz, ordinal);
-        const ex: number = e1x * px;
-        const ey: number = e1y * py;
-        const ez: number = e1z * pz;
-        assertRayTrial(ex, ey, ez, ordinal);
-        const det: number = ex + ey + ez;
+        const az: number = corner[c + z]! - oz;
+        const bz: number = corner[c + 3 + z]! - oz;
+        const cz: number = corner[c + 6 + z]! - oz;
+        assertRayTrial(az, bz, cz, ordinal);
+        const ax: number = (corner[c + x]! - ox) * sz - az * sx;
+        const ay: number = (corner[c + y]! - oy) * sz - az * sy;
+        const bx: number = (corner[c + 3 + x]! - ox) * sz - bz * sx;
+        const by: number = (corner[c + 3 + y]! - oy) * sz - bz * sy;
+        const cx: number = (corner[c + 6 + x]! - ox) * sz - cz * sx;
+        const cy: number = (corner[c + 6 + y]! - oy) * sz - cz * sy;
+        assertRayTrial(ax, bx, cx, ordinal);
+        assertRayTrial(ay, by, cy, ordinal);
+        const bc: number = bx * cy;
+        const cb: number = by * cx;
+        const ca: number = cx * ay;
+        const ac: number = cy * ax;
+        const ab: number = ax * by;
+        const ba: number = ay * bx;
+        assertRayTrial(bc, ca, ab, ordinal);
+        assertRayTrial(cb, ac, ba, ordinal);
+        const a: number = bc - cb;
+        const b: number = ca - ac;
+        const d: number = ab - ba;
+        assertRayTrial(a, b, d, ordinal);
+        if ((a < 0 || b < 0 || d < 0) && (a > 0 || b > 0 || d > 0)) continue;
+        const det: number = a + b + d;
         assertRayTrial(det, 0, 0, ordinal);
-        if (det > -1e-18 && det < 1e-18) continue;
-        const inv: number = 1 / det;
-        const sx: number = ox - edge[c]!;
-        const sy: number = oy - edge[c + 1]!;
-        const sz: number = oz - edge[c + 2]!;
-        assertRayTrial(sx, sy, sz, ordinal);
-        const ux: number = sx * px;
-        const uy: number = sy * py;
-        const uz: number = sz * pz;
-        assertRayTrial(ux, uy, uz, ordinal);
-        const u: number = (ux + uy + uz) * inv;
-        assertRayTrial(u, 0, 0, ordinal);
-        if (u < 0 || u > 1) continue;
-        const syz: number = sy * e1z;
-        const szy: number = sz * e1y;
-        const szx: number = sz * e1x;
-        assertRayTrial(syz, szy, szx, ordinal);
-        const sxz: number = sx * e1z;
-        const sxy: number = sx * e1y;
-        const syx: number = sy * e1x;
-        assertRayTrial(sxz, sxy, syx, ordinal);
-        const qx: number = syz - szy;
-        const qy: number = szx - sxz;
-        const qz: number = sxy - syx;
-        assertRayTrial(qx, qy, qz, ordinal);
-        const v: number = (dx * qx + dy * qy + dz * qz) * inv;
-        assertRayTrial(v, 0, 0, ordinal);
-        if (v < 0 || u + v > 1) continue;
-        const hx: number = e2x * qx;
-        const hy: number = e2y * qy;
-        const hz: number = e2z * qz;
-        assertRayTrial(hx, hy, hz, ordinal);
-        const hit: number = (hx + hy + hz) * inv;
+        if (Math.abs(det) < determinantFloor || det === 0) continue;
+        const u: number = b / det;
+        const v: number = d / det;
+        const front: boolean = (det > 0) !== (sz > 0);
+        // Interpolate against the dominant coordinate, retaining exact
+        // common-depth endpoints and the winding sign on zero travel.
+        const depth: number = az === bz && az === cz
+          ? az
+          : (a / det) * az + u * bz + v * cz;
+        const hit: number = depth === 0 ? (front ? 0 : -0) : depth / normalZ;
         assertRayTrial(hit, 0, 0, ordinal);
         if (hit < minimumTravel || hit > best) continue;
-        // Möller–Trumbore's determinant is -direction · (e1 × e2).
-        // Admission must precede narrowing the travel interval.
-        if (options?.acceptTriangle?.(ordinal, det > 0) === false) continue;
+        if (options?.acceptTriangle?.(ordinal, front) === false) continue;
         if (hits !== undefined) {
           hits.push({
             distance: hit,
             triangle: ordinal,
-            barycentric: [1 - (u + v), u, v],
-            frontFacing: det > 0,
+            barycentric: [a / det, u, v],
+            frontFacing: front,
           });
           continue;
         }
@@ -205,9 +157,10 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
         // the last admitted travel in traversal order.
         if (hit < best || ordinal < bestTriangle) {
           bestTriangle = ordinal;
+          bestA = a / det;
           bestU = u;
           bestV = v;
-          frontFacing = det > 0;
+          frontFacing = front;
         } else if (mode === "detailed") continue;
         best = hit;
         found = true;
@@ -219,7 +172,7 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
       return {
         distance: best,
         triangle: bestTriangle,
-        barycentric: [1 - (bestU + bestV), bestU, bestV],
+        barycentric: [bestA, bestU, bestV],
         frontFacing,
       };
     return { distance: best, triangle: bestTriangle };

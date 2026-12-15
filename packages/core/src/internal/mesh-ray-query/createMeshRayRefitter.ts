@@ -11,7 +11,7 @@ import { refitRayHierarchy } from "./refitRayHierarchy";
 
 // Bind ray casters to one mesh topology whose vertices move.
 // The median split of the initial positions fixes the hierarchy membership.
-// Each later position set refits the bounds and edges bottom-up instead of
+// Each later position set refits the bounds and corners bottom-up instead of
 // repartitioning, so hits match a fresh caster while the partition may
 // overlap more under deformation.
 // https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/geometry/bvh/BVH_model-inl.h#L942-L1027

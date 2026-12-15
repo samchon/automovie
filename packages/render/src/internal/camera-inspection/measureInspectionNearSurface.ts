@@ -7,6 +7,10 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import type { IInspectionRayTraversal } from "../collision-inspection/IInspectionRayTraversal";
+import { inspectionRayOptions } from "../collision-inspection/inspectionRayOptions";
+import { prepareInspectionRayTraversal } from "../collision-inspection/prepareInspectionRayTraversal";
+import type { ICameraRaySurface } from "./ICameraRaySurface";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import type { InspectionSurfacesResult } from "../collision-inspection/InspectionSurfacesResult";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
@@ -71,6 +75,15 @@ export function measureInspectionNearSurface(
       held.add(object);
     });
 
+  const surfaces: ICameraRaySurface[] = snapshot.value.surfaces.map(
+    (surface: IInspectionSurface, ordinal: number): ICameraRaySurface => ({
+      ...surface,
+      ordinal,
+      options: inspectionRayOptions(surface.materials, surface.mirrored),
+    }),
+  );
+  const traverse: IInspectionRayTraversal<ICameraRaySurface> = prepareInspectionRayTraversal(surfaces);
+  const step: THREE.Vector3 = new THREE.Vector3();
   const nodes: Map<string, INearSurfaceTally> = new Map<
     string,
     INearSurfaceTally
@@ -93,24 +106,20 @@ export function measureInspectionNearSurface(
         (distance - ray.originDepth) / ray.along,
       );
       if (reach < 0) continue;
-      let first: IAutoMovieMeshRayHit | null = null;
-      let owner: IInspectionSurface | null = null;
-      for (const surface of snapshot.value.surfaces) {
-        const hit: IAutoMovieMeshRayHit | null = drawnHit(
-          surface,
-          ray,
-          first === null ? reach : first.distance,
-        );
-        if (hit !== null && (first === null || hit.distance < first.distance)) {
-          first = hit;
-          owner = surface;
+      let winning: number = -1;
+      let nearest: number = reach;
+      traverse(ray.origin, ray.direction, reach, 0, (surface: ICameraRaySurface, far: number): number => {
+        const hit: IAutoMovieMeshRayHit | null = drawnHit(surface, ray, far, surface.options);
+        if (hit !== null && (winning < 0 || hit.distance < nearest || (hit.distance === nearest && surface.ordinal < winning))) {
+          winning = surface.ordinal;
+          nearest = hit.distance;
         }
-      }
-      if (first === null || owner === null || held.has(owner.object)) continue;
-      at.set(...ray.origin).addScaledVector(
-        new THREE.Vector3(...ray.direction),
-        first.distance,
-      );
+        return nearest;
+      });
+      if (winning < 0) continue;
+      const owner: ICameraRaySurface = surfaces[winning]!;
+      if (held.has(owner.object)) continue;
+      at.set(...ray.origin).addScaledVector(step.set(...ray.direction), nearest);
       const depth: number = ray.depth(at);
       // The reach rounds; the depth decides.
       if (depth >= distance) continue;

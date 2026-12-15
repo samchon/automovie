@@ -9,10 +9,11 @@ import { castRayHierarchy } from "./castRayHierarchy";
 
 export function createMeshRayCaster(
   mesh: IAutoMovieMesh,
+  strategy: "indexed" | "linear" = "indexed",
 ): IAutoMovieDetailedMeshRayCaster {
   const indices: number[] = triangleIndicesOf(
     mesh,
     "Ray casting (complete triangle buffers)",
   );
-  return castRayHierarchy(buildRayHierarchy(mesh.positions, indices));
+  return castRayHierarchy(buildRayHierarchy(mesh.positions, indices, strategy === "linear"));
 }
