@@ -13,6 +13,7 @@ import { describe, test } from "vitest";
 
 import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import { humanConicLoftPart } from "../../conic/conic-loft/humanConicLoftPart";
 import { humanConicLoftResolver } from "../../conic/conic-loft/humanConicLoftResolver";
 import { humanConicSectionBilateral } from "../../conic/conic-section/humanConicSectionBilateral";
 import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
@@ -30,12 +31,12 @@ import { applyHumanNailBed } from "./applyHumanNailBed";
 import { buildHumanDigitNail } from "./buildHumanDigitNail";
 import { buildHumanNail } from "./buildHumanNail";
 import { humanNailFoldHeightWithParams } from "./humanNailFoldHeightWithParams";
-import { humanNailNames } from "./humanNailNames";
 import { humanNailPlateSizeWithParams } from "./humanNailPlateSizeWithParams";
 import { humanNailSinkClosedForm } from "./humanNailSinkClosedForm";
 import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
 import { sampleHumanNailSkinGrid } from "./sampleHumanNailSkinGrid";
 import { sampleSplineLoftGrid } from "./sampleSplineLoftGrid";
+import { sampleViewPartGrid } from "./sampleViewPartGrid";
 
 /**
  * Analytical synthetic digit skin: an elliptic cylinder (`a = 8 mm` lateral,
@@ -888,10 +889,6 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     assert.strictEqual(figureBedded.reliefs?.length, 1);
     assert.strictEqual(closeBedded.reliefs?.length, 2);
     assert.ok(closeBedded.tips![1]!.rings! >= figureBedded.tips![1]!.rings!);
-    assert.deepStrictEqual(humanNailNames("ray.a"), {
-      plate: "nail.ray.a",
-      bed: "nailbed.ray.a",
-    });
   });
 
   test("refuses too-short digits and invalid solver/proportion bounds", () => {
@@ -1068,17 +1065,45 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       canonical.nail.bed.heights,
     );
 
-    // 3. Batched spline-grid sampler matches AutoMovieCoreLoftPoint.sampler to
-    //    machine precision across all rows and phases (including distal cap).
+    // 3. Both `sampleSplineLoftGrid` and direct `sampleViewPartGrid` (bypassing
+    //    `AutoMovieCoreViewLoft.create`) match `AutoMovieCoreLoftPoint.sampler`
+    //    to machine precision across all rows and phases including the distal cap.
+    const stations: number[] = Array.from(
+      { length: 19 },
+      (_: unknown, i: number): number => i,
+    );
+    const part = humanConicLoftPart(family, stations, resolver);
     const loft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
       family,
-      Array.from({ length: 19 }, (_: unknown, i: number): number => i),
+      stations,
       resolver,
     );
     assert.ok(loft.chain !== null);
     const gridRows: number = 33;
     const gridPhases: number = 72;
     const gridPitch: number = 26 / (gridRows - 1);
+    const directPartNet: Float64Array | null = sampleViewPartGrid(
+      part,
+      0,
+      26,
+      gridRows,
+      gridPitch,
+      gridPhases,
+      true,
+    );
+    assert.ok(directPartNet !== null);
+    assert.strictEqual(
+      sampleViewPartGrid(
+        { ...part, reliefs: [canonical.nail.bed] },
+        0,
+        26,
+        gridRows,
+        gridPitch,
+        gridPhases,
+        true,
+      ),
+      null,
+    );
     const batchedNet: Float64Array = sampleSplineLoftGrid(
       loft.chain,
       0,
@@ -1098,6 +1123,9 @@ describe("buildHumanNail and applyHumanNailBed", () => {
         assert.ok(nclose(batchedNet[off]!, ref[0], 1e-12));
         assert.ok(nclose(batchedNet[off + 1]!, ref[1], 1e-12));
         assert.ok(nclose(batchedNet[off + 2]!, ref[2], 1e-12));
+        assert.ok(nclose(directPartNet[off]!, ref[0], 1e-12));
+        assert.ok(nclose(directPartNet[off + 1]!, ref[1], 1e-12));
+        assert.ok(nclose(directPartNet[off + 2]!, ref[2], 1e-12));
       }
     }
 

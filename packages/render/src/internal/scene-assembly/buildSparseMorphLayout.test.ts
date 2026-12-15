@@ -588,9 +588,13 @@ describe("buildSparseMorphLayout", (): void => {
     applySparseMorphMaterial(mat);
     const clonedMat: THREE.MeshStandardMaterial = mat.clone();
     try {
-      // Material serialization succeeds without DataTexture/Float32Array in userData.
-      const json: unknown = mat.toJSON();
-      assert.ok(json !== null && typeof json === "object");
+      // Material serialization succeeds cleanly without DataTexture/Float32Array in userData.
+      const json: Record<string, unknown> = mat.toJSON() as Record<
+        string,
+        unknown
+      >;
+      assert.equal(json.type, "MeshStandardMaterial");
+      assert.equal(JSON.parse(JSON.stringify(json)).type, "MeshStandardMaterial");
       assert.equal(mat.userData.automovieSparseMorphUniforms, undefined);
       assert.equal(clonedMat.userData.automovieSparseMorphUniforms, undefined);
       assert.equal(readSparseMorphUniforms(clonedMat), undefined);

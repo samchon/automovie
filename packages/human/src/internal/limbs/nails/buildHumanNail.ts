@@ -7,7 +7,6 @@ import type {
 
 import { humanConicSectionBilateral } from "../../conic/conic-section/humanConicSectionBilateral";
 import { humanNailStep } from "../../digit/nail/humanNailStep";
-import { humanNailTabled } from "../../digit/nail/humanNailTabled";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import type { IHumanNailSolverParams } from "./IHumanNailSolverParams";
@@ -181,8 +180,10 @@ export function buildHumanNail(
   let crestUpper: number = -Infinity;
   let crestLower: number = -Infinity;
 
-  function crestPair(
-    heights: Float64Array,
+  function crestPairOnDemand(
+    base: number,
+    c: number,
+    s: number,
     laterals: Float64Array,
     length: number,
     zHi: number,
@@ -199,8 +200,9 @@ export function buildHumanNail(
       const hitLo: boolean = (pz - zLo) * (qz - zLo) <= 0;
       if (!hitHi && !hitLo) continue;
       const denom: number = qz - pz;
-      const ph: number = heights[k]!;
-      const dh: number = heights[next]! - ph;
+      const ph: number = ringY[base + k]! * c + ringZ[base + k]! * s;
+      const qh: number = ringY[base + next]! * c + ringZ[base + next]! * s;
+      const dh: number = qh - ph;
       if (hitHi) {
         const candidateHi: number = ph + (dh * (zHi - pz)) / denom;
         if (candidateHi > bestHi) bestHi = candidateHi;
@@ -216,7 +218,6 @@ export function buildHumanNail(
 
   const ringY: Float64Array = new Float64Array(bedStations * ringCount);
   const ringZ: Float64Array = new Float64Array(bedStations * ringCount);
-  const turnedH: Float64Array = new Float64Array(ringCount);
   const turnedZ: Float64Array = new Float64Array(ringCount);
   const middles: Float64Array = new Float64Array(bedStations);
 
@@ -227,20 +228,14 @@ export function buildHumanNail(
     let turnSum: number = 0;
     for (let k: number = 0; k < bedStations; ++k) {
       const base: number = k * ringCount;
-      const py0: number = ringY[base]!;
-      const pz0: number = ringZ[base]!;
-      const tz0: number = pz0 * c - py0 * s;
-      turnedH[0] = py0 * c + pz0 * s;
+      const tz0: number = ringZ[base]! * c - ringY[base]! * s;
       turnedZ[0] = tz0;
       let minIdx: number = 0;
       let maxIdx: number = 0;
       let minVal: number = tz0;
       let maxVal: number = tz0;
       for (let j: number = 1; j < ringCount; ++j) {
-        const py: number = ringY[base + j]!;
-        const pz: number = ringZ[base + j]!;
-        const tz: number = pz * c - py * s;
-        turnedH[j] = py * c + pz * s;
+        const tz: number = ringZ[base + j]! * c - ringY[base + j]! * s;
         turnedZ[j] = tz;
         if (tz < minVal) {
           minVal = tz;
@@ -260,7 +255,7 @@ export function buildHumanNail(
         half * Math.min(1, spanWidth / firstSpanWidth),
         0.45 * spanWidth,
       );
-      crestPair(turnedH, turnedZ, ringCount, midVal + e, midVal - e);
+      crestPairOnDemand(base, c, s, turnedZ, ringCount, midVal + e, midVal - e);
       turnSum += -Math.atan2(crestUpper - crestLower, 2 * e);
     }
     return turnSum / bedStations;
@@ -278,20 +273,14 @@ export function buildHumanNail(
     let turnSum: number = 0;
     for (let k: number = 0; k < bedStations; ++k) {
       const base: number = k * ringCount;
-      const py0: number = ringY[base]!;
-      const pz0: number = ringZ[base]!;
-      const tz0: number = pz0 * c - py0 * s;
-      turnedH[0] = py0 * c + pz0 * s;
+      const tz0: number = ringZ[base]! * c - ringY[base]! * s;
       turnedZ[0] = tz0;
       let minIdx: number = 0;
       let maxIdx: number = 0;
       let minVal: number = tz0;
       let maxVal: number = tz0;
       for (let j: number = 1; j < ringCount; ++j) {
-        const py: number = ringY[base + j]!;
-        const pz: number = ringZ[base + j]!;
-        const tz: number = pz * c - py * s;
-        turnedH[j] = py * c + pz * s;
+        const tz: number = ringZ[base + j]! * c - ringY[base + j]! * s;
         turnedZ[j] = tz;
         if (tz < minVal) {
           minVal = tz;
@@ -313,7 +302,7 @@ export function buildHumanNail(
         half * Math.min(1, spanWidth / firstSpanWidth),
         0.45 * spanWidth,
       );
-      crestPair(turnedH, turnedZ, ringCount, midVal + e, midVal - e);
+      crestPairOnDemand(base, c, s, turnedZ, ringCount, midVal + e, midVal - e);
       turnSum += -Math.atan2(crestUpper - crestLower, 2 * e);
     }
     const meanMid: number = midSum / bedStations;
@@ -651,8 +640,18 @@ export function buildHumanNail(
       ];
     },
   );
+  const archStep: number = (free - fold) / (archCount - 1);
+  const archMaxIndex: number = archCount - 2;
   function lifted(x: number): number {
-    return x <= fold || x >= free ? 0 : humanNailTabled(arch, x);
+    if (x <= fold || x >= free) return 0;
+    let idx: number = Math.floor((x - fold) / archStep);
+    if (idx < 0) idx = 0;
+    else if (idx > archMaxIndex) idx = archMaxIndex;
+    while (idx < archMaxIndex && x >= arch[idx + 1]![0]) idx += 1;
+    while (idx > 0 && x < arch[idx]![0]) idx -= 1;
+    const a: [number, number] = arch[idx]!;
+    const b: [number, number] = arch[idx + 1]!;
+    return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
   }
 
   // 5. Build plate transverse conic sections and linear axial twist.
@@ -808,57 +807,89 @@ export function buildHumanNail(
 
   // 6. Construct nail-bed and close-up free-edge step relief nets.
   const ramp: number = rampShare * proportions.fold;
-  function between(x: number): ISection {
-    let lo: number = 0;
-    let hi: number = sections.length - 1;
-    while (hi - lo > 1) {
-      const midIndex: number = (lo + hi) >> 1;
-      if (x >= stations[midIndex]!) lo = midIndex;
-      else hi = midIndex;
+  const sectionMaxIndex: number = sections.length - 2;
+  let lastSectionIndex: number = 0;
+  let curEdge: number = 0;
+  let curSide: number = 0;
+  let curDrop: number = 0;
+  let curWeight: number = 0;
+  let curTurn: number = 0;
+  let curReach: number = 0;
+
+  function interpolateSection(x: number): void {
+    let lo: number = lastSectionIndex;
+    if (x < stations[lo]!) {
+      if (lo > 0 && x >= stations[lo - 1]!) {
+        lo -= 1;
+      } else {
+        let hi: number = lo;
+        lo = 0;
+        while (hi - lo > 1) {
+          const midIndex: number = (lo + hi) >> 1;
+          if (x >= stations[midIndex]!) lo = midIndex;
+          else hi = midIndex;
+        }
+      }
+    } else if (lo < sectionMaxIndex && x >= stations[lo + 1]!) {
+      if (lo + 1 === sectionMaxIndex || x < stations[lo + 2]!) {
+        lo += 1;
+      } else {
+        let hi: number = sections.length - 1;
+        while (hi - lo > 1) {
+          const midIndex: number = (lo + hi) >> 1;
+          if (x >= stations[midIndex]!) lo = midIndex;
+          else hi = midIndex;
+        }
+      }
     }
+    lastSectionIndex = lo;
     const a: ISection = sections[lo]!;
     const b: ISection = sections[lo + 1]!;
-    const t: number = Math.max(
-      0,
-      Math.min(1, (x - stations[lo]!) / (stations[lo + 1]! - stations[lo]!)),
-    );
-    return {
-      edge: a.edge + (b.edge - a.edge) * t,
-      side: a.side + (b.side - a.side) * t,
-      drop: a.drop + (b.drop - a.drop) * t,
-      weight: a.weight + (b.weight - a.weight) * t,
-      sagitta: a.sagitta + (b.sagitta - a.sagitta) * t,
-      turn: a.turn + (b.turn - a.turn) * t,
-      under: a.under + (b.under - a.under) * t,
-      reach: a.reach + (b.reach - a.reach) * t,
-    };
+    const rawT: number =
+      (x - stations[lo]!) / (stations[lo + 1]! - stations[lo]!);
+    const t: number = rawT < 0 ? 0 : rawT > 1 ? 1 : rawT;
+    curEdge = a.edge + (b.edge - a.edge) * t;
+    curSide = a.side + (b.side - a.side) * t;
+    curDrop = a.drop + (b.drop - a.drop) * t;
+    curWeight = a.weight + (b.weight - a.weight) * t;
+    curTurn = a.turn + (b.turn - a.turn) * t;
+    curReach = a.reach + (b.reach - a.reach) * t;
   }
-  function face(x: number, z: number): number {
-    const s: ISection = between(x);
-    const sinTurn: number = Math.sin(s.turn);
-    const cosTurn: number = Math.cos(s.turn);
-    function over(v: number): number {
-      const absV: number = v < 0 ? -v : v;
-      return (
-        below -
-        humanNailSinkClosedForm(
-          s.side,
-          s.drop,
-          s.weight,
-          absV < s.side ? absV : s.side,
-        )
-      );
-    }
+
+  function faceAtCurrentSection(x: number, z: number): number {
+    const side: number = curSide;
+    const drop: number = curDrop;
+    const weight: number = curWeight;
+    const sinTurn: number = Math.sin(curTurn);
+    const cosTurn: number = Math.cos(curTurn);
     let v: number = z;
     if (sinTurn !== 0) {
       for (let i: number = 0; i < 6; ++i) {
-        const nextV: number = (z - over(v) * sinTurn) / cosTurn;
+        const absV: number = v < 0 ? -v : v;
+        const overV: number =
+          below -
+          humanNailSinkClosedForm(
+            side,
+            drop,
+            weight,
+            absV < side ? absV : side,
+          );
+        const nextV: number = (z - overV * sinTurn) / cosTurn;
         const deltaV: number = nextV - v;
         v = nextV;
         if (deltaV <= 1e-13 && deltaV >= -1e-13) break;
       }
     }
-    return crown + lifted(x) - below + over(v) * cosTurn - v * sinTurn;
+    const absFinal: number = v < 0 ? -v : v;
+    const overFinal: number =
+      below -
+      humanNailSinkClosedForm(
+        side,
+        drop,
+        weight,
+        absFinal < side ? absFinal : side,
+      );
+    return crown + lifted(x) - below + overFinal * cosTurn - v * sinTurn;
   }
 
   const frontCount: number = 2 * Math.ceil(half / (netScale * ramp)) + 1;
@@ -913,25 +944,23 @@ export function buildHumanNail(
     ...front.map((row: [number, number]): number => row[1]),
   );
 
-  function room(s: ISection): number {
-    return Math.max(proportions.thickness, s.reach - s.edge);
-  }
   const deep: number = half / (2 * proportions.lunula);
   const bend: number = fold + deep;
-  const wide: number = between(bend).edge;
-  const beside: number = room(between(bend));
+  interpolateSection(bend);
+  const wide: number = curEdge;
+  const beside: number = Math.max(proportions.thickness, curReach - curEdge);
   function lowering(x: number, y: number, z: number, sharp: boolean): number {
-    const s: ISection = between(x);
-    let [share, limit]: [number, number] = [
-      humanNailStep(1 + (s.edge - Math.abs(z)) / room(s)),
-      s.edge,
-    ];
+    interpolateSection(x);
+    const absZ: number = z < 0 ? -z : z;
+    const roomVal: number = Math.max(proportions.thickness, curReach - curEdge);
+    let share: number = humanNailStep(1 + (curEdge - absZ) / roomVal);
+    let limit: number = curEdge;
     if (x < bend) {
-      const [along, aside]: [number, number] = [bend - x, Math.abs(z)];
-      const inner: number = Math.hypot(along / deep, aside / wide);
+      const along: number = bend - x;
+      const inner: number = Math.hypot(along / deep, absZ / wide);
       const outer: number = Math.hypot(
         along / (deep + 2 * ramp),
-        aside / (wide + beside),
+        absZ / (wide + beside),
       );
       share =
         inner <= 1
@@ -947,17 +976,20 @@ export function buildHumanNail(
       share *
       (sharp ? humanNailStep(left / proportions.thickness) - slope : slope);
     if (factor === 0) return 0;
+    const clampedZ: number = z < -limit ? -limit : z > limit ? limit : z;
     const over: number =
       y -
-      (face(x, Math.max(-limit, Math.min(limit, z))) -
-        underShare * proportions.fold);
+      (faceAtCurrentSection(x, clampedZ) - underShare * proportions.fold);
     return factor * over;
   }
 
   const cell: number = netScale * ramp;
   const reachOut: number = 2 * ramp + 3 * cell;
   const midway: number = (fold + edge) / 2;
-  const walled: number = between(midway).edge + room(between(midway));
+  interpolateSection(midway);
+  const midwayEdge: number = curEdge;
+  const walled: number =
+    midwayEdge + Math.max(proportions.thickness, curReach - midwayEdge);
   const windowCut: ICut = read.cut(midway);
   const around: AutoMovieVector3Tuple[] = windowCut.ring;
   const around0: number = windowCut.find(mid(windowCut)).phase;
@@ -1148,8 +1180,7 @@ export function buildHumanNail(
         Math.abs(
           Math.asin(
             Math.sin(
-              windowCut.find(mid(windowCut) + between(midway).edge).phase -
-                around0,
+              windowCut.find(mid(windowCut) + midwayEdge).phase - around0,
             ),
           ),
         ),

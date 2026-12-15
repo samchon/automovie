@@ -1,13 +1,15 @@
+import { AutoMovieCoreViewLoft } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanNail,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewLoft,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
-import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import { humanConicLoftPart } from "../../conic/conic-loft/humanConicLoftPart";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
 import type { IHumanDigitNailRow } from "./IHumanDigitNailRow";
 import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
@@ -16,6 +18,7 @@ import { buildHumanNail } from "./buildHumanNail";
 import { humanNailNames } from "./humanNailNames";
 import { sampleHumanNailSkinGrid } from "./sampleHumanNailSkinGrid";
 import { sampleSplineLoftGrid } from "./sampleSplineLoftGrid";
+import { sampleViewPartGrid } from "./sampleViewPartGrid";
 
 /**
  * Construct one digit's nail unit from its placed conic-loft family, segment
@@ -102,19 +105,18 @@ export function buildHumanDigitNail(
     (_: unknown, i: number): number =>
       first + ((to - first) * i) / (count - 1),
   );
-  // `buildHumanDigitNail` only evaluates uniform `phaseAngles` via
-  // `AutoMovieCoreLoftPoint.sampler`, never `chain.phases`, so stripping
-  // `turn` avoids redundant phase-turn scans bit-identically.
+  // `buildHumanDigitNail` only evaluates uniform `phaseAngles` across the
+  // distal skin grid, never `chain.phases`, so stripping `turn` avoids
+  // redundant phase-turn scans bit-identically and sampling directly from
+  // `AutoMovieCoreLoftViewSource` + `part.axis` bypasses throwaway B-spline
+  // loft creation (`AutoMovieCoreViewLoft.create`) altogether.
   const loftFamily: IAutoMovieHumanConicLoft.IFamily =
     family.turn === undefined ? family : { ...family, turn: undefined };
-  const loft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
+  const part: IAutoMovieViewPart = humanConicLoftPart(
     loftFamily,
     requestedStations,
     resolver,
   );
-  if (loft.chain === null)
-    throw new Error("digit " + family.name + " does not loft for its nail");
-  const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
   const { plate, bed }: { readonly plate: string; readonly bed: string } =
     humanNailNames(family.name);
 
@@ -122,14 +124,31 @@ export function buildHumanDigitNail(
   const rows: number =
     Math.ceil((end - first) / params.skinSampling.stationStepMm) + 1;
   const pitch: number = (end - first) / (rows - 1);
-  const net: Float64Array = sampleSplineLoftGrid(
-    chain,
+  const directNet: Float64Array | null = sampleViewPartGrid(
+    part,
     first,
     end,
     rows,
     pitch,
     phaseSamples,
+    family.tips?.[1] !== null && family.tips?.[1] !== undefined,
   );
+  let net: Float64Array;
+  if (directNet !== null) {
+    net = directNet;
+  } else {
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);
+    if (loft.chain === null)
+      throw new Error("digit " + family.name + " does not loft for its nail");
+    net = sampleSplineLoftGrid(
+      loft.chain,
+      first,
+      end,
+      rows,
+      pitch,
+      phaseSamples,
+    );
+  }
   const skinGrid: IHumanNailSkinGrid = {
     net,
     rows,
