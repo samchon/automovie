@@ -439,18 +439,19 @@ test("work-count guard: repeated positions() queries at constant poseRevision re
 
 test("closure-prepare guard: prepareHumanSelfContact.place() reads zero part-mesh fields after preparation", (): void => {
   const base: IAutoMovieHumanPreparedSkin = prepareJawSkin();
-  let mouthMeshPositionsReads: number = 0;
+  let mouthPartMeshReads: number = 0;
   const wrappedMouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] =
     base.mouthMeshes.map(
       (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieHumanPreparedSkinMouthPart => {
         const rawMesh: IAutoMovieMesh = part.mesh;
-        const wrappedMesh: IAutoMovieMesh = new Proxy(rawMesh, {
-          get(target: IAutoMovieMesh, prop: string | symbol): unknown {
-            if (prop === "positions") ++mouthMeshPositionsReads;
-            return Reflect.get(target, prop);
+        return {
+          name: part.name,
+          bone: part.bone,
+          get mesh(): IAutoMovieMesh {
+            ++mouthPartMeshReads;
+            return rawMesh;
           },
-        });
-        return { ...part, mesh: wrappedMesh };
+        };
       },
     );
   const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
@@ -459,18 +460,22 @@ test("closure-prepare guard: prepareHumanSelfContact.place() reads zero part-mes
   });
   const contact: IHumanSelfContact = prepareHumanSelfContact(skin);
   const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
-  const readsBeforePlace: number = mouthMeshPositionsReads;
-  assert.ok(readsBeforePlace > 0);
+  const readsAfterPrepare: number = mouthPartMeshReads;
+  assert.ok(readsAfterPrepare > 0);
   try {
-    for (let k: number = 0; k < 5; ++k) {
+    // First place() lazily binds each mouth part once on the new instance.
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0 } }).success);
+    assert.ok(contact.place(instance).length > 0);
+    const readsAfterFirstPlace: number = mouthPartMeshReads;
+    for (let k: number = 1; k <= 5; ++k) {
       assert.ok(
         instance.patch({ expressionWeights: { jawOpen: k * 0.2 } }).success,
       );
       const placed: Float64Array = contact.place(instance);
       assert.ok(placed.length > 0);
     }
-    // `place(instance)` must use precomputed partNames/partLengths with zero part.mesh reads.
-    assert.equal(mouthMeshPositionsReads, readsBeforePlace);
+    // Repeated `place(instance)` calls must use precomputed partNames/partLengths with zero part.mesh reads.
+    assert.equal(mouthPartMeshReads, readsAfterFirstPlace);
   } finally {
     instance.dispose();
   }

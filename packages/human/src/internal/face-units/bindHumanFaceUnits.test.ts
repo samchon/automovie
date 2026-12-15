@@ -464,7 +464,7 @@ describe("bindHumanFaceUnits", (): void => {
     }
   });
 
-  test("work-count guard: BVH prunes sample tests sublinearly as grid scales, performs zero full-pool sorts, and skips eigensolves on static regions", (): void => {
+  test("work-count guard: BVH-accelerated pool gather prunes sample tests sublinearly as grid scales, reuses cell pools, and skips eigensolves on static regions", (): void => {
     function buildGrid(
       n: number,
       hasMovers: boolean,
@@ -561,8 +561,8 @@ describe("bindHumanFaceUnits", (): void => {
     const smallCounts: Record<string, number> = measureCounts(smallGrid);
     const largeCounts: Record<string, number> = measureCounts(largeGrid);
 
-    assert.equal(smallCounts.poolSortKeys, 0);
-    assert.equal(largeCounts.poolSortKeys, 0);
+    assert.ok(smallCounts.poolBuilds! > 0 && smallCounts.poolBuilds! < 8);
+    assert.ok(smallCounts.poolHits! > 0);
     assert.equal(smallCounts.eigenSolves, 8);
     assert.equal(largeCounts.eigenSolves, 8);
     // Growing unrelated grid area 4x must keep sample tests bounded well below linear scaling.

@@ -617,16 +617,17 @@ export function prepareHumanJawTargets(
     const [x, y, z]: AutoMovieVector3Tuple = turn.translation;
     const [dx, dy, dz]: AutoMovieVector3Tuple = channel.residual;
     const sameTurnJaw: boolean = dx === 0 && dy === 0 && dz === 0;
-    const placeJaw: IBlendTable = sameTurnJaw
-      ? placeTurn
-      : prepareBlend(
-          {
-            rotation: channel.rotation,
-            translation: [x + dx, y + dy, z + dz],
-          },
-          input.method,
-          jawSlotCount,
-        );
+    const placeJaw: IBlendTable =
+      sameTurnJaw && bound === jawWeights
+        ? placeTurn
+        : prepareBlend(
+            {
+              rotation: channel.rotation,
+              translation: [x + dx, y + dy, z + dz],
+            },
+            input.method,
+            jawSlotCount,
+          );
     const donor: IHumanRigidMotion | undefined = input.motions.get(
       channel.channel,
     );

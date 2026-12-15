@@ -1354,18 +1354,23 @@ describe("blendHumanSkinMotions", (): void => {
   test("work-count guard: deriveHumanLidRig AABB reach culling skips x/y reads on distant unrelated body vertices", (): void => {
     const centre: readonly [number, number, number] = [0.08, 1.58, 0.032];
     const radius: number = 0.012;
-    const globe: number[] = [
-      radius, 0, 0,
-      0, radius, 0,
-      -radius, 0, 0,
-    ];
-    // Near eyelid band vertices (upper and lower) plus 100 distant unrelated vertices
-    // on the same +Z half-body whose Z exceeds `centre[2] + REACH * radius`.
+    const globe: number[] = [];
+    for (let i: number = 0; i <= 16; ++i) {
+      const a: number = (Math.PI * i) / 16;
+      globe.push(radius * Math.cos(a), radius * Math.sin(a), 0);
+    }
+    // Near eyelid margin vertices within `NEAR * radius` (0.0012 m) of the globe
+    // plus 100 distant unrelated vertices on the same +Z half-body whose Z
+    // exceeds `centre[2] + REACH * radius`.
+    const nearRadius: number = radius + 0.0005;
+    const elevRad: number = 0.35;
+    const ax: number = nearRadius * Math.cos(elevRad);
+    const ay: number = nearRadius * Math.sin(elevRad);
     const basePositions: number[] = [
-      centre[0] + radius + 0.002, centre[1] + 0.004, centre[2],
-      centre[0] + radius + 0.002, centre[1] - 0.004, centre[2],
-      centre[0] + radius + 0.002, centre[1] + 0.004, centre[2] + 0.003,
-      centre[0] + radius + 0.002, centre[1] - 0.004, centre[2] + 0.003,
+      centre[0] + ax, centre[1] + ay, centre[2],
+      centre[0] + ax, centre[1] - ay, centre[2],
+      centre[0] + ax, centre[1] + ay, centre[2] + 0.001,
+      centre[0] + ax, centre[1] - ay, centre[2] + 0.001,
     ];
     const extraCount: number = 100;
     const fullPositions: number[] = [...basePositions];
