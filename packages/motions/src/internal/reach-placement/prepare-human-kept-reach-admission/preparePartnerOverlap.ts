@@ -89,15 +89,16 @@ export function preparePartnerOverlap(
       for (let k: number = 0; k < count; ++k) {
         const j: number = both ? k : receivers[k]!;
         const partnerTarget: ITarget | undefined = their[j];
-        const forward: boolean = partnerTarget !== undefined && partnerTarget.limit >= depth;
-        if (!forward && (armTarget === undefined || armTarget.limit < depth)) continue;
+        const forward: ITarget | undefined =
+          partnerTarget !== undefined && partnerTarget.limit >= depth ? partnerTarget : undefined;
+        if (forward === undefined && (armTarget === undefined || armTarget.limit < depth)) continue;
         const b: Part = partner.parts[j]!;
         if (AutoMovieCoreVector3.distance(mine.centres[i]!, other.centres[j]!) >= a.radius + b.radius)
           continue;
         // Ties keep the original order: all arm probes in i,j order,
         // followed by all partner probes in j,i order.
-        if (forward) {
-          const read: Target = targets[j] ??= partnerTarget.bind(other.placed[j]!);
+        if (forward !== undefined) {
+          const read: Target = targets[j] ??= forward.bind(other.placed[j]!);
           const intoPartner: number = read(a.probes, mine.placed[i]!, depth);
           if (intoPartner > depth || (intoPartner === depth && reverse)) {
             depth = intoPartner;
