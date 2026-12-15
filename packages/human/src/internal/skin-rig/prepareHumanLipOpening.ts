@@ -143,6 +143,8 @@ export function prepareHumanLipOpening(
   const sampleLag: Float64Array = Float64Array.from(sampleLagList);
   const sampleLateral: Float64Array = Float64Array.from(sampleLateralList);
   const sampleCorner: Float64Array = Float64Array.from(sampleCornerList);
+  const pivotX: number = pivot[0]!;
+  const pivotY: number = pivot[1]!;
   type Apply = ReturnType<ReturnType<typeof prepareHumanLipOpening>>;
   return (motion: IHumanJawRig.IMotion, carried: Float64Array): Apply => {
     const [retreat, fall]: AutoMovieVector3Tuple = motion.incisorShift;
@@ -172,8 +174,6 @@ export function prepareHumanLipOpening(
     const rad: number = opening ? (motion.flexion * Math.PI) / 180 : 0;
     const rotSin: number = Math.sin(rad);
     const rotCos: number = Math.cos(rad) - 1;
-    const pivotX: number = pivot[0]!;
-    const pivotY: number = pivot[1]!;
     const upperDX: number = cornerX - upperX;
     const upperDY: number = cornerY - upperY;
 

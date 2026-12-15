@@ -38,9 +38,11 @@ describe("prepareHumanLipContact", (): void => {
     });
     const trackedSides: Int8Array = new Proxy(rawSides, {
       get(target: Int8Array, prop: string | symbol): unknown {
-        if (typeof prop === "string" && Number.isInteger(Number(prop)))
-          ++sideReads;
-        return Reflect.get(target, prop);
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++sideReads;
+        const value: unknown = Reflect.get(target, prop, target);
+        return typeof value === "function"
+          ? (value as (...args: unknown[]) => unknown).bind(target)
+          : value;
       },
     });
 
