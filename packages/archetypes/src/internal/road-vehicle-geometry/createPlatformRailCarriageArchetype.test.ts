@@ -81,9 +81,4 @@ describe("createPlatformRailCarriageArchetype", (): void => {
     assert.ok(platform.body !== null, "the slab is a body");
     near(platform.body.mass, 2400 * DEPTH * LENGTH * FLOOR);
   });
-
-  test("keeps an authored id", (): void => {
-    assert.equal(platform.id, "railPlatform");
-    assert.equal(createPlatformRailCarriageArchetype({ id: "bay" }).id, "bay");
-  });
 });

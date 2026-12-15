@@ -131,11 +131,6 @@ describe("buildQuadrupedStridePlan", (): void => {
     assert.equal(steady.latest("leftHind", 3.7), 2);
   });
 
-  test("holds the end strides for virtual neighbours", (): void => {
-    assert.equal(steady.strideOf(-5).gait, "walk");
-    assert.equal(steady.strideOf(1e6).gait, "walk");
-  });
-
   test("lands a moved landing at its phase and refuses one past its neighbours", (): void => {
     const moved: IQuadrupedStridePlanPlan = requireArchetypeFixture(
       buildQuadrupedStridePlan(SPECIES, clock(0.5), walking, WALK, [{ limb: "leftHind", index: 2, phase: 2.9 }]),

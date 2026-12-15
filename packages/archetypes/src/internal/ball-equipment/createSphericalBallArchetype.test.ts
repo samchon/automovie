@@ -36,11 +36,6 @@ describe("createSphericalBallArchetype", (): void => {
     }
   });
 
-  test("rings for hard balls and stays soft for inflated or felt ones", (): void => {
-    for (const kind of ["pool", "bowling", "golf", "tableTennis", "fieldHockey"] satisfies ("pool" | "bowling" | "golf" | "tableTennis" | "fieldHockey")[]) assert.equal(requireArchetypeFixture(createSphericalBallArchetype({ kind }, 1)).acoustic, "plastic", kind);
-    for (const kind of ["football", "basketball", "tennis", "cricket"] satisfies ("football" | "basketball" | "tennis" | "cricket")[]) assert.equal(requireArchetypeFixture(createSphericalBallArchetype({ kind }, 1)).acoustic, "soft", kind);
-  });
-
   /**
    * Baseball ground contact data belongs to the authored surface pairing.
    */

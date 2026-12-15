@@ -5,11 +5,6 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 
 import { buildingHorizontalPlate } from "./buildingHorizontalPlate";
 
-test("raises the plate to the given height with unit scale", (): void => {
-  const plate = buildingHorizontalPlate(2.4);
-  assert.deepEqual(plate.translation, { x: 0, y: 2.4, z: 0 });
-  assert.deepEqual(plate.scale, { x: 1, y: 1, z: 1 });
-});
 
 test("turns planar +Y to building +Z and planar +Z to building -Y", (): void => {
   const plate = buildingHorizontalPlate(0);

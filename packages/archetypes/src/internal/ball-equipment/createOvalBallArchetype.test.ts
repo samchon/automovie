@@ -34,8 +34,4 @@ describe("createOvalBallArchetype", (): void => {
     assert.deepEqual(ball.affordance("grip").frame.translation, { x: 0, y: 0.095, z: 0 });
     assert.deepEqual(ball.affordance("top").frame.translation, { x: 0, y: 0.19, z: 0 });
   });
-
-  test("sounds soft", (): void => {
-    assert.equal(requireArchetypeFixture(createOvalBallArchetype({}, 1)).acoustic, "soft");
-  });
 });

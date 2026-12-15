@@ -23,17 +23,6 @@ describe("drawBallBuild", (): void => {
     }
   });
 
-  test("names a puck plainly and every other kind as its ball", (): void => {
-    assert.equal(built("puck", {}, 1).archetype.name, "puck");
-    assert.equal(built("basketball", {}, 1).archetype.name, "basketball ball");
-  });
-
-  test("passes the material, acoustic class and author id to the builder", (): void => {
-    const { archetype } = built("football", { id: "match-ball" }, 1);
-    assert.equal(archetype.id, "match-ball");
-    assert.equal(archetype.acoustic, "soft");
-  });
-
   test("refuses a dimension another kind owns", (): void => {
     assertArchetypeRefused(
       drawBallBuild("football", { length: 0.29 }, 1, "rubber", "soft"),

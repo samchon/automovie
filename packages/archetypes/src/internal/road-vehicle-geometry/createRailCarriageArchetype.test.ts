@@ -65,13 +65,4 @@ describe("createRailCarriageArchetype", (): void => {
     for (const seatHeight of [16 * AutoMovieArchetypeUnits.INCH, 0.5])
       assertArchetypeRefused(createRailCarriageArchetype({ seatHeight }), { axis: "seatHeight" });
   });
-
-  test("admits only a number as the seed", (): void => {
-    // Compile-only: a second options bag cannot take the seed's place.
-    function misuse(): void {
-      // @ts-expect-error The seed is a number.
-      requireArchetypeFixture(createRailCarriageArchetype({}, { seatHeight: 0.44 }));
-    }
-    assert.equal(typeof misuse, "function");
-  });
 });

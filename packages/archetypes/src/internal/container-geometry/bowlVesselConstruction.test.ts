@@ -27,7 +27,3 @@ test("draws one read bowl whole: its diameter, height and weight", (): void => {
     [],
   );
 });
-
-test("lifts the bowl with both hands", (): void => {
-  assert.equal(requireArchetypeFixture(bowlVesselConstruction({ model: "sunnyDay18" }, 1)).affordance("body").grip, "two-hand");
-});

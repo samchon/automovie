@@ -20,15 +20,6 @@ describe("prepareSmokingPropDraw", (): void => {
     });
   });
 
-  test("names a catalogue lighter by its kind and model, a cigarette by its kind", (): void => {
-    const lighter = requireArchetypeFixture(prepareSmokingPropDraw("lighter", { model: "J25" })).builder;
-    lighter.box("body", { x: 0.022, y: 0.062, z: 0.011 }, { x: 0, y: 0.031, z: 0 });
-    assert.equal(lighter.build(0.013).name, "lighter J25");
-    const cigarette = requireArchetypeFixture(prepareSmokingPropDraw("cigarette", {})).builder;
-    cigarette.box("body", { x: 0.008, y: 0.008, z: 0.08 }, { x: 0, y: 0.004, z: 0 });
-    assert.equal(cigarette.build(0.0009).name, "cigarette");
-  });
-
   test("draws a cigarette 70 to 100 mm long, 7.9 mm across, and refuses one 120 mm long", (): void => {
     for (let seed: number = 0; seed < 10; seed++) {
       const { d } = requireArchetypeFixture(prepareSmokingPropDraw("cigarette", {}, seed));

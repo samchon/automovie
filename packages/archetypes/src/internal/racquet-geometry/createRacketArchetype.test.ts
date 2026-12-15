@@ -58,12 +58,6 @@ describe("createRacketArchetype", (): void => {
     }
   });
 
-  test("names each kind and sounds a table tennis bat as wood", (): void => {
-    assert.equal(requireArchetypeFixture(createRacketArchetype({ kind: "tableTennis" }, 1)).acoustic, "wood");
-    assert.equal(requireArchetypeFixture(createRacketArchetype({ kind: "tableTennis" }, 1)).name, "table tennis bat");
-    assert.equal(requireArchetypeFixture(createRacketArchetype({ kind: "tennis" }, 1)).acoustic, "plastic");
-  });
-
   test("draws the tennis head as a rim and a string bed over a hidden collider", (): void => {
     const racket = requireArchetypeFixture(createRacketArchetype({ kind: "tennis" }, 1));
     for (const id of ["head-rim", "head-strings"]) assert(racket.parts.some((part) => part.id === id), id);

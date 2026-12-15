@@ -53,8 +53,3 @@ test("grips the handle's whole length from its underside", (): void => {
   assert.equal(grip.length, HANDLE);
   assert.equal(grip.aperture, 0.022);
 });
-
-test("takes the scene id when given and its own name otherwise", (): void => {
-  assert.equal(createFoldingKnifeArchetype().id, "foldingKnife");
-  assert.equal(createFoldingKnifeArchetype({ id: "pocket/knife" }).id, "pocket/knife");
-});

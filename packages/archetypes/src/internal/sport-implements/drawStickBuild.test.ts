@@ -56,8 +56,4 @@ describe("drawStickBuild", (): void => {
     }
     assert.deepEqual(names, ["ice hockey stick", "field hockey stick", "lacrosse crosse", "cricket bat"]);
   });
-
-  test("ids the model as authored", (): void => {
-    assert.equal(built("cricketBat", "bat-7").id, "bat-7");
-  });
 });

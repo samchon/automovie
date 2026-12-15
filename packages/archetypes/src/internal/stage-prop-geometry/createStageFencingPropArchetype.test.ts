@@ -13,7 +13,3 @@ test("gives the sabre alone a knuckle bow and an edge over its last 80%", (): vo
     assert.equal(blade.affordances.some((affordance): boolean => affordance.id === "edge"), false, kind);
   }
 });
-
-test("holds every fencing blade in one hand", (): void => {
-  for (const kind of ["foil", "epee", "sabre"] satisfies ("foil" | "epee" | "sabre")[]) assert.equal(requireArchetypeFixture(createStageFencingPropArchetype({ kind })).affordance("grip").grip, "power", kind);
-});

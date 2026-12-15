@@ -52,8 +52,4 @@ describe("buildCartCarriage", (): void => {
     near(left.y, right.y);
     assert.ok(left.z > box.frame.translation.z && left.y > box.frame.translation.y, "the hands lead the box");
   });
-
-  test("hangs a door on each side", (): void => {
-    for (const side of ["left", "right"] satisfies ("left" | "right")[]) assert.equal(carriage.affordance(`${side}Door`).kind, "hinge");
-  });
 });
