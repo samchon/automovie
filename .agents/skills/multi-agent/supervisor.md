@@ -25,11 +25,13 @@ Send one self-contained message stating that it replaces all earlier briefs. Inc
 
 ## Messages
 
-Send only verbatim user orders, the user's answers to reserved decisions and complete briefs. Never reply to completion reports or decide questions within a worker's scope.
+Send only verbatim user orders, the user's answers to reserved decisions and complete briefs. Skip acknowledgments and leave decisions within scope to the worker.
 
 Deliver orders directly to the active turn. Leave no order queued. Relay urgent orders immediately. When instructions, goals or routing change, resend the complete brief with every still-valid queued item. For an inactive recipient, follow [Continuing](continuing.md).
 
 ## Cadence
+
+[Continue the work](continuing.md#continue-the-work) at every milestone and turn end.
 
 Schedule an automatic trigger at the session interval and keep its instructions current. Confirm the auditor's assignment ended and no associated process remains before replacing it.
 

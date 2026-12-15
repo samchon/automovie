@@ -4,7 +4,7 @@
 
 Do the assigned work yourself. Start a subagent only if your brief authorizes it. Resolve gaps in sources, rules, goals and routing within your scope. Choose the design and method, implement the change and verify it.
 
-Carry the assignment through its exit conditions. After a commit, continue any remaining research, implementation, review or verification allowed in the current phase. Keep responsibility for those checks and any repairs.
+Carry the assignment through its exit conditions. At each milestone, continue all remaining work allowed in the current phase. Keep responsibility for verification and repairs.
 
 ## Reports
 

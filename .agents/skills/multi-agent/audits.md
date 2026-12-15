@@ -13,7 +13,7 @@ Look for all violations, including these.
 - Work outside scope, skipped reading, hardcoded values, monkey patches, symptom fixes and [workflow](../development/workflow.md) violations.
 - Approvals, holds, rulings, sequencing or requests for them.
 - Premature reports, questions to the supervisor, unauthorized [messages](supervisor.md#messages), queued orders and incomplete [briefs](supervisor.md#briefs).
-- Excess [workers](supervisor.md#roster), multiple writers, unnecessary splits or replacements, missed [departures](continuing.md) and deferred work left without an owner.
+- Excess [workers](supervisor.md#roster), multiple writers, unnecessary splits or replacements, unauthorized retirements, missed [departures](continuing.md), unassigned checks and owners left inactive with work they can do.
 
 ## Warn the owner
 
