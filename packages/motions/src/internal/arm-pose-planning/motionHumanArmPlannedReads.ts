@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFingeredHumanArmClearance } from "../arm-clearance/HumanArmClearance";
-import { prepareHumanArmPlayed } from "../arm-contact-playback/prepareHumanArmPlayed";
 import { prepareHumanArmPlayedGrasp } from "../arm-contact-playback/prepareHumanArmPlayedGrasp";
 import type { IMotionHumanArmBaseArm } from "../arm-motion-phrases/IMotionHumanArmBaseArm";
 import { motionHumanArmBase } from "../arm-motion-phrases/motionHumanArmBase";
@@ -24,6 +23,7 @@ import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
 import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 import type { IHumanArmPlannedReadsScope } from "./IHumanArmPlannedReadsScope";
+import { blendHumanArmDigits } from "./blendHumanArmDigits";
 import { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
 
 /**
@@ -242,7 +242,7 @@ export function motionHumanArmPlannedReads(
         fingers === undefined || Object.keys(fingers).length === 0
           ? (): boolean => false
           : (t: number): boolean =>
-              t >= span.start - 1e-9 && !held(t) && t < own.ready,
+              t >= span.start - 1e-9 && t < own.ready,
       // Travel and the initial guess share only completed fits of the same
       // cached endpoint inputs.
       fitted: (t: number, pose?: IAutoMoviePose): IAutoMovieMotionHumanArmAngles.IAngles => {
@@ -283,32 +283,51 @@ export function motionHumanArmPlannedReads(
   // (`AutoMovieMotionHumanArmPlayed`), shaped from the entry pose's own
   // fingers over the reach.
   // Constant goal and prefix leave only the contact allowance and the
-  // entry finger blend to vary. Deduplicate structurally equal bases across
-  // all knots within this planning call (discarded on return, law-design.md)
-  // so stationary 1-arm and 2-arm plans (gestures, wardrobe, footwear, blade,
-  // kept reaches) reuse obstacle frames instead of rebuilding them per knot.
+  // entry finger blend to vary. The steady branch shares each hold mask.
   const repeated: (IHumanArmPlannedInstant | undefined)[] | undefined =
     prepared.steady ? [] : undefined;
-  const cachedBases: ICachedBase[] = [];
+  // Exact times remain in byTime. For new times, keep one candidate per
+  // obstacle (or pose) identity and arm phase. A changing hand must never
+  // scan all earlier poses. A bucket hit is only a hint: compare the full
+  // inputs before sharing. Replacing a candidate costs at most a later miss.
+  const cachedBases: Map<object, (ICachedBase | undefined)[]> = new Map();
   function base(t: number): IHumanArmTrajectoryProblem["bases"][number] {
     const sampled: IHumanArmPlannedInstant = instant(t);
     let found: IHumanArmTrajectoryProblem["bases"][number] | undefined =
       sampled.base;
     if (found === undefined) {
-      if (repeated !== undefined && arms.every((arm: IArm): boolean => !arm.reaching(t))) {
-        let slot: number = 0;
-        for (let a: number = 0; a < arms.length; ++a)
-          if (arms[a]!.held(t)) slot |= 1 << a;
-        const prior: IHumanArmPlannedInstant | undefined = repeated[slot];
+      let heldMask: number = 0;
+      let reachingMask: number = 0;
+      for (let a: number = 0; a < arms.length; ++a) {
+        if (arms[a]!.held(t)) heldMask |= 1 << a;
+        else if (arms[a]!.reaching(t)) reachingMask |= 1 << a;
+      }
+      if (repeated !== undefined && reachingMask === 0) {
+        const prior: IHumanArmPlannedInstant | undefined = repeated[heldMask];
         if (prior !== undefined) {
           sampled.fingers = prior.fingers!;
           sampled.base = prior.base!;
           return sampled.base;
         }
-        repeated[slot] = sampled;
+        repeated[heldMask] = sampled;
       }
+      // A goal callback may reuse its outer record. Retain the obstacle
+      // inputs as they stood here, including the clearance that grows them.
       const goals: IAutoMovieHumanLimbGoal[] = arms.map(
-        (arm: IArm): IAutoMovieHumanLimbGoal => arm.goal(t),
+        (arm: IArm): IAutoMovieHumanLimbGoal => {
+          const goal: IAutoMovieHumanLimbGoal = arm.goal(t);
+          return {
+            point: goal.point,
+            bend: goal.bend,
+            clear: goal.clear,
+            clearance: goal.clearance,
+            clearExternal: goal.clearExternal,
+            rests: goal.rests,
+            restsOwn: goal.restsOwn,
+            on: goal.on,
+            touch: goal.touch,
+          };
+        },
       );
       // On the reach the hand is shaped during its transport, by the arm's
       // own weight (`IAutoMovieMotionHumanArmCarry.ICarry`, Jeannerod 1984):
@@ -317,40 +336,35 @@ export function motionHumanArmPlannedReads(
       // shapes (weight 1). So the entry check, the first frame and the played
       // digits read the hand on screen at the cut, and the fingers do not
       // snap to the action's hand a frame later.
+      const current: IHumanArmPlannedAtResult = at(t);
+      const poseAt: IAutoMoviePose = current.pose;
       const shaped: IAutoMovieMotionHumanPosture["joints"][] = arms.map(
         (arm: IArm): IAutoMovieMotionHumanPosture["joints"] =>
           arm.grasp(
-            at(t).pose,
-            at(t).posture,
+            poseAt,
+            current.posture,
             (): IAutoMovieMotionHumanArmAngles.IAngles => arm.fitted(t),
           ),
       );
       const states: IAutoMovieMotionHumanPosture["joints"][] = arms.map(
         (arm: IArm, a: number): IAutoMovieMotionHumanPosture["joints"] =>
-          arm.reaching(t)
-            ? prepareHumanArmPlayed(
-                [0, 1],
-                [arm.fingers, shaped[a]!],
-              )(arm.weight(t))
+          (reachingMask & (1 << a)) !== 0
+            ? blendHumanArmDigits(arm.fingers, shaped[a]!, arm.weight(t))
             : shaped[a]!,
       );
-      const poseAt: IAutoMoviePose = at(t).pose;
-      let heldMask: number = 0;
-      let reachingMask: number = 0;
-      for (let a: number = 0; a < arms.length; ++a) {
-        if (arms[a]!.held(t)) heldMask |= 1 << a;
-        if (arms[a]!.reaching(t)) reachingMask |= 1 << a;
+      const key: object = goals[0]?.clear ?? goals[1]?.clear ?? poseAt;
+      const slot: number = heldMask | (reachingMask << arms.length);
+      let candidates: (ICachedBase | undefined)[] | undefined = cachedBases.get(key);
+      if (candidates === undefined) {
+        candidates = [];
+        cachedBases.set(key, candidates);
       }
-      const matched: ICachedBase | undefined = cachedBases.find(
-        (entry: ICachedBase): boolean =>
-          entry.pose === poseAt &&
-          entry.heldMask === heldMask &&
-          entry.reachingMask === reachingMask &&
-          sameJointTables(entry.states, states) &&
-          (reachingMask === 0 || sameJointTables(entry.shaped, shaped)) &&
-          sameBaseGoals(entry.goals, goals, heldMask),
-      );
-      if (matched !== undefined) {
+      const matched: ICachedBase | undefined = candidates[slot];
+      if (matched !== undefined &&
+          matched.pose === poseAt &&
+          sameBaseGoals(matched.goals, goals, heldMask) &&
+          sameJointTables(matched.states, states) &&
+          (reachingMask === 0 || sameJointTables(matched.shaped, shaped))) {
         sampled.fingers = states;
         sampled.base = matched.base;
         return matched.base;
@@ -364,9 +378,9 @@ export function motionHumanArmPlannedReads(
             arm.fingered(pose, states[a]!),
           poseAt,
         ),
-        arms.map((arm: IArm, a: number): IMotionHumanArmBaseArm => ({
+        arms.map((_arm: IArm, a: number): IMotionHumanArmBaseArm => ({
           goal: goals[a]!,
-          holding: arm.held(t),
+          holding: (heldMask & (1 << a)) !== 0,
         })),
       );
       // The speed bound reads the fingertip of the hand the action shapes, not
@@ -396,15 +410,13 @@ export function motionHumanArmPlannedReads(
               }),
         };
       }
-      cachedBases.push({
+      candidates[slot] = {
         pose: poseAt,
-        heldMask,
-        reachingMask,
         states,
         shaped,
         goals,
         base: found,
-      });
+      };
       sampled.fingers = states;
       sampled.base = found;
     }
@@ -533,8 +545,6 @@ function prepareWithout(
 /** One resolved arm-planning base reused across structurally identical knots. */
 interface ICachedBase {
   readonly pose: IAutoMoviePose;
-  readonly heldMask: number;
-  readonly reachingMask: number;
   readonly states: readonly IAutoMovieMotionHumanPosture["joints"][];
   readonly shaped: readonly IAutoMovieMotionHumanPosture["joints"][];
   readonly goals: readonly IAutoMovieHumanLimbGoal[];
@@ -662,8 +672,7 @@ function sameLimbGoal(
 
 /**
  * Whether two goal arrays produce identical `motionHumanArmBase` obstacle and
- * rest views. Only `clear`, `clearExternal`, `rests`, and `restsOwn` enter
- * `motionHumanArmBase`.
+ * rest views, including the amount each set of obstacles grows.
  */
 function sameBaseGoals(
   a: readonly IAutoMovieHumanLimbGoal[],
@@ -677,6 +686,7 @@ function sameBaseGoals(
     if (ga === gb) continue;
     if (
       ga.clear !== gb.clear ||
+      !Object.is(ga.clearance, gb.clearance) ||
       ga.clearExternal !== gb.clearExternal ||
       ga.rests !== gb.rests ||
       ga.restsOwn !== gb.restsOwn

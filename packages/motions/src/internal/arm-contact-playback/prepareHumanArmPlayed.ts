@@ -1,13 +1,10 @@
 import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
-import { SIDES } from "../reference-frames/SIDES";
-import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
+import { HUMAN_ARM_PLAYED_BONES } from "./HUMAN_ARM_PLAYED_BONES";
 
 /**
  * The finger state played over the plan's instants: linear in each joint
@@ -43,7 +40,7 @@ export function prepareHumanArmPlayed(
         k: number,
       ): readonly IDigit[] => {
         const b: IAutoMovieMotionHumanPosture["joints"] = states[k + 1]!;
-        return DIGIT_BONES.flatMap((bone: AutoMovieHumanoidBone): IDigit[] => {
+        return HUMAN_ARM_PLAYED_BONES.flatMap((bone: AutoMovieHumanoidBone): IDigit[] => {
           const from: readonly [number, number, number] | undefined =
             a[bone] ?? b[bone];
           return from === undefined
@@ -87,13 +84,3 @@ interface IDigit {
    */
   to: readonly [number, number, number];
 }
-
-/**
- * Both hands' digit bones, each finger's chain in order.
- */
-const DIGIT_BONES: readonly AutoMovieHumanoidBone[] = SIDES.flatMap(
-  (side: AutoMovieHumanSide): AutoMovieHumanoidBone[] =>
-    HUMAN_ARM_PLAYED_FINGERS.flatMap((name: string): AutoMovieHumanoidBone[] =>
-      readHumanDigitBones(side, name),
-    ),
-);

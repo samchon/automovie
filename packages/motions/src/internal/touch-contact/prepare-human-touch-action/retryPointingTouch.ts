@@ -1,8 +1,9 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { touchLegAlternatives } from "./touchLegAlternatives";
@@ -26,13 +27,22 @@ export function retryPointingTouch<T>(
     directed: IAutoMovieMotionHumanEffectorGoal,
     path?: (typeof legs)[number],
   ) => T | undefined,
+  pole?: IAutoMovieVector3,
 ): T | undefined {
   const cone: typeof goal.freedom = goal.freedom;
   if (cone?.type !== "cone" || cone.from >= cone.to || goal.offset !== undefined)
     return undefined;
   const radius: number = (cone.to - cone.from) / 4;
+  // The elbow is usually below the tip. Turning solely across the site
+  // can require more wrist deviation than the joint admits. The shortest
+  // swing toward the elbow turns around +Y cross the target-local pole.
+  // Keep the lateral direction if the pole is absent or across the body.
+  const sign: number = side === "right" ? 1 : -1;
+  const axis: IAutoMovieVector3 = pole !== undefined && sign * pole.x > 0
+    ? AutoMovieCoreVector3.normalize({ x: pole.z, y: 0, z: -pole.x })
+    : { x: 0, y: 0, z: -sign };
   const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
-    { x: 0, y: 0, z: side === "right" ? -1 : 1 },
+    axis,
   )(cone.to - radius);
   const directed: IAutoMovieMotionHumanEffectorGoal = {
     ...goal,

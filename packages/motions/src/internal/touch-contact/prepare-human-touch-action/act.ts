@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -25,12 +25,14 @@ import type {
   IAutoMovieMotionTargetPerson,
   IAutoMovieMotionTargetProp,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanDominance } from "../../../authoring/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
@@ -504,15 +506,16 @@ export function act(
   );
 
   // The approach and the return over the first hand's travel.
-  const measuredTravel: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> | undefined =
-    partnerReach === undefined ? AutoMovieMotionHumanReach.prepareMeasure(context, {
+  const measuredTravel: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasureFrame>> | undefined =
+    partnerReach === undefined ? AutoMovieMotionHumanReach.prepareMeasureFrame(context, {
       limb: `${first}Arm`,
       side: first,
       target: siteOf(firstGoal),
       effector: firstGoal.effector,
     })(0) : undefined;
   if (measuredTravel?.success === false) return withContactWarnings(measuredTravel, ...sites, picked);
-  const travel: number = (measuredTravel?.value ?? partnerReach![first]).travel;
+  const travel: number = (measuredTravel?.value.measured ?? partnerReach![first]).travel;
+  const initialFrame: IAutoMovieRigidTransform | undefined = measuredTravel?.value.frame;
   const measured: IAutoMovieResult<number, IAutoMovieMotionError, null> =
     stroke === null
       ? { success: true, value: 0 }
@@ -800,8 +803,20 @@ export function act(
         stroke === null ? normalApproach : raised !== undefined && lateralPartner,
         stroke === null ? normalApproach : hold > 0 && lateralPartner,
       );
+      // Reuse the existing aimed-frame observation. A separate measurement
+      // could advance a live partner reader or duplicate its warnings.
+      const pole: IAutoMovieVector3 | undefined =
+        pointing && initialFrame !== undefined && nominal.elbow?.type === "preset"
+          ? AutoMovieCoreQuaternion.rotateVector(
+              AutoMovieCoreQuaternion.inverse(initialFrame.rotation),
+              AutoMovieCoreVector3.subtract(
+                AutoMovieMotionHumanBend.prepareArm(context.body, first, nominal.elbow.preset)(context.entry.posture),
+                initialFrame.position,
+              ),
+            )
+          : undefined;
       const alternative: Plan | undefined = retryTouchArm(
-        nominal, firstGoal, pointing, legs, elbow, armOf, retry,
+        nominal, firstGoal, pointing, legs, elbow, armOf, retry, pole,
       );
       if (alternative !== undefined) return alternative;
       if (timingFailure !== undefined) return timingFailure;

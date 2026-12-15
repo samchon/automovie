@@ -61,6 +61,34 @@ test("both wrists move outward without changing the tip, release line or legal s
   }
 });
 
+test("the wrist follows the elbow's tangent without moving the retreat off the normal", (): void => {
+  for (const side of ["left", "right"] as const) {
+    const sign: number = side === "right" ? 1 : -1;
+    const wrist: IAutoMovieVector3 | undefined = retryPointingTouch(
+      side,
+      tip(side),
+      [],
+      (_label: string, directed: IAutoMovieMotionHumanEffectorGoal): IAutoMovieVector3 => {
+        assert.ok(directed.offset && directed.approach);
+        const incoming: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          directed.offset.rotation,
+          directed.approach,
+        );
+        assert.ok(vclose(incoming, { x: 0, y: -1, z: 0 }, 1e-12));
+        return AutoMovieCoreQuaternion.rotateVector(directed.offset.rotation, { x: 0, y: 1, z: 0 });
+      },
+      { x: sign * 3, y: 7, z: 4 },
+    );
+    // The 60-degree cone's outer half is centred at 45 degrees.
+    // A 3:4 tangent splits its sideways component into 3/5 and 4/5.
+    assert.ok(wrist && vclose(wrist, {
+      x: sign * 0.6 * Math.SQRT1_2,
+      y: Math.SQRT1_2,
+      z: 0.8 * Math.SQRT1_2,
+    }, 1e-12));
+  }
+});
+
 test("a refused wrist tries each distinct coupled length once and never multiplies mixed paths", (): void => {
   for (const lift of [0, 0.04, 0.1]) {
     const legs: ReturnType<typeof touchLegAlternatives> = touchLegAlternatives(0.1, lift, true, true);
