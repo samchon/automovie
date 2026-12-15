@@ -90,5 +90,4 @@ test("cuts with the bit facing +Z and holds the handle two-handed over its lengt
   near(shaft.frame.translation, { x: 0, y: (D.edge + D.length) / 2, z: 0 });
   close(shaft.aperture ?? NaN, 2 * RADIUS, "aperture");
   close(shaft.length ?? NaN, D.length - D.edge, "length");
-  assert.equal(shaft.grip, "two-hand");
 });

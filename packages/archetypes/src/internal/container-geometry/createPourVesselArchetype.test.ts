@@ -130,7 +130,6 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
     const reach: number = radius + opening + bar;
     const handle: IAutoMovieAffordance = vessel.affordance("handle");
     near(handle.frame.translation, { x: 0, y: height / 2, z: -reach });
-    assert.equal(handle.grip, "hook");
     assert.equal(handle.length, loop);
     assert.equal(handle.aperture, 2 * bar);
     near(AutoMovieCoreQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });

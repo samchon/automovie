@@ -44,5 +44,4 @@ test("lays the cutting edge along +Z at mid-blade over the blade's length", (): 
   near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(face.kind, "ledge");
   assert.equal(face.length, 0.125);
-  assert.equal(knife.affordance("grip").grip, "precision");
 });

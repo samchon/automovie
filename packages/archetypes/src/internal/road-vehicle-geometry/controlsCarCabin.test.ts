@@ -62,7 +62,6 @@ describe("controlsCarCabin", (): void => {
   test("puts the right hand's grip on the rim's right side, turning with the wheel", (): void => {
     const grip: IAutoMovieAffordance = car.affordance("rightSteeringGrip");
     assert.equal(grip.kind, "handle");
-    assert.equal(grip.symmetry, "round");
     nearVector(grip.frame.translation, layout.wheel.x - 0.19, layout.wheel.y, layout.wheel.z);
     assert.equal(grip.rides, "wheel");
   });

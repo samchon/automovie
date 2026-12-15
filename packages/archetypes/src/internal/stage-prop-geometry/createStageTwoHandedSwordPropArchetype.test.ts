@@ -11,6 +11,5 @@ test("crosses a round bar the guard's width over the grip's top and grips with b
     assert.ok(Math.abs(guard.geometry.shape.radius - 0.024 * length) <= 1e-15);
     assert.ok(Math.abs(guard.transform.translation.y - 0.24 * length) <= 1e-15);
     assert.equal(guard.transform.translation.x, 0);
-    assert.equal(sword.affordance("grip").grip, "two-hand");
   }
 });

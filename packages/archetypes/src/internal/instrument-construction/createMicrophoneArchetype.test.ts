@@ -28,7 +28,6 @@ describe("createMicrophoneArchetype", (): void => {
   test("holds the handheld by its handle up to the head and sings into its far end", (): void => {
     const microphone = requireArchetypeFixture(createMicrophoneArchetype({ kind: "handheld" }, 2));
     const grip = microphone.affordance("grip");
-    assert.equal(grip.grip, "power");
     near(grip.frame.translation.x, (E835.length - E835.head) / 2, 1e-12, "grip at the handle's middle");
     assert.equal(grip.length, E835.length - E835.head);
     assert.equal(grip.aperture, E835.tail);

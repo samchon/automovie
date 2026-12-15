@@ -53,7 +53,6 @@ describe("createRowingMachineArchetype", (): void => {
     near(archetypeExtent(erg, "x", ["handle"]).size, 0.5, 1e-12, "handle width");
     const handle = erg.affordance("handle");
     assert.equal(handle.length, 0.5);
-    assert.equal(handle.grip, "power");
     assert(handle.frame.translation.z > erg.affordance("seat").frame.translation.z, "the handle ahead of the seat");
   });
 

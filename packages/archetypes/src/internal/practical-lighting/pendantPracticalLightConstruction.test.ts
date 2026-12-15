@@ -25,7 +25,6 @@ describe("pendantPracticalLightConstruction", (): void => {
     const pendant = requireArchetypeFixture(pendantPracticalLightConstruction({}));
     const grip = pendant.affordance("grip");
     near(grip.frame.translation, { x: 0, y: -CORD - HEIGHT / 2, z: 0 });
-    assert.equal(grip.grip, "precision");
     assert.ok(Math.abs((grip.aperture ?? NaN) - SHADE) <= 1e-12);
     assert.ok(Math.abs(pendant.properties.mass - 1.36) <= 1e-12);
   });

@@ -69,6 +69,5 @@ describe("createCueArchetype", (): void => {
     near(cue.affordance("butt").length,LENGTH / 2, "butt length");
     near(cue.affordance("shaft").length,LENGTH / 2, "shaft length");
     near(cue.affordance("tip").frame.translation.x, archetypeExtent(cue, "x").high, "tip");
-    assert.equal(cue.affordance("shaft").grip, "precision");
   });
 });

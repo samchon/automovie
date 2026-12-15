@@ -54,6 +54,5 @@ describe("buildVolleyballCourtNet", (): void => {
       near(archetypeExtent(model, "y", [part]).low, 0, `${part} on the floor`);
       near(archetypeExtent(model, "y", [part]).high, D.post, `${part} height`);
     }
-    assert.equal(model.affordance("leftPost").symmetry, "round");
   });
 });

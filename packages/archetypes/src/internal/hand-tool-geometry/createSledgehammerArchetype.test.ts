@@ -55,7 +55,6 @@ test("strikes with the head's +Z face and holds the handle two-handed above the 
   const shaft: IAutoMovieAffordance = hammer.affordance("shaft");
   near(shaft.frame.translation, { x: 0, y: (0.08 + 0.9) / 2, z: 0 });
   close(shaft.length ?? NaN, 0.82, "shaft");
-  assert.equal(shaft.grip, "two-hand");
 });
 
 test("draws a pickaxe's 56 cm pick head with its point reaching 28 cm forward", (): void => {

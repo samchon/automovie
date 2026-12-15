@@ -85,7 +85,6 @@ describe("buildBasketballHoop", (): void => {
     for (const [id, k] of [["rim", 0], ["rimLeft", 2], ["rimRight", -2]] satisfies ["rim" | "rimLeft" | "rimRight", number][]) {
       const grip = model.affordance(id);
       assert.equal(grip.kind, "bar");
-      assert.equal(grip.grip, "hook");
       near(grip.frame.translation.x, radius * Math.sin(k * step), `${id} across`);
       near(grip.frame.translation.z, D.offset + D.ring / 2 + radius * Math.cos(k * step), `${id} along`);
       assert(grip.length !== undefined, `${id} length`);

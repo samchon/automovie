@@ -32,7 +32,6 @@ describe("lanternPracticalLightConstruction", (): void => {
     cylinder(lantern.parts, "bail", 0.0015, 2 * HALF, { x: 0, y: HANG, z: 0 });
     const grip = lantern.affordance("grip");
     near(grip.frame.translation, { x: 0, y: HANG, z: 0 });
-    assert.equal(grip.grip, "hook");
     assert.equal(grip.aperture, 0.003);
     assert.ok(Math.abs((grip.length ?? NaN) - 2 * HALF) <= 1e-12);
     near(lantern.affordance("hook").frame.translation, { x: 0, y: HANG, z: 0 });

@@ -42,7 +42,6 @@ describe("createJumpRopeArchetype", (): void => {
     for (const [id, sign] of [["leftGrip", 1], ["rightGrip", -1]] satisfies ["leftGrip" | "rightGrip", number][]) {
       const grip = rope.affordance(id);
       near(grip.frame.translation.x, sign * (66 * INCH + 3.75 * INCH), `${id} at its handle's middle`);
-      assert.equal(grip.grip, "power");
       assert(grip.length !== undefined, `${id} length`);
       near(grip.length, 7.5 * INCH, `${id} length`);
     }

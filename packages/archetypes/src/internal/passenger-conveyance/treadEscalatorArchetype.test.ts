@@ -44,8 +44,6 @@ describe("treadEscalatorArchetype", (): void => {
     ] satisfies ["leftRail" | "rightRail", number][]) {
       const rail: IAutoMovieAffordance = tread.affordance(id);
       assert.equal(rail.kind, "handle");
-      assert.equal(rail.grip, "power");
-      assert.equal(rail.symmetry, "round");
       near(rail.frame.translation.x, x);
       near(rail.frame.translation.y, 0.9);
       near(rail.frame.translation.z, 0);

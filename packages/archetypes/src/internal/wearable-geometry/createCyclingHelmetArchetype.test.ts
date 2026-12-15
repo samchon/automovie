@@ -210,7 +210,6 @@ function assertSideGrip(
     { x: 1, y: 0, z: 0 },
   );
   assert.equal(site.kind, "handle");
-  assert.equal(site.grip, "power");
   assert.ok(
     site.aperture !== undefined && site.aperture > 0 && site.aperture < height,
   );

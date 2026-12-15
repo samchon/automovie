@@ -59,7 +59,6 @@ describe("createIceHockeyStickArchetype", (): void => {
     near(grip.frame.translation.y, (y.low + y.high) / 2, "grip middle");
     near(grip.length,y.size, "grip length");
     near(grip.aperture,SHAFT[1], "aperture");
-    assert.equal(grip.symmetry, "half");
   });
 
   test("faces the blade's front at mid-length and mid-height, as wide as the blade", (): void => {

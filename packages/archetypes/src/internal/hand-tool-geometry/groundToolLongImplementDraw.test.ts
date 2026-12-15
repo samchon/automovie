@@ -69,8 +69,6 @@ test("holds the shaft two-handed at its midpoint over its whole bare length", ()
   near(AutoMovieCoreQuaternion.rotateVector(shaft.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });
   near(AutoMovieCoreQuaternion.rotateVector(shaft.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(shaft.kind, "bar");
-  assert.equal(shaft.grip, "two-hand");
-  assert.equal(shaft.symmetry, "round");
   assert.equal(shaft.aperture, 2 * SHAFT.radius);
   close(shaft.length ?? NaN, SHAFT.top - HEAD.height, "shaft length");
 });

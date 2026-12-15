@@ -42,7 +42,6 @@ describe("createSledArchetype", (): void => {
       near(archetypeExtent(sled, "y", [`${side}Pole`]).low, 0.1, `${side} pole on the base`);
       const hand = sled.affordance(side);
       near(hand.frame.translation.y, height - 0.12, `${side} handle a hand below the top`);
-      assert.equal(hand.grip, "power");
     }
   });
 

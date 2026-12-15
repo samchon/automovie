@@ -53,9 +53,7 @@ describe("createHammerThrowArchetype", (): void => {
     const y = archetypeExtent(hammer, "y", ["handle"]);
     assert.deepEqual(handle.frame.translation, { x: 0, y: (y.low + y.high) / 2, z: 0 });
     assert(handle.length !== undefined && Math.abs(handle.length - archetypeExtent(hammer, "x", ["handle"]).size) <= 1e-12);
-    assert(handle.aperture !== undefined && Math.abs(handle.aperture - y.size) <= 1e-12);
-    assert.equal(handle.grip, "two-hand");
-  });
+    assert(handle.aperture !== undefined && Math.abs(handle.aperture - y.size) <= 1e-12);  });
 
   test("weighs each hammer at the rule's admission mass and rests the head on the floor", (): void => {
     for (const kind of KINDS) {

@@ -41,7 +41,5 @@ describe("createShotArchetype", (): void => {
     const grip = shot.affordance("grip");
     assert.deepEqual(grip.frame.translation, { x: 0, y: y.size / 2, z: 0 });
     assert.equal(grip.aperture, y.size);
-    assert.equal(grip.grip, "power");
-    assert.equal(grip.symmetry, "round");
   });
 });

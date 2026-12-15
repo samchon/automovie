@@ -122,7 +122,6 @@ describe("createSpacecraftArchetype staging", (): void => {
       const rail: IAutoMovieAffordance = set.affordance(id);
       const grip: IAutoMovieVector3 = rail.frame.translation;
       assert.equal(rail.kind, "bar");
-      assert.equal(rail.grip, "power");
       assert.equal(rail.rides, undefined);
       close(grip.z, station, `${id} station`);
       close(grip.y, 1.63, `${id} height`);

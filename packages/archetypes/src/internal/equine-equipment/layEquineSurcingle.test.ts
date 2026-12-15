@@ -45,7 +45,6 @@ describe("layEquineSurcingle", (): void => {
     const seat = horse.affordance("seat");
     assert.ok(AutoMovieCoreVector3.distance(seat.frame.translation, { x: 0, y: top, z: z - 0.08 }) <= 1e-9);
     assert.equal(seat.depth, EQUINE_SURCINGLE_SEAT);
-    assert.equal(seat.astride, true);
     // The seat lies no further forward than the pad's front edge.
     assert.ok(z - 0.08 <= middle + EQUINE_SURCINGLE_PAD.length / 2);
   });

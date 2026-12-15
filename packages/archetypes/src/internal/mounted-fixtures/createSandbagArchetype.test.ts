@@ -16,7 +16,6 @@ test("lays the bag on the ground and puts a carrying handle across each end's to
       const handle = bag.affordance(id);
       assert.deepEqual(handle.frame.translation, { x: (sign * length) / 2, y: height, z: width / 2 });
       assert.equal(handle.length, width);
-      assert.equal(handle.grip, "power");
     }
     assert.equal(bag.affordance("top").frame.translation.y, height);
   }

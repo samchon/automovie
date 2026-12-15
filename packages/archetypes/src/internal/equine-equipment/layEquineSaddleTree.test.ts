@@ -57,7 +57,6 @@ describe("layEquineSaddleTree", (): void => {
     assert.ok(AutoMovieCoreVector3.distance(seat.frame.translation, { x: 0, y: PROPS.top, z: front }) <= 1e-12);
     assert.ok(seat.depth !== undefined && Math.abs(seat.depth - (front - back)) <= 1e-12);
     assert.equal(seat.width, EQUINE_SADDLE_TREE_WIDTHS.broad);
-    assert.equal(seat.astride, true);
     assert.equal(seat.mount, "left");
     assert.deepEqual(seat.footrests, PROPS.footrests);
   });

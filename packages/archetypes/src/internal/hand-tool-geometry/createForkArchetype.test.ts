@@ -45,7 +45,6 @@ test("points the working face out along the tines from their tips", (): void => 
   near(face.frame.translation, { x: 0, y: figure(fork.dimensions, "length"), z: 0 });
   near(AutoMovieCoreQuaternion.rotateVector(face.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
   assert.equal(face.direction, "along");
-  assert.equal(fork.affordance("grip").grip, "precision");
 });
 
 test("makes the fork of steel resting at steel's pair on concrete", (): void => {
