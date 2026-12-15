@@ -1,10 +1,39 @@
 # Motion, tests and human skin in PR #5159
 
-[PR #5159](https://github.com/samchon/automovie/pull/5159) combines the motion and test changes with [PR #5160](https://github.com/samchon/automovie/pull/5160) on `perf/motion-production`. The first combined head was `546d5aa0c1`. The [combined motion profile](motion-5132.md) and [test run](https://github.com/samchon/automovie/actions/runs/49350451626) failed on that head. The tables below cover earlier revisions.
+[PR #5159](https://github.com/samchon/automovie/pull/5159) combines motion, tests and [human skin preparation](https://github.com/samchon/automovie/pull/5160) on `perf/motion-production`. Reduce preparation cost first so the next stabilization round can exercise more cases. Keep the same seeds, deadlines and acceptance limits. Use `bb709b98b4` as the comparison point for this batch.
 
 ## Motion results
 
-For the later `70e51b568f` run, see [shared motion primitives](motion-primitives.md) for the stage totals, failures during preparation and rules for comparing the next run.
+The [report on `bb709b98b4`](https://github.com/samchon/automovie/actions/runs/49462658798/job/152267694343) checked merge `a45534a950`. All 16 shards contributed [1,093 distinct cases](https://github.com/samchon/automovie/actions/runs/49462658798/artifacts/16843656884). Only 860 met budget. Another 28 completed over budget, 196 refused and nine timed out during preparation.
+
+Use the 667 matched cases to compare preparation. The [earlier run](https://github.com/samchon/automovie/actions/runs/49460209083) lost [shard 8 during installation](motion-profile.md), leaving 1,025 IDs in common. Of the 816 cases that completed in both runs, 112 lacked a composition digest and 37 changed duration.
+
+| Selection | Cases | `83e98ebbdf` | `bb709b98b4` | Change in summed preparation |
+| --- | ---: | ---: | ---: | ---: |
+| Same ID, digest, duration and frame count | 667 | 1,430.91 s | 1,314.68 s | −8.12% |
+| All IDs completed in both runs | 816 | 1,689.35 s | 1,532.32 s | −9.30% |
+
+These totals span parallel workers. Each revision ran once, so runner variation remains unknown. Track refusals and timeouts separately to avoid crediting an earlier exit as a faster solution.
+
+All 28 slow cases met the mean frame budget. With sampling unchanged, their individual film budgets require at least 115.16 s of combined preparation savings. The [profile guide](../ci/motion-profiles.md#pr-5159-preparation-costs) explains how to compare those costs with the placement records introduced in `33c6ba0a3b`. The baseline lacks those records.
+
+### Website CPU samples
+
+The [website bake on `83e98ebbdf`](https://github.com/samchon/automovie/actions/runs/49460209138/job/152255114480) stopped after dispatching 196 of 359 jobs. The samples below cover the last 20 seconds of each timed-out job. A caller's share includes its callees. Use these shares to select work for inspection. They cannot predict time savings across a whole take.
+
+| Scene | Website CPU samples at 12 fps | Profile take 0 at 24 fps on `bb709b98b4` |
+| --- | --- | --- |
+| `snapshot` | Arm planning 77.7% | Refused after 82.4 s with a 111.6 mm target error |
+| `stage-slap` | Contact 74.4%, garbage collection 25.6% | Timed out |
+| `chokehold` | Arm reach retries 81.6% | Timed out |
+| `sled-and-carry` | Expanded grip search 82.2% | Timed out |
+| `workshop` | Expanded grip search 82.3% | Refused after 94.6 s with a handle mismatch |
+
+In the full profile, all four `stage-slap` variants, three `chokehold` variants and two `sled-and-carry` variants reached 120 s. Trace [grip search](motion-methods-survey.md#grip-search), [arm candidates](motion-arm-candidates.md) and [partner evaluation](motion-source-survey.md#share-the-fixed-parts-of-partner-evaluation) before attributing the elapsed time to the first reported error.
+
+### Earlier motion runs
+
+The first combined head `546d5aa0c1` failed its [motion profile](motion-5132.md) and [test run](https://github.com/samchon/automovie/actions/runs/49350451626). See [shared motion primitives](motion-primitives.md) for the `70e51b568f` stage totals.
 
 The [report for `0d8b3aeaf3`](https://github.com/samchon/automovie/actions/runs/49385631634/job/152002103575) failed with all 1,093 indices present. The [profile](https://github.com/samchon/automovie/actions/runs/49385631634/artifacts/16807287293) records checkout `f0935707cc`. All IDs and composition digests match the run on `4b917337d5`. Of 921 takes within budget, nine were previously slow. Of 60 slow takes, eight previously met budget.
 
@@ -49,9 +78,13 @@ No row timed out. All refusals came from scenes. The six slowest rows by elapsed
 
 [The profiler](../../website/build/profileServe.ts) marks a case slow when mean sampling time exceeds the frame interval or preparation plus sampling exceeds a positive film duration. The [100 ms preparation target](handover.md#can-ordinary-actions-prepare-in-under-100-ms) measures a different cost. Only 57 of the 147 `trial` rows prepared in under 100 ms. The rows for `plank`, `pushUp` and `sidePlank` took 130.3, 140.7 and 250.0 ms respectively.
 
-Check the next profile for the effects of grasp reuse and reduced support frames in `621a5984c1`, grip and support transitions in `70d108b72d` and seated clearance in `896708fd38`. The later grip changes in `53f21e7085` require a run that includes that commit.
-
 ## Unit and integration results
+
+On `bb709b98b4`, the [unit suites](https://github.com/samchon/automovie/actions/runs/49462658785/job/152263300653) passed 26,530 of 26,553 cases. Motions accounted for 21 failures, human for one and CLI for one. [Integration](https://github.com/samchon/automovie/actions/runs/49462658785/job/152263300279) passed all 18 cases. The [aggregate job](https://github.com/samchon/automovie/actions/runs/49462658785/job/152269493440) propagated the unit failure.
+
+For runs containing `04ee1eb0b2`, `0824091aeb` and `233f58ded3`, follow the nine in-memory cases in the archetypes unit suite and the nine host scenarios in [E2E](../../.github/workflows/e2e.yml). [Test run](../../.github/workflows/test-run.yml) combines both outcomes. The 18 passes above predate this change.
+
+### Earlier test runs
 
 On `0d8b3aeaf3`, [integration passed](https://github.com/samchon/automovie/actions/runs/49385631704). The [aggregate job](https://github.com/samchon/automovie/actions/runs/49385631704/job/152004261528) propagated the [15 unit failures](https://github.com/samchon/automovie/actions/runs/49385631704/job/151995796554). Use the following groups to reproduce the failures with the original limits.
 
@@ -75,15 +108,21 @@ Compare the same `Run the unit suites` step. The jobs include setup time and run
 
 The difference was 132 seconds. The second run predates the folded delegator suites in `1c26f77f0d`, restored assertions in `c028e649dc`, texture closure tests in `0a2f85a297` and shared construction realizations in `4170b1dff3`. Check those changes together for coverage and runtime. The separate [website check](https://github.com/samchon/automovie/actions/runs/49342521934) failed on `00d42951b4`. The [combined website run](https://github.com/samchon/automovie/actions/runs/49350451747) includes the fixture and entry point changes in `ccade843c1` and `087473b6c0`.
 
-The [test program type check](https://github.com/samchon/automovie/actions/runs/49350455570) failed on `546d5aa0c1` at line 19 of `measureRenderTextureClosure.test.ts`. The [core test changes](core-tests.md) in `318c94aa28` supply the missing `a` and `hex` fields. A later run must verify the correction.
+The [test program type check](https://github.com/samchon/automovie/actions/runs/49350455570) failed on `546d5aa0c1` at line 19 of `measureRenderTextureClosure.test.ts`. The [core test changes](core-tests.md) in `318c94aa28` supply the missing `a` and `hex` fields.
 
 See the [runner, host and human test coverage](remaining-tests.md) for isolation checks, geometry cases and the limits of earlier local runs.
 
 ## Skin preparation and rendering
 
-The merge through `1cc650835d` brought in the [human campaign](https://github.com/samchon/automovie/issues/5152). The [handover](https://github.com/samchon/automovie/pull/5160#issuecomment-7705096619) links the plans for [geometry and GPU morphs](https://github.com/samchon/automovie/pull/5160#issuecomment-7706298717) and [parallel preparation and editing](https://github.com/samchon/automovie/pull/5160#issuecomment-7706299667). The following targets still require measurements on the integrated implementation.
+The [F1 preparation job on `bb709b98b4`](https://github.com/samchon/automovie/actions/runs/49462658779/job/152263301543) passed five of six checks. The version 54 archive occupied 9.566 MiB. Warm loads took 158.29 ms from disk and 146.72 ms from memory. The decoded skin passed integrity checks and the archives matched byte for byte with zero, one and four workers.
 
-The [construction and fixed master topology](human-5146-construction-lod.md) in `7e3e40f277` and `092446e2ff` target 40,000 to 80,000 vertices. The [archive and CLI cache](human-archive.md) use this preset through `4c17cfa08c`. Check the worker host in `4709b6fce6` together with the restoration, cache identity and failure handling changes in `4b392d8087`. Verify the version 52 digest pins before timing cache hits.
+Cold preparation took 70.601 s, exceeding the 25 s limit by 45.601 s. In that four-worker run, [construction](human-5146-construction-lod.md) took 15.432 s, [realization](human-5150-workers.md) 29.182 s and the eye and mouth pieces 7.702 s. These intervals total 52.316 s. The job did not time conic conversion, recursive evaluation, joins, cuts, meshing or smoothing individually. Their relative costs and the effect of worker startup remain unknown.
+
+In runs containing `a577f86804`, read the [construction profile](human-5146-construction-lod.md#implemented-opt-in-per-family-and-stage-profiling) from the synchronous `parity-w0` invocation. Use `cold-w4` for the cold limit. The two invocations have different worker counts, so the synchronous breakdown cannot establish the four-worker cost of an individual stage.
+
+Compare the full skinned vertex count with the 40,000 to 80,000 target. The 36,133 body vertices alone cannot establish that count. Check [archive identity](human-archive.md), [typed decoding](human-5148-decode.md) and [preparation loops](human-5151-hotloops.md) against the same preset.
+
+The [human campaign](https://github.com/samchon/automovie/issues/5152) and [handover](https://github.com/samchon/automovie/pull/5160#issuecomment-7705096619) also require [GPU morph checks](https://github.com/samchon/automovie/pull/5160#issuecomment-7706298717) and [live parameter editing](https://github.com/samchon/automovie/pull/5160#issuecomment-7706299667). The archive job does not establish GPU memory use, edit latency, position error or visual quality.
 
 Use the [texture allocation and readback calculations](render-sparse-morph-and-readback.md) to compare the inventory with [live rendering and edits](sparse-morphs.md) in `21a44f6dbd`.
 
@@ -97,6 +136,10 @@ Use the [texture allocation and readback calculations](render-sparse-morph-and-r
 After motion and unit work passes verification, capture each F1 set separately and compare `body-closeups`, `combined-matrix`, `expression-matrix` and `mouth-matrix` at 960 × 960 against a baseline captured in a clean clone of `origin/master`. Any visual regression remains open.
 
 ## Source comparisons
+
+The [Godot comparison](godot-comparison.md) maps 250 tasks across AutoMovie `522c294930` and Godot `7c97c297793c`. It covers source capabilities only.
+
+For a moving target, start with [evaluation at the scheduled event](motion-source-survey.md#evaluate-a-moving-target-at-its-event). Check the [conditions for sharing inverse kinematics inputs](motion-methods-survey.md#shared-targets-and-inverse-kinematics) before reusing a pose across candidates. Both surveys describe proposals. Their work counts do not establish speedups.
 
 The local checkouts under `D:/github/contributions` supply the following implementation references. Each link pins the inspected revision.
 

@@ -6,11 +6,14 @@ Start with the [measurements and open work](optimization/performance-5159.md) fo
 
 | Question | Start here |
 | --- | --- |
-| Where does motion preparation spend time? | [Shared motion primitives and the `70e51b568f` profile](optimization/motion-primitives.md) |
-| Which cases missed their budgets? | [Motion results](optimization/performance-5159.md#motion-results) and [the 100 ms investigation](optimization/handover.md#can-ordinary-actions-prepare-in-under-100-ms) |
+| Which motion costs changed on the same inputs? | [Motion results](optimization/performance-5159.md#motion-results) and [how to compare CI profiles](ci/motion-profiles.md#pr-5159-preparation-costs) |
+| Where can preparation avoid repeated work? | [Shared primitives](optimization/motion-primitives.md), [arm candidates](optimization/motion-arm-candidates.md), [arm keys](optimization/motion-key-planning.md), [curve evaluation](optimization/motion-curve-evaluation.md) and [floor support](optimization/floor-support.md) |
+| Which proposed optimizations should we measure? | [Work counts and reasons to reject a shortcut](optimization/motion-source-survey.md) and [independent comparisons with animation and solver implementations](optimization/motion-methods-survey.md) |
+| Which scenes exceeded the time limit? | [Website CPU samples and profile timeouts](optimization/performance-5159.md#website-cpu-samples) and [the separate 100 ms target for ordinary actions](optimization/handover.md#can-ordinary-actions-prepare-in-under-100-ms) |
 | Which tests ran on each revision? | [Unit and integration results](optimization/performance-5159.md#unit-and-integration-results) and [core test coverage](optimization/core-tests.md) |
 | What remains for the human model? | [Skin preparation and rendering](optimization/performance-5159.md#skin-preparation-and-rendering) and [readback and clone identity](oss/render-readback-and-clone-identity.md) |
 | Which upstream implementations inform the design? | [Source comparisons](optimization/performance-5159.md#source-comparisons), [sampling](oss/precompute-sampling.md) and the [open-source index](oss/README.md) |
+| How does AutoMovie compare with Godot? | [Shared tasks](optimization/godot-comparison.md#shared), [AutoMovie only](optimization/godot-comparison.md#automovie-only) and [Godot only](optimization/godot-comparison.md#godot-only) |
 
 ## Earlier work
 
