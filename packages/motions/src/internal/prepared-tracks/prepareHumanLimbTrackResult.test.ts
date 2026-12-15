@@ -25,6 +25,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanBody } from "../test/human/motionHumanBody";
+import { assertDeepClose } from "../test/motions/assertDeepClose";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import { prepareKeyProjection } from "./prepare-fit-human-limb-key/prepareKeyProjection";
@@ -212,6 +213,19 @@ test("only identical projections share a hold and a return to the entry", (): vo
   assert.equal(solves, 4);
 });
 
+/** Numeric parity includes signed zero and the presence of optional fields. */
+function assertExactReading(actual: unknown, expected: unknown): void {
+  assertDeepClose(actual, expected, "limb reading", 0);
+  function signs(a: unknown, b: unknown): void {
+    if (b === 0) assert.ok(Object.is(a, b));
+    if (b === null || typeof b !== "object") return;
+    const record: Record<string, unknown> = a as Record<string, unknown>;
+    assert.deepEqual(Object.keys(record).sort(), Object.keys(b).sort());
+    for (const [key, value] of Object.entries(b)) signs(record[key], value);
+  }
+  signs(actual, expected);
+}
+
 test("a preparation retains the opening and only the latest distinct endpoint", (): void => {
   const { pose, goal }: IScene = scene();
   const endpoints: Record<string, IHumanLimbKey["goal"]> = {
@@ -227,13 +241,17 @@ test("a preparation retains the opening and only the latest distinct endpoint", 
     );
     for (const name of sequence)
       read({ ...pose, joints: [...pose.joints] }, { ...endpoints[name]! }, []);
-    assert.deepEqual(calls, Array.from(expected, (name: string): number => endpoints[name]!.point.y));
+    assertExactReading(calls, Array.from(expected, (name: string): number => endpoints[name]!.point.y));
   }
   check("A".repeat(64), "A");
   check("AB".repeat(64), "AB");
   check("ABBA", "AB");
   check("ABCCA", "ABC");
   check("ABCCAB", "ABCB");
+  const a: IHumanLimbKey["goal"] = endpoints["A"]!;
+  endpoints["A"] = { ...a, point: { ...a.point, y: 0 } };
+  endpoints["B"] = { ...a, point: { ...a.point, y: -0 } };
+  check("ABABAB", "AB");
 });
 
 test("a different pose, pole or placed side misses and live inputs always bypass", (): void => {
@@ -260,7 +278,7 @@ test("a different pose, pole or placed side misses and live inputs always bypass
     family: { key: "choice", owner: {}, axes: [], at: (): typeof a => a },
   };
   function compare(args: Input, expected: number): void {
-    assert.deepEqual(read(...args), project(...args));
+    assertExactReading(read(...args), project(...args));
     assert.equal(calls, expected);
   }
   compare([{ ...pose }, goal(0.15, 0.2), []], 1);
@@ -274,8 +292,8 @@ test("a different pose, pole or placed side misses and live inputs always bypass
   ];
   for (const [index, args] of bypass.entries()) {
     const direct: IAutoMovieSeededChainFit = project(...args);
-    assert.deepEqual(read(...args), direct);
-    assert.deepEqual(read(...args), direct);
+    assertExactReading(read(...args), direct);
+    assertExactReading(read(...args), direct);
     assert.equal(calls, 6 + index * 2);
   }
   compare([pose, a, []], 10);
@@ -299,7 +317,7 @@ test("alternating fits retain the key clock, work reports and shuffled joint sam
   const actual: IAutoMovieMotionHumanPreparedLimb = requireMotionValue(result);
   assert.deepEqual(work, sequence.map((): IAutoMovieMotionHumanWork =>
     ({ kind: "fit", operation: "fitHumanLimb", command: "test" })));
-  assert.deepEqual(actual.position.times, [0, 1, 2, 3, 4, 5]);
+  assertExactReading(actual.position.times, [0, 1, 2, 3, 4, 5]);
   // A single pending key uses the projector directly. Fit each key in
   // isolation before assembling the independent curve reference.
   const reference: IHumanLimbKey[] = sequence.map((key: IHumanLimbKey, i: number): IHumanLimbKey => ({
@@ -309,8 +327,8 @@ test("alternating fits retain the key clock, work reports and shuffled joint sam
   const isolated: ReturnType<typeof prepareHumanLimbTrackResult> =
     prepareHumanLimbTrackResult(keys({ end: 5, keys: reference }));
   const expected: IAutoMovieMotionHumanPreparedLimb = requireMotionValue(isolated);
-  assert.deepEqual(result.warnings, isolated.warnings);
-  assert.deepEqual(actual, expected);
+  assertExactReading(result.warnings, isolated.warnings);
+  assertExactReading(actual, expected);
   function sample(track: IAutoMovieMotionHumanPreparedLimb): (t: number) => IAutoMovieMotionHumanPosture {
     const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(body, track);
     return (t: number): IAutoMovieMotionHumanPosture => {
@@ -328,7 +346,7 @@ test("alternating fits retain the key clock, work reports and shuffled joint sam
     { length: 11 }, (_: unknown, i: number): IAutoMovieMotionHumanPosture => control(i / 2),
   );
   for (const i of [10, 0, 7, 1, 9, 2, 5, 8, 4, 6, 3, 7, 0])
-    assert.deepEqual(read(i / 2), ordered[i]);
+    assertExactReading(read(i / 2), ordered[i]);
   const last: IHumanLimbKey = sequence[5]!;
   const declined: IAutoMovieMotionError = refusal(keys({
     end: 5,
@@ -352,7 +370,7 @@ test("alternating fits retain the key clock, work reports and shuffled joint sam
         ({ success: true, value: expected.position, warnings }),
     }));
   assert.equal(observed.success, true);
-  assert.deepEqual(observed.warnings?.map((warning: IAutoMovieMotionError): number | undefined =>
+  assertExactReading(observed.warnings?.map((warning: IAutoMovieMotionError): number | undefined =>
     warning.location?.filmTime), [1, 4]);
 });
 
@@ -451,7 +469,7 @@ test("takes an authored place curve in place of the fitted one", () => {
     },
   }));
   assert.equal(track.position, authored);
-  assert.deepEqual(seen, [props.keys]);
+  assertExactReading(seen, [props.keys]);
 });
 
 test("a prescribed drive uses the joint frames that kept the contact fixed", () => {

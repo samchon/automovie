@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import { AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
@@ -22,6 +23,18 @@ import { observeHumanReach } from "./observeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
 import { prepareHumanReachTrajectoryArmResult } from "./prepareHumanReachTrajectoryArmResult";
 import { prepareHumanReachTrajectoryLeg } from "./prepareHumanReachTrajectoryLeg";
+
+function sameScalars(actual: readonly number[], expected: readonly number[]): void {
+  assert.equal(actual.length, expected.length);
+  for (const [i, value] of expected.entries()) {
+    assert.ok(nclose(actual[i]!, value, 0));
+    if (value === 0) assert.ok(Object.is(actual[i], value));
+  }
+}
+
+function samePoint(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
+  sameScalars([actual.x, actual.y, actual.z], [expected.x, expected.y, expected.z]);
+}
 
 test("a frozen partner binds once while a live partner follows the reaction clock", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -59,7 +72,7 @@ test("a frozen partner binds once while a live partner follows the reaction cloc
     });
   }
   const frozen: Reader = prepare("frozen");
-  assert.deepEqual(calls, [1.5]);
+  sameScalars(calls, [1.5]);
   const axes: number[] = [];
   for (const t of [0.25, 0.75]) {
     const at: IAutoMovieRigidTransform = requireMotionValue(observeHumanReach(
@@ -69,8 +82,8 @@ test("a frozen partner binds once while a live partner follows the reaction cloc
     assert.equal(at.rotation.w, 0);
   }
   assert.equal(frozen(standing, 0).position.x, 1.5);
-  assert.deepEqual(axes, [1, 1]);
-  assert.deepEqual(calls, [1.5]);
+  sameScalars(axes, [1, 1]);
+  sameScalars(calls, [1.5]);
   const live: Reader = prepare("live");
   for (const [t, expected] of [[0.75, 1.75], [0.25, 1.125], [0.5, 1.5]] as const)
     assert.equal(requireMotionValue(observeHumanReach(live, standing, t)).position.x, expected);
@@ -108,7 +121,7 @@ test("read-first and observe-first retain their opening across mutable prop and 
         },
       },
     );
-    assert.deepEqual(calls, [1.5]);
+    sameScalars(calls, [1.5]);
     prop.frame(2);
     const axes: number[] = [];
     function observe(): IAutoMovieRigidTransform {
@@ -126,8 +139,8 @@ test("read-first and observe-first retain their opening across mutable prop and 
       assert.equal(sample.position.x, 1.5);
       assert.equal(sample.rotation.z, 1);
     }
-    assert.deepEqual(axes, first === "read" ? [1, 1] : [1, 1, 1]);
-    assert.deepEqual(calls, [1.5, 2]);
+    sameScalars(axes, first === "read" ? [1, 1] : [1, 1, 1]);
+    sameScalars(calls, [1.5, 2]);
   }
 });
 
@@ -170,9 +183,9 @@ test("a frozen site keeps warnings and refusals at the opening film second", asy
       },
     );
     assert.equal(read.fixed, undefined);
-    assert.deepEqual(calls, [1.5]);
+    sameScalars(calls, [1.5]);
     if (refused) assert.throws((): IAutoMovieRigidTransform => read(context.entry.posture, 0));
-    else assert.deepEqual(read(context.entry.posture, 0).position, frame.position);
+    else samePoint(read(context.entry.posture, 0).position, frame.position);
     for (const t of [0.75, 0.25]) {
       const result: ReturnType<typeof observeHumanReach<IAutoMovieRigidTransform>> =
         observeHumanReach(read, context.entry.posture, t);
@@ -180,7 +193,7 @@ test("a frozen site keeps warnings and refusals at the opening film second", asy
       assert.equal(result.warnings?.[0]?.location?.filmTime, 1.5);
       if (!result.success) assert.equal(result.errors[0]?.location?.filmTime, 1.5);
     }
-    assert.deepEqual(calls, [1.5]);
+    sameScalars(calls, [1.5]);
   }
 });
 
@@ -215,12 +228,14 @@ test("a returned hand or foot goal cannot move the next fixed socket", async ():
     first.contact.y += 1;
     const next: IAutoMovieHumanLimbGoal =
       requireMotionValue(observeHumanReach(read, context.entry.posture, 0.25));
-    assert.deepEqual(next.point, point);
-    assert.deepEqual(next.rotation, rotation);
-    assert.deepEqual(next.contact, contact);
+    assert.ok(next.rotation && next.contact);
+    samePoint(next.point, point);
+    samePoint(next.rotation, rotation);
+    sameScalars([next.rotation.w], [rotation.w]);
+    samePoint(next.contact, contact);
     const site: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
-      position: next.point, rotation: next.rotation!,
-    })(next.contact!);
+      position: next.point, rotation: next.rotation,
+    })(next.contact);
     assert.ok(AutoMovieCoreVector3.distance(site, frame.position) < 1e-12);
   }
 });
