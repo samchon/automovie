@@ -23,7 +23,7 @@ export function projectPickUpApproach<T>(
   radius: number,
   swivel: number,
   coupled: boolean,
-  score: Trial<number>,
+  score: (turn: number, roll: number, point: IAutoMovieVector3, wrist: IAutoMovieVector3) => number,
   admit: Trial<T | undefined>,
   playback?: Trial<number>,
   rotate: boolean = false,
@@ -38,7 +38,7 @@ export function projectPickUpApproach<T>(
   let flanks: Flanks = [0, 0];
   let constrained: boolean = false;
   function active(bend: number, twist: number, at: IAutoMovieVector3, hand: IAutoMovieVector3, via: Flanks = flanks): number {
-    const local: number = score(bend, twist, at, hand, via);
+    const local: number = score(bend, twist, at, hand);
     return constrained ? Math.max(local, playback!(bend, twist, at, hand, via)) : local;
   }
   let excess: number = active(turn, roll, position, wrist);
@@ -71,12 +71,16 @@ export function projectPickUpApproach<T>(
     // Two independent via swivels can brake or clear an adjacent span
     // without perturbing the grip or the fitted obstruction itself.
     const [left, right] = flanks;
+    // Via keys vanish at the obstruction. All four probes share the
+    // same local IK and collision result, but each needs its own replay.
+    const local: number = constrained && coupled ? score(turn, roll, position, wrist) : 0;
+    function flank(via: Flanks): number {
+      return Math.max(local, playback!(turn, roll, position, wrist, via));
+    }
     const incoming: number = constrained && coupled
-      ? active(turn, roll, position, wrist, [left - angle, right]) -
-        active(turn, roll, position, wrist, [left + angle, right]) : 0;
+      ? flank([left - angle, right]) - flank([left + angle, right]) : 0;
     const outgoing: number = constrained && coupled
-      ? active(turn, roll, position, wrist, [left, right - angle]) -
-        active(turn, roll, position, wrist, [left, right + angle]) : 0;
+      ? flank([left, right - angle]) - flank([left, right + angle]) : 0;
     const length: number = Math.hypot(shift.x, shift.y, shift.z, bend, twist, swing.x, swing.y, swing.z, incoming, outgoing);
     if (!(length > 0 && length < Infinity)) return undefined;
     // Central differences span two units. Advance one additional unit

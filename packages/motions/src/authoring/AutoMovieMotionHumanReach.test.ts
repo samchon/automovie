@@ -5312,6 +5312,11 @@ describe("reach thread glove stalls", () => {
       parts: [requireMotionValue(thread(fabric.stalls, fabric.particles))],
     }));
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
+    for (const time of [phases.time("ready"), phases.time("opening"), phases.time("clear")]) {
+      const posture: IAutoMovieMotionHumanPosture = read(time, [], undefined, entry.entry.posture);
+      assert.deepEqual(posture.joints.leftThumbProximal, [0, 0, 0]);
+      assert.deepEqual(posture.joints.leftThumbMetacarpal, [-25, 0, 0]);
+    }
     const display = motionActionContext.prepareDisplay(body);
     for (const time of [phases.time("clear"), phases.end]) {
       const { bones } = display(read(time, [], undefined, entry.entry.posture));

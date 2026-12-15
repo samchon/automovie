@@ -118,6 +118,22 @@ test("an unhelpful midpoint preserves the full step across a plateau", () => {
   assert.ok(result !== undefined && nclose(result, 10, 1e-12));
 });
 
+test("four independent flank probes share one obstruction fit", (): void => {
+  const angle: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;
+  let fits: number = 0;
+  const moved: number | undefined = projectPickUpApproach(
+    origin, 0.04, 0, true,
+    (): number => { ++fits; return 0; },
+    (_turn: number, _roll: number, _point: IAutoMovieVector3, _wrist: IAutoMovieVector3,
+      [incoming]: readonly [number, number]): number | undefined => incoming >= angle ? incoming : undefined,
+    (_turn: number, _roll: number, _point: IAutoMovieVector3, _wrist: IAutoMovieVector3,
+      [incoming]: readonly [number, number]): number => Math.max(0, 1 - incoming / angle),
+  );
+  assert.ok(moved !== undefined && nclose(moved, 2 * angle, 1e-12));
+  // Initial fit, ten central probes, one shared obstruction, next fit.
+  assert.equal(fits, 13);
+});
+
 test("a free hand can turn at the obstacle and brake on opposite flanks", () => {
   const angle: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;
   const result = projectPickUpApproach(

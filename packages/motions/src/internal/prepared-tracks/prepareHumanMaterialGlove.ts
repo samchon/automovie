@@ -181,10 +181,15 @@ export function prepareHumanMaterialGlove<Instant extends string>(
   const digitTracks: IAutoMovieMotionHumanPreparedJoint[] =
     (Object.keys(fingers) as AutoMovieHumanoidBone[]).map(
       (bone): IAutoMovieMotionHumanPreparedJoint => {
+        const target: IAutoMovieVector3 = asVector(fingers[bone]);
         const angles: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [
           { type: "stop", time: 0, value: asVector(entry.posture.joints[bone]) },
-          { type: "stop", time: ready, value: asVector(fingers[bone]) },
+          { type: "stop", time: ready, value: target },
         ];
+        // At ready the reader selects the following segment. Hold the
+        // exact ROM boundary instead of extrapolating the approach's
+        // rounded endpoint throughout insertion.
+        if (ready < end) angles.push({ type: "stop", time: end, value: target });
         return prepareHumanJointTrack({
           bone,
           start: 0,
