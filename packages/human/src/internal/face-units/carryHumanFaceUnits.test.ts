@@ -387,8 +387,8 @@ describe("carryHumanFaceUnits", (): void => {
   test("work-count guard: skips unbound subdivided vertices during stencil transpose with bit-identical output", (): void => {
     function runCarry(extraUnbound: number): {
       stencilWeightReads: number;
-      positions: number[];
-      indices: number[];
+      positions: readonly number[] | Float32Array;
+      indices: readonly number[] | Uint32Array;
     } {
       const baseSubVerts: number = 4;
       const totalSubVerts: number = baseSubVerts + extraUnbound;
