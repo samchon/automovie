@@ -57,9 +57,7 @@ export function repairPickUpLimb(
   tangle: ReturnType<typeof prepareArm>,
   withinRates: (changed: IAutoMovieMotionHumanPreparedLimb) => boolean,
 ): IAutoMovieMotionHumanPreparedLimb | undefined {
-  if (track.weight || track.mask || track.source !== undefined ||
-      track.on !== undefined || track.input !== undefined || time <= start ||
-      start < track.start || end > track.end)
+  if (time <= start || start < track.start || end > track.end)
     return undefined;
   const { body } = context;
   const limb: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";

@@ -36,3 +36,29 @@ test("subdivision retains clear earlier sites and rechecks each repaired site on
   for (let i: number = 1; i < ordered.length; ++i)
     assert.ok(ordered[i]! - ordered[i - 1]! <= 1 / 30 + 1e-12);
 });
+
+test("a wider approach refit invalidates earlier probes and pins its accepted key", () => {
+  const checks = preparePickUpChecks([0.25, 0.5, 0.75, 1, 1.1]);
+  assert.equal(checks.next()?.time, 0.25);
+  assert.equal(checks.next()?.time, 0.5);
+  const span = checks.approach(arm, 1, 0.5);
+  assert.equal(span.start, 0);
+  assert.equal(span.end, 1);
+  assert.ok(span.sites.includes(0.72));
+  assert.ok(span.sites.includes(0.375));
+  // The peak need not coincide with the first failing quarter.
+  checks.changed(span.start, 0.625, span.end, arm);
+  const reads: number[] = [];
+  for (let site = checks.next(); site !== undefined; site = checks.next()) {
+    reads.push(site.time);
+    if (site.time === 1) assert.equal(site.start, 0.875);
+    assert.equal(site.tried, site.time === 0.625);
+  }
+  assert.ok(reads.includes(0.25));
+  assert.ok(reads.includes(0.5));
+  assert.ok(reads.includes(0.625));
+  assert.equal(new Set(reads).size, reads.length);
+  assert.equal(checks.approach(arm, 1, 0.5).end, 0.625);
+  assert.equal(checks.approach(arm, 1, 0.75).start, 0.625);
+  assert.equal(reads.at(-1), 1.1);
+});

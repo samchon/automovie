@@ -7,6 +7,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
@@ -59,6 +60,7 @@ export function preparePickUpClearance(
       hit = {
         segment: mine ? probe : solid,
         obstacle: mine ? solid : probe,
+        excess,
         detail: `${stage} at ${time} s (film ${film} s), ${probe} into ${solid}, ${1000 * base} mm reference, ${1000 * excess} mm past skin allowance`,
         degrees: 0,
       };
@@ -66,13 +68,13 @@ export function preparePickUpClearance(
     if (hit !== undefined) hit.degrees = degrees;
     return hit;
   }
-  function finding(hit: IHit, film: number): IAutoMovieMotionError {
+  function finding(hit: IHit, film: number, cause?: string): IAutoMovieMotionError {
     return toHumanMotionError({
       performer: subject,
       kind: "reach",
       axis: "arm",
       value: hit.degrees,
-      reason: `the ${side} arm crosses the body during the pickup ${hit.detail}`,
+      reason: `the ${side} arm crosses the body during the pickup ${hit.detail}${cause === undefined ? "" : " (" + cause + ")"}`,
       fix: "move the prop clear of the body or use the other hand",
     }, film);
   }
@@ -87,7 +89,7 @@ export function preparePickUpClearance(
         const at: number = humanOutgoingTrackSecond(Math.min(film, interval.end), interval.end);
         if (at < interval.start) continue;
         const hit: IHit | undefined = collision(read(at), at - offset, at, film > interval.end ? at - offset : time);
-        if (hit !== undefined) return [finding(hit, at)];
+        if (hit !== undefined) return [finding(hit, at, "after composition")];
         if (film >= interval.end) break;
       }
       return undefined;
@@ -132,24 +134,58 @@ export function preparePickUpClearance(
         });
       };
     }
-    for (let check = checks.next(); check !== undefined; check = checks.next()) {
-      const { time, start, end: until, tried } = check;
+    function inspect(time: number): IAutoMovieResult<IProbe, IAutoMovieMotionError, null> {
       const at: number = humanOutgoingTrackSecond(time, end);
       const observed: ReturnType<typeof sample> = sample(at);
       if (!observed.success) return observed;
       const bones: IAutoMovieResolvedBones = resolve(assemble(observed.value).pose);
-      inspected.set(time, bones[hand]!);
       if (time >= closed && sample === baseline) reference.set(time, bones[hand]!);
       const hit: IHit | undefined = collision(bones, at, offset + at, time);
-      if (hit === undefined) continue;
+      if (hit === undefined) inspected.set(time, bones[hand]!);
+      return { success: true, value: { time, at, posture: observed.value, bones, hit } };
+    }
+    for (let check = checks.next(); check !== undefined; check = checks.next()) {
+      if (inspected.has(check.time)) continue;
+      const first: ReturnType<typeof inspect> = inspect(check.time);
+      if (!first.success) return first;
+      if (first.value.hit === undefined) continue;
+      let peak: IProbe = first.value;
+      let hit: IHit = first.value.hit;
+      let start: number = check.start;
+      let until: number = check.end;
       const track: IAutoMovieMotionHumanPreparedLimb | undefined = part.tracks.find(
         (item: IAutoMovieMotionHumanPreparedTrack): item is IAutoMovieMotionHumanPreparedLimb =>
-          item.type === "limb" && item.limb === `${side}Arm` && item.start <= at && at < item.end,
+          item.type === "limb" && item.limb === `${side}Arm` && item.start <= first.value.at && first.value.at < item.end,
       );
-      if (track === undefined || tried)
-        return { success: false, value: null, errors: [finding(hit, offset + at)] };
+      if (track === undefined || check.tried || track.weight || track.mask ||
+          track.source !== undefined || track.on !== undefined || track.input !== undefined)
+        return { success: false, value: null, errors: [finding(hit, offset + peak.at,
+          check.tried ? "still blocked after repair" : "no independent world-space arm track")] };
+      if (check.time < closed) {
+        const span: ReturnType<typeof checks.approach> = checks.approach(track, closed, check.time);
+        start = span.start;
+        until = span.end;
+        // Find the deepest sample of this connected obstruction. A clear
+        // neighbour bounds the search for a peak, not the time to move.
+        const index: number = span.sites.indexOf(check.time);
+        for (const step of [-1, 1]) {
+          for (let i: number = index + step; i >= 0 && i < span.sites.length; i += step) {
+            const site: number = span.sites[i]!;
+            if (site <= start || site >= until || inspected.has(site)) break;
+            const next: ReturnType<typeof inspect> = inspect(site);
+            if (!next.success) return next;
+            if (next.value.hit === undefined) break;
+            if (next.value.hit.excess > hit.excess) {
+              hit = next.value.hit;
+              peak = next.value;
+            }
+          }
+        }
+      }
+      const { time, at, posture: shown, bones } = peak;
+      let rateFailure: boolean = false;
       const withinRates: ReturnType<typeof preparePickUpRates> =
-        preparePickUpRates(start, time, until, coordinates(sample), track);
+        preparePickUpRates(start, time, until, coordinates(baseline), track);
       failures.length = 0;
       function admitTrial(trial: IAutoMovieMotionHumanPreparedLimb): boolean {
         const next: IAutoMovieMotionHumanPreparedPart = {
@@ -157,18 +193,24 @@ export function preparePickUpClearance(
           tracks: part.tracks.map((item) => item === track ? trial : item),
         };
         const read: ReturnType<typeof reader> = reader(next);
-        if (!withinRates(coordinates(read))) return false;
+        if (!withinRates(coordinates(read))) {
+          rateFailure = true;
+          return false;
+        }
         // Keep this reader for the ordinary contact and collision checks.
         part = next;
         sample = read;
         return true;
       }
       const changed: IAutoMovieMotionHumanPreparedLimb | undefined = repairPickUpLimb(
-        context, side, track, observed.value, bones, hit.obstacle, hit.segment,
+        context, side, track, shown, bones, hit.obstacle, hit.segment,
         start, time, until, closed, tangle, admitTrial,
       );
       if (changed === undefined)
-        return { success: false, value: null, errors: [finding(hit, offset + at), ...failures] };
+        return { success: false, value: null, errors: [finding(hit, offset + at,
+          rateFailure ? "no candidate passed playback and joint rate checks" : "clearance candidates exhausted"), ...failures] };
+      for (const key of inspected.keys())
+        if ((start < key && key < until) || key === time) inspected.delete(key);
       checks.changed(start, time, until, changed);
     }
     const errors: readonly IAutoMovieMotionError[] | undefined = verifyPickUpRepair(
@@ -212,4 +254,13 @@ interface IHit {
   obstacle: AutoMovieHumanoidBone;
   detail: string;
   degrees: number;
+  excess: number;
+}
+
+interface IProbe {
+  time: number;
+  at: number;
+  posture: IAutoMovieMotionHumanPosture;
+  bones: IAutoMovieResolvedBones;
+  hit: IHit | undefined;
 }

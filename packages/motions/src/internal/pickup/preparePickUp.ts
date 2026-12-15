@@ -136,7 +136,11 @@ export function preparePickUp(
             ...plan,
             verifyDisplayed: (prepare, span, translation) => [
               ...(plan.verifyDisplayed?.(prepare, span, translation) ?? []),
-              ...(clearance.verifyDisplayed(prepare, span, translation) ?? []),
+              ...(clearance.verifyDisplayed(prepare, span, translation) ?? []).map(
+                (error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+                  ...error, reason: `calibrated pickup: ${error.reason}`,
+                }),
+              ),
             ],
           }),
           parts: [],
@@ -351,9 +355,10 @@ export function preparePickUp(
       gripped = withContactWarnings(direct, gripped);
     }
   }
-  if (retry !== undefined) {
+  if (retry !== undefined && !gripped.success) {
     const cleared: ReturnType<typeof planCalibratedPickUpGrasp> =
       planCalibratedPickUpGrasp(context, side, liftPlan, retry);
+    let rejected: readonly IAutoMovieMotionError[] = cleared.success ? [] : cleared.errors;
     if (
       cleared.success &&
       cleared.value?.contact !== undefined &&
@@ -364,7 +369,18 @@ export function preparePickUp(
         [...warnings, ...(cleared.warnings ?? [])],
       );
       if (replacement.success) return replacement;
+      rejected = replacement.errors;
     }
+    if (rejected.length !== 0)
+      gripped = {
+        ...gripped,
+        errors: [
+          ...gripped.errors,
+          ...rejected.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+            ...error, reason: `calibrated pickup retry: ${error.reason}`,
+          })),
+        ],
+      };
   }
   const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {
     phases,

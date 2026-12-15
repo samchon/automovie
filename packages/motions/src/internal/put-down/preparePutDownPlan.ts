@@ -48,6 +48,8 @@ import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
 import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
 import { prepareCarriedHandPlan } from "../prop-custody/prepareCarriedHandPlan";
 import { readCarriedTargetBone } from "../prop-custody/readCarriedTargetBone";
+import { prepareSeatedFlatHand } from "../seated-placement/prepareSeatedFlatHand";
+import { prepareRestOn } from "../seated-placement/seated-hands-thighs/prepareRestOn";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { prepareReachableStrikingRoll } from "../striking-held/prepareReachableStrikingRoll";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
@@ -106,10 +108,19 @@ export function preparePutDownPlan(
   const opening: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "grip.open" });
 
-  // The hanging hand the return ends on.
+  // A seated return ends on the same thigh surface and flat palm as a sit.
+  // Dropping the arm goal alone leaves the entry's old carrying angles.
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
   const hanging: IAutoMovieMotionHumanPosture["limbs"] = { ...held.limbs };
   delete hanging[limb];
+  const seated: boolean = context.entry.base.kind === "seated" &&
+    context.carrier === undefined && aperture === undefined;
+  const rest: IAutoMovieHumanLimbGoal | undefined = seated
+    ? prepareRestOn(body, side, undefined)(held, preparePoseBones(body, [
+        `${side}UpperLeg`, `${side}LowerLeg`, `${side}UpperArm`,
+      ])(context.entry.pose), 0)
+    : undefined;
+  if (rest !== undefined) hanging[limb] = rest;
   const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
   const handBones: readonly AutoMovieHumanoidBone[] = [handBone];
   const home: IAutoMovieResolvedBone = preparePoseBones(
@@ -190,10 +201,9 @@ export function preparePutDownPlan(
     side,
     "flat",
   );
-  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
-    side,
-    "relaxed",
-  );
+  const relaxed: IAutoMovieMotionHumanPosture["joints"] = seated
+    ? prepareSeatedFlatHand(body, side)({ ...held, joints: flat }, 1).joints
+    : HumanHandShape(side, "relaxed");
   const openAt: ReturnType<typeof preparePrehensionShape> =
     preparePrehensionShape({ entry: closed, open: flat, closed: flat }, 1);
   const returnShape: ReturnType<typeof preparePrehensionShape> =
@@ -535,7 +545,7 @@ export function preparePutDownPlan(
           joints: { ...standing.joints, ...digits },
           limbs: {
             ...standing.limbs,
-            [limb]: {
+            [limb]: displacement === undefined && read === duration && rest !== undefined ? rest : {
               point: wrist,
               rotation: turned,
               bend,
@@ -566,7 +576,7 @@ export function preparePutDownPlan(
     // A placement that stays where it is laid is planned as one admitted
     // trajectory of the arm (`trajectoryArmGoal`), as the pick up's reach is: the
     // carry from the arm the entry shows to the placing arm, the hold on the
-    // placing frame while the fingers open, and the return to the hanging
+    // placing frame while the fingers open, and the return to the resting
     // arm. The carry and the return are the planner's joint-space
     // transports, so the forearm's twist and the wrist go continuously
     // between two arms the body can take, never through a world attitude
@@ -599,7 +609,15 @@ export function preparePutDownPlan(
       const admitted: ReturnType<typeof readPreparedHumanPlan> =
         readPreparedHumanPlan(trajectory);
       warnings.push(...(admitted.warnings ?? []));
-      if (!admitted.success) return { ...admitted, value: null, warnings };
+      if (!admitted.success) return {
+        ...admitted,
+        value: null,
+        warnings,
+        errors: admitted.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+          ...error,
+          reason: `${error.reason} (placement ${down} s, release ${opened} s, return ${duration} s)`,
+        })),
+      };
       return finish(admitted.value);
     }
     // An aperture's passage, from its first fixed stop through the opening to

@@ -34,7 +34,7 @@ direction estimated from the angular collision score. Bound each step by
 the forearm radius. A flat score allows a bounded search away from the
 obstacle toward the shoulder.
 
-Add the offsets as minimum-jerk polynomials between neighbouring checks.
+Add each offset as a minimum-jerk excursion between fixed poses.
 Sample the changed part again with the original fingers, opposite hand and
 supports, adding one subdivision on either side of the new keys. Check
 the displayed bones after composition as well. A cut owns only the instants
@@ -66,6 +66,16 @@ Reuse earlier clear samples outside a correction only when the input pose is unc
 
 ## Placement and verification
 
+At `bcfa66d6a6`, the local batch still found the mounted die and walking bottle blocked by upper-arm contact with the spine, exceeding the skin allowance by 3.43 and 4.69 mm. A fingertip also crossed a thigh. Swivelling about the wrist line cannot move the tip of a hand whose frame stays fixed. The free approach can move the wrist until closure. The grip thereafter retains its position and attitude checks.
+
+The original subdivision halved the available movement time each time it halved the probe spacing. On the first approach collision, merge the quarters, midpoints, authored arm keys and arm frame grid. Scan both ways to the nearest clear sample or fixed boundary and choose the largest reported excess in that run. Each sample reports the first offending directed pair. Other pairs can still fail on the next pass. The correction can use the time from the entered arm to closure, bounded by the track and any previously accepted repair keys. Invalidate every interior sample and recheck the changed peak. A closure repair retains its prior incoming interval up to the last fixed key. Later verification still reads the extra excursion probes and checks the composed pose.
+
+The local MoveIt2 reference [validateAndImproveInterval at 5399d2990c18](https://github.com/moveit/moveit2/blob/5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b/moveit_core/robot_state/src/cartesian_interpolator.cpp#L63) preserves both endpoint states and refines a failed midpoint. Here the measured peak supplies the new fixed key. This spends extra preparation reads on failed approaches and can miss a feasible path if an earlier repair constrains a later one. A clear approach keeps its original probe count. Diagnostics distinguish unsupported tracks, exhausted candidates, rate rejection and residual contact after composition.
+
+The dinner batch also reported left middle finger contact with the thigh at put-down. Deleting a goal can retain carrying angles from the entry. An ordinary seated return now uses the seated thigh surface, palm heading and flat thumb. The stationary arm trajectory receives the fitted resting goal at its endpoint. Tracked receivers retain their bend throughout. The refusal includes placement, opening completion and return times so the next run can distinguish a carry failure from a return failure.
+
+For a spoon already held away from the requested ready frame, a first key at zero required an instantaneous wrist change. Divide the existing loading time according to the two aimed movement times and make the ready key internal. Keep the entered grip, public loading cue, food transfer and lift times. Short moves share the timing model's minimum amplitude. A large reorientation over a short authored interval may still be refused.
+
 For free yaw, rank each reachable heading by fitted miss plus authored
 preference at the current stance. Yield a strict winner early when every
 other preference already exceeds its score. If more candidates are needed,
@@ -79,3 +89,5 @@ Compare matching completed profile rows, refusals, preparation cost and
 final contact checks. Include reverse reads of repaired curves, equal-score
 heading order and the refusal pair diagnostics. Runtime recovery counts,
 final contact quality and cost remain unverified.
+
+The new regressions cover invalidation across earlier checks, fixed repair keys and an out-and-back spoon move with equal distances. Run them with ball-yard and dinner across the affected bodies. Inspect the first rejection and downstream cues, especially placement versus retreat and spoon loading. These paths and their preparation cost await batch verification.
