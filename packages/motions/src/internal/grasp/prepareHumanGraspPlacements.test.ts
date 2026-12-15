@@ -6,6 +6,40 @@ import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IHumanGraspPlacement } from "./IHumanGraspPlacement";
 import { prepareHumanGraspPlacements } from "./prepareHumanGraspPlacements";
 
+test("fixed targets build only requested turns and preserve both signs of zero", (): void => {
+  const turns: number[] = [];
+  const pairs: number[][] = [];
+  function at(turn: number): (tilt: number) => IAutoMovieMotionHumanHand.IWrist {
+    turns.push(turn);
+    return (tilt: number): IAutoMovieMotionHumanHand.IWrist => {
+      pairs.push([turn, tilt]);
+      return { point: { x: turn, y: tilt, z: 0 }, rotation: ORIGIN.rotation };
+    };
+  }
+  const narrow: readonly IHumanGraspPlacement[] =
+    prepareHumanGraspPlacements([0], [0], at, [], true);
+  const expanded: readonly IHumanGraspPlacement[] =
+    prepareHumanGraspPlacements([0, -0, 90], [0, -0], at, narrow, true);
+  assert.equal(expanded[0], narrow[0]);
+  assert.notEqual(expanded[1], narrow[0]);
+  assert.notEqual(expanded[2], narrow[0]);
+  assert.equal(expanded[4]!.preference, 0.9);
+  assert.deepEqual(turns, []);
+  const positive: IAutoMovieMotionHumanHand.IWrist = narrow[0]!.wrist;
+  assert.equal(expanded[0]!.wrist, positive);
+  const indexed: readonly IHumanGraspPlacement[] =
+    prepareHumanGraspPlacements([-0, 0], [-0, 0], at, expanded, true);
+  assert.equal(indexed[0], expanded[3]);
+  assert.equal(indexed[1], expanded[2]);
+  assert.equal(indexed[2], expanded[1]);
+  assert.equal(indexed[3], expanded[0]);
+  assert.ok(Object.is(indexed[0]!.wrist.point.x, -0));
+  assert.ok(Object.is(indexed[0]!.wrist.point.y, -0));
+  assert.ok(Object.is(indexed[1]!.wrist.point.y, 0));
+  assert.deepEqual(turns, [0, -0]);
+  assert.deepEqual(pairs, [[0, 0], [-0, -0], [-0, 0]]);
+});
+
 test("a wider grasp search prepares only missing turn and tilt pairs", (): void => {
   const calls: number[][] = [];
   const at = (turn: number) => (tilt: number): IAutoMovieMotionHumanHand.IWrist => {

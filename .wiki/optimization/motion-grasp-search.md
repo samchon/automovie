@@ -42,6 +42,57 @@ segment settling. Those windows describe different progress through each
 take. A longer time to a later refusal alone cannot establish a slowdown
 in the grasp search.
 
+## Where the planner can repeat work
+
+The 1,093 rows of artifact `16843656884` describe whole takes. These
+overlapping groups count rows whose authored motion list contains the name.
+A take can stop before reaching that action. The artifact records no
+per-action call counts.
+
+| Motion | Measured | Slow | Refused | Timeout |
+| --- | ---: | ---: | ---: | ---: |
+| `pickUp` | 65 | 9 | 144 | 2 |
+| `carryHang` | 4 | 0 | 6 | 2 |
+| `pushPull` | 8 | 0 | 6 | 2 |
+
+Sled take 1 first reported a 5.1-degree left handle error. Take 2 first
+reported an arm crossing on pickup. Workshop takes 0 and 3 reported
+displayed handle errors of 5.1 and 5.2 mm. Take 2 missed reach by 22.7 mm
+and take 1 reported a tool approach. All four 300-second sled samples
+included the settlement call through `prepareAgain` to `prepareCustodyPush`
+and `refinePushGrip`. The inclusive fit shares were 82.0%, 83.5%, 81.5%
+and 78.3% in log order. A stack sample cannot distinguish first fits
+from inserted keys or free roll from locked roll.
+
+The following bounds apply **per invocation** before the next pace or
+settlement pass. Each pass may change the entry, timing and live inputs.
+
+* `preparePickUp` can check a stationary capsule before direct acquisition.
+  A reach-only refusal or a failed approach clearance can request one
+  replacement. A sphere qualifies only on retry. A capsule qualifies on
+  the initial pass and on obstruction. Moving pickup instead takes the
+  interception frame through `planMovingPickUpGrasp`.
+* `planPickUpGrasp` can try one second stance search at a width 6 mm larger
+  if digit seating fails. Inside one `pickUpStance` the standing stationary
+  route can probe entry, one material lowering, two wrist lowerings, a
+  turn and a step. A failed lift can add one step per previously untried
+  source turn and tilt pair. Each posture has one initial ranking and at
+  most one expansion to 12 turns by 9 tilts for unmet demand. Tool use
+  starts with the wide family.
+* The direct grip route enters `planGrip` and `prepareAffordance`.
+  After a failed receipt or carry, a moved base can trigger one new
+  affordance ranking for a taking hand without a tool or another holder.
+  Each ranking permits one capsule correction. Thus there are at most
+  four grip choices from those two call sites. Box acquisition supplies
+  up to two pinch frames independently. The displayed base and its
+  associated warnings belong to the selected alternative.
+* `pushPull` and `carrierPush` enter `AutoMovieMotionHumanCustody.push`.
+  One handle selects one opening grip. A cylindrical handle whose free
+  solve fails only on reach can request one locked solve. With one
+  interior refit per solve, the upper bound is four track preparations
+  per handle. This counts neither the keys within a track nor the
+  independent later settlement passes.
+
 ## Spend a solve only on a possible winner
 
 The [incremental distance ordering of Hjaltason and Samet](https://www.cs.ucr.edu/~vagelis/classes/FIU-CLASSES/COP6727/publications/samet_incnear2.pdf)
@@ -182,7 +233,46 @@ and limit of one interior refit. The existing endpoint reuse already
 avoids refitting accepted stops. These changes save preparation work.
 The inclusive stack time does not establish a reduction in IK cost.
 
+## Fixed work and live inputs
+
+[OMPL RRTstar](https://github.com/ompl/ompl/blob/8aac764d8497befd46c85908a9708999807b2926/src/ompl/geometric/planners/rrt/src/RRTstar.cpp#L325-L365)
+orders indices before expensive validation. The carry pass here orders
+the same absolute angular distances as before, preserving original
+indices at ties. It immediately yields front candidates, then drains
+the reachable and outside lists in their existing order. Exhausting a
+family requires at most one tier decision per entry. The first held
+front wrist can avoid every later tier decision. A custom course still
+gets its complete reach screen before the first callback. Only fixed
+targets defer constructing wrists. The ordinary goal callback keeps
+its original order.
+
+[GraspIt](https://github.com/graspit-simulator/graspit/blob/83a6d4c5e0ccbcda9fa59cea17afbe6f096df785/src/EGPlanner/energy/autoGraspQualityEnergy.cpp#L8-L19)
+closes the actual hand before evaluating its contacts. A successful
+screen here already computed all the closing joints and gaps. Pass
+those values to the receiving affordance or push handle for the exact
+winning wrist. The per-choice table retains one result or refusal per
+screened frame until selection. The seven coordinates distinguish both
+signs of zero, as do the turn and tilt keys for overlapping families.
+The unchecked heel and unrestricted fallback still close directly.
+Capsule calibration still closes against the nominal collider.
+
+The pickup owns its expanded family across stance probes. A zero-degree
+trunk turn keeps the exact posture object and wraps it in a new stance.
+Reuse only the immediately preceding result of the same stationary
+search without tool use or live demands. Keep the new stance readers.
+The chosen wrist uses the shoulder test already prepared at that stance.
+A changed posture still fits its own arm and lift. Fixed selections
+finish omitted digit goals on the first full pose read. The wrist,
+reference and all demanded key readings remain available immediately.
+No cached fit crosses a new pickup, a new handle or a settlement pass.
+
 ## Verification scope
+
+The fixed-target tests count wrist construction, reach classifications,
+digit closures and full pose reads. They compare the completed digit pose
+against the immediate solver and the returned socket closure against an
+independent close. The zero-turn regression changes the stance wrapper,
+then the posture identity. It checks reuse only in the first case.
 
 `rankCarriedGrip.test.ts` checks that two infeasible rigid ends never
 trigger strain ranking. It reverses a tied entrant and incumbent, then

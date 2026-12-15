@@ -27,6 +27,7 @@ import type { IQuery } from "./prepare-human-grasp-search/IQuery";
 import type { IRequired } from "./prepare-human-grasp-search/IRequired";
 import type { IStages } from "./prepare-human-grasp-search/IStages";
 import type { IStroke } from "./prepare-human-grasp-search/IStroke";
+import { orderCarryGrasps } from "./prepare-human-grasp-search/orderCarryGrasps";
 import { prepareFit } from "./prepare-human-grasp-search/prepareFit";
 import { rankFixedGrasps } from "./prepare-human-grasp-search/rankFixedGrasps";
 import { reached } from "./prepare-human-grasp-search/reached";
@@ -326,13 +327,7 @@ export function prepareHumanGraspSearch(
         tolerance: number,
       ): IBest {
         const fitted: Map<IHumanGraspPlacement, ICandidate> = new Map();
-        const tier: IStages["carryTier"] = stages?.carryTier;
-        const order: readonly IHumanGraspPlacement[] = [...choices].sort(
-          (a: IHumanGraspPlacement, b: IHumanGraspPlacement): number =>
-            (tier?.get(a) ?? 2) - (tier?.get(b) ?? 2) ||
-            Math.abs(a.turn) + Math.abs(a.tilt) - (Math.abs(b.turn) + Math.abs(b.tilt)),
-        );
-        for (const placement of order) {
+        for (const placement of orderCarryGrasps(choices, stages?.carryTier)) {
           if (admits !== undefined && !admits(placement.wrist)) continue;
           const next: ICandidate = candidate(placement);
           fitted.set(placement, next);
@@ -362,9 +357,15 @@ export function prepareHumanGraspSearch(
         // digit goal can leave the winning pose incomplete.
         if (posture.digits === undefined) return reached(found);
         const reach: IAutoMovieMotionHumanGrasp.IReach = found.reach!;
+        // Fixed material rankings consume the shown wrist, reference and
+        // misses. Finish the digits only for a consumer of the whole pose.
+        let pose: IAutoMovieMotionHumanGrasp.IReach["pose"] | undefined;
         return {
           ...reached(found),
-          pose: fit({ posture, wrist: reach.wrist, bend }, undefined, true).pose,
+          get pose(): IAutoMovieMotionHumanGrasp.IReach["pose"] {
+            pose ??= fit({ posture, wrist: reach.wrist, bend }, undefined, true).pose;
+            return pose;
+          },
         };
       }
       if (carryTolerance !== undefined) return complete(carry(pending, carryTolerance));

@@ -39,6 +39,8 @@ import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHu
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
+import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareHumanGripChoice } from "./prepareHumanGripChoice";
 
@@ -166,7 +168,7 @@ describe("motionHumanGripChoice", () => {
       const target: IAutoMovieMotionHumanGrasp.ITarget = requireMotionValue(
         prepareHumanGraspTargetModel(cartonProp.prop, site, context.offset),
       ).at(cartonProp.frame(context.offset));
-      const wrist: IAutoMovieMotionHumanHand.IWrist = requireMotionValue(
+      const chosen: IHumanGripChoiceChosen = requireMotionValue(
         prepareHumanGripChoice(context, {
           prop: "carton",
           site,
@@ -174,7 +176,10 @@ describe("motionHumanGripChoice", () => {
           socket: true,
           time: 0,
         }),
-      ).wrist;
+      );
+      const wrist: IAutoMovieMotionHumanHand.IWrist = chosen.wrist;
+      assert.deepEqual(chosen.closure,
+        prepareCloseHumanGrip(body, side, chosen.grip)(wrist, target.colliders));
       const socket: IAutoMovieVector3 =
         body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"].point;
       const placed: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({

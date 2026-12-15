@@ -188,13 +188,17 @@ export function prepareAffordance<Instant extends string>(
   ];
   if (!choice.success) return { ...choice, warnings };
   let chosen: IHumanGripChoiceChosen = choice.value;
-  const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(
-    context.body,
-    props.side,
-    chosen.grip,
-  );
+  // Only an unscreened wrist or capsule correction needs another closure.
+  let readerOfDigits: ReturnType<typeof prepareCloseHumanGrip> | undefined;
+  function close(
+    wrist: IHumanGripChoiceChosen["wrist"],
+    colliders: Parameters<ReturnType<typeof prepareCloseHumanGrip>>[1],
+  ): IAutoMovieMotionHumanGrip.ICloseResult {
+    readerOfDigits ??= prepareCloseHumanGrip(context.body, props.side, chosen.grip);
+    return readerOfDigits(wrist, colliders);
+  }
   let closure: IAutoMovieMotionHumanGrip.ICloseResult =
-    close(chosen.wrist, chosen.colliders);
+    chosen.closure ?? close(chosen.wrist, chosen.colliders);
   const calibrated: ReturnType<typeof calibrateGripCapsule> = calibrateGripCapsule(
     view,
     placed,

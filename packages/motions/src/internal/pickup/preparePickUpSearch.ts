@@ -83,8 +83,8 @@ export function preparePickUpSearch(
   const around: ReturnType<typeof prepareHumanGraspReachAround> =
     prepareHumanGraspReachAround(authored);
   function goal(turn: number): (tilt: number) => IAutoMovieMotionHumanHand.IWrist {
-    const target = around(turn);
-    return (tilt) => handAt(target, tilt);
+    const target: ReturnType<typeof around> = around(turn);
+    return (tilt: number): IAutoMovieMotionHumanHand.IWrist => handAt(target, tilt);
   }
   const symmetry: NonNullable<IAutoMovieAffordance["symmetry"]> =
     context
@@ -229,10 +229,22 @@ export function preparePickUpSearch(
     prepareHumanGraspSearch(body, side, true);
   const entryPlacements: ReturnType<typeof prepareHumanGraspPlacements> =
     use === undefined
-      ? prepareHumanGraspPlacements(declared, tilted, goal)
-      : prepareHumanGraspPlacements(GRASP_USE_TURNS, GRASP_USE_TILTS, goal);
+      ? prepareHumanGraspPlacements(declared, tilted, goal, [], demands === undefined)
+      : prepareHumanGraspPlacements(GRASP_USE_TURNS, GRASP_USE_TILTS, goal, [], demands === undefined);
+  // Different stance probes can branch from the same earlier result.
+  // Their shoulder, arm and demand readings differ, their targets do not.
+  let expanded: ReturnType<typeof prepareHumanGraspPlacements> | undefined;
+  let last: IPickUpSearchSearched | undefined;
   function value(stance: IPickUpPostureStance, previous?: IPickUpSearchSearched): IPickUpSearchSearched {
     const held: IAutoMovieMotionHumanPosture = stance.posture;
+    // A zero-degree trunk adjustment wraps the same immutable posture.
+    // Carry the new stance's motion readers forward. Keep live demands,
+    // interception and tool presentation outside this shortcut.
+    if (last !== undefined && previous === last && held === last.stance.posture &&
+        closure === undefined && use === undefined && demands === undefined) {
+      last = { ...last, stance };
+      return last;
+    }
 
     // The same grip must still hold at the top of the lift, so the lifted
     // pose is a key of the choice.
@@ -313,7 +325,6 @@ export function preparePickUpSearch(
     // A use may need the far side of the handle, so it searches every turn
     // and tilt. A next action's demands are asked of the grip as declared
     // first, and the search widens only when no declared grip holds them.
-    let expanded = previous?.expanded;
     let chosen: ReturnType<typeof reachable> = search(entryPlacements);
     if (
       use === undefined &&
@@ -327,8 +338,8 @@ export function preparePickUpSearch(
       );
       chosen = search(expanded);
     }
-    const { use: readUse, ...reach } = chosen;
-    return { chosen: reach, bend, stance, readUse, expanded };
+    last = { chosen, bend, stance, readUse: chosen.use, withinReach: reaches(chosen.wrist) };
+    return last;
   }
   return geometry?.warnings === undefined
     ? { success: true, value }

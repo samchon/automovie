@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 import type { IHumanGraspPlacement } from "./IHumanGraspPlacement";
+import { graspPreference } from "./graspPreference";
 
 export function graspPlacement(
   turn: number,
@@ -11,6 +12,6 @@ export function graspPlacement(
     turn,
     tilt,
     wrist,
-    preference: 0.01 * (Math.abs(turn) + Math.abs(tilt)),
+    preference: graspPreference(turn, tilt),
   };
 }

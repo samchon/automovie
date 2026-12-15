@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -50,6 +51,7 @@ import { prepareGraspDemandKey } from "./prepareGraspDemandKey";
 import { prepareGraspUse } from "./prepareGraspUse";
 import { prepareGraspUseGeometry } from "./prepareGraspUseGeometry";
 import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
+import { prepareGripClosures } from "./prepareGripClosures";
 import { prepareHumanGraspPlacements } from "./prepareHumanGraspPlacements";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
@@ -258,22 +260,15 @@ export function prepareHumanGripChoice(
       ),
     );
   }
-  const closedByKey: Map<string, boolean> = new Map();
-  const closes: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean = (
-    wrist: IAutoMovieMotionHumanHand.IWrist,
-  ): boolean => {
-    const key: string = `${wrist.point.x},${wrist.point.y},${wrist.point.z},${wrist.rotation.x},${wrist.rotation.y},${wrist.rotation.z},${wrist.rotation.w}`;
-    const known: boolean | undefined = closedByKey.get(key);
-    if (known !== undefined) return known;
-    const ok: boolean = socketMiss(wrist) <= AutoMovieCoreFilmTolerance.SITE &&
-      family.accepts(wrist);
-    closedByKey.set(key, ok);
-    return ok;
-  };
+  const screen: ReturnType<typeof prepareGripClosures> = prepareGripClosures(
+    (wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrip.ICloseResult | null =>
+      socketMiss(wrist) <= AutoMovieCoreFilmTolerance.SITE ? family.admitted(wrist) : null,
+  );
+  const closes: typeof screen.accepts = screen.accepts;
   function rankPlacements(
     placements: readonly IHumanGraspPlacement[],
     nearest: boolean,
-    carryTier?: ReadonlyMap<IHumanGraspPlacement, number>,
+    carryTier?: (placement: IHumanGraspPlacement) => 0 | 1 | 2,
   ): IAutoMovieMotionHumanGrasp.IReach {
     if (prepareUse !== undefined)
       return search(placements, [], undefined, [], required, closes, {
@@ -517,19 +512,26 @@ export function prepareHumanGripChoice(
   ): IAutoMovieMotionHumanGrasp.IReach {
     const all: readonly IHumanGraspPlacement[] = prepareHumanGraspPlacements(
       turns, triedTilts, wristAt, initial === undefined ? [] : [initial],
+      props.course === undefined && demands === undefined,
     );
     if (priority === undefined || all.length <= 1)
       return rankPlacements(all, true);
     const { reaches, thetaStar }: IHumanGripPriority = priority;
-    const tier: Map<IHumanGraspPlacement, number> = new Map();
-    for (const placement of all) {
-      if (!reaches(placement.wrist)) continue;
-      const front: boolean =
-        thetaStar !== undefined &&
-        Math.abs(((((placement.turn - thetaStar) % 360) + 540) % 360) - 180) <= 90;
-      tier.set(placement, front ? 0 : 1);
+    function tier(placement: IHumanGraspPlacement): 0 | 1 | 2 {
+      if (!reaches(placement.wrist)) return 2;
+      // With no preferred hemisphere every reachable wrist is first.
+      return thetaStar === undefined ||
+        Math.abs(((((placement.turn - thetaStar) % 360) + 540) % 360) - 180) <= 90
+        ? 0 : 1;
     }
-    return rankPlacements(all, true, tier.size === 0 ? undefined : tier);
+    if (props.course === undefined) return rankPlacements(all, true, tier);
+    // A course callback can change live inputs. Finish the reach screen
+    // in authored order before running any such callback.
+    const prior: Map<IHumanGraspPlacement, 0 | 1 | 2> = new Map();
+    for (const placement of all) prior.set(placement, tier(placement));
+    return rankPlacements(all, true,
+      (placement: IHumanGraspPlacement): 0 | 1 | 2 => prior.get(placement)!,
+    );
   }
   function widened(): IFound {
     const first: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(tilts);
@@ -588,6 +590,8 @@ export function prepareHumanGripChoice(
       warnings: [...(admitted.warnings ?? []), ...(geometry?.warnings ?? [])],
     };
   const selected: IHumanGripChoiceChosen = chosen(wrist, around(reached.turn));
+  const digits: IAutoMovieMotionHumanGrip.ICloseResult | undefined = screen.known(wrist);
+  if (digits !== undefined) selected.closure = digits;
   return geometry?.warnings === undefined
     ? { ...admitted, value: selected }
     : {

@@ -383,7 +383,7 @@ export function prepareCustodyPush<Instant extends string>(
     warnings.push(...(chosenResult.warnings ?? []));
     const chosen: typeof chosenResult.value = chosenResult.value;
     const closure: ReturnType<ReturnType<typeof prepareCloseHumanGrip>> =
-      prepareCloseHumanGrip(context.body, side, chosen.grip)(
+      chosen.closure ?? prepareCloseHumanGrip(context.body, side, chosen.grip)(
         chosen.wrist,
         chosen.colliders,
       );

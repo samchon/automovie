@@ -49,6 +49,7 @@ export function prepareHumanGripCandidatesOf(body: IAutoMovieMotionHumanBody, pr
     turns: HUMAN_GRIP_CANDIDATES_TURNS[props.symmetry],
     tilts: own,
     other: bar ? own.map((tilt: number): number => tilt + 180) : [],
+    admitted,
     accepts: (wrist: IAutoMovieMotionHumanHand.IWrist): boolean => admitted(wrist) !== null,
     closed: (wrist: IAutoMovieMotionHumanHand.IWrist): IHumanGripCandidatesClosed | null => {
       const result: IAutoMovieMotionHumanGrip.ICloseResult | null = admitted(wrist);

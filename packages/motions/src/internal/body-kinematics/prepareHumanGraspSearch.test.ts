@@ -68,10 +68,29 @@ test("shares a fixed grasp across passes but ranks each stroke anew", async () =
   assert.ok(reads > once);
   assert.deepEqual(fresh, narrow);
 
+  // An intermediate ranking needs the arm reference immediately. A full
+  // pose reader completes the winning hand once, even with digit goals.
+  const tip: IAutoMovieVector3 = preparePoint(body, "right", "indexTip")(bones);
+  const withDigits: IAutoMovieMotionHumanPosture = {
+    ...posture, digits: { rightIndex: { point: tip, surface: "tip" } },
+  };
+  const deferred: GraspReach = prepare(withDigits, bend)([first], [], undefined, []);
+  const beforePose: number = reads;
+  assert.deepEqual(deferred.reference, narrow.reference);
+  assert.equal(reads, beforePose);
+  const finished: GraspReach["pose"] = deferred.pose;
+  assert.ok(reads > beforePose);
+  const afterPose: number = reads;
+  assert.equal(deferred.pose, finished);
+  assert.equal(reads, afterPose);
+  const immediate: GraspReach = prepareHumanGraspSearch(body, "right")(withDigits, bend)(
+    [first], [], undefined, [],
+  );
+  assert.deepEqual(finished, immediate.pose);
+
   // Two rankings at one stance reuse the lift, while a new lift reader
   // or a new stance must rebuild it. Demand judges remain live each time.
   let lifts: number = 0;
-  const tip: IAutoMovieVector3 = preparePoint(body, "right", "indexTip")(bones);
   const fullReads: boolean[] = [];
   function lift(): IAutoMovieMotionHumanHand.IWrist {
     ++lifts;
@@ -136,7 +155,7 @@ test("resumes a failed carry at the next key in stable fallback order", async ()
   const placements: IHumanGraspPlacement[] = [first, other];
   const tolerance: number = 1000;
   const stages: IStages = {
-    carryTier: new Map([[other, 0], [first, 1]]),
+    carryTier: (placement: IHumanGraspPlacement): 0 | 1 => placement === other ? 0 : 1,
     carryTolerance: tolerance,
   };
   const held: IAutoMovieMotionHumanGrasp.IKey = { posture, bend, wrist };
