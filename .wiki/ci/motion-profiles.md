@@ -1,5 +1,23 @@
 # What the motion profiles establish
 
+## PR #5159 preparation costs
+
+[Run 49462658798](https://github.com/samchon/automovie/actions/runs/49462658798/job/152267694343) on `bb709b98b4` checked merge revision `a45534a950`. All 16 shards supplied [1,093 distinct rows](https://github.com/samchon/automovie/actions/runs/49462658798/artifacts/16843656884). The report requires every row to be measured. It exited 1 with 860 measured, 28 slow, 196 refused and 9 timed out.
+
+The 888 completed takes spent 1,764.05 s in preparation. The 20 most expensive took 408.73 s and the first 100 took 1,026.05 s. With unchanged sampling, the 28 slow takes need at least 115.16 s of preparation savings across their individual film budgets. All met the mean frame budget. Refusals consumed 3,247.08 s and timeouts consumed 1,080.01 s of elapsed time. Neither group has a completed preparation timing. These sums span parallel workers and cannot predict workflow duration.
+
+[Run 49460209083](https://github.com/samchon/automovie/actions/runs/49460209083) on `83e98ebbdf` omitted shard 8 after the CLI's FFmpeg download failed. Compare the 1,025 common case IDs. Both revisions completed 816 of these cases. Their total preparation fell from 1,689.35 s to 1,532.32 s (9.30%). Excluding 112 cases without composition digests and 37 whose duration changed leaves 667 with equal digests, durations and frame counts. Their preparation fell from 1,430.91 s to 1,314.68 s (8.12%). Keep this distinction when comparing revisions. A single run per revision cannot distinguish host variation from code changes. See [pyperf's comparison procedure](https://github.com/psf/pyperf/blob/57d05b367c7b8e4f8fb49512bc66f19d0120d2b4/pyperf/_compare.py) and [hyperfine's small sample handling](https://github.com/sharkdp/hyperfine/blob/c5161524980522320c7d3425e714cc0965a869a5/src/outlier_detection.rs).
+
+### Reading the next run
+
+Reuse the [workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data) for comparisons. Match the JSONL revision to the workflow's checked-out merge SHA. Require unique case IDs and positions. Sum only positive per-take preparation plus sampling excess over film duration, excluding packing. A frame-budget violation alone can make a take slow even when this excess is zero.
+
+The [worker](../../website/build/profileServe.ts) records the count, inclusive time and longest completed outer placement from the motion progress port. Nested placements belong to their outer interval. Never add these times to preparation. A repeated placement may be another authored action. The port supplies no candidate IDs or retry counts. Older rows and takes without placement events omit these fields.
+
+The [parent](../../website/build/profileRun.mts) keeps one stage marker and the latest sampled outer action start per take. The first start sends a checkpoint, then at most one per second on subsequent starts using [Node's process clock](https://nodejs.org/api/perf_hooks.html#performancenow). An interrupted worker leaves only the completed prefix at that checkpoint. Read the observation age before attributing a timeout. A later unreported action may have consumed the remaining time. Progress leaves the original case deadline unchanged.
+
+Check the next integrated run for unchanged case count, inventory, seeds, verdict rules and deadlines. Compare the same input cohort with the baseline above. The earlier artifacts cannot establish the cost of the new observer.
+
 The [December 14 handover](../optimization/handover.md) tracks PR #5016 revisions and CI runs, and [Campaign #5135](../optimization/campaign-5135.md) tracks Draft PR #5136 on `campaign/post-5016-convergence`. Use the verified CI run on `da56f387a5` below alongside `6e5df8b59b`, `e91a538aea`, `c609104e24`, `2fb3c99b9d`, `ba78e6fff8`, `23603862c7`, `7158595b65`, `c5ba8d2a2a`, `a1d45d6ff0`, `544f579587`, `93802c6318`, `48ffa6eac2`, `e23c112407`, `a4d0fae56b` and `22f5fc378e` to compare against the `6e5eef9ea8` product baseline. Keep every checkpoint strictly separated.
 
 ## Verified CI run on `da56f387a5` (`motion-profile` 49254408226: `921 completing` [85.5%], `869 measured`, `timeout = 2`, Draft PR `#5136` Wave 9)

@@ -2,10 +2,10 @@ import { build, type BuildOptions, type BuildResult } from "esbuild";
 import assert from "node:assert/strict";
 import { Worker } from "node:worker_threads";
 
-import type { IProfileCase, IProfileResult, IProfileRow, IProfileStage } from "./profileTypes.mjs";
+import type { IProfileCase, IProfileCheckpoint, IProfileResult, IProfileRow, IProfileStage } from "./profileTypes.mjs";
 
 /** A deadline applies to one running take. Queued takes have no clock. */
-function receive<T extends object>(worker: Worker, deadlineMs: number, enter?: (stage: IProfileStage) => void): Promise<T> {
+function receive<T extends object>(worker: Worker, deadlineMs: number, progress?: (event: IProfileStage | IProfileCheckpoint) => void): Promise<T> {
   return new Promise<T>((resolve, reject): void => {
     function clear(): void {
       clearTimeout(timer);
@@ -13,9 +13,9 @@ function receive<T extends object>(worker: Worker, deadlineMs: number, enter?: (
       worker.off("error", failure);
       worker.off("exit", exit);
     }
-    function message(value: T | IProfileStage): void {
-      if ("stage" in value) {
-        enter?.(value);
+    function message(value: T | IProfileStage | IProfileCheckpoint): void {
+      if ("stage" in value || "placement" in value) {
+        progress?.(value);
         return;
       }
       clear();
@@ -59,6 +59,27 @@ export interface IProfileRunOptions {
   timeoutMs: number;
 }
 
+/** Preserve the worker's last observations before termination and restart. */
+export function interruptedProfile(
+  error: unknown,
+  started: number,
+  stoppedMs: number,
+  marker: IProfileStage | undefined,
+  checkpoint: IProfileCheckpoint | undefined,
+): IProfileResult {
+  return {
+    status: error instanceof Error && error.cause === "timeout" ? "timeout" : "error",
+    elapsedMs: stoppedMs - started,
+    timing: null,
+    reason: String(error),
+    ...(marker && { stoppedIn: marker.stage, stageElapsedMs: stoppedMs - marker.enteredMs }),
+    ...(checkpoint && {
+      placements: checkpoint.completed,
+      lastObserved: { placement: checkpoint.placement, ageMs: stoppedMs - checkpoint.observedMs },
+    }),
+  };
+}
+
 /** Print one JSON line per selected case, even when a previous take blocked. */
 export async function runProfile(source: string, values: IProfileRunOptions, print: (line: string) => void): Promise<void> {
   const { shard, shards, timeoutMs: timeout } = values;
@@ -85,11 +106,13 @@ export async function runProfile(source: string, values: IProfileRunOptions, pri
         if (!worker) assert.deepEqual(await start(), inventory, "Motion inventory changed after restart");
         const started: number = performance.now();
         let marker: IProfileStage | undefined;
-        function enter(stage: IProfileStage): void {
-          marker = stage;
+        let checkpoint: IProfileCheckpoint | undefined;
+        function progress(event: IProfileStage | IProfileCheckpoint): void {
+          if ("placement" in event) checkpoint = event;
+          else marker = event;
         }
         try {
-          const reply: Promise<IProfileResult> = receive<IProfileResult>(worker!, timeout, enter);
+          const reply: Promise<IProfileResult> = receive<IProfileResult>(worker!, timeout, progress);
           worker!.postMessage(index);
           outcome = await reply;
           if (marker && !outcome.timing) {
@@ -97,13 +120,7 @@ export async function runProfile(source: string, values: IProfileRunOptions, pri
             outcome.stageElapsedMs = performance.now() - marker.enteredMs;
           }
         } catch (error: unknown) {
-          outcome = {
-            status: error instanceof Error && error.cause === "timeout" ? "timeout" : "error",
-            elapsedMs: performance.now() - started,
-            timing: null,
-            reason: String(error),
-            ...(marker && { stoppedIn: marker.stage, stageElapsedMs: performance.now() - marker.enteredMs }),
-          };
+          outcome = interruptedProfile(error, started, performance.now(), marker, checkpoint);
           await worker!.terminate();
           worker = undefined;
         }

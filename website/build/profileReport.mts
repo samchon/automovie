@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { appendFileSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import type { IProfileRow, IProfileTiming } from "./profileTypes.mjs";
+import type { IProfilePlacement, IProfilePlacements, IProfileRow, IProfileTiming } from "./profileTypes.mjs";
 
 interface IAssertion {
   fullName: string;
@@ -99,8 +99,19 @@ function profiles(directory: string): string[] {
   const timed: IProfileRow[] = rows.filter((row: IProfileRow): boolean => row.timing !== null);
   const groups: Map<string, IProfileTiming[]> = new Map();
   const causes: Map<string, number> = new Map();
+  let preparationMs: number = 0;
+  let overrunMs: number = 0;
+  let refusedMs: number = 0;
+  let timeoutMs: number = 0;
   for (const row of rows) {
+    if (row.status === "refused") refusedMs += row.elapsedMs;
+    if (row.status === "timeout") timeoutMs += row.elapsedMs;
     if (row.timing) {
+      const t: IProfileTiming = row.timing;
+      preparationMs += t.preparationMs;
+      // Each take must fit its own film clock. Spare time cannot offset another take.
+      if (row.status === "slow" && t.durationSeconds > 0)
+        overrunMs += Math.max(0, t.preparationMs + t.samplingMs - t.durationSeconds * 1000);
       const group: string = row.id.split(":")[0]! + " | " + row.status;
       const values: IProfileTiming[] = groups.get(group) ?? [];
       values.push(row.timing);
@@ -119,20 +130,30 @@ function profiles(directory: string): string[] {
       .map((p: number): string => values[Math.ceil(values.length * p) - 1]!.toFixed(places))
       .join(" | ");
   }
-  function rank(label: string, cost: (row: IProfileRow) => number): string[] {
+  function rank(label: string, cost?: (row: IProfileRow) => number): string[] {
+    if (cost) timed.sort((a: IProfileRow, b: IProfileRow): number => cost(b) - cost(a));
     return [
       "",
       "### " + label,
       "",
       "| Case | Verdict | Prepare ms | Prepare / film | Sample ms | ms/frame | Pack ms | Frames |",
       "|---|---|---:|---:|---:|---:|---:|---:|",
-      ...timed.sort((a: IProfileRow, b: IProfileRow): number => cost(b) - cost(a))
-        .slice(0, 20).map((row: IProfileRow): string => {
-          const t: IProfileTiming = row.timing!;
-          return `| ${cell(row.id)} | ${row.status} | ${t.preparationMs.toFixed(2)} | ${t.preparationToFilm?.toFixed(3) ?? "n/a"} | ${t.samplingMs.toFixed(2)} | ${t.msPerFrame.toFixed(3)} | ${t.packingMs?.toFixed(2) ?? "n/a"} | ${t.frames} |`;
-        }),
+      ...timed.slice(0, 20).map((row: IProfileRow): string => {
+        const t: IProfileTiming = row.timing!;
+        return `| ${cell(row.id)} | ${row.status} | ${t.preparationMs.toFixed(2)} | ${t.preparationToFilm?.toFixed(3) ?? "n/a"} | ${t.samplingMs.toFixed(2)} | ${t.msPerFrame.toFixed(3)} | ${t.packingMs?.toFixed(2) ?? "n/a"} | ${t.frames} |`;
+      }),
     ];
   }
+  timed.sort((a: IProfileRow, b: IProfileRow): number => b.timing!.preparationMs - a.timing!.preparationMs);
+  const concentration: string[] = [];
+  let cumulativeMs: number = 0;
+  for (let i: number = 0; i < Math.min(100, timed.length); ++i) {
+    cumulativeMs += timed[i]!.timing!.preparationMs;
+    if (i === 19 || i === 99 || i === timed.length - 1)
+      concentration.push(`top ${i + 1} took ${(cumulativeMs / 1000).toFixed(2)} s`);
+  }
+  const placements: IProfileRow[] = rows.filter((row: IProfileRow): boolean => row.placements?.longest !== undefined)
+    .sort((a: IProfileRow, b: IProfileRow): number => b.placements!.longest!.elapsedMs - a.placements!.longest!.elapsedMs);
   return [
     "## Motion trials and scene takes",
     "",
@@ -145,6 +166,8 @@ function profiles(directory: string): string[] {
       .join(", ") + ". Recording includes streamed packing.",
     "",
     "Times cover a whole take. A slow take exceeds its film duration in preparation plus sampling or its frame interval in mean sampling time.",
+    `Completed preparation ${(preparationMs / 1000).toFixed(2)} s${concentration.length ? ", " + concentration.join(", ") : ""}. Slow takes exceeded their film durations by ${(overrunMs / 1000).toFixed(2)} s in total.`,
+    `Refused takes consumed ${(refusedMs / 1000).toFixed(2)} s. Timed-out takes consumed ${(timeoutMs / 1000).toFixed(2)} s.`,
     "Download motion-profile for all names, elapsed times and refusals. Replay a row with `node --experimental-strip-types website/build/profile.mts --case <id>`.",
     "",
     "### Completed cases",
@@ -162,9 +185,23 @@ function profiles(directory: string): string[] {
     "",
     ...[...causes].sort(([, a], [, b]): number => b - a)
       .map(([key, count]): string => `- ${cell(key)} (${count})`),
-    ...rank("Slowest preparation", (row: IProfileRow): number => row.timing!.preparationMs),
+    ...rank("Slowest preparation"),
     ...rank("Preparation relative to film duration", (row: IProfileRow): number => row.timing!.preparationToFilm ?? -1),
     ...rank("Slowest sampling", (row: IProfileRow): number => row.timing!.msPerFrame),
+    ...(placements.length ? [
+      "",
+      "### Longest completed outer placement per take",
+      "",
+      "Worker checkpoints on interruption cover only the observed prefix. Placement times overlap preparation.",
+      "",
+      "| Case | Verdict | Performer and action | Longest ms | Placements | Total ms |",
+      "|---|---|---|---:|---:|---:|",
+      ...placements.slice(0, 20).map((row: IProfileRow): string => {
+        const summary: IProfilePlacements = row.placements!;
+        const longest: IProfilePlacement = summary.longest!;
+        return `| ${cell(row.id)} | ${row.status} | ${cell(longest.performer + "." + longest.act)} | ${longest.elapsedMs.toFixed(2)} | ${summary.count} | ${summary.elapsedMs.toFixed(2)} |`;
+      }),
+    ] : []),
     "",
     "### Incomplete measurements",
     "",
@@ -173,6 +210,7 @@ function profiles(directory: string): string[] {
       .slice(0, 30).map((row: IProfileRow): string =>
         `- ${cell(row.id)} (${row.status}, ${row.elapsedMs.toFixed(1)} ms` +
         (row.stoppedIn ? `, ${row.stoppedIn} ${row.stageElapsedMs!.toFixed(1)} ms` : "") +
+        (row.lastObserved ? `, last observed ${cell(row.lastObserved.placement)} ${row.lastObserved.ageMs.toFixed(1)} ms earlier` : "") +
         `) ${cell(row.reason ?? "")}`),
   ];
 }

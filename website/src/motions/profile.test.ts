@@ -1,15 +1,55 @@
 import { FILM_FPS } from "@automovie/gallery";
 import type { IPlaygroundComposition } from "@automovie/gallery";
+import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync, type SpawnSyncReturns } from "node:child_process";
 import path from "node:path";
 
 import { test } from "vitest";
 
-import { bundleProfileWorker, runProfile } from "../../build/profileRun.mjs";
+import { type IProfileObserver, profilePlacements } from "../../build/profilePlacements";
+import { bundleProfileWorker, interruptedProfile, runProfile } from "../../build/profileRun.mjs";
 import type { IProfileJob } from "../../build/profileServe";
-import type { IProfileRow } from "../../build/profileTypes.mjs";
+import type { IProfileCheckpoint, IProfileResult, IProfileRow } from "../../build/profileTypes.mjs";
 import { MotionUsage } from "./MotionUsage";
+
+test("placement totals count nested intervals once and preserve the checkpoint prefix", (): void => {
+  const checkpoints: IProfileCheckpoint[] = [];
+  const { observe, completed }: IProfileObserver = profilePlacements(
+    (event: IProfileCheckpoint): number => checkpoints.push(event),
+  );
+  const outer: IAutoMoviePreparationHost.IAction = { type: "action", performer: "a", act: "carry" };
+  const inner: IAutoMoviePreparationHost.IAction = { type: "action", performer: "b", act: "hold" };
+  observe(outer);
+  observe(inner);
+  observe({ ...inner, milliseconds: 9 });
+  observe({ ...outer, milliseconds: 10 });
+  observe(inner);
+  observe({ ...inner, milliseconds: 4 });
+  assert.equal(checkpoints[0]!.placement, "a.carry");
+  assert.equal(checkpoints[0]!.completed.count, 0);
+  assert.equal(completed.count, 2);
+  assert.equal(completed.elapsedMs, 14);
+  assert.equal(completed.longest?.act, "carry");
+});
+
+test("a placement checkpoint leaves the case and stage clocks intact on timeout", (): void => {
+  const row: IProfileResult = interruptedProfile(
+    new Error("deadline", { cause: "timeout" }), 10, 130,
+    { stage: "preparation", enteredMs: 20 },
+    { placement: "a.carry", observedMs: 80, completed: { count: 3, elapsedMs: 17 } },
+  );
+  assert.equal(row.status, "timeout");
+  assert.equal(row.elapsedMs, 120);
+  assert.equal(row.stoppedIn, "preparation");
+  assert.equal(row.stageElapsedMs, 110);
+  assert.equal(row.lastObserved?.placement, "a.carry");
+  assert.equal(row.lastObserved?.ageMs, 50);
+  assert.equal(row.placements?.count, 3);
+  const failed: IProfileResult = interruptedProfile(new Error("exit"), 10, 15, undefined, undefined);
+  assert.equal(failed.status, "error");
+  assert.equal(failed.lastObserved, undefined);
+});
 
 /** Run real workers and check that CI distinguishes slow, refused, missing and duplicate rows. */
 test("a motion worker reports a take and the summary rejects slow, refused, missing or duplicate results", async (): Promise<void> => {
@@ -101,6 +141,7 @@ test("a motion worker reports a take and the summary rejects slow, refused, miss
   assert.ok(shift.stageElapsedMs! >= 0);
   assert.equal(shift.refusal?.kind, "base");
   assert.equal(shift.refusal?.act, "shift");
+  assert.ok(shift.placements?.count);
   assert.ok(shift.refusal?.fix);
   const single: IProfileRow = { ...row, index: 0, total: 1, status: "measured" };
   const complete: SpawnSyncReturns<string> = report([single]);
@@ -117,6 +158,18 @@ test("a motion worker reports a take and the summary rejects slow, refused, miss
   assert.equal(grouped.status, 1);
   assert.ok(grouped.stdout.includes("| trial | measured | 3 | 5000.00 | 5010.00 | 5010.00 | 2 |"));
   assert.ok(grouped.stdout.includes("base base (1)"));
+  const cost: SpawnSyncReturns<string> = report([
+    { ...single, total: 4, placements: undefined, timing: { ...row.timing, preparationMs: 100, samplingMs: 100, durationSeconds: 10 } },
+    { ...single, total: 4, index: 1, id: "trial:late", status: "slow", timing: { ...row.timing, preparationMs: 1400, samplingMs: 100, packingMs: 900, durationSeconds: 1 } },
+    { ...shift, total: 4, index: 2, elapsedMs: 2200 },
+    { ...single, total: 4, index: 3, id: "trial:timeout", status: "timeout", timing: null, elapsedMs: 120000,
+      lastObserved: { placement: "a.carry", ageMs: 123 } },
+  ]);
+  assert.equal(cost.status, 1);
+  assert.ok(cost.stdout.includes("Completed preparation 1.50 s, top 2 took 1.50 s"));
+  assert.ok(cost.stdout.includes("exceeded their film durations by 0.50 s"));
+  assert.ok(cost.stdout.includes("Refused takes consumed 2.20 s. Timed-out takes consumed 120.00 s."));
+  assert.ok(cost.stdout.includes("last observed a.carry 123.0 ms earlier"));
   assert.equal(report([{ ...single, status: "slow" }]).status, 1);
   assert.equal(report([{ ...single, total: 2 }]).status, 1);
   assert.equal(report([single, single]).status, 1);

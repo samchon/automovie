@@ -1,11 +1,13 @@
 import { FILM_FPS, type IPlaygroundComposition, type IPlaygroundRefusal, type ITake } from "@automovie/gallery";
 import { TakeCompute } from "@automovie/gallery/compute";
+import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { parentPort } from "node:worker_threads";
 
 import { type IProfileEntityPlan, ProfileEntityRefusal } from "./profileEntityFixtures";
-import type { IProfileCase, IProfileResult, IProfileStage, IProfileTiming } from "./profileTypes.mjs";
+import { type IProfileObserver, profilePlacements } from "./profilePlacements";
+import type { IProfileCase, IProfileCheckpoint, IProfileResult, IProfileStage, IProfileTiming } from "./profileTypes.mjs";
 
 /** A selectable case with the input its worker measures. */
 export interface IProfileJob extends IProfileCase {
@@ -106,6 +108,19 @@ async function measure(job: IProfileJob): Promise<IProfileResult> {
 export function serveProfile(jobs: IProfileJob[]): void {
   parentPort!.postMessage(jobs.map(({ composition: _composition, prepare: _prepare, ...item }: IProfileJob): IProfileCase => item));
   parentPort!.on("message", async (index: number): Promise<void> => {
-    parentPort!.postMessage(await measure(jobs[index]!));
+    const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
+    const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] = host.__automovieMotionProgress;
+    const { observe, completed }: IProfileObserver = profilePlacements(
+      (checkpoint: IProfileCheckpoint): void => parentPort!.postMessage(checkpoint),
+    );
+    host.__automovieMotionProgress = observe;
+    try {
+      const result: IProfileResult = await measure(jobs[index]!);
+      if (completed.count) result.placements = completed;
+      parentPort!.postMessage(result);
+    } finally {
+      if (previous) host.__automovieMotionProgress = previous;
+      else delete host.__automovieMotionProgress;
+    }
   });
 }
