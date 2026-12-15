@@ -18,12 +18,12 @@ import type {
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanArmObstacleShapes } from "../arm-trajectory/kinematics/prepareHumanArmObstacleShapes";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import type { IHumanLimbTrials } from "./IHumanLimbTrials";
 import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
 import { clearHumanLimbGoalExternal } from "./clearHumanLimbGoalExternal";
 import { humanLimbChain } from "./humanLimbChain";
+import { prepareHumanAttachmentBones } from "./prepareHumanAttachmentBones";
 import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
@@ -69,6 +69,10 @@ export function prepareSolveHumanLimbChain(
   const [alone, beside] = body.reads[limb];
   const aloneNames = new Set(alone.requested);
   const besideNames = new Set(beside.requested);
+  const extendAlone: ReturnType<typeof prepareHumanAttachmentBones> =
+    prepareHumanAttachmentBones(body, alone.requested);
+  const extendBeside: ReturnType<typeof prepareHumanAttachmentBones> =
+    prepareHumanAttachmentBones(body, beside.requested);
   const world = prepareHumanLimbGoalWorld(body, limb);
   const fit = prepareHumanLimbFit(body, chain);
   const pass = preparePass(policy, arm);
@@ -104,7 +108,7 @@ export function prepareSolveHumanLimbChain(
     const authored: IAutoMovieResolvedBones = source?.authored ??
       (on === undefined || names.has(on)
         ? kept.demand.map(pose)
-        : preparePoseBones(body, [...kept.requested, on])(pose));
+        : (hasOther ? extendBeside : extendAlone)(pose, on));
     function readAuthored(): IAutoMovieResolvedBones {
       return authored;
     }
