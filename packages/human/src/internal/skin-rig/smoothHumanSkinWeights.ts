@@ -391,11 +391,6 @@ export function smoothHumanSkinWeights(
   const touched: Int16Array = new Int16Array(jointCount);
   const oneMinusLambda: number = 1 - lambda;
   let touchedCount: number = 0;
-  function addAccum(j: number, val: number): void {
-    if (val <= 0) return;
-    if (accum[j] === 0) touched[touchedCount++] = j;
-    accum[j] = accum[j]! + val;
-  }
 
   for (let iter: number = 0; iter < iterations; ++iter) {
     const countRows: number = prefix?.[2 * iterations - iter - 1] ?? activeCount;
@@ -419,17 +414,57 @@ export function smoothHumanSkinWeights(
 
       touchedCount = 0;
 
-      for (let k: number = 0; k < 4; ++k) {
-        const w: number = curW[o + k]!;
-        if (w > 0) addAccum(curIdx[o + k]!, w * oneMinusLambda);
+      const sw0: number = curW[o]!;
+      if (sw0 > 0) {
+        const j: number = curIdx[o]!;
+        if (accum[j] === 0) touched[touchedCount++] = j;
+        accum[j] = accum[j]! + sw0 * oneMinusLambda;
+      }
+      const sw1: number = curW[o + 1]!;
+      if (sw1 > 0) {
+        const j: number = curIdx[o + 1]!;
+        if (accum[j] === 0) touched[touchedCount++] = j;
+        accum[j] = accum[j]! + sw1 * oneMinusLambda;
+      }
+      const sw2: number = curW[o + 2]!;
+      if (sw2 > 0) {
+        const j: number = curIdx[o + 2]!;
+        if (accum[j] === 0) touched[touchedCount++] = j;
+        accum[j] = accum[j]! + sw2 * oneMinusLambda;
+      }
+      const sw3: number = curW[o + 3]!;
+      if (sw3 > 0) {
+        const j: number = curIdx[o + 3]!;
+        if (accum[j] === 0) touched[touchedCount++] = j;
+        accum[j] = accum[j]! + sw3 * oneMinusLambda;
       }
 
       const nbScale: number = lambda / count;
       for (let e: number = start; e < end; ++e) {
         const nbOff: number = adj[e]! * 4;
-        for (let k: number = 0; k < 4; ++k) {
-          const w: number = curW[nbOff + k]!;
-          if (w > 0) addAccum(curIdx[nbOff + k]!, w * nbScale);
+        const nw0: number = curW[nbOff]!;
+        if (nw0 > 0) {
+          const j: number = curIdx[nbOff]!;
+          if (accum[j] === 0) touched[touchedCount++] = j;
+          accum[j] = accum[j]! + nw0 * nbScale;
+        }
+        const nw1: number = curW[nbOff + 1]!;
+        if (nw1 > 0) {
+          const j: number = curIdx[nbOff + 1]!;
+          if (accum[j] === 0) touched[touchedCount++] = j;
+          accum[j] = accum[j]! + nw1 * nbScale;
+        }
+        const nw2: number = curW[nbOff + 2]!;
+        if (nw2 > 0) {
+          const j: number = curIdx[nbOff + 2]!;
+          if (accum[j] === 0) touched[touchedCount++] = j;
+          accum[j] = accum[j]! + nw2 * nbScale;
+        }
+        const nw3: number = curW[nbOff + 3]!;
+        if (nw3 > 0) {
+          const j: number = curIdx[nbOff + 3]!;
+          if (accum[j] === 0) touched[touchedCount++] = j;
+          accum[j] = accum[j]! + nw3 * nbScale;
         }
       }
 

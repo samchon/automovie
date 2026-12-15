@@ -219,6 +219,10 @@ export function prepareHumanHarmonicField(
   let z2: Float64Array | null = null;
   let p2: Float64Array | null = null;
   let q2: Float64Array | null = null;
+  // Interleaved 3-channel search direction `[p0[i], p1[i], p2[i]]` and pre-multiplied
+  // `3 * freeNeighbour[e]` indices so 3-channel SpMV loads one cache line per edge.
+  let p3: Float64Array | null = null;
+  let freeNeighbour3: Int32Array | null = null;
   const pairPq: Float64Array = new Float64Array(2);
 
   function spmv1(pk: Float64Array, qk: Float64Array): number {
@@ -340,6 +344,10 @@ export function prepareHumanHarmonicField(
       z2 = new Float64Array(n);
       p2 = new Float64Array(n);
       q2 = new Float64Array(n);
+      p3 = new Float64Array(3 * n);
+      freeNeighbour3 = new Int32Array(totalFreeEdges);
+      for (let e: number = 0; e < totalFreeEdges; ++e)
+        freeNeighbour3[e] = 3 * freeNeighbour[e]!;
     }
     const r0b: Float64Array = r;
     const z0b: Float64Array = z;
@@ -353,6 +361,8 @@ export function prepareHumanHarmonicField(
     const z2b: Float64Array = z2!;
     const p2b: Float64Array = p2!;
     const q2b: Float64Array = q2!;
+    const p3b: Float64Array = p3!;
+    const nb3Arr: Int32Array = freeNeighbour3!;
 
     const x0: Float64Array = new Float64Array(n);
     const x1: Float64Array = new Float64Array(n);
@@ -389,6 +399,11 @@ export function prepareHumanHarmonicField(
       p2b[i] = z2i;
       scale2 += r2i * r2i;
       rz2 += r2i * z2i;
+
+      const o3: number = 3 * i;
+      p3b[o3] = z0i;
+      p3b[o3 + 1] = z1i;
+      p3b[o3 + 2] = z2i;
     }
 
     const tol0: number = 1e-12 * scale0;
@@ -400,6 +415,7 @@ export function prepareHumanHarmonicField(
     let iter0: number = active0 ? 0 : 1;
     let iter1: number = active1 ? 0 : 1;
     let iter2: number = active2 ? 0 : 1;
+    let p3Synced: boolean = active0 && active1 && active2;
 
     for (
       let iteration: number = 0;
@@ -415,19 +431,20 @@ export function prepareHumanHarmonicField(
         let pq2: number = 0;
         for (let i: number = 0; i < n; ++i) {
           const di: number = degree[i]!;
-          const p0i: number = p0b[i]!;
-          const p1i: number = p1b[i]!;
-          const p2i: number = p2b[i]!;
+          const o3: number = 3 * i;
+          const p0i: number = p3b[o3]!;
+          const p1i: number = p3b[o3 + 1]!;
+          const p2i: number = p3b[o3 + 2]!;
           let s0: number = di * p0i;
           let s1: number = di * p1i;
           let s2: number = di * p2i;
           const end: number = freeOffsets[i + 1]!;
           for (let e: number = freeOffsets[i]!; e < end; ++e) {
             const w: number = freeWeight[e]!;
-            const nb: number = freeNeighbour[e]!;
-            s0 -= w * p0b[nb]!;
-            s1 -= w * p1b[nb]!;
-            s2 -= w * p2b[nb]!;
+            const nb3: number = nb3Arr[e]!;
+            s0 -= w * p3b[nb3]!;
+            s1 -= w * p3b[nb3 + 1]!;
+            s2 -= w * p3b[nb3 + 2]!;
           }
           q0b[i] = s0;
           q1b[i] = s1;
@@ -435,6 +452,96 @@ export function prepareHumanHarmonicField(
           pq0 += p0i * s0;
           pq1 += p1i * s1;
           pq2 += p2i * s2;
+        }
+        const ok0: boolean = pq0 > 0;
+        const ok1: boolean = pq1 > 0;
+        const ok2: boolean = pq2 > 0;
+        if (ok0 && ok1 && ok2) {
+          const a0: number = rz0 / pq0;
+          const a1: number = rz1 / pq1;
+          const a2: number = rz2 / pq2;
+          let rr0: number = 0;
+          let rr1: number = 0;
+          let rr2: number = 0;
+          let next0: number = 0;
+          let next1: number = 0;
+          let next2: number = 0;
+          for (let i: number = 0; i < n; ++i) {
+            const di: number = degree[i]!;
+            const o3: number = 3 * i;
+            x0[i] = x0[i]! + a0 * p3b[o3]!;
+            const r0i: number = r0b[i]! - a0 * q0b[i]!;
+            r0b[i] = r0i;
+            const z0i: number = r0i / di;
+            z0b[i] = z0i;
+            rr0 += r0i * r0i;
+            next0 += r0i * z0i;
+
+            x1[i] = x1[i]! + a1 * p3b[o3 + 1]!;
+            const r1i: number = r1b[i]! - a1 * q1b[i]!;
+            r1b[i] = r1i;
+            const z1i: number = r1i / di;
+            z1b[i] = z1i;
+            rr1 += r1i * r1i;
+            next1 += r1i * z1i;
+
+            x2[i] = x2[i]! + a2 * p3b[o3 + 2]!;
+            const r2i: number = r2b[i]! - a2 * q2b[i]!;
+            r2b[i] = r2i;
+            const z2i: number = r2i / di;
+            z2b[i] = z2i;
+            rr2 += r2i * r2i;
+            next2 += r2i * z2i;
+          }
+          if (rr0 <= tol0) active0 = false;
+          if (rr1 <= tol1) active1 = false;
+          if (rr2 <= tol2) active2 = false;
+          if (active0 && active1 && active2) {
+            const b0: number = next0 / rz0;
+            const b1: number = next1 / rz1;
+            const b2: number = next2 / rz2;
+            for (let i: number = 0; i < n; ++i) {
+              const o3: number = 3 * i;
+              p3b[o3] = z0b[i]! + b0 * p3b[o3]!;
+              p3b[o3 + 1] = z1b[i]! + b1 * p3b[o3 + 1]!;
+              p3b[o3 + 2] = z2b[i]! + b2 * p3b[o3 + 2]!;
+            }
+            rz0 = next0;
+            rz1 = next1;
+            rz2 = next2;
+          } else {
+            // Transitioning out of 3-way lockstep: scatter remaining active channels
+            // from interleaved `p3b` into individual `p0b/p1b/p2b` once.
+            if (active0) {
+              const b0: number = next0 / rz0;
+              for (let i: number = 0; i < n; ++i)
+                p0b[i] = z0b[i]! + b0 * p3b[3 * i]!;
+              rz0 = next0;
+            }
+            if (active1) {
+              const b1: number = next1 / rz1;
+              for (let i: number = 0; i < n; ++i)
+                p1b[i] = z1b[i]! + b1 * p3b[3 * i + 1]!;
+              rz1 = next1;
+            }
+            if (active2) {
+              const b2: number = next2 / rz2;
+              for (let i: number = 0; i < n; ++i)
+                p2b[i] = z2b[i]! + b2 * p3b[3 * i + 2]!;
+              rz2 = next2;
+            }
+            p3Synced = false;
+          }
+          continue;
+        }
+        if (p3Synced) {
+          for (let i: number = 0; i < n; ++i) {
+            const o3: number = 3 * i;
+            p0b[i] = p3b[o3]!;
+            p1b[i] = p3b[o3 + 1]!;
+            p2b[i] = p3b[o3 + 2]!;
+          }
+          p3Synced = false;
         }
         const n0: number = advanceChannel(x0, r0b, z0b, p0b, q0b, rz0, pq0, tol0);
         if (n0 < 0) active0 = false;

@@ -196,6 +196,29 @@ export function prepareHumanLidTargets(
       ReturnType<typeof blendHumanSkinMotions>
     >(uniqueCount);
     const pairScratch: [number, number] = [0, 0];
+    // Pre-allocate reusable per-eye sample objects and Map so `store()` avoids
+    // reallocating thousands of `{ point, posed }` objects on every pose key.
+    const samples: Map<number, IHumanLidSample> = new Map();
+    const nearSamples: IHumanLidSample[] = new Array<IHumanLidSample>(nearCount);
+    for (let ni: number = 0; ni < nearCount; ++ni) {
+      const v: number = nearVerts[ni]!;
+      const sSlot: number = shareSlot[v]!;
+      const entry: IHumanLidSample = {
+        point: [0, 0, 0],
+        upper: sSlot >= 0 ? shareUpper[sSlot]! : 0,
+        lower: sSlot >= 0 ? shareLower[sSlot]! : 0,
+        gap: nearGap[ni]!,
+        conform: nearConform[ni]!,
+        posed: [0, 0, 0],
+      };
+      nearSamples[ni] = entry;
+      samples.set(v, entry);
+    }
+    const extraSampleVerts: number[] = [];
+    const inSurfaceMask: Uint8Array = new Uint8Array(vertexCount);
+    if (side.surface !== undefined) {
+      for (const v of side.surface.vertices) inSurfaceMask[v] = 1;
+    }
     // Keep the carried target sparse. Outside this eye's band every vertex
     // on its half of the face takes the entire displacement.
     function carried(name: string): Map<number, AutoMovieVector3Tuple> {
@@ -352,7 +375,6 @@ export function prepareHumanLidTargets(
       const closing: number = upperAngle - lowerAngle;
       // The joint stop's signed sum can differ by roundoff in degrees.
       const closed: boolean = closing >= side.contact - 1e-10;
-      const samples: Map<number, IHumanLidSample> = new Map();
       const rest: number[] = [0, 0, 0];
       const posed: number[] = [0, 0, 0];
       for (let ni: number = 0; ni < nearCount; ++ni) {
@@ -365,35 +387,35 @@ export function prepareHumanLidTargets(
         const px: number = posed[0]!;
         const py: number = posed[1]!;
         const pz: number = posed[2]!;
-        const point: AutoMovieVector3Tuple = [px - cx, py - cy, pz - cz];
+        let sx: number = px - cx;
+        let sy: number = py - cy;
+        let sz: number = pz - cz;
         const gap: number = nearGap[ni]!;
         const c: number = nearConform[ni]!;
         if (nearRadial[ni] === 1) {
-          const r: number = Math.hypot(point[0], point[1], point[2]);
-          const scale: number =
-            1 + (c * (radius(point[0], point[1], point[2]) + gap - r)) / r;
-          point[0] *= scale;
-          point[1] *= scale;
-          point[2] *= scale;
+          const r: number = Math.hypot(sx, sy, sz);
+          const scale: number = 1 + (c * (radius(sx, sy, sz) + gap - r)) / r;
+          sx *= scale;
+          sy *= scale;
+          sz *= scale;
         }
         if (faceShift !== null) {
           const delta: AutoMovieVector3Tuple | undefined = faceShift.get(v);
           if (delta !== undefined) {
-            point[0] += faceScale * delta[0];
-            point[1] += faceScale * delta[1];
-            point[2] += faceScale * delta[2];
+            sx += faceScale * delta[0];
+            sy += faceScale * delta[1];
+            sz += faceScale * delta[2];
           }
         }
-        const sSlot: number = shareSlot[v]!;
-        samples.set(v, {
-          point,
-          upper: sSlot >= 0 ? shareUpper[sSlot]! : 0,
-          lower: sSlot >= 0 ? shareLower[sSlot]! : 0,
-          gap,
-          conform: c,
-          posed: [px, py, pz],
-        });
+        const entry: IHumanLidSample = nearSamples[ni]!;
+        entry.point[0] = sx;
+        entry.point[1] = sy;
+        entry.point[2] = sz;
+        entry.posed[0] = px;
+        entry.posed[1] = py;
+        entry.posed[2] = pz;
       }
+      extraSampleVerts.length = 0;
       if (faceShift !== null) {
         for (const [v, delta] of faceShift) {
           if (nearMask[v] === 1) continue;
@@ -406,6 +428,7 @@ export function prepareHumanLidTargets(
           const py: number = posed[1]!;
           const pz: number = posed[2]!;
           const sSlot: number = shareSlot[v]!;
+          extraSampleVerts.push(v);
           samples.set(v, {
             point: [
               px - cx + faceScale * delta[0],
@@ -452,7 +475,7 @@ export function prepareHumanLidTargets(
         // `surface.project`. Vertices outside `surface` only carry `faceShift`
         // in `sample.point`, so subtracting `direct` there would cancel the
         // direct channel (e.g. `eyeBlink` outside the orbital rim in `downBlink`).
-        if (hasDirect && surface !== undefined && surface.vertices.has(v)) {
+        if (hasDirect && inSurfaceMask[v] === 1) {
           const directShift: AutoMovieVector3Tuple | undefined =
             direct.get(v)?.position;
           if (directShift !== undefined) {
@@ -470,6 +493,8 @@ export function prepareHumanLidTargets(
         shift[vOff + 2] = back[2]!;
         moved.push(v);
       }
+      for (let ei: number = 0; ei < extraSampleVerts.length; ++ei)
+        samples.delete(extraSampleVerts[ei]!);
       if (moved.length === 0) {
         for (let i: number = 0; i < priorCount; ++i) {
           const v: number = priorTouched[i]!;
@@ -583,7 +608,12 @@ export function prepareHumanLidTargets(
         targets.push(target);
         if (onSubStage !== undefined) ++directTargets;
       }
-      for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
+      for (let k: number = 0; k < moved.length; ++k) {
+        const vOff: number = 3 * moved[k]!;
+        shift[vOff] = 0;
+        shift[vOff + 1] = 0;
+        shift[vOff + 2] = 0;
+      }
     }
 
     // Each expression key uses both lid rows at the actual channel
