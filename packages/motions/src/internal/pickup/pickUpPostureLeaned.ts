@@ -229,26 +229,36 @@ export function pickUpPostureLeaned(
       reason: `${context.subject}: the grip lies ${away.toFixed(3)} m from the ${side} shoulder, beyond the ${extent.toFixed(3)} m a seated person reaches by leaning; stand and step closer first`,
       fix: "stand and step closer first, or bring the prop within the seated reach",
     }, context.entry.time, grip);
-  const farthestLean: number = far(PICK_UP_POSTURE_SEATED_LEAN);
-  if (farthestLean > limit)
-    return refuseHumanMotion({
-      kind: "reach",
-      axis: "prop",
-      value: farthestLean,
-      feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
-      reason: `${context.subject}: the grip lies ${farthestLean.toFixed(3)} m from the ${side} shoulder even with the trunk leaned ${PICK_UP_POSTURE_SEATED_LEAN} degrees forward from the seat, beyond the arm's ${limit.toFixed(3)} m; stand and step closer first`,
-      fix: "stand and step closer first, or bring the prop within the seated reach",
-    }, context.entry.time, grip);
-  // The least lean that reaches, by bisection to a hundredth of a degree.
-  const pitch: number =
-    far(0) <= limit
-      ? 0
-      : AutoMovieCoreMath.bracketedBisection(
-          (lean: number): boolean => far(lean) > limit,
-          0,
-          PICK_UP_POSTURE_SEATED_LEAN,
-          0.01,
-        );
+  // The shoulder can pass the grip. If both ends miss, locate the closest
+  // approach on the forward arc (Brent 1973) before bracketing first reach.
+  let pitch: number = 0;
+  if (away > limit) {
+    const resolution: number = 0.01;
+    let high: number = PICK_UP_POSTURE_SEATED_LEAN;
+    const last: number = far(high);
+    if (last > limit) {
+      const closest: AutoMovieCoreMath.IBracketedMinimumResult =
+        AutoMovieCoreMath.bracketedMinimum(far, 0, high, resolution);
+      if (closest.value > limit) {
+        const distance: number = Math.min(away, last, closest.value);
+        return refuseHumanMotion({
+          kind: "reach",
+          axis: "prop",
+          value: distance,
+          feasible: { kind: "range", minimum: 0, maximum: limit, unit: "m" },
+          reason: `${context.subject}: the nearest seated grip lies ${distance.toFixed(3)} m from the ${side} shoulder, beyond the arm's ${limit.toFixed(3)} m`,
+          fix: "stand and step closer first, or bring the prop within the seated reach",
+        }, context.entry.time, grip);
+      }
+      high = closest.at;
+    }
+    pitch = AutoMovieCoreMath.bracketedBisection(
+      (lean: number): boolean => far(lean) > limit,
+      0,
+      high,
+      resolution,
+    );
+  }
   const at: IPickUpPostureStance["at"] = (
     ratio: number,
   ): IAutoMovieMotionHumanPosture => lower(entry, ratio);

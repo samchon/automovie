@@ -126,25 +126,18 @@ export function prepareGraspUse(
   );
   const demand: ReturnType<typeof prepareGraspDemandKey> =
     prepareGraspDemandKey(context.body, props.side);
+  const workingPoint: IAutoMovieVector3 | undefined = props.use.line === "along"
+    ? AutoMovieCoreVector3.add(
+        world.position,
+        AutoMovieCoreQuaternion.rotateVector(world.rotation, tip.frame.translation),
+      )
+    : undefined;
   return (
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ): IAutoMovieMotionHumanGrasp.IKey => {
     const laid: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       turn,
       wrist.rotation,
-    );
-    const inHand: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.inverse(wrist.rotation),
-      AutoMovieCoreVector3.subtract(
-        AutoMovieCoreVector3.add(
-          world.position,
-          AutoMovieCoreQuaternion.rotateVector(
-            world.rotation,
-            tip.frame.translation,
-          ),
-        ),
-        wrist.point,
-      ),
     );
     const framed: ReturnType<typeof readStrikingHeldFrame> | undefined =
       props.use.line === "along"
@@ -165,6 +158,18 @@ export function prepareGraspUse(
   // closed hand's depth inside the body added as a cost. A law that
   // presents the tool chooses its roll the same way (`StrikingRoll`), so
   // the grasp is judged at the roll the law will take.
+    const pivot: IAutoMovieVector3 = tool === undefined
+      ? AutoMovieCoreQuaternion.rotateVector(
+          AutoMovieCoreQuaternion.inverse(wrist.rotation),
+          AutoMovieCoreVector3.subtract(workingPoint!, wrist.point),
+        )
+      : AutoMovieCoreVector3.add(
+          socket,
+          AutoMovieCoreVector3.subtract(
+            tool.tip,
+            AutoMovieCoreVector3.scale(tool.axis, back),
+          ),
+        );
     function keyed(roll: number): IAutoMovieMotionHumanHand.IWrist {
       const rolled: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
         AutoMovieCoreQuaternion.multiply(rollAt(roll), laid),
@@ -172,18 +177,7 @@ export function prepareGraspUse(
       return {
         point: AutoMovieCoreVector3.subtract(
           site ?? ahead,
-          AutoMovieCoreQuaternion.rotateVector(
-            rolled,
-            tool === undefined
-              ? inHand
-              : AutoMovieCoreVector3.add(
-                  socket,
-                  AutoMovieCoreVector3.subtract(
-                    tool.tip,
-                    AutoMovieCoreVector3.scale(tool.axis, back),
-                  ),
-                ),
-          ),
+          AutoMovieCoreQuaternion.rotateVector(rolled, pivot),
         ),
         rotation: rolled,
       };
@@ -222,7 +216,7 @@ export function prepareGraspUse(
                 fitted.worldPosition,
                 AutoMovieCoreQuaternion.rotateVector(
                   fitted.worldRotation,
-                  inHand,
+                  pivot,
                 ),
               ),
               site!,
@@ -243,8 +237,7 @@ export function prepareGraspUse(
   // upright roll judged 60.5 mm off where a cold fit holds it within 3.8 mm).
   // Even a roll continued from its neighbour a refinement step away moved
   // its miss by 0.5 mm.
-    function missed(roll: number): number {
-      const candidate: IAutoMovieMotionHumanGrasp.IKey = key(roll);
+    function missed(candidate: IAutoMovieMotionHumanGrasp.IKey): number {
       const candidateWrist: IAutoMovieMotionHumanHand.IWrist = candidate.wrist;
       const goal: IAutoMovieHumanLimbGoal = candidate.goal ?? {
       point: candidateWrist.point,
@@ -273,12 +266,14 @@ export function prepareGraspUse(
     // Screen the 8 coarse roll seeds in preference order; stop immediately
     // when a seed already holds the working point within 0.1 mm (zero miss),
     // avoiding 15+ redundant 7-DOF swivel-sweep fits per candidate grasp.
-    const seen: Map<number, number> = new Map();
+    type Trial = { miss: number; key: IAutoMovieMotionHumanGrasp.IKey };
+    const seen: Map<number, Trial> = new Map();
     const missedOnce = (deg: number): number => {
-      const prior: number | undefined = seen.get(deg);
-      if (prior !== undefined) return prior;
-      const value: number = missed(deg);
-      seen.set(deg, value);
+      const prior: Trial | undefined = seen.get(deg);
+      if (prior !== undefined) return prior.miss;
+      const candidate: IAutoMovieMotionHumanGrasp.IKey = key(deg);
+      const value: number = missed(candidate);
+      seen.set(deg, { miss: value, key: candidate });
       return value;
     };
     let exactRoll: number | undefined;
@@ -307,8 +302,7 @@ export function prepareGraspUse(
               missedOnce(values[0]!),
             ],
           }).values[0]!;
-    const selected: IAutoMovieMotionHumanGrasp.IKey = key(roll);
-    return selected;
+    return seen.get(roll)?.key ?? key(roll);
   };
 }
 

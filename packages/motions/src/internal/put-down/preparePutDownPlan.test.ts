@@ -93,6 +93,27 @@ test("reports an absent held prop before fitting the placement wrist", async ():
   assert.equal(playing.demands?.[0]?.prop, params.prop);
 });
 
+test("refuses a bound prop when the placing hand does not hold it", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const params: IAutoMovieMotionHumanPutDown.IParams = {
+    prop: "tray", hand: "right", to: ORIGIN.position,
+  };
+  for (const holds of [{}, { left: "tray" }, { right: "cup" }]) {
+    const context: IAutoMovieMotionHumanActionContext<typeof params> =
+      motionActionContext(body, params, {
+        offset: 3,
+        holds,
+        props: [{ subject: "tray", frame: ORIGIN, points: {} }],
+      });
+    const result: ReturnType<typeof AutoMovieMotionHumanCustody.preparePutDown> =
+      AutoMovieMotionHumanCustody.preparePutDown(context);
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.kind, "affordance");
+    assert.equal(result.errors[0]!.axis, "prop");
+    assert.equal(result.errors[0]!.location?.filmTime, 3);
+  }
+});
+
 test("reports the missing parent before sampling a mounted receiver", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const prop: IAutoMovieMotionHumanProp = {

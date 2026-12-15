@@ -34,7 +34,9 @@ import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareArm as auditArmTangle } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
@@ -300,17 +302,18 @@ export function preparePickUp(
       ];
   const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
-  const gripped: ReturnType<typeof gripOn> = gripOn(
+  const request: IAutoMovieMotionHumanGrip.IOn<string> = {
+    phases,
+    target: grip,
+    side,
+    time: "gripClosed",
+    ...(params.along === undefined ? {} : { along: params.along }),
+    ...(params.use === undefined ? {} : { use: params.use }),
+    stages,
+  };
+  let gripped: ReturnType<typeof gripOn> = gripOn(
     context,
-    {
-      phases,
-      target: grip,
-      side,
-      time: "gripClosed",
-      ...(params.along === undefined ? {} : { along: params.along }),
-      ...(params.use === undefined ? {} : { use: params.use }),
-      stages,
-    },
+    request,
     context.params.use === undefined,
     true,
   );
@@ -323,15 +326,10 @@ export function preparePickUp(
   if (
     gripped.success &&
     context.carrier === undefined &&
-    context.entry.base.kind === "standing"
+    (context.entry.base.kind === "standing" || context.entry.base.kind === "seated")
   ) {
     const closeAt: number = phases.time("gripClosed");
     if (closeAt > 0) {
-      const sample: ReturnType<typeof prepareHumanBeneathObservation> =
-        prepareHumanBeneathObservation(
-          AutoMovieMotionHumanAuthoring.over(context, [base, gripped.value]),
-          phases.end,
-        );
       const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
         prepareAssembleHumanPosture(context.body);
       const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
@@ -356,18 +354,56 @@ export function preparePickUp(
           allowance: AutoMovieCoreFilmTolerance.SELF,
         },
       );
-      for (const ratio of [0.25, 0.5, 0.75]) {
-        const observed: ReturnType<typeof sample> = sample(closeAt * ratio);
-        if (!observed.success) break;
-        if (
-          tangle(
+      // The next action inherits the last displayed arm. A clear approach
+      // alone says nothing about the carried wrist as the body straightens.
+      const instants: Set<number> = new Set([
+        closeAt / 4, closeAt / 2, 3 * closeAt / 4, closeAt,
+        ...(lifting ? [phases.time("liftOff"), phases.time("lifted")] : []),
+        phases.end,
+      ]);
+      function inspect(part: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof gripOn> {
+        const sample: ReturnType<typeof prepareHumanBeneathObservation> =
+          prepareHumanBeneathObservation(
+            AutoMovieMotionHumanAuthoring.over(context, [base, part]),
+            phases.end,
+          );
+        for (const time of instants) {
+          const observed: ReturnType<typeof sample> = sample(
+            humanOutgoingTrackSecond(time, phases.end),
+          );
+          if (!observed.success) return observed;
+          const excess: number = tangle(
             bones(assemble(observed.value).pose),
             undefined,
             (degrees: number): boolean => degrees > 0,
-          ) > 0
-        ) {
+          );
+          if (excess > 0)
+            return refuseHumanMotion({
+              kind: "reach",
+              axis: "arm",
+              value: excess,
+              reason: `the ${side} arm crosses the body during the pickup at ${time} s`,
+              fix: "move the prop clear of the body or use the other hand",
+            }, context.offset + time);
+        }
+        return { success: true, value: part };
+      }
+      const direct: ReturnType<typeof inspect> = inspect(gripped.value);
+      if (!direct.success) {
+        if (!direct.errors.every((error: IAutoMovieMotionError): boolean => error.kind === "reach"))
+          return withContactWarnings(direct, gripped, { warnings: findings });
+        // Preserve the grip target and clock. The strain pole accounts for
+        // joint reserve and the trunk instead of following the entered elbow.
+        const other: ReturnType<typeof gripOn> = gripOn(
+          context,
+          { ...request, elbow: { type: "strain" } },
+          context.params.use === undefined,
+          true,
+        );
+        if (other.success && inspect(other.value).success) gripped = other;
+        else {
           retry = "obstruction";
-          break;
+          gripped = withContactWarnings(direct, gripped);
         }
       }
     }

@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -24,9 +25,12 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { prepareHumanArmReachAttitude } from "../arm-joint-range/prepareHumanArmReachAttitude";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHumanGraspPlacement } from "../grasp/IHumanGraspPlacement";
+import { graspPlacement } from "../grasp/graspPlacement";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up-posture/prepareReaches";
+import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
 import type { IPutDownWrist } from "./IPutDownWrist";
 import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
@@ -201,17 +205,54 @@ export function preparePutDownWrist(
     // same stance that will validate the chosen wrist at release.
     const reaches: ReturnType<typeof pickUpPosturePrepareReaches> =
       pickUpPosturePrepareReaches(context, side);
-    choose = (posture, bend) => ({
-      success: true,
-      value: search(posture, bend)(
-        (turn: number) => holding(carriedHeading + turn),
-        [0],
-        undefined,
-        PUT_DOWN_HEADINGS,
-        undefined,
-        reaches(posture),
-      ).wrist,
-    });
+    const placements: readonly IHumanGraspPlacement[] = PUT_DOWN_HEADINGS.map(
+      (turn: number): IHumanGraspPlacement =>
+        graspPlacement(turn, 0, holding(carriedHeading + turn)),
+    );
+    function* headings(
+      posture: IAutoMovieMotionHumanPosture,
+      bend: IAutoMovieVector3,
+    ): Generator<IAutoMovieMotionHumanHand.IWrist, void> {
+      const fits: ReturnType<typeof search> = search(posture, bend, true);
+      const within: ReturnType<typeof reaches> = reaches(posture);
+      const pending: IHumanGraspPlacement[] = placements.filter(
+        (placement: IHumanGraspPlacement): boolean => within(placement.wrist),
+      );
+      // An unreachable entry can still recruit a stance. Never promote an
+      // unreachable alternative on a stance already selected for release.
+      if (pending.length === 0) {
+        yield fits(placements, [], undefined, []).wrist;
+        return;
+      }
+      const destination: IAutoMovieVector3 = context.params.to!;
+      let first: boolean = true;
+      while (pending.length !== 0) {
+        const ranked: ReturnType<typeof fits> = fits(pending, [], undefined, []);
+        pending.splice(pending.findIndex(
+          (candidate: IHumanGraspPlacement): boolean => candidate.turn === ranked.turn,
+        ), 1);
+        // Retain the leading candidate for stance recruitment. Screen the
+        // remainder against both task points before preparing another carry.
+        if (first || (
+          AutoMovieCoreVector3.distance(ranked.shown.point, ranked.wrist.point) <=
+            AutoMovieCoreFilmTolerance.SELF &&
+          AutoMovieCoreVector3.distance(
+            AutoMovieCoreVector3.add(
+              ranked.shown.point,
+              AutoMovieCoreQuaternion.rotateVector(ranked.shown.rotation, offset.position),
+            ),
+            destination,
+          ) <= STRIKING_ROLL_LIMITS.MISS
+        )) yield ranked.wrist;
+        first = false;
+      }
+    }
+    choose = (posture, bend) => {
+      const alternatives: ReturnType<typeof headings> = headings(posture, bend);
+      const first: ReturnType<typeof alternatives.next> = alternatives.next();
+      if (first.done) throw new Error("The free placement has no headings.");
+      return { success: true, value: first.value, alternatives };
+    };
   } else {
     const fixed: IAutoMovieMotionHumanHand.IWrist = holding(context.params.yaw);
     choose = () => ({ success: true, value: fixed });
@@ -222,6 +263,7 @@ export function preparePutDownWrist(
   ): ReturnType<IPreparedPutDownWrist["refit"]> {
     const fitted: ReturnType<Placement> = choose(posture, bend);
     if (!fitted.success) return fitted;
+    const { alternatives, ...result } = fitted;
     const value: IPutDownWrist = {
       hand,
       offset,
@@ -230,8 +272,9 @@ export function preparePutDownWrist(
       onto,
       attitude,
       chosen: fitted.value,
+      ...(alternatives === undefined ? {} : { alternatives }),
     };
-    return { ...fitted, value };
+    return { ...result, value };
   }
   const initial: ReturnType<typeof atPosture> = atPosture(held, firstBend);
   const warnings: readonly IAutoMovieMotionError[] = [
@@ -252,4 +295,5 @@ export function preparePutDownWrist(
 type Placement = (
   posture: IAutoMovieMotionHumanPosture,
   bend: IAutoMovieVector3,
-) => IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null>;
+) => IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null> &
+  Pick<IPutDownWrist, "alternatives">;

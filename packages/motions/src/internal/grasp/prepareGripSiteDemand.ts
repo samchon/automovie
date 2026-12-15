@@ -14,6 +14,7 @@ import type {
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { prepareHumanObjectAffordance } from "../object-articulation/prepareHumanObjectAffordance";
+import type { IGraspDemand } from "./IGraspDemand";
 
 /**
  * Project an earlier grasp onto a fixed receiving frame or a driven socket.
@@ -87,7 +88,7 @@ export function prepareGripSiteDemand(
       rolls: false,
       length: context.body.measure.hand,
     };
-    return destinations.map((destination) => {
+    return destinations.map((destination: IAutoMovieRigidTransform): IGraspDemand => {
       const frame = place(destination);
       return {
         posture: grip.posture,
@@ -95,6 +96,7 @@ export function prepareGripSiteDemand(
         frame: { point: frame.position, rotation: frame.rotation },
         back: 0,
         bound: AutoMovieCoreFilmTolerance.SITE,
+        ...(angle === undefined ? { attitude: AutoMovieCoreFilmTolerance.SITE_ATTITUDE } : {}),
       };
     });
   };

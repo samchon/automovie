@@ -429,6 +429,8 @@ export function planGrip<Instant extends string>(
       // Rank the same material grasps on that displayed base before pinning
       // an entry wrist that only the original shoulder could accommodate.
       const alternatives: IGrasp[] = [...pinches.value];
+      let reranked: IGrasp | undefined;
+      let rankingWarnings: readonly IAutoMovieMotionError[] = [];
       const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
       const shown: IAutoMovieMotionHumanPosture = verified.value.posture;
       const moved: boolean =
@@ -457,24 +459,34 @@ export function planGrip<Instant extends string>(
               ranked.value.socket.rotation, grasp.socket.rotation,
             ) * 180 / Math.PI > AutoMovieCoreRomTolerance)
         ) {
-          warnings.push(...(ranked.warnings ?? []));
+          reranked = ranked.value;
+          rankingWarnings = ranked.warnings ?? [];
           alternatives.push(ranked.value);
         }
       }
       for (const alternative of alternatives) {
         const bound: ReturnType<typeof bind> = bind(alternative);
         if (!bound.success) return finish(bound);
-        const prepared: ReturnType<typeof arm> = arm(bound.value);
+        // A wrist selected for the displayed shoulder must keep its base
+        // through both the arm fit and the subsequent receipt check.
+        const prefix: typeof approach.base = alternative === reranked ? approach.base : [];
+        const prepared: ReturnType<typeof arm> = arm(
+          bound.value,
+          prefix.length === 0 ? context : AutoMovieMotionHumanAuthoring.over(context, prefix),
+        );
         if (!prepared.success) {
           if (prepared.errors.every((finding) => finding.kind === "reach")) continue;
           return finish(prepared);
         }
-        const trial: ReturnType<typeof joined> = joined(prepared.value);
+        const trial: ReturnType<typeof joined> = joinHumanParts([
+          ...prefix, ...prepared.value.base, prepared.value.part,
+        ]);
         const received: ReturnType<typeof verify> = verify(alternative, trial);
         if (!received.success) return finish(received);
         placed = received.value.grasp;
         if (placed === undefined) continue;
         warnings.push(
+          ...(alternative === reranked ? rankingWarnings : []),
           ...(bound.warnings ?? []),
           ...(prepared.warnings ?? []),
           ...(received.warnings ?? []),

@@ -1,5 +1,7 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
   AutoMovieCoreRomTolerance,
   AutoMovieCoreVector3,
@@ -31,6 +33,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
+import { prepareOffset as prepareHandOffset } from "../hand-placement/human-hand/prepareOffset";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
@@ -136,6 +139,7 @@ export function prepareHumanGripChoice(
   // remain in the reachability search below so an unreachable declared wrist is
   // not forced fixed on a standing base.
   if (
+    !props.socket &&
     props.use === undefined &&
     grip === "precision" &&
     target.grip === "precision" &&
@@ -241,6 +245,20 @@ export function prepareHumanGripChoice(
         };
   // Deduplicate digit closure by wrist coordinates within this preparation
   // call so candidate screening and search never close the same wrist twice.
+  const socket: IAutoMovieVector3 | undefined = props.socket
+    ? prepareHandOffset(body, side, "grip")().point
+    : undefined;
+  // Clearing a phalanx can push the wrist off the handle. Test the socket
+  // after that shift, including when closing on a displayed wrist.
+  function socketMiss(wrist: IAutoMovieMotionHumanHand.IWrist): number {
+    return socket === undefined ? 0 : AutoMovieCoreVector3.distance(
+      target.point,
+      AutoMovieCoreVector3.add(
+        wrist.point,
+        AutoMovieCoreQuaternion.rotateVector(wrist.rotation, socket),
+      ),
+    );
+  }
   const closedByKey: Map<string, boolean> = new Map();
   const closes: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean = (
     wrist: IAutoMovieMotionHumanHand.IWrist,
@@ -248,7 +266,8 @@ export function prepareHumanGripChoice(
     const key: string = `${wrist.point.x},${wrist.point.y},${wrist.point.z},${wrist.rotation.x},${wrist.rotation.y},${wrist.rotation.z},${wrist.rotation.w}`;
     const known: boolean | undefined = closedByKey.get(key);
     if (known !== undefined) return known;
-    const ok: boolean = family.closed(wrist) !== null;
+    const ok: boolean = socketMiss(wrist) <= AutoMovieCoreFilmTolerance.SITE &&
+      family.closed(wrist) !== null;
     closedByKey.set(key, ok);
     return ok;
   };
@@ -487,7 +506,7 @@ export function prepareHumanGripChoice(
     stopOnAdmissible: boolean,
   ): IAutoMovieMotionHumanGrasp.IReach {
     const all: readonly IHumanGraspPlacement[] = prepareHumanGraspPlacements(
-      turnedList, triedTilts, wristAt, initial,
+      turnedList, triedTilts, wristAt, initial === undefined ? [] : [initial],
     );
     if (
       required !== undefined ||
@@ -580,6 +599,18 @@ export function prepareHumanGripChoice(
     tolerance,
     closes,
   );
+  if (socket !== undefined && !closes(wrist))
+    return {
+      ...refuseHumanMotion({
+        kind: "reach",
+        axis: "affordance",
+        value: socketMiss(wrist),
+        feasible: { kind: "range", minimum: 0, maximum: AutoMovieCoreFilmTolerance.SITE, unit: "m" },
+        reason: "the hand cannot close clear of the handle with its grip socket on the site",
+        fix: "choose another approach or handle",
+      }, closure, target.point),
+      warnings: [...(admitted.warnings ?? []), ...(geometry?.warnings ?? [])],
+    };
   const selected: IHumanGripChoiceChosen = chosen(wrist, around(reached.turn));
   return geometry?.warnings === undefined
     ? { ...admitted, value: selected }

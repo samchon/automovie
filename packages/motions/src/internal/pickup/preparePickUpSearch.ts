@@ -206,13 +206,10 @@ export function preparePickUpSearch(
     AutoMovieMotionHumanBend.prepareHang(body, side);
   const searchFrom: ReturnType<typeof prepareHumanGraspSearch> =
     prepareHumanGraspSearch(body, side, true);
-  function prepareExpanded(): ReturnType<typeof prepareHumanGraspPlacements> {
-    return prepareHumanGraspPlacements(GRASP_USE_TURNS, GRASP_USE_TILTS, goal);
-  }
   const entryPlacements: ReturnType<typeof prepareHumanGraspPlacements> =
     use === undefined
       ? prepareHumanGraspPlacements(declared, tilted, goal)
-      : prepareExpanded();
+      : prepareHumanGraspPlacements(GRASP_USE_TURNS, GRASP_USE_TILTS, goal);
   function value(stance: IPickUpPostureStance, previous?: IPickUpSearchSearched): IPickUpSearchSearched {
     const held: IAutoMovieMotionHumanPosture = stance.posture;
 
@@ -271,7 +268,7 @@ export function preparePickUpSearch(
     // none kept all seven, and a glass across the body was refused a grip
     // 9 mm beyond the arm while others lay within it.
     const reachable: ReturnType<ReturnType<typeof prepareHumanGraspSearch>> =
-      searchFrom(held, bend);
+      searchFrom(held, bend, use === undefined && demands !== undefined);
     const reaches: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean =
       reachesFrom(held);
     const admits: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean = (
@@ -317,7 +314,11 @@ export function preparePickUpSearch(
       required !== undefined &&
       !(required.measure(chosen.keys) <= required.bound)
     ) {
-      expanded ??= prepareExpanded();
+      // The same placement at a different shoulder still needs a new fit.
+      // Only the two rankings in this stance share the initial arm solve.
+      expanded ??= prepareHumanGraspPlacements(
+        GRASP_USE_TURNS, GRASP_USE_TILTS, goal, entryPlacements,
+      );
       chosen = search(expanded);
     }
     const { use: readUse, ...reach } = chosen;

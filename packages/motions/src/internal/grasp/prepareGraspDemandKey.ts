@@ -5,7 +5,6 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -18,6 +17,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import { prepareStrikingHeldDeviation } from "../striking-held/prepareStrikingHeldDeviation";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
+import type { IGraspDemand } from "./IGraspDemand";
 
 /**
  * A demanded pose as a key of the grasp's choice, fitted and judged as the
@@ -39,7 +39,7 @@ export function prepareGraspDemandKey(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (
-  demand: IAutoMovieMotionHumanActionLaw.IDemand,
+  demand: IGraspDemand,
 ) => IAutoMovieMotionHumanGrasp.IKey {
   const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(
@@ -52,7 +52,7 @@ export function prepareGraspDemandKey(
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
   return (
-    demand: IAutoMovieMotionHumanActionLaw.IDemand,
+    demand: IGraspDemand,
   ): IAutoMovieMotionHumanGrasp.IKey => {
     const wrist: IAutoMovieMotionHumanHand.IWrist = {
       point: AutoMovieCoreVector3.subtract(
@@ -67,6 +67,12 @@ export function prepareGraspDemandKey(
     const bend: IAutoMovieVector3 = hang(demand.posture);
     const strayed: ReturnType<typeof prepareStrikingHeldDeviation> =
       prepareStrikingHeldDeviation(demand.tool, demand.back);
+    // A rigid hand-to-site transform preserves angular distance. Express its
+    // share of the attitude limit in the same units as the point bound so
+    // the search admits a candidate only when both constraints hold.
+    const scale: number | undefined = demand.attitude === undefined
+      ? undefined
+      : (180 * demand.bound) / (Math.PI * demand.attitude);
     return {
       posture: demand.posture,
       wrist,
@@ -79,6 +85,9 @@ export function prepareGraspDemandKey(
       judge: (bones: IAutoMovieResolvedBones): number =>
         Math.max(
           demand.least ?? 0,
+          scale === undefined ? 0 : scale * AutoMovieCoreQuaternion.angle(
+            bones[hand]!.worldRotation, demand.frame.rotation,
+          ),
           strayed(
             {
               point: point(bones),

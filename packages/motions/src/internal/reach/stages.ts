@@ -403,17 +403,18 @@ export function stages(
       if (stage.fixedWrist === true) {
         if (
           !touch ||
-          stage.goal.effector.type !== "hand" ||
+          (stage.goal.effector.type !== "hand" && !seated) ||
           stage.goal.freedom?.type !== "fixed"
         )
           return refuseHumanMotion({
             kind: "parameter",
             axis: `stages[${i}].fixedWrist`,
             value: true,
-            reason: "an assigned wrist pose requires a fixed hand touch",
-            fix: "give the hand touch fixed freedom",
+            reason: "an assigned wrist pose requires a fixed hand touch or frozen held placement",
+            fix: "give the hand touch fixed freedom or freeze the held bearing",
           });
         (fixedWristKeys ??= new Set()).add(reachTime);
+        if (seated) fixedWristKeys.add(leaveTime);
       }
       if (touch) {
         (contactKeys ??= new Set()).add(reachTime);

@@ -538,7 +538,9 @@ export function recourse(
       const sampleTimes: readonly number[] =
         goal.track === "live" && leaveTime > reachTime
           ? [reachTime, (reachTime + leaveTime) / 2, leaveTime]
-          : [reachTime];
+          : fixedWrist && goal.effector.type === "held" && leaveTime > reachTime
+            ? [reachTime, leaveTime]
+            : [reachTime];
       const goalMisses: {
         time: number;
         baseTime: number;

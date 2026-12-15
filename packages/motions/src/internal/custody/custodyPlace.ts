@@ -133,7 +133,9 @@ export function custodyPlace<Instant extends string>(
       reason: "a placement attitude bound is a nonnegative angle",
       fix: "give the allowable turn in nonnegative degrees",
     }], end);
-  const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
+  const fixed: boolean = rest && goal.freedom?.type === "fixed";
+  function fitBearing(pin: boolean): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
       phases: props.phases,
       side: props.side,
       stages: [
@@ -144,7 +146,8 @@ export function custodyPlace<Instant extends string>(
           start: props.time,
           end: release,
           // A fixed bearing must land on its mark without aim scatter.
-          ...(rest && goal.freedom?.type === "fixed" ? { touch: true as const } : {}),
+          ...(fixed ? { touch: true as const } : {}),
+          ...(pin ? { fixedWrist: true as const } : {}),
         },
       ],
       start: props.start,
@@ -153,27 +156,34 @@ export function custodyPlace<Instant extends string>(
       ...(props.keep === undefined ? {} : { keep: props.keep }),
       upright: props.upright ?? props.end,
     });
-  if (!reached.success) return reached;
-  const reach: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
-    ...reached.value.base,
-    reached.value.part,
-  ]);
-  const seated: ReturnType<typeof admitCustodyRest> | undefined = rest
-    ? admitCustodyRest(
-        AutoMovieMotionHumanAuthoring.over(context, [reach]),
-        props,
-        goal.target,
-        props.phases.time(props.time),
-        end,
-      )
-    : undefined;
-  const reachedWarnings: readonly IAutoMovieMotionError[] = [
-    ...(reached.warnings ?? []),
-    ...(seated?.warnings ?? []),
-  ];
-  if (seated?.success === false) return reachedWarnings.length === 0
-    ? seated
-    : { ...seated, warnings: reachedWarnings };
+    if (!reached.success) return reached;
+    const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
+      ...reached.value.base,
+      reached.value.part,
+    ]);
+    if (!rest) return { ...reached, value };
+    const seated: ReturnType<typeof admitCustodyRest> = admitCustodyRest(
+      AutoMovieMotionHumanAuthoring.over(context, [value]),
+      props,
+      goal.target,
+      props.phases.time(props.time),
+      end,
+    );
+    if (!seated.success) return withContactWarnings(seated, reached);
+    return withContactWarnings({ ...seated, value }, reached);
+  }
+  // A point fit can slide around its contact axis. Only a failed bearing
+  // needs a second fit with both wrist keys fixed on the actual walking base.
+  let fitted: ReturnType<typeof fitBearing> = fitBearing(false);
+  if (!fitted.success && fixed && fitted.errors.some(
+    (error: IAutoMovieMotionError): boolean => error.kind === "reach" && error.axis === "attitude",
+  )) {
+    const pinned: ReturnType<typeof fitBearing> = fitBearing(true);
+    if (pinned.success) fitted = pinned;
+  }
+  if (!fitted.success) return fitted;
+  const reach: IAutoMovieMotionHumanPreparedPart = fitted.value;
+  const reachedWarnings: readonly IAutoMovieMotionError[] = fitted.warnings ?? [];
   const placed: ReturnType<typeof prepareHumanCustodyPlaced> = prepareHumanCustodyPlaced(
     context,
     props.prop,
