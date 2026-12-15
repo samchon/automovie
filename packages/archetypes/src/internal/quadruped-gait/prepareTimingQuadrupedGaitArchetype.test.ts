@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IAutoMovieGaitTable } from "@automovie/interface";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
@@ -221,5 +222,88 @@ describe("prepareTimingQuadrupedGaitArchetype", (): void => {
     const speeds: number[] = [2, 6, 4, 3, 5, 2.5];
     for (const speed of [...speeds, ...speeds.reverse()]) requireArchetypeFixture(timing(speed));
     assert.equal(lookups, 1);
+  });
+
+  // Work-count guard after SciPy `test_bracket.py` (evaluations derived from
+  // the iteration count): each row is copied once in preparation, and each
+  // speed probes at most ceil(log2(rows - 1)) row speeds and no other field.
+  test("copies each row once and bisects row speeds logarithmically per sample as the table grows", (): void => {
+    interface IRowReads {
+      speed: number;
+      other: number;
+    }
+    /**
+     * Rows at speeds 1..n with a quadratic stride, so each segment has its own
+     * slope, and a spread and stance below every stride.
+     */
+    function counted(n: number, reads: IRowReads): AutoMovieArchetypeQuadrupedGait.ClockSource {
+      const table: AutoMovieArchetypeQuadrupedGait.ClockSource = source();
+      const canter: AutoMovieArchetypeQuadrupedGait.IGait | undefined = table.table.gaits.canter;
+      assert.ok(canter !== undefined, "the source has a canter");
+      const rows: IAutoMovieGaitTable.IRow[] = Array.from({ length: n }, (_unused: unknown, i: number): IAutoMovieGaitTable.IRow => ({
+        get speed(): number {
+          ++reads.speed;
+          return i + 1;
+        },
+        get stride(): number {
+          ++reads.other;
+          return 2 + (i * i) / 8;
+        },
+        get deviation(): number {
+          ++reads.other;
+          return i / 16;
+        },
+        get stance(): number {
+          ++reads.other;
+          return 1;
+        },
+      }));
+      return { ...table, table: { ...table.table, gaits: { canter: { ...canter, rows } } } };
+    }
+    /** Linear interpolation of a row field by an independent linear scan. */
+    function blend(n: number, at: number, field: (i: number) => number): number {
+      let i: number = 0;
+      while (i < n - 2 && i + 2 <= at) ++i;
+      return field(i) + (field(i + 1) - field(i)) * (at - (i + 1));
+    }
+    const stride = (i: number): number => 2 + (i * i) / 8;
+    const deviation = (i: number): number => i / 16;
+
+    for (const n of [3, 33, 129]) {
+      const slow: IRowReads = { speed: 0, other: 0 };
+      const fast: IRowReads = { speed: 0, other: 0 };
+      // Withers 4 m on a 1 m reference doubles speed and period.
+      const readers: readonly [AutoMovieArchetypeQuadrupedGait.TimingReader, IRowReads, number][] = [
+        [prepared(counted(n, slow), "canter", -1 / 2, 4), slow, -1 / 2],
+        [prepared(counted(n, fast), "canter", 1, 4), fast, 1],
+      ];
+      // Stride and spread once per row and stance for the fore and the
+      // defaulted hind contact; the two end speeds and one speed per row.
+      for (const [, reads] of readers) {
+        assert.equal(reads.other, 4 * n, `n=${n}`);
+        assert.equal(reads.speed, n + 2, `n=${n}`);
+      }
+      const probes: number = Math.ceil(Math.log2(n - 1));
+      const speeds: number[] = [2, 2 * n, 3, n + 0.5, 2 * n - 0.25, n, 2.5, n + 1.75];
+      const order: number[] = [
+        ...speeds,
+        ...[...speeds].reverse(),
+        ...speeds.filter((_unused: number, k: number): boolean => k % 2 === 1),
+        ...speeds.filter((_unused: number, k: number): boolean => k % 2 === 0),
+      ];
+      for (const [k, speed] of order.entries()) {
+        const [timing, reads, tempo] = readers[k % 2]!;
+        const before: IRowReads = { ...reads };
+        const value: AutoMovieArchetypeQuadrupedGait.ITiming = requireArchetypeFixture(timing(speed));
+        assert.equal(reads.other, before.other, `n=${n} speed=${speed}`);
+        assert.ok(reads.speed - before.speed <= probes, `n=${n} speed=${speed} read ${reads.speed - before.speed} speeds`);
+        const similar: number = speed / 2;
+        const period: number = blend(n, similar, stride);
+        const spread: number = blend(n, similar, deviation);
+        assert.ok(Math.abs(value.stride - (period + tempo * spread) * 2) <= 1e-12, `n=${n} speed=${speed}`);
+        assert.ok(Math.abs(value.deviation - spread * 2) <= 1e-12, `n=${n} speed=${speed}`);
+        assert.ok(Math.abs(value.duty - 1 / period) <= 1e-12, `n=${n} speed=${speed}`);
+      }
+    }
   });
 });
