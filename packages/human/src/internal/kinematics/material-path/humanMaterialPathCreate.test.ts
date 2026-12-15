@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
 
 import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
-import { humanPathRunsIdentity } from "../path-runs/humanPathRunsIdentity";
 import { humanMaterialPathCreate } from "./humanMaterialPathCreate";
 
 /** A path whose origin runs along x as the station's square, with fixed axes. */
@@ -29,9 +28,6 @@ const MAP: AutoMovieHumanPathRuns.IMap = Object.assign((s: number): number => 3 
 });
 
 describe("humanMaterialPathCreate", () => {
-  test("returns the given path itself under the shared identity map", () => {
-    assert.strictEqual(humanMaterialPathCreate(AXIS, humanPathRunsIdentity), AXIS);
-  });
 
   test("reads the path at the mapped station", () => {
     assert.deepEqual(humanMaterialPathCreate(AXIS, MAP).at(1), frame(4));

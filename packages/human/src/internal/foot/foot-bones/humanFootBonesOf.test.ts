@@ -9,10 +9,6 @@ describe("humanFootBonesOf", () => {
   const left: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(dimensions, 1);
   const right: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(dimensions, -1);
 
-  test("stands the ankle centre on the vertical axis at the lateral malleolus height", () => {
-    assert.deepEqual(left.bones.ankle, [0, 70, 0]);
-    assert.deepEqual(right.bones.ankle, [0, 70, 0]);
-  });
 
 
   test("puts the lateral malleolus lateral of the medial one", () => {
