@@ -1,11 +1,14 @@
 import { vclose } from "@automovie/config";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMoviePose,
   IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -37,14 +40,69 @@ test("automatic placement preserves the turned support rather than its entry ank
   const ankle: IAutoMovieVector3 = before[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
   assert.ok(!vclose(ankle, context.entry.feet.left.ankle, AutoMovieCoreFilmTolerance.SITE));
   const mark: IAutoMovieVector3 = { ...hip, z: hip.z + body.measure.thigh + body.measure.shank / 2 + 0.01 };
-  function place(input: IAutoMovieMotionHumanActionContext): ReturnType<typeof prepareAutomaticLegBase> {
-    return prepareAutomaticLegBase(input, "right", base, mark, 0.5, 0.005, 0, time, phases.end);
+  // Observe the real FK demand below the placement helper. A full pose
+  // projection here would also visit every finger, jaw and eye channel.
+  let preparations: number = 0;
+  let reads: number = 0;
+  const counted: IAutoMovieMotionHumanBody = {
+    ...body,
+    poseResolution: {
+      ...body.poseResolution,
+      prepareBones(requested: readonly AutoMovieHumanoidBone[]): IAutoMovieSkeletonPoseResolution.IBoneDemand {
+        const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand = body.poseResolution.prepareBones(requested);
+        if (!requested.includes("rightUpperLeg") || !requested.includes("leftFoot")) return demand;
+        ++preparations;
+        return {
+          ...demand,
+          map(pose: IAutoMoviePose): IAutoMovieResolvedBones {
+            ++reads;
+            const seen: Set<AutoMovieHumanoidBone> = new Set();
+            for (const { bone } of pose.joints) {
+              assert.ok(!seen.has(bone), `duplicate projection of ${bone}`);
+              assert.ok(["hips", "rightUpperLeg", "leftUpperLeg", "leftLowerLeg", "leftFoot"].includes(bone),
+                `unrelated projection of ${bone}`);
+              seen.add(bone);
+            }
+            return demand.map(pose);
+          },
+        };
+      },
+    },
+  };
+  function place(
+    input: IAutoMovieMotionHumanActionContext,
+    point: IAutoMovieVector3 = mark,
+  ): ReturnType<typeof prepareAutomaticLegBase> {
+    return prepareAutomaticLegBase({ ...input, body: counted }, "right", base, point, 0.5, 0.005, 0, time, phases.end);
   }
   assert.equal(place(fixed), undefined);
+  assert.equal(preparations, 0);
+  assert.equal(reads, 0);
   const enabled: IAutoMovieMotionHumanActionContext & { automaticLegBase: "right" } =
     { ...fixed, automaticLegBase: "right" };
+  const reachable: IAutoMovieVector3 = { ...hip, z: hip.z + 0.5 };
+  assert.equal(place(enabled, reachable), undefined);
+  assert.equal(preparations, 1);
+  assert.equal(reads, 1);
+  // Arm and head channels are independent of both leg chains. Direct
+  // posture assembly must not even ask for their clinical angles.
+  const unrelated: IAutoMovieMotionHumanPosture = {
+    ...base,
+    joints: {
+      ...base.joints,
+      get leftHand(): [number, number, number] { throw new Error("unrelated hand"); },
+      get head(): [number, number, number] { throw new Error("unrelated head"); },
+    },
+  };
+  assert.equal(prepareAutomaticLegBase(
+    { ...enabled, body: counted }, "right", unrelated, reachable, 0.5, 0.005, 0, time, phases.end,
+  ), undefined);
+  assert.equal(preparations, 2);
+  assert.equal(reads, 2);
   const placed: ReturnType<typeof place> = place(enabled);
   assert.ok(placed);
+  assert.equal(preparations, 3);
+  assert.equal(reads, 4);
   assert.equal(placed.part.tracks.length, 1);
   assert.equal(placed.part.tracks[0]!.type, "root");
   assert.ok(vclose(placed.posture.root, { ...base.root, z: base.root.z + 0.015 }, 1e-10));
