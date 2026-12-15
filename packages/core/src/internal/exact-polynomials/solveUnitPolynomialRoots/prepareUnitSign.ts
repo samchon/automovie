@@ -1,5 +1,6 @@
 import { horner } from "../horner";
 import { toMotionKeyFraction } from "../motionKeyFraction";
+import { bitLength } from "../motionKeyFraction/bitLength";
 import { signAt } from "./signAt";
 
 /**
@@ -19,7 +20,7 @@ export function prepareUnitSign(
     const magnitude: bigint = coefficient < 0n ? -coefficient : coefficient;
     if (magnitude > largest) largest = magnitude;
   }
-  const shift: bigint = BigInt(largest.toString(2).length - 52);
+  const shift: bigint = BigInt(bitLength(largest) - 52);
   const scaled: number[] = polynomial.map(
     (coefficient: bigint): number =>
       Number(coefficient >> shift) * Number.EPSILON,

@@ -1,6 +1,6 @@
 import { derivative } from "./derivative";
-import { divide } from "./divide";
 import { primitive } from "./primitive";
+import { pseudoRemainder } from "./pseudoRemainder";
 
 /**
  * Build a polynomial's Sturm sequence from negated pseudo-remainders.
@@ -13,14 +13,12 @@ export function sturm(p: bigint[], reduceContent: boolean): bigint[][] {
     ? [primitive(p), primitive(derivative(p))]
     : [p, derivative(p)];
   while (sequence.at(-1)!.length > 1) {
-    const remainder: bigint[] = divide(
+    const next: bigint[] = pseudoRemainder(
       sequence.at(-2)!,
       sequence.at(-1)!,
-    ).remainder;
-    if (remainder.length === 0) break;
-    const next: bigint[] = remainder.map(
-      (coefficient: bigint): bigint => -coefficient,
     );
+    if (next.length === 0) break;
+    for (let i: number = 0; i < next.length; ++i) next[i] = -next[i]!;
     sequence.push(reduceContent ? primitive(next) : next);
   }
   return sequence;
