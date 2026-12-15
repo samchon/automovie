@@ -21,6 +21,7 @@ import type { IBest } from "./prepare-human-grasp-search/IBest";
 import type { ICandidate } from "./prepare-human-grasp-search/ICandidate";
 import type { IFitted } from "./prepare-human-grasp-search/IFitted";
 import type { IGoal } from "./prepare-human-grasp-search/IGoal";
+import type { ILiftReading } from "./prepare-human-grasp-search/ILiftReading";
 import type { IPair } from "./prepare-human-grasp-search/IPair";
 import type { IQuery } from "./prepare-human-grasp-search/IQuery";
 import type { IRequired } from "./prepare-human-grasp-search/IRequired";
@@ -93,7 +94,7 @@ export function prepareHumanGraspSearch(
     reusePlacements: boolean = false,
   ): IQuery => {
     // Only overlapping immutable lists at this exact posture and elbow share
-    // an initial fit. Stroke keys, admissions and the winner remain per query.
+    // the initial fit and its fixed lift. Demands and winners stay per query.
     const fits: WeakMap<IHumanGraspPlacement, ICandidate> | undefined =
       fixedPosture && reusePlacements ? new WeakMap() : undefined;
     return (
@@ -162,7 +163,7 @@ export function prepareHumanGraspSearch(
         // The keys are built as they are reached, so a key a candidate never
         // reaches, beaten by an earlier one, is never built.
         function lost(key: IAutoMovieMotionHumanGrasp.IKey): boolean {
-          const fitted: IFitted = fit(key, reference, false);
+          const fitted: IFitted = fit(key, reference, false, fixedPosture && stages?.handJudge);
           const reading: IAutoMovieMotionHumanGrasp.IKeyReading = {
             miss: fitted.miss,
             judged: fitted.judged,
@@ -182,6 +183,22 @@ export function prepareHumanGraspSearch(
             return lower > required.bound && (best.held || lower >= best.nearest);
           }
           return false;
+        }
+        if (stages?.lift !== undefined) {
+          let lifted: ILiftReading | undefined = next.lift;
+          if (lifted?.read !== stages.lift) {
+            const fitted: IFitted = fit(
+              { posture, bend, wrist: stages.lift(wrist, grasp.shown) },
+              reference,
+              false,
+            );
+            lifted = { read: stages.lift, miss: fitted.miss, departure: fitted.departure };
+            if (fits !== undefined) next.lift = lifted;
+          }
+          keys.push({ miss: lifted.miss, judged: 0, bound: Infinity });
+          miss = Math.max(miss, lifted.miss);
+          departure = Math.max(departure, lifted.departure);
+          if (best.held && miss + preference >= best.least) return best;
         }
         for (const key of stages?.before?.(wrist, grasp.shown) ?? [])
           if (lost(key)) return best;

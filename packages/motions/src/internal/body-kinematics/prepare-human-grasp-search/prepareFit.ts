@@ -21,7 +21,8 @@ import { departureOf } from "./departureOf";
 
 /**
  * Fit one key, admitting all digit goals when the full pose is requested.
- * Only a key's judge reads world frames beyond the working arm.
+ * General judges receive the full body. Internal tool judges use only the
+ * hand frame, so the dependency-aware arm route can omit unrelated digits.
  */
 export function prepareFit(
   body: IAutoMovieMotionHumanBody,
@@ -30,6 +31,7 @@ export function prepareFit(
   key: IAutoMovieMotionHumanGrasp.IKey,
   reference: IAutoMovieHumanLimbReference | undefined,
   full: boolean,
+  handJudge?: boolean,
 ) => IFitted {
   const left: boolean = side === "left";
   const upperBone: AutoMovieHumanoidBone = left
@@ -76,12 +78,14 @@ export function prepareFit(
     key: IAutoMovieMotionHumanGrasp.IKey,
     reference: IAutoMovieHumanLimbReference | undefined,
     full: boolean,
+    handJudge: boolean = false,
   ): IFitted => {
     // A key another action asks is fitted as that action fits its pose:
     // its own goal, on its own arm solution, not the grasp's.
     const anchored: IAutoMovieHumanLimbReference | undefined =
       key.reference === false ? undefined : reference;
-    const partial: boolean = !full && key.judge === undefined;
+    const arm: boolean = key.judge === undefined || handJudge;
+    const partial: boolean = !full && arm;
     const goal: IAutoMovieHumanLimbGoal = {
       ...(key.goal ?? {
         point: key.wrist.point,
@@ -100,7 +104,7 @@ export function prepareFit(
         : { ...key.posture.limbs, rightArm: goal },
     });
     const pose: IAutoMoviePose = resolved.pose;
-    const bones: IAutoMovieResolvedBones = key.judge === undefined
+    const bones: IAutoMovieResolvedBones = arm
       ? readArm(pose)
       : readBody(pose);
     const hand: IAutoMovieResolvedBone = bones[handPlace]!;

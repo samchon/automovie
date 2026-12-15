@@ -13,6 +13,8 @@ export interface IHumanGripCandidatesFamily {
    * `tilts` is admitted; none for any other part.
    */
   other: readonly number[];
+  /** Test closure without constructing the grip line in wrist space. */
+  accepts(wrist: IAutoMovieMotionHumanHand.IWrist): boolean;
   /**
    * The hand closed at a candidate's wrist, or `null` where it ends inside
    * the object.

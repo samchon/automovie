@@ -21,4 +21,25 @@ test("a wider grasp search prepares only missing turn and tilt pairs", (): void 
   assert.equal(wide[2], narrow[0]);
   assert.equal(wide[5]!.turn, -30);
   assert.equal(wide[5]!.tilt, 10);
+
+  // Widening 12 turns by 9 tilts reads each previous pair once. If a
+  // duplicate was authored, preserve the first placement's identity.
+  let reads: number = 0;
+  const tracked: IHumanGraspPlacement = {
+    ...narrow[0]!,
+    get turn(): number {
+      ++reads;
+      return 0;
+    },
+  };
+  const expanded: readonly IHumanGraspPlacement[] = prepareHumanGraspPlacements(
+    [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180],
+    [0, 15, -15, 30, -30, 45, -45, 60, -60],
+    at,
+    [tracked, ...narrow],
+  );
+  assert.equal(reads, 1);
+  assert.equal(expanded[0], tracked);
+  assert.equal(expanded[9], narrow[1]);
+  assert.equal(calls.length, 6 + 108 - 2);
 });

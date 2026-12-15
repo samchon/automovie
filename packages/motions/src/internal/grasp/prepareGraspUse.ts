@@ -30,7 +30,7 @@ import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 import type { IGraspUseRequest } from "./IGraspUseRequest";
 import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
 import type { IWornGraspUseGeometry } from "./IWornGraspUseGeometry";
-import { prepareGraspDemandKey } from "./prepareGraspDemandKey";
+import { prepareGraspDemandFrames } from "./prepareGraspDemandFrames";
 import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
 
 /*
@@ -124,8 +124,10 @@ export function prepareGraspUse(
     GRASP_USE_ROLL_STEP,
     props.side,
   );
-  const demand: ReturnType<typeof prepareGraspDemandKey> =
-    prepareGraspDemandKey(context.body, props.side);
+  const demand: ReturnType<typeof prepareGraspDemandFrames> | undefined =
+    props.use.line === "along"
+      ? undefined
+      : prepareGraspDemandFrames(context.body, props.side);
   const workingPoint: IAutoMovieVector3 | undefined = props.use.line === "along"
     ? AutoMovieCoreVector3.add(
         world.position,
@@ -185,13 +187,14 @@ export function prepareGraspUse(
 
   // A use's key is the same contact-pivot goal and two-point measure the
   // presenting action uses; fitting only the wrist judges another task.
+    const rolledDemand: ReturnType<NonNullable<typeof demand>> | undefined =
+      tool === undefined
+        ? undefined
+        : demand!({ posture, tool, back, bound: STRIKING_ROLL_LIMITS.MISS }, hang);
     function key(roll: number): IAutoMovieMotionHumanGrasp.IKey {
       const keyedWrist: IAutoMovieMotionHumanHand.IWrist = keyed(roll);
-      if (tool !== undefined)
-      return demand({
-        posture,
-        tool,
-        frame: {
+      if (rolledDemand !== undefined)
+        return rolledDemand({
           point: AutoMovieCoreVector3.add(
             keyedWrist.point,
             AutoMovieCoreQuaternion.rotateVector(
@@ -200,10 +203,7 @@ export function prepareGraspUse(
             ),
           ),
           rotation: keyedWrist.rotation,
-        },
-        back,
-        bound: STRIKING_ROLL_LIMITS.MISS,
-      });
+        });
       return {
         posture,
         wrist: keyedWrist,

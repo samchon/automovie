@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { qclose, vclose } from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
@@ -8,11 +8,13 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanGraspPlacement } from "../grasp/IHumanGraspPlacement";
 import { graspPlacement } from "../grasp/graspPlacement";
+import { preparePoint } from "../hand-placement/human-hand/preparePoint";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { GraspReach } from "./prepare-human-grasp-search/GraspReach";
@@ -65,6 +67,52 @@ test("shares a fixed grasp across passes but ranks each stroke anew", async () =
   const fresh = prepare(posture, bend, true)([first], [], undefined, []);
   assert.ok(reads > once);
   assert.deepEqual(fresh, narrow);
+
+  // Two rankings at one stance reuse the lift, while a new lift reader
+  // or a new stance must rebuild it. Demand judges remain live each time.
+  let lifts: number = 0;
+  const tip: IAutoMovieVector3 = preparePoint(body, "right", "indexTip")(bones);
+  const fullReads: boolean[] = [];
+  function lift(): IAutoMovieMotionHumanHand.IWrist {
+    ++lifts;
+    return wrist;
+  }
+  function demand(): IAutoMovieMotionHumanGrasp.IKey[] {
+    return [{
+      posture: {
+        ...posture,
+        digits: { rightIndex: { point: tip, surface: "tip" } },
+      },
+      bend, wrist,
+      judge: (frames: IAutoMovieResolvedBones): number => {
+        fullReads.push(frames[AutoMovieCoreBoneIndex.leftFoot] !== undefined);
+        return Math.abs(frames[AutoMovieCoreBoneIndex.rightHand]!.worldPosition.y);
+      },
+    }];
+  }
+  const declared: GraspReach = search(
+    [first], [], demand, [], undefined, undefined, { lift },
+  );
+  const expanded: GraspReach = search(
+    [first], [], demand, [], undefined, undefined, { lift, handJudge: true },
+  );
+  assert.equal(lifts, 1);
+  assert.deepEqual(fullReads, [true, false]);
+  assert.equal(expanded.keys.length, 3);
+  // Identical arithmetic for the reused lift and the demanded hand frame.
+  assert.ok(nclose(declared.keys[1]!.miss, expanded.keys[1]!.miss, 0));
+  assert.ok(nclose(declared.keys[2]!.judged, expanded.keys[2]!.judged, 1e-12));
+  const changed: GraspReach = search(
+    [first], [], undefined, [], undefined, undefined,
+    { lift: (): IAutoMovieMotionHumanHand.IWrist => {
+      ++lifts;
+      return { ...wrist, point: { ...wrist.point, x: wrist.point.x + 10 } };
+    } },
+  );
+  assert.ok(changed.keys[1]!.miss > 1000);
+  assert.equal(lifts, 2);
+  prepare(posture, bend, true)([first], [], undefined, [], undefined, undefined, { lift });
+  assert.equal(lifts, 3);
 });
 
 /**

@@ -33,6 +33,15 @@ timeout. Neither profile separates the frequency of a required use, a
 carried course or a failed closure. Keep the same take IDs and seeds for
 the next comparison and separate completed runs from truncated runs.
 
+The [later website job at bb709b98b4](https://github.com/samchon/automovie/actions/runs/49462658983/job/152263416997)
+also separates two phases. The 120-second sled gallery window reported
+80.9% inclusive in pickup expansion. In four 300-second scene windows the
+dominant stack instead reached `prepareHumanLimbTrackResult` through
+`refinePushGrip` at 78.3% to 83.5%. The workshop gallery window reached
+segment settling. Those windows describe different progress through each
+take. A longer time to a later refusal alone cannot establish a slowdown
+in the grasp search.
+
 ## Spend a solve only on a possible winner
 
 The [incremental distance ordering of Hjaltason and Samet](https://www.cs.ucr.edu/~vagelis/classes/FIU-CLASSES/COP6727/publications/samet_incnear2.pdf)
@@ -99,9 +108,7 @@ for cost ranking.
 
 Each suspended candidate retains the keys read up to the first failure and
 one continuation until the query returns. No continuation crosses a new
-stroke or posture. Pickup closure reuses a boolean per immutable wrist for
-one hand and set of colliders. Shoulder reach and fingertip height still
-belong to stance admission. General goal callbacks still run immediately
+stroke or posture. General goal callbacks still run immediately
 before fitting. The search copies both the point and quaternion components
 before the callback can overwrite its scratch wrist. A later key and the
 returned goal therefore describe the same frame as the winning pose. Fixed
@@ -113,6 +120,52 @@ wrist gives no bound on hand error, collision or the selected elbow branch
 at a demanded key. Keep the exact solver and its original reference for
 every surviving key. Neighbouring turns never seed each other.
 
+## Reuse within a pickup or presentation
+
+The [MoveIt attached body](https://github.com/moveit/moveit2/blob/5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b/moveit_core/robot_state/src/attached_body.cpp#L105-L117)
+keeps geometry in the parent frame and updates world transforms as the
+link moves. [RobotState](https://github.com/moveit/moveit2/blob/5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b/moveit_core/robot_state/src/robot_state.cpp#L775-L810)
+updates dependent link transforms. The fixed inputs here have different
+lifetimes, which restrict what the search can share.
+
+| Lifetime | Reusable work | Work that remains live |
+| --- | --- | --- |
+| One pickup | Exact turn and tilt pairs, fingertip height against the entry floor, closure against the same colliders | Shoulder reach at each stance |
+| One stance and elbow hint | Initial candidate fit, lift miss and departure for the same lift reader | Every new demand and use judgment |
+| One presented tool and working point | Grip offsets, two-point deviation reader, contact limits, hanging bend | Each roll frame, fresh goal contacts, cold arm solve and judgment |
+
+The narrower pickup list supplies the first occurrence of each exact angle
+pair. Indexing those pairs once avoids scanning the earlier list for every
+one of the 108 possible expanded wrists. A changed stance creates a new
+candidate reader. Its lifted wrist depends on the requested point, displayed
+grasp rotation and fixed displacement. The initial arm pose determines its
+reference. Only the two scalar readings survive between rankings. A new
+lift reader invalidates them even if the wrist is unchanged. The digit
+closure test still checks every gap before admitting a grip. The boolean
+path avoids building the wrist-local bar line that no ranking consumes.
+
+When a tool or following action imposes a required measure, the search
+already bypasses the shoulder tiers. It now skips their shoulder solve.
+For ordinary carries a single point outside tolerance puts the wrist in
+the last tier, so remaining reach checks can stop there. On a rigid bar,
+if the first end fails closure or tolerance, the nearest search tries the
+opposite end. Any held, closed opposite grip would win. If the failing
+first end still wins, repeating the opposite search by cost cannot yield
+a held, closed grip. When a strained but valid first end still calls for
+a cost search of the opposite end, the reachable subset is ranked first.
+Its winner retains its authored slot in the wider ranking. Every other
+reachable wrist already lost to that winner on the same keys and tie
+order. If none closed, adding an admitted wrist excludes the entire old
+subset. If none of the new wrists closes either, the previous unrestricted
+winner still dominates that subset. These shortcuts exclude custom courses.
+
+Grip, wear and tool judges read only the hand frame. Their final world
+bone read can use the arm and its ancestors. The posture solver retains
+coupled limb goals, including support arms. Digit goals outside the arm
+observation can be omitted for these keys. Arbitrary judges and custom
+courses keep full bone reads. Roll evaluation still uses the original
+seeds, refinement precision, rejection rules and order.
+
 ## Verification scope
 
 `prepareHumanGraspSearch.test.ts` counts stroke starts, resumed tails,
@@ -122,7 +175,11 @@ the fallback, no admitted placement, a changed stroke, an unread expensive
 wrist, nearest refusal and an arbitrary last-key measure. A 108-entry
 all-refused case checks the admission count and complete stable order
 with three shared fits. A mutable callback overwrites both nested objects
-and checks the returned frame, downstream key and displayed hand. Run this suite
+and checks the returned frame, downstream key and displayed hand.
+Two rankings reuse one lift while executing two demand judges. A changed
+lift and a fresh stance each require another lift. Additional tests count
+prior-pair reads, wrist-local axis reads and tool-tip reads, and compare
+the two-point judgment after a known translation. Run these suites
 with pickup and grip selection checks after the implementation batch.
 Compare the sled and workshop stacks and take outcomes on the next CI
 run. Check grip choice, all winner readings and digit completion before
