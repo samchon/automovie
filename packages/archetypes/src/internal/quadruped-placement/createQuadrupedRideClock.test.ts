@@ -83,4 +83,42 @@ describe("createQuadrupedRideClock", (): void => {
     assert.equal(free.at(free.end).speed, 0);
     assert.deepEqual(free.timing.walk(free.end), slowest);
   });
+
+  // Work-count guard: every gait clock is prepared with the ride clock, so a
+  // timing read, in any order and across gaits, reads the gait table no more
+  // and samples the plan exactly once.
+  test("prepares every gait clock up front and samples the plan once per timing read", (): void => {
+    let tableReads: number = 0;
+    let planReads: number = 0;
+    const counted: typeof species = {
+      ...species,
+      get table(): typeof species.table {
+        ++tableReads;
+        return species.table;
+      },
+    };
+    const sampled: typeof plan = {
+      ...plan,
+      at: (t: number): ReturnType<typeof plan.at> => {
+        ++planReads;
+        return plan.at(t);
+      },
+    };
+    const ride = createQuadrupedRideClock(counted, trajectory, sampled, tempo, withers);
+    assert.ok(tableReads > 0);
+    const prepared: number = tableReads;
+    const walk = requireArchetypeFixture(prepareTimingQuadrupedGaitArchetype(species, "walk", tempo, withers));
+    const middle: number = (ride.start + ride.end) / 2;
+    const times: readonly number[] = [middle, ride.start, middle + 0.5, ride.end, middle - 0.5, ride.start + 0.25];
+    for (const t of [...times, ...[...times].reverse()]) {
+      const before: number = planReads;
+      const read = ride.timing.walk(t);
+      assert.equal(planReads - before, 1, `walk at ${t}`);
+      // At cruise the clock reads the walk's own row clock at the plan's speed.
+      if (Math.abs(t - middle) <= 0.5) assert.deepEqual(read, walk(plan.at(t).speed), `walk at ${t}`);
+      ride.timing.trot(t);
+      assert.equal(planReads - before, 2, `trot at ${t}`);
+    }
+    assert.equal(tableReads, prepared);
+  });
 });

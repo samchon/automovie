@@ -201,6 +201,30 @@ describe("prepareQuadrupedSwingGoal", (): void => {
     }
     assert.deepEqual(counts, settled);
   });
+
+  // A pure per-second lean leaves every displayed state fixed, so the live
+  // lean reader must give the fixed reader's goals; this pins the values a
+  // once-per-swing clearance must keep.
+  test("gives a pure live lean the same goals as a fixed trajectory, clearance included", (): void => {
+    function prepare(liveLean: boolean): ReturnType<typeof prepareQuadrupedSwingGoal> {
+      return prepareQuadrupedSwingGoal(
+        { ...TRACK, liveLean },
+        {
+          limb: "leftFore",
+          rest: REST,
+          clear: (point: IAutoMovieVector3): IAutoMovieVector3 => point,
+          crossings: (): (() => number) => (): number => 0.5,
+          goal: (_t, value) => ({ success: true, value }),
+          tuck: (goal: IQuadrupedRidePoseGoal): IQuadrupedRidePoseGoal => goal,
+        },
+      );
+    }
+    const fixed = prepare(false);
+    const live = prepare(true);
+    const notice = (finding: { reason: string }): void => assert.fail(finding.reason);
+    for (const phase of [1.75, 1.2, 2.75, 0.5, 3.75, 1.5, 2, 0.875, 1.75])
+      assert.deepEqual(live(PLAN.at(phase), phase, phase, notice), fixed(PLAN.at(phase), phase, phase, notice), `${phase}`);
+  });
 });
 
 describe("prepareQuadrupedSwingGoal from a standing start", (): void => {

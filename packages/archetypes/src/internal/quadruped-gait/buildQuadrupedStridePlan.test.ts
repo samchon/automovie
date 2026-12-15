@@ -176,6 +176,64 @@ describe("buildQuadrupedStridePlan", (): void => {
     near(plan.landing("leftHind", change), change + 0.625, "left hind after");
   });
 
+  // Work-count guard: strides are decided and timed while building, so the
+  // returned plan's readers, in any order, decide nothing, sample no
+  // trajectory and read no gait clock. Each phase or second maps the clock
+  // once, and a committed stride's timing delegates to its gait clock once.
+  test("decides and times every stride while building and maps the clock once per read", (): void => {
+    const calls = { decide: 0, at: 0, timing: 0, movingAt: 0, filmAt: 0 };
+    const base: IQuadrupedRideClockClock = clock(0.5);
+    const timing: QuadrupedRideClockTimingReader = (t: number): ReturnType<QuadrupedRideClockTimingReader> => {
+      ++calls.timing;
+      return base.timing.walk(t);
+    };
+    const counted: IQuadrupedRideClockClock = {
+      ...base,
+      movingAt: (t: number): number => {
+        ++calls.movingAt;
+        return base.movingAt(t);
+      },
+      filmAt: (t: number): number => {
+        ++calls.filmAt;
+        return base.filmAt(t);
+      },
+      at: (t: number): AutoMovieArchetypeTrajectory.IState => {
+        ++calls.at;
+        return base.at(t);
+      },
+      timing: { ...base.timing, walk: timing, trot: timing },
+    };
+    const plan: IQuadrupedStridePlanPlan = requireArchetypeFixture(buildQuadrupedStridePlan(
+      SPECIES,
+      counted,
+      (state: AutoMovieArchetypeTrajectory.IState): IQuadrupedStridePlanStride => {
+        ++calls.decide;
+        return state.distance >= 6 ? { gait: "trot", lead: "left" } : WALK;
+      },
+      WALK,
+    ));
+    assert.ok(calls.decide > 0 && calls.timing > 0);
+    const built = { ...calls };
+    const expected = { ...built };
+    let change: number = 0;
+    while (plan.strideOf(change).gait === "walk") change++;
+    for (const t of [3.75, 0, 1.25, 4, 2.5, 0.3, 3.75, 1.25]) {
+      near(plan.phaseAt(t), 2 * t, `phase at ${t}`);
+      ++expected.movingAt;
+      near(plan.secondsAt(2 * t), t, `seconds at ${2 * t}`);
+      ++expected.filmAt;
+      const index: number = Math.floor(2 * t);
+      // Before the change the walk lands the left hind at three quarters.
+      if (index < change) {
+        near(plan.landing("leftHind", index), index + 0.75, `left hind ${index}`);
+        assert.equal(plan.latest("leftFore", index + 0.01), index, `latest ${index}`);
+      }
+      near(plan.strideOf(index).timing(t).stride, 0.5, `stride ${index}`);
+      ++expected.timing;
+      assert.deepEqual(calls, expected, `at ${t}`);
+    }
+  });
+
   test("refuses a stride too short for the phase plan's cells", (): void => {
     assertArchetypeRefused(
       buildQuadrupedStridePlan(SPECIES, clock(0.001), walking, WALK),
