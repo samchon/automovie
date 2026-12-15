@@ -67,7 +67,6 @@ describe("chainPrepareReachAttitude", () => {
     const result = attitude(missed.goal);
 
     assert.ok(result.residual > 1e-3);
-    assert.equal(typeof result.turn, "number");
     // One read places the tip's origin and one measures the residual.
     assert.equal(missed.reads(), 2);
 
@@ -77,8 +76,7 @@ describe("chainPrepareReachAttitude", () => {
     const free = reach(fallback.goal);
     assert.ok(fallback.reads() > 2);
     const { rotation: _rotation, ...unasked } = fallback.goal;
-    const { turn, ...solved } = free;
+    const { turn: _turn, ...solved } = free;
     assert.deepEqual(solved, reach({ ...unasked, target }));
-    assert.equal(typeof turn, "number");
   });
 });

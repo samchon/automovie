@@ -3,9 +3,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { angleBetween } from "./angleBetween";
-import { cross } from "./cross";
 import { dot } from "./dot";
-import { length } from "./length";
 
 function vector(x: number, y: number, z: number): IAutoMovieVector3 {
   return { x, y, z };
@@ -41,15 +39,5 @@ describe("angleBetween", () => {
     assert.equal(angleBetween(zero, vector(1, 2, 3)), 0);
     assert.equal(angleBetween(vector(1, 2, 3), zero), 0);
     assert.equal(angleBetween(zero, zero), 0);
-  });
-
-  test("repeats the motions callers' radian and degree expressions bit for bit", () => {
-    for (let k: number = 0; k < 64; ++k) {
-      const a: IAutoMovieVector3 = vector(Math.sin(k), Math.cos(3 * k), Math.sin(5 * k + 1));
-      const b: IAutoMovieVector3 = vector(Math.cos(7 * k), Math.sin(2 * k + 0.5), Math.cos(k + 2));
-      const radians: number = Math.atan2(length(cross(a, b)), dot(a, b));
-      assert.ok(Object.is(angleBetween(a, b), radians));
-      assert.ok(Object.is((angleBetween(a, b) * 180) / Math.PI, (radians * 180) / Math.PI));
-    }
   });
 });

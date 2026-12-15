@@ -8,8 +8,6 @@ import type {
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { openingCentre } from "./openingCentre";
 
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
-
 const WALL: IAutoMovieBuiltBoundary = {
   id: "wall-1",
   kind: "wall",
@@ -72,6 +70,5 @@ describe("openingCentre", (): void => {
       ),
       null,
     );
-    assert.equal(IDENTITY.w, 1);
   });
 });
