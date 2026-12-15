@@ -1,3 +1,4 @@
+import type * as Esbuild from "esbuild";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -8,8 +9,8 @@ import { loadProductionEsbuild } from "./loadProductionEsbuild";
 
 describe("loadProductionEsbuild", (): void => {
   test("resolves esbuild directly from a package that declares it", (): void => {
-    const cliRoot: string = path.resolve(__dirname, "..", "..", "..");
-    const esbuild: typeof import("esbuild") = loadProductionEsbuild(cliRoot);
+    const hostRoot: string = path.resolve(__dirname, "..", "..", "..");
+    const esbuild: typeof Esbuild = loadProductionEsbuild(hostRoot);
     assert.equal(typeof esbuild.build, "function");
   });
 
@@ -22,15 +23,14 @@ describe("loadProductionEsbuild", (): void => {
       "..",
       "human",
     );
-    const esbuild: typeof import("esbuild") = loadProductionEsbuild(humanRoot);
+    const esbuild: typeof Esbuild = loadProductionEsbuild(humanRoot);
     assert.equal(typeof esbuild.build, "function");
   });
 
   test("accepts a relative production root path", (): void => {
-    const cliRoot: string = path.resolve(__dirname, "..", "..", "..");
-    const relativeCliRoot: string = path.relative(process.cwd(), cliRoot);
-    const esbuild: typeof import("esbuild") =
-      loadProductionEsbuild(relativeCliRoot);
+    const hostRoot: string = path.resolve(__dirname, "..", "..", "..");
+    const relativeCliRoot: string = path.relative(process.cwd(), hostRoot);
+    const esbuild: typeof Esbuild = loadProductionEsbuild(relativeCliRoot);
     assert.equal(typeof esbuild.build, "function");
   });
 

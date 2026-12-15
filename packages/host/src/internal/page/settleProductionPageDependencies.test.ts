@@ -1,9 +1,10 @@
+import type { IViteClientEnvironment } from "./IViteClientEnvironment";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { settleProductionPageDependencies } from "./settleProductionPageDependencies";
 
-type Environment = Parameters<typeof settleProductionPageDependencies>[0];
+type Environment = IViteClientEnvironment;
 
 /** A promise and the function that settles it. */
 function deferred(): { promise: Promise<void>; resolve: () => void } {
@@ -22,13 +23,23 @@ function drain(): Promise<void> {
 }
 
 /** A module graph whose transforms are recorded; a module's imports are known once it is transformed. */
-function graph(imports: Record<string, string[]>): { environment: Environment; transformed: string[] } {
+function graph(imports: Record<string, string[]>): {
+  environment: Environment;
+  transformed: string[];
+} {
   const transformed: string[] = [];
-  type Node = Awaited<ReturnType<Environment["moduleGraph"]["getModuleByUrl"]>>;
+  type Node = IViteClientEnvironment.IViteModuleNode | undefined;
   const node = (url: string): NonNullable<Node> => ({
     url,
     importedModules: new Set(
-      transformed.includes(url) ? (imports[url] ?? []).map((imported: string): NonNullable<Node> => ({ url: imported, importedModules: new Set() })) : [],
+      transformed.includes(url)
+        ? (imports[url] ?? []).map(
+            (imported: string): NonNullable<Node> => ({
+              url: imported,
+              importedModules: new Set(),
+            }),
+          )
+        : [],
     ),
   });
   return {
@@ -52,7 +63,8 @@ describe("settleProductionPageDependencies", () => {
       "/b.ts": ["/a.ts"],
     });
     environment.depsOptimizer = {
-      isOptimizedDepUrl: (url: string): boolean => url.startsWith("/.vite/deps/"),
+      isOptimizedDepUrl: (url: string): boolean =>
+        url.startsWith("/.vite/deps/"),
       metadata: { discovered: {} },
     };
     await settleProductionPageDependencies(environment, "/page.js");
@@ -71,19 +83,30 @@ describe("settleProductionPageDependencies", () => {
     };
     environment.depsOptimizer = optimizer;
     let settled: boolean = false;
-    const settling: Promise<void> = settleProductionPageDependencies(environment, "/page.js").then((): void => {
+    const settling: Promise<void> = settleProductionPageDependencies(
+      environment,
+      "/page.js",
+    ).then((): void => {
       settled = true;
     });
 
     // The scan reports its dependencies when it ends.
     await drain();
-    optimizer.metadata = { discovered: { three: { processing: first.promise } } };
+    optimizer.metadata = {
+      discovered: { three: { processing: first.promise } },
+    };
     scan.resolve();
     await drain();
     assert.equal(settled, false);
 
     // The commit of `three` leaves a later discovery pending.
-    optimizer.metadata = { discovered: { "three/examples/jsm/lines/LineMaterial.js": { processing: second.promise } } };
+    optimizer.metadata = {
+      discovered: {
+        "three/examples/jsm/lines/LineMaterial.js": {
+          processing: second.promise,
+        },
+      },
+    };
     first.resolve();
     await drain();
     assert.equal(settled, false);
@@ -99,7 +122,12 @@ describe("settleProductionPageDependencies", () => {
     const batch = deferred();
     environment.depsOptimizer = {
       isOptimizedDepUrl: (): boolean => false,
-      metadata: { discovered: { three: { processing: batch.promise }, tslib: { processing: batch.promise } } },
+      metadata: {
+        discovered: {
+          three: { processing: batch.promise },
+          tslib: { processing: batch.promise },
+        },
+      },
     };
     batch.resolve();
     await settleProductionPageDependencies(environment, "/page.js");

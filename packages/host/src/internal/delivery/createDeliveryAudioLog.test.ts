@@ -1,11 +1,11 @@
+import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
+import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createDeliveryAudioLog } from "./createDeliveryAudioLog";
 
-type PcmEvidence = Parameters<
-  ReturnType<typeof createDeliveryAudioLog>["finish"]
->[1];
+type PcmEvidence = IDeliveryAudioScan.IMeasurement;
 
 const PCM: PcmEvidence = {
   sampleFrames: 8,
@@ -23,7 +23,7 @@ const SECOND: string =
 
 describe("createDeliveryAudioLog", () => {
   test("removes final-frame padding while preserving the signed stream clock", () => {
-    const log: ReturnType<typeof createDeliveryAudioLog> = createDeliveryAudioLog();
+    const log: IDeliveryAudioLog = createDeliveryAudioLog();
     log.push("An unrelated decoder status line");
     assert.equal(log.format(), undefined);
     log.push(FIRST);
@@ -38,13 +38,17 @@ describe("createDeliveryAudioLog", () => {
       continuous: true,
       trailingPadding: 2,
       observations: [
-        { detector: "silence", start: { ticks: 1, timeBase: [1, 8] }, end: null },
+        {
+          detector: "silence",
+          start: { ticks: 1, timeBase: [1, 8] },
+          end: null,
+        },
       ],
     });
   });
 
   test("keeps a discontinuity visible and withholds silence across its gap", () => {
-    const log: ReturnType<typeof createDeliveryAudioLog> = createDeliveryAudioLog();
+    const log: IDeliveryAudioLog = createDeliveryAudioLog();
     log.push(FIRST);
     log.push(SECOND.replace("pts:2 pts_time:0.25", "pts:3 pts_time:0.375"));
     const result = log.finish(0, PCM, undefined);
@@ -55,17 +59,23 @@ describe("createDeliveryAudioLog", () => {
   });
 
   test("reports incomplete evidence and independent PCM or clock disagreements", () => {
-    const log: ReturnType<typeof createDeliveryAudioLog> = createDeliveryAudioLog();
+    const log: IDeliveryAudioLog = createDeliveryAudioLog();
     assert.deepEqual(log.finish(0, PCM, undefined), {
-      success: false, type: "uncovered", reason: "Incomplete or invalid audio frame evidence",
+      success: false,
+      type: "uncovered",
+      reason: "Incomplete or invalid audio frame evidence",
     });
     log.push(FIRST);
     log.push(SECOND);
     assert.deepEqual(log.finish(0, { ...PCM, sampleFrames: 7 }, undefined), {
-      success: false, type: "uncovered", reason: "Decoded audio samples and frame evidence do not agree",
+      success: false,
+      type: "uncovered",
+      reason: "Decoded audio samples and frame evidence do not agree",
     });
     assert.deepEqual(log.finish(0, PCM, { timescale: 16, duration: 8 }), {
-      success: false, type: "uncovered", reason: "The container and decoded audio clocks differ",
+      success: false,
+      type: "uncovered",
+      reason: "The container and decoded audio clocks differ",
     });
   });
 });

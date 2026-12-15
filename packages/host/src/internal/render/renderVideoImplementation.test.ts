@@ -1,3 +1,5 @@
+import type { IRenderDeliveryHost as Host } from "../test/cli/IRenderDeliveryHost";
+import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
 import { AutoMovieCoreSound } from "@automovie/core";
 import type {
   AutoMovieInspectionShade,
@@ -28,8 +30,6 @@ import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 
-type Host = ReturnType<typeof createRenderDeliveryHost>;
-
 describe("render progress", () => {
   test("reports the requested and acknowledged frames of a draw that stops, keeping the published film", async () => {
     await withHost(async (host: Host): Promise<void> => {
@@ -37,7 +37,7 @@ describe("render progress", () => {
       const published: Buffer = await fs.readFile(host.video);
       host.state.sceneError = true;
       const passes: [string, number | undefined, number | undefined][] = [];
-      const result: Awaited<ReturnType<typeof renderVideoImplementation>> =
+      const result: AutoMovieHostRender.IVideoOutcome =
         await renderVideoImplementation(
           {
             ...host.input,
@@ -126,7 +126,7 @@ describe("render progress", () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
-      const result: Awaited<ReturnType<typeof renderVideoImplementation>> =
+      const result: AutoMovieHostRender.IVideoOutcome =
         await renderVideoImplementation(
           {
             ...host.input,
@@ -160,8 +160,7 @@ describe("render progress", () => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
       host.state.refuseEncode = true;
-      const result: Awaited<ReturnType<typeof renderVideoImplementation>> =
-        await host.render();
+      const result: AutoMovieHostRender.IVideoOutcome = await host.render();
       assert.equal(result.success, false);
       assert.equal(result.value?.report, host.report);
       assert.equal(result.errors[0]?.kind, "encode");
@@ -197,9 +196,7 @@ describe("render progress", () => {
         host: {
           ...host.input.host,
           async session(
-            props: Parameters<
-              AutoMovieHostRender.IRenderVideoInputHost["session"]
-            >[0],
+            props: IAutoMovieHostCaptureSessionInput,
           ): Promise<AutoMovieHostRender.IRenderVideoSession> {
             const session: AutoMovieHostRender.IRenderVideoSession =
               await host.input.host.session(props);
@@ -212,7 +209,7 @@ describe("render progress", () => {
           },
         },
       };
-      const published: Awaited<ReturnType<typeof renderVideoImplementation>> =
+      const published: AutoMovieHostRender.IVideoOutcome =
         await renderVideoImplementation(input, host.run);
       assert.equal(published.success, true);
       assert.equal(published.value.video, host.video);
@@ -221,7 +218,7 @@ describe("render progress", () => {
       assert.equal(published.warnings?.[0]?.value, cleanup);
 
       host.state.refuseEncode = true;
-      const failed: Awaited<ReturnType<typeof renderVideoImplementation>> =
+      const failed: AutoMovieHostRender.IVideoOutcome =
         await renderVideoImplementation(input, host.run);
       assert.equal(failed.success, false);
       assert.equal(failed.value?.report, host.report);
@@ -332,7 +329,7 @@ describe("render checkpoint resume", () => {
           },
         },
       };
-      const interrupted: Awaited<ReturnType<typeof renderVideoImplementation>> =
+      const interrupted: AutoMovieHostRender.IVideoOutcome =
         await renderVideoImplementation(input, host.run);
       assert.equal(interrupted.success, false);
       assert.equal(interrupted.value?.report, host.report);
@@ -450,7 +447,7 @@ describe("lip-sync release gate", () => {
     host: Host,
     lipSync: IAutoMovieDialogueLipSync[],
   ): Promise<string> {
-    const result: Awaited<ReturnType<typeof renderVideoImplementation>> =
+    const result: AutoMovieHostRender.IVideoOutcome =
       await renderVideoImplementation(withLipSync(host, lipSync), host.run);
     assert.equal(result.success, false, "the late line published");
     assert.equal(result.value?.report, host.report);
@@ -895,9 +892,7 @@ describe("control channels", () => {
           AutoMovieInspectionShade | undefined,
         ][];
       };
-      render: (
-        out?: string,
-      ) => Promise<Awaited<ReturnType<typeof renderVideoImplementation>>>;
+      render: (out?: string) => Promise<AutoMovieHostRender.IVideoOutcome>;
     }) => Promise<void>,
   ): Promise<void> {
     const root: string = await fs.mkdtemp(
@@ -957,9 +952,7 @@ describe("control channels", () => {
         close: async (): Promise<void> => {},
       }),
     };
-    const encode: NonNullable<
-      Parameters<typeof renderVideoImplementation>[1]
-    > = async (_binary, args) => {
+    const encode: AutoMovieHostRender.RunFfmpeg = async (_binary, args) => {
       if (!args.includes("-xerror")) {
         await fs.writeFile(args.at(-1)!, state.encoded);
         return "";
@@ -1019,7 +1012,7 @@ describe("control channels", () => {
   test("publishes every guide's frames under out/controls with a record bound to the published film", async () => {
     await withChannels(async ({ root, state, render }) => {
       const out: string = path.join(root, "out");
-      const result: Awaited<ReturnType<typeof render>> = await render("out");
+      const result: AutoMovieHostRender.IVideoOutcome = await render("out");
       assert.equal(result.success, true);
       const written: AutoMovieHostRender.IRenderVideoResult = result.value;
       assert.deepEqual(state.requests, Array(4).fill(["delivery", "beauty"]));
@@ -1094,7 +1087,7 @@ describe("control channels", () => {
         path.join(out, "controls"),
       );
       state.encoded = header(false);
-      const result: Awaited<ReturnType<typeof render>> = await render("out");
+      const result: AutoMovieHostRender.IVideoOutcome = await render("out");
       assert.equal(result.success, false);
       assert.equal(result.value?.candidate, path.join(out, "film.blocked.mp4"));
       assert.match(
@@ -1182,9 +1175,7 @@ describe("transparent layer", () => {
         corrupt: boolean;
         backgrounds: (IAutoMovieDrawCall["background"] | undefined)[];
       };
-      render: () => Promise<
-        Awaited<ReturnType<typeof renderVideoImplementation>>
-      >;
+      render: () => Promise<AutoMovieHostRender.IVideoOutcome>;
     }) => Promise<void>,
   ): Promise<void> {
     const root: string = await fs.mkdtemp(
@@ -1194,7 +1185,7 @@ describe("transparent layer", () => {
       corrupt: false,
       backgrounds: [] as (IAutoMovieDrawCall["background"] | undefined)[],
     };
-    const input: Parameters<typeof renderVideoImplementation>[0] = {
+    const input: AutoMovieHostRender.IRenderVideoInput = {
       host: {
         render: {
           AutoMovieRenderVideo,
@@ -1259,9 +1250,7 @@ describe("transparent layer", () => {
       ffmpeg: "fixture-ffmpeg",
       background: "transparent",
     };
-    const wrap: NonNullable<
-      Parameters<typeof renderVideoImplementation>[1]
-    > = async (_binary, args) => {
+    const wrap: AutoMovieHostRender.RunFfmpeg = async (_binary, args) => {
       // The decoders read the video log; the layer has no audio stream to decode.
       if (args.includes("-xerror"))
         return args.includes("0:v:0")
@@ -1305,7 +1294,7 @@ describe("transparent layer", () => {
   test("publishes a straight-alpha film.mov of the copied frames in its own folder without audio", async () => {
     await withLayer(async ({ folder, state, render }) => {
       const layer: string = path.join(folder, "transparent");
-      const result: Awaited<ReturnType<typeof render>> = await render();
+      const result: AutoMovieHostRender.IVideoOutcome = await render();
       assert.equal(result.success, true);
       const written: AutoMovieHostRender.IRenderVideoResult = result.value;
       const report = JSON.parse(
@@ -1358,7 +1347,7 @@ describe("transparent layer", () => {
       await render();
       const film: Buffer = await fs.readFile(path.join(layer, "film.mov"));
       state.corrupt = true;
-      const result: Awaited<ReturnType<typeof render>> = await render();
+      const result: AutoMovieHostRender.IVideoOutcome = await render();
       assert.equal(result.success, false);
       assert.equal(
         result.value?.candidate,

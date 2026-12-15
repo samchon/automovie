@@ -25,7 +25,33 @@ describe("reviewPublishedFile", () => {
   /** One native frame of the 24000/1001 grid, in seconds. */
   const frame: number = 1001 / 24_000;
   /** A report whose audit witnessed six frames, cut as repeat, middle, repeat. */
-  function publication(digest: string) {
+  interface IPublication {
+    subject: string;
+    video: string;
+    status: string;
+    source: { sha256: string };
+    delivery: {
+      source: { sha256: string };
+      passed: boolean;
+      expected: { frameCount: number; frameRate: number[] };
+      streams: {
+        video: {
+          success: boolean;
+          continuous: boolean;
+          start: { ticks: number; timeBase: number[] };
+          end: { ticks: number; timeBase: number[] };
+        };
+      };
+    };
+    cut: {
+      entry: number;
+      shot: string;
+      start: number;
+      played: number;
+      liveFrames: number[];
+    }[];
+  }
+  function publication(digest: string): IPublication {
     return {
       subject: "scene",
       video: "film.mp4",
@@ -79,7 +105,7 @@ describe("reviewPublishedFile", () => {
   interface IFixture {
     root: string;
     /** Write the film and a report bound to its bytes; returns the report to edit. */
-    publish: (bytes: string) => Promise<ReturnType<typeof publication>>;
+    publish: (bytes: string) => Promise<IPublication>;
     writeReport: (report: unknown) => Promise<void>;
     review: (
       pairs: [string, string][],

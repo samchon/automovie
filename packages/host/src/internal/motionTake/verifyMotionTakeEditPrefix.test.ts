@@ -1,6 +1,9 @@
+import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { AutoMovieCoreEditorial, AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMovieCut,
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
   IAutoMovieEditPlan,
   IAutoMovieInteractionEvent,
   IAutoMovieShot,
@@ -10,7 +13,7 @@ import { describe, test } from "vitest";
 
 import { verifyMotionTakeEditPrefix } from "./verifyMotionTakeEditPrefix";
 
-type Cut = Parameters<typeof verifyMotionTakeEditPrefix>[0];
+type Cut = AutoMovieHostMotionTake.ICutTimeline;
 type Entry = IAutoMovieEditPlan["entries"][number];
 
 const EVENT: IAutoMovieInteractionEvent = {
@@ -62,7 +65,10 @@ function cut(entries: Entry[], shots: IAutoMovieShot[], fps: number = 24): Cut {
   assert.ok(result.value !== null);
   return {
     sequence: result.value.sequence,
-    prepared: AutoMovieCorePlayback.preparePlaybackTimeline(result.value.sequence, shots),
+    prepared: AutoMovieCorePlayback.preparePlaybackTimeline(
+      result.value.sequence,
+      shots,
+    ),
     shots,
   };
 }
@@ -80,7 +86,8 @@ function verify(branch: Cut): void {
 }
 
 function refuses(branch: Cut, reason: string): void {
-  const compared: ReturnType<typeof verifyMotionTakeEditPrefix> = verifyMotionTakeEditPrefix(ORIGINAL, branch, 1, 1);
+  const compared: IAutoMovieResult<null, IAutoMovieConstraintError> =
+    verifyMotionTakeEditPrefix(ORIGINAL, branch, 1, 1);
   assert.equal(compared.success, false);
   assert.equal(compared.errors[0]?.reason, reason);
 }
@@ -89,34 +96,77 @@ describe("verifyMotionTakeEditPrefix", () => {
   test("admits a branch that only changes what plays after the join", () => {
     verify(cut([entry("A"), entry("B")], [A, B]));
     // A new entry after the join, and B's own performances, are the take.
-    verify(cut([entry("A"), entry("B"), entry("C")], [A, shot("B", { performances: [] }), shot("C")]));
+    verify(
+      cut(
+        [entry("A"), entry("B"), entry("C")],
+        [A, shot("B", { performances: [] }), shot("C")],
+      ),
+    );
     // An event B gains after the join is not yet reached.
-    verify(cut([entry("A"), entry("B")], [A, shot("B", { events: [{ ...EVENT, time: 1.5 }] })]));
+    verify(
+      cut(
+        [entry("A"), entry("B")],
+        [A, shot("B", { events: [{ ...EVENT, time: 1.5 }] })],
+      ),
+    );
   });
 
   test("refuses a branch that changes the joined shot's staging or camera", () => {
     for (const edit of [{ scene: "hall" }, { camera: "wide" }])
-      refuses(cut([entry("A"), entry("B")], [A, shot("B", edit)]), "take-anchor: branch changes shot staging or camera B");
+      refuses(
+        cut([entry("A"), entry("B")], [A, shot("B", edit)]),
+        "take-anchor: branch changes shot staging or camera B",
+      );
   });
 
   test("refuses a branch that changes the frame rate", () => {
-    refuses(cut([entry("A"), entry("B")], [A, B], 25), "take-anchor: branch changes the edit frame rate");
+    refuses(
+      cut([entry("A"), entry("B")], [A, B], 25),
+      "take-anchor: branch changes the edit frame rate",
+    );
   });
 
   test("refuses a branch that changes an entry, its placement or its transition before the join", () => {
     // A prior shot played at another rate moves B's start.
-    refuses(cut([entry("A", { playbackRate: 2 }), entry("B")], [A, B]), "take-anchor: branch changes edit prefix entry 0");
-    refuses(cut([entry("A"), entry("B", { trim: { start: 0.25, duration: 1.75 } })], [A, B]), "take-anchor: branch changes edit prefix entry 1");
-    refuses(cut([entry("A"), entry("B", { transition: { kind: "fade", duration: 0.5 } })], [A, B]), "take-anchor: branch changes edit prefix entry 1");
+    refuses(
+      cut([entry("A", { playbackRate: 2 }), entry("B")], [A, B]),
+      "take-anchor: branch changes edit prefix entry 0",
+    );
+    refuses(
+      cut(
+        [entry("A"), entry("B", { trim: { start: 0.25, duration: 1.75 } })],
+        [A, B],
+      ),
+      "take-anchor: branch changes edit prefix entry 1",
+    );
+    refuses(
+      cut(
+        [
+          entry("A"),
+          entry("B", { transition: { kind: "fade", duration: 0.5 } }),
+        ],
+        [A, B],
+      ),
+      "take-anchor: branch changes edit prefix entry 1",
+    );
     // Dropping A leaves a different number of entries before the join.
-    refuses(cut([entry("B"), entry("B")], [B]), "take-anchor: branch changes edit prefix entry 0");
+    refuses(
+      cut([entry("B"), entry("B")], [B]),
+      "take-anchor: branch changes edit prefix entry 0",
+    );
   });
 
   test("refuses a branch that changes a prior shot", () => {
-    refuses(cut([entry("A"), entry("B")], [shot("A", { name: "Renamed" }), B]), "take-anchor: branch changes prior shot A");
+    refuses(
+      cut([entry("A"), entry("B")], [shot("A", { name: "Renamed" }), B]),
+      "take-anchor: branch changes prior shot A",
+    );
   });
 
   test("refuses a branch that changes an event reached by the join", () => {
-    refuses(cut([entry("A"), entry("B")], [A, shot("B", { events: [EVENT] })]), "take-anchor: branch changes event ownership through the edit prefix");
+    refuses(
+      cut([entry("A"), entry("B")], [A, shot("B", { events: [EVENT] })]),
+      "take-anchor: branch changes event ownership through the edit prefix",
+    );
   });
 });

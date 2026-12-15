@@ -1,4 +1,7 @@
-import type { IAutoMovieDrawnPass } from "@automovie/interface";
+import type {
+  IAutoMovieDrawnPass,
+  IAutoMovieRenderSpec,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -8,15 +11,14 @@ import { describe, test } from "vitest";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
 
-type Session = Awaited<
-  ReturnType<AutoMovieHostRender.IRenderVideoInputHost["session"]>
->;
+type Session = AutoMovieHostRender.IRenderVideoSession;
 
 describe("openRenderCheckpoint", () => {
   // The profile only enters the checkpoint signature, so any fixed record serves.
-  const profile = { target: "film" } as Parameters<
-    typeof openRenderCheckpoint
-  >[2];
+  const profile = { target: "film" } as Omit<
+    IAutoMovieRenderSpec,
+    "frameFormat"
+  >;
 
   test("retains drawn frames and replays them later without opening the draw session", async () => {
     await withRoot(async (root: string): Promise<void> => {

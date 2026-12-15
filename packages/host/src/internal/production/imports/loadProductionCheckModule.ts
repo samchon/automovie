@@ -1,6 +1,6 @@
+import type { ILoadProductionCheckModuleResult } from "./ILoadProductionCheckModuleResult";
 import { importProductionCheckEntry } from "#production-check-entry";
 import { AutoMovieCoreText } from "@automovie/core";
-import type { IAutoMovieProductionCheck } from "@automovie/interface";
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import {
@@ -258,11 +258,6 @@ function isInstalledPackageFile(
   } catch {
     return false;
   }
-}
-
-interface ILoadProductionCheckModuleResult {
-  readonly targets: readonly IAutoMovieProductionCheck[];
-  readonly sources: (file: string | undefined) => ReadonlyMap<string, string>;
 }
 
 interface ILoadProductionCheckModuleNamespace {

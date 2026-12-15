@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionTake } from "@automovie/interface";
+import type { IPreparedMotionTake } from "./IPreparedMotionTake";
+import type {
+  IAutoMovieMotionTake,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -74,28 +78,29 @@ const ANCHOR = {
   side: "after",
 };
 
-type Prepared = NonNullable<
-  Extract<
-    Awaited<ReturnType<typeof prepareMotionTake>>,
-    { success: true }
-  >["value"]
->;
+type Prepared = IPreparedMotionTake;
 
 async function prepare(
-  input: Parameters<typeof prepareMotionTake>[0],
+  input: AutoMovieHostMotionTake.IOpenInput,
 ): Promise<Prepared> {
-  const prepared: Awaited<ReturnType<typeof prepareMotionTake>> =
-    await prepareMotionTake(input);
+  const prepared: IAutoMovieResult<
+    IPreparedMotionTake,
+    AutoMovieHostMotionTake.IOpenError,
+    AutoMovieHostMotionTake.IOpenFallback | null
+  > = await prepareMotionTake(input);
   assert(prepared.success);
   return prepared.value;
 }
 
 async function refuses(
-  input: Parameters<typeof prepareMotionTake>[0],
+  input: AutoMovieHostMotionTake.IOpenInput,
   reason: string,
 ): Promise<void> {
-  const result: Awaited<ReturnType<typeof prepareMotionTake>> =
-    await prepareMotionTake(input);
+  const result: IAutoMovieResult<
+    IPreparedMotionTake,
+    AutoMovieHostMotionTake.IOpenError,
+    AutoMovieHostMotionTake.IOpenFallback | null
+  > = await prepareMotionTake(input);
   assert.equal(result.success, false);
   assert.equal(result.errors[0]?.reason, reason);
   assert.equal(result.value, null);

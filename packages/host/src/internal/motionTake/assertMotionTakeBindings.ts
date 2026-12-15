@@ -1,15 +1,8 @@
+import type { IMotionTakeBindings } from "./IMotionTakeBindings";
 /**
  * Reject callable data in an owner input that has no explicit named binding.
  */
-export function assertMotionTakeBindings(
-  source: {
-    readonly bindings: readonly { readonly id: string; readonly value: unknown }[];
-    readonly human: Readonly<
-      Record<string, { readonly performers: readonly { readonly body: unknown }[] }>
-    >;
-    readonly branch?: { readonly suffix: unknown };
-  },
-): void {
+export function assertMotionTakeBindings(source: IMotionTakeBindings): void {
   const bound: Set<unknown> = new Set();
   for (const binding of source.bindings) {
     if (

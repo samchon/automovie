@@ -1,13 +1,18 @@
+import type { IMotionTakeBindings } from "./IMotionTakeBindings";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 
-type Source = Parameters<typeof assertMotionTakeBindings>[0];
+type Source = IMotionTakeBindings;
 type Binding = Source["bindings"][number];
 
 /** A source holding only what the check reads: bindings, human inputs and a branch suffix. */
-function source(props: { bindings?: Binding[]; human?: Source["human"]; suffix?: unknown }): Source {
+function source(props: {
+  bindings?: Binding[];
+  human?: Source["human"];
+  suffix?: unknown;
+}): Source {
   return {
     bindings: props.bindings ?? [],
     human: props.human ?? {},
@@ -28,7 +33,11 @@ describe("assertMotionTakeBindings", () => {
   test("admits owner data whose every callable is a named binding, wherever it sits", () => {
     const sway = (): number => 1;
     const lean = (): number => 2;
-    const nested = { cue: { at: [0, { play: sway }] }, set: new Set([lean]), map: new Map([["k", sway]]) };
+    const nested = {
+      cue: { at: [0, { play: sway }] },
+      set: new Set([lean]),
+      map: new Map([["k", sway]]),
+    };
     assert.doesNotThrow(() =>
       assertMotionTakeBindings(
         source({
@@ -47,12 +56,19 @@ describe("assertMotionTakeBindings", () => {
       [hero({ cue: { play: opaque } }), undefined, "human.hero.cue.play"],
       [hero({ cues: [sway, opaque] }), undefined, "human.hero.cues.1"],
       // A map yields its entries as [key, value] pairs.
-      [hero({ cues: new Map([["k", opaque]]) }), undefined, "human.hero.cues[].1"],
+      [
+        hero({ cues: new Map([["k", opaque]]) }),
+        undefined,
+        "human.hero.cues[].1",
+      ],
       [{}, { plays: [opaque] }, "branch.suffix.plays.0"],
     ];
     for (const [human, suffix, field] of cases)
       assert.throws(
-        () => assertMotionTakeBindings(source({ bindings: [bind("motions:sway", sway)], human, suffix })),
+        () =>
+          assertMotionTakeBindings(
+            source({ bindings: [bind("motions:sway", sway)], human, suffix }),
+          ),
         { message: `take-provider: opaque provider at ${field}` },
       );
   });
@@ -66,9 +82,12 @@ describe("assertMotionTakeBindings", () => {
         return 1;
       },
     });
-    assert.throws(() => assertMotionTakeBindings(source({ human: hero({ data }) })), {
-      message: "take-provider: opaque accessor at human.hero.data.lazy",
-    });
+    assert.throws(
+      () => assertMotionTakeBindings(source({ human: hero({ data }) })),
+      {
+        message: "take-provider: opaque accessor at human.hero.data.lazy",
+      },
+    );
     assert.equal(called, false);
   });
 
@@ -78,9 +97,12 @@ describe("assertMotionTakeBindings", () => {
       bind("npm:left-pad", (): void => {}),
       bind("install:thing", (): void => {}),
     ])
-      assert.throws(() => assertMotionTakeBindings(source({ bindings: [binding] })), {
-        message: `take-provider: invalid binding ${binding.id}`,
-      });
+      assert.throws(
+        () => assertMotionTakeBindings(source({ bindings: [binding] })),
+        {
+          message: `take-provider: invalid binding ${binding.id}`,
+        },
+      );
   });
 
   test("skips performer bodies, typed arrays and repeated objects, but walks symbol keys", () => {
@@ -89,10 +111,16 @@ describe("assertMotionTakeBindings", () => {
     const cyclic: Record<string, unknown> = { samples: new Float32Array(4) };
     cyclic.self = cyclic;
     const input = { performers: [{ body }], body, data: cyclic };
-    assert.doesNotThrow(() => assertMotionTakeBindings(source({ human: { hero: input } })));
+    assert.doesNotThrow(() =>
+      assertMotionTakeBindings(source({ human: { hero: input } })),
+    );
     const symbol: unique symbol = Symbol("hidden");
-    assert.throws(() => assertMotionTakeBindings(source({ human: hero({ [symbol]: opaque }) })), {
-      message: "take-provider: opaque provider at human.hero.Symbol(hidden)",
-    });
+    assert.throws(
+      () =>
+        assertMotionTakeBindings(source({ human: hero({ [symbol]: opaque }) })),
+      {
+        message: "take-provider: opaque provider at human.hero.Symbol(hidden)",
+      },
+    );
   });
 });

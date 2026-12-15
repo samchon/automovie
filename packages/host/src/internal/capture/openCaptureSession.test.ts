@@ -1,4 +1,8 @@
-import type { AutoMovieRenderDrawSession } from "@automovie/render";
+import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
+import type {
+  AutoMovieRenderDrawSession,
+  IAutoMovieRenderDrawPage,
+} from "@automovie/render";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,7 +10,7 @@ import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCap
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import { openCaptureSession } from "./openCaptureSession";
 
-type Page = Awaited<ReturnType<IAutoMovieHostChromium.IBrowser["newPage"]>>;
+type Page = IAutoMovieRenderDrawPage & IAutoMovieHostChromium.IPageDiagnostics;
 type OpenProps = AutoMovieRenderDrawSession.IOpenProps;
 
 describe("openCaptureSession", () => {
@@ -143,7 +147,12 @@ describe("openCaptureSession", () => {
 });
 
 interface IFixture {
-  host: Parameters<typeof openCaptureSession>[0];
+  host: Pick<
+    IOpenedCaptureHost,
+    "backend" | "browser" | "observe" | "page" | "timeout" | "supersample"
+  > & {
+    render: Pick<IOpenedCaptureHost["render"], "AutoMovieRenderDrawSession">;
+  };
   page: Page;
   opened: OpenProps[];
   closed(): number;

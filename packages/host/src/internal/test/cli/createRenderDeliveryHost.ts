@@ -1,9 +1,6 @@
+import type { IRenderDeliveryHost } from "./IRenderDeliveryHost";
 import { AutoMovieCoreSound } from "@automovie/core";
-import type {
-  IAutoMovieDeliveryContentAudit,
-  IAutoMovieInspectionDiagnostics,
-  IAutoMoviePlaybackTimeline,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import {
   AutoMovieRenderDelivery,
   AutoMovieRenderMp4SrgbColour,
@@ -24,10 +21,10 @@ import { writeDeliveryMp4Header } from "./writeDeliveryMp4Header";
  * 0.25 s and, for audio, one 72,000-sample frame with a quarter second of sound.
  * The `state` fields steer the next attempt.
  */
-export function createRenderDeliveryHost(root: string) {
+export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
   const video: string = path.join(root, "out", "film.mp4");
   const report: string = path.join(root, "out", "render-report.json");
-  const state: IRenderDeliveryHostState = {
+  const state: IRenderDeliveryHost["state"] = {
     intent: undefined,
     cut: undefined,
     sceneError: false,
@@ -236,30 +233,4 @@ function videoLog(audio: boolean): string {
     "[Parsed_metadata_3 @ abc] frame:1 pts:250 pts_time:0.25",
     "[Parsed_metadata_3 @ abc] lavfi.black_start=0.25",
   ].join("\n");
-}
-
-/** The fields that steer the fixture host's next attempt. */
-interface IRenderDeliveryHostState {
-  /** The subject's declared delivery intent; absent, a generic render. */
-  intent: IAutoMovieDeliveryContentAudit.IIntent | undefined;
-  /** The subject's playback cut; absent, none. */
-  cut: IAutoMoviePlaybackTimeline | undefined;
-  /** Whether each frame carries a confirmed scene fault at 0.25 s. */
-  sceneError: boolean;
-  /** Explicit measured findings at 0.25 s for this attempt. */
-  sceneFindings:
-    | readonly IAutoMovieInspectionDiagnostics.IFinding[]
-    | undefined;
-  /** Whether the decoder's video log lists an audio stream. */
-  includeAudio: boolean;
-  /** Whether the encoder refuses its input. */
-  refuseEncode: boolean;
-  /** The bytes the encoder writes as the candidate. */
-  encoded: string | Buffer;
-  /** The candidate paths the encoder wrote, in order. */
-  candidates: string[];
-  /** The soundtrack path the encoder was last handed, if any. */
-  soundtrack: string | undefined;
-  /** How many draw sessions have closed. */
-  sessionsClosed: number;
 }

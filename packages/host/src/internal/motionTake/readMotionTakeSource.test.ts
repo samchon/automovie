@@ -1,3 +1,4 @@
+import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import type { IAutoMovieMotionTake } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -9,7 +10,10 @@ import { describe, test } from "vitest";
 import { readMotionTakeSource } from "./readMotionTakeSource";
 
 /** The cli package's own esbuild, linked into each temporary production. */
-const ESBUILD: string = path.resolve(__dirname, "../../../node_modules/esbuild");
+const ESBUILD: string = path.resolve(
+  __dirname,
+  "../../../node_modules/esbuild",
+);
 
 /*
  * The source counts its evaluations on `globalThis`, so a case can tell a
@@ -33,7 +37,7 @@ declare global {
   var automovieTakeImports: number | undefined;
 }
 
-type Read = Awaited<ReturnType<typeof readMotionTakeSource>>;
+type Read = IMotionTakeSourceRecord;
 type Saved = Pick<IAutoMovieMotionTake, "source" | "provenance">;
 
 describe("readMotionTakeSource", () => {
@@ -66,12 +70,23 @@ describe("readMotionTakeSource", () => {
 
   test("adds the lockfile identity of the production's workspace", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      await fs.writeFile(path.join(root, "pnpm-workspace.yaml"), "packages: []\n");
-      await fs.writeFile(path.join(root, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+      await fs.writeFile(
+        path.join(root, "pnpm-workspace.yaml"),
+        "packages: []\n",
+      );
+      await fs.writeFile(
+        path.join(root, "pnpm-lock.yaml"),
+        "lockfileVersion: '9.0'\n",
+      );
       const read: Read = await readMotionTakeSource(root, "src/take.mjs");
       assert.deepEqual(
         read.provenance.providers.filter(({ id }) => id.startsWith("install:")),
-        [{ id: "install:pnpm-lock", version: sha256("lockfileVersion: '9.0'\n") }],
+        [
+          {
+            id: "install:pnpm-lock",
+            version: sha256("lockfileVersion: '9.0'\n"),
+          },
+        ],
       );
     });
   });
@@ -82,10 +97,14 @@ describe("readMotionTakeSource", () => {
       const saved: Saved = save("src/take.mjs", first);
       await readMotionTakeSource(root, "src/take.mjs", saved);
 
-      await fs.writeFile(path.join(root, "tsconfig.json"), '{"compilerOptions":{}}');
+      await fs.writeFile(
+        path.join(root, "tsconfig.json"),
+        '{"compilerOptions":{}}',
+      );
       const imports: number | undefined = globalThis.automovieTakeImports;
       await assert.rejects(readMotionTakeSource(root, "src/take.mjs", saved), {
-        message: "take-provenance: files[tsconfig.json].sha256 changed since save",
+        message:
+          "take-provenance: files[tsconfig.json].sha256 changed since save",
       });
       assert.equal(globalThis.automovieTakeImports, imports);
     });
@@ -94,26 +113,41 @@ describe("readMotionTakeSource", () => {
   test("refuses a saved take whose source, export or installed versions differ", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const first: Read = await readMotionTakeSource(root, "src/take.mjs");
-      await assert.rejects(readMotionTakeSource(root, "src/other.mjs", save("src/take.mjs", first)), {
-        message: "take-provenance: independently selected source differs from the saved source",
-      });
+      await assert.rejects(
+        readMotionTakeSource(
+          root,
+          "src/other.mjs",
+          save("src/take.mjs", first),
+        ),
+        {
+          message:
+            "take-provenance: independently selected source differs from the saved source",
+        },
+      );
       const saved: Saved = save("src/take.mjs", first);
       saved.source.export = "createOther";
       await assert.rejects(readMotionTakeSource(root, "src/take.mjs", saved), {
-        message: "take-provenance: independently selected source differs from the saved source",
+        message:
+          "take-provenance: independently selected source differs from the saved source",
       });
       const older: Read = {
         ...first,
         provenance: {
           ...first.provenance,
           providers: first.provenance.providers.map((provider) =>
-            provider.id === "npm:@automovie/motions" ? { ...provider, version: "1.0.0" } : provider,
+            provider.id === "npm:@automovie/motions"
+              ? { ...provider, version: "1.0.0" }
+              : provider,
           ),
         },
       };
-      await assert.rejects(readMotionTakeSource(root, "src/take.mjs", save("src/take.mjs", older)), {
-        message: "take-provenance: installed dependency versions or lockfile changed since save",
-      });
+      await assert.rejects(
+        readMotionTakeSource(root, "src/take.mjs", save("src/take.mjs", older)),
+        {
+          message:
+            "take-provenance: installed dependency versions or lockfile changed since save",
+        },
+      );
     });
   });
 
@@ -122,16 +156,21 @@ describe("readMotionTakeSource", () => {
       await readMotionTakeSource(root, "src/take.mjs");
       await fs.writeFile(path.join(root, "src", "take.mjs"), SOURCE + "\n");
       await assert.rejects(readMotionTakeSource(root, "src/take.mjs"), {
-        message: "take-provenance: source changed in this process at src/take.mjs; reopen in a fresh process",
+        message:
+          "take-provenance: source changed in this process at src/take.mjs; reopen in a fresh process",
       });
     });
   });
 
   test("refuses a source without the fixed export", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      await fs.writeFile(path.join(root, "src", "other.mjs"), "export const nothing = 1;\n");
+      await fs.writeFile(
+        path.join(root, "src", "other.mjs"),
+        "export const nothing = 1;\n",
+      );
       await assert.rejects(readMotionTakeSource(root, "src/other.mjs"), {
-        message: "Motion take source src/other.mjs must export createMotionTakeSource()",
+        message:
+          "Motion take source src/other.mjs must export createMotionTakeSource()",
       });
     });
   });
@@ -149,11 +188,18 @@ function sha256(text: string): string {
   return createHash("sha256").update(text).digest("hex");
 }
 
-async function withProduction(run: (root: string) => Promise<void>): Promise<void> {
-  const root: string = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "automovie-take-source-")));
+async function withProduction(
+  run: (root: string) => Promise<void>,
+): Promise<void> {
+  const root: string = await fs.realpath(
+    await fs.mkdtemp(path.join(os.tmpdir(), "automovie-take-source-")),
+  );
   globalThis.automovieTakeImports = undefined;
   try {
-    await fs.writeFile(path.join(root, "package.json"), '{"name":"film","type":"module"}');
+    await fs.writeFile(
+      path.join(root, "package.json"),
+      '{"name":"film","type":"module"}',
+    );
     await fs.writeFile(path.join(root, "tsconfig.json"), "{}");
     await fs.mkdir(path.join(root, "src"));
     await fs.writeFile(path.join(root, "src", "take.mjs"), SOURCE);
@@ -163,11 +209,22 @@ async function withProduction(run: (root: string) => Promise<void>): Promise<voi
       ["@automovie/core", "1.0.0"],
       ["@automovie/motions", "1.1.0"],
     ] as const) {
-      const folder: string = path.join(root, "node_modules", ...name.split("/"));
+      const folder: string = path.join(
+        root,
+        "node_modules",
+        ...name.split("/"),
+      );
       await fs.mkdir(folder, { recursive: true });
-      await fs.writeFile(path.join(folder, "package.json"), JSON.stringify({ name, version }));
+      await fs.writeFile(
+        path.join(folder, "package.json"),
+        JSON.stringify({ name, version }),
+      );
     }
-    await fs.symlink(await fs.realpath(ESBUILD), path.join(root, "node_modules", "esbuild"), "junction");
+    await fs.symlink(
+      await fs.realpath(ESBUILD),
+      path.join(root, "node_modules", "esbuild"),
+      "junction",
+    );
     await run(root);
   } finally {
     globalThis.automovieTakeImports = undefined;

@@ -1,25 +1,38 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
-import type { ResolveHookSync } from "node:module";
+import type { ResolveHookContext, ResolveFnOutput } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { resolveProductionImport } from "./resolveProductionImport";
 
-type Context = Parameters<ResolveHookSync>[1];
-type Next = Parameters<ResolveHookSync>[2];
+type Context = ResolveHookContext;
+type Next = (
+  specifier: string,
+  context?: Partial<ResolveHookContext>,
+) => ResolveFnOutput;
 
-const CONTEXT: Context = { conditions: ["node", "import"], importAttributes: {}, parentURL: undefined };
+const CONTEXT: Context = {
+  conditions: ["node", "import"],
+  importAttributes: {},
+  parentURL: undefined,
+};
 
 describe("resolveProductionImport", () => {
   test("keeps the default resolution when it succeeds", () => {
     withProduction((root: string, parent: string): void => {
-      const next: Next = (specifier: string) => ({ url: "file:///resolved/" + specifier, shortCircuit: true });
-      assert.deepEqual(resolveProductionImport(root, parent, "./util", CONTEXT, next), {
-        url: "file:///resolved/./util",
+      const next: Next = (specifier: string) => ({
+        url: "file:///resolved/" + specifier,
         shortCircuit: true,
       });
+      assert.deepEqual(
+        resolveProductionImport(root, parent, "./util", CONTEXT, next),
+        {
+          url: "file:///resolved/./util",
+          shortCircuit: true,
+        },
+      );
     });
   });
 
@@ -34,17 +47,36 @@ describe("resolveProductionImport", () => {
         if (!specifier.endsWith(".ts")) throw missing("ERR_MODULE_NOT_FOUND");
         return { url: "file:///" + specifier, shortCircuit: true };
       };
-      assert.equal(resolveProductionImport(root, parent, "./util", CONTEXT, next).url, "file:///./util.ts");
-      assert.equal(resolveProductionImport(root, parent, "./lib/", CONTEXT, next).url, "file:///./lib/index.ts");
-      assert.equal(resolveProductionImport(root, parent, "./lib", CONTEXT, next).url, "file:///./lib/index.ts");
-      assert.deepEqual(asked, ["./util", "./util.ts", "./lib/", "./lib/index.ts", "./lib", "./lib/index.ts"]);
+      assert.equal(
+        resolveProductionImport(root, parent, "./util", CONTEXT, next).url,
+        "file:///./util.ts",
+      );
+      assert.equal(
+        resolveProductionImport(root, parent, "./lib/", CONTEXT, next).url,
+        "file:///./lib/index.ts",
+      );
+      assert.equal(
+        resolveProductionImport(root, parent, "./lib", CONTEXT, next).url,
+        "file:///./lib/index.ts",
+      );
+      assert.deepEqual(asked, [
+        "./util",
+        "./util.ts",
+        "./lib/",
+        "./lib/index.ts",
+        "./lib",
+        "./lib/index.ts",
+      ]);
     });
   });
 
   test("retries for an importing file named through a link to the production", () => {
     withProduction((root: string): void => {
       fs.writeFileSync(path.join(root, "src", "util.ts"), "");
-      const alias: string = path.join(path.dirname(root), path.basename(root) + "-alias");
+      const alias: string = path.join(
+        path.dirname(root),
+        path.basename(root) + "-alias",
+      );
       fs.symlinkSync(root, alias, "junction");
       try {
         const next: Next = (specifier: string) => {
@@ -52,7 +84,10 @@ describe("resolveProductionImport", () => {
           return { url: "file:///" + specifier, shortCircuit: true };
         };
         const parent: string = path.join(alias, "src", "film.ts");
-        assert.equal(resolveProductionImport(root, parent, "./util", CONTEXT, next).url, "file:///./util.ts");
+        assert.equal(
+          resolveProductionImport(root, parent, "./util", CONTEXT, next).url,
+          "file:///./util.ts",
+        );
       } finally {
         fs.unlinkSync(alias);
       }
@@ -69,7 +104,11 @@ describe("resolveProductionImport", () => {
         ["ERR_MODULE_NOT_FOUND", "./util.js", parent],
         ["ERR_MODULE_NOT_FOUND", "./util?raw", parent],
         ["ERR_MODULE_NOT_FOUND", "./absent", parent],
-        ["ERR_MODULE_NOT_FOUND", "./util", path.join(path.dirname(root), "outside.ts")],
+        [
+          "ERR_MODULE_NOT_FOUND",
+          "./util",
+          path.join(path.dirname(root), "outside.ts"),
+        ],
       ];
       for (const [code, specifier, from] of cases) {
         const error: Error = missing(code);
@@ -88,7 +127,9 @@ describe("resolveProductionImport", () => {
 
   test("refuses a candidate whose real path leaves the production", () => {
     withProduction((root: string, parent: string): void => {
-      const outside: string = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-outside-"));
+      const outside: string = fs.mkdtempSync(
+        path.join(os.tmpdir(), "automovie-outside-"),
+      );
       try {
         fs.writeFileSync(path.join(outside, "index.ts"), "");
         fs.symlinkSync(outside, path.join(root, "src", "linked"), "junction");
@@ -98,7 +139,8 @@ describe("resolveProductionImport", () => {
           return { url: "file:///" + specifier, shortCircuit: true };
         };
         assert.throws(
-          () => resolveProductionImport(root, parent, "./linked", CONTEXT, next),
+          () =>
+            resolveProductionImport(root, parent, "./linked", CONTEXT, next),
           (thrown: unknown): boolean => thrown === error,
         );
       } finally {
@@ -113,7 +155,9 @@ function missing(code: string): Error {
 }
 
 function withProduction(run: (root: string, parent: string) => void): void {
-  const root: string = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-imports-")));
+  const root: string = fs.realpathSync.native(
+    fs.mkdtempSync(path.join(os.tmpdir(), "automovie-imports-")),
+  );
   try {
     fs.mkdirSync(path.join(root, "src"));
     const parent: string = path.join(root, "src", "film.ts");

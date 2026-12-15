@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionCheckDelivery } from "@automovie/interface";
+import type {
+  IAutoMovieProductionCheckDelivery,
+  IAutoMovieProductionCheck,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -18,7 +21,8 @@ describe("inspectProductionCheckDelivery", () => {
     report: "render-report.json",
     controls: ["depth"],
   };
-  const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
+  const sha256 = (text: string): string =>
+    createHash("sha256").update(text).digest("hex");
   const filmSha256: string = sha256("film");
   // The second frame of an 8 fps clock, as accumulated by the renderer.
   const authoredSecond: number = 0.12500000000000003;
@@ -55,11 +59,21 @@ describe("inspectProductionCheckDelivery", () => {
 
   async function withDelivery(
     run: (
-      write: (report: unknown, record?: unknown) => Promise<Awaited<ReturnType<typeof inspectProductionCheckDelivery>>>,
+      write: (
+        report: unknown,
+        record?: unknown,
+      ) => Promise<
+        Pick<
+          IAutoMovieProductionCheck.IResult,
+          "state" | "message" | "evidence"
+        >
+      >,
       root: string,
     ) => Promise<void>,
   ): Promise<void> {
-    const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-check-delivery-"));
+    const root: string = await fs.mkdtemp(
+      path.join(os.tmpdir(), "automovie-check-delivery-"),
+    );
     try {
       await fs.mkdir(path.join(root, "controls"));
       await run(async (report, record = controls) => {
@@ -67,9 +81,17 @@ describe("inspectProductionCheckDelivery", () => {
           path.join(root, delivery.report),
           typeof report === "string" ? report : JSON.stringify(report),
         );
-        await fs.writeFile(path.join(root, controlsEvidence), JSON.stringify(record));
-        return inspectProductionCheckDelivery(delivery, root, async (file: string) =>
-          createHash("sha256").update(await fs.readFile(file)).digest("hex"),
+        await fs.writeFile(
+          path.join(root, controlsEvidence),
+          JSON.stringify(record),
+        );
+        return inspectProductionCheckDelivery(
+          delivery,
+          root,
+          async (file: string) =>
+            createHash("sha256")
+              .update(await fs.readFile(file))
+              .digest("hex"),
         );
       }, root);
     } finally {
@@ -81,7 +103,11 @@ describe("inspectProductionCheckDelivery", () => {
     await withDelivery(async (write, root) => {
       assert.deepEqual(
         await inspectProductionCheckDelivery(delivery, root, async () => ""),
-        { state: "not-run", message: "Render walk and inspect its latest report.", evidence: delivery.report },
+        {
+          state: "not-run",
+          message: "Render walk and inspect its latest report.",
+          evidence: delivery.report,
+        },
       );
       const missingMovie = await write(published);
       assert.deepEqual(
@@ -96,7 +122,11 @@ describe("inspectProductionCheckDelivery", () => {
       });
       await fs.rm(path.join(root, controlsEvidence));
       assert.deepEqual(
-        await inspectProductionCheckDelivery(delivery, root, async () => filmSha256),
+        await inspectProductionCheckDelivery(
+          delivery,
+          root,
+          async () => filmSha256,
+        ),
         {
           state: "unobserved",
           message: `Restore the control record for depth at ${controlsEvidence}.`,
@@ -111,13 +141,30 @@ describe("inspectProductionCheckDelivery", () => {
       await fs.writeFile(path.join(root, "film.mp4"), "film");
       for (const malformed of [
         { ...controls, channels: [{ ...channel, frames: [] }] },
-        { ...controls, channels: [{ ...channel, frames: [channel.frames[0]!, { ...channel.frames[1]!, seconds: 0.125 }] }] },
+        {
+          ...controls,
+          channels: [
+            {
+              ...channel,
+              frames: [
+                channel.frames[0]!,
+                { ...channel.frames[1]!, seconds: 0.125 },
+              ],
+            },
+          ],
+        },
         { ...controls, channels: [channel, channel] },
-        { ...controls, channels: [{ ...channel, sequenceSha256: "0".repeat(64) }] },
+        {
+          ...controls,
+          channels: [{ ...channel, sequenceSha256: "0".repeat(64) }],
+        },
         { ...controls, clock: { ...controls.clock, frameRate: [2, 1] } },
       ]) {
         const result = await write(published, malformed);
-        assert.deepEqual([result.state, result.evidence], ["unobserved", controlsEvidence]);
+        assert.deepEqual(
+          [result.state, result.evidence],
+          ["unobserved", controlsEvidence],
+        );
       }
     });
   });
@@ -133,7 +180,10 @@ describe("inspectProductionCheckDelivery", () => {
       const untimed = await write({ ...published, frames: [] });
       assert.deepEqual(
         [untimed.state, untimed.message],
-        ["unobserved", "Rerender walk to record the frame indices and times for its required controls."],
+        [
+          "unobserved",
+          "Rerender walk to record the frame indices and times for its required controls.",
+        ],
       );
       for (const unbound of [
         { ...published, video: "./film.mp4" },
@@ -144,14 +194,20 @@ describe("inspectProductionCheckDelivery", () => {
           message: "The report lacks a bound publication.",
           evidence: delivery.report,
         });
-      assert.equal((await write({ ...published, subject: "run" })).state, "unobserved");
+      assert.equal(
+        (await write({ ...published, subject: "run" })).state,
+        "unobserved",
+      );
     });
   });
 
   test("marks replaced bytes or old controls stale and keeps the previous output after a blocked attempt", async () => {
     await withDelivery(async (write, root) => {
       await fs.writeFile(path.join(root, "film.mp4"), "film");
-      const oldControls = await write(published, { ...controls, filmSha256: "0".repeat(64) });
+      const oldControls = await write(published, {
+        ...controls,
+        filmSha256: "0".repeat(64),
+      });
       assert.deepEqual(
         [oldControls.state, oldControls.message],
         ["stale", "The control record is bound to a different film."],
@@ -163,10 +219,16 @@ describe("inspectProductionCheckDelivery", () => {
         evidence: delivery.report,
       });
       assert.deepEqual(
-        await write({ ...published, status: "blocked", video: null, failure: { message: "audit failed" } }),
+        await write({
+          ...published,
+          status: "blocked",
+          video: null,
+          failure: { message: "audit failed" },
+        }),
         {
           state: "failed",
-          message: "Latest render blocked. audit failed Previous output: film.mp4.",
+          message:
+            "Latest render blocked. audit failed Previous output: film.mp4.",
           evidence: delivery.report,
         },
       );

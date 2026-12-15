@@ -1,3 +1,4 @@
+import type { IPublishRenderAttemptPaths } from "./IPublishRenderAttemptPaths";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -47,18 +48,26 @@ describe("publishRenderAttempt", () => {
       await fs.mkdir(controls.candidate);
       await fs.writeFile(path.join(controls.candidate, "record.json"), "new");
       await fs.mkdir(controls.installed);
-      await fs.writeFile(path.join(controls.installed, "record.json"), "former");
+      await fs.writeFile(
+        path.join(controls.installed, "record.json"),
+        "former",
+      );
       await fs.mkdir(path.join(paths.report, "occupied"), { recursive: true });
       await assert.rejects(publishRenderAttempt({ ...paths, controls }));
-      assert.equal(await fs.readFile(path.join(controls.installed, "record.json"), "utf8"), "former");
+      assert.equal(
+        await fs.readFile(path.join(controls.installed, "record.json"), "utf8"),
+        "former",
+      );
     });
   });
 });
 
-type Paths = Parameters<typeof publishRenderAttempt>[0] & { out: string; staging: string };
+type Paths = IPublishRenderAttemptPaths & { out: string; staging: string };
 
 async function withPaths(run: (paths: Paths) => Promise<void>): Promise<void> {
-  const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-publish-"));
+  const root: string = await fs.mkdtemp(
+    path.join(os.tmpdir(), "automovie-publish-"),
+  );
   try {
     const out: string = path.join(root, "out");
     const staging: string = path.join(out, ".render-attempt");

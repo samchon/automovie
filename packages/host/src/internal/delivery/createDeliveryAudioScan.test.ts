@@ -1,3 +1,4 @@
+import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -12,19 +13,16 @@ const SILENCE: IAutoMovieDeliveryContentAudit.IThresholdsSilence = {
 describe("createDeliveryAudioScan", () => {
   test("reassembles split interleaved samples and measures only presented quiet frames", () => {
     const samples: number[] = [
-      0, 0.25,
-      0.125, -0.125,
-      0, 0,
-      0.5, 0,
-      0, 0,
-      0, 0,
-      0.75, 0.75,
+      0, 0.25, 0.125, -0.125, 0, 0, 0.5, 0, 0, 0, 0, 0, 0.75, 0.75,
     ];
     const bytes: Buffer = Buffer.alloc(samples.length * 4);
     for (const [index, sample] of samples.entries())
       bytes.writeFloatLE(sample, index * 4);
-    const scan: ReturnType<typeof createDeliveryAudioScan> =
-      createDeliveryAudioScan({ channels: 2, sampleRate: 8 }, SILENCE, 6);
+    const scan: IDeliveryAudioScan = createDeliveryAudioScan(
+      { channels: 2, sampleRate: 8 },
+      SILENCE,
+      6,
+    );
     const boundaries: number[] = [0, 3, 11, 14, 27, bytes.length];
     for (let index: number = 1; index < boundaries.length; ++index)
       scan.push(bytes.subarray(boundaries[index - 1], boundaries[index]));
@@ -41,8 +39,11 @@ describe("createDeliveryAudioScan", () => {
 
   test("flags a partial float or a partial interleaved frame", () => {
     for (const bytes of [11, 12]) {
-      const scan: ReturnType<typeof createDeliveryAudioScan> =
-        createDeliveryAudioScan({ channels: 2, sampleRate: 8 }, SILENCE, 2);
+      const scan: IDeliveryAudioScan = createDeliveryAudioScan(
+        { channels: 2, sampleRate: 8 },
+        SILENCE,
+        2,
+      );
       scan.push(Buffer.alloc(bytes));
       assert.deepEqual(scan.finish(), {
         sampleFrames: 1,
