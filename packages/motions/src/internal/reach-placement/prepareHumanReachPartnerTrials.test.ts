@@ -118,6 +118,17 @@ test("shares partner stations across arm trials and streams the intervening prob
   const span: IAutoMovieMotionHumanArmPlanned.ISpan =
     { start: 0, ready: 0.02, relax: 0.02, end: 0.02 };
   let own: number = 0;
+  let unrelated: number = 0;
+  const observed: IAutoMovieMotionHumanPosture = {
+    ...standing,
+    joints: {
+      ...standing.joints,
+      get leftUpperLeg(): NonNullable<typeof standing.joints.leftUpperLeg> {
+        ++unrelated;
+        return standing.joints.leftUpperLeg ?? [0, 0, 0];
+      },
+    },
+  };
   for (const [index, trial] of [first, second].entries()) {
     const admit: ReturnType<typeof trial.admission> = trial.admission("right");
     const result: ReturnType<typeof admit> = admit(span, (): ReturnType<Parameters<typeof admit>[1]> => {
@@ -125,8 +136,8 @@ test("shares partner stations across arm trials and streams the intervening prob
       return {
         success: true,
         value: index === 0
-          ? standing
-          : { ...standing, root: { ...standing.root, x: standing.root.x + 5 } },
+          ? observed
+          : { ...observed, root: { ...standing.root, x: standing.root.x + 5 } },
       };
     });
     assert.ok(result.success);
@@ -182,4 +193,5 @@ test("shares partner stations across arm trials and streams the intervening prob
   assert.equal(notices[11], warning(4, 0));
   assert.equal(notices[12], warning(6, 0));
   assert.equal(notices[13], warning(7, 0));
+  assert.equal(unrelated, 0);
 });

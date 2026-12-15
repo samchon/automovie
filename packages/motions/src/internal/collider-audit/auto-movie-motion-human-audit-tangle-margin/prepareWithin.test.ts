@@ -10,6 +10,7 @@ import type {
 
 import { prepareExcess } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareExcess";
 import { prepareMotionHumanAuditDepths } from "../prepareMotionHumanAuditDepths";
+import { prepareMotionHumanAuditProbes } from "../prepareMotionHumanAuditProbes";
 import type { IReading } from "./IReading";
 import { prepareWithin } from "./prepareWithin";
 
@@ -106,6 +107,29 @@ const pairs = (readings: readonly IReading[]) => readings.flatMap((r: IReading) 
 describe("prepareWithin", () => {
   const crossed: IAutoMovieMotionHumanColliders.IPlaced[] = place(CROSSING);
   const free: IAutoMovieMotionHumanAuditTangleModel.IModel = model(place(CROSSING + 1));
+
+  test("keeps the deepest probe only when individual depths are not requested", () => {
+    const cube: IAutoMovieMotionHumanColliders.IPlaced = crossed[0]!;
+    const peak: ReturnType<ReturnType<typeof prepareMotionHumanAuditProbes>> =
+      prepareMotionHumanAuditProbes(cube.shapes)(cube);
+    const depths: ReturnType<ReturnType<typeof prepareMotionHumanAuditDepths>> =
+      prepareMotionHumanAuditDepths(cube.shapes)(cube);
+    const probes: IAutoMovieVector3[] = [
+      { x: 0.02, y: 0, z: 0 },
+      { x: 0, y: 0.04, z: 0 },
+      { x: 0, y: 0, z: 0.08 },
+    ];
+    // The nearest faces are 30 and 10 mm away. The last point lies outside.
+    assert.ok(Math.abs(peak(probes, cube) - 0.03) <= ROUNDING);
+    assert.ok(Math.abs(peak(probes.slice(1), cube) - 0.01) <= ROUNDING);
+    assert.ok(Math.abs(peak([...probes].reverse(), cube) - 0.03) <= ROUNDING);
+    const room: Float64Array = new Float64Array(probes.length);
+    const values: Float64Array = depths(probes, cube, room);
+    for (const [index, expected] of [0.03, 0.01, 0].entries()) {
+      assert.ok(Math.abs(values[index]! - expected) <= ROUNDING);
+      if (expected > 0) assert.ok(room[index]! >= expected);
+    }
+  });
 
   test("reads a face passing between another's corners by the exact depth the corner probes miss", () => {
     const depths = PARTS.map((part) => prepareMotionHumanAuditDepths(part.shapes));

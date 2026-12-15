@@ -14,7 +14,7 @@ import type { IEnteringFrame as IAutoMovieMotionHumanAuditTangleMarginEnteringFr
  * in CollisionObject::computeAABB and reuses it through getAABB.
  */
 export function prepareEnteringFrame(
-  model: IAutoMovieMotionHumanAuditTangleModel.IModel,
+  model: Pick<IAutoMovieMotionHumanAuditTangleModel.IModel, "parts">,
 ): AutoMovieMotionHumanAuditTangleMarginEnteringFrame {
   const centred: readonly Centre[] = model.parts.map(
     autoMovieMotionHumanAuditTangleModelPrepareCentre,
