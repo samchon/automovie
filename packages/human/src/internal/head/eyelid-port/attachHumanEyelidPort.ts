@@ -16,8 +16,6 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanSegmentFrameToLocal } from "../../kinematics/segment-frame/humanSegmentFrameToLocal";
-import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanEyePlacement } from "../eye-construction/IHumanEyePlacement";
 import type { IHumanEyelidPortParams } from "./IHumanEyelidPortParams";
@@ -37,13 +35,15 @@ import { sampleHumanEyelidArches } from "./sampleHumanEyelidArches";
  *    monotone cubic Hermite arches with rational conic canthal fillets.
  * 2. Derive the Newton projection seed directly from the eye origin's nearest
  *    station and local axis tangent on `trunk.axis`, then project every
- *    host-arch point onto the anterior hemisphere (`det > 0`) of the head wall.
+ *    host-arch point onto the anterior hemisphere (`det > 0`) of the head wall
+ *    using warm-started Newton steps with cold-seed fallback.
  * 3. Express the projected host loop as a bounding-box-normalized star-shaped
  *    radial profile (`shape`) about its chart centre, derive the posterior
  *    conjunctival outline either from `params.pocketArches` or by outward
  *    differential-geometric offset (`deriveHumanEyelidPocketLoop`) from
- *    `params.marginShelf`, and bracket each column's orbital pocket rail by
- *    30-step bisection along the anterior pocket hemisphere.
+ *    `params.marginShelf`, and solve each column's orbital pocket rail via
+ *    bracket scan followed by safeguarded Brent-Dekker root-finding along the
+ *    anterior pocket hemisphere.
  * 4. When `params.marginShelf` is supplied, use local per-column ribbons
  *    (`ribbons: "column"`) and attach C2 upper/lower tarsal margin shelf
  *    cross-profiles (`humanEyelidMarginShelfProfiles`) fading smoothly to zero
@@ -88,9 +88,11 @@ export function attachHumanEyelidPort(
       );
     surface = hostSurface;
   } else {
-    const trunkLoft: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(trunk);
-    lofts?.set(trunk, trunkLoft);
+    let trunkLoft: IAutoMovieViewLoft.IResult | undefined = lofts?.get(trunk);
+    if (trunkLoft === undefined) {
+      trunkLoft = AutoMovieCoreViewLoft.create(trunk);
+      lofts?.set(trunk, trunkLoft);
+    }
     surface = trunkLoft.surface;
   }
   if (head === undefined || eye === undefined || surface === null)
@@ -125,31 +127,39 @@ export function attachHumanEyelidPort(
     params.pocketArches !== undefined
       ? sampleHumanEyelidArches(params.pocketArches, samplesPerArch)
       : deriveHumanEyelidPocketLoop(hostPoly, params.marginShelf!, tarsal!);
-  const located: AutoMovieVector2Tuple[] = hostPoly.map(
-    ([dZ, dY]: AutoMovieVector2Tuple): AutoMovieVector2Tuple =>
-      project(surface, frontal, [dY * scale, dZ * scale], seed).chart,
+  const located: AutoMovieVector2Tuple[] = new Array<AutoMovieVector2Tuple>(
+    hostPoly.length,
   );
-  const stations: number[] = located.map(
-    ([s]: AutoMovieVector2Tuple): number => s,
-  );
-  const phases: number[] = located.map(
-    ([, p]: AutoMovieVector2Tuple): number => p,
-  );
-  const lo: AutoMovieVector2Tuple = [
-    Math.min(...stations),
-    Math.min(...phases),
-  ];
-  const hi: AutoMovieVector2Tuple = [
-    Math.max(...stations),
-    Math.max(...phases),
-  ];
+  let minStation: number = Infinity;
+  let maxStation: number = -Infinity;
+  let minPhase: number = Infinity;
+  let maxPhase: number = -Infinity;
+  let previousChart: AutoMovieVector2Tuple = seed;
+  for (let i: number = 0; i < hostPoly.length; ++i) {
+    const [dZ, dY]: AutoMovieVector2Tuple = hostPoly[i]!;
+    const targetY: number = dY * scale;
+    const targetZ: number = dZ * scale;
+    const chart: AutoMovieVector2Tuple =
+      i > 0
+        ? (tryProject(surface, frontal, targetY, targetZ, previousChart) ??
+          projectOrThrow(surface, frontal, targetY, targetZ, seed))
+        : projectOrThrow(surface, frontal, targetY, targetZ, seed);
+    located[i] = chart;
+    previousChart = chart;
+    const s: number = chart[0];
+    const p: number = chart[1];
+    if (s < minStation) minStation = s;
+    if (s > maxStation) maxStation = s;
+    if (p < minPhase) minPhase = p;
+    if (p > maxPhase) maxPhase = p;
+  }
   const centre: AutoMovieVector2Tuple = [
-    (lo[0] + hi[0]) / 2,
-    (lo[1] + hi[1]) / 2,
+    (minStation + maxStation) / 2,
+    (minPhase + maxPhase) / 2,
   ];
   const semi: AutoMovieVector2Tuple = [
-    (hi[0] - lo[0]) / 2,
-    (hi[1] - lo[1]) / 2,
+    (maxStation - minStation) / 2,
+    (maxPhase - minPhase) / 2,
   ];
   if (!(semi[0] > 0 && semi[1] > 0))
     throw new Error("projected eyelid outline has degenerate chart extent");
@@ -165,16 +175,18 @@ export function attachHumanEyelidPort(
     ellipse[samplesPerArch]![1],
     ellipse[samplesPerArch]![0],
   );
+  const preparedEllipse: IPreparedRadialLoop = prepareRadialLoop(ellipse);
   const clocks: number[] = Array.from(
     { length: params.columns },
     (_: unknown, k: number): number => (2 * Math.PI * k) / params.columns,
   );
   const shelf: [number, number][] = [];
   const shape: number[] = clocks.map((angle: number): number => {
-    const { radius, from, share } = radial(ellipse, [
+    const { radius, from, share }: IRadialHit = radialHit(
+      preparedEllipse,
       Math.cos(angle),
       Math.sin(angle),
-    ]);
+    );
     if (tarsal !== undefined) {
       const a: number = hostPoly[from]![0];
       const b: number = hostPoly[(from + 1) % hostPoly.length]![0];
@@ -194,77 +206,132 @@ export function attachHumanEyelidPort(
           scale,
           shelf,
         );
-  const middle: AutoMovieVector2Tuple = [
-    params.rimCentreMm[0] * scale,
-    params.rimCentreMm[1] * scale,
-  ];
+  const middleY: number = params.rimCentreMm[0] * scale;
+  const middleZ: number = params.rimCentreMm[1] * scale;
   const pocketCentred: AutoMovieVector2Tuple[] = pocketPoly.map(
     ([dZ, dY]: AutoMovieVector2Tuple): AutoMovieVector2Tuple => [
       (dY - params.rimCentreMm[0]) * scale,
       (dZ - params.rimCentreMm[1]) * scale,
     ],
   );
+  const preparedPocket: IPreparedRadialLoop = prepareRadialLoop(pocketCentred);
+  const headAxisY: AutoMovieVector3Tuple = head.axes[1];
+  const headAxisZ: AutoMovieVector3Tuple = head.axes[2];
+  const headFrameMirrorSymmetric: boolean =
+    Math.abs(headAxisY[2]) <= 1e-12 &&
+    Math.abs(headAxisZ[0]) <= 1e-12 &&
+    Math.abs(headAxisZ[1]) <= 1e-12;
 
   let root: IAutoMovieConstructionNode = host;
+  let primaryWall: IAutoMovieSolidSurface | null = null;
+  let primaryFirst: number = 0;
+  let primaryEnd: number = 0;
+  let primaryRails: number[] | null = null;
   for (const [index, pocket] of pockets.entries()) {
     const side: 1 | -1 = index === 0 ? 1 : -1;
-    const lofted: IAutoMovieViewLoft.IResult =
-      AutoMovieCoreViewLoft.create(pocket);
-    lofts?.set(pocket, lofted);
+    let lofted: IAutoMovieViewLoft.IResult | undefined = lofts?.get(pocket);
+    if (lofted === undefined) {
+      lofted = AutoMovieCoreViewLoft.create(pocket);
+      lofts?.set(pocket, lofted);
+    }
     const wall: IAutoMovieSolidSurface | null = lofted.surface;
     const chain: IAutoMovieLoftChain | null = lofted.chain;
     if (wall === null || chain === null)
       throw new Error("orbital pocket does not loft");
     const end: number = chain.layers.at(-1)!.y;
     const first: number = chain.layers[0]!.y;
-    const origin: AutoMovieVector3Tuple = [
-      eye.origin[0],
-      eye.origin[1],
-      side * eye.origin[2],
-    ];
-    function read(station: number, phase: number): AutoMovieVector2Tuple {
-      const point: AutoMovieVector3Tuple =
-        wall!.point !== undefined
-          ? humanCalibratedValue(wall!.point(station, phase))
-          : humanCalibratedValue(wall!.jet(station, phase)).p;
-      const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-        point,
-        origin,
-      );
-      const y: number =
-        AutoMovieCoreSolidVector.dot(d, head!.axes[1]) - middle[0];
-      const z: number =
-        side * AutoMovieCoreSolidVector.dot(d, head!.axes[2]) - middle[1];
-      const r: number = Math.hypot(y, z);
-      const dir: AutoMovieVector2Tuple = r > 1e-12 ? [y / r, z / r] : [1, 0];
-      return [r, radial(pocketCentred, dir).radius];
+    const ox: number = eye.origin[0];
+    const oy: number = eye.origin[1];
+    const oz: number = side * eye.origin[2];
+    const canReuseMirroredRails: boolean =
+      index === 1 &&
+      primaryRails !== null &&
+      primaryWall !== null &&
+      headFrameMirrorSymmetric &&
+      params.columns % 2 === 0 &&
+      first === primaryFirst &&
+      end === primaryEnd &&
+      isMirroredPocketPart(pockets[0], pocket) &&
+      verifyMirroredWallSample(primaryWall, wall, (first + end) / 2);
+    let rails: number[];
+    if (canReuseMirroredRails) {
+      const half: number = params.columns / 2;
+      rails = new Array<number>(params.columns);
+      for (let k: number = 0; k < params.columns; ++k) {
+        const mirrored: number = (half - k + params.columns) % params.columns;
+        rails[mirrored] = primaryRails![k]!;
+      }
+    } else {
+      const ay0: number = headAxisY[0];
+      const ay1: number = headAxisY[1];
+      const ay2: number = headAxisY[2];
+      const az0: number = headAxisZ[0];
+      const az1: number = headAxisZ[1];
+      const az2: number = headAxisZ[2];
+      const excess: (station: number, phase: number) => number = (
+        station: number,
+        phase: number,
+      ): number => {
+        const point: AutoMovieVector3Tuple = readSurfacePoint(
+          wall,
+          station,
+          phase,
+        );
+        const dx: number = point[0] - ox;
+        const dyWorld: number = point[1] - oy;
+        const dzWorld: number = point[2] - oz;
+        const y: number = ay0 * dx + ay1 * dyWorld + ay2 * dzWorld - middleY;
+        const z: number =
+          side * (az0 * dx + az1 * dyWorld + az2 * dzWorld) - middleZ;
+        const r: number = Math.hypot(y, z);
+        const dirX: number = r > 1e-12 ? y / r : 1;
+        const dirY: number = r > 1e-12 ? z / r : 0;
+        return r - radialRadius(preparedPocket, dirX, dirY);
+      };
+      const startStation: number = end - params.railScanMm / 10;
+      rails = clocks.map((phase: number): number => {
+        if (!(startStation > first))
+          throw new Error("orbital pocket does not reach its rim outline");
+        let a: number = startStation;
+        let fa: number = excess(a, phase);
+        if (fa > 0)
+          throw new Error("orbital pocket does not reach its rim outline");
+        let b: number = a;
+        let fb: number = fa;
+        let crossed: boolean = false;
+        for (
+          let s: number = startStation - params.railScanMm;
+          s > first;
+          s -= params.railScanMm
+        ) {
+          const fs: number = excess(s, phase);
+          if (fs > 0) {
+            b = s;
+            fb = fs;
+            crossed = true;
+            break;
+          }
+          a = s;
+          fa = fs;
+        }
+        if (!crossed)
+          throw new Error("orbital pocket does not reach its rim outline");
+        const stationRoot: number = solveBracketedRootBrent(
+          (station: number): number => excess(station, phase),
+          a,
+          fa,
+          b,
+          fb,
+        );
+        return (end - stationRoot) / 1000;
+      });
     }
-    const rails: number[] = clocks.map((phase: number): number => {
-      const scan: number[] = [];
-      for (
-        let s: number = end - params.railScanMm / 10;
-        s > first;
-        s -= params.railScanMm
-      )
-        scan.push(s);
-      function excess(station: number): number {
-        const [reach, rim]: AutoMovieVector2Tuple = read(station, phase);
-        return reach - rim;
-      }
-      const outside: number = scan.findIndex(
-        (s: number): boolean => excess(s) > 0,
-      );
-      if (outside <= 0)
-        throw new Error("orbital pocket does not reach its rim outline");
-      let a: number = scan[outside - 1]!;
-      let b: number = scan[outside]!;
-      for (let k: number = 0; k < 30; ++k) {
-        const m: number = (a + b) / 2;
-        if (excess(m) > 0) b = m;
-        else a = m;
-      }
-      return (end - (a + b) / 2) / 1000;
-    });
+    if (index === 0) {
+      primaryWall = wall;
+      primaryFirst = first;
+      primaryEnd = end;
+      primaryRails = rails;
+    }
     const port: IAutoMovieConstructionPort = {
       type: "port",
       name: "cut." + pocket.name,
@@ -292,6 +359,34 @@ export function attachHumanEyelidPort(
     root = port;
   }
   return root;
+}
+
+interface IRadialHit {
+  radius: number;
+  from: number;
+  share: number;
+}
+
+interface IPreparedRadialLoop {
+  readonly count: number;
+  readonly ax: Float64Array;
+  readonly ay: Float64Array;
+  readonly ex: Float64Array;
+  readonly ey: Float64Array;
+  readonly monotoneSign: 1 | -1 | 0;
+  readonly startAngle: number;
+  readonly cumulativeAngles: Float64Array;
+  lastEdge: number;
+}
+
+function readSurfacePoint(
+  surface: IAutoMovieSolidSurface,
+  station: number,
+  phase: number,
+): AutoMovieVector3Tuple {
+  return surface.point !== undefined
+    ? humanCalibratedValue(surface.point(station, phase))
+    : humanCalibratedValue(surface.jet(station, phase)).p;
 }
 
 function deriveProjectionSeed(
@@ -350,65 +445,486 @@ function deriveProjectionSeed(
   return [station, phase];
 }
 
-function project(
+function tryProject(
   surface: IAutoMovieSolidSurface,
   frontal: IAutoMovieHumanSegmentFrame,
-  target: AutoMovieVector2Tuple,
+  targetY: number,
+  targetZ: number,
   seed: AutoMovieVector2Tuple,
-): { chart: AutoMovieVector2Tuple; point: AutoMovieVector3Tuple } {
+): AutoMovieVector2Tuple | null {
+  const ox: number = frontal.origin[0];
+  const oy: number = frontal.origin[1];
+  const oz: number = frontal.origin[2];
+  const ay0: number = frontal.axes[1][0];
+  const ay1: number = frontal.axes[1][1];
+  const ay2: number = frontal.axes[1][2];
+  const az0: number = frontal.axes[2][0];
+  const az1: number = frontal.axes[2][1];
+  const az2: number = frontal.axes[2][2];
   let station: number = seed[0];
   let phase: number = seed[1];
   for (let iteration: number = 0; iteration < 14; ++iteration) {
     const jet: IAutoMovieSolidSurface.IJet = humanCalibratedValue(
       surface.jet(station, phase),
     );
-    const [, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocal(
-      frontal,
-      jet.p,
-    );
-    const dy: number = y - target[0];
-    const dz: number = z - target[1];
-    if (Math.hypot(dy, dz) < 1e-7) return { chart: [station, phase], point: jet.p };
-    const [, uy, uz]: AutoMovieVector3Tuple = humanSegmentFrameToLocalDirection(
-      frontal,
-      jet.u,
-    );
-    const [, vy, vz]: AutoMovieVector3Tuple = humanSegmentFrameToLocalDirection(
-      frontal,
-      jet.v,
-    );
+    const dx: number = jet.p[0] - ox;
+    const dyWorld: number = jet.p[1] - oy;
+    const dzWorld: number = jet.p[2] - oz;
+    const y: number = ay0 * dx + ay1 * dyWorld + ay2 * dzWorld;
+    const z: number = az0 * dx + az1 * dyWorld + az2 * dzWorld;
+    const dy: number = y - targetY;
+    const dz: number = z - targetZ;
+    if (Math.hypot(dy, dz) < 1e-7) return [station, phase];
+    const uy: number = ay0 * jet.u[0] + ay1 * jet.u[1] + ay2 * jet.u[2];
+    const uz: number = az0 * jet.u[0] + az1 * jet.u[1] + az2 * jet.u[2];
+    const vy: number = ay0 * jet.v[0] + ay1 * jet.v[1] + ay2 * jet.v[2];
+    const vz: number = az0 * jet.v[0] + az1 * jet.v[1] + az2 * jet.v[2];
     // Require positive Jacobian orientation to stay on the anterior facial hemisphere.
     const determinant: number = uy * vz - uz * vy;
-    if (!(determinant > 0)) break;
+    if (!(determinant > 0)) return null;
     station -= (dy * vz - dz * vy) / determinant;
     phase -= (uy * dz - uz * dy) / determinant;
   }
-  throw new Error("eyelid outline did not project onto the head surface");
+  return null;
 }
 
-function radial(
+function projectOrThrow(
+  surface: IAutoMovieSolidSurface,
+  frontal: IAutoMovieHumanSegmentFrame,
+  targetY: number,
+  targetZ: number,
+  seed: AutoMovieVector2Tuple,
+): AutoMovieVector2Tuple {
+  const result: AutoMovieVector2Tuple | null = tryProject(
+    surface,
+    frontal,
+    targetY,
+    targetZ,
+    seed,
+  );
+  if (result === null)
+    throw new Error("eyelid outline did not project onto the head surface");
+  return result;
+}
+
+function prepareRadialLoop(
   loop: readonly AutoMovieVector2Tuple[],
-  direction: AutoMovieVector2Tuple,
-): { radius: number; from: number; share: number } {
-  function cross(
-    a: AutoMovieVector2Tuple,
-    b: AutoMovieVector2Tuple,
-  ): number {
-    return a[0] * b[1] - a[1] * b[0];
+): IPreparedRadialLoop {
+  const count: number = loop.length;
+  const ax: Float64Array = new Float64Array(count);
+  const ay: Float64Array = new Float64Array(count);
+  const ex: Float64Array = new Float64Array(count);
+  const ey: Float64Array = new Float64Array(count);
+  const cumulativeAngles: Float64Array = new Float64Array(count + 1);
+  let sign: 1 | -1 | 0 = 0;
+  let monotone: boolean = count >= 3;
+  let totalSweep: number = 0;
+  for (let i: number = 0; i < count; ++i) {
+    const a: AutoMovieVector2Tuple = loop[i]!;
+    const b: AutoMovieVector2Tuple = loop[(i + 1) % count]!;
+    const a0: number = a[0];
+    const a1: number = a[1];
+    const b0: number = b[0];
+    const b1: number = b[1];
+    ax[i] = a0;
+    ay[i] = a1;
+    ex[i] = b0 - a0;
+    ey[i] = b1 - a1;
+    if (monotone) {
+      const crossAB: number = a0 * b1 - a1 * b0;
+      if (Math.abs(crossAB) <= 1e-12) {
+        monotone = false;
+      } else {
+        const edgeSign: 1 | -1 = crossAB > 0 ? 1 : -1;
+        if (sign === 0) sign = edgeSign;
+        else if (sign !== edgeSign) monotone = false;
+        if (monotone) {
+          const dotAB: number = a0 * b0 + a1 * b1;
+          const stepAngle: number = Math.atan2(sign * crossAB, dotAB);
+          if (!(stepAngle > 0 && stepAngle < Math.PI)) monotone = false;
+          else {
+            totalSweep += stepAngle;
+            cumulativeAngles[i + 1] = totalSweep;
+          }
+        }
+      }
+    }
   }
-  let hit: { radius: number; from: number; share: number } | null = null;
-  for (const [i, a] of loop.entries()) {
-    const b: AutoMovieVector2Tuple = loop[(i + 1) % loop.length]!;
-    const edge: AutoMovieVector2Tuple = [b[0] - a[0], b[1] - a[1]];
-    const divisor: number = cross(direction, edge);
-    if (Math.abs(divisor) < 1e-10) continue;
-    const radius: number = cross(a, edge) / divisor;
-    const share: number = cross(a, direction) / divisor;
-    if (!(radius > 0 && share >= 0 && share < 1)) continue;
+  const monotoneSign: 1 | -1 | 0 =
+    monotone && sign !== 0 && Math.abs(totalSweep - 2 * Math.PI) < 1e-6
+      ? sign
+      : 0;
+  const startAngle: number =
+    monotoneSign !== 0 ? Math.atan2(ay[0]!, ax[0]!) : 0;
+  return {
+    count,
+    ax,
+    ay,
+    ex,
+    ey,
+    monotoneSign,
+    startAngle,
+    cumulativeAngles,
+    lastEdge: 0,
+  };
+}
+
+function tryRadialEdge(
+  loop: IPreparedRadialLoop,
+  index: number,
+  dx: number,
+  dy: number,
+): IRadialHit | null {
+  const a0: number = loop.ax[index]!;
+  const a1: number = loop.ay[index]!;
+  const e0: number = loop.ex[index]!;
+  const e1: number = loop.ey[index]!;
+  const divisor: number = dx * e1 - dy * e0;
+  if (Math.abs(divisor) < 1e-10) return null;
+  const radius: number = (a0 * e1 - a1 * e0) / divisor;
+  const share: number = (a0 * dy - a1 * dx) / divisor;
+  if (!(radius > 0 && share >= 0 && share < 1)) return null;
+  return { radius, from: index, share };
+}
+
+function tryRadialEdgeRadius(
+  loop: IPreparedRadialLoop,
+  index: number,
+  dx: number,
+  dy: number,
+): number {
+  const a0: number = loop.ax[index]!;
+  const a1: number = loop.ay[index]!;
+  const e0: number = loop.ex[index]!;
+  const e1: number = loop.ey[index]!;
+  const divisor: number = dx * e1 - dy * e0;
+  if (Math.abs(divisor) < 1e-10) return -1;
+  const radius: number = (a0 * e1 - a1 * e0) / divisor;
+  const share: number = (a0 * dy - a1 * dx) / divisor;
+  if (!(radius > 0 && share >= 0 && share < 1)) return -1;
+  return radius;
+}
+
+function findMonotoneEdgeIndex(
+  loop: IPreparedRadialLoop,
+  dx: number,
+  dy: number,
+): number {
+  const twoPi: number = 2 * Math.PI;
+  let relative: number =
+    loop.monotoneSign * (Math.atan2(dy, dx) - loop.startAngle);
+  relative -= Math.floor(relative / twoPi) * twoPi;
+  if (relative < 0) relative += twoPi;
+  let lo: number = 0;
+  let hi: number = loop.count - 1;
+  while (lo < hi) {
+    const mid: number = (lo + hi + 1) >> 1;
+    if (loop.cumulativeAngles[mid]! <= relative) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+function radialHitLinear(
+  loop: IPreparedRadialLoop,
+  dx: number,
+  dy: number,
+): IRadialHit {
+  let hit: IRadialHit | null = null;
+  for (let i: number = 0; i < loop.count; ++i) {
+    const candidate: IRadialHit | null = tryRadialEdge(loop, i, dx, dy);
+    if (candidate === null) continue;
     if (hit !== null)
       throw new Error("eyelid outline is not star-shaped about its rim centre");
-    hit = { radius, from: i, share };
+    hit = candidate;
   }
   if (hit === null) throw new Error("eyelid outline misses its guide ray");
   return hit;
+}
+
+function radialHit(
+  loop: IPreparedRadialLoop,
+  dx: number,
+  dy: number,
+): IRadialHit {
+  if (loop.monotoneSign !== 0) {
+    const count: number = loop.count;
+    const last: number = loop.lastEdge;
+    const direct: IRadialHit | null = tryRadialEdge(loop, last, dx, dy);
+    if (direct !== null) return direct;
+    const nextIdx: number = last + 1 < count ? last + 1 : 0;
+    const nextHit: IRadialHit | null = tryRadialEdge(loop, nextIdx, dx, dy);
+    if (nextHit !== null) {
+      loop.lastEdge = nextIdx;
+      return nextHit;
+    }
+    const prevIdx: number = last > 0 ? last - 1 : count - 1;
+    const prevHit: IRadialHit | null = tryRadialEdge(loop, prevIdx, dx, dy);
+    if (prevHit !== null) {
+      loop.lastEdge = prevIdx;
+      return prevHit;
+    }
+    const located: number = findMonotoneEdgeIndex(loop, dx, dy);
+    const locatedHit: IRadialHit | null = tryRadialEdge(loop, located, dx, dy);
+    if (locatedHit !== null) {
+      loop.lastEdge = located;
+      return locatedHit;
+    }
+    const locatedNext: number = located + 1 < count ? located + 1 : 0;
+    const locatedNextHit: IRadialHit | null = tryRadialEdge(
+      loop,
+      locatedNext,
+      dx,
+      dy,
+    );
+    if (locatedNextHit !== null) {
+      loop.lastEdge = locatedNext;
+      return locatedNextHit;
+    }
+    const locatedPrev: number = located > 0 ? located - 1 : count - 1;
+    const locatedPrevHit: IRadialHit | null = tryRadialEdge(
+      loop,
+      locatedPrev,
+      dx,
+      dy,
+    );
+    if (locatedPrevHit !== null) {
+      loop.lastEdge = locatedPrev;
+      return locatedPrevHit;
+    }
+  }
+  return radialHitLinear(loop, dx, dy);
+}
+
+function radialRadius(
+  loop: IPreparedRadialLoop,
+  dx: number,
+  dy: number,
+): number {
+  if (loop.monotoneSign !== 0) {
+    const count: number = loop.count;
+    const last: number = loop.lastEdge;
+    const direct: number = tryRadialEdgeRadius(loop, last, dx, dy);
+    if (direct > 0) return direct;
+    const nextIdx: number = last + 1 < count ? last + 1 : 0;
+    const nextRadius: number = tryRadialEdgeRadius(loop, nextIdx, dx, dy);
+    if (nextRadius > 0) {
+      loop.lastEdge = nextIdx;
+      return nextRadius;
+    }
+    const prevIdx: number = last > 0 ? last - 1 : count - 1;
+    const prevRadius: number = tryRadialEdgeRadius(loop, prevIdx, dx, dy);
+    if (prevRadius > 0) {
+      loop.lastEdge = prevIdx;
+      return prevRadius;
+    }
+    const located: number = findMonotoneEdgeIndex(loop, dx, dy);
+    const locatedRadius: number = tryRadialEdgeRadius(loop, located, dx, dy);
+    if (locatedRadius > 0) {
+      loop.lastEdge = located;
+      return locatedRadius;
+    }
+    const locatedNext: number = located + 1 < count ? located + 1 : 0;
+    const locatedNextRadius: number = tryRadialEdgeRadius(
+      loop,
+      locatedNext,
+      dx,
+      dy,
+    );
+    if (locatedNextRadius > 0) {
+      loop.lastEdge = locatedNext;
+      return locatedNextRadius;
+    }
+    const locatedPrev: number = located > 0 ? located - 1 : count - 1;
+    const locatedPrevRadius: number = tryRadialEdgeRadius(
+      loop,
+      locatedPrev,
+      dx,
+      dy,
+    );
+    if (locatedPrevRadius > 0) {
+      loop.lastEdge = locatedPrev;
+      return locatedPrevRadius;
+    }
+  }
+  return radialHitLinear(loop, dx, dy).radius;
+}
+
+/**
+ * Safeguarded Brent-Dekker root-finding on a verified sign-change bracket
+ * (`fa <= 0`, `fb > 0`), following `scipy/optimize/Zeros/brentq.c` (`e29dcb65a2`).
+ */
+function solveBracketedRootBrent(
+  evaluate: (x: number) => number,
+  xa: number,
+  fa: number,
+  xb: number,
+  fb: number,
+): number {
+  if (fa === 0) return xa;
+  const xtol: number = 1e-11;
+  const rtol: number = 1e-12;
+  const maxIter: number = 64;
+  let xpre: number = xa;
+  let fpre: number = fa;
+  let xcur: number = xb;
+  let fcur: number = fb;
+  let xblk: number = 0;
+  let fblk: number = 0;
+  let spre: number = 0;
+  let scur: number = 0;
+  for (let i: number = 0; i < maxIter; ++i) {
+    if (fpre !== 0 && fcur !== 0 && (fpre < 0) !== (fcur < 0)) {
+      xblk = xpre;
+      fblk = fpre;
+      spre = xcur - xpre;
+      scur = spre;
+    }
+    if (Math.abs(fblk) < Math.abs(fcur)) {
+      xpre = xcur;
+      xcur = xblk;
+      xblk = xpre;
+      fpre = fcur;
+      fcur = fblk;
+      fblk = fpre;
+    }
+    const delta: number = (xtol + rtol * Math.abs(xcur)) / 2;
+    const sbis: number = (xblk - xcur) / 2;
+    if (fcur === 0 || Math.abs(sbis) < delta) return xcur;
+    if (Math.abs(spre) > delta && Math.abs(fcur) < Math.abs(fpre)) {
+      let stry: number;
+      if (xpre === xblk) {
+        stry = (-fcur * (xcur - xpre)) / (fcur - fpre);
+      } else {
+        const dpre: number = (fpre - fcur) / (xpre - xcur);
+        const dblk: number = (fblk - fcur) / (xblk - xcur);
+        stry =
+          (-fcur * (fblk * dblk - fpre * dpre)) /
+          (dblk * dpre * (fblk - fpre));
+      }
+      if (
+        Number.isFinite(stry) &&
+        2 * Math.abs(stry) < Math.min(Math.abs(spre), 3 * Math.abs(sbis) - delta)
+      ) {
+        spre = scur;
+        scur = stry;
+      } else {
+        spre = sbis;
+        scur = sbis;
+      }
+    } else {
+      spre = sbis;
+      scur = sbis;
+    }
+    xpre = xcur;
+    fpre = fcur;
+    if (Math.abs(scur) > delta) xcur += scur;
+    else xcur += sbis > 0 ? delta : -delta;
+    fcur = evaluate(xcur);
+  }
+  return xcur;
+}
+
+function outlinesMatch(
+  a: IAutoMovieViewPart.IOutline,
+  b: IAutoMovieViewPart.IOutline,
+  negateValue: boolean,
+): boolean {
+  if (
+    a.parameter !== undefined ||
+    b.parameter !== undefined ||
+    a.range !== undefined ||
+    b.range !== undefined ||
+    a.knots.length !== b.knots.length
+  )
+    return false;
+  for (let i: number = 0; i < a.knots.length; ++i) {
+    const ka: IAutoMovieViewPart.IKnot = a.knots[i]!;
+    const kb: IAutoMovieViewPart.IKnot = b.knots[i]!;
+    if (ka.jet !== undefined || kb.jet !== undefined) return false;
+    if (Math.abs(ka.station - kb.station) > 1e-12) return false;
+    const expected: number = negateValue ? -kb.value : kb.value;
+    if (Math.abs(ka.value - expected) > 1e-12) return false;
+  }
+  return true;
+}
+
+function isMirroredPocketPart(
+  primary: IAutoMovieViewPart,
+  mirrored: IAutoMovieViewPart,
+): boolean {
+  if (
+    primary.pole !== mirrored.pole ||
+    primary.order !== mirrored.order ||
+    primary.samples !== mirrored.samples ||
+    primary.phases !== undefined ||
+    mirrored.phases !== undefined ||
+    primary.reliefs !== undefined ||
+    mirrored.reliefs !== undefined ||
+    primary.fullness.kind !== "shoulder" ||
+    mirrored.fullness.kind !== "shoulder" ||
+    primary.fullness.departures !== undefined ||
+    mirrored.fullness.departures !== undefined ||
+    primary.stations.length !== mirrored.stations.length
+  )
+    return false;
+  for (let i: number = 0; i < primary.stations.length; ++i) {
+    const station: number = primary.stations[i]!;
+    if (Math.abs(station - mirrored.stations[i]!) > 1e-12) return false;
+    const f0: IAutoMovieLoftSectionFrame = primary.axis.at(station);
+    const f1: IAutoMovieLoftSectionFrame = mirrored.axis.at(station);
+    if (
+      Math.abs(f1.origin[0] - f0.origin[0]) > 1e-12 ||
+      Math.abs(f1.origin[1] - f0.origin[1]) > 1e-12 ||
+      Math.abs(f1.origin[2] + f0.origin[2]) > 1e-12 ||
+      Math.abs(f1.u[0] + f0.u[0]) > 1e-12 ||
+      Math.abs(f1.u[1] + f0.u[1]) > 1e-12 ||
+      Math.abs(f1.u[2] - f0.u[2]) > 1e-12 ||
+      Math.abs(f1.v[0] - f0.v[0]) > 1e-12 ||
+      Math.abs(f1.v[1] - f0.v[1]) > 1e-12 ||
+      Math.abs(f1.v[2] + f0.v[2]) > 1e-12
+    )
+      return false;
+  }
+  return (
+    outlinesMatch(primary.front.positive, mirrored.front.negative, true) &&
+    outlinesMatch(primary.front.negative, mirrored.front.positive, true) &&
+    outlinesMatch(primary.side.positive, mirrored.side.positive, false) &&
+    outlinesMatch(primary.side.negative, mirrored.side.negative, false) &&
+    outlinesMatch(
+      primary.fullness.shoulder,
+      mirrored.fullness.shoulder,
+      false,
+    )
+  );
+}
+
+function verifyMirroredWallSample(
+  primaryWall: IAutoMovieSolidSurface,
+  mirroredWall: IAutoMovieSolidSurface,
+  station: number,
+): boolean {
+  const checks: readonly [number, number][] = [
+    [0, Math.PI],
+    [Math.PI / 2, Math.PI / 2],
+  ];
+  for (const [phase0, phase1] of checks) {
+    const p0: AutoMovieVector3Tuple = readSurfacePoint(
+      primaryWall,
+      station,
+      phase0,
+    );
+    const p1: AutoMovieVector3Tuple = readSurfacePoint(
+      mirroredWall,
+      station,
+      phase1,
+    );
+    if (
+      Math.abs(p1[0] - p0[0]) > 1e-12 ||
+      Math.abs(p1[1] - p0[1]) > 1e-12 ||
+      Math.abs(p1[2] + p0[2]) > 1e-12
+    )
+      return false;
+  }
+  return true;
 }

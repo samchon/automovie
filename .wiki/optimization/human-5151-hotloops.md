@@ -233,3 +233,41 @@ Every non-test consumer of `options.mouth` and `options.mouthPieces` inside `pac
 ### Verification status of oral reuse analysis
 
 All findings in this section are verified from static code inspection against the PID 21476 baseline (`55.962 s` cold geometry, `7.489 s` `mouthPieces`) and relayed directly to `F1 construction` (`a9dfcc4a`). No source edits, timing measurements, unit test executions or archive digest updates were performed in this read-only analysis; actual runtime reductions remain unmeasured until integrated verification.
+
+## Canonical eye.cut, eyelid-port and eyePieces analysis
+
+Static inspection of `packages/human/src/internal/head/eyelid-port/`, `packages/human/src/internal/head/eye-construction/`, `packages/human/src/generation/f1/AutoMovieHumanF1EyelidPort.ts`, `packages/human/src/generation/AutoMovieHumanF1.ts` (`eyePieces`), and `packages/core/src/internal/construction-split/` mapped the full eye construction pipeline, source lifetimes, and all consumers.
+
+### Dependency graph, source lifetimes and consumers
+
+- Body construction entry (`AutoMovieHumanF1EyelidPort.ts`): calls `cutHumanEyeOrbit(placed, host, "trunk", sources, HUMAN_F1_EYE_PARAMS, hostSurface, lofts)` during trunk construction to register `eye.pocket` and `eye.pocket.mirror` in `declared.sources`, cache their lofts in `declared.lofts`, and wrap `host` in two `IAutoMovieConstructionPort` nodes (`cut.eye.pocket` and `cut.eye.pocket.mirror`).
+- Source lifetimes for pockets: `eye.pocket` and `eye.pocket.mirror` remain live in `declared.sources` and `declared.lofts` only through body `AutoMovieCoreConstruction.realize`; `AutoMovieHumanF1.eyePieces` reads only `real.chains` names (`eye.pocket`, `eye.pocket.mirror`) and never re-reads pocket `IAutoMovieViewPart` objects.
+- Source lifetimes for globes: `AutoMovieHumanF1.eyePieces` invokes `buildHumanEyeGlobes(placed, HUMAN_F1_EYE_PARAMS)` to construct both `eye.globe` and `eye.globe.mirror` lofts, discards `eye.globe.mirror`, realizes `eye.globe` alone in an isolated `AutoMovieCoreConstruction.realize` call with `HUMAN_F1_MASTER_LOD`, boxes its vertex and index arrays with `Array.from`, reflects the positive globe mesh via `reflectHumanMeshPiece`, and feeds both meshes to `prepareHumanSkin.ts` (`rigidMesh` and `paintHumanEyeGlobe`).
+- Consumers of `eyelid-port` exports: `cutHumanEyeOrbit.ts` (`attachHumanEyelidPort`), `AutoMovieHumanF1EyelidPort.ts` (`attachHumanEyelidPort` via `cutHumanEyeOrbit`), `AutoMovieHumanF1.ts` (`humanEyelidPortBand`), `deriveHumanLidMargins.ts`, `prepareHumanLidSurface.ts`, `prepareHumanFaceUnitTargets.ts`, `carryHumanFaceUnits.test.ts`, `attachHumanEyelidPort.test.ts`, and `sampleHumanEyelidArches.test.ts`.
+- Split-band margin shelf profiles (`humanEyelidMarginShelfProfiles.ts`): `packages/core/src/internal/construction-split/profiledConstructionSplitBand.ts` evaluates `profiles` once across `[0.28, 0.62]` and `columns` columns during band construction rather than per surface vertex, so `humanEyelidMarginShelfProfiles.ts` is not a hot-loop bottleneck and was left unchanged.
+
+### Implemented exact reductions in eyelid-port
+
+Changes are scoped strictly to `packages/human/src/internal/head/eyelid-port/attachHumanEyelidPort.ts` with independent analytic and work-count unit tests added in `packages/human/src/internal/head/eyelid-port/attachHumanEyelidPort.test.ts`:
+
+| Hot spot in `attachHumanEyelidPort.ts` | Redundant work before | Implemented exact reduction | Precision and contract status |
+| --- | --- | --- | --- |
+| Host-arch Newton projection (`hostPoly` length 256) | Every point restarted Newton from the cold eye-origin `seed` (~4 to 6 `trunk.jet` calls/point) and allocated 3 local-frame tuples per iteration | Warm-start each adjacent `hostPoly[i]` from `located[i - 1]` with automatic cold-`seed` fallback on failure or `determinant <= 0`, inline local `(y, z)` frame dot products, and track chart bounds in one pass | Preserves `Math.hypot(dy, dz) < 1e-7`, `determinant > 0` anterior hemisphere constraint, and exact error string |
+| `radial()` polygon ray intersection | Full `O(256)` linear scan with per-edge array allocations on every `clocks` ray and every pocket `read()` evaluation (~10,000+ scans) | Precompute flat `Float64Array` edge arrays in `prepareRadialLoop`, verify strict single-winding monotonicity around the origin, probe `lastEdge` and immediate neighbors first (`O(1)` hit during bisection/adjacent rays) then binary-search cumulative angles (`O(log n)`), and fall back to exact linear scan on non-monotone loops | Bit-identical `divisor`, `radius`, `share` arithmetic; preserves star-shaped and missed-ray errors |
+| Cached loft reuse (`lofts`) | Rebuilt `AutoMovieCoreViewLoft.create(pocket)` unconditionally even when `lofts?.get(pocket)` existed (and similarly for `trunk` when `hostSurface` is omitted) | Check `lofts?.get(...)` before calling `AutoMovieCoreViewLoft.create(...)` | Exact object reuse when cache is populated |
+| Pocket rail bracket scan and 30-step bisection | Allocated a ~120-element `scan` array per column (192 allocations) and ran 30 pure bisection steps per column (~11,520 `wall.point` calls across both eyes) | Scan directly without array allocation to locate the identical first crossing bracket `[a, b]` with evaluated `(fa, fb)`, then solve with safeguarded Brent-Dekker (`scipy` `e29dcb65a2` `scipy/optimize/Zeros/brentq.c` L36-L128, `xtol = 1e-11`, `rtol = 1e-12`, max 64 iterations) | Tighter bracket accuracy (`~1e-11 mm` vs `~4.7e-10 mm` for 30-step bisection at `0.5 mm` scan) in ~5 to 7 evaluations per column |
+| Bilateral mirrored pocket rail solve | Solved all 96 columns independently on `eye.pocket.mirror` even when `pockets[1]` is the exact midsagittal `z = 0` mirror of `pockets[0]` | Still loft and cache `pockets[1]` in `lofts`, then reuse `rails[(N/2 - k + N) % N] = primaryRails[k]` only after verifying even `columns`, midsagittal-symmetric `head.axes`, matching `first`/`end`, full structural `isMirroredPocketPart` symmetry across stations/axes/outlines, and two `wall.point` symmetry probes within `1e-12` mm; otherwise solve independently | Exact bilateral reuse within `<= 1e-12 m` and automatic independent fallback on asymmetric pockets or tilted head frames |
+
+### Outside-scope eye-construction and eyePieces findings relayed to F1 construction
+
+The following findings lie outside `packages/human/src/internal/head/eyelid-port/` and are relayed directly to live `F1 construction` (`a9dfcc4a`) without editing their files:
+
+- Duplicate `humanEyeGlobeProfile(params)` and `humanEyeGazeFrame(placed)` evaluation: both `cutHumanEyeOrbit.ts` and `buildHumanEyeGlobes.ts` compute the 32-meridian quintic-blended profile and gaze frame independently on the same immutable `HUMAN_F1_EYE_PARAMS` object (`WeakMap` memoization on `params` eliminates the duplicate profile construction).
+- Discarded mirrored globe loft in `buildHumanEyeGlobes.ts` vs `AutoMovieHumanF1.eyePieces`: `buildHumanEyeGlobes` builds both `eye.globe` and `eye.globe.mirror` (`order: 32`, `samples: 128`, `0.5 mm` spacing), while `AutoMovieHumanF1.ts` (`eyePieces`) discards `eye.globe.mirror` and reflects the realized positive mesh via `reflectHumanMeshPiece`.
+- Over-dense `humanEyeLoft.ts` source grid vs `HUMAN_F1_MASTER_LOD`: `humanEyeLoft.ts` hardcodes `0.5 mm` station spacing (~50 stations), `order: 32`, and `samples: 128` for both `eye.pocket`/`eye.pocket.mirror` and `eye.globe`, whereas `HUMAN_F1_MASTER_LOD` downsamples `eye.pocket` to `phases: 32, minStationStep: 1.5 mm` and `eye.globe` to `phases: 48, minStationStep: 1.2 mm`.
+
+### Verification status and deferred commands
+
+- Type check: read existing root `type.watch.log` only (no new watch started).
+- Deferred targeted PowerShell unit test command (not executed during batch development): `pnpm --filter @automovie/human exec vitest run src/internal/head/eyelid-port/attachHumanEyelidPort.test.ts src/internal/head/eyelid-port/sampleHumanEyelidArches.test.ts`.
+- Actual wall-clock speedup on `eye.cut` and unit test pass/fail results remain unverified until integrated verification.

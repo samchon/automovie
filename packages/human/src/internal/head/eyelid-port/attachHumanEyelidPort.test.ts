@@ -23,6 +23,7 @@ import type { IHumanEyeConstructionParams } from "../eye-construction/IHumanEyeC
 import type { IHumanEyePlacement } from "../eye-construction/IHumanEyePlacement";
 import { buildHumanEyeGlobes } from "../eye-construction/buildHumanEyeGlobes";
 import { cutHumanEyeOrbit } from "../eye-construction/cutHumanEyeOrbit";
+import { attachHumanEyelidPort } from "./attachHumanEyelidPort";
 import { humanEyelidPortBand } from "./humanEyelidPortBand";
 
 const IDENTITY: AutoMovieMatrix3Tuple = [
@@ -507,6 +508,309 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
             wrongSurface,
           ),
         "does not match host face",
+      ),
+    );
+  });
+
+  test("matches closed-form frustum rails independently across bilateral symmetric and asymmetric pockets", () => {
+    function linearFrustumPocket(
+      name: string,
+      eyeOrigin: AutoMovieVector3Tuple,
+      side: 1 | -1,
+      baseRadiusMm: number,
+    ): IAutoMovieViewPart {
+      const stations: number[] = [0, 2, 4, 6, 8, 10];
+      const radiusOutline: (sign: 1 | -1) => IAutoMovieViewPart.IOutline = (
+        sign: 1 | -1,
+      ): IAutoMovieViewPart.IOutline => ({
+        knots: stations.map(
+          (station: number, i: number): IAutoMovieViewPart.IKnot => ({
+            site: `${name}.${sign > 0 ? "pos" : "neg"}.${i}`,
+            station,
+            value: sign * (baseRadiusMm - station),
+          }),
+        ),
+      });
+      return {
+        name,
+        axis: AutoMovieCoreViewAxis.straight(
+          [eyeOrigin[0], eyeOrigin[1], side * eyeOrigin[2]],
+          [0, -side, 0],
+          [0, 0, side],
+        ),
+        stations,
+        front: {
+          positive: radiusOutline(1),
+          negative: radiusOutline(-1),
+        },
+        side: {
+          positive: radiusOutline(1),
+          negative: radiusOutline(-1),
+        },
+        fullness: {
+          kind: "shoulder",
+          shoulder: constantOutline(
+            `${name}.shoulder`,
+            stations,
+            AutoMovieCoreViewSection.ELLIPSE,
+          ),
+        },
+        order: 16,
+        samples: 64,
+      };
+    }
+
+    const placed: IHumanEyePlacement = syntheticPlacement();
+    const eyeOrigin: AutoMovieVector3Tuple = placed.frames.get("eye")!.origin;
+    const trunk: IAutoMovieViewPart = syntheticHeadWall(
+      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      80,
+    );
+    const host: IAutoMovieConstructionNode = {
+      type: "source",
+      name: "trunk",
+      source: "trunk",
+    };
+    const base: IHumanEyeConstructionParams = syntheticParams();
+    const portParams: IHumanEyeConstructionParams["eyelidPort"] = {
+      ...base.eyelidPort,
+      columns: 24,
+      railScanMm: 0.5,
+      pocketArches: {
+        tipFilletMm: 0,
+        upper: [
+          [-7, 0],
+          [-3.5, 3.3],
+          [0, 4.5],
+          [3.5, 3.3],
+          [7, 0],
+        ],
+        lower: [
+          [-7, 0],
+          [-3.5, -2.6],
+          [0, -3.5],
+          [3.5, -2.6],
+          [7, 0],
+        ],
+      },
+    };
+
+    // Bilateral symmetric linear frustum r(s) = 12 - s on s in [0, 10] mm:
+    // cardinal rims lower=3.5, lateral=7.0, upper=4.5, medial=7.0 give exact
+    // rails (10 - (12 - r)) / 1000 = (r - 2) / 1000 m.
+    const posSym: IAutoMovieViewPart = linearFrustumPocket(
+      "eye.pocket",
+      eyeOrigin,
+      1,
+      12,
+    );
+    const negSym: IAutoMovieViewPart = linearFrustumPocket(
+      "eye.pocket.mirror",
+      eyeOrigin,
+      -1,
+      12,
+    );
+    const symResult: IAutoMovieConstructionNode = attachHumanEyelidPort(
+      placed,
+      host,
+      trunk,
+      [posSym, negSym],
+      portParams,
+    );
+    assert.strictEqual(symResult.type, "port");
+    const symNeg: IAutoMovieConstructionPort = symResult;
+    assert.strictEqual(symNeg.host.type, "port");
+    const symPos: IAutoMovieConstructionPort = symNeg.host;
+    assert.ok(nclose(symPos.rails![0]!, 0.0015, 1e-11));
+    assert.ok(nclose(symPos.rails![6]!, 0.005, 1e-11));
+    assert.ok(nclose(symPos.rails![12]!, 0.0025, 1e-11));
+    assert.ok(nclose(symPos.rails![18]!, 0.005, 1e-11));
+    assert.ok(nclose(symNeg.rails![0]!, 0.0025, 1e-11));
+    assert.ok(nclose(symNeg.rails![6]!, 0.005, 1e-11));
+    assert.ok(nclose(symNeg.rails![12]!, 0.0015, 1e-11));
+    assert.ok(nclose(symNeg.rails![18]!, 0.005, 1e-11));
+    for (let i: number = 0; i < 24; ++i) {
+      const mirrored: number = (12 - i + 24) % 24;
+      assert.ok(nclose(symPos.rails![i]!, symNeg.rails![mirrored]!, 1e-12));
+    }
+
+    // Asymmetric negative pocket r(s) = 13 - s must bypass mirror rail reuse
+    // and match its independent closed-form rails (r - 3) / 1000 m.
+    const negAsym: IAutoMovieViewPart = linearFrustumPocket(
+      "eye.pocket.mirror",
+      eyeOrigin,
+      -1,
+      13,
+    );
+    const asymResult: IAutoMovieConstructionNode = attachHumanEyelidPort(
+      placed,
+      host,
+      trunk,
+      [posSym, negAsym],
+      portParams,
+    );
+    assert.strictEqual(asymResult.type, "port");
+    const asymNeg: IAutoMovieConstructionPort = asymResult;
+    assert.strictEqual(asymNeg.host.type, "port");
+    const asymPos: IAutoMovieConstructionPort = asymNeg.host;
+    assert.ok(nclose(asymPos.rails![0]!, 0.0015, 1e-11));
+    assert.ok(nclose(asymPos.rails![12]!, 0.0025, 1e-11));
+    assert.ok(nclose(asymNeg.rails![0]!, 0.0015, 1e-11));
+    assert.ok(nclose(asymNeg.rails![6]!, 0.004, 1e-11));
+    assert.ok(nclose(asymNeg.rails![12]!, 0.0005, 1e-11));
+    assert.ok(nclose(asymNeg.rails![18]!, 0.004, 1e-11));
+  });
+
+  test("bounds host jet, pocket wall point, and cached loft evaluations while refusing non-star-shaped rims", () => {
+    const placed: IHumanEyePlacement = syntheticPlacement();
+    const params: IHumanEyeConstructionParams = syntheticParams();
+    const trunk: IAutoMovieViewPart = syntheticHeadWall(
+      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      80,
+    );
+    const host: IAutoMovieConstructionNode = {
+      type: "source",
+      name: "trunk",
+      source: "trunk",
+    };
+    const sources: Map<string, IAutoMovieViewPart> = new Map([["trunk", trunk]]);
+    cutHumanEyeOrbit(placed, host, "trunk", sources, params);
+    const pocket: IAutoMovieViewPart = sources.get("eye.pocket")!;
+    const pocketMirror: IAutoMovieViewPart = sources.get("eye.pocket.mirror")!;
+
+    const trunkLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(trunk);
+    const primaryLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(pocket);
+    const mirrorLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(pocketMirror);
+    assert.ok(
+      trunkLoft.surface !== null &&
+        primaryLoft.surface !== null &&
+        mirrorLoft.surface !== null,
+    );
+
+    let hostJetCalls: number = 0;
+    const rawHostSurface: IAutoMovieSolidSurface = trunkLoft.surface;
+    const countedHostSurface: IAutoMovieSolidSurface = {
+      ...rawHostSurface,
+      jet: (
+        station: number,
+        phase: number,
+      ): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+        ++hostJetCalls;
+        return rawHostSurface.jet(station, phase);
+      },
+    };
+
+    let primaryPointCalls: number = 0;
+    const rawPrimarySurface: IAutoMovieSolidSurface = primaryLoft.surface;
+    const countedPrimarySurface: IAutoMovieSolidSurface = {
+      ...rawPrimarySurface,
+      point: (
+        station: number,
+        phase: number,
+      ): ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> => {
+        ++primaryPointCalls;
+        return rawPrimarySurface.point!(station, phase);
+      },
+    };
+
+    let mirrorPointCalls: number = 0;
+    const rawMirrorSurface: IAutoMovieSolidSurface = mirrorLoft.surface;
+    const countedMirrorSurface: IAutoMovieSolidSurface = {
+      ...rawMirrorSurface,
+      point: (
+        station: number,
+        phase: number,
+      ): ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> => {
+        ++mirrorPointCalls;
+        return rawMirrorSurface.point!(station, phase);
+      },
+    };
+
+    let pocketFrontReads: number = 0;
+    const wrapPocketFront: (part: IAutoMovieViewPart) => IAutoMovieViewPart = (
+      part: IAutoMovieViewPart,
+    ): IAutoMovieViewPart => {
+      const rawFront: IAutoMovieViewPart["front"] = part.front;
+      const wrapped: IAutoMovieViewPart = { ...part };
+      Object.defineProperty(wrapped, "front", {
+        enumerable: true,
+        get: (): IAutoMovieViewPart["front"] => {
+          ++pocketFrontReads;
+          return rawFront;
+        },
+      });
+      return wrapped;
+    };
+    const countedPocket: IAutoMovieViewPart = wrapPocketFront(pocket);
+    const countedMirror: IAutoMovieViewPart = wrapPocketFront(pocketMirror);
+
+    const lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> = new Map([
+      [countedPocket, { ...primaryLoft, surface: countedPrimarySurface }],
+      [countedMirror, { ...mirrorLoft, surface: countedMirrorSurface }],
+    ]);
+
+    const result: IAutoMovieConstructionNode = attachHumanEyelidPort(
+      placed,
+      host,
+      trunk,
+      [countedPocket, countedMirror],
+      params.eyelidPort,
+      countedHostSurface,
+      lofts,
+    );
+    assert.strictEqual(result.type, "port");
+    const negativePort: IAutoMovieConstructionPort = result;
+    assert.strictEqual(negativePort.host.type, "port");
+    const positivePort: IAutoMovieConstructionPort = negativePort.host;
+    // Cached pocket lofts are read only by the symmetry verifier (2 front reads
+    // per pocket) with zero re-lofting; warm-started Newton stays well below
+    // cold-start (>1000 calls); Brent keeps primary pocket wall reads low; and
+    // verified bilateral mirroring probes only 2 verification points on mirror.
+    assert.strictEqual(lofts.get(countedPocket)?.surface, countedPrimarySurface);
+    assert.strictEqual(lofts.get(countedMirror)?.surface, countedMirrorSurface);
+    assert.ok(
+      pocketFrontReads <= 4,
+      `expected zero pocket re-lofting, got ${pocketFrontReads} front reads`,
+    );
+    assert.ok(
+      hostJetCalls > 0 && hostJetCalls <= 850,
+      `expected warm-started Newton in (0, 850] jet calls, got ${hostJetCalls}`,
+    );
+    assert.ok(
+      primaryPointCalls > 0 && primaryPointCalls <= 500,
+      `expected Brent rail solve in (0, 500] primary point calls, got ${primaryPointCalls}`,
+    );
+    assert.strictEqual(mirrorPointCalls, 2);
+    for (let i: number = 0; i < params.eyelidPort.columns; ++i) {
+      const mirrored: number =
+        (params.eyelidPort.columns / 2 - i + params.eyelidPort.columns) %
+        params.eyelidPort.columns;
+      assert.ok(
+        nclose(positivePort.rails![i]!, negativePort.rails![mirrored]!, 1e-12),
+      );
+    }
+
+    // Moving rimCentreMm outside the pocket arch span breaks star-shapedness
+    // and must trigger the linear fallback's exact error contract.
+    assert.ok(
+      throwsError(
+        () =>
+          attachHumanEyelidPort(
+            placed,
+            host,
+            trunk,
+            [pocket, pocketMirror],
+            { ...params.eyelidPort, rimCentreMm: [20, 0] },
+            rawHostSurface,
+            new Map([
+              [pocket, primaryLoft],
+              [pocketMirror, mirrorLoft],
+            ]),
+          ),
+        "eyelid outline",
       ),
     );
   });
