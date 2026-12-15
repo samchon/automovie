@@ -844,7 +844,9 @@ export function planCatchObject(
   // A stationary receiver can start the same stroke in time for the
   // preparation key. Keep the ball, interception, give and speed checks.
   const early: ReturnType<typeof planCatchObject> = trace(travel, false, "prepare");
-  return early.success ? early : planned;
+  if (early.success) return early;
+  // Preserve the original preview and distinguish the two departure clocks.
+  return { ...planned, errors: [...planned.errors, ...early.errors] };
 
   function trace(
     travel: number,
@@ -1266,8 +1268,17 @@ export function planCatchObject(
         const traced: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
           composed,
         );
-        if (!traced.success)
-          return withContactWarnings(traced, { warnings }, pocketRead, assembled);
+        if (!traced.success) {
+          const timing: string =
+            `catch reach at ${reach.toFixed(3)} s, contact at ${contact.toFixed(3)} s, secured at ${secured.toFixed(3)} s`;
+          return withContactWarnings({
+            ...traced,
+            errors: traced.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+              ...error,
+              reason: `${error.reason} (${timing})`,
+            })),
+          }, { warnings }, pocketRead, assembled);
+        }
         throw new Error(
           "An admitted catch trajectory must retain its contact event.",
         );

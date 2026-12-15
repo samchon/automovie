@@ -14,6 +14,16 @@ In [car entry](../../packages/motions/src/internal/vehicle-transfers/prepareStee
 
 [OMPL's DiscreteMotionValidator](https://github.com/ompl/ompl/blob/8aac764d8497befd46c85908a9708999807b2926/src/ompl/base/src/DiscreteMotionValidator.cpp#L47-L137) assumes a valid start and checks the interpolated states as well as the endpoint. Here the support plan supplies the start and the existing door grid sets the sample times. This adds preparation work for a changed arm and cannot certify continuous clearance between samples.
 
+## Repair contact height without an obstacle pair
+
+At `bcfa66d6a6` the reflected court catch failed at 1.776 s with the palm 3.87 mm inside its site. A surface height violation can occur even when the arm's collision probes clear their allowances. The [evaluation](../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate.ts) marks this station in `placementFailing`. Selecting only `obstructed` stations skipped the signed distance constraint in the local solve. A later collision could also select a window that missed the earlier site.
+
+Use all failing placements for [local repair](../../packages/motions/src/internal/arm-trajectory/solver/repairHumanArmTrajectory.ts). Retain the two- and four-station margins, fixed joins and full trajectory check. Only actual obstructions justify obstacle detours. This can add local solves for contact errors during preparation. Sampling retains the prepared trajectory.
+
+[Drake's DistanceConstraint](https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/multibody/inverse_kinematics/distance_constraint.cc) differentiates signed separation along the closest normal. Here the existing lift constraint uses the contact site's height as its lower bound. [MoveIt's validateAndImproveInterval](https://github.com/moveit/moveit2/blob/5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b/moveit_core/robot_state/src/cartesian_interpolator.cpp#L63-L109) preserves the adjoining poses when refining a failed interval. AutoMovie uses the existing frame grid and checks speed and both joins after repair.
+
+The original catch log identifies only the largest placement failure. Check the reflected flight in both declaration orders and retain the unreachable-case refusal. If both departure times fail, compare the named hand and the failed instant against each candidate's reach, contact and secure times. The benefit to the court case and its preparation cost remain unverified.
+
 ## Batch verification
 
 Count warm-start lookups on a pace refusal with an unreachable alternative. Check the chosen group, the single abort and the retained retry path. Exercise a steering correction with a displaced intermediate hand and a valid final grip. Compare the two sedan fixtures, projected channels and reversed reads. Report matched preparation costs separately from the number of newly admitted and refused cases.

@@ -12,7 +12,7 @@ import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /**
- * Repair interior obstructions on the laid trajectory's own stations. The ends of
+ * Repair placement failures on the laid trajectory's own stations. The ends of
  * each repair keep their original coordinates and their neighbours beyond
  * them. Check all joins on the original grid. A clear path can still need
  * retiming outside the repaired window, so return its full pace reading.
@@ -25,7 +25,7 @@ import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEv
  */
 export function repairHumanArmTrajectory(
   fine: IHumanArmTrajectoryModelContext,
-  trajectory: IAdmittedHumanArmTrajectory,
+  trajectory: IRepairSource,
   pace: boolean = false,
 ): IRepairOutcome {
   const initialEvaluation: IEvaluation | undefined = trajectory.read.evaluation;
@@ -75,9 +75,12 @@ export function repairHumanArmTrajectory(
     modes: readonly (2 | 4 | "span")[],
     maxWindowStations: number,
   ): IRepairOutcome | undefined => {
+    // A hand can sink below its contact surface without a collider pair
+    // failing. Include its signed distance row in the local solve. Only
+    // physical obstructions justify searching for a different route.
     const failed: readonly boolean[] = pace
       ? startEval.failing
-      : startEval.obstructed;
+      : startEval.placementFailing;
     for (const mode of modes) {
       if (startEval === initialEvaluation && (fullAttempted || attempted.has(mode)))
         continue;
@@ -168,7 +171,8 @@ export function repairHumanArmTrajectory(
           free &&
           !omplTried &&
           local.n <= 20 &&
-          (mode !== 2 || (from === 0 && to === fine.n - 1))
+          (mode !== 2 || (from === 0 && to === fine.n - 1)) &&
+          selected.some((k: number): boolean => startEval.obstructed[k]!)
         ) {
           omplTried = true;
           const pinned: (number[][] | undefined)[] = new Array(local.n);
@@ -482,6 +486,11 @@ export function repairHumanArmTrajectory(
   );
   if (fallback !== undefined) return fallback;
   return quadratic === undefined ? {} : { quadratic };
+}
+
+/** The original coordinates and the reader that verifies both joins. */
+interface IRepairSource {
+  readonly read: Pick<IAdmittedHumanArmTrajectory["read"], "x" | "evaluate" | "evaluation">;
 }
 
 /** A geometrically feasible path or the solver finding if a trial stopped. */

@@ -647,7 +647,7 @@ export function prepareHumanArmTrajectoryEvaluate(
               -1,
               0,
               (): string =>
-                `the hand ${(-lift).toFixed(1)} mm inside its site at ${times[k]!.toFixed(3)} s`,
+                `the ${c.setups[a]!.bones.hand} ${(-lift).toFixed(1)} mm inside its site at ${times[k]!.toFixed(3)} s`,
             );
           objective += HUMAN_ARM_TRAJECTORY_LIFT * lift * lift;
           for (const limit of limits(at, placed[a]![k]!)) {
