@@ -1,6 +1,6 @@
+import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { parseArgs } from "node:util";
 
-import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
 import type { ICandidateCommand } from "./ICandidateCommand";
 
 /**
@@ -125,7 +125,7 @@ const USAGE: string = [
   "Each command except rate takes --at <ISO 8601 UTC instant>.",
 ].join("\n");
 
-const COMMISSIONS: readonly IAutoMovieCliCandidateRecord.Commission[] = [
+const COMMISSIONS: readonly IAutoMovieHostCandidateRecord.Commission[] = [
   "screenplay",
   "motion-hint",
   "direct-film",
@@ -133,19 +133,19 @@ const COMMISSIONS: readonly IAutoMovieCliCandidateRecord.Commission[] = [
   "asset",
 ];
 
-const PRODUCTIONS: readonly IAutoMovieCliCandidateRecord.Production[] = [
+const PRODUCTIONS: readonly IAutoMovieHostCandidateRecord.Production[] = [
   "independent",
   "assisted",
 ];
 
-const MODES: readonly IAutoMovieCliCandidateRecord.ObservationMode[] = [
+const MODES: readonly IAutoMovieHostCandidateRecord.ObservationMode[] = [
   "still",
   "playback",
   "listening",
   "reading",
 ];
 
-const REQUESTS: readonly IAutoMovieCliCandidateRecord.RequestType[] = [
+const REQUESTS: readonly IAutoMovieHostCandidateRecord.RequestType[] = [
   "correction",
   "revision",
 ];

@@ -1,3 +1,4 @@
+import type * as Esbuild from "esbuild";
 import { createRequire } from "node:module";
 import * as path from "node:path";
 
@@ -12,13 +13,10 @@ import { loadProductionDependency } from "../production/imports/loadProductionDe
  * direct `esbuild` entry. A root with neither `esbuild` nor `vite` throws so
  * callers treat Node-side preparation as a clean capability refusal.
  */
-export function loadProductionEsbuild(root: string): typeof import("esbuild") {
+export function loadProductionEsbuild(root: string): typeof Esbuild {
   const resolvedRoot: string = path.resolve(root);
   try {
-    return loadProductionDependency<typeof import("esbuild")>(
-      resolvedRoot,
-      "esbuild",
-    );
+    return loadProductionDependency<typeof Esbuild>(resolvedRoot, "esbuild");
   } catch (directError) {
     const fromRoot: NodeJS.Require = createRequire(
       path.join(resolvedRoot, "package.json"),
@@ -31,7 +29,7 @@ export function loadProductionEsbuild(root: string): typeof import("esbuild") {
     }
     const fromVite: NodeJS.Require = createRequire(vitePackage);
     try {
-      return fromVite("esbuild") as typeof import("esbuild");
+      return fromVite("esbuild") as typeof Esbuild;
     } catch {
       throw directError;
     }

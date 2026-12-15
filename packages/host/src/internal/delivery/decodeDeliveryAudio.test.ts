@@ -2,7 +2,7 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieCliFfmpeg } from "../../ffmpeg/AutoMovieCliFfmpeg";
+import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { decodeDeliveryAudio } from "./decodeDeliveryAudio";
 
@@ -30,9 +30,11 @@ describe("decodeDeliveryAudio", () => {
       { stderr: log.slice(50) },
       { stdout: pcm.subarray(40) },
     ]);
-    const stream: IAutoMovieDeliveryContentAudit.IStream = await decodeDeliveryAudio(
-      "ffmpeg", ["-i", "film.mp4"], 3, SILENCE, run, { timescale: 8, duration: 6 },
-    );
+    const stream: IAutoMovieDeliveryContentAudit.IStream =
+      await decodeDeliveryAudio("ffmpeg", ["-i", "film.mp4"], 3, SILENCE, run, {
+        timescale: 8,
+        duration: 6,
+      });
     assert.deepEqual(stream, {
       success: true,
       index: 3,
@@ -42,18 +44,34 @@ describe("decodeDeliveryAudio", () => {
       continuous: true,
       trailingPadding: 2,
       observations: [
-        { detector: "silence", start: { ticks: 1, timeBase: [1, 8] }, end: null },
+        {
+          detector: "silence",
+          start: { ticks: 1, timeBase: [1, 8] },
+          end: null,
+        },
       ],
     });
   });
 
   test("presents every decoded sample of a loud stream without a container span", async () => {
-    const run: typeof runFfmpeg = async (_binary, _args, _accept, output): Promise<string> => {
+    const run: typeof runFfmpeg = async (
+      _binary,
+      _args,
+      _accept,
+      output,
+    ): Promise<string> => {
       output?.stderr?.(FRAMES.join("\n") + "\n");
       output?.stdout?.(stereo(new Array<number>(8).fill(0.5)));
       return "";
     };
-    const stream = await decodeDeliveryAudio("/bin/ffmpeg", ["-i", "a b.mp4", "pipe:1"], 0, SILENCE, run, undefined);
+    const stream = await decodeDeliveryAudio(
+      "/bin/ffmpeg",
+      ["-i", "a b.mp4", "pipe:1"],
+      0,
+      SILENCE,
+      run,
+      undefined,
+    );
     assert.ok(stream.success);
     assert.deepEqual(stream.observations, []);
     // Without a container span every decoded sample is presented.
@@ -62,12 +80,18 @@ describe("decodeDeliveryAudio", () => {
   });
 
   test("reports a decode whose log never names a sample format", async () => {
-    const run: typeof runFfmpeg = script([{ stderr: "Stream mapping:\n" }, { stdout: stereo([0]) }]);
-    assert.deepEqual(await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined), {
-      success: false,
-      type: "uncovered",
-      reason: "No decoded audio sample format was established",
-    });
+    const run: typeof runFfmpeg = script([
+      { stderr: "Stream mapping:\n" },
+      { stdout: stereo([0]) },
+    ]);
+    assert.deepEqual(
+      await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined),
+      {
+        success: false,
+        type: "uncovered",
+        reason: "No decoded audio sample format was established",
+      },
+    );
   });
 
   test("refuses more than 1 MiB of PCM ahead of the frame log", async () => {
@@ -75,22 +99,28 @@ describe("decodeDeliveryAudio", () => {
       { stdout: Buffer.alloc(1024 * 1024) },
       { stdout: Buffer.alloc(1) },
     ]);
-    assert.deepEqual(await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined), {
-      success: false,
-      type: "uncovered",
-      reason: "The decoded audio sample format was not established",
-    });
+    assert.deepEqual(
+      await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined),
+      {
+        success: false,
+        type: "uncovered",
+        reason: "The decoded audio sample format was not established",
+      },
+    );
   });
 
   test("reports the runner's failure as the reason the audio is uncovered", async () => {
     const run: typeof runFfmpeg = async (): Promise<string> => {
       throw new Error("ffmpeg exited with 1");
     };
-    assert.deepEqual(await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined), {
-      success: false,
-      type: "uncovered",
-      reason: "ffmpeg exited with 1",
-    });
+    assert.deepEqual(
+      await decodeDeliveryAudio("ffmpeg", [], 0, SILENCE, run, undefined),
+      {
+        success: false,
+        type: "uncovered",
+        reason: "ffmpeg exited with 1",
+      },
+    );
   });
 });
 
@@ -112,7 +142,7 @@ function script(
     _binary: string,
     _args: readonly string[],
     _accept?: (code: number | null) => boolean,
-    output?: AutoMovieCliFfmpeg.IOutput,
+    output?: AutoMovieHostFfmpeg.IOutput,
   ): Promise<string> => {
     for (const chunk of chunks)
       if ("stdout" in chunk) output?.stdout?.(chunk.stdout);

@@ -1,14 +1,14 @@
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
-import type { IAutoMovieCliChromium } from "../../capture/IAutoMovieCliChromium";
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import { planCaptureChromiumLaunch } from "./planCaptureChromiumLaunch";
 
 /** Launch a headless capture browser and read its version. */
 export async function launchCaptureChromium(
-  props: AutoMovieCliCaptureTypes.LaunchChromiumProps,
-): Promise<AutoMovieCliCaptureTypes.ChromiumLaunch> {
-  const plan: ReturnType<typeof planCaptureChromiumLaunch> =
+  props: AutoMovieHostCapture.ILaunchChromiumProps,
+): Promise<AutoMovieHostCapture.IChromiumLaunch> {
+  const plan: AutoMovieHostCapture.IChromiumLaunchPlan =
     planCaptureChromiumLaunch(props.backend, props.env);
-  let browser: IAutoMovieCliChromium.IBrowser;
+  let browser: IAutoMovieHostChromium.IBrowser;
   try {
     browser = await props.chromium.launch({
       headless: true,

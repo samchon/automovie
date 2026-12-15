@@ -1,10 +1,11 @@
+import type * as Render from "@automovie/render";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import type { IAutoMovieRenderDrawScene } from "@automovie/render";
+
 
 /** Inspect the first placement without a renderer or a whole-film verdict scan. */
 export async function inspectDoctorScene(
-  scene: IAutoMovieRenderDrawScene,
-  render: Pick<typeof import("@automovie/render"), "AutoMovieRenderDraw" | "AutoMovieRenderDelivery">,
+  scene: Render.IAutoMovieRenderDrawScene,
+  render: Pick<typeof Render, "AutoMovieRenderDraw" | "AutoMovieRenderDelivery">,
   write: (line: string) => void,
 ): Promise<boolean> {
   scene.prepareInspection?.("preflight");

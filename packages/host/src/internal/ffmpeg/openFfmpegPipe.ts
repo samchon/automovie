@@ -1,4 +1,5 @@
-import { spawn } from "node:child_process";
+import type { Writable } from "node:stream";
+import { spawn, type ChildProcess } from "node:child_process";
 
 import type { IFfmpegPipe } from "./IFfmpegPipe";
 
@@ -11,7 +12,7 @@ export function openFfmpegPipe(
   binary: string,
   args: readonly string[],
 ): IFfmpegPipe {
-  const child: ReturnType<typeof spawn> = spawn(binary, [...args], {
+  const child: ChildProcess = spawn(binary, [...args], {
     stdio: ["pipe", "ignore", "pipe"],
     windowsHide: true,
   });
@@ -20,7 +21,10 @@ export function openFfmpegPipe(
   let closed: boolean = false;
 
   const done: Promise<string> = new Promise<string>(
-    (resolve: (output: string) => void, reject: (error: Error) => void): void => {
+    (
+      resolve: (output: string) => void,
+      reject: (error: Error) => void,
+    ): void => {
       child.stderr!.setEncoding("utf8");
       child.stderr!.on("data", (chunk: string): void => {
         log += chunk;
@@ -55,10 +59,13 @@ export function openFfmpegPipe(
     if (failure !== undefined) throw failure;
     if (closed)
       throw new Error(`FFmpeg ${binary} closed before receiving all frames`);
-    const stdin: NonNullable<ReturnType<typeof spawn>["stdin"]> = child.stdin!;
+    const stdin: Writable = child.stdin!;
     if (stdin.write(chunk)) return;
     await new Promise<undefined>(
-      (resolve: (value: undefined) => void, reject: (error: Error) => void): void => {
+      (
+        resolve: (value: undefined) => void,
+        reject: (error: Error) => void,
+      ): void => {
         function cleanup(): void {
           stdin.off("drain", onDrain);
           child.off("close", onClose);

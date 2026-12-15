@@ -2,7 +2,7 @@
  * A capture host's in-memory prepared-skin archives, keyed `<version>/<hash>`.
  *
  * Explicit host-owned state, never a global cache: created by
- * `AutoMovieCliCaptureHost.open` when the caller requests reuse, shared by
+ * `AutoMovieHostCaptureSession.open` when the caller requests reuse, shared by
  * every session the host serves, and released by `close`. Entries already lie
  * in memory, so reads and writes are synchronous. The store is read-through:
  * only archives the host already serves are retained.

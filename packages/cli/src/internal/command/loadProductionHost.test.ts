@@ -1,29 +1,35 @@
-import type { AutoMovieHostCommand } from "@automovie/host";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { loadProductionHost } from "./loadProductionHost";
 
-test("loads only the production command entry once per dispatch", (): void => {
+test("loads only the production executable once", async (): Promise<void> => {
   const calls: string[] = [];
-  const host: typeof AutoMovieHostCommand = {} as typeof AutoMovieHostCommand;
-  const loaded: typeof AutoMovieHostCommand = loadProductionHost("film", Object.assign(
-    (entry: string): { AutoMovieHostCommand: typeof AutoMovieHostCommand } => {
+  const host: { run(): Promise<number> } = {
+    run: async (): Promise<number> => 0,
+  };
+  const loaded: {
+    run(
+      argv: readonly string[],
+      root: string,
+      commandDirectory: string,
+    ): Promise<number>;
+  } = await loadProductionHost(
+    "film",
+    (specifier: string): string => {
+      calls.push(specifier);
+      return "film/executable";
+    },
+    async (entry: string): Promise<{ run(): Promise<number> }> => {
       calls.push(entry);
-      return { AutoMovieHostCommand: host };
+      return host;
     },
-    {
-      resolve(specifier: string): string {
-        calls.push(specifier);
-        return "film/command";
-      },
-    },
-  ));
+  );
   assert.equal(loaded, host);
-  assert.deepEqual(calls, ["@automovie/host/command", "film/command"]);
+  assert.deepEqual(calls, ["@automovie/host/executable", "film/executable"]);
 });
 
-test("reports missing host once and preserves failures inside an installed host", (): void => {
+test("reports missing host once and preserves failures inside an installed host", async (): Promise<void> => {
   const fault: NodeJS.ErrnoException = Object.assign(
     new Error("missing internal dependency"),
     { code: "MODULE_NOT_FOUND" },
@@ -31,16 +37,12 @@ test("reports missing host once and preserves failures inside an installed host"
   const fail: () => never = (): never => {
     throw fault;
   };
-  assert.throws(
-    (): void => {
-      loadProductionHost("film", Object.assign(fail, { resolve: fail }));
-    },
+  await assert.rejects(
+    loadProductionHost("film", fail, fail),
     /pnpm add -D @automovie\/host/u,
   );
-  assert.throws(
-    (): void => {
-      loadProductionHost("film", Object.assign(fail, { resolve: (): string => "film/command" }));
-    },
+  await assert.rejects(
+    loadProductionHost("film", () => "film/executable", fail),
     (error: unknown): boolean => error === fault,
   );
 });

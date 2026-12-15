@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import { writeDeliveryMp4Header } from "../../test/cli/writeDeliveryMp4Header";
 import type { IMp4File } from "./IMp4File";
-import type { IAutoMovieCliDeliveryProbe } from "../../../delivery/IAutoMovieCliDeliveryProbe";
+import type { IAutoMovieHostDeliveryProbe } from "../../../delivery/IAutoMovieHostDeliveryProbe";
 import { readMp4DeliveryProbe } from "./readMp4DeliveryProbe";
 
 const SRGB: IAutoMovieProductionVideoProfile["color"] = {
@@ -16,8 +16,11 @@ const SRGB: IAutoMovieProductionVideoProfile["color"] = {
 
 describe("readMp4DeliveryProbe", () => {
   test("reads picture timing, coded raster and container colour from separate boxes", () => {
-    const fileType: Buffer = Buffer.from("69736f6d0000020069736f6d61766331", "hex");
-    const result: IAutoMovieCliDeliveryProbe = readMp4DeliveryProbe(
+    const fileType: Buffer = Buffer.from(
+      "69736f6d0000020069736f6d61766331",
+      "hex",
+    );
+    const result: IAutoMovieHostDeliveryProbe = readMp4DeliveryProbe(
       { fileType, movie: movie(video("avc1")) },
       SRGB,
     );
@@ -36,7 +39,10 @@ describe("readMp4DeliveryProbe", () => {
       hSpacing: 8,
       vSpacing: 9,
     });
-    assert.deepEqual(result.video.frameRate, { numerator: 24_000, denominator: 1001 });
+    assert.deepEqual(result.video.frameRate, {
+      numerator: 24_000,
+      denominator: 1001,
+    });
     assert.equal(result.video.samples.count, 2);
     assert.deepEqual(result.video.presentation, {
       movieTimescale: 1000,
@@ -46,7 +52,13 @@ describe("readMp4DeliveryProbe", () => {
       edits: [],
     });
     assert.deepEqual(result.video.color, {
-      container: { kind: "nclx", primaries: 1, transfer: 13, matrix: 1, fullRange: true },
+      container: {
+        kind: "nclx",
+        primaries: 1,
+        transfer: 13,
+        matrix: 1,
+        fullRange: true,
+      },
       resolved: { kind: "srgb", source: "container" },
     });
   });
@@ -61,7 +73,8 @@ describe("readMp4DeliveryProbe", () => {
     ];
     for (const [metadata, reason] of cases)
       assert.throws(
-        () => readMp4DeliveryProbe({ fileType: undefined, movie: metadata }, SRGB),
+        () =>
+          readMp4DeliveryProbe({ fileType: undefined, movie: metadata }, SRGB),
         reason,
       );
   });
@@ -80,7 +93,7 @@ describe("readMp4DeliveryProbe of a written header", () => {
   };
 
   test("reads every picture fact of a conforming file from its own boxes", () => {
-    const conforming: IAutoMovieCliDeliveryProbe = readMp4DeliveryProbe(
+    const conforming: IAutoMovieHostDeliveryProbe = readMp4DeliveryProbe(
       split(writeDeliveryMp4Header({ movieTimescale: 24, video: clip })),
       SRGB,
     );
@@ -95,8 +108,22 @@ describe("readMp4DeliveryProbe of a written header", () => {
       trackDisplay: { width16_16: 64 * 65_536, height16_16: 48 * 65_536 },
       trackMatrix: [65_536, 0, 0, 0, 65_536, 0, 0, 0, 1_073_741_824],
       pixelAspect: { kind: "implicit-square" },
-      presentation: { movieTimescale: 24, mediaTimescale: 24, movieDuration: 241, mediaDuration: 241, edits: [] },
-      samples: { count: 241, duration: 1, timescale: 24, firstDts: 0, lastDts: 240, firstCts: 0, lastCts: 240 },
+      presentation: {
+        movieTimescale: 24,
+        mediaTimescale: 24,
+        movieDuration: 241,
+        mediaDuration: 241,
+        edits: [],
+      },
+      samples: {
+        count: 241,
+        duration: 1,
+        timescale: 24,
+        firstDts: 0,
+        lastDts: 240,
+        firstCts: 0,
+        lastCts: 240,
+      },
       color: {
         container: { kind: "nclx", ...SRGB },
         resolved: { kind: "srgb", source: "container" },
@@ -106,38 +133,65 @@ describe("readMp4DeliveryProbe of a written header", () => {
   });
 
   test("reads an absent colour, a stored matrix, an edit, composition offsets and an explicit pixel aspect", () => {
-    const probe = (bytes: Buffer): IAutoMovieCliDeliveryProbe =>
+    const probe = (bytes: Buffer): IAutoMovieHostDeliveryProbe =>
       readMp4DeliveryProbe(split(bytes), SRGB);
-    const absent: IAutoMovieCliDeliveryProbe = probe(
-      writeDeliveryMp4Header({ movieTimescale: 24, video: { ...clip, colour: undefined } }),
-    );
-    assert.deepEqual(absent.video.color, { container: { kind: "absent" }, resolved: { kind: "absent" } });
-    // A 90-degree rotation.
-    const rotation: number[] = [0, 65_536, 0, -65_536, 0, 0, 0, 0, 1_073_741_824];
-    const rotated: IAutoMovieCliDeliveryProbe = probe(
-      writeDeliveryMp4Header({ movieTimescale: 24, video: { ...clip, matrix: rotation } }),
-    );
-    assert.deepEqual([...rotated.video.trackMatrix], rotation);
-    const edited: IAutoMovieCliDeliveryProbe = probe(
-      writeDeliveryMp4Header({ movieTimescale: 24, video: { ...clip, edit: { segment: 241, mediaTime: 1024 } } }),
-    );
-    assert.deepEqual(edited.video.presentation.edits, [
-      { segmentDuration: 241, mediaTime: 1024, mediaRateInteger: 1, mediaRateFraction: 0 },
-    ]);
-    const delayed: IAutoMovieCliDeliveryProbe = probe(
+    const absent: IAutoMovieHostDeliveryProbe = probe(
       writeDeliveryMp4Header({
         movieTimescale: 24,
-        video: { ...clip, aspect: [1, 1], offsets: Array.from({ length: 241 }, (): number => 1) },
+        video: { ...clip, colour: undefined },
+      }),
+    );
+    assert.deepEqual(absent.video.color, {
+      container: { kind: "absent" },
+      resolved: { kind: "absent" },
+    });
+    // A 90-degree rotation.
+    const rotation: number[] = [
+      0, 65_536, 0, -65_536, 0, 0, 0, 0, 1_073_741_824,
+    ];
+    const rotated: IAutoMovieHostDeliveryProbe = probe(
+      writeDeliveryMp4Header({
+        movieTimescale: 24,
+        video: { ...clip, matrix: rotation },
+      }),
+    );
+    assert.deepEqual([...rotated.video.trackMatrix], rotation);
+    const edited: IAutoMovieHostDeliveryProbe = probe(
+      writeDeliveryMp4Header({
+        movieTimescale: 24,
+        video: { ...clip, edit: { segment: 241, mediaTime: 1024 } },
+      }),
+    );
+    assert.deepEqual(edited.video.presentation.edits, [
+      {
+        segmentDuration: 241,
+        mediaTime: 1024,
+        mediaRateInteger: 1,
+        mediaRateFraction: 0,
+      },
+    ]);
+    const delayed: IAutoMovieHostDeliveryProbe = probe(
+      writeDeliveryMp4Header({
+        movieTimescale: 24,
+        video: {
+          ...clip,
+          aspect: [1, 1],
+          offsets: Array.from({ length: 241 }, (): number => 1),
+        },
       }),
     );
     assert.deepEqual(
-      [delayed.video.samples.firstCts, delayed.video.samples.lastCts, delayed.video.pixelAspect],
+      [
+        delayed.video.samples.firstCts,
+        delayed.video.samples.lastCts,
+        delayed.video.pixelAspect,
+      ],
       [1, 241, { kind: "explicit", hSpacing: 1, vSpacing: 1 }],
     );
   });
 
   test("reads an AAC-LC stereo track with its priming edit", () => {
-    const sound: IAutoMovieCliDeliveryProbe = readMp4DeliveryProbe(
+    const sound: IAutoMovieHostDeliveryProbe = readMp4DeliveryProbe(
       split(
         writeDeliveryMp4Header({
           movieTimescale: 24,
@@ -164,9 +218,21 @@ describe("readMp4DeliveryProbe of a written header", () => {
         mediaTimescale: 48_000,
         movieDuration: 241,
         mediaDuration: 472 * 1024,
-        edits: [{ segmentDuration: 241, mediaTime: 1024, mediaRateInteger: 1, mediaRateFraction: 0 }],
+        edits: [
+          {
+            segmentDuration: 241,
+            mediaTime: 1024,
+            mediaRateInteger: 1,
+            mediaRateFraction: 0,
+          },
+        ],
       },
-      sampleEntry: { codec: "mp4a", audioObjectType: 2, sampleRate: 48_000, channelCount: 2 },
+      sampleEntry: {
+        codec: "mp4a",
+        audioObjectType: 2,
+        sampleRate: 48_000,
+        channelCount: 2,
+      },
     });
   });
 });
@@ -176,7 +242,10 @@ function split(bytes: Buffer): IMp4File {
   const fileTypeSize: number = bytes.readUInt32BE(0);
   const movieSize: number = bytes.readUInt32BE(fileTypeSize);
   assert.equal(bytes.toString("latin1", 4, 8), "ftyp");
-  assert.equal(bytes.toString("latin1", fileTypeSize + 4, fileTypeSize + 8), "moov");
+  assert.equal(
+    bytes.toString("latin1", fileTypeSize + 4, fileTypeSize + 8),
+    "moov",
+  );
   return {
     fileType: bytes.subarray(8, fileTypeSize),
     movie: bytes.subarray(fileTypeSize + 8, fileTypeSize + movieSize),

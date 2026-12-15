@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovieCliProductionPageTypes";
+import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 
 /**
  * Write an executable subject page and its cleanup handle.
@@ -14,8 +14,8 @@ import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovie
  * that shared root, including simultaneous runs in one process.
  */
 export function writeProductionModulePage(
-  props: AutoMovieCliProductionPageTypes.WriteProps,
-): AutoMovieCliProductionPageTypes.WrittenPage {
+  props: AutoMovieHostProductionPage.IWriteProps,
+): AutoMovieHostProductionPage.IWrittenPage {
   const module: string = path.resolve(props.root, props.module);
   if (!fs.existsSync(module))
     throw new Error(`The subject module ${module} does not exist`);

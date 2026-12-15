@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieProductionCheckCapture,
-  IAutoMovieProductionCheckMeasurement,
-  IAutoMovieProductionCheckValidation,
-} from "@automovie/interface";
+import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -75,7 +71,8 @@ export function createProductionCheckInputScope(
      */
     identify: async (check, sources): Promise<string> => {
       const names: readonly string[] = check.inputs ?? [];
-      const local: boolean = check.kind === "measure" || check.kind === "validate";
+      const local: boolean =
+        check.kind === "measure" || check.kind === "validate";
       const source: string | undefined =
         check.kind === "capture" ? undefined : check.source;
       const graph: ReadonlyMap<string, string> | undefined =
@@ -148,28 +145,4 @@ async function findCheckout(project: string): Promise<string | null> {
   } catch {
     return null;
   }
-}
-
-interface ICreateProductionCheckInputScopeResult {
-  /**
-   * Canonical production directory.
-   */
-  readonly project: () => Promise<string>;
-  /**
-   * Canonical Git worktree containing the project, when there is one.
-   */
-  readonly checkout: () => Promise<string | null>;
-  /**
-   * The normalized input name and its admitted filesystem location.
-   */
-  readonly verifySources: (
-    sources: ReadonlyMap<string, string>,
-  ) => Promise<void>;
-  readonly identify: (
-    check:
-      | IAutoMovieProductionCheckMeasurement
-      | IAutoMovieProductionCheckValidation
-      | IAutoMovieProductionCheckCapture,
-    sources?: (file: string | undefined) => ReadonlyMap<string, string>,
-  ) => Promise<string>;
 }

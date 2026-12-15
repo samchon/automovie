@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import * as path from "node:path";
 
-import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovieCliProductionPageTypes";
+import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 
 /**
  * Linked SDK packages and the production must use the same Three prototypes.
@@ -11,7 +11,7 @@ import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovie
  */
 export function planPageResolveOptions(
   root: string,
-): AutoMovieCliProductionPageTypes.ResolveOptions {
+): AutoMovieHostProductionPage.IResolveOptions {
   let directory: string = path.resolve(root);
   while (!existsSync(path.join(directory, "node_modules/three/package.json"))) {
     const parent: string = path.dirname(directory);

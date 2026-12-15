@@ -7,8 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
-import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
+import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readMotionTakeDurationFinding } from "./readMotionTakeDurationFinding";
 import { readMotionTakeHumanInput } from "./readMotionTakeHumanInput";
@@ -20,11 +20,11 @@ import { selectMotionTakePerformance } from "./selectMotionTakePerformance";
  */
 export function replayMotionTake(
   root: string,
-  source: IAutoMovieCliMotionTakeSource,
+  source: IAutoMovieHostMotionTakeSource,
   anchor: IAutoMovieMotionTakeAnchor,
-  parent?: IAutoMovieCliMotionTakeSource,
-): IAutoMovieResult<AutoMovieCliMotionTake.IReplay, AutoMovieCliMotionTake.IOpenError, AutoMovieCliMotionTake.IReplay | null> {
-  const owner: IAutoMovieCliMotionTakeSource = parent ?? source;
+  parent?: IAutoMovieHostMotionTakeSource,
+): IAutoMovieResult<AutoMovieHostMotionTake.IReplay, AutoMovieHostMotionTake.IOpenError, AutoMovieHostMotionTake.IReplay | null> {
+  const owner: IAutoMovieHostMotionTakeSource = parent ?? source;
   const registered: IAutoMovieResult<IAutoMovieMotionHumanPerformance.IInput, IAutoMovieConstraintError, null> =
     readMotionTakeHumanInput(owner.human, anchor.shot);
   if (!registered.success) return registered;
@@ -34,7 +34,7 @@ export function replayMotionTake(
     "@automovie/motions",
   );
   if (source.branch === undefined) {
-    const performance: AutoMovieCliMotionTake.IPerformance =
+    const performance: AutoMovieHostMotionTake.IPerformance =
       new motions.AutoMovieMotionHumanPerformance(input);
     const refused: IAutoMovieConstraintError | undefined = readMotionTakeDurationFinding(
       anchor.shot,
@@ -48,9 +48,7 @@ export function replayMotionTake(
   if (!parent)
     throw new Error("take-provenance: branch requires its original source");
 
-  const continuation: ReturnType<
-    IMotionTakeRuntime["AutoMovieMotionHumanContinuation"]["compile"]
-  > = motions.AutoMovieMotionHumanContinuation.compile(
+  const continuation: IContinuation = motions.AutoMovieMotionHumanContinuation.compile(
     input,
     anchor.sourceSeconds,
     source.branch.retainedParts,
@@ -80,11 +78,11 @@ export function replayMotionTake(
     },
   };
 
-  function original(performance: AutoMovieCliMotionTake.IPerformance, branchStart?: number): AutoMovieCliMotionTake.IReplay {
+  function original(performance: AutoMovieHostMotionTake.IPerformance, branchStart?: number): AutoMovieHostMotionTake.IReplay {
     return {
       source: performance,
       ...(branchStart === undefined ? {} : { branchStart }),
-      performanceAt: (): AutoMovieCliMotionTake.IPerformance => performance,
+      performanceAt: (): AutoMovieHostMotionTake.IPerformance => performance,
     };
   }
 }
@@ -93,17 +91,19 @@ export function replayMotionTake(
 interface IMotionTakeRuntime {
   AutoMovieMotionHumanPerformance: new (
     input: IAutoMovieMotionHumanPerformance.IInput,
-  ) => AutoMovieCliMotionTake.IPerformance;
+  ) => AutoMovieHostMotionTake.IPerformance;
   AutoMovieMotionHumanContinuation: {
     compile(
       input: IAutoMovieMotionHumanPerformance.IInput,
       sourceSeconds: number,
       retainedParts: number,
       suffix: IAutoMovieComposition,
-    ): IAutoMovieResult<
-      Required<Pick<AutoMovieCliMotionTake.IReplay, "source" | "branch" | "branchStart">>,
-      IAutoMovieMotionError,
-      (Pick<AutoMovieCliMotionTake.IReplay, "source" | "branchStart"> & { branch: null }) | null
-    >;
+    ): IContinuation;
   };
 }
+
+type IContinuation = IAutoMovieResult<
+      Required<Pick<AutoMovieHostMotionTake.IReplay, "source" | "branch" | "branchStart">>,
+      IAutoMovieMotionError,
+      (Pick<AutoMovieHostMotionTake.IReplay, "source" | "branchStart"> & { branch: null }) | null
+    >;

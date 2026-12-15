@@ -1,11 +1,9 @@
-import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
+import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { readScaffoldAddArguments } from "../scaffold/readScaffoldAddArguments";
 import { readScaffoldCreateArguments } from "../scaffold/readScaffoldCreateArguments";
 
 /** Route command tokens to their declared CLI input form. */
-export function readCliArguments(
-  args: readonly string[],
-): AutoMovieCommand {
+export function readCliArguments(args: readonly string[]): IAutoMovieCommand {
   if (args.length === 0) return { command: "help" };
   const [command, ...rest]: readonly string[] = args;
   if (command === "-h" || command === "--help")
@@ -66,8 +64,8 @@ const COMMANDS: ReadonlySet<string> = new Set([
 function standalone(
   flag: string,
   rest: readonly string[],
-  request: AutoMovieCommand,
-): AutoMovieCommand {
+  request: IAutoMovieCommand,
+): IAutoMovieCommand {
   if (rest.length !== 0) throw new Error(`${flag} must be the only argument.`);
   return request;
 }

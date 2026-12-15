@@ -9,11 +9,11 @@ import {
   AutoMovieRenderVideo,
 } from "@automovie/render";
 import {
-  AutoMovieCliCaptureHost,
-  AutoMovieCliFfmpeg,
-  AutoMovieCliProduction,
-  AutoMovieCliRender,
-  type IAutoMovieCliCaptureSessionInput,
+  AutoMovieHostCaptureSession,
+  AutoMovieHostFfmpeg,
+  AutoMovieHostProduction,
+  AutoMovieHostRender,
+  type IAutoMovieHostCaptureSessionInput,
 } from "@automovie/host";
 import path from "node:path";
 
@@ -97,31 +97,32 @@ export async function motionCapture(): Promise<void> {
   }
   // FFmpeg is found before the page is built, so a missing encoder costs no drawing.
   const ffmpeg: string | null = video
-    ? AutoMovieCliFfmpeg.resolve({
+    ? AutoMovieHostFfmpeg.resolve({
         env: process.env,
         load: (id: "ffmpeg-static"): string | null =>
-          AutoMovieCliProduction.loadModule<string | null>(ROOT, id),
+          AutoMovieHostProduction.loadModule<string | null>(ROOT, id),
       })
     : null;
-  const host: AutoMovieCliCaptureHost = await AutoMovieCliCaptureHost.open({
-    root: ROOT,
-    module: MODULE,
-    backend,
-    env: process.env,
-  });
+  const host: AutoMovieHostCaptureSession =
+    await AutoMovieHostCaptureSession.open({
+      root: ROOT,
+      module: MODULE,
+      backend,
+      env: process.env,
+    });
   // The video renderer reads the delivery rules and colour profile the capture
   // host's render surface omits, so it draws through the capture host's
   // sessions with the render package's own video, delivery and profile owners,
   // as `automovie render` does.
-  const videoHost: AutoMovieCliRender.IRenderVideoInputHost = {
+  const videoHost: AutoMovieHostRender.IRenderVideoInputHost = {
     render: {
       AutoMovieRenderVideo,
       AutoMovieRenderDelivery,
       AutoMovieRenderMp4SrgbColour,
     },
     session(
-      input: IAutoMovieCliCaptureSessionInput,
-    ): Promise<AutoMovieCliRender.IRenderVideoSession> {
+      input: IAutoMovieHostCaptureSessionInput,
+    ): Promise<AutoMovieHostRender.IRenderVideoSession> {
       return host.session(input);
     },
   };
@@ -160,21 +161,22 @@ export async function motionCapture(): Promise<void> {
             ]),
           );
 
-        const captured: Awaited<ReturnType<typeof host.capture>> = await host.capture({
-          request,
-          props,
-          out: path.join(ROOT, "media", "capture", capture.name),
-          section: {
-            case: capture.name,
-            times: capture.times,
-            performers: capture.performers.map(
-              (p: IMotionCaptureCase.IPerformer): string =>
-                `${p.id}:${p.body.skeleton.id}`,
-            ),
-            verdicts: capture.verdicts ?? [],
-            metrics: capture.metrics ?? {},
-          },
-        });
+        const captured: Awaited<ReturnType<typeof host.capture>> =
+          await host.capture({
+            request,
+            props,
+            out: path.join(ROOT, "media", "capture", capture.name),
+            section: {
+              case: capture.name,
+              times: capture.times,
+              performers: capture.performers.map(
+                (p: IMotionCaptureCase.IPerformer): string =>
+                  `${p.id}:${p.body.skeleton.id}`,
+              ),
+              verdicts: capture.verdicts ?? [],
+              metrics: capture.metrics ?? {},
+            },
+          });
         for (const warning of captured.warnings ?? [])
           console.warn(`${capture.name}: capture warning`, warning);
         if (!captured.success) {
@@ -197,8 +199,8 @@ export async function motionCapture(): Promise<void> {
         // The case's whole clock as a video, drawn by the same page.
         if (ffmpeg !== null) {
           const written: Awaited<
-            ReturnType<typeof AutoMovieCliRender.renderVideo>
-          > = await AutoMovieCliRender.renderVideo({
+            ReturnType<typeof AutoMovieHostRender.renderVideo>
+          > = await AutoMovieHostRender.renderVideo({
             host: videoHost,
             root: ROOT,
             subject: capture.name,
@@ -311,7 +313,11 @@ function report(capture: IMotionCaptureCase, built: string): number {
       diagnostic,
     );
   }
-  return errors + verdicts.filter((v: IMotionCaptureCase.IVerdict): boolean => !v.passed).length;
+  return (
+    errors +
+    verdicts.filter((v: IMotionCaptureCase.IVerdict): boolean => !v.passed)
+      .length
+  );
 }
 
 void motionCapture().catch((error: unknown): void => {

@@ -1,14 +1,11 @@
 import type * as Render from "@automovie/render";
+import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
+import { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type * as Playwright from "playwright-core";
 
-import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
-import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { formatCount } from "../text/formatCount";
 import { readReviewOptions } from "./readReviewOptions";
-import { recordReviewPlayback } from "./recordReviewPlayback";
-import { reviewPublishedFile } from "./reviewPublishedFile";
 
 /**
  * Run `automovie review` in a production, recording inspector playback or
@@ -27,22 +24,19 @@ import { reviewPublishedFile } from "./reviewPublishedFile";
  * @returns 1 when the recorded page reported a script error, else 0; a file
  *   mark or replay resolves to 0 once it succeeds.
  */
-export async function runReviewCommand(
-  props: AutoMovieCliReviewTypes.ReviewProps,
-): Promise<number> {
-  const { root }: AutoMovieCliReviewTypes.ReviewProps = props;
-  const render: typeof Render = loadProductionDependency<typeof Render>(
-    root,
-    "@automovie/render",
-  );
-  const options: ReturnType<typeof readReviewOptions> = readReviewOptions(
+export async function runReviewCommand(props: IReviewCommand): Promise<number> {
+  const { root }: IReviewCommand = props;
+  const render: typeof Render = AutoMovieHostProduction.loadModule<
+    typeof Render
+  >(root, "@automovie/render");
+  const options: AutoMovieHostReview.IOptions = readReviewOptions(
     render.AutoMovieRenderCapture.readArguments(props.args),
   );
   switch (options.type) {
     case "create":
     case "rebind":
     case "replay":
-      await reviewPublishedFile({ options, root, env: props.env });
+      await AutoMovieHostReview.reviewFile({ options, root, env: props.env });
       return 0;
     case "inspector":
       return reviewInspector(options, root, props.env);
@@ -50,18 +44,19 @@ export async function runReviewCommand(
 }
 
 async function reviewInspector(
-  options: AutoMovieCliReviewTypes.IInspectorOperation,
+  options: AutoMovieHostReview.IInspectorOperation,
   root: string,
-  env: AutoMovieCliReviewTypes.ReviewProps["env"],
+  env: IReviewCommand["env"],
 ): Promise<number> {
   const out: string = path.resolve(
     root,
     options.out ?? path.join("media", "automovie", "review"),
   );
-  const recorded: Awaited<ReturnType<typeof recordReviewPlayback>> =
-    await recordReviewPlayback({
-      chromium: loadProductionDependency<typeof Playwright>(root, "playwright-core")
-        .chromium,
+  const recorded: AutoMovieHostReview.IPlaybackRecord =
+    await AutoMovieHostReview.recordPlayback({
+      chromium: AutoMovieHostProduction.loadModule<{
+        chromium: AutoMovieHostReview.IPlaybackProps["chromium"];
+      }>(root, "playwright-core").chromium,
       url: options.url,
       seconds: options.seconds,
       out,
@@ -75,4 +70,10 @@ async function reviewInspector(
     `review: ${recorded.video}\n${formatCount(recorded.errors.length, "page error")}\n`,
   );
   return recorded.errors.length === 0 ? 0 : 1;
+}
+
+interface IReviewCommand {
+  root: string;
+  args: readonly string[];
+  env: Readonly<Record<string, string | undefined>>;
 }

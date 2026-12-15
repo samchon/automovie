@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
+import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { readScaffoldCreateArguments } from "./readScaffoldCreateArguments";
 
 test("admits create options around one workspace target", () => {
-  const expected: AutoMovieCommand = {
+  const expected: IAutoMovieCommand = {
     command: "create",
     directory: ".",
     workspace: true,
@@ -14,7 +14,11 @@ test("admits create options around one workspace target", () => {
   };
   assert.deepEqual(
     readScaffoldCreateArguments([
-      "--name", " studio ", ".", "--force", "--workspace",
+      "--name",
+      " studio ",
+      ".",
+      "--force",
+      "--workspace",
     ]),
     expected,
   );
@@ -28,14 +32,18 @@ test("explains invalid create target and option forms", () => {
     [["project", "--language", "english"], /accepts --workspace/u],
     [["-project"], /\.\/-project/u],
     [["project", "--force", "--force"], /--force may be supplied only once/u],
-    [["project", "--workspace", "--workspace"], /--workspace may be supplied only once/u],
-    ...[[], ["--force"], [" "]].map(
-      (value: string[]): [string[], RegExp] => [
-        ["project", "--name", ...value],
-        /--name needs one non-blank/u,
-      ],
-    ),
-    [["project", "--name", "a", "--name", "b"], /--name may be supplied only once/u],
+    [
+      ["project", "--workspace", "--workspace"],
+      /--workspace may be supplied only once/u,
+    ],
+    ...[[], ["--force"], [" "]].map((value: string[]): [string[], RegExp] => [
+      ["project", "--name", ...value],
+      /--name needs one non-blank/u,
+    ]),
+    [
+      ["project", "--name", "a", "--name", "b"],
+      /--name may be supplied only once/u,
+    ],
   ];
   for (const [args, reason] of cases)
     assert.throws(() => readScaffoldCreateArguments(args), reason);

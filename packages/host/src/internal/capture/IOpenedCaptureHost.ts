@@ -1,15 +1,15 @@
-import type { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
-import type { IAutoMovieCliChromium } from "../../capture/IAutoMovieCliChromium";
-import type { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
+import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
+import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
+import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 
 /** Holds capture host resources and the context needed for each subject. */
 export interface IOpenedCaptureHost {
-  render: AutoMovieCliCaptureHost.IRender;
+  render: AutoMovieHostCaptureSession.IRender;
   backend: string;
   root: string;
   timeout: number;
   supersample?: 1 | 2;
-  browser: IAutoMovieCliChromium.IBrowser;
-  page: AutoMovieCliPage.IServeDrawPageHandle;
-  observe: AutoMovieCliCaptureHost.Observer | undefined;
+  browser: IAutoMovieHostChromium.IBrowser;
+  page: AutoMovieHostPage.IServeDrawPageHandle;
+  observe: AutoMovieHostCaptureSession.Observer | undefined;
 }

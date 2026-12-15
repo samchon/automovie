@@ -9,7 +9,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { readCaptureRetainedFrames } from "./readCaptureRetainedFrames";
 
 describe("readCaptureRetainedFrames", () => {
@@ -61,9 +61,7 @@ describe("readCaptureRetainedFrames", () => {
     };
   }
 
-  async function withRoot(
-    run: (root: string) => Promise<void>,
-  ): Promise<void> {
+  async function withRoot(run: (root: string) => Promise<void>): Promise<void> {
     const root: string = await fs.mkdtemp(
       path.join(os.tmpdir(), "automovie-retained-frames-"),
     );
@@ -85,7 +83,7 @@ describe("readCaptureRetainedFrames", () => {
   function video(
     root: string,
     recordSha256: string,
-  ): AutoMovieCliCaptureTypes.IReadRetainedFramesProps {
+  ): AutoMovieHostCapture.IReadRetainedFramesProps {
     return {
       root,
       record: "record.json",
@@ -100,26 +98,32 @@ describe("readCaptureRetainedFrames", () => {
   }
 
   test("refuses an empty range, an out-of-bounds limit and an unaddressable source before reading", async () => {
-    const base: AutoMovieCliCaptureTypes.IReadRetainedFramesProps = video(
+    const base: AutoMovieHostCapture.IReadRetainedFramesProps = video(
       path.join(os.tmpdir(), "automovie-retained-absent"),
       fileSha256,
     );
     const cases: readonly [
-      Partial<AutoMovieCliCaptureTypes.IReadRetainedFramesProps>,
+      Partial<AutoMovieHostCapture.IReadRetainedFramesProps>,
       RegExp,
     ][] = [
       [{ fromFrame: -1 }, /nonempty native frame range/u],
       [{ fromFrame: 3, endFrame: 3 }, /nonempty native frame range/u],
       [{ limit: 0 }, /limit from 1 through 256/u],
       [{ limit: 257 }, /limit from 1 through 256/u],
-      [{ source: { type: "drawn", projectionKey: "" } }, /exact projection key/u],
+      [
+        { source: { type: "drawn", projectionKey: "" } },
+        /exact projection key/u,
+      ],
       [
         { source: { type: "video", fileSha256, streamIndex: -1 } },
         /nonnegative stream index/u,
       ],
     ];
     for (const [change, reason] of cases)
-      await assert.rejects(readCaptureRetainedFrames({ ...base, ...change }), reason);
+      await assert.rejects(
+        readCaptureRetainedFrames({ ...base, ...change }),
+        reason,
+      );
   });
 
   test("returns verified decoded frames with their decoder timestamps and truncates at the limit", async () => {
@@ -130,7 +134,7 @@ describe("readCaptureRetainedFrames", () => {
       ]);
       const recordSha256: string = await write(root, record);
       const before: Buffer = await fs.readFile(path.join(root, "record.json"));
-      const lookup: AutoMovieCliCaptureTypes.IRetainedFrames =
+      const lookup: AutoMovieHostCapture.IRetainedFrames =
         await readCaptureRetainedFrames({
           ...video(root, recordSha256),
           endFrame: 6,
@@ -165,7 +169,14 @@ describe("readCaptureRetainedFrames", () => {
     await withRoot(async (root: string): Promise<void> => {
       const cases: readonly [readonly IRow[], number, string][] = [
         [
-          [{ frame: 3, file: "frame-3.png", fileSha256: hash(still), view: "film" }],
+          [
+            {
+              frame: 3,
+              file: "frame-3.png",
+              fileSha256: hash(still),
+              view: "film",
+            },
+          ],
           3,
           "No still matched the view, pass and source.",
         ],
@@ -195,7 +206,7 @@ describe("readCaptureRetainedFrames", () => {
       ];
       for (const [rows, frame, reason] of cases) {
         const recordSha256: string = await write(root, decoded(rows));
-        const lookup: AutoMovieCliCaptureTypes.IRetainedFrames =
+        const lookup: AutoMovieHostCapture.IRetainedFrames =
           await readCaptureRetainedFrames({
             ...video(root, recordSha256),
             fromFrame: frame,
@@ -212,12 +223,12 @@ describe("readCaptureRetainedFrames", () => {
         { frame: 3, file: "frame-3.png", fileSha256: hash(still) },
       ];
       const recordSha256: string = await write(root, decoded(rows));
-      const props: AutoMovieCliCaptureTypes.IReadRetainedFramesProps = video(
+      const props: AutoMovieHostCapture.IReadRetainedFramesProps = video(
         root,
         recordSha256,
       );
       const cases: readonly [
-        AutoMovieCliCaptureTypes.IReadRetainedFramesProps,
+        AutoMovieHostCapture.IReadRetainedFramesProps,
         RegExp,
       ][] = [
         [{ ...props, recordSha256: "0".repeat(64) }, /expected SHA-256/u],
@@ -256,7 +267,7 @@ describe("readCaptureRetainedFrames", () => {
 
   test("selects drawn stills by projection key and names the inspection that changed their pixels", async () => {
     await withRoot(async (root: string): Promise<void> => {
-      const render: AutoMovieCliCaptureTypes.IRetainedRender = {
+      const render: AutoMovieHostCapture.IRetainedRender = {
         AutoMovieRenderCapture,
         AutoMovieRenderInspectionRequest,
         AutoMovieRenderInspectionCamera: {
@@ -278,14 +289,24 @@ describe("readCaptureRetainedFrames", () => {
                 ),
               }),
           rows: [
-            { frame: 3, file: "frame-3.png", fileSha256: hash(still), camera: "near" },
-            { frame: 3, file: "frame-4.png", fileSha256: hash(still), camera: "far" },
+            {
+              frame: 3,
+              file: "frame-3.png",
+              fileSha256: hash(still),
+              camera: "near",
+            },
+            {
+              frame: 3,
+              file: "frame-4.png",
+              fileSha256: hash(still),
+              camera: "far",
+            },
           ].map((value: IRow): object => row({ ...value, view: "film" })),
         };
       }
       async function lookup(
         query: string | null,
-      ): Promise<AutoMovieCliCaptureTypes.IRetainedFrames> {
+      ): Promise<AutoMovieHostCapture.IRetainedFrames> {
         return readCaptureRetainedFrames({
           root,
           record: "record.json",
@@ -299,7 +320,9 @@ describe("readCaptureRetainedFrames", () => {
           render,
         });
       }
-      const expected = (inspection: string): AutoMovieCliCaptureTypes.RetainedFrame => ({
+      const expected = (
+        inspection: string,
+      ): AutoMovieHostCapture.IRetainedFrame => ({
         success: true,
         value: {
           frame: 3,
@@ -320,16 +343,24 @@ describe("readCaptureRetainedFrames", () => {
   });
 });
 
-function unavailable(frame: number, reason: string): AutoMovieCliCaptureTypes.IUnavailableFrame {
+function unavailable(
+  frame: number,
+  reason: string,
+): AutoMovieHostCapture.IUnavailableFrame {
   return {
     success: false,
     value: { frame, picture: null },
-    errors: [{
-      domain: "inspection", kind: "retained-frame", severity: "error",
-      path: `frames[${frame}]`, value: frame,
-      expected: "One checked PNG at the requested frame address",
-      reason,
-      fix: "Select the recorded view, pass and source or capture this frame again",
-    }],
+    errors: [
+      {
+        domain: "inspection",
+        kind: "retained-frame",
+        severity: "error",
+        path: `frames[${frame}]`,
+        value: frame,
+        expected: "One checked PNG at the requested frame address",
+        reason,
+        fix: "Select the recorded view, pass and source or capture this frame again",
+      },
+    ],
   };
 }

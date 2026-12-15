@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { readCaptureVideoProbe } from "./readCaptureVideoProbe";
 
 describe("readCaptureVideoProbe", () => {
@@ -14,8 +14,9 @@ describe("readCaptureVideoProbe", () => {
     "[Parsed_showinfo_0 @ trace] config in time_base: 1/24000, frame_rate: ";
 
   test("reads the first video stream and prefers its rational filter rate", () => {
-    const probe: AutoMovieCliCaptureTypes.VideoProbe =
-      readCaptureVideoProbe(input + showinfo + "24000/1001");
+    const probe: AutoMovieHostCapture.IVideoProbe = readCaptureVideoProbe(
+      input + showinfo + "24000/1001",
+    );
     assert.equal(probe.streamIndex, 2);
     assert.equal(probe.width, 32);
     assert.equal(probe.height, 32);
@@ -37,15 +38,17 @@ describe("readCaptureVideoProbe", () => {
       "Stream #0:1: Video: h264, yuv420p, 48x24, 30 fps, 30 tbr";
     assert.throws(() => readCaptureVideoProbe(missingDuration), /no duration/u);
     assert.throws(
-      () => readCaptureVideoProbe("Duration: 00:00:01.00\nStream #0:0: Audio: aac"),
+      () =>
+        readCaptureVideoProbe("Duration: 00:00:01.00\nStream #0:0: Audio: aac"),
       /no video stream/u,
     );
     assert.throws(
-      () => readCaptureVideoProbe(
-        "Duration: 00:00:01.00\n" +
-        "Stream #0:0: Video: h264, yuv420p, 30 fps, 30 tbr\n" +
-        missingDuration,
-      ),
+      () =>
+        readCaptureVideoProbe(
+          "Duration: 00:00:01.00\n" +
+            "Stream #0:0: Video: h264, yuv420p, 30 fps, 30 tbr\n" +
+            missingDuration,
+        ),
       /no size or rate.*Stream #0:0/u,
     );
   });

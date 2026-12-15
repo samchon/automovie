@@ -1,5 +1,4 @@
-import type { ICandidateFileSource } from "./ICandidateFileSource";
-import type { ICandidateReportSource } from "./ICandidateReportSource";
+import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 
-/** The presented bytes of a render or of any other file. */
-export type ICandidateSource = ICandidateReportSource | ICandidateFileSource;
+/** The candidate source accepted by the production API. */
+export type ICandidateSource = AutoMovieHostCandidate.ISource;

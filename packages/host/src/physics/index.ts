@@ -1,1 +1,1 @@
-export * from "./AutoMovieCliPhysics";
+export * from "./AutoMovieHostPhysics";

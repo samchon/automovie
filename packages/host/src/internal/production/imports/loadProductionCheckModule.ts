@@ -8,6 +8,9 @@ import {
   findPackageJSON,
   registerHooks,
   type LoadHookSync,
+  type ModuleHooks,
+  type LoadFnOutput,
+  type ResolveFnOutput,
   type ResolveHookSync,
 } from "node:module";
 import * as path from "node:path";
@@ -76,14 +79,14 @@ export async function loadProductionCheckModule(
   }
   const edges: Map<string, Set<string>> = new Map([[entry, new Set()]]);
   const digests: Map<string, string | null> = new Map();
-  let entryFormat: ReturnType<LoadHookSync>["format"];
+  let entryFormat: LoadFnOutput["format"];
   const trackResolve: ResolveHookSync = (specifier, context, next) => {
     const importer: string | undefined = fromUrl(context.parentURL);
     const parent: string | undefined =
       importer === undefined ? undefined : names.get(importer);
     const children: Set<string> | undefined =
       parent === undefined ? undefined : edges.get(parent);
-    const result: ReturnType<ResolveHookSync> =
+    const result: ResolveFnOutput =
       children !== undefined && parent !== undefined
         ? resolveProductionImport(directory, parent, specifier, context, next)
         : next(specifier, context);
@@ -110,7 +113,7 @@ export async function loadProductionCheckModule(
     // format, so the source's own extension and package scope name it.
     const format: typeof context.format =
       context.format ?? readProductionModuleFormat(file);
-    const result: ReturnType<LoadHookSync> =
+    const result: LoadFnOutput =
       (format === "module-typescript" ||
         format === "commonjs-typescript" ||
         format === "commonjs") &&
@@ -140,7 +143,7 @@ export async function loadProductionCheckModule(
     );
     return result;
   };
-  const hooks: ReturnType<typeof registerHooks> = registerHooks({
+  const hooks: ModuleHooks = registerHooks({
     resolve: trackResolve,
     load: trackLoad,
   });

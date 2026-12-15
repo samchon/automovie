@@ -1,18 +1,16 @@
-import type { AutoMovieHostCommand } from "../../command/AutoMovieHostCommand";
+import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import type { IAutoMovieResult } from "@automovie/interface";
+import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 
 /** Load only the requested production operation and preserve its exit status. */
 export async function runHostCommand(
-  command: AutoMovieHostCommand.IRequest,
+  command: { command: string; args: string[] },
   cwd: string,
   commandDirectory: string,
   describeCliError: (error: unknown) => string,
 ): Promise<number> {
   if (command.command === "capture") {
-    const {
-      runCaptureCommand,
-    }: typeof import("../capture/runCaptureCommand") = await import(
-      "../capture/runCaptureCommand"
-    );
+    const { runCaptureCommand } = await import("../capture/runCaptureCommand");
     return await runCaptureCommand({
       args: command.args,
       root: cwd,
@@ -20,24 +18,18 @@ export async function runHostCommand(
     });
   }
   if (command.command === "inspect") {
-    const {
-      runInspectCommand,
-    }: typeof import("../inspect/runInspectCommand") = await import(
-      "../inspect/runInspectCommand"
-    );
+    const { runInspectCommand } = await import("../inspect/runInspectCommand");
     return await runInspectCommand(
       { args: command.args, root: cwd },
       commandDirectory,
     );
   }
   if (command.command === "doctor") {
-    const { runDoctorCommand }: typeof import("../doctor/runDoctorCommand") =
-      await import("../doctor/runDoctorCommand");
+    const { runDoctorCommand } = await import("../doctor/runDoctorCommand");
     return await runDoctorCommand(cwd, command.args, describeCliError);
   }
   if (command.command === "check") {
-    const { check }: typeof import("../production/check/check") =
-      await import("../production/check/check");
+    const { check } = await import("../production/check/check");
     return await check({
       args: command.args,
       root: cwd,
@@ -45,11 +37,7 @@ export async function runHostCommand(
     });
   }
   if (command.command === "render") {
-    const {
-      runRenderCommand,
-    }: typeof import("../render/runRenderCommand") = await import(
-      "../render/runRenderCommand"
-    );
+    const { runRenderCommand } = await import("../render/runRenderCommand");
     return await runRenderCommand({
       args: command.args,
       root: cwd,
@@ -57,11 +45,7 @@ export async function runHostCommand(
     });
   }
   if (command.command === "review") {
-    const {
-      runReviewCommand,
-    }: typeof import("../review/runReviewCommand") = await import(
-      "../review/runReviewCommand"
-    );
+    const { runReviewCommand } = await import("../review/runReviewCommand");
     return await runReviewCommand({
       args: command.args,
       root: cwd,
@@ -69,25 +53,24 @@ export async function runHostCommand(
     });
   }
   if (command.command === "physics") {
-    const {
-      runProductionPhysics,
-    }: typeof import("../physics/runProductionPhysics") = await import(
-      "../physics/runProductionPhysics"
+    const { runPhysicsCommand } = await import("../physics/runPhysicsCommand");
+    const result: AutoMovieHostPhysics.IResult = await runPhysicsCommand(
+      cwd,
+      command.args,
     );
-    const result: Awaited<ReturnType<typeof runProductionPhysics>> =
-      await runProductionPhysics(cwd, command.args);
     if (!result.success) {
       console.error(
         JSON.stringify(
           {
             errors: result.errors,
-            completed: result.value === null
-              ? null
-              : {
-                  end: result.value.end,
-                  rate: result.value.rate,
-                  frames: result.value.frames.length,
-                },
+            completed:
+              result.value === null
+                ? null
+                : {
+                    end: result.value.end,
+                    rate: result.value.rate,
+                    frames: result.value.frames.length,
+                  },
           },
           null,
           2,
@@ -99,11 +82,8 @@ export async function runHostCommand(
     return 0;
   }
   if (command.command === "candidate") {
-    const {
-      runCandidateCommand,
-    }: typeof import("../candidate/runCandidateCommand") = await import(
-      "../candidate/runCandidateCommand"
-    );
+    const { runCandidateCommand } =
+      await import("../candidate/runCandidateCommand");
     console.log(
       await runCandidateCommand({
         root: cwd,
@@ -113,39 +93,37 @@ export async function runHostCommand(
     return 0;
   }
   if (command.command === "test") {
-    const {
-      runProductionTests,
-    }: typeof import("../testing/runProductionTests") = await import(
-      "../testing/runProductionTests"
-    );
-    return await runProductionTests(cwd, command.args);
+    const { runTestCommand } = await import("../testing/runTestCommand");
+    return await runTestCommand(cwd, command.args);
   }
   if (command.command === "build") {
-    const [{ buildProductionPage }, { loadProductionDependency }]: [
-      typeof import("../build/buildProductionPage"),
-      typeof import("../production/imports/loadProductionDependency"),
-    ] = await Promise.all([
-      import("../build/buildProductionPage"),
-      import("../production/imports/loadProductionDependency"),
-    ]);
-    return await buildProductionPage({
+    if (command.args.length !== 0)
+      throw new Error(
+        `automovie build takes no arguments; received ${command.args.map((token: string): string => JSON.stringify(token)).join(" ")}. Set build options in vite.config.ts.`,
+      );
+    const { AutoMovieHostBuild } =
+      await import("../../build/AutoMovieHostBuild");
+    const { loadProductionDependency } =
+      await import("../production/imports/loadProductionDependency");
+    await AutoMovieHostBuild.build({
       root: cwd,
-      args: command.args,
       vite: loadProductionDependency(cwd, "vite"),
     });
+    return 0;
   }
   if (command.command === "motion-take") {
-    const {
-      runMotionTakeCommand,
-    }: typeof import("../motionTake/runMotionTakeCommand") = await import(
-      "../motionTake/runMotionTakeCommand"
-    );
-    const result: Awaited<ReturnType<typeof runMotionTakeCommand>> =
-      await runMotionTakeCommand({
-        root: cwd,
-        args: command.args,
-      });
-    for (const warning of result.warnings ?? []) console.warn(JSON.stringify(warning));
+    const { runMotionTakeCommand } =
+      await import("../motionTake/runMotionTakeCommand");
+    const result: IAutoMovieResult<
+      string,
+      AutoMovieHostMotionTake.IOpenError,
+      AutoMovieHostMotionTake.IOpenFallback | null
+    > = await runMotionTakeCommand({
+      root: cwd,
+      args: command.args,
+    });
+    for (const warning of result.warnings ?? [])
+      console.warn(JSON.stringify(warning));
     if (!result.success) {
       for (const error of result.errors) console.error(JSON.stringify(error));
       return 1;
@@ -153,5 +131,5 @@ export async function runHostCommand(
     console.log(result.value);
     return 0;
   }
-  throw new Error(`Unsupported production command ${command.command}. Update @automovie/host.`);
+  throw new Error("Unsupported production command.");
 }

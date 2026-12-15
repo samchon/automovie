@@ -1,3 +1,4 @@
+import type { IDeliveryDecode } from "./IDeliveryDecode";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieLoudnessMeter,
@@ -24,7 +25,7 @@ export async function decodeDelivery(
       binary,
       planDeliveryDecode(artifact, expected.frameRate, thresholds),
     );
-    const decoded: Awaited<ReturnType<typeof readDeliveryDecode>> =
+    const decoded: IDeliveryDecode =
       await readDeliveryDecode(log, expected);
     const audio: IAutoMovieDeliveryContentAudit.IStream =
       decoded.audioIndex === undefined

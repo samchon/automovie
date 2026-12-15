@@ -1,3 +1,5 @@
+import type { IPageHostOptions } from "./IPageHostOptions";
+
 /**
  * Take a page host's own options out of the command-line map and leave the
  * rest for the capture request reader.
@@ -23,9 +25,4 @@ export function splitPageHostOptions(
     taken.set(key, value);
   }
   return { taken, request };
-}
-
-interface IPageHostOptions {
-  taken: ReadonlyMap<string, string>;
-  request: Map<string, string>;
 }

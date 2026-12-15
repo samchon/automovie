@@ -1,12 +1,13 @@
-import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
+import type { IPageHostOptions } from "../page/IPageHostOptions";
+import type { IInspectCommandOptions } from "./IInspectCommandOptions";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import { INSPECT_HOST_OPTIONS } from "./INSPECT_HOST_OPTIONS";
 
 /** Admit inspector host options and retain the request arguments. */
 export function readInspectHostOptions(
   values: ReadonlyMap<string, string>,
-): AutoMovieCliInspectTypes.HostOptions {
-  const { taken, request }: ReturnType<typeof splitPageHostOptions> =
+): IInspectCommandOptions {
+  const { taken, request }: IPageHostOptions =
     splitPageHostOptions(values, INSPECT_HOST_OPTIONS, "Inspect");
 
   const module: string | undefined = taken.get("module");

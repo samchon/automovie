@@ -1,5 +1,5 @@
-import { AutoMovieCorePhysicalPlayback } from "@automovie/core";
 import type { IAutoMoviePhysicalPlayback } from "@automovie/interface";
+import { AutoMovieCorePhysicalPlayback } from "@automovie/core";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -77,13 +77,27 @@ interface IManifest {
 describe("runProductionPhysics", () => {
   test("writes the archive and a manifest that describes it", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const result = await runProductionPhysics(root, ["input.mjs", "out/ball.amphys"]);
+      const result = await runProductionPhysics(root, {
+        file: "input.mjs",
+        destination: "out/ball.amphys",
+      });
       assert(result.success);
       const text = result.value;
-      const archive: Buffer = await fs.readFile(path.join(root, "out", "ball.amphys"));
-      assert.equal(await fs.readFile(path.join(root, "out", "ball.amphys.json"), "utf8"), text);
+      const archive: Buffer = await fs.readFile(
+        path.join(root, "out", "ball.amphys"),
+      );
+      assert.equal(
+        await fs.readFile(path.join(root, "out", "ball.amphys.json"), "utf8"),
+        text,
+      );
       const manifest: IManifest = JSON.parse(text);
-      assert.deepEqual(Object.keys(manifest), ["identity", "protocol", "duration", "rate", "bytes"]);
+      assert.deepEqual(Object.keys(manifest), [
+        "identity",
+        "protocol",
+        "duration",
+        "rate",
+        "bytes",
+      ]);
       assert.equal(manifest.duration, 0.1);
       assert.equal(manifest.rate, 30);
       assert.equal(manifest.bytes, archive.length);
@@ -101,47 +115,57 @@ describe("runProductionPhysics", () => {
 
   test("refuses an archive over the given byte budget", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const result = await runProductionPhysics(root, ["input.mjs", "ball.amphys", "16"]);
+      const result = await runProductionPhysics(root, {
+        file: "input.mjs",
+        destination: "ball.amphys",
+        maximumBytes: 16,
+      });
       assert(!result.success);
       assert.equal(result.errors[0]!.domain, "physical-playback");
       assert.equal(result.errors[0]!.kind, "budget");
       assert(result.value !== null);
       assert.equal(result.value.end, 0.1);
       assert.equal(result.value.frames.length, 4);
-      await assert.rejects(fs.access(path.join(root, "ball.amphys")), { code: "ENOENT" });
-      await assert.rejects(fs.access(path.join(root, "ball.amphys.json")), { code: "ENOENT" });
-    });
-  });
-
-  test("refuses missing or extra arguments and a budget that is not a whole number before importing", async () => {
-    await withProduction(async (root: string): Promise<void> => {
-      for (const args of [[], ["input.mjs"], ["input.mjs", "ball.amphys", "64", "extra"]])
-        await assert.rejects(runProductionPhysics(root, args), {
-          message: "Usage: automovie physics <input-module.ts> <output.amphys> [maximum-bytes]",
-        });
-      for (const limit of ["", "0", "-1", "abc", "1.5", "1e6", "0x10", " 64", "064", String(2 ** 53)])
-        await assert.rejects(runProductionPhysics(root, ["input.mjs", "ball.amphys", limit]), {
-          message: `Physics maximum-bytes "${limit}" must be a whole number from 1 to ${Number.MAX_SAFE_INTEGER}`,
-        });
-      assert.equal(globalThis.automoviePhysicsImports, undefined);
+      await assert.rejects(fs.access(path.join(root, "ball.amphys")), {
+        code: "ENOENT",
+      });
+      await assert.rejects(fs.access(path.join(root, "ball.amphys.json")), {
+        code: "ENOENT",
+      });
     });
   });
 
   test("refuses a module without createPhysicalInput", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      await fs.writeFile(path.join(root, "empty.mjs"), "export const nothing = 1;\n");
-      await assert.rejects(runProductionPhysics(root, ["empty.mjs", "ball.amphys"]), {
-        message: "Input module must export createPhysicalInput().",
-      });
+      await fs.writeFile(
+        path.join(root, "empty.mjs"),
+        "export const nothing = 1;\n",
+      );
+      await assert.rejects(
+        runProductionPhysics(root, {
+          file: "empty.mjs",
+          destination: "ball.amphys",
+        }),
+        {
+          message: "Input module must export createPhysicalInput().",
+        },
+      );
     });
   });
 });
 
-async function withProduction(run: (root: string) => Promise<void>): Promise<void> {
-  const root: string = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "automovie-physics-")));
+async function withProduction(
+  run: (root: string) => Promise<void>,
+): Promise<void> {
+  const root: string = await fs.realpath(
+    await fs.mkdtemp(path.join(os.tmpdir(), "automovie-physics-")),
+  );
   globalThis.automoviePhysicsImports = undefined;
   try {
-    await fs.writeFile(path.join(root, "package.json"), '{"name":"film","type":"module"}');
+    await fs.writeFile(
+      path.join(root, "package.json"),
+      '{"name":"film","type":"module"}',
+    );
     await fs.writeFile(path.join(root, "input.mjs"), INPUT);
     await run(root);
   } finally {

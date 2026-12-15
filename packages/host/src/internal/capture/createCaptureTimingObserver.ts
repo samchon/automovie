@@ -1,4 +1,4 @@
-import type { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
+import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 
 /**
  * Report each capture activity with its milliseconds since this call, both by
@@ -11,10 +11,10 @@ import type { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureH
 export function createCaptureTimingObserver(
   write: (text: string) => void,
   now: () => number,
-): AutoMovieCliCaptureHost.Observer {
+): AutoMovieHostCaptureSession.Observer {
   const started: number = now();
-  return (activity: AutoMovieCliCaptureHost.Activity): void => {
-    const event: AutoMovieCliCaptureHost.Activity & {
+  return (activity: AutoMovieHostCaptureSession.Activity): void => {
+    const event: AutoMovieHostCaptureSession.Activity & {
       sinceStartMilliseconds: number;
     } = {
       ...activity,

@@ -1,14 +1,14 @@
-import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
+import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 
 /** Resolve the current review state, giving completed corrections precedence. */
 export function readCandidateOutcome(
-  record: IAutoMovieCliCandidateRecord,
-): IAutoMovieCliCandidateRecord.Outcome {
+  record: IAutoMovieHostCandidateRecord,
+): IAutoMovieHostCandidateRecord.Outcome {
   if (record.candidate === null) return "no-candidate";
   if (record.reviewedAt === null) return "pending";
   if (
     record.requests.some(
-      (request: IAutoMovieCliCandidateRecord.IRequest): boolean =>
+      (request: IAutoMovieHostCandidateRecord.IRequest): boolean =>
         request.type === "correction",
     )
   )

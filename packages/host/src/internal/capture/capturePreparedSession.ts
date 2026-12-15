@@ -4,6 +4,7 @@ import type {
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
+  IAutoMovieMixFilmSound,
   IAutoMovieConstraintError,
   IAutoMovieInspectionViewError,
   IAutoMovieProductionFrameRate,
@@ -17,7 +18,7 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { IAutoMovieCliCaptureHostInput } from "../../capture/IAutoMovieCliCaptureHostInput";
+import type { IAutoMovieHostCaptureInput } from "../../capture/IAutoMovieHostCaptureInput";
 import { readProductionRevision } from "../production/readProductionRevision";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
@@ -26,15 +27,28 @@ import { resolveCaptureFolder } from "./resolveCaptureFolder";
 /** Capture and publish one prepared subject, closing its session on completion or failure. */
 export async function capturePreparedSession(
   host: Pick<IOpenedCaptureHost, "render" | "root" | "observe">,
-  session: Pick<AutoMovieRenderDrawSession, "subject" | "speak" | "drawing" | "close">,
-  props: IAutoMovieCliCaptureHostInput,
-): Promise<IAutoMovieResult<
-  IAutoMovieCaptureCompleteRecord,
-  IAutoMovieVideoEncodingError | IAutoMovieCaptureAdmissionError | IAutoMovieConstraintError | IAutoMovieInspectionViewError,
-  IAutoMovieCaptureCompleteRecord | null
->> {
+  session: Pick<
+    AutoMovieRenderDrawSession,
+    "subject" | "speak" | "drawing" | "close"
+  >,
+  props: IAutoMovieHostCaptureInput,
+): Promise<
+  IAutoMovieResult<
+    IAutoMovieCaptureCompleteRecord,
+    | IAutoMovieVideoEncodingError
+    | IAutoMovieCaptureAdmissionError
+    | IAutoMovieConstraintError
+    | IAutoMovieInspectionViewError,
+    IAutoMovieCaptureCompleteRecord | null
+  >
+> {
   const { render }: Pick<IOpenedCaptureHost, "render"> = host;
-  const warnings: (IAutoMovieVideoEncodingError | IAutoMovieCaptureAdmissionError | IAutoMovieConstraintError | IAutoMovieInspectionViewError)[] = [];
+  const warnings: (
+    | IAutoMovieVideoEncodingError
+    | IAutoMovieCaptureAdmissionError
+    | IAutoMovieConstraintError
+    | IAutoMovieInspectionViewError
+  )[] = [];
   try {
     const root: string = resolveCaptureFolder(
       host.root,
@@ -51,22 +65,32 @@ export async function capturePreparedSession(
       durationSeconds,
     }: AutoMovieRenderDrawSession["subject"] = session.subject;
     if (sound !== undefined) {
-      const rate: IAutoMovieResult<IAutoMovieProductionFrameRate, IAutoMovieVideoEncodingError, null> =
-        render.AutoMovieRenderVideo.frameRate(fps);
+      const rate: IAutoMovieResult<
+        IAutoMovieProductionFrameRate,
+        IAutoMovieVideoEncodingError,
+        null
+      > = render.AutoMovieRenderVideo.frameRate(fps);
       if (!rate.success) return rate;
       warnings.push(...(rate.warnings ?? []));
       const frameRate: IAutoMovieProductionFrameRate = rate.value;
-      const dialogue: Awaited<ReturnType<typeof render.AutoMovieRenderAudio.admitDialogue>> =
-        await render.AutoMovieRenderAudio.admitDialogue({
-          sound,
-          frameRate,
-          totalFrames: Math.round(durationSeconds * fps),
-          read: (file: string): Promise<Uint8Array> =>
-            fs.readFile(path.resolve(host.root, file)),
-        });
+      const dialogue: IAutoMovieResult<
+        IAutoMovieMixFilmSound.ILine[],
+        IAutoMovieVideoEncodingError,
+        IAutoMovieMixFilmSound.ILine[] | null
+      > = await render.AutoMovieRenderAudio.admitDialogue({
+        sound,
+        frameRate,
+        totalFrames: Math.round(durationSeconds * fps),
+        read: (file: string): Promise<Uint8Array> =>
+          fs.readFile(path.resolve(host.root, file)),
+      });
       warnings.push(...(dialogue.warnings ?? []));
       if (!dialogue.success)
-        return { ...dialogue, value: null, ...(warnings.length === 0 ? {} : { warnings }) };
+        return {
+          ...dialogue,
+          value: null,
+          ...(warnings.length === 0 ? {} : { warnings }),
+        };
       await session.speak(
         render.AutoMovieRenderAudio.planDialogueMouths({
           lines: dialogue.value,
@@ -75,13 +99,17 @@ export async function capturePreparedSession(
         }),
       );
     }
-    const planned: ReturnType<typeof render.AutoMovieRenderCapture.plan> = render.AutoMovieRenderCapture.plan(
-      {
-        request: props.request,
-        subject: session.subject,
-        cuts: [],
-      },
-    );
+    const planned: IAutoMovieResult<
+      IAutoMovieCapturePlan,
+      | IAutoMovieCaptureAdmissionError
+      | IAutoMovieConstraintError
+      | IAutoMovieInspectionViewError,
+      null
+    > = render.AutoMovieRenderCapture.plan({
+      request: props.request,
+      subject: session.subject,
+      cuts: [],
+    });
     warnings.push(...(planned.warnings ?? []));
     if (!planned.success)
       return { ...planned, ...(warnings.length === 0 ? {} : { warnings }) };
@@ -98,18 +126,19 @@ export async function capturePreparedSession(
       host.observe,
       "capture-run",
     );
-    const captured: Awaited<ReturnType<typeof render.AutoMovieRenderCapture.run>> =
-      await render.AutoMovieRenderCapture.run({
-        plan,
-        draw: (
-          cell: IAutoMovieCaptureCell,
-        ): Promise<IAutoMovieCaptureDrawing> => session.drawing(cell, plan),
-        folder,
-        revision: readProductionRevision(host.root),
-        match: "cell",
-        ...(props.section === undefined ? {} : { section: props.section }),
-        ...(props.resume === undefined ? {} : { resume: props.resume }),
-      });
+    const captured: IAutoMovieResult<
+      IAutoMovieCaptureCompleteRecord,
+      IAutoMovieCaptureAdmissionError
+    > = await render.AutoMovieRenderCapture.run({
+      plan,
+      draw: (cell: IAutoMovieCaptureCell): Promise<IAutoMovieCaptureDrawing> =>
+        session.drawing(cell, plan),
+      folder,
+      revision: readProductionRevision(host.root),
+      match: "cell",
+      ...(props.section === undefined ? {} : { section: props.section }),
+      ...(props.resume === undefined ? {} : { resume: props.resume }),
+    });
     completed?.();
     warnings.push(...(captured.warnings ?? []));
     return { ...captured, ...(warnings.length === 0 ? {} : { warnings }) };

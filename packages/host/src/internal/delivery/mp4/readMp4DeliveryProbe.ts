@@ -5,7 +5,7 @@ import type {
   IAutoMovieProductionVideoProfile,
 } from "@automovie/interface";
 
-import type { IAutoMovieCliDeliveryProbe } from "../../../delivery/IAutoMovieCliDeliveryProbe";
+import type { IAutoMovieHostDeliveryProbe } from "../../../delivery/IAutoMovieHostDeliveryProbe";
 import type { IMp4Box } from "./IMp4Box";
 import type { IMp4Edit } from "./IMp4Edit";
 import type { IMp4File } from "./IMp4File";
@@ -54,7 +54,7 @@ import { readMp4TrackHandler } from "./readMp4TrackHandler";
 export function readMp4DeliveryProbe(
   { fileType, movie }: IMp4File,
   srgb: Readonly<IAutoMovieProductionVideoProfile["color"]>,
-): IAutoMovieCliDeliveryProbe {
+): IAutoMovieHostDeliveryProbe {
   if (movie === undefined) throw new Error("the file has no moov box");
   const root: IMp4Box = {
     type: "moov",
@@ -213,7 +213,7 @@ function readVideo(
   for (let k: number = 0; k < 9; k++)
     matrix.push(movie.readInt32BE(readMp4Field(header, matrixAt + k * 4, 4)));
 
-  const samples: ReturnType<typeof readMp4SampleTiming> = readMp4SampleTiming(
+  const samples: Omit<IAutoMovieProductionVideoProbe["samples"],"timescale"> = readMp4SampleTiming(
     movie,
     timing.table,
   );

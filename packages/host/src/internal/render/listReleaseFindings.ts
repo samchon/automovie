@@ -4,7 +4,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
-import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IBlockingGroup } from "./IBlockingGroup";
 
 /**
@@ -15,7 +15,7 @@ import type { IBlockingGroup } from "./IBlockingGroup";
  * render skips `black`, which reads a transparent frame as black.
  */
 export function listReleaseFindings(
-  gate: AutoMovieCliRender.IRenderVideoReleasePolicy,
+  gate: AutoMovieHostRender.IRenderVideoReleasePolicy,
   diagnostics: IAutoMovieDrawnVideoResult["diagnostics"] | null,
   delivery: readonly IAutoMovieDeliveryContentAudit.IFinding[],
   skip: readonly string[] = [],

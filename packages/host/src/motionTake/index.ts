@@ -1,2 +1,2 @@
-export * from "./AutoMovieCliMotionTake";
-export * from "./IAutoMovieCliMotionTakeSource";
+export * from "./AutoMovieHostMotionTake";
+export * from "./IAutoMovieHostMotionTakeSource";

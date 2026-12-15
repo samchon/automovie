@@ -1,3 +1,4 @@
+import type { IDeliveryDecode } from "./IDeliveryDecode";
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 /**
@@ -115,7 +116,7 @@ export async function readDeliveryDecode(
 
   const {
     AutoMovieCoreFrameClock,
-  }: typeof import("@automovie/core") = await import("@automovie/core");
+  } = await import("@automovie/core");
   const first: IFrame | undefined = frames[0];
   const last: IFrame | undefined = frames.at(-1);
   if (
@@ -194,20 +195,7 @@ interface IMarker {
 /**
  * Decoded streams and the listed primary audio stream when present.
  */
-interface IDeliveryDecode {
-  /**
-   * Native video presentation and observations.
-   */
-  video: IAutoMovieDeliveryContentAudit.IStream;
-  /**
-   * Audio availability before the host's separate decode.
-   */
-  audio: IAutoMovieDeliveryContentAudit.IStream;
-  /**
-   * The listed primary audio stream for the second decoder pass.
-   */
-  audioIndex?: number;
-}
+
 
 /**
  * Resolves paired transitions to exact decoded frame starts, allowing an open

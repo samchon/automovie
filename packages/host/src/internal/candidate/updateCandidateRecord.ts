@@ -1,12 +1,12 @@
-import type { IAutoMovieCliCandidateChange } from "../../candidate/IAutoMovieCliCandidateChange";
-import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
+import type { IAutoMovieHostCandidateChange } from "../../candidate/IAutoMovieHostCandidateChange";
+import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 
 /** Apply an ordered review transition to a first-candidate record. */
 export function updateCandidateRecord(
   output: string,
-  record: IAutoMovieCliCandidateRecord | null,
-  change: IAutoMovieCliCandidateChange,
-): IAutoMovieCliCandidateRecord {
+  record: IAutoMovieHostCandidateRecord | null,
+  change: IAutoMovieHostCandidateChange,
+): IAutoMovieHostCandidateRecord {
   if (change.type === "open") {
     if (record !== null)
       throw new Error(`The candidate record of ${output} is already open.`);
@@ -32,7 +32,7 @@ export function updateCandidateRecord(
     follow(change.candidate.presentedAt, record.openedAt, "intake");
     return { ...record, candidate: change.candidate };
   }
-  const candidate: IAutoMovieCliCandidateRecord.ICandidate | null =
+  const candidate: IAutoMovieHostCandidateRecord.ICandidate | null =
     record.candidate;
   if (candidate === null)
     throw new Error(`Present the first candidate of ${output} first.`);

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieCliCandidateRate } from "../../candidate/IAutoMovieCliCandidateRate";
-import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
+import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
+import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { rateCandidates } from "./rateCandidates";
 
 const OPENED: string = "2026-04-01T00:00:00.000Z";
@@ -10,15 +10,18 @@ const REVIEWED: string = "2026-04-01T03:00:00.000Z";
 
 describe("rateCandidates", () => {
   test("separates production and commission groups in their declared order", () => {
-    const records: IAutoMovieCliCandidateRecord[] = [
-      makeRecord("assisted", { production: "assisted", requests: ["correction"] }),
+    const records: IAutoMovieHostCandidateRecord[] = [
+      makeRecord("assisted", {
+        production: "assisted",
+        requests: ["correction"],
+      }),
       makeRecord("film", { commission: "direct-film", pending: true }),
       makeRecord("independent", {}),
     ];
-    const actual: IAutoMovieCliCandidateRate[] = rateCandidates(records);
+    const actual: IAutoMovieHostCandidateRate[] = rateCandidates(records);
     const expected: readonly [
-      IAutoMovieCliCandidateRecord.Production,
-      IAutoMovieCliCandidateRecord.Commission,
+      IAutoMovieHostCandidateRecord.Production,
+      IAutoMovieHostCandidateRecord.Commission,
       number | null,
     ][] = [
       ["independent", "motion-hint", 0],
@@ -27,7 +30,7 @@ describe("rateCandidates", () => {
     ];
     assert.equal(actual.length, expected.length);
     for (const [index, [production, commission, rate]] of expected.entries()) {
-      const result: IAutoMovieCliCandidateRate = actual[index]!;
+      const result: IAutoMovieHostCandidateRate = actual[index]!;
       assert.deepEqual(
         [result.production, result.commission],
         [production, commission],
@@ -42,7 +45,7 @@ describe("rateCandidates", () => {
   });
 
   test("counts only decided candidates in the rate and keeps all requests and costs", () => {
-    const sample: IAutoMovieCliCandidateRecord[] = [
+    const sample: IAutoMovieHostCandidateRecord[] = [
       makeRecord("accepted", { cost: { amount: 10, unit: "USD" } }),
       makeRecord("corrected", {
         delaySeconds: 7200,
@@ -54,12 +57,12 @@ describe("rateCandidates", () => {
       makeRecord("absent", { delaySeconds: null }),
       makeRecord("accepted-tokens", { cost: { amount: 2000, unit: "tokens" } }),
     ];
-    const [result]: IAutoMovieCliCandidateRate[] = rateCandidates(sample);
+    const [result]: IAutoMovieHostCandidateRate[] = rateCandidates(sample);
     assert.ok(result !== undefined);
-    const { correctionRate, ...totals }: IAutoMovieCliCandidateRate = result;
+    const { correctionRate, ...totals }: IAutoMovieHostCandidateRate = result;
     // Elapsed: 3600 + 7200 + 1800 + 3600 (pending) + 3600 = 19800 s; the
     // absent candidate adds nothing. Decided: corrected, revised, 2 accepted.
-    const expected: Omit<IAutoMovieCliCandidateRate, "correctionRate"> = {
+    const expected: Omit<IAutoMovieHostCandidateRate, "correctionRate"> = {
       production: "independent",
       commission: "motion-hint",
       records: 6,
@@ -80,17 +83,17 @@ describe("rateCandidates", () => {
   });
 
   test("sums literal cost units without consulting the object prototype", () => {
-    const records: IAutoMovieCliCandidateRecord[] = [
+    const records: IAutoMovieHostCandidateRecord[] = [
       makeRecord("first", { cost: { amount: 2, unit: "constructor" } }),
       makeRecord("second", { cost: { amount: 3, unit: "constructor" } }),
       makeRecord("third", { cost: { amount: 4, unit: "__proto__" } }),
     ];
-    const [forward]: IAutoMovieCliCandidateRate[] = rateCandidates(records);
-    const [reverse]: IAutoMovieCliCandidateRate[] = rateCandidates(
+    const [forward]: IAutoMovieHostCandidateRate[] = rateCandidates(records);
+    const [reverse]: IAutoMovieHostCandidateRate[] = rateCandidates(
       [...records].reverse(),
     );
     assert.ok(forward && reverse);
-    const expected: IAutoMovieCliCandidateRate["cost"] = {
+    const expected: IAutoMovieHostCandidateRate["cost"] = {
       constructor: 5,
       ["__proto__"]: 4,
     };
@@ -102,18 +105,18 @@ describe("rateCandidates", () => {
 });
 
 interface ICandidateFixture {
-  production?: IAutoMovieCliCandidateRecord.Production;
-  commission?: IAutoMovieCliCandidateRecord.Commission;
+  production?: IAutoMovieHostCandidateRecord.Production;
+  commission?: IAutoMovieHostCandidateRecord.Commission;
   delaySeconds?: number | null;
-  requests?: readonly IAutoMovieCliCandidateRecord.RequestType[];
+  requests?: readonly IAutoMovieHostCandidateRecord.RequestType[];
   pending?: boolean;
-  cost?: IAutoMovieCliCandidateRecord.ICost;
+  cost?: IAutoMovieHostCandidateRecord.ICost;
 }
 
 function makeRecord(
   output: string,
   fixture: ICandidateFixture,
-): IAutoMovieCliCandidateRecord {
+): IAutoMovieHostCandidateRecord {
   const delay: number | null =
     fixture.delaySeconds === undefined ? 3600 : fixture.delaySeconds;
   const presentedAt: string = new Date(
@@ -140,8 +143,8 @@ function makeRecord(
           },
     requests: (fixture.requests ?? []).map(
       (
-        type: IAutoMovieCliCandidateRecord.RequestType,
-      ): IAutoMovieCliCandidateRecord.IRequest => ({
+        type: IAutoMovieHostCandidateRecord.RequestType,
+      ): IAutoMovieHostCandidateRecord.IRequest => ({
         type,
         note: type + " at " + presentedAt,
         at: presentedAt,

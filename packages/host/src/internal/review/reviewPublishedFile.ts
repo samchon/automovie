@@ -8,8 +8,8 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
-import type { IAutoMovieCliReviewObservation } from "../../review/IAutoMovieCliReviewObservation";
+import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
+import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
 import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
@@ -24,16 +24,16 @@ import { sameReviewFile } from "./sameReviewFile";
 
 /** Read and record a review of a published file. */
 export async function reviewPublishedFile(
-  props: AutoMovieCliReviewTypes.ReviewFileProps,
-): Promise<IAutoMovieCliReviewObservation> {
-  const { root, options }: AutoMovieCliReviewTypes.ReviewFileProps = props;
+  props: AutoMovieHostReview.IReviewFileProps,
+): Promise<IAutoMovieHostReviewObservation> {
+  const { root, options }: AutoMovieHostReview.IReviewFileProps = props;
   const out: string = path.resolve(
     root,
     options.out ?? path.join("media", "automovie", "review", randomUUID()),
   );
 
   if (options.type === "replay") {
-    const previous: IAutoMovieCliReviewObservation = readReviewObservation(
+    const previous: IAutoMovieHostReviewObservation = readReviewObservation(
       await json(path.resolve(root, options.mark)),
     );
     const file: string = path.resolve(root, options.file ?? previous.file);
@@ -51,7 +51,7 @@ export async function reviewPublishedFile(
     return previous;
   }
 
-  let previous: IAutoMovieCliReviewObservation | null;
+  let previous: IAutoMovieHostReviewObservation | null;
   let note: string;
   if (options.type === "rebind") {
     previous = readReviewObservation(
@@ -79,9 +79,9 @@ export async function reviewPublishedFile(
     report.delivery,
     sha256,
   );
-  const observed: IAutoMovieCliReviewObservation["observed"] =
+  const observed: IAutoMovieHostReviewObservation["observed"] =
     clock === null ? null : windowAt(clock, options.requested);
-  const mark: IAutoMovieCliReviewObservation = {
+  const mark: IAutoMovieHostReviewObservation = {
     version: 1,
     subject: report.subject,
     file: relative(root, file),
@@ -143,12 +143,10 @@ export async function reviewPublishedFile(
  * a rebound mark's again. A pick needs one instant and a module.
  */
 function readPick(
-  options:
-    | AutoMovieCliReviewTypes.ICreateMark
-    | AutoMovieCliReviewTypes.IRebindMark,
-  previous: IAutoMovieCliReviewObservation | null,
+  options: AutoMovieHostReview.ICreateMark | AutoMovieHostReview.IRebindMark,
+  previous: IAutoMovieHostReviewObservation | null,
 ): IReviewPick | null {
-  const earlier: IAutoMovieCliReviewObservation.IPicks | undefined =
+  const earlier: IAutoMovieHostReviewObservation.IPicks | undefined =
     previous?.picks;
   const points: string | null =
     options.pick ??
@@ -189,24 +187,16 @@ function readPick(
  */
 async function drawPicks(
   props: IDrawPicksProps,
-): Promise<IAutoMovieCliReviewObservation.IPicks> {
+): Promise<IAutoMovieHostReviewObservation.IPicks> {
   const { pick, root }: IDrawPicksProps = props;
-  const captured: AutoMovieCliReviewTypes.IPickCaptureRecord =
-    await props.capture([
-      "--module",
-      pick.module,
-      ...(pick.props === null ? [] : ["--props", pick.props]),
-      "--out",
-      props.out,
-      "--subject",
-      props.subject,
-      "--at",
-      String(props.seconds),
-      "--views",
-      "film",
-      "--pick",
-      pick.points,
-    ]);
+  const captured: AutoMovieHostReview.IPickCaptureRecord = await props.capture({
+    module: pick.module,
+    props: pick.props,
+    out: props.out,
+    subject: props.subject,
+    seconds: props.seconds,
+    points: pick.points,
+  });
   // The record keeps its request as text entries and each pick its own point.
   const written: unknown = JSON.parse(captured.text);
   const row: unknown =
@@ -223,9 +213,7 @@ async function drawPicks(
     Array.isArray(entry) && typeof entry[1] === "string"
       ? entry[1].split(",").length
       : 0;
-  const {
-    AutoMovieCoreCaptureRecord,
-  }: typeof import("@automovie/core") = await import("@automovie/core");
+  const { AutoMovieCoreCaptureRecord } = await import("@automovie/core");
   const results: IAutoMovieInspectionPick[] | null =
     record(row) && row.success === true
       ? AutoMovieCoreCaptureRecord.picks(row.picks)
@@ -256,7 +244,7 @@ async function drawPicks(
  */
 function describePicks(
   root: string,
-  picks: IAutoMovieCliReviewObservation.IPicks,
+  picks: IAutoMovieHostReviewObservation.IPicks,
 ): string {
   return [
     `picks: ${picks.source}. They describe the production as it builds now at ${picks.seconds} s; that the same source drew the delivered file is not proven unless its render report proves it.`,
@@ -283,7 +271,7 @@ function describePicks(
 
 async function hashReviewFile(
   file: string,
-  previous: IAutoMovieCliReviewObservation | null,
+  previous: IAutoMovieHostReviewObservation | null,
 ): Promise<string> {
   try {
     return await hashFile(file);
@@ -344,9 +332,7 @@ async function readClock(
   delivery: unknown,
   sha256: string,
 ): Promise<IAutoMovieReviewClock | null> {
-  const {
-    AutoMovieCoreFrameClock,
-  }: typeof import("@automovie/core") = await import("@automovie/core");
+  const { AutoMovieCoreFrameClock } = await import("@automovie/core");
   if (
     !record(delivery) ||
     !record(delivery.source) ||
@@ -393,8 +379,8 @@ async function readClock(
  */
 function windowAt(
   clock: IAutoMovieReviewClock,
-  requested: IAutoMovieCliReviewObservation["requested"],
-): NonNullable<IAutoMovieCliReviewObservation["observed"]> {
+  requested: IAutoMovieHostReviewObservation["requested"],
+): NonNullable<IAutoMovieHostReviewObservation["observed"]> {
   const end: number = reviewFileImplementationSeconds(clock, clock.frameCount);
   if (requested.from >= end || (requested.to !== null && requested.to > end))
     throw new Error(
@@ -432,7 +418,8 @@ function firstBoundaryAtOrAfter(
   let last: number = clock.frameCount;
   while (first < last) {
     const middle: number = first + Math.floor((last - first) / 2);
-    if (reviewFileImplementationSeconds(clock, middle) < time) first = middle + 1;
+    if (reviewFileImplementationSeconds(clock, middle) < time)
+      first = middle + 1;
     else last = middle;
   }
   return first;
@@ -442,7 +429,10 @@ function firstBoundaryAtOrAfter(
  * Seconds relative to the published presentation zero, derived from native
  * ticks.
  */
-function reviewFileImplementationSeconds(clock: IAutoMovieReviewClock, frame: number): number {
+function reviewFileImplementationSeconds(
+  clock: IAutoMovieReviewClock,
+  frame: number,
+): number {
   return timestampSeconds({
     ticks: frame * clock.ticksPerFrame,
     timeBase: clock.timeBase,
@@ -464,8 +454,8 @@ function timestampSeconds(
 function resolveCut(
   cut: unknown,
   clock: IAutoMovieReviewClock | null,
-  observed: IAutoMovieCliReviewObservation["observed"],
-): IAutoMovieCliReviewObservation["cut"] {
+  observed: IAutoMovieHostReviewObservation["observed"],
+): IAutoMovieHostReviewObservation["cut"] {
   if (
     !Array.isArray(cut) ||
     cut.length === 0 ||
@@ -542,7 +532,7 @@ async function replay(props: IReplayProps): Promise<void> {
     firstFrame,
     endFrame,
     frameCount,
-  }: IAutoMovieCliReviewObservation.IObserved = mark.observed;
+  }: IAutoMovieHostReviewObservation.IObserved = mark.observed;
   const frames: number[] = [
     ...new Set([
       Math.max(0, firstFrame - 1),
@@ -597,8 +587,10 @@ async function replay(props: IReplayProps): Promise<void> {
  * A short display address keeps the request distinct from native frame
  * coverage.
  */
-function reviewFileImplementationAddress(mark: IAutoMovieCliReviewObservation): string {
-  const { requested, observed }: IAutoMovieCliReviewObservation = mark;
+function reviewFileImplementationAddress(
+  mark: IAutoMovieHostReviewObservation,
+): string {
+  const { requested, observed }: IAutoMovieHostReviewObservation = mark;
   const position: string =
     requested.to === null
       ? `requested ${requested.from} s`
@@ -615,7 +607,7 @@ function reviewFileImplementationAddress(mark: IAutoMovieCliReviewObservation): 
  * Reports the old address and any verified absence from a replacement cut.
  */
 function originalAddress(
-  old: IAutoMovieCliReviewObservation,
+  old: IAutoMovieHostReviewObservation,
   replacement: IOriginalAddressReplacement | null,
 ): string {
   const description: string = `Original ${old.file}, ${reviewFileImplementationAddress(old)}.`;
@@ -691,7 +683,7 @@ interface IReplayProps {
   env: Readonly<Record<string, string | undefined>>;
   out: string;
   file: string;
-  mark: IAutoMovieCliReviewObservation;
+  mark: IAutoMovieHostReviewObservation;
 }
 
 interface IOriginalAddressReplacement {
@@ -751,5 +743,5 @@ interface IDrawPicksProps {
   /**
    * The capture that draws the cell.
    */
-  capture: AutoMovieCliReviewTypes.PickCapture;
+  capture: AutoMovieHostReview.IPickCapture;
 }

@@ -1,3 +1,4 @@
+import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 import type {
   IAutoMovieProductionCheck,
   IAutoMovieProductionCheckMeasurement,
@@ -6,8 +7,7 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { AutoMovieCliProduction } from "../../../production/AutoMovieCliProduction";
-import { runCaptureCommand } from "../../capture/runCaptureCommand";
+import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import { hashBytes } from "../../file/hashBytes";
 import { hashFile } from "../../file/hashFile";
 import { hashText } from "../../file/hashText";
@@ -23,7 +23,7 @@ import { writeProductionCheckReceipt } from "./writeProductionCheckReceipt";
 
 /** Verify selected production checks and write their receipt. */
 export async function runProductionCheck(
-  props: AutoMovieCliProduction.IRunCheckInput,
+  props: AutoMovieHostProduction.IRunCheckInput,
 ): Promise<IAutoMovieProductionCheck.IReport> {
   const { options, root }: typeof props = props;
   const targets: Map<string, IAutoMovieProductionCheck> = new Map();
@@ -89,7 +89,7 @@ export async function runProductionCheck(
 
   const items: IAutoMovieProductionCheck.IResult[] = [];
   let revision: string | undefined;
-  const inputScope: AutoMovieProductionCheckInputScope =
+  const inputScope: ICreateProductionCheckInputScopeResult =
     createProductionCheckInputScope(root);
   const hashMedia: (file: string) => Promise<string> =
     createProductionCheckMediaHash();
@@ -111,6 +111,7 @@ export async function runProductionCheck(
             : await evaluate({
                 root,
                 env: props.env,
+                capture: props.capture,
                 target: target.id,
                 check,
                 execute,
@@ -195,9 +196,6 @@ interface IReceipt {
 /**
  * Lazily resolved boundaries for explicitly named production inputs.
  */
-type AutoMovieProductionCheckInputScope = ReturnType<
-  typeof createProductionCheckInputScope
->;
 
 /**
  * Read a check's owning evidence or produce an explicit local or capture run.
@@ -208,7 +206,11 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     return inspectProductionCheckDelivery(check, root, props.hashMedia);
   if (check.kind === "review")
     return inspectProductionCheckReview(check, root, props.hashMedia);
-  if (check.kind !== "measure" && check.kind !== "capture" && check.kind !== "validate")
+  if (
+    check.kind !== "measure" &&
+    check.kind !== "capture" &&
+    check.kind !== "validate"
+  )
     throw new Error("Unknown verification check kind.");
 
   const file: string = path.join(
@@ -247,14 +249,16 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
       )
         return {
           state: "stale",
-          message: "The validation receipt format changed. Run the validation again.",
+          message:
+            "The validation receipt format changed. Run the validation again.",
         };
       if (retained.signature !== signature)
         return {
           state: "stale",
-          message: check.kind === "validate"
-            ? "The criterion, inputs or AutoMovie SDK changed. Run the validation again."
-            : "The criterion or input bytes changed. Run the measurement again.",
+          message:
+            check.kind === "validate"
+              ? "The criterion, inputs or AutoMovie SDK changed. Run the validation again."
+              : "The criterion or input bytes changed. Run the measurement again.",
         };
       // A run without a measured quantity recorded why it failed.
       if (check.kind === "validate" || retained.measurement === undefined)
@@ -291,9 +295,10 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     )
       return {
         state: "stale",
-        message: check.kind === "validate"
-          ? "Inputs or the AutoMovie SDK changed while validation ran. Run it again."
-          : "Inputs changed while the measurement ran. Run it again.",
+        message:
+          check.kind === "validate"
+            ? "Inputs or the AutoMovie SDK changed while validation ran. Run it again."
+            : "Inputs changed while the measurement ran. Run it again.",
       };
     await writeReceipt(file, {
       signature,
@@ -310,12 +315,13 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     const signature: string = await props.inputScope.identify(check);
     let serializedRecord: string | undefined;
     try {
-      await runCaptureCommand({
+      if (!props.capture)
+        throw new Error("Running this check requires a capture adapter.");
+      await props.capture({
         root,
         env: props.env,
         args: check.capture,
         expectedRecord: recordPath,
-        write: (): void => {},
         recorded: (_file: string, serialized: string): void => {
           serializedRecord = serialized;
         },
@@ -484,11 +490,12 @@ interface IRunProductionCheckPlan {
 
 interface IEvaluateProps {
   readonly root: string;
+  readonly capture: AutoMovieHostProduction.IRunCheckInput["capture"];
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly target: string;
   readonly check: IAutoMovieProductionCheck.ICheck;
   readonly execute: boolean;
-  readonly inputScope: AutoMovieProductionCheckInputScope;
+  readonly inputScope: ICreateProductionCheckInputScopeResult;
   readonly measurementSources?: (
     file: string | undefined,
   ) => ReadonlyMap<string, string>;

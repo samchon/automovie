@@ -1,2 +1,1 @@
-export * from "./AutoMovieCliRender";
-export type * from "./AutoMovieCliRenderTypes";
+export * from "./AutoMovieHostRender";

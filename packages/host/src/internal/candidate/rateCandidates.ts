@@ -1,13 +1,13 @@
-import type { IAutoMovieCliCandidateRate } from "../../candidate/IAutoMovieCliCandidateRate";
-import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
+import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
+import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { readCandidateOutcome } from "./readCandidateOutcome";
 
-const PRODUCTIONS: readonly IAutoMovieCliCandidateRecord.Production[] = [
+const PRODUCTIONS: readonly IAutoMovieHostCandidateRecord.Production[] = [
   "independent",
   "assisted",
 ];
 
-const COMMISSIONS: readonly IAutoMovieCliCandidateRecord.Commission[] = [
+const COMMISSIONS: readonly IAutoMovieHostCandidateRecord.Commission[] = [
   "screenplay",
   "motion-hint",
   "direct-film",
@@ -17,13 +17,13 @@ const COMMISSIONS: readonly IAutoMovieCliCandidateRecord.Commission[] = [
 
 /** Summarize review and resource outcomes for each represented sample group. */
 export function rateCandidates(
-  records: readonly IAutoMovieCliCandidateRecord[],
-): IAutoMovieCliCandidateRate[] {
-  const rates: IAutoMovieCliCandidateRate[] = [];
+  records: readonly IAutoMovieHostCandidateRecord[],
+): IAutoMovieHostCandidateRate[] {
+  const rates: IAutoMovieHostCandidateRate[] = [];
   for (const production of PRODUCTIONS)
     for (const commission of COMMISSIONS) {
-      const group: IAutoMovieCliCandidateRecord[] = records.filter(
-        (record: IAutoMovieCliCandidateRecord): boolean =>
+      const group: IAutoMovieHostCandidateRecord[] = records.filter(
+        (record: IAutoMovieHostCandidateRecord): boolean =>
           record.production === production && record.commission === commission,
       );
       if (group.length !== 0)
@@ -34,18 +34,18 @@ export function rateCandidates(
 
 /** Count one group's outcomes, requests, elapsed time and cost. */
 function summarizeCandidateGroup(
-  production: IAutoMovieCliCandidateRecord.Production,
-  commission: IAutoMovieCliCandidateRecord.Commission,
-  group: readonly IAutoMovieCliCandidateRecord[],
-): IAutoMovieCliCandidateRate {
-  const outcomes: Record<IAutoMovieCliCandidateRecord.Outcome, number> = {
+  production: IAutoMovieHostCandidateRecord.Production,
+  commission: IAutoMovieHostCandidateRecord.Commission,
+  group: readonly IAutoMovieHostCandidateRecord[],
+): IAutoMovieHostCandidateRate {
+  const outcomes: Record<IAutoMovieHostCandidateRecord.Outcome, number> = {
     "no-candidate": 0,
     pending: 0,
     corrected: 0,
     revised: 0,
     accepted: 0,
   };
-  const requests: Record<IAutoMovieCliCandidateRecord.RequestType, number> = {
+  const requests: Record<IAutoMovieHostCandidateRecord.RequestType, number> = {
     correction: 0,
     revision: 0,
   };
@@ -55,7 +55,7 @@ function summarizeCandidateGroup(
   for (const record of group) {
     outcomes[readCandidateOutcome(record)] += 1;
     for (const request of record.requests) requests[request.type] += 1;
-    const candidate: IAutoMovieCliCandidateRecord.ICandidate | null =
+    const candidate: IAutoMovieHostCandidateRecord.ICandidate | null =
       record.candidate;
     if (candidate === null) continue;
     elapsedSeconds +=

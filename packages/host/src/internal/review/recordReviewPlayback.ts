@@ -1,14 +1,15 @@
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import * as fs from "node:fs/promises";
 
-import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
+import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
 
 /** Record an inspector playback through a browser context. */
 export async function recordReviewPlayback(
-  props: AutoMovieCliReviewTypes.PlaybackProps,
-): Promise<AutoMovieCliReviewTypes.PlaybackRecord> {
+  props: AutoMovieHostReview.IPlaybackProps,
+): Promise<AutoMovieHostReview.IPlaybackRecord> {
   const chromium: IRecordingChromium = props.chromium as IRecordingChromium;
-  const plan: ReturnType<typeof planCaptureChromiumLaunch> =
+  const plan: AutoMovieHostCapture.IChromiumLaunchPlan =
     planCaptureChromiumLaunch("gpu", props.env);
   await fs.mkdir(props.out, { recursive: true });
   const browser: IRecordingBrowser = await chromium.launch({
@@ -110,9 +111,7 @@ const READOUT: RegExp = /\d+\.\d+ \/ \d+\.\d+ s/u;
  * The part of `playwright-core`'s `chromium` a playback recording calls.
  */
 interface IRecordingChromium {
-  launch(
-    options: IRecordingChromiumLaunchOptions,
-  ): Promise<IRecordingBrowser>;
+  launch(options: IRecordingChromiumLaunchOptions): Promise<IRecordingBrowser>;
 }
 
 interface IRecordingChromiumLaunchOptions {

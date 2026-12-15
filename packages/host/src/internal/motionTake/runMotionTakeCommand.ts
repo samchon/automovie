@@ -1,8 +1,7 @@
+import { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
 import { MOTION_TAKE_FORMS } from "./MOTION_TAKE_FORMS";
-import { openMotionTake } from "./openMotionTake";
 
 /**
  * Dispatch a motion-take operation for the production.
@@ -13,7 +12,7 @@ import { openMotionTake } from "./openMotionTake";
 export async function runMotionTakeCommand(props: {
   root: string;
   args: readonly string[];
-}): Promise<IAutoMovieResult<string, AutoMovieCliMotionTake.IOpenError, AutoMovieCliMotionTake.IOpenFallback | null>> {
+}): Promise<IAutoMovieResult<string, AutoMovieHostMotionTake.IOpenError, AutoMovieHostMotionTake.IOpenFallback | null>> {
   const [mode, source, artifact, seconds, entry, side, ...rest]: readonly string[] =
     props.args;
   const form: string | undefined = MOTION_TAKE_FORMS.find(
@@ -51,7 +50,7 @@ export async function runMotionTakeCommand(props: {
     if (rest.length !== 0) refuse(unexpected(rest[0]));
   } else if (seconds !== undefined) refuse(unexpected(seconds));
 
-  const opened: Awaited<ReturnType<typeof openMotionTake>> = await openMotionTake({
+  const opened: IAutoMovieResult<AutoMovieHostMotionTake.IOpenResult, AutoMovieHostMotionTake.IOpenError, AutoMovieHostMotionTake.IOpenFallback | null> = await AutoMovieHostMotionTake.open({
     root: props.root,
     source,
     artifact,
@@ -69,11 +68,11 @@ export async function runMotionTakeCommand(props: {
         : {}),
   });
   if (!opened.success) return opened;
-  const { take, replay }: AutoMovieCliMotionTake.IOpenResult = opened.value;
+  const { take, replay }: AutoMovieHostMotionTake.IOpenResult = opened.value;
   if (mode !== "open") return { ...opened, value: JSON.stringify(take) };
 
   const secondsAtAnchor: number = take.anchor.sourceSeconds;
-  const performance: AutoMovieCliMotionTake.IPerformance = replay.performanceAt(
+  const performance: AutoMovieHostMotionTake.IPerformance = replay.performanceAt(
     secondsAtAnchor,
   );
   const value: string = JSON.stringify({

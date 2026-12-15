@@ -1,3 +1,5 @@
+import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
+import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieLoudnessMeter,
@@ -35,7 +37,7 @@ export async function decodeDeliveryAudio(
   presented: IDeliveryAudioTiming | undefined,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
-  const audioLog: ReturnType<typeof createDeliveryAudioLog> =
+  const audioLog: IDeliveryAudioLog =
     createDeliveryAudioLog();
   let partialLine: string = "";
   let pendingBytes: number = 0;
@@ -44,7 +46,7 @@ export async function decodeDeliveryAudio(
 
   function consumeLine(line: string): void {
     audioLog.push(line);
-    const format: ReturnType<typeof audioLog.format> = audioLog.format();
+    const format: IDeliveryAudioLog.IFormat | undefined = audioLog.format();
     if (state.scan !== undefined || format === undefined) return;
     state.scan = createDeliveryAudioScan(
       format,
@@ -100,5 +102,5 @@ export async function decodeDeliveryAudio(
 const MAXIMUM_PENDING_PCM: number = 1024 * 1024;
 
 interface IDecodeDeliveryAudioState {
-  scan?: ReturnType<typeof createDeliveryAudioScan>;
+  scan?: IDeliveryAudioScan;
 }

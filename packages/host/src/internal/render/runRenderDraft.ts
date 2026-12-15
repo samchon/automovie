@@ -1,6 +1,8 @@
+import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSamplingEven,
+  IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
@@ -13,8 +15,7 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
-import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
+import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
@@ -22,39 +23,57 @@ import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
 /** Stream a bounded review clip to its own file and release the draw host. */
 export async function runRenderDraft(
   props: IRunRenderDraftProps,
-): Promise<IAutoMovieResult<IRenderDraftOutput, IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError, null>> {
+): Promise<
+  IAutoMovieResult<
+    AutoMovieHostRender.IDraftOutput,
+    IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+    null
+  >
+> {
   const { root, env, options, request }: IRunRenderDraftProps = props;
   const sampling: typeof request.sampling = request.sampling;
   if (sampling.kind !== "even" || request.views.length !== 1)
     return {
       success: false,
       value: null,
-      errors: [{
-        domain: "video-encoding", kind: "preview-range", severity: "error",
-        path: "$input.request", value: { sampling: request.sampling, views: request.views },
-        expected: "An evenly sampled interval in exactly one inspection view.",
-        reason: "Render --draft needs one view and an even interval",
-        fix: "Choose one view and an even from, to and rate interval.",
-      }],
+      errors: [
+        {
+          domain: "video-encoding",
+          kind: "preview-range",
+          severity: "error",
+          path: "$input.request",
+          value: { sampling: request.sampling, views: request.views },
+          expected:
+            "An evenly sampled interval in exactly one inspection view.",
+          reason: "Render --draft needs one view and an even interval",
+          fix: "Choose one view and an even from, to and rate interval.",
+        },
+      ],
     };
-  const sessionHost: AutoMovieCliCaptureHost = await AutoMovieCliCaptureHost.open(
-    {
+  const sessionHost: AutoMovieHostCaptureSession =
+    await AutoMovieHostCaptureSession.open({
       root,
       env,
       module: options.module,
       backend: options.backend,
       timeout: options.timeout,
-      ...(options.supersample === undefined ? {} : { supersample: options.supersample }),
-    },
-  );
+      ...(options.supersample === undefined
+        ? {}
+        : { supersample: options.supersample }),
+    });
   let stage: string | undefined;
   const retired: IAutoMovieVideoEncodingError[] = [];
-  let outcome: Awaited<ReturnType<typeof draft>>;
+  let outcome: AutoMovieHostRender.IDraftOutcome;
   try {
     outcome = await draft(sampling);
   } catch (primary: unknown) {
     await dispose();
-    if (retired.length !== 0) throw new AggregateError([primary, ...retired.map(({ value }) => value)], "Draft rendering and resource retirement failed", { cause: primary });
+    if (retired.length !== 0)
+      throw new AggregateError(
+        [primary, ...retired.map(({ value }) => value)],
+        "Draft rendering and resource retirement failed",
+        { cause: primary },
+      );
     throw primary;
   }
   await dispose();
@@ -64,21 +83,33 @@ export async function runRenderDraft(
         ...outcome,
         warnings: [
           ...(outcome.warnings ?? []),
-          ...retired.map((finding): IAutoMovieVideoEncodingError => ({ ...finding, severity: "warning" })),
+          ...retired.map(
+            (finding): IAutoMovieVideoEncodingError => ({
+              ...finding,
+              severity: "warning",
+            }),
+          ),
         ],
       }
     : { ...outcome, errors: [...outcome.errors, ...retired] };
 
   async function draft(
     interval: IAutoMovieCaptureSamplingEven,
-  ): Promise<IAutoMovieResult<IRenderDraftOutput, IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError, null>> {
+  ): Promise<
+    IAutoMovieResult<
+      AutoMovieHostRender.IDraftOutput,
+      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+      null
+    >
+  > {
     const session: AutoMovieRenderDrawSession = await sessionHost.session({
       subject: request.subject,
       props: props.data,
     });
     const folder: string = path.resolve(
       root,
-      options.out ?? path.join("media", "automovie", session.subject.name, "previews"),
+      options.out ??
+        path.join("media", "automovie", session.subject.name, "previews"),
     );
     await fs.mkdir(folder, { recursive: true });
     const directory: string = await fs.mkdtemp(path.join(folder, ".draft-"));
@@ -87,7 +118,11 @@ export async function runRenderDraft(
     const outputPath: string = path.join(directory, filename);
     const { from, to, rate }: IAutoMovieCaptureSamplingEven = interval;
     const inspection: typeof request.inspection = request.inspection;
-    const rendered: Awaited<ReturnType<typeof props.render>> = await props.render({
+    const rendered: IAutoMovieResult<
+      IAutoMovieDrawnVideoResult,
+      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+      null
+    > = await props.render({
       ...options.draft,
       session,
       spec: PRODUCTION_RENDER_SPEC,
@@ -99,7 +134,9 @@ export async function runRenderDraft(
         ...inspection,
         marks: [
           ...inspection.marks,
-          ...(inspection.grid === null ? [] : ["grid", "grid/axis", "grid/origin"]),
+          ...(inspection.grid === null
+            ? []
+            : ["grid", "grid/axis", "grid/origin"]),
           ...(inspection.trail.length === 0 ? [] : ["trail", "trail/now"]),
         ],
       },
@@ -110,7 +147,9 @@ export async function runRenderDraft(
         ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
           const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, args);
           return {
-            writeFrame: ({ rgba }: IAutoMovieRenderDrawnVideoProps.IStreamFrame): Promise<void> =>
+            writeFrame: ({
+              rgba,
+            }: IAutoMovieRenderDrawnVideoProps.IStreamFrame): Promise<void> =>
               encoder.write(rgba),
             end: async (): Promise<void> => {
               await encoder.finish();
@@ -132,7 +171,10 @@ export async function runRenderDraft(
       },
     };
   }
-  async function retire(path: string, release: () => Promise<void>): Promise<void> {
+  async function retire(
+    path: string,
+    release: () => Promise<void>,
+  ): Promise<void> {
     try {
       await release();
     } catch (cause: unknown) {
@@ -151,27 +193,23 @@ export async function runRenderDraft(
   async function dispose(): Promise<void> {
     if (stage !== undefined) {
       const target: string = stage;
-      await retire("$input.stage", (): Promise<void> =>
-        fs.rm(target, { recursive: true, force: true }),
+      await retire(
+        "$input.stage",
+        (): Promise<void> => fs.rm(target, { recursive: true, force: true }),
       );
     }
-    await retire("$input.sessionHost.close", (): Promise<void> =>
-      sessionHost.close(),
+    await retire(
+      "$input.sessionHost.close",
+      (): Promise<void> => sessionHost.close(),
     );
   }
 }
 
-interface IRenderDraftOutput {
-  output: string;
-  frames: number;
-  backend: string;
-}
-
 interface IRunRenderDraftProps {
   root: string;
-  env: AutoMovieCliRenderTypes.RenderProps["env"];
-  options: AutoMovieCliRenderTypes.Options & {
-    draft: AutoMovieCliRenderTypes.IDraftRequest;
+  env: AutoMovieHostRender.IRenderProps["env"];
+  options: AutoMovieHostRender.IOptions & {
+    draft: AutoMovieHostRender.IDraftRequest;
   };
   request: IAutoMovieCapturePlanRequest;
   data: unknown;

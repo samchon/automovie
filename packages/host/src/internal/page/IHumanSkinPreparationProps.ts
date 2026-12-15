@@ -1,3 +1,4 @@
+import type * as Esbuild from "esbuild";
 /** What the runner needs beyond the request itself. */
 export interface IHumanSkinPreparationProps {
   /** The production root, resolving the entry's dependencies. */
@@ -13,7 +14,7 @@ export interface IHumanSkinPreparationProps {
   output: string;
 
   /** The production's esbuild, bundling the entry for the child. */
-  esbuild: typeof import("esbuild");
+  esbuild: typeof Esbuild;
 
   /** The most wall-clock time the child may take. */
   timeoutMs: number;

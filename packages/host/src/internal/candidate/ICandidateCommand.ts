@@ -1,9 +1,4 @@
-import type { ICandidateChangeCommand } from "./ICandidateChangeCommand";
-import type { ICandidatePresentCommand } from "./ICandidatePresentCommand";
-import type { ICandidateRateCommand } from "./ICandidateRateCommand";
+import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 
-/** A parsed `pnpm run candidate` command. */
-export type ICandidateCommand =
-  | ICandidateChangeCommand
-  | ICandidatePresentCommand
-  | ICandidateRateCommand;
+/** The candidate operation accepted by the production API. */
+export type ICandidateCommand = AutoMovieHostCandidate.IOperation;

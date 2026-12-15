@@ -2,24 +2,31 @@ import type { AutoMovieRenderDrawSession } from "@automovie/render";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
-import type { IAutoMovieCliChromium } from "../../capture/IAutoMovieCliChromium";
+import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
+import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import { openCaptureSession } from "./openCaptureSession";
 
-type Page = Awaited<ReturnType<IAutoMovieCliChromium.IBrowser["newPage"]>>;
+type Page = Awaited<ReturnType<IAutoMovieHostChromium.IBrowser["newPage"]>>;
 type OpenProps = AutoMovieRenderDrawSession.IOpenProps;
 
 describe("openCaptureSession", () => {
   test("exposes progress before mounting and forwards native beauty sampling", async (): Promise<void> => {
     const events: string[] = [];
-    const fixture: IFixture = createFixture(async (props: OpenProps): Promise<never> => {
-      events.push("open");
-      assert.equal(props.props.supersample, 1);
-      throw new Error("finished");
-    });
-    fixture.page.exposeFunction = async (name: string): Promise<void> => { events.push(name); };
+    const fixture: IFixture = createFixture(
+      async (props: OpenProps): Promise<never> => {
+        events.push("open");
+        assert.equal(props.props.supersample, 1);
+        throw new Error("finished");
+      },
+    );
+    fixture.page.exposeFunction = async (name: string): Promise<void> => {
+      events.push(name);
+    };
     await assert.rejects(
-      openCaptureSession({ ...fixture.host, supersample: 1 }, { subject: null, props: null }),
+      openCaptureSession(
+        { ...fixture.host, supersample: 1 },
+        { subject: null, props: null },
+      ),
       /finished/u,
     );
     assert.deepEqual(events, ["__automovieMotionProgress", "open"]);
@@ -48,7 +55,10 @@ describe("openCaptureSession", () => {
     const fixture: IFixture = createFixture(async (): Promise<never> => {
       throw new Error("no draw port");
     });
-    await assert.rejects(openCaptureSession(fixture.host, { subject: null, props: null }), /no draw port/u);
+    await assert.rejects(
+      openCaptureSession(fixture.host, { subject: null, props: null }),
+      /no draw port/u,
+    );
     assert.equal(fixture.closed(), 1);
   });
 
@@ -56,15 +66,21 @@ describe("openCaptureSession", () => {
     const fixture: IFixture = createFixture(
       (): Promise<never> => new Promise<never>((): void => undefined),
     );
-    const opening: Promise<AutoMovieRenderDrawSession> = openCaptureSession(fixture.host, {
-      subject: null,
-      props: null,
-    });
+    const opening: Promise<AutoMovieRenderDrawSession> = openCaptureSession(
+      fixture.host,
+      {
+        subject: null,
+        props: null,
+      },
+    );
     const cause: Error = new Error("SyntaxError in film.ts");
     await Promise.resolve();
     fixture.emitPageError(cause);
     await assert.rejects(opening, (error: Error): boolean => {
-      assert.equal(error.message, "The draw page at http://127.0.0.1:5173/index.html failed during initialization");
+      assert.equal(
+        error.message,
+        "The draw page at http://127.0.0.1:5173/index.html failed during initialization",
+      );
       assert.equal(error.cause, cause);
       return true;
     });
@@ -85,28 +101,43 @@ describe("openCaptureSession", () => {
   });
 
   test("prefers the session's observer and reports the new page as a host stage", async () => {
-    const hostActivity: AutoMovieCliCaptureHost.Activity[] = [];
+    const hostActivity: AutoMovieHostCaptureSession.Activity[] = [];
     const sessionObserver = (): void => undefined;
-    const fixture: IFixture = createFixture(async (): Promise<never> => {
-      throw new Error("stop");
-    }, (activity: AutoMovieCliCaptureHost.Activity): void => {
-      hostActivity.push(activity);
-    });
+    const fixture: IFixture = createFixture(
+      async (): Promise<never> => {
+        throw new Error("stop");
+      },
+      (activity: AutoMovieHostCaptureSession.Activity): void => {
+        hostActivity.push(activity);
+      },
+    );
     await assert.rejects(
-      openCaptureSession(fixture.host, { subject: null, props: null, observe: sessionObserver }),
+      openCaptureSession(fixture.host, {
+        subject: null,
+        props: null,
+        observe: sessionObserver,
+      }),
     );
     assert.equal(fixture.opened[0]!.observe, sessionObserver);
     assert.deepEqual(
-      hostActivity.map((activity) => [activity.type, "stage" in activity ? activity.stage : null]),
+      hostActivity.map((activity) => [
+        activity.type,
+        "stage" in activity ? activity.stage : null,
+      ]),
       [
         ["requested", "browser-new-page"],
         ["acknowledged", "browser-new-page"],
       ],
     );
-    const fallback: IFixture = createFixture(async (): Promise<never> => {
-      throw new Error("stop");
-    }, (): void => undefined);
-    await assert.rejects(openCaptureSession(fallback.host, { subject: null, props: null }));
+    const fallback: IFixture = createFixture(
+      async (): Promise<never> => {
+        throw new Error("stop");
+      },
+      (): void => undefined,
+    );
+    await assert.rejects(
+      openCaptureSession(fallback.host, { subject: null, props: null }),
+    );
     assert.equal(fallback.opened[0]!.observe, fallback.host.observe);
   });
 });
@@ -122,7 +153,7 @@ interface IFixture {
 
 function createFixture(
   open: (props: OpenProps) => Promise<never>,
-  observe?: AutoMovieCliCaptureHost.Observer,
+  observe?: AutoMovieHostCaptureSession.Observer,
 ): IFixture {
   const opened: OpenProps[] = [];
   let closes: number = 0;
@@ -142,7 +173,7 @@ function createFixture(
     on: ((event: string, listener: (error?: Error) => void): void => {
       if (event === "pageerror") pageError = listener;
       if (event === "crash") crash = listener;
-    }) as IAutoMovieCliChromium.IPageEvents,
+    }) as IAutoMovieHostChromium.IPageEvents,
   };
   return {
     host: {

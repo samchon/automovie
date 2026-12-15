@@ -1,7 +1,4 @@
-/** A published render, read from its `render-report.json`. */
-export interface ICandidateReportSource {
-  type: "report";
+import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 
-  /** Project-relative path of the render report. */
-  report: string;
-}
+/** The candidate reportsource accepted by the production API. */
+export type ICandidateReportSource = AutoMovieHostCandidate.IReportSource;

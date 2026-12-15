@@ -1,4 +1,4 @@
-import { AutoMovieCliInspect, type AutoMovieCliInspectTypes } from "@automovie/host";
+import { AutoMovieHostInspect } from "@automovie/host";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -35,17 +35,21 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     "v1",
     key,
   );
-  const page: AutoMovieCliInspectTypes.ServedPage = await AutoMovieCliInspect.servePage({
-    root,
-    module: "src/executable/subjects.ts",
-    port: null,
-    props: null,
-    // The test bundles only the capture loader and a small skin.
-    vite: {
-      createServer: (config: object): Promise<unknown> =>
-        vite.createServer({ ...config, optimizeDeps: { noDiscovery: true, include: [] } }),
-    },
-  });
+  const page: AutoMovieHostInspect.IServedPage =
+    await AutoMovieHostInspect.servePage({
+      root,
+      module: "src/executable/subjects.ts",
+      port: null,
+      props: null,
+      // The test bundles only the capture loader and a small skin.
+      vite: {
+        createServer: (config: object): Promise<unknown> =>
+          vite.createServer({
+            ...config,
+            optimizeDeps: { noDiscovery: true, include: [] },
+          }),
+      },
+    });
   try {
     const headers: Record<string, string> = {
       "Sec-Fetch-Site": "same-origin",
@@ -64,11 +68,16 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       (await fetch(url.replace("/v1/", "/v2/"), { headers })).status,
       204,
     );
-    assert.equal((await fetch(url, {
-      ...put,
-      headers: { ...headers, Origin: "https://example.org" },
-      body: new Uint8Array(128),
-    })).status, 403);
+    assert.equal(
+      (
+        await fetch(url, {
+          ...put,
+          headers: { ...headers, Origin: "https://example.org" },
+          body: new Uint8Array(128),
+        })
+      ).status,
+      403,
+    );
     assert.equal((await fetch(url + ".invalid", put)).status, 403);
     assert.equal(
       (await fetch(url, { ...put, body: new Uint8Array(39) })).status,
@@ -150,8 +159,8 @@ export async function test_e2e_human_skin_store(): Promise<void> {
         JSON.stringify({ name: "bare-skin-production", private: true }),
       );
       await writeFile(path.join(bareRoot, "subjects.ts"), "export {};\n");
-      const barePage: AutoMovieCliInspectTypes.ServedPage =
-        await AutoMovieCliInspect.servePage({
+      const barePage: AutoMovieHostInspect.IServedPage =
+        await AutoMovieHostInspect.servePage({
           root: bareRoot,
           module: "subjects.ts",
           port: null,
@@ -207,8 +216,8 @@ export async function test_e2e_human_skin_store(): Promise<void> {
         version,
         identity.slice(7),
       );
-    const childPage: AutoMovieCliInspectTypes.ServedPage =
-      await AutoMovieCliInspect.servePage({
+    const childPage: AutoMovieHostInspect.IServedPage =
+      await AutoMovieHostInspect.servePage({
         root: hostRoot,
         module: "src/index.ts",
         port: null,
@@ -334,17 +343,19 @@ export async function test_e2e_human_skin_store(): Promise<void> {
           });
       }
     }
-    const script: string = (await build({
-      entryPoints: [
-        path.resolve(__dirname, "../../internal/skin/loadHumanSkinTube.ts"),
-      ],
-      platform: "browser",
-      format: "iife",
-      globalName: "Tube",
-      bundle: true,
-      write: false,
-      define: { "process.env.NODE_ENV": '"production"' },
-    })).outputFiles[0]!.text;
+    const script: string = (
+      await build({
+        entryPoints: [
+          path.resolve(__dirname, "../../internal/skin/loadHumanSkinTube.ts"),
+        ],
+        platform: "browser",
+        format: "iife",
+        globalName: "Tube",
+        bundle: true,
+        write: false,
+        define: { "process.env.NODE_ENV": '"production"' },
+      })
+    ).outputFiles[0]!.text;
     const browser: Browser = await chromium.launch();
     const storedFiles: Set<string> = new Set();
     try {
@@ -360,9 +371,10 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       await tab.addScriptTag({ content: script });
       const uploads: number[] = [];
       tab.on("request", (request: Request): void => {
-        const match: RegExpExecArray | null = /^\/__automovie\/human-skin\/(v\d+)\/([0-9a-f]{64})$/u.exec(
-          new URL(request.url()).pathname,
-        );
+        const match: RegExpExecArray | null =
+          /^\/__automovie\/human-skin\/(v\d+)\/([0-9a-f]{64})$/u.exec(
+            new URL(request.url()).pathname,
+          );
         if (match === null) return;
         storedFiles.add(
           path.join(
@@ -398,10 +410,10 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       const [coordinates, stages]: [number, number] =
         await tab.evaluate<[number, number]>(loadFallbackTube);
       assert.ok(coordinates > 0 && stages > 0);
-      assert.deepEqual(
-        await tab.evaluate<[number, number]>(loadFallbackTube),
-        [coordinates, 0],
-      );
+      assert.deepEqual(await tab.evaluate<[number, number]>(loadFallbackTube), [
+        coordinates,
+        0,
+      ]);
       assert.deepEqual(uploads, [0]);
       assert.equal(storedFiles.size, 2);
       for (const storedFile of storedFiles)

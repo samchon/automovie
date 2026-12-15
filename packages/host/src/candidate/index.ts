@@ -1,4 +1,4 @@
-export * from "./AutoMovieCliCandidate";
-export type * from "./IAutoMovieCliCandidateChange";
-export type * from "./IAutoMovieCliCandidateRate";
-export type * from "./IAutoMovieCliCandidateRecord";
+export * from "./AutoMovieHostCandidate";
+export type * from "./IAutoMovieHostCandidateChange";
+export type * from "./IAutoMovieHostCandidateRate";
+export type * from "./IAutoMovieHostCandidateRecord";

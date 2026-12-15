@@ -5,42 +5,69 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { listReleaseFindings } from "./listReleaseFindings";
 
 /** Blocks only confirmed findings and unresolved required coverage. */
-const GATE: AutoMovieCliRender.IRenderVideoReleasePolicy = {
-  isBlockingInspectionFinding: (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
-    finding.confidence === "confirmed",
-  isUnresolvedRequiredCoverage: (coverage: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
-    coverage.required && !coverage.success,
+const GATE: AutoMovieHostRender.IRenderVideoReleasePolicy = {
+  isBlockingInspectionFinding: (
+    finding: IAutoMovieInspectionDiagnostics.IFinding,
+  ): boolean => finding.confidence === "confirmed",
+  isUnresolvedRequiredCoverage: (
+    coverage: IAutoMovieInspectionDiagnostics.ICoverage,
+  ): boolean => coverage.required && !coverage.success,
 };
 
 describe("listReleaseFindings", () => {
   test("ranks blocking episodes by count and identifies the earliest affected paths", () => {
-    const later: IAutoMovieInspectionDiagnostics.IObservation = observation("collision", "confirmed", 3, 72);
-    const earlier: IAutoMovieInspectionDiagnostics.IObservation = observation("collision", "confirmed", 1, 24);
-    const other: IAutoMovieInspectionDiagnostics.IObservation = { ...later, finding: { ...later.finding, paths: ["actor", "table"] } };
-    const located: IAutoMovieInspectionDiagnostics.IObservation = { ...earlier, finding: { ...earlier.finding, paths: ["actor", "chair"] } };
+    const later: IAutoMovieInspectionDiagnostics.IObservation = observation(
+      "collision",
+      "confirmed",
+      3,
+      72,
+    );
+    const earlier: IAutoMovieInspectionDiagnostics.IObservation = observation(
+      "collision",
+      "confirmed",
+      1,
+      24,
+    );
+    const other: IAutoMovieInspectionDiagnostics.IObservation = {
+      ...later,
+      finding: { ...later.finding, paths: ["actor", "table"] },
+    };
+    const located: IAutoMovieInspectionDiagnostics.IObservation = {
+      ...earlier,
+      finding: { ...earlier.finding, paths: ["actor", "chair"] },
+    };
     const diagnostics: IAutoMovieInspectionDiagnostics.IAudit = audit({
       blocking: true,
       episodes: [
-        ...["a", "b", "c", "d", "e"].map((code: string): IAutoMovieInspectionDiagnostics.IEpisode => {
-          const item: IAutoMovieInspectionDiagnostics.IObservation = observation(code, "confirmed", 5);
-          return episode(item, item);
-        }),
+        ...["a", "b", "c", "d", "e"].map(
+          (code: string): IAutoMovieInspectionDiagnostics.IEpisode => {
+            const item: IAutoMovieInspectionDiagnostics.IObservation =
+              observation(code, "confirmed", 5);
+            return episode(item, item);
+          },
+        ),
         episode(other, other),
         episode(located, located),
       ],
     });
     const details: string[] = listReleaseFindings(GATE, diagnostics, []);
     assert.equal(details.length, 5);
-    assert.equal(details[0], "collision at frame 24 (1 s) [2 episodes: actor, table, chair]");
+    assert.equal(
+      details[0],
+      "collision at frame 24 (1 s) [2 episodes: actor, table, chair]",
+    );
   });
 
   test("reports nothing without diagnostics or blocking delivery findings", () => {
     assert.deepEqual(listReleaseFindings(GATE, null, []), []);
-    assert.deepEqual(listReleaseFindings(GATE, undefined, [stream(false, "late")]), []);
+    assert.deepEqual(
+      listReleaseFindings(GATE, undefined, [stream(false, "late")]),
+      [],
+    );
     assert.deepEqual(listReleaseFindings(GATE, audit({}), []), []);
   });
 
@@ -54,11 +81,19 @@ describe("listReleaseFindings", () => {
       observation("penetration", "confirmed", 1.25),
     );
     assert.deepEqual(
-      listReleaseFindings(GATE, audit({ blocking: true, episodes: [early] }), []),
+      listReleaseFindings(
+        GATE,
+        audit({ blocking: true, episodes: [early] }),
+        [],
+      ),
       ["contact at frame 12 (0.5 s)"],
     );
     assert.deepEqual(
-      listReleaseFindings(GATE, audit({ blocking: true, episodes: [late] }), []),
+      listReleaseFindings(
+        GATE,
+        audit({ blocking: true, episodes: [late] }),
+        [],
+      ),
       ["penetration (1.25 s)"],
     );
   });
@@ -73,25 +108,58 @@ describe("listReleaseFindings", () => {
       observation("hard", "confirmed", 2, 48),
     );
     assert.deepEqual(
-      listReleaseFindings(GATE, audit({ blocking: true, episodes: [candidate, confirmed] }), []),
+      listReleaseFindings(
+        GATE,
+        audit({ blocking: true, episodes: [candidate, confirmed] }),
+        [],
+      ),
       ["hard at frame 48 (2 s)"],
     );
     assert.deepEqual(
-      listReleaseFindings(GATE, audit({ blocking: true, episodes: [candidate] }), []),
+      listReleaseFindings(
+        GATE,
+        audit({ blocking: true, episodes: [candidate] }),
+        [],
+      ),
       ["Scene inspection failed"],
     );
   });
 
   test("names the first unresolved required coverage and its range start", () => {
-    const met: IAutoMovieInspectionDiagnostics.ICoverageRange = range("reach", true, true, 0.25, 6);
-    const optional: IAutoMovieInspectionDiagnostics.ICoverageRange = range("gaze", false, false, 0.5, 12);
-    const deferred: IAutoMovieInspectionDiagnostics.ICoverageRange = range("contact", true, false, 1.5);
+    const met: IAutoMovieInspectionDiagnostics.ICoverageRange = range(
+      "reach",
+      true,
+      true,
+      0.25,
+      6,
+    );
+    const optional: IAutoMovieInspectionDiagnostics.ICoverageRange = range(
+      "gaze",
+      false,
+      false,
+      0.5,
+      12,
+    );
+    const deferred: IAutoMovieInspectionDiagnostics.ICoverageRange = range(
+      "contact",
+      true,
+      false,
+      1.5,
+    );
     assert.deepEqual(
-      listReleaseFindings(GATE, audit({ unresolved: true, coverage: [met, optional, deferred] }), []),
+      listReleaseFindings(
+        GATE,
+        audit({ unresolved: true, coverage: [met, optional, deferred] }),
+        [],
+      ),
       ["Required scene contact coverage is unresolved (1.5 s)"],
     );
     assert.deepEqual(
-      listReleaseFindings(GATE, audit({ unresolved: true, coverage: [met] }), []),
+      listReleaseFindings(
+        GATE,
+        audit({ unresolved: true, coverage: [met] }),
+        [],
+      ),
       ["Required scene inspection coverage is unresolved"],
     );
   });
@@ -182,7 +250,14 @@ function range(
     samples: 1,
     coverage: success
       ? { check, key: check, required, success: true }
-      : { check, key: check, required, success: false, type: "deferred", reason: "later" },
+      : {
+          check,
+          key: check,
+          required,
+          success: false,
+          type: "deferred",
+          reason: "later",
+        },
   };
 }
 

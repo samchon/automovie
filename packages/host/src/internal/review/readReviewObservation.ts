@@ -1,12 +1,12 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-import type { IAutoMovieCliReviewObservation } from "../../review/IAutoMovieCliReviewObservation";
+import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
 import { record } from "./record";
 
 /** Read an admitted persisted review observation. */
 export function readReviewObservation(
   value: unknown,
-): IAutoMovieCliReviewObservation {
+): IAutoMovieHostReviewObservation {
   if (!record(value) || !admitted(value))
     throw new Error("Invalid file review receipt");
   if (
@@ -62,7 +62,7 @@ function readReviewObservationObserved(
   value: unknown,
   from: number,
   to: number | null,
-): value is NonNullable<IAutoMovieCliReviewObservation["observed"]> {
+): value is NonNullable<IAutoMovieHostReviewObservation["observed"]> {
   if (
     !record(value) ||
     !readReviewObservationIndex(value.firstFrame) ||
@@ -101,7 +101,7 @@ function readReviewObservationObserved(
 /**
  * An assigned occurrence or an explicit limit on assignment.
  */
-function readReviewObservationCut(value: unknown): value is IAutoMovieCliReviewObservation["cut"] {
+function readReviewObservationCut(value: unknown): value is IAutoMovieHostReviewObservation["cut"] {
   return (
     record(value) &&
     (value.success === true
@@ -117,7 +117,7 @@ function readReviewObservationCut(value: unknown): value is IAutoMovieCliReviewO
  */
 function admitted(
   value: Record<string, unknown>,
-): value is Record<string, unknown> & IAutoMovieCliReviewObservation {
+): value is Record<string, unknown> & IAutoMovieHostReviewObservation {
   if (
     value.version !== 1 ||
     !readReviewObservationText(value.subject) ||
@@ -161,7 +161,7 @@ function admitted(
  * A mark's picks: their current-source scope, the points and one answer per
  * point, and the module, record and digest that reproduce them.
  */
-function readReviewObservationPicks(value: unknown): value is IAutoMovieCliReviewObservation.IPicks {
+function readReviewObservationPicks(value: unknown): value is IAutoMovieHostReviewObservation.IPicks {
   return (
     record(value) &&
     value.source === "current-source" &&

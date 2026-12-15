@@ -9,18 +9,28 @@ describe("runMotionTakeCommand", () => {
     // The root does not exist, so any argument set that passed the grammar
     // would fail differently, while opening the source.
     const root: string = "Z:/automovie-no-production";
-    const save: string = "motion-take save needs <source-module>, <new-artifact> and <output-seconds>.";
+    const save: string =
+      "motion-take save needs <source-module>, <new-artifact> and <output-seconds>.";
     const seconds: (text: string) => string = (text: string): string =>
       `motion-take save <output-seconds> "${text}" must be written like 0, 12 or 12.25.`;
     const entry: (text: string) => string = (text: string): string =>
       `motion-take save [entry] "${text}" must be written like 0 or 3.`;
     const refused: readonly (readonly [readonly string[], string])[] = [
       [[], "motion-take needs one of save, open or branch."],
-      [["replay", "film.ts", "take.json"], 'motion-take needs one of save, open or branch, not "replay".'],
+      [
+        ["replay", "film.ts", "take.json"],
+        'motion-take needs one of save, open or branch, not "replay".',
+      ],
       [["save", "film.ts"], save],
       [["save", "film.ts", "take.json"], save],
-      [["open", "", "take.json"], "motion-take open needs <source-module> and <artifact>."],
-      [["branch", "film.ts"], "motion-take branch needs <branch-source-module> and <new-artifact>."],
+      [
+        ["open", "", "take.json"],
+        "motion-take open needs <source-module> and <artifact>.",
+      ],
+      [
+        ["branch", "film.ts"],
+        "motion-take branch needs <branch-source-module> and <new-artifact>.",
+      ],
       [["save", "film.ts", "take.json", "1e3"], seconds("1e3")],
       [["save", "film.ts", "take.json", "-1"], seconds("-1")],
       [["save", "film.ts", "take.json", ".5"], seconds(".5")],

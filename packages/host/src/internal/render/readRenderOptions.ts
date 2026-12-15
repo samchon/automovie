@@ -1,4 +1,7 @@
-import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
+import type { IPageHostOptions } from "../page/IPageHostOptions";
+import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
+import type { IRenderCommandOptions } from "./IRenderCommandOptions";
+import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
 import { readSupersample } from "../page/readSupersample";
@@ -11,7 +14,7 @@ import { readRenderDraftOptions } from "./readRenderDraftOptions";
 /** Separate render host options from the production render request. */
 export function readRenderOptions(
   values: ReadonlyMap<string, string>,
-): AutoMovieCliRenderTypes.Options {
+): IRenderCommandOptions {
   const draft: boolean = values.has("draft");
   const rest: Map<string, string> = new Map(values);
   for (const key of RENDER_DRAFT_SWITCHES) {
@@ -37,7 +40,7 @@ export function readRenderOptions(
     if (unsupported !== undefined)
       throw new Error(`Render --draft does not take --${unsupported}`);
   }
-  const { taken, request }: ReturnType<typeof splitPageHostOptions> =
+  const { taken, request }: IPageHostOptions =
     splitPageHostOptions(
       rest,
       [...RENDER_OPTIONS, ...RENDER_DRAFT_OPTIONS],
@@ -48,7 +51,7 @@ export function readRenderOptions(
     throw new Error(
       "Render needs --module <subject module>, the module whose subjects the draw page offers",
     );
-  const backend: ReturnType<typeof readPageBackend> = readPageBackend(
+  const backend: AutoMovieHostCaptureBackend = readPageBackend(
     taken.get("backend"),
     "Render",
   );
@@ -61,7 +64,7 @@ export function readRenderOptions(
   const checkpointIdentity: string | undefined = taken.get(
     "checkpoint-identity",
   );
-  let checkpoint: AutoMovieCliRenderTypes.ICheckpointRequest | null = null;
+  let checkpoint: AutoMovieHostRender.ICheckpointRequest | null = null;
   if (checkpointDir !== undefined && checkpointIdentity !== undefined) {
     if (!/^[a-f0-9]{64}$/u.test(checkpointIdentity))
       throw new Error(

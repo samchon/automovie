@@ -1,3 +1,5 @@
+import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
+
 import { parseArgs } from "node:util";
 
 import { CHECK_OPTIONS } from "./CHECK_OPTIONS";
@@ -49,14 +51,4 @@ interface ICheckOptionValues {
   require?: string[] | undefined;
   run?: boolean | undefined;
   json?: boolean | undefined;
-}
-
-interface IReadCheckOptionsResult {
-  module: string;
-  explicitModule: boolean;
-  subjects: string[];
-  only: string[];
-  require: string | null;
-  run: boolean;
-  json: boolean;
 }

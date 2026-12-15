@@ -1,4 +1,4 @@
-import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovieCliProductionPageTypes";
+import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 
 /**
  * The bundling options `automovie build` applies over the production's own
@@ -16,7 +16,7 @@ import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovie
  * bundle keeps their syntax instead of lowering it to Vite's default browser
  * target.
  */
-export function planPageBuildOptions(): AutoMovieCliProductionPageTypes.BuildOptions {
+export function planPageBuildOptions(): AutoMovieHostProductionPage.IBuildOptions {
   return {
     target: "es2022",
     commonjsOptions: { strictRequires: true },

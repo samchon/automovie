@@ -1,3 +1,3 @@
-export * from "./AutoMovieCliDelivery";
-export * from "./IAutoMovieCliDeliveryProbe";
-export * from "./IAutoMovieCliDeliveryReferenceDecode";
+export * from "./AutoMovieHostDelivery";
+export * from "./IAutoMovieHostDeliveryProbe";
+export * from "./IAutoMovieHostDeliveryReferenceDecode";

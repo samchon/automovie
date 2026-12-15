@@ -1,6 +1,7 @@
+import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import * as path from "node:path";
 
-import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
+import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import { createHumanSkinCachePlugin } from "../page/createHumanSkinCachePlugin";
 import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
@@ -9,10 +10,10 @@ import { writeProductionModulePage } from "../page/writeProductionModulePage";
 
 /** Start the production inspector and return its cleanup handle. */
 export async function serveInspectorPage(
-  props: AutoMovieCliInspectTypes.ServePageProps,
-): Promise<AutoMovieCliInspectTypes.ServedPage> {
+  props: AutoMovieHostInspect.IServePageProps,
+): Promise<AutoMovieHostInspect.IServedPage> {
   const vite: IVite = props.vite as IVite;
-  const page: ReturnType<typeof writeProductionModulePage> =
+  const page: AutoMovieHostProductionPage.IWrittenPage =
     writeProductionModulePage({
       root: props.root,
       module: props.module,
@@ -24,20 +25,19 @@ export async function serveInspectorPage(
     });
   try {
     const port: number = props.port ?? (await findAvailableLoopbackPort());
-    const server: Awaited<ReturnType<IVite["createServer"]>> =
-      await vite.createServer({
-        ...planProductionPageViteConfig(page),
-        plugins: [
-          // The inspector is a long-lived dev server where out-of-band disk
-          // deletions, truncations or external rebuilds must take effect
-          // immediately; keep disk authoritative instead of caching in RAM.
-          createHumanSkinCachePlugin(props.root, port, {
-            modulePath: path.resolve(props.root, props.module),
-          }),
-          createMotionTrackPlugin(props.root, port),
-        ],
-        server: { host: "127.0.0.1", port, strictPort: true, open: false },
-      });
+    const server: IViteCreateServerResult = await vite.createServer({
+      ...planProductionPageViteConfig(page),
+      plugins: [
+        // The inspector is a long-lived dev server where out-of-band disk
+        // deletions, truncations or external rebuilds must take effect
+        // immediately; keep disk authoritative instead of caching in RAM.
+        createHumanSkinCachePlugin(props.root, port, {
+          modulePath: path.resolve(props.root, props.module),
+        }),
+        createMotionTrackPlugin(props.root, port),
+      ],
+      server: { host: "127.0.0.1", port, strictPort: true, open: false },
+    });
     try {
       await server.listen();
     } catch (error) {

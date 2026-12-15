@@ -6,23 +6,21 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { hashBytes } from "../file/hashBytes";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 
 /** Read a recorded capture using its retained documents. */
 export async function readCaptureRetainedFrames(
-  props: AutoMovieCliCaptureTypes.IReadRetainedFramesProps,
-): Promise<AutoMovieCliCaptureTypes.IRetainedFrames> {
-  const {
-    AutoMovieCoreCaptureRecord,
-  }: typeof import("@automovie/core") = await import("@automovie/core");
+  props: AutoMovieHostCapture.IReadRetainedFramesProps,
+): Promise<AutoMovieHostCapture.IRetainedFrames> {
+  const { AutoMovieCoreCaptureRecord } = await import("@automovie/core");
   const {
     fromFrame,
     endFrame,
     source,
-  }: AutoMovieCliCaptureTypes.IReadRetainedFramesProps = props;
+  }: AutoMovieHostCapture.IReadRetainedFramesProps = props;
   const limit: number = props.limit ?? 32;
   if (fromFrame < 0 || endFrame <= fromFrame || limit < 1 || limit > 256)
     throw new Error(
@@ -57,21 +55,20 @@ export async function readCaptureRetainedFrames(
   const checkedClock: ReadonlyMap<
     number,
     IAutoMovieDeliveryContentAudit.ITimestamp
-  > | null =
-    source.type === "video" ? videoClock(stored.source, source) : null;
+  > | null = source.type === "video" ? videoClock(stored.source, source) : null;
   if (source.type === "drawn" && stored.source.type !== "drawn")
     throw new Error(
       "A decoded file capture cannot qualify as a drawn camera projection.",
     );
-  const render: AutoMovieCliCaptureTypes.IRetainedRender | null =
+  const render: AutoMovieHostCapture.IRetainedRender | null =
     source.type === "drawn"
       ? (props.render ??
-        loadProductionDependency<AutoMovieCliCaptureTypes.IRetainedRender>(
+        loadProductionDependency<AutoMovieHostCapture.IRetainedRender>(
           props.root,
           "@automovie/render",
         ))
       : null;
-  const cameras: AutoMovieCliCaptureTypes.IRetainedProjectionKeys | null =
+  const cameras: AutoMovieHostCapture.IRetainedProjectionKeys | null =
     render?.AutoMovieRenderInspectionCamera ?? null;
   const inspection: string =
     render === null ? "" : recordedInspection(render, value, recordFile);
@@ -99,7 +96,7 @@ export async function readCaptureRetainedFrames(
     rows.push(row);
     byFrame.set(index, rows);
   }
-  const frames: AutoMovieCliCaptureTypes.RetainedFrame[] = [];
+  const frames: AutoMovieHostCapture.IRetainedFrame[] = [];
   const directory: string = path.dirname(recordFile);
   for (let frame: number = fromFrame; frame < stop; ++frame)
     frames.push(
@@ -120,12 +117,13 @@ export async function readCaptureRetainedFrames(
 
 function videoClock(
   stored: AutoMovieCoreCaptureRecord.IRetainedSource,
-  source: AutoMovieCliCaptureTypes.IVideoSource,
+  source: AutoMovieHostCapture.IVideoSource,
 ): ReadonlyMap<number, IAutoMovieDeliveryContentAudit.ITimestamp> {
   const clock: AutoMovieCoreCaptureRecord.IRetainedVideoClock | undefined =
     stored.type === "video" ? stored.clock : undefined;
-  const retained: AutoMovieCoreCaptureRecord.IRetainedVideoClock["value"] | undefined =
-    clock?.value;
+  const retained:
+    | AutoMovieCoreCaptureRecord.IRetainedVideoClock["value"]
+    | undefined = clock?.value;
   if (retained?.type === "unusable" && retained.reason === "invalid-frame")
     throw new Error(
       "The retained decoder clock contains an invalid or duplicate native frame.",
@@ -146,7 +144,7 @@ function videoClock(
  * decoded frames return empty text.
  */
 function recordedInspection(
-  render: AutoMovieCliCaptureTypes.IRetainedRender,
+  render: AutoMovieHostCapture.IRetainedRender,
   value: unknown,
   recordFile: string,
 ): string {
@@ -184,23 +182,23 @@ async function readPicture(
   rows: readonly AutoMovieCoreCaptureRecord.IRetainedStill[],
   clock: ReadonlyMap<number, IAutoMovieDeliveryContentAudit.ITimestamp> | null,
   inspection: string,
-): Promise<AutoMovieCliCaptureTypes.RetainedFrame> {
-  function unavailable(
-    reason: string,
-  ): AutoMovieCliCaptureTypes.IUnavailableFrame {
+): Promise<AutoMovieHostCapture.IRetainedFrame> {
+  function unavailable(reason: string): AutoMovieHostCapture.IUnavailableFrame {
     return {
       success: false,
       value: { frame, picture: null },
-      errors: [{
-        domain: "inspection",
-        kind: "retained-frame",
-        severity: "error",
-        path: `frames[${frame}]`,
-        value: frame,
-        expected: "One checked PNG at the requested frame address",
-        reason,
-        fix: "Select the recorded view, pass and source or capture this frame again",
-      }],
+      errors: [
+        {
+          domain: "inspection",
+          kind: "retained-frame",
+          severity: "error",
+          path: `frames[${frame}]`,
+          value: frame,
+          expected: "One checked PNG at the requested frame address",
+          reason,
+          fix: "Select the recorded view, pass and source or capture this frame again",
+        },
+      ],
     };
   }
   if (rows.length !== 1)

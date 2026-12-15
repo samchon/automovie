@@ -1,9 +1,9 @@
-import type { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
+import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 
 /** Time a requested capture stage only when an observer is present. */
 export function beginCaptureStage(
-  observe: AutoMovieCliCaptureHost.Observer | undefined,
-  stage: AutoMovieCliCaptureHost.Stage,
+  observe: AutoMovieHostCaptureSession.Observer | undefined,
+  stage: AutoMovieHostCaptureSession.Stage,
 ): (() => void) | undefined {
   if (observe === undefined) return undefined;
   const started: number = performance.now();

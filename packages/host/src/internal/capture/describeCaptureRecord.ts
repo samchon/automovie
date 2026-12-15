@@ -1,3 +1,4 @@
+import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
 import type {
   IAutoMovieCaptureCellComparison,
   IAutoMovieCaptureCellRecord,
@@ -22,7 +23,7 @@ export function describeCaptureRecord(props: {
       ({ success: true } | IAutoMovieCaptureCellRecord.IFailed))[];
     comparison: {
       entries: readonly IAutoMovieCaptureCellComparison[];
-      findings: Parameters<typeof describeCaptureFindings>[0];
+      findings: ICaptureFindingSummary;
     } | null;
   };
   folder: string;
@@ -40,10 +41,14 @@ export function describeCaptureRecord(props: {
     `backend ${props.backend}`,
     ...(props.resumed === null
       ? []
-      : [`resumed ${props.resumed} of ${formatCount(record.rows.length, "cell")}`]),
+      : [
+          `resumed ${props.resumed} of ${formatCount(record.rows.length, "cell")}`,
+        ]),
     ...(props.sealed === null
       ? []
-      : [`world root manifest ${props.sealed.file} sha256 ${props.sealed.sha256}`]),
+      : [
+          `world root manifest ${props.sealed.file} sha256 ${props.sealed.sha256}`,
+        ]),
     ...record.sheets.map((sheet: string): string => path.join(folder, sheet)),
     ...undrawn,
     ...(record.comparison === null
@@ -53,7 +58,9 @@ export function describeCaptureRecord(props: {
             entry.state === "unmatched"
               ? [`unmatched ${entry.current ?? entry.earlier}: ${entry.cause}`]
               : entry.mode === "difference" && entry.changed !== 0
-                ? [`changed ${entry.current}: ${formatCount(entry.changed, "pixel")}`]
+                ? [
+                    `changed ${entry.current}: ${formatCount(entry.changed, "pixel")}`,
+                  ]
                 : [],
         )),
     ...(record.comparison === null

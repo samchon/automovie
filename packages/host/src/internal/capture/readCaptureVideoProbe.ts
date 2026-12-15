@@ -1,9 +1,9 @@
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 
 /** Extract the first encoded video stream from an FFmpeg probe. */
 export function readCaptureVideoProbe(
   log: string,
-): AutoMovieCliCaptureTypes.VideoProbe {
+): AutoMovieHostCapture.IVideoProbe {
   const duration: RegExpMatchArray | null = log.match(
     /Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/u,
   );

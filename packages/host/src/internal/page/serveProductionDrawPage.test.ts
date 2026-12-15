@@ -6,7 +6,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
-import type { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
+import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import { serveProductionDrawPage } from "./serveProductionDrawPage";
 
 describe("serveProductionDrawPage", () => {
@@ -14,7 +14,10 @@ describe("serveProductionDrawPage", () => {
     root: string;
     cacheDir: string;
     optimizeDeps: { entries: string[] };
-    plugins: { name: string; configureServer: (server: IMiddlewareHost) => void }[];
+    plugins: {
+      name: string;
+      configureServer: (server: IMiddlewareHost) => void;
+    }[];
     server: {
       host: string;
       port: number;
@@ -58,7 +61,10 @@ describe("serveProductionDrawPage", () => {
                       calls.push(`warm ${url}`);
                     },
                     moduleGraph: {
-                      getModuleByUrl: async (url: string) => ({ url, importedModules: new Set() }),
+                      getModuleByUrl: async (url: string) => ({
+                        url,
+                        importedModules: new Set(),
+                      }),
                     },
                   },
                 },
@@ -71,9 +77,14 @@ describe("serveProductionDrawPage", () => {
   }
 
   function withRoot(run: (root: string) => Promise<void>): Promise<void> {
-    const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-draw-page-"));
+    const root: string = fs.mkdtempSync(
+      path.join(os.tmpdir(), "automovie-draw-page-"),
+    );
     fs.mkdirSync(path.join(root, "src"));
-    fs.writeFileSync(path.join(root, "src", "index.ts"), "export const subjects = [];\n");
+    fs.writeFileSync(
+      path.join(root, "src", "index.ts"),
+      "export const subjects = [];\n",
+    );
     return run(root).finally(() => fs.rmSync(root, { recursive: true }));
   }
 
@@ -81,31 +92,49 @@ describe("serveProductionDrawPage", () => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, calls, configs, routes } = recording();
       const stages: string[] = [];
-      const page: AutoMovieCliPage.IServeDrawPageHandle = await serveProductionDrawPage({
-        root,
-        module: path.join("src", "index.ts"),
-        vite,
-        begin: (stage) => {
-          stages.push(`requested ${stage}`);
-          return (): void => {
-            stages.push(`acknowledged ${stage}`);
-          };
-        },
-      });
+      const page: AutoMovieHostPage.IServeDrawPageHandle =
+        await serveProductionDrawPage({
+          root,
+          module: path.join("src", "index.ts"),
+          vite,
+          begin: (stage) => {
+            stages.push(`requested ${stage}`);
+            return (): void => {
+              stages.push(`acknowledged ${stage}`);
+            };
+          },
+        });
       const [config] = configs;
       assert.ok(config !== undefined);
-      const folder: string = path.join(root, "node_modules", ".cache", "automovie", "draw");
+      const folder: string = path.join(
+        root,
+        "node_modules",
+        ".cache",
+        "automovie",
+        "draw",
+      );
       assert.equal(config.root, folder);
       assert.equal(config.cacheDir, path.join(folder, ".vite"));
       const [entry] = config.optimizeDeps.entries;
       assert.ok(entry !== undefined);
-      assert.match(entry, /^draw-\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/u);
       assert.match(
-        fs.readFileSync(path.join(folder, entry.replace(/\.html$/u, ".js")), "utf8"),
+        entry,
+        /^draw-\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/u,
+      );
+      assert.match(
+        fs.readFileSync(
+          path.join(folder, entry.replace(/\.html$/u, ".js")),
+          "utf8",
+        ),
         /AutoMovieRenderDraw\.installAutoMovieDraw\(subjects\);/u,
       );
       assert.deepEqual(
-        [config.server.host, config.server.strictPort, config.server.hmr, config.server.watch],
+        [
+          config.server.host,
+          config.server.strictPort,
+          config.server.hmr,
+          config.server.watch,
+        ],
         ["127.0.0.1", true, false, null],
       );
       assert.deepEqual(routes, [
@@ -116,10 +145,18 @@ describe("serveProductionDrawPage", () => {
       ]);
       assert.ok(page.frameTransport !== undefined);
       assert.equal(page.url, `http://127.0.0.1:${config.server.port}/${entry}`);
-      assert.deepEqual(stages, ["requested vite-serve", "acknowledged vite-serve"]);
+      assert.deepEqual(stages, [
+        "requested vite-serve",
+        "acknowledged vite-serve",
+      ]);
 
       await page.close();
-      assert.deepEqual(calls, ["create", "listen", `warm /${entry.replace(/\.html$/u, ".js")}`, "close"]);
+      assert.deepEqual(calls, [
+        "create",
+        "listen",
+        `warm /${entry.replace(/\.html$/u, ".js")}`,
+        "close",
+      ]);
       assert.equal(fs.existsSync(path.join(folder, entry)), false);
       assert.equal(fs.existsSync(folder), true);
     });
@@ -128,24 +165,29 @@ describe("serveProductionDrawPage", () => {
   test("gives concurrent runs their own entries in one shared root", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, configs } = recording();
-      const first: AutoMovieCliPage.IServeDrawPageHandle = await serveProductionDrawPage({
-        root,
-        module: path.join("src", "index.ts"),
-        vite,
-      });
+      const first: AutoMovieHostPage.IServeDrawPageHandle =
+        await serveProductionDrawPage({
+          root,
+          module: path.join("src", "index.ts"),
+          vite,
+        });
       await new Promise((resolve) => setTimeout(resolve, 2));
-      const second: AutoMovieCliPage.IServeDrawPageHandle = await serveProductionDrawPage({
-        root,
-        module: path.join("src", "index.ts"),
-        vite,
-      });
+      const second: AutoMovieHostPage.IServeDrawPageHandle =
+        await serveProductionDrawPage({
+          root,
+          module: path.join("src", "index.ts"),
+          vite,
+        });
       const [a, b] = configs;
       assert.ok(a !== undefined && b !== undefined);
       assert.equal(a.root, b.root);
       assert.equal(a.cacheDir, b.cacheDir);
       assert.notEqual(a.optimizeDeps.entries[0], b.optimizeDeps.entries[0]);
       await first.close();
-      assert.equal(fs.existsSync(path.join(b.root, b.optimizeDeps.entries[0]!)), true);
+      assert.equal(
+        fs.existsSync(path.join(b.root, b.optimizeDeps.entries[0]!)),
+        true,
+      );
       await second.close();
     });
   });
@@ -170,7 +212,12 @@ describe("serveProductionDrawPage", () => {
       assert.deepEqual(calls, ["create", "listen", "close"]);
       assert.deepEqual(stages, ["requested vite-serve"]);
       const [config] = configs;
-      assert.equal(fs.existsSync(path.join(config!.root, config!.optimizeDeps.entries[0]!)), false);
+      assert.equal(
+        fs.existsSync(
+          path.join(config!.root, config!.optimizeDeps.entries[0]!),
+        ),
+        false,
+      );
     });
   });
 
@@ -185,7 +232,12 @@ describe("serveProductionDrawPage", () => {
       );
       assert.deepEqual(calls, ["create", "close"]);
       const [config] = configs;
-      assert.equal(fs.existsSync(path.join(config!.root, config!.optimizeDeps.entries[0]!)), false);
+      assert.equal(
+        fs.existsSync(
+          path.join(config!.root, config!.optimizeDeps.entries[0]!),
+        ),
+        false,
+      );
     });
   });
 
@@ -205,14 +257,14 @@ describe("serveProductionDrawPage", () => {
       const mountSkinGet = async (
         reuseSkinArchives: boolean | undefined,
       ): Promise<{
-        page: AutoMovieCliPage.IServeDrawPageHandle;
+        page: AutoMovieHostPage.IServeDrawPageHandle;
         getArchive: () => Promise<{ status: number; body: Buffer }>;
         closeHttp: () => Promise<void>;
       }> => {
         fs.mkdirSync(path.dirname(storedPath), { recursive: true });
         fs.writeFileSync(storedPath, archive);
         const { vite, configs } = recording();
-        const page: AutoMovieCliPage.IServeDrawPageHandle =
+        const page: AutoMovieHostPage.IServeDrawPageHandle =
           await serveProductionDrawPage({
             root,
             module: path.join("src", "index.ts"),
@@ -242,7 +294,10 @@ describe("serveProductionDrawPage", () => {
         assert.ok(handler !== undefined);
         const server: http.Server = http.createServer(
           (req: http.IncomingMessage, res: http.ServerResponse): void => {
-            req.url = (req.url ?? "").replace(/^\/__automovie\/human-skin/u, "");
+            req.url = (req.url ?? "").replace(
+              /^\/__automovie\/human-skin/u,
+              "",
+            );
             handler!(req, res);
           },
         );

@@ -1,11 +1,11 @@
-import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
+import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 
 /** Admit an even H.264 draft raster and its separate playback speed. */
 export function readRenderDraftOptions(
   size: string | undefined,
   speed: string | undefined,
   overlay: boolean,
-): AutoMovieCliRenderTypes.IDraftRequest {
+): AutoMovieHostRender.IDraftRequest {
   const dimensions: string = size ?? "480x270";
   const match: RegExpExecArray | null = /^([1-9]\d*)x([1-9]\d*)$/u.exec(
     dimensions,

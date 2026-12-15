@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
+import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { CLI_USAGE } from "./CLI_USAGE";
 import { describeCliError } from "./describeCliError";
 import { readCliArguments } from "./readCliArguments";
@@ -68,7 +68,7 @@ export async function runCliCommand(
   cwd: string,
 ): Promise<number> {
   try {
-    const command: AutoMovieCommand = readCliArguments(argv.slice(2));
+    const command: IAutoMovieCommand = readCliArguments(argv.slice(2));
     if (command.command === "help") {
       process.stdout.write(CLI_USAGE);
       return 0;
@@ -78,18 +78,15 @@ export async function runCliCommand(
       return 0;
     }
     if (command.command !== "create" && command.command !== "add") {
-      const { loadProductionHost }: typeof import("./loadProductionHost") =
-        await import("./loadProductionHost");
-      return await loadProductionHost(cwd).run(command, cwd, commandDirectory, describeCliError);
+      const { loadProductionHost } = await import("./loadProductionHost");
+      return await (
+        await loadProductionHost(cwd)
+      ).run(argv, cwd, commandDirectory);
     }
     const [
       { writeScaffold },
       { selectScaffoldProjectName },
       { promptScaffoldProjectName },
-    ]: [
-      typeof import("../scaffold/writeScaffold"),
-      typeof import("../scaffold/selectScaffoldProjectName"),
-      typeof import("../scaffold/promptScaffoldProjectName"),
     ] = await Promise.all([
       import("../scaffold/writeScaffold"),
       import("../scaffold/selectScaffoldProjectName"),

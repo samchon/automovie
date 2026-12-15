@@ -2,7 +2,7 @@ import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import { hashFile } from "../file/hashFile";
 import { hashText } from "../file/hashText";
 import { parseJsonFile } from "../file/parseJsonFile";
@@ -28,14 +28,14 @@ import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
 export async function sealWorldRoot(
   root: string,
   files: readonly string[],
-  query: AutoMovieCliCaptureTypes.IWorldRootQuery,
+  query: AutoMovieHostCapture.IWorldRootQuery,
 ): Promise<IWorldRootSeal> {
   const names: string[] = files.map((file: string): string =>
     path.relative(root, path.resolve(root, file)).split(path.sep).join("/"),
   );
   const before: string[] = await Promise.all(
-    names.map((name: string): Promise<string> =>
-      hashFile(path.join(root, name)),
+    names.map(
+      (name: string): Promise<string> => hashFile(path.join(root, name)),
     ),
   );
   const manifestFile: string = path.join(root, "package.json");

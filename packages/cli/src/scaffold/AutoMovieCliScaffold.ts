@@ -1,6 +1,6 @@
 import { type IAutoMovieTemplateScaffoldProps } from "@automovie/template";
 
-import type { AutoMovieCommand } from "../command/AutoMovieCommand";
+import type { IAutoMovieCommand } from "../command/IAutoMovieCommand";
 import { DEFAULT_PROJECT_NAME as DEFAULT_SCAFFOLD_PROJECT_NAME } from "../internal/scaffold/DEFAULT_PROJECT_NAME";
 import { deriveScaffoldProjectName } from "../internal/scaffold/deriveScaffoldProjectName";
 import { promptScaffoldProjectName } from "../internal/scaffold/promptScaffoldProjectName";
@@ -23,16 +23,14 @@ export namespace AutoMovieCliScaffold {
   }
 
   /** Admit the arguments following `add`. */
-  export function readAddArguments(
-    args: readonly string[],
-  ): AutoMovieCommand {
+  export function readAddArguments(args: readonly string[]): IAutoMovieCommand {
     return readScaffoldAddArguments(args);
   }
 
   /** Admit the arguments following `create`. */
   export function readCreateArguments(
     args: readonly string[],
-  ): AutoMovieCommand {
+  ): IAutoMovieCommand {
     return readScaffoldCreateArguments(args);
   }
 

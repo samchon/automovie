@@ -1,12 +1,12 @@
 import * as path from "node:path";
 
-import type { AutoMovieCliProductionPageTypes } from "../../production/AutoMovieCliProductionPageTypes";
+import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import { planPageResolveOptions } from "./planPageResolveOptions";
 
 /** Configure Vite to serve the written subject page. */
 export function planProductionPageViteConfig(
-  page: AutoMovieCliProductionPageTypes.PageConfig,
-): AutoMovieCliProductionPageTypes.ViteConfig {
+  page: AutoMovieHostProductionPage.IPageConfig,
+): AutoMovieHostProductionPage.IViteConfig {
   return {
     root: page.folder,
     configFile: page.configFile,

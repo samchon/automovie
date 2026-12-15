@@ -1,3 +1,5 @@
+import type { IMotionTakeGraph } from "./IMotionTakeGraph";
+import type * as Esbuild from "esbuild";
 import { AutoMovieCoreText } from "@automovie/core";
 import type { BuildResult } from "esbuild";
 import { isBuiltin } from "node:module";
@@ -14,16 +16,9 @@ import { resolveMotionTakePath } from "./resolveMotionTakePath";
 export async function collectMotionTakeFiles(
   root: string,
   source: string,
-): Promise<{
-  files: { path: string; sha256: string }[];
-  packages: { name: string; issuer: string }[];
-  imports: ReadonlyMap<string, ReadonlyMap<string, string>>;
-}> {
+): Promise<IMotionTakeGraph> {
   const module: string = await resolveMotionTakePath(root, source, "read");
-  const esbuild: typeof import("esbuild") = loadProductionDependency(
-    root,
-    "esbuild",
-  );
+  const esbuild: typeof Esbuild = loadProductionDependency(root, "esbuild");
   const graph: BuildResult<{ metafile: true; write: false }> =
     await esbuild.build({
       absWorkingDir: root,

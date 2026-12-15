@@ -1,3 +1,4 @@
+import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import {
   AutoMovieCoreEditorial,
   AutoMovieCoreMotionTake,
@@ -5,12 +6,12 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieCut,
+  IAutoMovieCut, IAutoMovieMotionTakeAnchor, IAutoMoviePreparePlaybackTimeline,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
-import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
+import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 
 /**
@@ -22,25 +23,21 @@ import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
  * @returns The cut sequence, its prepared timeline and the resolved anchor.
  */
 export function resolveMotionTakeCut(
-  { edit, shots }: Pick<IAutoMovieCliMotionTakeSource, "edit" | "shots">,
-  selection: Parameters<
-    typeof AutoMovieCoreMotionTake.resolveMotionTakeAnchor
-  >[2],
-): IAutoMovieResult<IResolvedMotionTakeCut, IAutoMovieConstraintError, AutoMovieCliMotionTake.ICutTimeline | null> {
+  { edit, shots }: Pick<IAutoMovieHostMotionTakeSource, "edit" | "shots">,
+  selection: IMotionTakeSelection,
+): IAutoMovieResult<IResolvedMotionTakeCut, IAutoMovieConstraintError, AutoMovieHostMotionTake.ICutTimeline | null> {
   const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(edit, [
     ...shots,
   ]);
   if (!cut.success) return cut;
   const { sequence }: IAutoMovieCut.IData = cut.value;
-  const prepared: ReturnType<
-    typeof AutoMovieCorePlayback.preparePlaybackTimeline
-  > = AutoMovieCorePlayback.preparePlaybackTimeline(sequence, shots);
-  const value: AutoMovieCliMotionTake.ICutTimeline = {
+  const prepared: IAutoMoviePreparePlaybackTimeline.IResult = AutoMovieCorePlayback.preparePlaybackTimeline(sequence, shots);
+  const value: AutoMovieHostMotionTake.ICutTimeline = {
     sequence,
     shots,
     prepared,
   };
-  const anchored: ReturnType<typeof AutoMovieCoreMotionTake.resolveMotionTakeAnchor> =
+  const anchored: IAutoMovieResult<IAutoMovieMotionTakeAnchor, IAutoMovieConstraintError, null> =
     AutoMovieCoreMotionTake.resolveMotionTakeAnchor(
       sequence,
       prepared,

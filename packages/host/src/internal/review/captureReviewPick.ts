@@ -1,5 +1,8 @@
-import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
-import { runCaptureCommand } from "../capture/runCaptureCommand";
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import type * as Render from "@automovie/render";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
+import { captureProduction } from "../capture/captureProduction";
 
 /**
  * The capture a picked review mark draws its cell with when the caller supplies
@@ -12,25 +15,43 @@ import { runCaptureCommand } from "../capture/runCaptureCommand";
 export function captureReviewPick(
   root: string,
   env: Readonly<Record<string, string | undefined>>,
-): AutoMovieCliReviewTypes.PickCapture {
+): AutoMovieHostReview.IPickCapture {
   return async (
-    args: readonly string[],
-  ): Promise<AutoMovieCliReviewTypes.IPickCaptureRecord> => {
-    let output: string = "";
-    let written: AutoMovieCliReviewTypes.IPickCaptureRecord | undefined;
-    const status: number = await runCaptureCommand({
+    input: AutoMovieHostReview.IPickCaptureInput,
+  ): Promise<AutoMovieHostReview.IPickCaptureRecord> => {
+    const render: typeof Render = loadProductionDependency(
       root,
-      args,
+      "@automovie/render",
+    );
+    const request = render.AutoMovieRenderCapture.parsePlanRequest(
+      new Map([
+        ["subject", input.subject],
+        ["at", String(input.seconds)],
+        ["views", "film"],
+        ["pick", input.points],
+      ]),
+    );
+    let written: AutoMovieHostReview.IPickCaptureRecord | undefined;
+    const result: AutoMovieHostCapture.IResult = await captureProduction({
+      root,
       env,
-      write: (text: string): void => {
-        output += text;
+      source: {
+        type: "draw",
+        module: input.module,
+        props: input.props ?? undefined,
       },
+      out: input.out,
+      request,
       recorded: (file: string, text: string): void => {
         written = { file, text };
       },
     });
-    if (status !== 0 || written === undefined)
-      throw new Error(`The picked cell was not drawn.\n${output}`);
+    if (
+      !result.success ||
+      !result.value.record.rows.every((row) => row.success) ||
+      written === undefined
+    )
+      throw new Error(`The picked cell was not drawn.`);
     return written;
   };
 }

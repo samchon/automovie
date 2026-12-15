@@ -1,8 +1,8 @@
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
-import type { AutoMovieRenderDrawSession } from "@automovie/render";
+import type { AutoMovieRenderDrawSession, IAutoMovieRenderDrawPage } from "@automovie/render";
 
-import type { IAutoMovieCliCaptureSessionInput } from "../../capture/IAutoMovieCliCaptureSessionInput";
-import type { IAutoMovieCliChromium } from "../../capture/IAutoMovieCliChromium";
+import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
+import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import { reportMotionFindings } from "../doctor/reportMotionFindings";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
@@ -15,15 +15,15 @@ export async function openCaptureSession(
   > & {
     render: Pick<IOpenedCaptureHost["render"], "AutoMovieRenderDrawSession">;
   },
-  props: IAutoMovieCliCaptureSessionInput,
+  props: IAutoMovieHostCaptureSessionInput,
 ): Promise<AutoMovieRenderDrawSession> {
   const openedPage: (() => void) | undefined = beginCaptureStage(
     host.observe,
     "browser-new-page",
   );
-  const page: Awaited<ReturnType<IAutoMovieCliChromium.IBrowser["newPage"]>> =
+  const page: IAutoMovieRenderDrawPage & IAutoMovieHostChromium.IPageDiagnostics =
     await host.browser.newPage();
-  const observe: IAutoMovieCliCaptureSessionInput["observe"] =
+  const observe: IAutoMovieHostCaptureSessionInput["observe"] =
     props.observe ?? host.observe;
 
   // A module can fail before installing the draw port, leaving only a timeout.

@@ -1,7 +1,4 @@
-/** Any other presented file, such as a screenplay or an asset. */
-export interface ICandidateFileSource {
-  type: "file";
+import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 
-  /** Project-relative path of the file. */
-  file: string;
-}
+/** The candidate filesource accepted by the production API. */
+export type ICandidateFileSource = AutoMovieHostCandidate.IFileSource;

@@ -1,1 +1,1 @@
-export * from "./AutoMovieCliPage";
+export * from "./AutoMovieHostPage";

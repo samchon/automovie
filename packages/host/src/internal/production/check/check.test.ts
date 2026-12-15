@@ -31,17 +31,35 @@ describe("check", () => {
   test("reports that a production without the default module selects nothing", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const out: string[] = [];
-      assert.equal(await check({ root, args: [], env: {}, write: (text) => out.push(text) }), 0);
-      assert.deepEqual(out, ["No production checks selected. Edit src/executable/check.ts.\n"]);
+      assert.equal(
+        await check({
+          root,
+          args: [],
+          env: {},
+          write: (text) => out.push(text),
+        }),
+        0,
+      );
+      assert.deepEqual(out, [
+        "No production checks selected. Edit src/executable/check.ts.\n",
+      ]);
     });
   });
 
   test("loads a named module even when it is absent", async () => {
     await withProduction(async (root: string): Promise<void> => {
       // Node names the missing entry; its code depends on the loader's module system.
-      await assert.rejects(check({ root, args: ["--module", "src/absent.mjs"], env: {}, write: () => {} }), {
-        message: /absent\.mjs/u,
-      });
+      await assert.rejects(
+        check({
+          root,
+          args: ["--module", "src/absent.mjs"],
+          env: {},
+          write: () => {},
+        }),
+        {
+          message: /absent\.mjs/u,
+        },
+      );
     });
   });
 
@@ -52,7 +70,12 @@ describe("check", () => {
       await fs.writeFile(path.join(root, "src", "run.mjs"), MODULE);
       const out: string[] = [];
       assert.equal(
-        await check({ root, args: ["--module", "src/status.mjs"], env: {}, write: (text) => out.push(text) }),
+        await check({
+          root,
+          args: ["--module", "src/status.mjs"],
+          env: {},
+          write: (text) => out.push(text),
+        }),
         0,
       );
       assert.deepEqual(out, [
@@ -62,7 +85,12 @@ describe("check", () => {
 
       out.length = 0;
       assert.equal(
-        await check({ root, args: ["--module", "src/run.mjs", "--run"], env: {}, write: (text) => out.push(text) }),
+        await check({
+          root,
+          args: ["--module", "src/run.mjs", "--run"],
+          env: {},
+          write: (text) => out.push(text),
+        }),
         0,
       );
       assert.deepEqual(out, [
@@ -78,13 +106,24 @@ describe("check", () => {
       const out: string[] = [];
       const status: number = await check({
         root,
-        args: ["--module", "src/check.mjs", "--require", "ship", "--only", "high", "--json"],
+        args: [
+          "--module",
+          "src/check.mjs",
+          "--require",
+          "ship",
+          "--only",
+          "high",
+          "--json",
+        ],
         env: {},
         write: (text) => out.push(text),
       });
       assert.equal(status, 1);
       // One write: the whole report and its closing newline.
-      assert.deepEqual(out.map((text) => text.endsWith("\n")), [true]);
+      assert.deepEqual(
+        out.map((text) => text.endsWith("\n")),
+        [true],
+      );
       assert.deepEqual(JSON.parse(out.join("")), {
         targets: ["film"],
         requiredStage: "ship",
@@ -107,14 +146,23 @@ describe("check", () => {
 
 /** The production-relative receipt of one `film` check. */
 function receipt(id: string): string {
-  const digest: string = createHash("sha256").update(JSON.stringify(["film", id])).digest("hex");
+  const digest: string = createHash("sha256")
+    .update(JSON.stringify(["film", id]))
+    .digest("hex");
   return path.join(".cache", "automovie", "check", `${digest}.json`);
 }
 
-async function withProduction(run: (root: string) => Promise<void>): Promise<void> {
-  const root: string = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "automovie-check-")));
+async function withProduction(
+  run: (root: string) => Promise<void>,
+): Promise<void> {
+  const root: string = await fs.realpath(
+    await fs.mkdtemp(path.join(os.tmpdir(), "automovie-check-")),
+  );
   try {
-    await fs.writeFile(path.join(root, "package.json"), '{"name":"film","type":"module"}');
+    await fs.writeFile(
+      path.join(root, "package.json"),
+      '{"name":"film","type":"module"}',
+    );
     await fs.writeFile(path.join(root, "chair.json"), "1");
     await fs.mkdir(path.join(root, "src"));
     await run(root);

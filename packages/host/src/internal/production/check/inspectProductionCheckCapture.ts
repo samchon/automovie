@@ -1,6 +1,8 @@
 import { AutoMovieCoreCaptureRecord } from "@automovie/core";
 import type {
   IAutoMovieCaptureRecord,
+  IAutoMovieCaptureObservationError,
+  IAutoMovieResult,
   IAutoMovieCaptureRecordDrawnCell,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionCheck,
@@ -42,22 +44,27 @@ export async function inspectProductionCheckCapture(
       evidence,
     };
   }
-  const observation: ReturnType<typeof AutoMovieCoreCaptureRecord.observe> =
-    AutoMovieCoreCaptureRecord.observe(record);
+  const observation: IAutoMovieResult<
+    IAutoMovieCaptureRecord.IObserved,
+    IAutoMovieCaptureObservationError,
+    null
+  > = AutoMovieCoreCaptureRecord.observe(record);
   if (!observation.success)
     return absent(
-      observation.errors.map(({ cause, reason }): string => {
-        switch (cause) {
-          case "missing":
-            return "Run the scoped capture to write its record.";
-          case "unfinished":
-            return "The capture has not finished.";
-          case "malformed":
-            return "Capture the selected subject with its diagnostic enabled.";
-          default:
-            return reason;
-        }
-      }).join("\n"),
+      observation.errors
+        .map(({ cause, reason }): string => {
+          switch (cause) {
+            case "missing":
+              return "Run the scoped capture to write its record.";
+            case "unfinished":
+              return "The capture has not finished.";
+            case "malformed":
+              return "Capture the selected subject with its diagnostic enabled.";
+            default:
+              return reason;
+          }
+        })
+        .join("\n"),
     );
   const capture: IAutoMovieCaptureRecord.IObserved = observation.value;
   if (capture === null || capture.subject !== check.subject)

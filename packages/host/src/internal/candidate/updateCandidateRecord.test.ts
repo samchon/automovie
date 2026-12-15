@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieCliCandidateChange } from "../../candidate/IAutoMovieCliCandidateChange";
-import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
+import type { IAutoMovieHostCandidateChange } from "../../candidate/IAutoMovieHostCandidateChange";
+import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { updateCandidateRecord } from "./updateCandidateRecord";
 
 const OUTPUT: string = "harbor--s01";
@@ -11,7 +11,7 @@ const PRESENTED: string = "2026-04-01T01:00:00.000Z";
 const REQUESTED: string = "2026-04-01T02:00:00.000Z";
 const REVIEWED: string = "2026-04-01T03:00:00.000Z";
 
-const intake: IAutoMovieCliCandidateChange = {
+const intake: IAutoMovieHostCandidateChange = {
   type: "open",
   commission: "motion-hint",
   production: "independent",
@@ -20,26 +20,40 @@ const intake: IAutoMovieCliCandidateChange = {
 
 describe("updateCandidateRecord", () => {
   test("keeps earlier records unchanged while appending ordered review requests", () => {
-    const opened: IAutoMovieCliCandidateRecord = updateCandidateRecord(
-      OUTPUT, null, intake,
+    const opened: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+      OUTPUT,
+      null,
+      intake,
     );
-    const candidate: IAutoMovieCliCandidateRecord.ICandidate =
+    const candidate: IAutoMovieHostCandidateRecord.ICandidate =
       makeCandidate(PRESENTED);
-    const presented: IAutoMovieCliCandidateRecord = updateCandidateRecord(
-      OUTPUT, opened, { type: "present", candidate },
+    const presented: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+      OUTPUT,
+      opened,
+      { type: "present", candidate },
     );
-    const revision: IAutoMovieCliCandidateRecord.IRequest =
-      makeRequest("revision", PRESENTED);
-    const correction: IAutoMovieCliCandidateRecord.IRequest =
-      makeRequest("correction", REQUESTED);
-    const revised: IAutoMovieCliCandidateRecord = updateCandidateRecord(
-      OUTPUT, presented, { type: "request", request: revision },
+    const revision: IAutoMovieHostCandidateRecord.IRequest = makeRequest(
+      "revision",
+      PRESENTED,
     );
-    const corrected: IAutoMovieCliCandidateRecord = updateCandidateRecord(
-      OUTPUT, revised, { type: "request", request: correction },
+    const correction: IAutoMovieHostCandidateRecord.IRequest = makeRequest(
+      "correction",
+      REQUESTED,
     );
-    const closed: IAutoMovieCliCandidateRecord = updateCandidateRecord(
-      OUTPUT, corrected, { type: "complete", at: REVIEWED },
+    const revised: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+      OUTPUT,
+      presented,
+      { type: "request", request: revision },
+    );
+    const corrected: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+      OUTPUT,
+      revised,
+      { type: "request", request: correction },
+    );
+    const closed: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+      OUTPUT,
+      corrected,
+      { type: "complete", at: REVIEWED },
     );
 
     assert.deepEqual(closed, {
@@ -59,20 +73,26 @@ describe("updateCandidateRecord", () => {
   });
 
   test("accepts a step at the same instant as the step it follows", () => {
-    const opened: IAutoMovieCliCandidateRecord = updateCandidateRecord(
-      OUTPUT, null, intake,
+    const opened: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+      OUTPUT,
+      null,
+      intake,
     );
-    const presented: IAutoMovieCliCandidateRecord = updateCandidateRecord(
-      OUTPUT, opened, { type: "present", candidate: makeCandidate(OPENED) },
+    const presented: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+      OUTPUT,
+      opened,
+      { type: "present", candidate: makeCandidate(OPENED) },
     );
-    const closed: IAutoMovieCliCandidateRecord = updateCandidateRecord(
-      OUTPUT, presented, { type: "complete", at: OPENED },
+    const closed: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+      OUTPUT,
+      presented,
+      { type: "complete", at: OPENED },
     );
     assert.equal(closed.reviewedAt, OPENED);
   });
 
   test("refuses repeated, missing and out-of-order review steps", () => {
-    const opened: IAutoMovieCliCandidateRecord = {
+    const opened: IAutoMovieHostCandidateRecord = {
       output: OUTPUT,
       commission: "motion-hint",
       production: "independent",
@@ -81,25 +101,25 @@ describe("updateCandidateRecord", () => {
       requests: [],
       reviewedAt: null,
     };
-    const presented: IAutoMovieCliCandidateRecord = {
+    const presented: IAutoMovieHostCandidateRecord = {
       ...opened,
       candidate: makeCandidate(PRESENTED),
     };
-    const requested: IAutoMovieCliCandidateRecord = {
+    const requested: IAutoMovieHostCandidateRecord = {
       ...presented,
       requests: [makeRequest("correction", REQUESTED)],
     };
-    const closed: IAutoMovieCliCandidateRecord = {
+    const closed: IAutoMovieHostCandidateRecord = {
       ...requested,
       reviewedAt: REVIEWED,
     };
-    const request: IAutoMovieCliCandidateChange = {
+    const request: IAutoMovieHostCandidateChange = {
       type: "request",
       request: makeRequest("correction", REQUESTED),
     };
     const cases: readonly [
-      IAutoMovieCliCandidateRecord | null,
-      IAutoMovieCliCandidateChange,
+      IAutoMovieHostCandidateRecord | null,
+      IAutoMovieHostCandidateChange,
       RegExp,
     ][] = [
       [opened, intake, /already open/u],
@@ -113,7 +133,10 @@ describe("updateCandidateRecord", () => {
       [closed, request, /review .* has already ended/u],
       [
         opened,
-        { type: "present", candidate: makeCandidate("2026-03-31T23:59:59.999Z") },
+        {
+          type: "present",
+          candidate: makeCandidate("2026-03-31T23:59:59.999Z"),
+        },
         /precedes intake/u,
       ],
       [
@@ -123,7 +146,10 @@ describe("updateCandidateRecord", () => {
       ],
       [
         presented,
-        { type: "request", request: makeRequest("revision", "2026-04-01T00:59:59.999Z") },
+        {
+          type: "request",
+          request: makeRequest("revision", "2026-04-01T00:59:59.999Z"),
+        },
         /precedes the previous step/u,
       ],
     ];
@@ -137,7 +163,7 @@ describe("updateCandidateRecord", () => {
 
 function makeCandidate(
   presentedAt: string,
-): IAutoMovieCliCandidateRecord.ICandidate {
+): IAutoMovieHostCandidateRecord.ICandidate {
   return {
     subject: OUTPUT,
     file: "media/automovie/" + OUTPUT + "/videos/film.mp4",
@@ -152,8 +178,8 @@ function makeCandidate(
 }
 
 function makeRequest(
-  type: IAutoMovieCliCandidateRecord.RequestType,
+  type: IAutoMovieHostCandidateRecord.RequestType,
   at: string,
-): IAutoMovieCliCandidateRecord.IRequest {
+): IAutoMovieHostCandidateRecord.IRequest {
   return { type, note: type + " at " + at, at, mark: null };
 }

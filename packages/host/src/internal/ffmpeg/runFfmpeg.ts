@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 
-import type { AutoMovieCliFfmpeg } from "../../ffmpeg/AutoMovieCliFfmpeg";
+import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 
 /**
  * Run FFmpeg once with the given arguments, resolving with its error output
@@ -19,11 +19,11 @@ export function runFfmpeg(
   args: readonly string[],
   accept: (code: number | null) => boolean = (code: number | null): boolean =>
     code === 0,
-  output?: AutoMovieCliFfmpeg.IOutput,
+  output?: AutoMovieHostFfmpeg.IOutput,
 ): Promise<string> {
   return new Promise<string>(
     (resolve: (log: string) => void, reject: (error: Error) => void): void => {
-      const child: ReturnType<typeof spawn> = spawn(binary, [...args], {
+      const child: ChildProcess = spawn(binary, [...args], {
         stdio: [
           "ignore",
           output?.stdout === undefined ? "ignore" : "pipe",

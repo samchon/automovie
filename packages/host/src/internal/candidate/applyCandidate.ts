@@ -1,0 +1,77 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
+import type { IAutoMovieHostCandidateChange } from "../../candidate/IAutoMovieHostCandidateChange";
+import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
+import { parseJsonFile } from "../file/parseJsonFile";
+import { readErrorCode } from "../file/readErrorCode";
+import type { ICandidateCommand } from "./ICandidateCommand";
+import { rateCandidates } from "./rateCandidates";
+import { readCandidateFile } from "./readCandidateFile";
+import { readCandidateOutcome } from "./readCandidateOutcome";
+import { updateCandidateRecord } from "./updateCandidateRecord";
+
+export async function applyCandidate(
+  props: AutoMovieHostCandidate.IRunProps,
+): Promise<AutoMovieHostCandidate.IResult> {
+  const root: string = path.resolve(props.root);
+  const command: ICandidateCommand = props.operation;
+  if (command.type === "rate") {
+    const records: IAutoMovieHostCandidateRecord[] = await Promise.all(
+      command.records.map(
+        async (file: string): Promise<IAutoMovieHostCandidateRecord> =>
+          parseJsonFile(
+            await readFile(path.resolve(root, file), "utf8"),
+            file,
+          ) as IAutoMovieHostCandidateRecord,
+      ),
+    );
+    return rateCandidates(records);
+  }
+  const file: string = path.join(
+    root,
+    "docs",
+    "acceptance",
+    `${command.output}.candidate.json`,
+  );
+  const change: IAutoMovieHostCandidateChange =
+    command.type === "change"
+      ? command.change
+      : {
+          type: "present",
+          candidate: {
+            ...(await readCandidateFile(root, command.output, command.source)),
+            presentedAt: command.at,
+            observed: command.observed,
+            decision: command.decision,
+            unresolved: command.unresolved,
+            cost: command.cost,
+          },
+        };
+  const record: IAutoMovieHostCandidateRecord = updateCandidateRecord(
+    command.output,
+    await readRecord(file),
+    change,
+  );
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, `${JSON.stringify(record, null, 2)}\n`);
+  return {
+    record: path.relative(root, file).split(path.sep).join("/"),
+    outcome: readCandidateOutcome(record),
+  };
+}
+
+/** A missing file is the state before intake. */
+async function readRecord(
+  file: string,
+): Promise<IAutoMovieHostCandidateRecord | null> {
+  let text: string;
+  try {
+    text = await readFile(file, "utf8");
+  } catch (error) {
+    if (readErrorCode(error) === "ENOENT") return null;
+    throw error;
+  }
+  return parseJsonFile(text, file) as IAutoMovieHostCandidateRecord;
+}

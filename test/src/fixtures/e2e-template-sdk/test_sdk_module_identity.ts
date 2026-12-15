@@ -13,9 +13,19 @@ export function test_sdk_module_identity(): void {
   const engine: typeof import("@automovie/core") = load("@automovie/core");
   const launcher: typeof import("automovie") = load("automovie");
   const host: typeof import("@automovie/host") = load("@automovie/host");
-  assert.equal(launcher.AutoMovieCliCaptureHost, host.AutoMovieCliCaptureHost);
-  assert.equal(launcher.AutoMovieCliProduction, host.AutoMovieCliProduction);
-  assert.equal(load("@automovie/host/command").AutoMovieHostCommand, host.AutoMovieHostCommand);
+  assert.equal("AutoMovieHostCaptureSession" in launcher, false);
+  assert.equal("AutoMovieHostProduction" in launcher, false);
+  assert.equal("run" in host, false);
+  assert.equal(typeof load("@automovie/host/executable").run, "function");
+  assert.equal(typeof host.AutoMovieHostCaptureSession.open, "function");
+  assert.equal(
+    host.AutoMovieHostProduction.loadModule(
+      path.resolve("."),
+      "@automovie/core",
+    ),
+    engine,
+  );
+  assert.deepEqual(host.AutoMovieHostCandidate.rate([]), []);
   assert.equal(engine.AutoMovieCoreVector3, AutoMovieCoreVector3);
   assert.equal(load("@automovie/interface"), contract);
   assert.equal(

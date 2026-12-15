@@ -6,7 +6,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
-import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
+import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
 import { serveInspectorPage } from "./serveInspectorPage";
 
@@ -47,9 +47,14 @@ function recording(
 }
 
 function withRoot(run: (root: string) => Promise<void>): Promise<void> {
-  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-inspect-page-"));
+  const root: string = fs.mkdtempSync(
+    path.join(os.tmpdir(), "automovie-inspect-page-"),
+  );
   fs.mkdirSync(path.join(root, "src"));
-  fs.writeFileSync(path.join(root, "src", "film.ts"), "export const subjects = () => [];\n");
+  fs.writeFileSync(
+    path.join(root, "src", "film.ts"),
+    "export const subjects = () => [];\n",
+  );
   return run(root).finally(() => fs.rmSync(root, { recursive: true }));
 }
 
@@ -57,7 +62,7 @@ describe("serveInspectorPage", () => {
   test("serves a written page that mounts the inspector with the props and capture command", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, calls, configs } = recording();
-      const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage({
+      const page: AutoMovieHostInspect.IServedPage = await serveInspectorPage({
         root,
         module: path.join("src", "film.ts"),
         vite,
@@ -67,17 +72,34 @@ describe("serveInspectorPage", () => {
       });
       const [config] = configs;
       assert.ok(config !== undefined);
-      assert.deepEqual(config.server, { host: "127.0.0.1", port: 5174, strictPort: true, open: false });
+      assert.deepEqual(config.server, {
+        host: "127.0.0.1",
+        port: 5174,
+        strictPort: true,
+        open: false,
+      });
       const entry: string = config.optimizeDeps.entries[0]!;
-      assert.match(entry, /^inspect-\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/u);
+      assert.match(
+        entry,
+        /^inspect-\d+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.html$/u,
+      );
       assert.equal(page.url, `http://127.0.0.1:5174/${entry}`);
-      const html: string = fs.readFileSync(path.join(config.root, entry), "utf8");
+      const html: string = fs.readFileSync(
+        path.join(config.root, entry),
+        "utf8",
+      );
       assert.match(html, /<title>AutoMovie inspector<\/title>/u);
       assert.match(html, /<div id="root"><\/div>/u);
-      const script: string = fs.readFileSync(path.join(config.root, entry.replace(/\.html$/u, ".js")), "utf8");
+      const script: string = fs.readFileSync(
+        path.join(config.root, entry.replace(/\.html$/u, ".js")),
+        "utf8",
+      );
       assert.match(script, /AutoMovieViewerInspector\.mountPage\(/u);
       assert.match(script, /subjects: subjects\(\{"take":2\}\)/u);
-      assert.match(script, /captureCommand: \["automovie","capture","--module=src\/film\.ts"\]/u);
+      assert.match(
+        script,
+        /captureCommand: \["automovie","capture","--module=src\/film\.ts"\]/u,
+      );
 
       await page.close();
       assert.deepEqual(calls, ["create", "listen", "close"]);
@@ -88,7 +110,7 @@ describe("serveInspectorPage", () => {
   test("picks a free loopback port when none is given and passes null props through", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, configs } = recording();
-      const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage({
+      const page: AutoMovieHostInspect.IServedPage = await serveInspectorPage({
         root,
         module: path.join("src", "film.ts"),
         vite,
@@ -103,7 +125,10 @@ describe("serveInspectorPage", () => {
         const entry: string = config.optimizeDeps.entries[0]!;
         assert.equal(page.url, `http://127.0.0.1:${port}/${entry}`);
         assert.match(
-          fs.readFileSync(path.join(config.root, entry.replace(/\.html$/u, ".js")), "utf8"),
+          fs.readFileSync(
+            path.join(config.root, entry.replace(/\.html$/u, ".js")),
+            "utf8",
+          ),
           /subjects: subjects\(null\)/u,
         );
       }
@@ -126,7 +151,11 @@ describe("serveInspectorPage", () => {
         (error: unknown): boolean => error === failure,
       );
       assert.deepEqual(
-        configs.map((config) => fs.existsSync(path.join(config.root, config.optimizeDeps.entries[0]!))),
+        configs.map((config) =>
+          fs.existsSync(
+            path.join(config.root, config.optimizeDeps.entries[0]!),
+          ),
+        ),
         [false],
       );
     });
@@ -149,7 +178,11 @@ describe("serveInspectorPage", () => {
       );
       assert.deepEqual(calls, ["create", "listen", "close"]);
       assert.deepEqual(
-        configs.map((config) => fs.existsSync(path.join(config.root, config.optimizeDeps.entries[0]!))),
+        configs.map((config) =>
+          fs.existsSync(
+            path.join(config.root, config.optimizeDeps.entries[0]!),
+          ),
+        ),
         [false],
       );
     });
@@ -171,7 +204,7 @@ describe("serveInspectorPage", () => {
       fs.mkdirSync(path.dirname(storedPath), { recursive: true });
       fs.writeFileSync(storedPath, archive);
       const { vite, configs } = recording();
-      const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage({
+      const page: AutoMovieHostInspect.IServedPage = await serveInspectorPage({
         root,
         module: path.join("src", "film.ts"),
         vite,

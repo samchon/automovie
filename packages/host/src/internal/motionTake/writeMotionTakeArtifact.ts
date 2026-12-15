@@ -1,4 +1,11 @@
-import { link, mkdtemp, open, rmdir, unlink } from "node:fs/promises";
+import {
+  type FileHandle,
+  link,
+  mkdtemp,
+  open,
+  rmdir,
+  unlink,
+} from "node:fs/promises";
 import path from "node:path";
 
 import { readErrorCode } from "../file/readErrorCode";
@@ -16,10 +23,7 @@ export async function writeMotionTakeArtifact(
   );
   const temporary: string = path.join(staging, "take.json");
   try {
-    const handle: Awaited<ReturnType<typeof open>> = await open(
-      temporary,
-      "wx",
-    );
+    const handle: FileHandle = await open(temporary, "wx");
     try {
       await handle.writeFile(text, "utf8");
       await handle.sync();

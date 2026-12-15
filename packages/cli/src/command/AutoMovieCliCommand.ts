@@ -1,6 +1,6 @@
 import { readCliArguments } from "../internal/command/readCliArguments";
 import { runCliCommand } from "../internal/command/runCliCommand";
-import type { AutoMovieCommand } from "./AutoMovieCommand";
+import type { IAutoMovieCommand } from "./IAutoMovieCommand";
 
 /** Parse and run the installed `automovie` command. */
 export namespace AutoMovieCliCommand {
@@ -22,9 +22,7 @@ export namespace AutoMovieCliCommand {
    * @throws For an unknown command, excess standalone flags or invalid
    * scaffold arguments.
    */
-  export function readArguments(
-    args: readonly string[],
-  ): AutoMovieCommand {
+  export function readArguments(args: readonly string[]): IAutoMovieCommand {
     return readCliArguments(args);
   }
 

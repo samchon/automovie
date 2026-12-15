@@ -1,5 +1,5 @@
 import { realpathSync, statSync } from "node:fs";
-import type { ResolveHookSync } from "node:module";
+import type { ResolveHookContext, ResolveFnOutput } from "node:module";
 import * as path from "node:path";
 
 import { readErrorCode } from "../../file/readErrorCode";
@@ -16,9 +16,12 @@ export function resolveProductionImport(
   root: string,
   parent: string,
   specifier: string,
-  context: Parameters<ResolveHookSync>[1],
-  next: Parameters<ResolveHookSync>[2],
-): ReturnType<ResolveHookSync> {
+  context: ResolveHookContext,
+  next: (
+    specifier: string,
+    context?: Partial<ResolveHookContext>,
+  ) => ResolveFnOutput,
+): ResolveFnOutput {
   try {
     return next(specifier, context);
   } catch (error) {

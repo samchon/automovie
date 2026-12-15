@@ -1,15 +1,12 @@
+import type { IPreparationReport } from "./IPreparationReport";
+import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
-import type {
-  AutoMovieRenderDrawSubjects,
-  IAutoMovieRenderDrawScene,
-} from "@automovie/render";
+import type * as Render from "@automovie/render";
 import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 
 import { parseJsonFile } from "../file/parseJsonFile";
-import { importProductionModule } from "../production/imports/importProductionModule";
-import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IDoctorModule } from "./IDoctorModule";
 import type { IDoctorOptions } from "./IDoctorOptions";
 import { inspectDoctorScene } from "./inspectDoctorScene";
@@ -34,34 +31,45 @@ export async function runDoctorCommand(
       throw new Error(`doctor needs one nonempty value for --${key}`);
   const module: string = options.module?.[0] ?? "src/subjects.ts";
   const file: string | undefined = options.props?.[0];
-  const props: unknown = file === undefined ? null :
-    parseJsonFile(await readFile(path.resolve(root, file), "utf8"), file);
-  const render: typeof import("@automovie/render") =
-    loadProductionDependency(root, "@automovie/render");
-  const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
+  const props: unknown =
+    file === undefined
+      ? null
+      : parseJsonFile(await readFile(path.resolve(root, file), "utf8"), file);
+  const render: typeof Render = AutoMovieHostProduction.loadModule(
+    root,
+    "@automovie/render",
+  );
+  const host: IAutoMoviePreparationHost =
+    globalThis as IAutoMoviePreparationHost;
   const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] =
     host.__automovieMotionProgress;
-  const report: ReturnType<typeof observeDoctorPreparation> =
-    observeDoctorPreparation(console.log);
+  const report: IPreparationReport = observeDoctorPreparation(console.log);
   host.__automovieMotionProgress = report.observe;
   let success: boolean = true;
   try {
-    const entry: IDoctorModule = await importProductionModule(root, path.resolve(root, module));
-    const offered: ReturnType<AutoMovieRenderDrawSubjects> = entry.subjects(props);
+    const entry: IDoctorModule = await AutoMovieHostProduction.importModule(
+      root,
+      path.resolve(root, module),
+    );
+    const offered: Readonly<
+      Record<string, Render.IAutoMovieRenderDrawSubject>
+    > = entry.subjects(props);
     const names: readonly string[] = options.subject ?? Object.keys(offered);
     if (names.length === 0) throw new Error(`${module} offers no subjects`);
     for (const name of names) {
       if (!Object.hasOwn(offered, name))
         throw new Error(`Unknown subject ${name} in ${module}`);
       console.log(`subject ${name}`);
-      const subjectReport: ReturnType<typeof observeDoctorPreparation> =
-        observeDoctorPreparation(console.log);
+      const subjectReport: IPreparationReport = observeDoctorPreparation(
+        console.log,
+      );
       host.__automovieMotionProgress = subjectReport.observe;
       const start: number = performance.now();
       try {
-        const scene: IAutoMovieRenderDrawScene = await offered[name]!.create();
+        const scene: Render.IAutoMovieRenderDrawScene =
+          await offered[name]!.create();
         try {
-          if (!await inspectDoctorScene(scene, render, console.log))
+          if (!(await inspectDoctorScene(scene, render, console.log)))
             success = false;
         } finally {
           scene.dispose();
@@ -73,7 +81,9 @@ export async function runDoctorCommand(
         host.__automovieMotionProgress = report.observe;
         if (!subjectReport.finish()) success = false;
       }
-      console.log(`preflight ${name} ${(performance.now() - start).toFixed(1)} ms`);
+      console.log(
+        `preflight ${name} ${(performance.now() - start).toFixed(1)} ms`,
+      );
     }
   } finally {
     if (previous === undefined) delete host.__automovieMotionProgress;

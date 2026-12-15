@@ -1,12 +1,12 @@
 import { AutoMovieTemplateScaffold } from "@automovie/template";
 
-import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
+import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { readNameOption } from "./readNameOption";
 
 /** Admit a workspace production installation request. */
 export function readScaffoldAddArguments(
   args: readonly string[],
-): AutoMovieCommand {
+): IAutoMovieCommand {
   const positionals: string[] = [];
   let force: boolean = false;
   let name: string | undefined;

@@ -1,7 +1,9 @@
+import type { IViteClientEnvironment } from "./IViteClientEnvironment";
+import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 
-import type { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
+import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { IFrameTransport } from "./IFrameTransport";
 import type { IHumanSkinMemoryStore } from "./IHumanSkinMemoryStore";
 import { createFrameTransport } from "./createFrameTransport";
@@ -28,10 +30,10 @@ import { writeProductionModulePage } from "./writeProductionModulePage";
  * dependency bundles (`settleProductionPageDependencies`).
  */
 export async function serveProductionDrawPage(
-  props: AutoMovieCliPage.IServeDrawPageInput,
-): Promise<AutoMovieCliPage.IServeDrawPageHandle> {
+  props: AutoMovieHostPage.IServeDrawPageInput,
+): Promise<AutoMovieHostPage.IServeDrawPageHandle> {
   const vite: IVite = props.vite as IVite;
-  const page: ReturnType<typeof writeProductionModulePage> =
+  const page: AutoMovieHostProductionPage.IWrittenPage =
     writeProductionModulePage({
       root: props.root,
       module: props.module,
@@ -124,7 +126,7 @@ interface IViteDevServer {
 }
 
 interface IViteDevServerEnvironments {
-  client: Parameters<typeof settleProductionPageDependencies>[0];
+  client: IViteClientEnvironment;
 }
 
 interface IViteServerMiddlewareHost {

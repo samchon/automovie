@@ -1,3 +1,4 @@
+import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
 import { AutoMovieCoreText } from "@automovie/core";
 import { execFileSync } from "node:child_process";
 import { existsSync, type Dirent } from "node:fs";
@@ -16,10 +17,12 @@ import { readProductionSdkPackages } from "./readProductionSdkPackages";
  */
 export async function readProductionSdkIdentity(
   root: string,
-  scope: Parameters<typeof readProductionSdkPackages>[1] = "production",
+  scope: "production" | "process" = "production",
 ): Promise<string> {
-  const packages: Awaited<ReturnType<typeof readProductionSdkPackages>> =
-    await readProductionSdkPackages(root, scope);
+  const packages: IResolvedSdkPackage[] = await readProductionSdkPackages(
+    root,
+    scope,
+  );
   const checkouts: Map<string, string[]> = new Map();
   const unversioned: string[] = [];
   for (const { folder } of packages) {
@@ -36,7 +39,10 @@ export async function readProductionSdkIdentity(
   }
   return hashText(
     JSON.stringify([
-      packages.map(({ signature, manifest }) => [signature, hashText(manifest)]),
+      packages.map(({ signature, manifest }) => [
+        signature,
+        hashText(manifest),
+      ]),
       await Promise.all(
         packages.map(({ folder, runtimeEntries, signature }) =>
           unversioned.includes(folder)
@@ -71,22 +77,31 @@ async function readRuntimeArtifacts(
   const admitted: ReadonlySet<string> = new Set(
     hashed.map(([file]): string => path.normalize(file)),
   );
-  const directories: string[] = [...new Set(entries.map(path.posix.dirname))].sort(
-    AutoMovieCoreText.compareCodeUnits,
-  );
+  const directories: string[] = [
+    ...new Set(entries.map(path.posix.dirname)),
+  ].sort(AutoMovieCoreText.compareCodeUnits);
   const roots: string[] = [];
   for (const directory of directories) {
-    if (!roots.some((root: string): boolean =>
-      root === "." || directory.startsWith(`${root}/`),
-    )) roots.push(directory);
+    if (
+      !roots.some(
+        (root: string): boolean =>
+          root === "." || directory.startsWith(`${root}/`),
+      )
+    )
+      roots.push(directory);
   }
-  return (await Promise.all(
-    roots.map((directory: string) =>
-      readFiles(folder, directory, (file: string): boolean =>
-        extensions.has(path.extname(file)) && !admitted.has(file),
+  return (
+    await Promise.all(
+      roots.map((directory: string) =>
+        readFiles(
+          folder,
+          directory,
+          (file: string): boolean =>
+            extensions.has(path.extname(file)) && !admitted.has(file),
+        ),
       ),
-    ),
-  )).flat();
+    )
+  ).flat();
 }
 
 /** Find the nearest Git worktree of a resolved link, if there is one. */
@@ -111,24 +126,45 @@ async function readCheckout(
   } catch {
     return [
       "unrecorded",
-      (await Promise.all(
-        selected.map((folder: string) => readFiles(checkout, folder)),
-      )).flat(),
+      (
+        await Promise.all(
+          selected.map((folder: string) => readFiles(checkout, folder)),
+        )
+      ).flat(),
     ];
   }
   const trees: string = git(checkout, [
-    "ls-tree", "-r", "-z", revision, "--", ...selected,
-  ]).split("\0").filter(
-    (record: string): boolean =>
-      record !== "" && isRuntimeFile(record.slice(record.indexOf("\t") + 1)),
-  ).join("\0");
+    "ls-tree",
+    "-r",
+    "-z",
+    revision,
+    "--",
+    ...selected,
+  ])
+    .split("\0")
+    .filter(
+      (record: string): boolean =>
+        record !== "" && isRuntimeFile(record.slice(record.indexOf("\t") + 1)),
+    )
+    .join("\0");
   const changed: string[] = [
     ...new Set([
       ...git(checkout, [
-        "diff", "--name-only", "--no-renames", "-z", revision, "--", ...selected,
+        "diff",
+        "--name-only",
+        "--no-renames",
+        "-z",
+        revision,
+        "--",
+        ...selected,
       ]).split("\0"),
       ...git(checkout, [
-        "ls-files", "-z", "--others", "--exclude-standard", "--", ...selected,
+        "ls-files",
+        "-z",
+        "--others",
+        "--exclude-standard",
+        "--",
+        ...selected,
       ]).split("\0"),
     ]),
   ]
@@ -137,8 +173,9 @@ async function readCheckout(
   return [
     trees,
     await Promise.all(
-      changed.map(async (file: string) =>
-        [file, await hashPresentFile(path.join(checkout, file))] as const,
+      changed.map(
+        async (file: string) =>
+          [file, await hashPresentFile(path.join(checkout, file))] as const,
       ),
     ),
   ];
@@ -164,9 +201,11 @@ async function readFiles(
   for (const file of files) {
     if (file.name === ".git" || file.name === "node_modules") continue;
     const relative: string = path.join(folder, file.name);
-    if (file.isDirectory()) rows.push(...(await readFiles(root, relative, accepts)));
+    if (file.isDirectory())
+      rows.push(...(await readFiles(root, relative, accepts)));
     else if (
-      file.isFile() && isRuntimeFile(relative) &&
+      file.isFile() &&
+      isRuntimeFile(relative) &&
       (accepts === undefined || accepts(relative))
     )
       rows.push([relative, await hashPresentFile(path.join(root, relative))]);
@@ -177,8 +216,10 @@ async function readFiles(
 /** The package source and emitted trees omit unit tests and internal test fixtures. */
 function isRuntimeFile(file: string): boolean {
   const relative: string = file.split(path.sep).join("/");
-  return !/\.test\.[cm]?[jt]sx?$/u.test(relative) &&
-    !/(?:^|\/)(?:src|lib)\/internal\/test\//u.test(relative);
+  return (
+    !/\.test\.[cm]?[jt]sx?$/u.test(relative) &&
+    !/(?:^|\/)(?:src|lib)\/internal\/test\//u.test(relative)
+  );
 }
 
 /** Read Git's root-relative data without shell path interpolation. */

@@ -16,7 +16,13 @@ describe("createRenderProgressObserver", () => {
     );
     observe({ type: "requested", stage: "mount" });
     for (let frame: number = 0; frame < 5; ++frame)
-      observe({ type: "requested", stage: "draw-frame", frame, frameCount: 5, seconds: frame / 24 });
+      observe({
+        type: "requested",
+        stage: "draw-frame",
+        frame,
+        frameCount: 5,
+        seconds: frame / 24,
+      });
     observe({ type: "acknowledged", stage: "encode", elapsedMilliseconds: 3 });
     observe({ type: "requested", stage: "write-frame", frame: 4 });
     observe({ type: "requested", stage: "encode" });

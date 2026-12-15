@@ -25,14 +25,23 @@ describe("selectProductionTestFiles", () => {
       [["--include=walk"], [walk, walk], [walk]],
     ];
     for (const [args, available, expected] of cases)
-      assert.deepEqual([...selectProductionTestFiles(args, available)], expected);
+      assert.deepEqual(
+        [...selectProductionTestFiles(args, available)],
+        expected,
+      );
     assert.deepEqual(names, [walk, turn, lift]);
   });
 
   test("distinguishes malformed selections, unknown terms and an empty result", () => {
     const cases: readonly [readonly string[], RegExp][] = [
-      [["--unknown"], /^Unexpected argument "--unknown"; automovie test takes only --include <term\.\.\.> and --exclude <term\.\.\.>\.$/u],
-      [["walk"], /^Unexpected argument "walk"; automovie test takes only --include <term\.\.\.> and --exclude <term\.\.\.>\.$/u],
+      [
+        ["--unknown"],
+        /^Unexpected argument "--unknown"; automovie test takes only --include <term\.\.\.> and --exclude <term\.\.\.>\.$/u,
+      ],
+      [
+        ["walk"],
+        /^Unexpected argument "walk"; automovie test takes only --include <term\.\.\.> and --exclude <term\.\.\.>\.$/u,
+      ],
       [["--include"], /at least one nonblank term/u],
       [["--exclude"], /at least one nonblank term/u],
       [["--include="], /requires a nonblank term/u],
@@ -55,7 +64,9 @@ describe("selectProductionTestFiles", () => {
 
   test("preserves case-sensitive discovery order and returns an independent selection", () => {
     const available: readonly string[] = [
-      "test_walk_fast.ts", "test_WALK.ts", "test_walk_slow.ts",
+      "test_walk_fast.ts",
+      "test_WALK.ts",
+      "test_walk_slow.ts",
     ];
     const selected: Set<string> = selectProductionTestFiles(
       ["--include=walk"],
@@ -68,7 +79,9 @@ describe("selectProductionTestFiles", () => {
       ["test_walk_fast.ts", "test_walk_slow.ts"],
     );
     assert.deepEqual(available, [
-      "test_walk_fast.ts", "test_WALK.ts", "test_walk_slow.ts",
+      "test_walk_fast.ts",
+      "test_WALK.ts",
+      "test_walk_slow.ts",
     ]);
   });
 });

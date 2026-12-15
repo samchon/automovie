@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { isDeepStrictEqual } from "node:util";
 
-import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
+import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { motionTakeConstraint } from "./motionTakeConstraint";
 
 /**
@@ -17,8 +17,8 @@ import { motionTakeConstraint } from "./motionTakeConstraint";
  * join.
  */
 export function verifyMotionTakeEditPrefix(
-  original: AutoMovieCliMotionTake.ICutTimeline,
-  branch: AutoMovieCliMotionTake.ICutTimeline,
+  original: AutoMovieHostMotionTake.ICutTimeline,
+  branch: AutoMovieHostMotionTake.ICutTimeline,
   selected: number,
   sourceJoin: number,
 ): IAutoMovieResult<null, IAutoMovieConstraintError> {
@@ -40,8 +40,11 @@ export function verifyMotionTakeEditPrefix(
     ) ||
     !isDeepStrictEqual(selectedShot.lightMotions, alternateShot.lightMotions)
   )
-    return refuse("shots", { original: selectedShot, branch: alternateShot },
-      `take-anchor: branch changes shot staging or camera ${selectedEntry.shot}`);
+    return refuse(
+      "shots",
+      { original: selectedShot, branch: alternateShot },
+      `take-anchor: branch changes shot staging or camera ${selectedEntry.shot}`,
+    );
 
   let seam: number = original.prepared.timeline.runtime;
   for (const entry of original.prepared.timeline.entries.slice(selected)) {
@@ -60,8 +63,11 @@ export function verifyMotionTakeEditPrefix(
     break;
   }
   if (original.sequence.fps !== branch.sequence.fps)
-    return refuse("sequence.fps", { original: original.sequence.fps, branch: branch.sequence.fps },
-      "take-anchor: branch changes the edit frame rate");
+    return refuse(
+      "sequence.fps",
+      { original: original.sequence.fps, branch: branch.sequence.fps },
+      "take-anchor: branch changes the edit frame rate",
+    );
 
   const before: IAutoMoviePlaybackEntry[] =
     original.prepared.timeline.entries.filter(
@@ -72,8 +78,11 @@ export function verifyMotionTakeEditPrefix(
       (entry): boolean => entry.start <= seam,
     );
   if (before.length !== after.length)
-    return refuse("sequence.shots", { original: before.length, branch: after.length, seam },
-      "take-anchor: branch changes the edit prefix entries");
+    return refuse(
+      "sequence.shots",
+      { original: before.length, branch: after.length, seam },
+      "take-anchor: branch changes the edit prefix entries",
+    );
   for (const [index, entry] of before.entries()) {
     const candidate: IAutoMoviePlaybackEntry = after[index]!;
     if (
@@ -88,8 +97,11 @@ export function verifyMotionTakeEditPrefix(
         branch.sequence.shots[index]?.transition,
       )
     )
-      return refuse(`sequence.shots[${index}]`, { original: entry, branch: candidate, seam },
-        `take-anchor: branch changes edit prefix entry ${index}`);
+      return refuse(
+        `sequence.shots[${index}]`,
+        { original: entry, branch: candidate, seam },
+        `take-anchor: branch changes edit prefix entry ${index}`,
+      );
     if (
       entry.shot !== selectedEntry.shot &&
       !isDeepStrictEqual(
@@ -97,7 +109,11 @@ export function verifyMotionTakeEditPrefix(
         branch.prepared.shotById.get(entry.shot)?.shot,
       )
     )
-      return refuse("shots", { shot: entry.shot, seam }, `take-anchor: branch changes prior shot ${entry.shot}`);
+      return refuse(
+        "shots",
+        { shot: entry.shot, seam },
+        `take-anchor: branch changes prior shot ${entry.shot}`,
+      );
   }
 
   /** Project the event plays that the audience has reached at the join. */
@@ -111,11 +127,18 @@ export function verifyMotionTakeEditPrefix(
   const previousEvents: IAutoMoviePlaybackEvent[] = events(original);
   const changedEvents: IAutoMoviePlaybackEvent[] = events(branch);
   if (!isDeepStrictEqual(previousEvents, changedEvents))
-    return refuse("sequence.events", { original: previousEvents, branch: changedEvents, seam },
-      "take-anchor: branch changes event ownership through the edit prefix");
+    return refuse(
+      "sequence.events",
+      { original: previousEvents, branch: changedEvents, seam },
+      "take-anchor: branch changes event ownership through the edit prefix",
+    );
   return { success: true, value: null };
 
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     return {
       success: false,
       value: null,

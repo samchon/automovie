@@ -1,11 +1,12 @@
+import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
+import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
+
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieCliCandidateRate } from "../../candidate/IAutoMovieCliCandidateRate";
-import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
 import { runCandidateCommand } from "./runCandidateCommand";
 
 describe("runCandidateCommand", () => {
@@ -14,8 +15,17 @@ describe("runCandidateCommand", () => {
   const ABC: string =
     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
   const PRESENT: readonly string[] = [
-    "present", "--output", "first", "--file", "film.mp4",
-    "--mode", "playback", "--scope", "whole", "--decision", "presented",
+    "present",
+    "--output",
+    "first",
+    "--file",
+    "film.mp4",
+    "--mode",
+    "playback",
+    "--scope",
+    "whole",
+    "--decision",
+    "presented",
   ];
 
   async function withRoot(run: (root: string) => Promise<void>): Promise<void> {
@@ -36,8 +46,13 @@ describe("runCandidateCommand", () => {
           await runCandidateCommand({
             root,
             args: [
-              "open", "--output", "first",
-              "--commission", "direct-film", "--production", "independent",
+              "open",
+              "--output",
+              "first",
+              "--commission",
+              "direct-film",
+              "--production",
+              "independent",
             ],
             now: "2026-03-01T09:00:00Z",
           }),
@@ -57,7 +72,7 @@ describe("runCandidateCommand", () => {
       );
       const stored: string = await fs.readFile(path.join(root, RECORD), "utf8");
       assert.ok(stored.endsWith("}\n"));
-      const expected: IAutoMovieCliCandidateRecord = {
+      const expected: IAutoMovieHostCandidateRecord = {
         output: "first",
         commission: "direct-film",
         production: "independent",
@@ -84,21 +99,34 @@ describe("runCandidateCommand", () => {
     await withRoot(async (root: string): Promise<void> => {
       await fs.writeFile(path.join(root, "film.mp4"), "abc");
       await assert.rejects(
-        runCandidateCommand({ root, args: PRESENT, now: "2026-03-01T10:00:00Z" }),
+        runCandidateCommand({
+          root,
+          args: PRESENT,
+          now: "2026-03-01T10:00:00Z",
+        }),
         /at intake first/u,
       );
       await assert.rejects(fs.access(path.join(root, RECORD)));
       await runCandidateCommand({
         root,
         args: [
-          "open", "--output", "first",
-          "--commission", "motion-hint", "--production", "independent",
+          "open",
+          "--output",
+          "first",
+          "--commission",
+          "motion-hint",
+          "--production",
+          "independent",
         ],
         now: "2026-03-01T09:00:00Z",
       });
       const opened: string = await fs.readFile(path.join(root, RECORD), "utf8");
       await assert.rejects(
-        runCandidateCommand({ root, args: PRESENT, now: "2026-03-01T08:00:00Z" }),
+        runCandidateCommand({
+          root,
+          args: PRESENT,
+          now: "2026-03-01T08:00:00Z",
+        }),
         /precedes intake/u,
       );
       assert.equal(await fs.readFile(path.join(root, RECORD), "utf8"), opened);
@@ -107,7 +135,7 @@ describe("runCandidateCommand", () => {
 
   test("rates the named records without writing a ledger", async () => {
     await withRoot(async (root: string): Promise<void> => {
-      const record: IAutoMovieCliCandidateRecord = {
+      const record: IAutoMovieHostCandidateRecord = {
         output: "first",
         commission: "motion-hint",
         production: "independent",
@@ -117,12 +145,15 @@ describe("runCandidateCommand", () => {
         reviewedAt: null,
       };
       await fs.writeFile(path.join(root, "first.json"), JSON.stringify(record));
-      const rates: IAutoMovieCliCandidateRate[] = JSON.parse(
+      const rates: IAutoMovieHostCandidateRate[] = JSON.parse(
         await runCandidateCommand({ root, args: ["rate", "first.json"] }),
       );
       assert.deepEqual(
-        rates.map((rate: IAutoMovieCliCandidateRate) => [
-          rate.production, rate.commission, rate.records, rate.outcomes["no-candidate"],
+        rates.map((rate: IAutoMovieHostCandidateRate) => [
+          rate.production,
+          rate.commission,
+          rate.records,
+          rate.outcomes["no-candidate"],
         ]),
         [["independent", "motion-hint", 1, 1]],
       );
@@ -135,7 +166,10 @@ describe("runCandidateCommand", () => {
       await fs.writeFile(path.join(root, "first.json"), "{}");
       await fs.writeFile(path.join(root, "second.json"), '{ "output": ');
       await assert.rejects(
-        runCandidateCommand({ root, args: ["rate", "first.json", "second.json"] }),
+        runCandidateCommand({
+          root,
+          args: ["rate", "first.json", "second.json"],
+        }),
         (error: unknown): boolean =>
           error instanceof Error &&
           error.message === "second.json is not JSON" &&

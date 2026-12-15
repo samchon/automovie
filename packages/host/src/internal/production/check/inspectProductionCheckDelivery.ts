@@ -5,7 +5,7 @@ import type {
   IAutoMovieProductionCheck,
   IAutoMovieProductionCheckDelivery,
 } from "@automovie/interface";
-import { createHash } from "node:crypto";
+import { createHash, type Hash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
@@ -298,7 +298,7 @@ function completeSequence(
   )
     return false;
 
-  const sequence: ReturnType<typeof createHash> = createHash("sha256");
+  const sequence: Hash = createHash("sha256");
   for (const [index, frame] of channel.frames.entries()) {
     if (
       frame?.index !== index ||

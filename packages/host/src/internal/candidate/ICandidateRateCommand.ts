@@ -1,7 +1,4 @@
-/** Compute correction rates over record files. */
-export interface ICandidateRateCommand {
-  type: "rate";
+import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 
-  /** Paths of the sample's record files. */
-  records: string[];
-}
+/** The candidate rateoperation accepted by the production API. */
+export type ICandidateRateCommand = AutoMovieHostCandidate.IRate;

@@ -1,7 +1,7 @@
 {
   "name": "@automovie/host",
   "version": "0.5.1",
-  "description": "Run AutoMovie production commands and Node hosts for capture, rendering, delivery and review.",
+  "description": "Node APIs for AutoMovie production capture, rendering, delivery and review.",
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",
@@ -50,15 +50,13 @@
         "default": "./lib/index.js"
       },
       "./package.json": "./package.json",
-      "./command": {
-        "types": "./lib/command/index.d.ts",
-        "default": "./lib/command/index.js"
+      "./executable": {
+        "types": "./lib/executable.d.ts",
+        "default": "./lib/executable.js"
       }
     }
   },
   "peerDependencies": {
-    "@automovie/core": "workspace:^",
-    "@automovie/interface": "workspace:^",
     "@automovie/render": "workspace:^",
     "esbuild": "catalog:vite",
     "ffmpeg-static": "catalog:media",
@@ -83,8 +81,6 @@
     }
   },
   "devDependencies": {
-    "@automovie/core": "workspace:^",
-    "@automovie/interface": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/render": "workspace:^",
     "@types/node": "catalog:utils",
@@ -98,7 +94,11 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./command": "./src/command/index.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./executable": "./src/executable.ts"
+  },
+  "dependencies": {
+    "@automovie/core": "workspace:^",
+    "@automovie/interface": "workspace:^"
   }
 }

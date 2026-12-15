@@ -1,3 +1,4 @@
+import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
 import { AutoMovieCoreText } from "@automovie/core";
 import * as fs from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -33,7 +34,7 @@ export async function readProductionSdkPackages(
         manifestText,
         manifestFile,
       ) as IPackageManifest;
-      const signature: InstalledPackage = [
+      const signature: IResolvedSdkPackage["signature"] = [
         manifest.name,
         manifest.version,
         await Promise.all(
@@ -78,26 +79,13 @@ export async function readProductionSdkPackages(
       row,
     ])
     .sort(
-      (a: [string, IResolvedSdkPackage], b: [string, IResolvedSdkPackage]): number =>
-        AutoMovieCoreText.compareCodeUnits(a[0], b[0]),
+      (
+        a: [string, IResolvedSdkPackage],
+        b: [string, IResolvedSdkPackage],
+      ): number => AutoMovieCoreText.compareCodeUnits(a[0], b[0]),
     )
     .map(([, row]: [string, IResolvedSdkPackage]): IResolvedSdkPackage => row);
 }
-
-/** A resolved SDK package, its manifest and its entry fingerprints. */
-interface IResolvedSdkPackage {
-  readonly folder: string;
-  readonly signature: InstalledPackage;
-  readonly manifest: string;
-  readonly runtimeEntries: () => string[];
-}
-
-/** An installed package as the digest states it. */
-type InstalledPackage = [
-  name: string,
-  version: string,
-  entries: [file: string, sha256: string | null][],
-];
 
 /** The manifest fields that decide what a package is and where it starts. */
 interface IPackageManifest {
@@ -161,11 +149,13 @@ function sdkDependencies(
 function lookupPaths(from: string, scope: "process" | "production"): string[] {
   const files: string[] =
     createRequire(path.join(from, "package.json")).resolve.paths(SCOPE) ?? [];
-  return scope === "process" ? files : files.filter(
-    (directory: string): boolean =>
-      path.basename(directory) === "node_modules" &&
-      isProductionCheckPathWithin(path.dirname(directory), from),
-  );
+  return scope === "process"
+    ? files
+    : files.filter(
+        (directory: string): boolean =>
+          path.basename(directory) === "node_modules" &&
+          isProductionCheckPathWithin(path.dirname(directory), from),
+      );
 }
 
 /** The real folder of the package `name` resolves to from `from`, or null. */

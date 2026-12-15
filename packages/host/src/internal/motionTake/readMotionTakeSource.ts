@@ -1,3 +1,5 @@
+import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
+import type { IMotionTakeGraph } from "./IMotionTakeGraph";
 import { importProductionCheckEntry } from "#production-check-entry";
 import { AutoMovieCoreText } from "@automovie/core";
 import type {
@@ -7,7 +9,7 @@ import type {
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
+import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import { hashFile } from "../file/hashFile";
 import { withProductionImports } from "../production/imports/withProductionImports";
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
@@ -24,10 +26,7 @@ export async function readMotionTakeSource(
   root: string,
   module: string,
   saved?: Pick<IAutoMovieMotionTake, "source" | "provenance">,
-): Promise<{
-  recipe: IAutoMovieCliMotionTakeSource;
-  provenance: IAutoMovieMotionTakeProvenance;
-}> {
+): Promise<IMotionTakeSourceRecord> {
   const exportName: string = "createMotionTakeSource";
   if (
     saved &&
@@ -37,8 +36,7 @@ export async function readMotionTakeSource(
       "take-provenance: independently selected source differs from the saved source",
     );
 
-  const graph: Awaited<ReturnType<typeof collectMotionTakeFiles>> =
-    await collectMotionTakeFiles(root, module);
+  const graph: IMotionTakeGraph = await collectMotionTakeFiles(root, module);
   const measured: Map<string, string> = new Map(
     graph.files.map(({ path, sha256 }): [string, string] => [path, sha256]),
   );
@@ -117,9 +115,9 @@ export async function readMotionTakeSource(
     LOADED_FILES.set(path.join(root, reference), digest);
   for (const [id, version] of currentInstall)
     LOADED_INSTALL.set(`${root}\u0000${id}`, version);
-  const recipe: IAutoMovieCliMotionTakeSource = await withProductionImports(
+  const recipe: IAutoMovieHostMotionTakeSource = await withProductionImports(
     root,
-    async (): Promise<IAutoMovieCliMotionTakeSource> => {
+    async (): Promise<IAutoMovieHostMotionTakeSource> => {
       const producer: IMotionTakeSourceModule =
         (await importProductionCheckEntry(
           pathToFileURL(sourcePath).href,
@@ -140,9 +138,7 @@ export async function readMotionTakeSource(
   ].sort(AutoMovieCoreText.compareCodeUnits)) {
     const sha256: string =
       measured.get(path) ??
-      (await hashFile(
-        await resolveMotionTakePath(root, path, "read"),
-      ));
+      (await hashFile(await resolveMotionTakePath(root, path, "read")));
     files.push({ path, sha256 });
   }
   return {
@@ -173,6 +169,6 @@ const LOADED_INSTALL: Map<string, string> = new Map();
 /** The export a motion take source module may provide. */
 interface IMotionTakeSourceModule {
   createMotionTakeSource?: () =>
-    | IAutoMovieCliMotionTakeSource
-    | Promise<IAutoMovieCliMotionTakeSource>;
+    | IAutoMovieHostMotionTakeSource
+    | Promise<IAutoMovieHostMotionTakeSource>;
 }

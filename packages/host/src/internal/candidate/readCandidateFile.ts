@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
+import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { hashFile } from "../file/hashFile";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
@@ -18,7 +18,7 @@ export async function readCandidateFile(
   source: ICandidateSource,
 ): Promise<
   Pick<
-    IAutoMovieCliCandidateRecord.ICandidate,
+    IAutoMovieHostCandidateRecord.ICandidate,
     "subject" | "file" | "sha256" | "revision"
   >
 > {

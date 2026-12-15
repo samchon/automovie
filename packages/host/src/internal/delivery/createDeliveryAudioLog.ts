@@ -1,7 +1,8 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
 import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
-import type { createDeliveryAudioScan } from "./createDeliveryAudioScan";
+import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
+import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
 
 /**
  * Accumulates exact decoded coverage from FFmpeg's audio frame log.
@@ -16,8 +17,8 @@ import type { createDeliveryAudioScan } from "./createDeliveryAudioScan";
  *   operation that reconciles timing with the PCM byte stream and the
  *   container.
  */
-export function createDeliveryAudioLog() {
-  let format: IAudioFormat | undefined;
+export function createDeliveryAudioLog(): IDeliveryAudioLog {
+  let format: IDeliveryAudioLog.IFormat | undefined;
   let firstPts: number = 0;
   let nextPts: number = 0;
   let frames: number = 0;
@@ -73,10 +74,10 @@ export function createDeliveryAudioLog() {
       lastSamples = samples;
       nextPts = pts + samples;
     },
-    format: (): IAudioFormat | undefined => format,
+    format: (): IDeliveryAudioLog.IFormat | undefined => format,
     finish(
       index: number,
-      pcm: PcmEvidence,
+      pcm: IDeliveryAudioScan.IMeasurement,
       presented: IDeliveryAudioTiming | undefined,
     ): IAutoMovieDeliveryContentAudit.IStream {
       if (malformed || format === undefined)
@@ -102,7 +103,9 @@ export function createDeliveryAudioLog() {
         presented === undefined ? 0 : sampleFrames - presented.duration;
       const padding: number =
         overrun > 0 && overrun < lastSamples ? overrun : 0;
-      function timestamp(ticks: number): IAutoMovieDeliveryContentAudit.ITimestamp {
+      function timestamp(
+        ticks: number,
+      ): IAutoMovieDeliveryContentAudit.ITimestamp {
         return {
           ticks,
           timeBase: [1, sampleRate],
@@ -131,15 +134,4 @@ export function createDeliveryAudioLog() {
       };
     },
   };
-}
-type PcmEvidence = ReturnType<
-  ReturnType<typeof createDeliveryAudioScan>["finish"]
->;
-
-/**
- * The decoded sample rate and interleaved channel count.
- */
-interface IAudioFormat {
-  sampleRate: number;
-  channels: number;
 }

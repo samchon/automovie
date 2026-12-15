@@ -1,3 +1,2 @@
-export * from "./AutoMovieCliReview";
-export type * from "./AutoMovieCliReviewTypes";
-export * from "./IAutoMovieCliReviewObservation";
+export * from "./AutoMovieHostReview";
+export * from "./IAutoMovieHostReviewObservation";

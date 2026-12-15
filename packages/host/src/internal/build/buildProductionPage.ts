@@ -1,15 +1,11 @@
-import type { AutoMovieCliBuild } from "../../build/AutoMovieCliBuild";
+import type { AutoMovieHostBuild } from "../../build/AutoMovieHostBuild";
 import { planPageBuildOptions } from "../page/planPageBuildOptions";
 import { planPageResolveOptions } from "../page/planPageResolveOptions";
 
 /** Build the production page with its own Vite configuration. */
 export async function buildProductionPage(
-  props: AutoMovieCliBuild.IBuildInput,
-): Promise<number> {
-  if (props.args.length !== 0)
-    throw new Error(
-      `automovie build takes no arguments; received ${props.args.map((token: string): string => JSON.stringify(token)).join(" ")}. Set build options in vite.config.ts.`,
-    );
+  props: AutoMovieHostBuild.IBuildInput,
+): Promise<void> {
   const vite: IVite = props.vite as IVite;
   try {
     await vite.build({
@@ -22,7 +18,6 @@ export async function buildProductionPage(
       cause: error,
     });
   }
-  return 0;
 }
 
 /** Structural Vite contract for loading the production's copy at runtime. */

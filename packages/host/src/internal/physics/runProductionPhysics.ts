@@ -1,3 +1,4 @@
+import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import {
   AutoMovieCorePhysicalPlayback,
   AutoMovieCorePhysicalSimulation,
@@ -18,25 +19,17 @@ import { importProductionModule } from "../production/imports/importProductionMo
 /** Write a physical playback archive and its descriptive manifest. */
 export async function runProductionPhysics(
   root: string,
-  args: readonly string[],
-): Promise<IAutoMovieResult<
-  string,
-  IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalPlaybackError | IAutoMoviePhysicalSimulationError,
-  IAutoMoviePhysicalSimulation.IPrefix | null
->> {
-  const [file, destination, limit, ...extra]: readonly string[] = args;
-  if (!file || !destination || extra.length !== 0)
-    throw new Error(
-      "Usage: automovie physics <input-module.ts> <output.amphys> [maximum-bytes]",
-    );
-  // Argv carries the byte budget as decimal digits only.
-  if (
-    limit !== undefined &&
-    (!/^[1-9]\d*$/u.test(limit) || Number(limit) > Number.MAX_SAFE_INTEGER)
-  )
-    throw new Error(
-      `Physics maximum-bytes "${limit}" must be a whole number from 1 to ${Number.MAX_SAFE_INTEGER}`,
-    );
+  options: AutoMovieHostPhysics.IInput,
+): Promise<
+  IAutoMovieResult<
+    string,
+    | IAutoMoviePhysicalCoupledTargetError
+    | IAutoMoviePhysicalPlaybackError
+    | IAutoMoviePhysicalSimulationError,
+    IAutoMoviePhysicalSimulation.IPrefix | null
+  >
+> {
+  const { file, destination, maximumBytes } = options;
   const directory: string = await realpath(root);
   const entry: string = await realpath(path.resolve(directory, file));
   const producer: IPhysicsProducer =
@@ -45,15 +38,21 @@ export async function runProductionPhysics(
     throw new Error("Input module must export createPhysicalInput().");
   const input: IAutoMoviePhysicalSimulationInput.IInput =
     await producer.createPhysicalInput();
-  const result: Awaited<ReturnType<typeof AutoMovieCorePhysicalSimulation.compute>> =
-    await AutoMovieCorePhysicalSimulation.compute(input);
+  const result: IAutoMovieResult<
+    IAutoMoviePhysicalSimulation,
+    IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError,
+    IAutoMoviePhysicalSimulation.IPrefix | null
+  > = await AutoMovieCorePhysicalSimulation.compute(input);
   if (!result.success) return result;
   const simulation: IAutoMoviePhysicalSimulation = result.value;
-  const archive: Awaited<ReturnType<typeof AutoMovieCorePhysicalPlayback.encode>> =
-    await AutoMovieCorePhysicalPlayback.encode(
-      simulation.cache,
-      Number(limit ?? 268_435_456),
-    );
+  const archive: IAutoMovieResult<
+    Uint8Array<ArrayBuffer>,
+    IAutoMoviePhysicalPlaybackError,
+    null
+  > = await AutoMovieCorePhysicalPlayback.encode(
+    simulation.cache,
+    maximumBytes ?? 268_435_456,
+  );
   if (!archive.success)
     return {
       ...archive,

@@ -1,3 +1,4 @@
+import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import type {
   AutoMovieInspectionShade,
   IAutoMovieCaptureSubject,
@@ -8,7 +9,7 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { hashBytes } from "../file/hashBytes";
 import { readErrorCode } from "../file/readErrorCode";
 import { releaseRenderOutput } from "./releaseRenderOutput";
@@ -16,8 +17,8 @@ import { reserveRenderOutput } from "./reserveRenderOutput";
 
 /** One render owns the checkpoint directory until its session closes. */
 export async function openRenderCheckpoint(
-  props: AutoMovieCliRender.IRenderVideoInput,
-  input: AutoMovieCliRender.ICheckpoint,
+  props: AutoMovieHostRender.IRenderVideoInput,
+  input: AutoMovieHostRender.ICheckpoint,
   profile: Omit<IAutoMovieRenderSpec, "frameFormat">,
   open: () => Promise<ISession>,
 ): Promise<IOpenRenderCheckpointResult> {
@@ -68,11 +69,7 @@ export async function openRenderCheckpoint(
     }
   }
   try {
-    ticket = await reserveRenderOutput(
-      staging,
-      lock,
-      directory,
-    );
+    ticket = await reserveRenderOutput(staging, lock, directory);
     const manifestFile: string = path.join(directory, "manifest.bin");
     const stored: IManifest | undefined = await readStored(manifestFile).then(
       (bytes): IManifest | undefined =>
@@ -115,13 +112,14 @@ export async function openRenderCheckpoint(
     // of it, so frames asked for together reach it in the order asked.
     const kept: ReadonlySet<number> = new Set(
       (await fs.readdir(directory)).flatMap((name: string): number[] => {
-        const match: RegExpExecArray | null =
-          /^frame-(0|[1-9]\d*)\.bin$/u.exec(name);
+        const match: RegExpExecArray | null = /^frame-(0|[1-9]\d*)\.bin$/u.exec(
+          name,
+        );
         return match === null ? [] : [Number(match[1])];
       }),
     );
 
-    const receipt: IReceipt = {
+    const receipt: IOpenRenderCheckpointResult["receipt"] = {
       directory,
       identity: input.identity,
       reusedFrames: [],
@@ -248,9 +246,7 @@ export async function openRenderCheckpoint(
   }
 }
 
-type ISession = Awaited<
-  ReturnType<AutoMovieCliRender.IRenderVideoInputHost["session"]>
->;
+type ISession = AutoMovieHostRender.IRenderVideoSession;
 
 interface IManifest {
   version: 1;
@@ -263,13 +259,6 @@ interface IFrame {
   index: number;
   identity: string;
   passes: Omit<IAutoMovieDrawnPass, "picture">[];
-}
-
-interface IReceipt {
-  directory: string;
-  identity: string;
-  reusedFrames: number[];
-  retainedFrames: number[];
 }
 
 /**
@@ -307,7 +296,10 @@ function pack(metadata: object, pixels: readonly Uint8Array[] = []): Buffer {
 
 function unpack<T>(file: Buffer, target: string): IUnpackResult<T> {
   const payload: Buffer = file.subarray(64);
-  if (payload.length < 4 || hashBytes(payload) !== file.subarray(0, 64).toString())
+  if (
+    payload.length < 4 ||
+    hashBytes(payload) !== file.subarray(0, 64).toString()
+  )
     throw new Error(`Render checkpoint digest mismatch in ${target}`);
   const end: number = 4 + payload.readUInt32BE(0);
   if (end > payload.length)
@@ -370,11 +362,6 @@ async function atomicFile(
   const pending: string = path.join(staging, path.basename(target));
   await fs.writeFile(pending, bytes);
   await fs.rename(pending, target);
-}
-
-interface IOpenRenderCheckpointResult {
-  session: ISession;
-  receipt: IReceipt;
 }
 
 interface IUnpackResult<T> {

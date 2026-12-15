@@ -6,10 +6,14 @@ import { readCandidateCommand } from "./readCandidateCommand";
 const NOW: string = "2026-05-20T10:15:30.000Z";
 const PRESENT: readonly string[] = [
   "present",
-  "--output", "harbor--s01",
-  "--mode", "playback",
-  "--scope", "opening twenty seconds",
-  "--decision", "accept",
+  "--output",
+  "harbor--s01",
+  "--mode",
+  "playback",
+  "--scope",
+  "opening twenty seconds",
+  "--decision",
+  "accept",
 ];
 
 test("candidate intake keeps the injected time and each repeated observation", () => {
@@ -17,11 +21,16 @@ test("candidate intake keeps the injected time and each repeated observation", (
     readCandidateCommand(
       [
         ...PRESENT,
-        "--file", "media/first.mp4",
-        "--unresolved", "color",
-        "--unresolved", "levels",
-        "--cost", "0.25",
-        "--cost-unit", "tokens",
+        "--file",
+        "media/first.mp4",
+        "--unresolved",
+        "color",
+        "--unresolved",
+        "levels",
+        "--cost",
+        "0.25",
+        "--cost-unit",
+        "tokens",
       ],
       NOW,
     ),
@@ -49,18 +58,18 @@ test("candidate presentation refuses ambiguous source and incomplete cost input"
     ],
   ];
   for (const [tokens, reason] of cases)
-    assert.throws(() => readCandidateCommand([...PRESENT, ...tokens], NOW), reason);
+    assert.throws(
+      () => readCandidateCommand([...PRESENT, ...tokens], NOW),
+      reason,
+    );
 });
 
 test("candidate run alone names its operations before its usage", () => {
-  assert.throws(
-    () => readCandidateCommand([], NOW),
-    {
-      message: /^candidate needs one of open, present, request, complete or rate\.\nUsage:\ncandidate open /u,
-    },
-  );
-  assert.throws(
-    () => readCandidateCommand(["publish"], NOW),
-    { message: /^Unknown command: publish\nUsage:\n/u },
-  );
+  assert.throws(() => readCandidateCommand([], NOW), {
+    message:
+      /^candidate needs one of open, present, request, complete or rate\.\nUsage:\ncandidate open /u,
+  });
+  assert.throws(() => readCandidateCommand(["publish"], NOW), {
+    message: /^Unknown command: publish\nUsage:\n/u,
+  });
 });

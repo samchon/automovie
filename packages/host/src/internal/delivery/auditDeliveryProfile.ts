@@ -1,7 +1,7 @@
 import type { IAutoMovieProductionAudioProbe } from "@automovie/interface";
 
-import type { IAutoMovieCliDeliveryProbe } from "../../delivery/IAutoMovieCliDeliveryProbe";
-import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import type { IAutoMovieHostDeliveryProbe } from "../../delivery/IAutoMovieHostDeliveryProbe";
+import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IDeliveryProfileFinding } from "./IDeliveryProfileFinding";
 import { readMp4DeliveryProbe } from "./mp4/readMp4DeliveryProbe";
 import { readMp4File } from "./mp4/readMp4File";
@@ -32,7 +32,7 @@ import { readMp4File } from "./mp4/readMp4File";
 export async function auditDeliveryProfile(
   props: IAuditDeliveryProfileInput,
 ): Promise<IDeliveryProfileFinding[]> {
-  let probe: IAutoMovieCliDeliveryProbe;
+  let probe: IAutoMovieHostDeliveryProbe;
   try {
     probe = readMp4DeliveryProbe(
       await readMp4File(props.path),
@@ -105,7 +105,7 @@ export async function auditDeliveryProfile(
 }
 
 interface IAuditDeliveryProfileInput {
-  render: AutoMovieCliRender.IRenderVideoProfileHost;
+  render: AutoMovieHostRender.IRenderVideoProfileHost;
   path: string;
   width: number;
   height: number;

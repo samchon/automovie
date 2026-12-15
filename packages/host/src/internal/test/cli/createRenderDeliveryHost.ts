@@ -14,7 +14,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import { renderVideoImplementation } from "../../render/renderVideoImplementation";
-import type { AutoMovieCliRender } from "../../../render/AutoMovieCliRender";
+import type { AutoMovieHostRender } from "../../../render/AutoMovieHostRender";
 import { writeDeliveryMp4Header } from "./writeDeliveryMp4Header";
 
 /**
@@ -39,7 +39,7 @@ export function createRenderDeliveryHost(root: string) {
     soundtrack: undefined,
     sessionsClosed: 0,
   };
-  const input: Parameters<typeof AutoMovieCliRender.renderVideo>[0] = {
+  const input: AutoMovieHostRender.IRenderVideoInput = {
     host: {
       render: {
         AutoMovieRenderVideo,
@@ -64,7 +64,11 @@ export function createRenderDeliveryHost(root: string) {
         frame: async (seconds: number) => [
           {
             pass: "beauty",
-            picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16).fill(255) },
+            picture: {
+              width: 2,
+              height: 2,
+              pixels: new Uint8ClampedArray(16).fill(255),
+            },
             ...(state.sceneError || state.sceneFindings !== undefined
               ? { diagnostics: diagnostics(seconds, state.sceneFindings) }
               : {}),
@@ -83,7 +87,7 @@ export function createRenderDeliveryHost(root: string) {
     props: null,
     ffmpeg: "fixture-ffmpeg",
   };
-  const run: NonNullable<Parameters<typeof AutoMovieCliRender.renderVideo>[1]> = async (
+  const run: AutoMovieHostRender.RunFfmpeg = async (
     _binary,
     args,
     _accept,
@@ -102,7 +106,8 @@ export function createRenderDeliveryHost(root: string) {
     // One 72,000-sample codec frame, of which the container presents 48,000:
     // a quarter second of sound, then silence.
     const pcm: Buffer = Buffer.alloc(72_000 * 4);
-    for (let sample: number = 0; sample < 12_000; sample++) pcm.writeFloatLE(0.5, sample * 4);
+    for (let sample: number = 0; sample < 12_000; sample++)
+      pcm.writeFloatLE(0.5, sample * 4);
     output?.stderr?.(
       "[Parsed_ashowinfo_1 @ abc] n:0 pts:0 pts_time:0 fmt:flt channels:1 chlayout:mono rate:48000 nb_samples:72000 checksum:00\n",
     );
@@ -116,14 +121,20 @@ export function createRenderDeliveryHost(root: string) {
     video,
     report,
     reservation: path.join(root, "out", ".render-publish"),
-    render: (): ReturnType<typeof renderVideoImplementation> => renderVideoImplementation(input, run),
-    readReport: async (): Promise<any> => JSON.parse(await fs.readFile(report, "utf8")),
+    render: (): Promise<AutoMovieHostRender.IVideoOutcome> =>
+      renderVideoImplementation(input, run),
+    readReport: async (): Promise<any> =>
+      JSON.parse(await fs.readFile(report, "utf8")),
     /** Render once and return the refusal's message; publishing fails the caller. */
     rejected: async (): Promise<string> => {
       try {
-        const result: Awaited<ReturnType<typeof renderVideoImplementation>> = await renderVideoImplementation(input, run);
+        const result: AutoMovieHostRender.IVideoOutcome =
+          await renderVideoImplementation(input, run);
         if (!result.success)
-          return [...result.errors.map(({ reason }) => reason), result.value?.report].join("\n");
+          return [
+            ...result.errors.map(({ reason }) => reason),
+            result.value?.report,
+          ].join("\n");
       } catch (error: unknown) {
         if (error instanceof Error) return error.message;
         throw error;
@@ -133,12 +144,16 @@ export function createRenderDeliveryHost(root: string) {
     silent,
     soundtrack,
     picture,
-    sha256: (bytes: string | Buffer): string => createHash("sha256").update(bytes).digest("hex"),
+    sha256: (bytes: string | Buffer): string =>
+      createHash("sha256").update(bytes).digest("hex"),
   };
 }
 
 /* Four frames at 4 fps on one 4-tick clock, tagged as sRGB. */
-function picture(fullRange: boolean = true, aspect?: readonly [number, number]) {
+function picture(
+  fullRange: boolean = true,
+  aspect?: readonly [number, number],
+) {
   return {
     timescale: 4,
     frames: 4,
@@ -152,7 +167,10 @@ function picture(fullRange: boolean = true, aspect?: readonly [number, number]) 
 }
 
 /* A video-only file of the picture track. */
-function silent(fullRange: boolean = true, aspect?: readonly [number, number]): Buffer {
+function silent(
+  fullRange: boolean = true,
+  aspect?: readonly [number, number],
+): Buffer {
   return writeDeliveryMp4Header({
     movieTimescale: 4,
     video: picture(fullRange, aspect),
@@ -229,7 +247,9 @@ interface IRenderDeliveryHostState {
   /** Whether each frame carries a confirmed scene fault at 0.25 s. */
   sceneError: boolean;
   /** Explicit measured findings at 0.25 s for this attempt. */
-  sceneFindings: readonly IAutoMovieInspectionDiagnostics.IFinding[] | undefined;
+  sceneFindings:
+    | readonly IAutoMovieInspectionDiagnostics.IFinding[]
+    | undefined;
   /** Whether the decoder's video log lists an audio stream. */
   includeAudio: boolean;
   /** Whether the encoder refuses its input. */

@@ -1,5 +1,5 @@
 import { realpathSync } from "node:fs";
-import { registerHooks } from "node:module";
+import { registerHooks, type ModuleHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { resolveProductionImport } from "./resolveProductionImport";
@@ -13,7 +13,7 @@ export async function withProductionImports<T>(
   // Node reports each importing file by its real path, so compare it with the
   // production's real path rather than a link, a short name or another alias.
   const directory: string = realpathSync.native(root);
-  const hooks: ReturnType<typeof registerHooks> = registerHooks({
+  const hooks: ModuleHooks = registerHooks({
     resolve: (specifier, context, next) => {
       if (context.parentURL?.startsWith("file:") !== true)
         return next(specifier, context);

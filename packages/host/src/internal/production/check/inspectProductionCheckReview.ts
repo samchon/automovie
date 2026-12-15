@@ -5,7 +5,7 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { IAutoMovieCliReviewObservation } from "../../../review/IAutoMovieCliReviewObservation";
+import type { IAutoMovieHostReviewObservation } from "../../../review/IAutoMovieHostReviewObservation";
 import { readReviewObservation } from "../../review/readReviewObservation";
 import { sameReviewFile } from "../../review/sameReviewFile";
 
@@ -51,7 +51,7 @@ export async function inspectProductionCheckReview(
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     return pending(`Record ${check.viewed} review of ${frames}.`);
   }
-  let value: IAutoMovieCliReviewObservation;
+  let value: IAutoMovieHostReviewObservation;
   try {
     value = readReviewObservation(JSON.parse(source) as unknown);
   } catch (error) {
@@ -103,7 +103,7 @@ export async function inspectProductionCheckReview(
     return pending(
       `Record ${check.viewed} and a named decision for the current video over ${frames}.`,
     );
-  const observation: NonNullable<IAutoMovieCliReviewObservation["observed"]> =
+  const observation: NonNullable<IAutoMovieHostReviewObservation["observed"]> =
     value.observed;
   if (check.viewed === "still" && endFrame - fromFrame !== 1)
     return pending("A still decision can cover only one frame.");

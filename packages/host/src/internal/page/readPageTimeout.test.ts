@@ -17,7 +17,18 @@ describe("readPageTimeout", () => {
 
   test("refuses command text that is not a whole number in range, naming the command", () => {
     for (const host of ["Capture", "Render"] as const)
-      for (const text of ["", "0", "-1", "abc", "1.5", "6e5", "0x10", " 5", "007", String(2 ** 31)])
+      for (const text of [
+        "",
+        "0",
+        "-1",
+        "abc",
+        "1.5",
+        "6e5",
+        "0x10",
+        " 5",
+        "007",
+        String(2 ** 31),
+      ])
         assert.throws(() => readPageTimeout(text, host), {
           message: `${host} --timeout-ms "${text}" is not a whole number of milliseconds from 1 to ${2 ** 31 - 1}`,
         });

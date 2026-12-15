@@ -1,5 +1,5 @@
 export * from "./AutoMovieCliCommand";
-export * from "./AutoMovieCommand";
+export * from "./IAutoMovieCommand";
 export * from "./IAutoMovieAddCommand";
 export * from "./IAutoMovieBuildCommand";
 export * from "./IAutoMovieCandidateCommand";

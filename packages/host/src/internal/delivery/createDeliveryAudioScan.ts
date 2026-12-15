@@ -1,3 +1,4 @@
+import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieLoudnessMeter,
@@ -28,7 +29,7 @@ export function createDeliveryAudioScan(
   settings: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
   presented: number,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
-) {
+): IDeliveryAudioScan {
   const floatBytes: number = 4;
   const carry: Buffer = Buffer.alloc(floatBytes);
   let carryLength: number = 0;
@@ -116,12 +117,7 @@ export function createDeliveryAudioScan(
       carryLength = chunk.length - offset;
       if (carryLength > 0) chunk.copy(carry, 0, offset);
     },
-    finish(): {
-      sampleFrames: number;
-      valid: boolean;
-      silent: ISampleRange[];
-      loudness?: Omit<IAutoMovieLoudnessMeter.IMeasurement, "sampleFrames">;
-    } {
+    finish(): IDeliveryAudioScan.IMeasurement {
       flush(null);
       let measured: IAutoMovieLoudnessMeter.IMeasurement | undefined;
       if (loudness !== undefined) {

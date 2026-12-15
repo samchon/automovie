@@ -1,10 +1,10 @@
-import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
+import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { REVIEW_OPTIONS } from "./REVIEW_OPTIONS";
 
 /** Admit a production review operation and its host options. */
 export function readReviewOptions(
   values: ReadonlyMap<string, string>,
-): AutoMovieCliReviewTypes.Options {
+): AutoMovieHostReview.IOptions {
   for (const [key, value] of values) {
     if (!REVIEW_OPTIONS.includes(key))
       throw new Error(
@@ -28,7 +28,7 @@ const LONGEST: number = 86_400;
  */
 function inspectorOptions(
   values: ReadonlyMap<string, string>,
-): AutoMovieCliReviewTypes.IInspectorOperation {
+): AutoMovieHostReview.IInspectorOperation {
   const url: string | undefined = values.get("url");
   const text: string | undefined = values.get("seconds");
   if (url === undefined || text === undefined)
@@ -71,7 +71,7 @@ function inspectorOptions(
  */
 function fileOptions(
   values: ReadonlyMap<string, string>,
-): AutoMovieCliReviewTypes.FileOperation {
+): AutoMovieHostReview.IFileOperation {
   if (values.has("url") || values.has("seconds"))
     throw new Error(
       "Review --url and --seconds apply only to inspector recording",
@@ -86,7 +86,7 @@ function fileOptions(
     throw new Error("Review --at excludes --from and --to");
   if ((from === null) !== (to === null) || (from !== null && to! <= from))
     throw new Error("Review needs both --from and --to with --from below --to");
-  const requested: AutoMovieCliReviewTypes.FileOptions["requested"] =
+  const requested: AutoMovieHostReview.IFileOptions["requested"] =
     at !== null ? { from: at, to: null } : from !== null ? { from, to } : null;
   if (requested !== null && file === null)
     throw new Error("Review --at, --from and --to need --file");
@@ -154,7 +154,7 @@ function fileOptions(
       "Review --module draws a pick; add --pick, or rebind a picked mark",
     );
   const picked: Pick<
-    AutoMovieCliReviewTypes.FileOptions,
+    AutoMovieHostReview.IFileOptions,
     "pick" | "module" | "props"
   > = {
     ...(pick === undefined ? {} : { pick }),

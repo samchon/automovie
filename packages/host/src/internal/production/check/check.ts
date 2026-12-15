@@ -1,10 +1,11 @@
+import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
+import { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
+import { runCaptureCommand } from "../../capture/runCaptureCommand";
 import { statSync } from "node:fs";
 import * as path from "node:path";
 
-import { loadProductionCheckModule } from "../imports/loadProductionCheckModule";
 import { readCheckOptions } from "./readCheckOptions";
-import { runProductionCheck } from "./runProductionCheck";
 
 /**
  * Load the production's authored check definitions with its installed Node
@@ -16,11 +17,13 @@ import { runProductionCheck } from "./runProductionCheck";
  * @returns The requested stage's exit status, or zero for an ordinary read.
  */
 export async function check(props: ICheckProps): Promise<number> {
-  const options: ReturnType<typeof readCheckOptions> = readCheckOptions(
-    props.args,
-  );
+  const options: IReadCheckOptionsResult = readCheckOptions(props.args);
   // A new production defines checks only when it has authored criteria.
-  const module: Awaited<ReturnType<typeof loadProductionCheckModule>> =
+  const {
+    loadChecks: loadProductionCheckModule,
+    runCheck: runProductionCheck,
+  } = AutoMovieHostProduction;
+  const module: AutoMovieHostProduction.IChecks =
     options.explicitModule ||
     statSync(path.resolve(props.root, options.module), {
       throwIfNoEntry: false,
@@ -30,6 +33,8 @@ export async function check(props: ICheckProps): Promise<number> {
   const report: IAutoMovieProductionCheck.IReport = await runProductionCheck({
     root: props.root,
     env: props.env,
+    capture: (input): Promise<number> =>
+      runCaptureCommand({ ...input, write: (): void => {} }),
     targets: module.targets,
     options,
     measurementSources: module.sources,

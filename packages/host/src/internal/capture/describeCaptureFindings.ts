@@ -1,23 +1,11 @@
-import type { IAutoMovieCaptureFindingDiff } from "@automovie/interface";
+import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
 
 /**
  * The finding outcome, then each fixed, new, worse or unmatched finding, one
  * per line. A carried finding that did not get worse prints nothing.
  */
 export function describeCaptureFindings(
-  diff:
-    | IAutoMovieCaptureFindingDiff.IOmitted
-    | (Pick<IAutoMovieCaptureFindingDiff.ICompared, "success" | "outcome"> & {
-        entries: readonly (Pick<
-          IAutoMovieCaptureFindingDiff.IIdentity,
-          "category" | "check" | "code" | "key" | "scope"
-        > &
-          (
-            | { state: "fixed" | "new" }
-            | { state: "carried"; change: "worse" | "better" | "same" }
-            | { state: "unmatched"; cause: IAutoMovieCaptureFindingDiff.Cause }
-          ))[];
-      }),
+  diff: ICaptureFindingSummary,
 ): string[] {
   if (!diff.success)
     return [

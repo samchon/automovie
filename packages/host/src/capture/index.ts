@@ -1,8 +1,7 @@
-export * from "./AutoMovieCliCapture";
-export * from "./AutoMovieCliCaptureBackend";
-export * from "./AutoMovieCliCaptureHost";
-export type * from "./AutoMovieCliCaptureTypes";
-export type * from "./IAutoMovieCliCaptureHostInput";
-export type * from "./IAutoMovieCliCaptureSessionInput";
-export * from "./IAutoMovieCliChromium";
-export type * from "./IAutoMovieCliChromiumLaunchOptions";
+export * from "./AutoMovieHostCapture";
+export * from "./AutoMovieHostCaptureBackend";
+export * from "./AutoMovieHostCaptureSession";
+export type * from "./IAutoMovieHostCaptureInput";
+export type * from "./IAutoMovieHostCaptureSessionInput";
+export * from "./IAutoMovieHostChromium";
+export type * from "./IAutoMovieHostChromiumLaunchOptions";

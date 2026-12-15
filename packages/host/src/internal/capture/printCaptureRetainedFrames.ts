@@ -1,4 +1,4 @@
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 
 /**
  * Print a retained lookup as one JSON line without the PNG bytes, which stay
@@ -7,7 +7,7 @@ import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCapture
  */
 export function printCaptureRetainedFrames(
   write: (text: string) => void,
-  found: AutoMovieCliCaptureTypes.IRetainedFrames,
+  found: AutoMovieHostCapture.IRetainedFrames,
 ): number {
   let status: number = 0;
   write(
@@ -15,7 +15,7 @@ export function printCaptureRetainedFrames(
       requested: found.requested,
       truncated: found.truncated,
       frames: found.frames.map((frame) => {
-        const { frame: index, picture }: AutoMovieCliCaptureTypes.IRetainedFrameValue =
+        const { frame: index, picture }: AutoMovieHostCapture.IRetainedFrameValue =
           frame.value;
         if (!frame.success || picture === null) {
           status = 1;
@@ -27,7 +27,7 @@ export function printCaptureRetainedFrames(
               : frame.errors.map(({ reason }) => reason).join("\n"),
           };
         }
-        const { file, fileSha256, inspection, presentation }: AutoMovieCliCaptureTypes.IRetainedPicture =
+        const { file, fileSha256, inspection, presentation }: AutoMovieHostCapture.IRetainedPicture =
           picture;
         return {
           success: true,

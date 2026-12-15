@@ -1,20 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
-import type { IAutoMovieCliChromium } from "../../capture/IAutoMovieCliChromium";
-import type { IAutoMovieCliChromiumLaunchOptions } from "../../capture/IAutoMovieCliChromiumLaunchOptions";
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
+import type { IAutoMovieHostChromiumLaunchOptions } from "../../capture/IAutoMovieHostChromiumLaunchOptions";
 import { launchCaptureChromium } from "./launchCaptureChromium";
 
 describe("launchCaptureChromium", () => {
   test("launches headless on the requested backend and reports the browser version", async () => {
-    const browser: IAutoMovieCliChromium.IBrowser = {
+    const browser: IAutoMovieHostChromium.IBrowser = {
       version: (): string => "151.0.7922.34",
       newPage: (): never => assert.fail("launching should not open a page"),
       close: async (): Promise<void> => {},
     };
     const cases: readonly [
-      AutoMovieCliCaptureTypes.LaunchChromiumProps["backend"],
+      AutoMovieHostCapture.ILaunchChromiumProps["backend"],
       string[],
       string,
     ][] = [
@@ -30,14 +30,14 @@ describe("launchCaptureChromium", () => {
       ],
     ];
     for (const [backend, args, identity] of cases) {
-      const launched: AutoMovieCliCaptureTypes.ChromiumLaunch =
+      const launched: AutoMovieHostCapture.IChromiumLaunch =
         await launchCaptureChromium({
           backend,
           env: {},
           chromium: {
             launch: async (
-              options: IAutoMovieCliChromiumLaunchOptions,
-            ): Promise<IAutoMovieCliChromium.IBrowser> => {
+              options: IAutoMovieHostChromiumLaunchOptions,
+            ): Promise<IAutoMovieHostChromium.IBrowser> => {
               assert.deepEqual(options, { headless: true, args });
               return browser;
             },
@@ -76,7 +76,8 @@ describe("launchCaptureChromium", () => {
           error instanceof Error &&
           error.cause === cause &&
           message.test(error.message) &&
-          error.message.includes("playwright-core install") === installationHint,
+          error.message.includes("playwright-core install") ===
+            installationHint,
       );
   });
 });

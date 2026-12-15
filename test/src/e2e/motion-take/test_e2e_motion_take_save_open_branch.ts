@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionTake,
 } from "@automovie/interface";
-import { AutoMovieCliMotionTake } from "@automovie/host";
+import { AutoMovieHostMotionTake } from "@automovie/host";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
@@ -33,8 +33,14 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   const ORIGINAL: string = "authoring/source.ts";
   const BRANCH: string = "authoring/branch.ts";
   const LOCK: string = "lockfileVersion: '9.0'\n";
-  const SAVE: readonly string[] = ["save", ORIGINAL, "saved.json", "0.25"];
-  const REOPEN: readonly string[] = ["open", ORIGINAL, "saved.json"];
+  const REOPEN: Omit<AutoMovieHostMotionTake.IOpenInput, "root"> = {
+    source: ORIGINAL,
+    artifact: "saved.json",
+  };
+  const SAVE: Omit<AutoMovieHostMotionTake.IOpenInput, "root"> = {
+    ...REOPEN,
+    create: { mode: "save", outputSeconds: 0.25 },
+  };
 
   /** Write the production: installed packages, configuration and authoring. */
   async function writeProduction(folder: string): Promise<void> {
@@ -165,11 +171,11 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
   );
   try {
     await writeProduction(root);
-    const savedResult: Awaited<ReturnType<typeof AutoMovieCliMotionTake.run>> = await AutoMovieCliMotionTake.run(
-      { root, args: SAVE },
-    );
+    const savedResult: Awaited<
+      ReturnType<typeof AutoMovieHostMotionTake.open>
+    > = await AutoMovieHostMotionTake.open({ root, ...SAVE });
     assert(savedResult.success);
-    const saved: IAutoMovieMotionTake = JSON.parse(savedResult.value);
+    const saved: IAutoMovieMotionTake = savedResult.value.take;
 
     // Saves the take at the retimed boundary with its provider and authored files.
     assert.equal(saved.anchor.entry, 1);
@@ -190,32 +196,45 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     );
 
     // Reopens the saved take with the performer's pose.
-    const reopenedResult: Awaited<ReturnType<typeof AutoMovieCliMotionTake.run>> = await AutoMovieCliMotionTake.run(
-      { root, args: REOPEN },
-    );
+    const reopenedResult: Awaited<
+      ReturnType<typeof AutoMovieHostMotionTake.open>
+    > = await AutoMovieHostMotionTake.open({ root, ...REOPEN });
     assert(reopenedResult.success);
-    const reopened: { take: IAutoMovieMotionTake; poses: object } = JSON.parse(
-      reopenedResult.value,
-    );
+    const { take, replay }: AutoMovieHostMotionTake.IOpenResult =
+      reopenedResult.value;
+    const performance: AutoMovieHostMotionTake.IPerformance =
+      replay.performanceAt(take.anchor.sourceSeconds);
+    const reopened: { take: IAutoMovieMotionTake; poses: object } = {
+      take,
+      poses: Object.fromEntries(
+        performance.performers.map(({ subject }) => [
+          subject,
+          performance.pose(subject)(take.anchor.sourceSeconds),
+        ]),
+      ),
+    };
     assert.equal(reopened.take.take, "original");
     assert.deepEqual(Object.keys(reopened.poses), ["actor"]);
 
     // Branches a replacement tail while retaining the first stand and its timing.
-    const branch: Awaited<ReturnType<typeof AutoMovieCliMotionTake.run>> = await AutoMovieCliMotionTake.run(
-      {
-        root,
-        args: ["branch", BRANCH, "branch.json"],
-      },
-    );
-    assert(branch.success);
-    const alternativeResult: Awaited<ReturnType<typeof AutoMovieCliMotionTake.open>> =
-      await AutoMovieCliMotionTake.open({
+    const branch: Awaited<ReturnType<typeof AutoMovieHostMotionTake.open>> =
+      await AutoMovieHostMotionTake.open({
         root,
         source: BRANCH,
         artifact: "branch.json",
+        create: { mode: "branch" },
       });
+    assert(branch.success);
+    const alternativeResult: Awaited<
+      ReturnType<typeof AutoMovieHostMotionTake.open>
+    > = await AutoMovieHostMotionTake.open({
+      root,
+      source: BRANCH,
+      artifact: "branch.json",
+    });
     assert(alternativeResult.success);
-    const alternative: AutoMovieCliMotionTake.IOpenResult = alternativeResult.value;
+    const alternative: AutoMovieHostMotionTake.IOpenResult =
+      alternativeResult.value;
     assert.equal(alternative.take.parent?.path, "saved.json");
     assert.ok(Math.abs(alternative.replay.branchStart! - 1) <= 1e-12);
     for (const [seconds, segments] of [
@@ -235,19 +254,19 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     const identity: string = path.join(root, "authoring", "identity.ts");
     const authored: string = await fs.readFile(identity, "utf8");
     await assert.rejects(
-      AutoMovieCliMotionTake.run({ root, args: SAVE }),
+      AutoMovieHostMotionTake.open({ root, ...SAVE }),
       /EEXIST/u,
     );
     try {
       await fs.appendFile(lockfile, "# changed install\n");
       await assert.rejects(
-        AutoMovieCliMotionTake.run({ root, args: REOPEN }),
+        AutoMovieHostMotionTake.open({ root, ...REOPEN }),
         /take-provenance: installed dependency changed .*install:pnpm-lock/u,
       );
       await fs.writeFile(lockfile, LOCK);
       await fs.appendFile(identity, "\n// changed\n");
       await assert.rejects(
-        AutoMovieCliMotionTake.run({ root, args: REOPEN }),
+        AutoMovieHostMotionTake.open({ root, ...REOPEN }),
         /take-provenance: files\[authoring\/identity\.ts\]\.sha256 changed since save/u,
       );
     } finally {

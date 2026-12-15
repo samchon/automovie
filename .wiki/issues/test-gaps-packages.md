@@ -18,23 +18,23 @@ A suffix gives the first alternate reference found in this order. H points to in
 
 | Source under `packages/cli/src` and `packages/host/src` | Members to trace |
 | --- | --- |
-| [build/AutoMovieCliBuild.ts](../../packages/host/src/build/AutoMovieCliBuild.ts) | `build` |
-| [candidate/AutoMovieCliCandidate.ts](../../packages/host/src/candidate/AutoMovieCliCandidate.ts) | `run`, `update`, `outcome`, `rate` |
-| [capture/AutoMovieCliCapture.ts](../../packages/host/src/capture/AutoMovieCliCapture.ts) | `capture`, `readRetainedFrames`, `launchChromium`, `planChromiumLaunch`, `readHostOptions`, `readVideoProbe` |
-| [capture/AutoMovieCliCaptureHost.ts](../../packages/host/src/capture/AutoMovieCliCaptureHost.ts) | `open` |
+| [build/AutoMovieHostBuild.ts](../../packages/host/src/build/AutoMovieHostBuild.ts) | `build` |
+| [candidate/AutoMovieHostCandidate.ts](../../packages/host/src/candidate/AutoMovieHostCandidate.ts) | `run`, `update`, `outcome`, `rate` |
+| [capture/AutoMovieHostCapture.ts](../../packages/host/src/capture/AutoMovieHostCapture.ts) | `capture`, `readRetainedFrames`, `launchChromium`, `planChromiumLaunch`, `readHostOptions`, `readVideoProbe` |
+| [capture/AutoMovieHostCaptureSession.ts](../../packages/host/src/capture/AutoMovieHostCaptureSession.ts) | `open` |
 | [command/AutoMovieCliCommand.ts](../../packages/cli/src/command/AutoMovieCliCommand.ts) | `readArguments`, `run` |
-| [delivery/AutoMovieCliDelivery.ts](../../packages/host/src/delivery/AutoMovieCliDelivery.ts) | `readProbe`, `decode`, `referenceDecode` |
-| [ffmpeg/AutoMovieCliFfmpeg.ts](../../packages/host/src/ffmpeg/AutoMovieCliFfmpeg.ts) | `resolve`, `run` |
-| [inspect/AutoMovieCliInspect.ts](../../packages/host/src/inspect/AutoMovieCliInspect.ts) | `readHostOptions`, `formatUrl`, `inspect`, `servePage` |
-| [motionTake/AutoMovieCliMotionTake.ts](../../packages/host/src/motionTake/AutoMovieCliMotionTake.ts) | `open` (H), `run` (H) |
-| [page/AutoMovieCliPage.ts](../../packages/host/src/page/AutoMovieCliPage.ts) | `findFreePort`, `serveDrawPage` |
-| [physics/AutoMovieCliPhysics.ts](../../packages/host/src/physics/AutoMovieCliPhysics.ts) | `run` |
-| [production/AutoMovieCliProduction.ts](../../packages/host/src/production/AutoMovieCliProduction.ts) | `readRevision`, `runCheck`, `loadModule` |
-| [production/AutoMovieCliProductionPage.ts](../../packages/host/src/production/AutoMovieCliProductionPage.ts) | `writeModulePage`, `planViteConfig` |
-| [render/AutoMovieCliRender.ts](../../packages/host/src/render/AutoMovieCliRender.ts) | `readOptions`, `renderVideo`, `render` |
-| [review/AutoMovieCliReview.ts](../../packages/host/src/review/AutoMovieCliReview.ts) | `review`, `reviewFile`, `recordPlayback` |
+| [delivery/AutoMovieHostDelivery.ts](../../packages/host/src/delivery/AutoMovieHostDelivery.ts) | `readProbe`, `decode`, `referenceDecode` |
+| [ffmpeg/AutoMovieHostFfmpeg.ts](../../packages/host/src/ffmpeg/AutoMovieHostFfmpeg.ts) | `resolve`, `run` |
+| [inspect/AutoMovieHostInspect.ts](../../packages/host/src/inspect/AutoMovieHostInspect.ts) | `readHostOptions`, `formatUrl`, `inspect`, `servePage` |
+| [motionTake/AutoMovieHostMotionTake.ts](../../packages/host/src/motionTake/AutoMovieHostMotionTake.ts) | `open` (H), `run` (H) |
+| [page/AutoMovieHostPage.ts](../../packages/host/src/page/AutoMovieHostPage.ts) | `findFreePort`, `serveDrawPage` |
+| [physics/AutoMovieHostPhysics.ts](../../packages/host/src/physics/AutoMovieHostPhysics.ts) | `run` |
+| [production/AutoMovieHostProduction.ts](../../packages/host/src/production/AutoMovieHostProduction.ts) | `readRevision`, `runCheck`, `loadModule` |
+| [production/AutoMovieHostProductionPage.ts](../../packages/host/src/production/AutoMovieHostProductionPage.ts) | `writeModulePage`, `planViteConfig` |
+| [render/AutoMovieHostRender.ts](../../packages/host/src/render/AutoMovieHostRender.ts) | `readOptions`, `renderVideo`, `render` |
+| [review/AutoMovieHostReview.ts](../../packages/host/src/review/AutoMovieHostReview.ts) | `review`, `reviewFile`, `recordPlayback` |
 | [scaffold/AutoMovieCliScaffold.ts](../../packages/cli/src/scaffold/AutoMovieCliScaffold.ts) | `deriveProjectName`, `readAddArguments`, `readCreateArguments`, `renderNextSteps`, `promptProjectName`, `selectProjectName` |
-| [testing/AutoMovieCliTest.ts](../../packages/host/src/testing/AutoMovieCliTest.ts) | `run`, `select` |
+| [testing/AutoMovieHostTest.ts](../../packages/host/src/testing/AutoMovieHostTest.ts) | `run`, `select` |
 
 ## evidence
 

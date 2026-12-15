@@ -1,3 +1,4 @@
+import type * as Esbuild from "esbuild";
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import {
@@ -55,8 +56,7 @@ export function createHumanSkinCachePlugin(
   const stderr: ((chunk: string) => void) | undefined = options?.stderr;
   const onPrepare: ((request: IHumanSkinPrepareRequest) => void) | undefined =
     options?.onPrepare;
-  const timeoutMs: number =
-    options?.prepareTimeoutMs ?? PREPARE_TIMEOUT_MS;
+  const timeoutMs: number = options?.prepareTimeoutMs ?? PREPARE_TIMEOUT_MS;
   const prepareRunner: IHumanSkinPrepareRunner =
     options?.prepare ??
     (async (request) => {
@@ -118,7 +118,10 @@ export function createHumanSkinCachePlugin(
     );
   }
 
-  async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  async function serve(
+    req: IncomingMessage,
+    res: ServerResponse,
+  ): Promise<void> {
     const match: RegExpExecArray | null =
       /^\/(v[1-9]\d{0,8})\/([0-9a-f]{64})$/u.exec(req.url ?? "");
     if (
@@ -169,7 +172,8 @@ export function createHumanSkinCachePlugin(
         }
         res.setHeader("Content-Type", "application/octet-stream");
         res.setHeader("Content-Length", size);
-        if (skinArchives === undefined) await pipeline(entry.createReadStream(), res);
+        if (skinArchives === undefined)
+          await pipeline(entry.createReadStream(), res);
         else {
           // Fill the host's memory once; later pages read no disk.
           const bytes: Buffer = await entry.readFile();
@@ -246,9 +250,13 @@ export function createHumanSkinCachePlugin(
       body = null;
     }
     if (text === null || body === null)
-      return refuse(res, text === null ? 413 : 400, text === null
-        ? "the preparation request exceeds its byte budget"
-        : "the preparation request is not JSON");
+      return refuse(
+        res,
+        text === null ? 413 : 400,
+        text === null
+          ? "the preparation request exceeds its byte budget"
+          : "the preparation request is not JSON",
+      );
     if (typeof body !== "object" || Array.isArray(body))
       return refuse(res, 400, "the preparation request is not an object");
     const record: Record<string, unknown> = body as Record<string, unknown>;
@@ -499,7 +507,7 @@ async function resolvePrepareEsbuild(
 ): Promise<
   | {
       readonly success: true;
-      readonly esbuild: typeof import("esbuild");
+      readonly esbuild: typeof Esbuild;
       readonly buildRoot: string;
     }
   | {
@@ -525,8 +533,7 @@ async function resolvePrepareEsbuild(
   let firstError: unknown;
   for (const candidateRoot of candidates) {
     try {
-      const esbuild: typeof import("esbuild") =
-        loadProductionEsbuild(candidateRoot);
+      const esbuild: typeof Esbuild = loadProductionEsbuild(candidateRoot);
       return { success: true, esbuild, buildRoot: candidateRoot };
     } catch (error) {
       firstError ??= error;
@@ -625,8 +632,11 @@ async function resolvePrepareEntry(
   }
   if (resolvedModuleDir !== undefined && normalizedEntry.startsWith("./")) {
     const resolved: string = path.resolve(resolvedModuleDir, normalizedEntry);
-    const state: "file" | "missing" | "escape" =
-      await verifyContainedEntryPath(resolvedRoot, realRoot, resolved);
+    const state: "file" | "missing" | "escape" = await verifyContainedEntryPath(
+      resolvedRoot,
+      realRoot,
+      resolved,
+    );
     return state === "escape" ? null : resolved;
   }
   const rootState: "file" | "missing" | "escape" =

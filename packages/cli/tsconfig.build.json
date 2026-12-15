@@ -2,7 +2,6 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "@automovie/host": ["../host/lib/index.d.ts"],
       "@automovie/template": ["../template/lib/index.d.ts"]
     }
   }
