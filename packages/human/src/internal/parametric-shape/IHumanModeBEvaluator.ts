@@ -45,6 +45,25 @@ export interface IHumanModeBEvaluator {
   ): IHumanModeBResult;
 
   /**
+   * Apply active Mode-B components in place onto `outPositions`, appending
+   * modified sparse vertices into `dirtyList` via `dirtyStamp` (or setting
+   * `allDirty: true` when any dense component has nonzero weight).
+   */
+  applyActive?(
+    outPositions: Float64Array,
+    weights: ReadonlyMap<string, number> | Readonly<Record<string, number>>,
+    dirtyStamp: Uint32Array,
+    stampValue: number,
+    dirtyList: Uint32Array,
+    dirtyCount: number,
+    diagnostics?: IHumanModeBDiagnostics,
+  ): {
+    readonly result: IHumanModeBResult;
+    readonly dirtyCount: number;
+    readonly allDirty: boolean;
+  };
+
+  /**
    * Export the basis components as `IAutoMovieMeshMorphTarget[]` compatible
    * with `@automovie/render`'s `#5149` CSR sparse GPU morph layout for
    * zero-upload GPU evaluation.

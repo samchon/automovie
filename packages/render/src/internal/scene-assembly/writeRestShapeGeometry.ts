@@ -4,8 +4,13 @@ import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
+import type { IShapeAttributeUploadState } from "./IShapeAttributeUploadState";
 import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
+import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
 import { readBufferAttribute } from "./readBufferAttribute";
+
+/** Maximum queued VBO `addUpdateRange` spans before falling back to full upload. */
+const MAX_VBO_UPDATE_RANGES: number = 32;
 
 /**
  * Rewrite one part's rest positions and normals in place for one instance
@@ -33,6 +38,7 @@ import { readBufferAttribute } from "./readBufferAttribute";
  * @param owned The instance's owned geometries; detached clones join it.
  * @param normalScratch Optional reusable scratch buffer of length `3 * part.vertices`.
  * @param stats Optional deterministic work and upload-byte accumulator.
+ * @param workspace Optional per-instance upload-state workspace enabling safe partial VBO ranges.
  * @returns The rest normals written, for the contact write base.
  */
 export function writeRestShapeGeometry(
@@ -42,27 +48,29 @@ export function writeRestShapeGeometry(
   owned: THREE.BufferGeometry[],
   normalScratch?: Float64Array,
   stats?: IShapeRestWriteStats,
+  workspace?: IShapeRestWriteWorkspace,
 ): ArrayLike<number> {
   if (stats !== undefined && normals === null) stats.normalRecomputeParts += 1;
   const resolved: ArrayLike<number> =
     normals ??
     areaWeightedNormals(positions, part.indices, part.vertices, normalScratch);
+  let anyPieceChanged: boolean = false;
   for (const piece of part.pieces) {
-    if (stats !== undefined && piece.mesh.geometry === piece.geometry)
-      stats.geometriesDetached += 1;
+    const newlyDetached: boolean = piece.mesh.geometry === piece.geometry;
+    if (stats !== undefined && newlyDetached) stats.geometriesDetached += 1;
     const geometry: THREE.BufferGeometry = ownPieceGeometry(piece, owned);
     const position: THREE.BufferAttribute = readBufferAttribute(
       geometry,
       "position",
     );
+    const posState: IShapeAttributeUploadState | undefined =
+      ensureAttributeUploadState(position, workspace);
     position.setUsage(THREE.DynamicDrawUsage);
     const sourceVertices: Int32Array | undefined =
       geometry.userData.automovieSourceVertices;
-    scatterAttribute(position, positions, sourceVertices);
-    position.clearUpdateRanges();
-    position.needsUpdate = true;
 
     let normal: THREE.BufferAttribute;
+    let normalNewlyCreated: boolean = false;
     const existing:
       | THREE.BufferAttribute
       | THREE.InterleavedBufferAttribute
@@ -73,55 +81,160 @@ export function writeRestShapeGeometry(
         3,
       );
       geometry.setAttribute("normal", normal);
+      normalNewlyCreated = true;
     } else normal = readBufferAttribute(geometry, "normal");
+    const normState: IShapeAttributeUploadState | undefined =
+      ensureAttributeUploadState(normal, workspace);
     normal.setUsage(THREE.DynamicDrawUsage);
-    scatterAttribute(normal, resolved, sourceVertices);
-    normal.clearUpdateRanges();
-    normal.needsUpdate = true;
 
-    geometry.boundingBox = null;
-    geometry.boundingSphere = null;
-    if (stats !== undefined) {
-      stats.restPiecesWritten += 1;
-      stats.restVerticesScattered += position.count;
-      stats.restUploadBytes +=
-        position.array.byteLength + normal.array.byteLength;
+    const posBytes: number = scatterAndMarkAttribute(
+      position,
+      positions,
+      sourceVertices,
+      newlyDetached,
+      posState,
+    );
+    const normBytes: number = scatterAndMarkAttribute(
+      normal,
+      resolved,
+      sourceVertices,
+      newlyDetached || normalNewlyCreated,
+      normState,
+    );
+
+    if (posBytes > 0 || normBytes > 0) {
+      anyPieceChanged = true;
+      geometry.boundingBox = null;
+      geometry.boundingSphere = null;
+      if (stats !== undefined) {
+        stats.restPiecesWritten += 1;
+        stats.restVerticesScattered += position.count;
+        stats.restUploadBytes += posBytes + normBytes;
+      }
     }
   }
+  if (workspace !== undefined) workspace.lastChanged = anyPieceChanged;
   return resolved;
 }
 
-function scatterAttribute(
+function ensureAttributeUploadState(
+  attribute: THREE.BufferAttribute,
+  workspace?: IShapeRestWriteWorkspace,
+): IShapeAttributeUploadState | undefined {
+  if (workspace === undefined) return undefined;
+  let state: IShapeAttributeUploadState | undefined =
+    workspace.attributeStates.get(attribute);
+  if (state === undefined) {
+    state = { uploaded: false, fullPending: true };
+    workspace.attributeStates.set(attribute, state);
+    const tracked: IShapeAttributeUploadState = state;
+    attribute.onUpload((): void => {
+      tracked.uploaded = true;
+      tracked.fullPending = false;
+    });
+  }
+  return state;
+}
+
+function scatterAndMarkAttribute(
   attribute: THREE.BufferAttribute,
   source: ArrayLike<number>,
   sourceVertices: Int32Array | undefined,
-): void {
+  forceFullUpload: boolean,
+  state: IShapeAttributeUploadState | undefined,
+): number {
   const count: number = attribute.count;
   const raw: THREE.TypedArray = attribute.array;
   if (raw instanceof Float32Array && attribute.itemSize === 3) {
+    const totalFloats: number = count * 3;
+    if (forceFullUpload) {
+      if (sourceVertices === undefined) {
+        for (let i: number = 0; i < totalFloats; ++i) raw[i] = source[i]!;
+      } else {
+        for (let local: number = 0; local < count; ++local) {
+          const v: number = sourceVertices[local]!;
+          const dst: number = 3 * local;
+          const src: number = 3 * v;
+          raw[dst] = source[src]!;
+          raw[dst + 1] = source[src + 1]!;
+          raw[dst + 2] = source[src + 2]!;
+        }
+      }
+      attribute.clearUpdateRanges();
+      if (state !== undefined) state.fullPending = true;
+      attribute.needsUpdate = true;
+      return raw.byteLength;
+    }
+
+    let minChanged: number = totalFloats;
+    let maxChanged: number = -1;
     if (sourceVertices === undefined) {
-      for (let i: number = 0; i < count * 3; ++i) raw[i] = source[i]!;
-      return;
+      for (let i: number = 0; i < totalFloats; ++i) {
+        const next: number = Math.fround(source[i]!);
+        if (raw[i] !== next) {
+          raw[i] = next;
+          if (i < minChanged) minChanged = i;
+          if (i > maxChanged) maxChanged = i;
+        }
+      }
+    } else {
+      for (let local: number = 0; local < count; ++local) {
+        const v: number = sourceVertices[local]!;
+        const dst: number = 3 * local;
+        const src: number = 3 * v;
+        const nx: number = Math.fround(source[src]!);
+        const ny: number = Math.fround(source[src + 1]!);
+        const nz: number = Math.fround(source[src + 2]!);
+        if (raw[dst] !== nx || raw[dst + 1] !== ny || raw[dst + 2] !== nz) {
+          raw[dst] = nx;
+          raw[dst + 1] = ny;
+          raw[dst + 2] = nz;
+          if (dst < minChanged) minChanged = dst;
+          if (dst + 2 > maxChanged) maxChanged = dst + 2;
+        }
+      }
     }
-    for (let local: number = 0; local < count; ++local) {
-      const v: number = sourceVertices[local]!;
-      const dst: number = 3 * local;
-      const src: number = 3 * v;
-      raw[dst] = source[src]!;
-      raw[dst + 1] = source[src + 1]!;
-      raw[dst + 2] = source[src + 2]!;
+
+    if (maxChanged < 0) return 0;
+    const spanCount: number = maxChanged - minChanged + 1;
+    if (
+      state !== undefined &&
+      state.uploaded &&
+      !state.fullPending &&
+      spanCount <= totalFloats * 0.5 &&
+      attribute.updateRanges.length < MAX_VBO_UPDATE_RANGES
+    ) {
+      attribute.addUpdateRange(minChanged, spanCount);
+      attribute.needsUpdate = true;
+      return spanCount * raw.BYTES_PER_ELEMENT;
     }
-    return;
+    attribute.clearUpdateRanges();
+    if (state !== undefined) state.fullPending = true;
+    attribute.needsUpdate = true;
+    return raw.byteLength;
   }
+
+  let changed: boolean = forceFullUpload;
   for (let local: number = 0; local < count; ++local) {
     const v: number = sourceVertices?.[local] ?? local;
-    attribute.setXYZ(
-      local,
-      source[3 * v]!,
-      source[3 * v + 1]!,
-      source[3 * v + 2]!,
-    );
+    const x: number = source[3 * v]!;
+    const y: number = source[3 * v + 1]!;
+    const z: number = source[3 * v + 2]!;
+    if (
+      changed ||
+      attribute.getX(local) !== x ||
+      attribute.getY(local) !== y ||
+      attribute.getZ(local) !== z
+    ) {
+      changed = true;
+      attribute.setXYZ(local, x, y, z);
+    }
   }
+  if (!changed) return 0;
+  attribute.clearUpdateRanges();
+  if (state !== undefined) state.fullPending = true;
+  attribute.needsUpdate = true;
+  return raw.byteLength;
 }
 
 /**

@@ -117,6 +117,32 @@ export function prepareHumanModeAEvaluator(
   // never touches lazy-boxed array getters.
   const masterPositions: Float64Array = Float64Array.from(master.positions);
 
+  // Pre-bucket vertices by master owner index in one O(V) pass only when at
+  // least one owner needs geometric station-domain recovery.
+  let needsDomainRecovery: boolean = false;
+  for (const [name, spec] of owners) {
+    if (
+      spec.domain === undefined &&
+      readMasterStationDomain(master.stationDomains, name) === undefined &&
+      spec.searchDomain !== undefined
+    ) {
+      needsDomainRecovery = true;
+      break;
+    }
+  }
+  let ownerBuckets: number[][] | null = null;
+  if (needsDomainRecovery) {
+    ownerBuckets = Array.from(
+      { length: master.owners.length },
+      (): number[] => [],
+    );
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const oi: number = master.coordinates[3 * v]!;
+      if (oi === Math.trunc(oi) && oi >= 0 && oi < master.owners.length)
+        ownerBuckets[oi]!.push(v);
+    }
+  }
+
   // Admit the served owners and resolve each owner's observed station domain once.
   const names: string[] = [];
   const specs: IHumanModeAOwnerSpec[] = [];
@@ -134,12 +160,16 @@ export function prepareHumanModeAEvaluator(
         domain = validateDomain(fromMaster, name);
       } else if (spec.searchDomain !== undefined) {
         recoveredDomainCount += 1;
+        const ownerIdx: number = master.owners.indexOf(name);
         domain = validateDomain(
           recoverHumanModeAStationDomain(
             master,
             name,
             spec.reference,
             spec.searchDomain,
+            ownerBuckets !== null && ownerIdx >= 0
+              ? ownerBuckets[ownerIdx]
+              : undefined,
           ),
           name,
         );
@@ -265,11 +295,32 @@ export function prepareHumanModeAEvaluator(
     totalUniqueStations += list.length;
   }
   const rowFrameOffset: Uint32Array = new Uint32Array(coveredCount);
+  const slotVertexCounts: Uint32Array = new Uint32Array(slotCount);
   for (let i: number = 0; i < coveredCount; ++i) {
     const slot: number = coveredSlotOf[i]!;
     rowFrameOffset[i] =
       12 * (slotStationBase[slot]! + coveredStationLocalIndex[i]!);
+    slotVertexCounts[slot] = slotVertexCounts[slot]! + 1;
   }
+
+  // Group covered indices by owner slot so sparse updates iterate only active
+  // (non-verbatim) owners and skip verbatim owners completely.
+  const slotVertexStarts: Uint32Array = new Uint32Array(slotCount + 1);
+  for (let slot: number = 0; slot < slotCount; ++slot)
+    slotVertexStarts[slot + 1] = slotVertexStarts[slot]! + slotVertexCounts[slot]!;
+  const slotCoveredIndices: Uint32Array = new Uint32Array(coveredCount);
+  const slotVertexCursor: Uint32Array = new Uint32Array(
+    slotVertexStarts.subarray(0, slotCount),
+  );
+  for (let i: number = 0; i < coveredCount; ++i) {
+    const slot: number = coveredSlotOf[i]!;
+    const pos: number = slotVertexCursor[slot]!;
+    slotVertexCursor[slot] = pos + 1;
+    slotCoveredIndices[pos] = i;
+  }
+  const slotMasterOwnerIndex: Int32Array = new Int32Array(slotCount);
+  for (let slot: number = 0; slot < slotCount; ++slot)
+    slotMasterOwnerIndex[slot] = master.owners.indexOf(names[slot]!);
 
   // Reusable per-frame scratch buffers (zero heap allocations during drags).
   const frameScratch: Float64Array = new Float64Array(12 * totalUniqueStations);
@@ -411,6 +462,136 @@ export function prepareHumanModeAEvaluator(
     return { vertices, positions };
   }
 
+  function evaluateActive(
+    update: IHumanModeAUpdate,
+    outPositions: Float64Array,
+    dirtyStamp: Uint32Array,
+    stampValue: number,
+    dirtyList: Uint32Array,
+    dirtyCount: number,
+    activeOwnerMask: Uint8Array,
+    diagnostics?: IHumanModeADiagnostics,
+  ): number {
+    for (const key of update.owners.keys())
+      if (!slots.has(key))
+        throw new Error("mode-a update carries an unserved owner: " + key);
+    for (let slot: number = 0; slot < slotCount; ++slot) {
+      const entry:
+        | {
+            readonly axis: IAutoMovieViewAxis.IAxis;
+            readonly scale: (station: number) => AutoMovieVector2Tuple;
+          }
+        | undefined = update.owners.get(names[slot]!);
+      if (entry === undefined)
+        throw new Error("mode-a update omits a served owner: " + names[slot]);
+      const profile: ReturnType<typeof humanNativeScaleProfileOf> =
+        humanNativeScaleProfileOf(entry.scale);
+      const isVerbatim: boolean =
+        entry.axis === specs[slot]!.reference &&
+        profile !== null &&
+        profile.constant !== null &&
+        profile.constant[0] === 1 &&
+        profile.constant[1] === 1;
+      verbatim[slot] = isVerbatim ? 1 : 0;
+      slotAxes[slot] = entry.axis;
+      slotScales[slot] = entry.scale;
+    }
+
+    activeOwnerMask.fill(0);
+    let nextDirtyCount: number = dirtyCount;
+    for (let slot: number = 0; slot < slotCount; ++slot) {
+      if (verbatim[slot] !== 0) {
+        if (diagnostics !== undefined) diagnostics.ownersVerbatim += 1;
+        continue;
+      }
+      if (diagnostics !== undefined) {
+        diagnostics.ownersEvaluated += 1;
+        diagnostics.stationsEvaluated += slotUniqueStations[slot]!.length;
+      }
+      const axis: IAutoMovieViewAxis.IAxis = slotAxes[slot]!;
+      const scaleFn: (station: number) => AutoMovieVector2Tuple =
+        slotScales[slot]!;
+      const uniqueStations: Float64Array = slotUniqueStations[slot]!;
+      const base: number = slotStationBase[slot]!;
+      const uCount: number = uniqueStations.length;
+      for (let k: number = 0; k < uCount; ++k) {
+        const station: number = uniqueStations[k]!;
+        const frame: IAutoMovieLoftSectionFrame = axis.at(station);
+        const [a, b]: AutoMovieVector2Tuple = scaleFn(station);
+        if (!(a > 0) || !(b > 0))
+          throw new Error(
+            "mode-a scale ratios must stay positive at owner " + names[slot],
+          );
+        const [ux, uy, uz]: [number, number, number] = frame.u;
+        const [vx, vy, vz]: [number, number, number] = frame.v;
+        const f: number = 12 * (base + k);
+        frameScratch[f] = frame.origin[0];
+        frameScratch[f + 1] = frame.origin[1];
+        frameScratch[f + 2] = frame.origin[2];
+        frameScratch[f + 3] = a * ux;
+        frameScratch[f + 4] = a * uy;
+        frameScratch[f + 5] = a * uz;
+        frameScratch[f + 6] = b * vx;
+        frameScratch[f + 7] = b * vy;
+        frameScratch[f + 8] = b * vz;
+        frameScratch[f + 9] = uy * vz - uz * vy;
+        frameScratch[f + 10] = uz * vx - ux * vz;
+        frameScratch[f + 11] = ux * vy - uy * vx;
+      }
+
+      const start: number = slotVertexStarts[slot]!;
+      const end: number = slotVertexStarts[slot + 1]!;
+      let slotMoved: boolean = false;
+      for (let idx: number = start; idx < end; ++idx) {
+        const i: number = slotCoveredIndices[idx]!;
+        const v: number = vertices[i]!;
+        const vo: number = 3 * v;
+        const f: number = rowFrameOffset[i]!;
+        const du: number = coveredDepthsMm[i]!;
+        const dv: number = coveredBreadthsMm[i]!;
+        const dw: number = coveredAxialsMm[i]!;
+        const px: number =
+          (frameScratch[f]! +
+            du * frameScratch[f + 3]! +
+            dv * frameScratch[f + 6]! +
+            dw * frameScratch[f + 9]!) /
+          1000;
+        const py: number =
+          (frameScratch[f + 1]! +
+            du * frameScratch[f + 4]! +
+            dv * frameScratch[f + 7]! +
+            dw * frameScratch[f + 10]!) /
+          1000;
+        const pz: number =
+          (frameScratch[f + 2]! +
+            du * frameScratch[f + 5]! +
+            dv * frameScratch[f + 8]! +
+            dw * frameScratch[f + 11]!) /
+          1000;
+        if (
+          px !== masterPositions[vo] ||
+          py !== masterPositions[vo + 1] ||
+          pz !== masterPositions[vo + 2]
+        ) {
+          slotMoved = true;
+          outPositions[vo] = px;
+          outPositions[vo + 1] = py;
+          outPositions[vo + 2] = pz;
+          if (dirtyStamp[v] !== stampValue) {
+            dirtyStamp[v] = stampValue;
+            dirtyList[nextDirtyCount] = v;
+            nextDirtyCount += 1;
+          }
+        }
+      }
+      if (slotMoved) {
+        const masterOwner: number = slotMasterOwnerIndex[slot]!;
+        if (masterOwner >= 0) activeOwnerMask[masterOwner] = 1;
+      }
+    }
+    return nextDirtyCount;
+  }
+
   return {
     vertices,
     covered: coveredCount,
@@ -420,5 +601,6 @@ export function prepareHumanModeAEvaluator(
     coverage,
     covers,
     evaluate,
+    evaluateActive,
   };
 }

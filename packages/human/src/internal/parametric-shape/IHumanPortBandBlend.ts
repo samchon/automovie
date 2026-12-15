@@ -19,4 +19,23 @@ export interface IHumanPortBandBlend {
     masterPositions: ArrayLike<number>,
     diagnostics?: IHumanPortBandDiagnostics,
   ): void;
+
+  /**
+   * Populate only bridged vertices whose primary or secondary anchor owner is
+   * marked active in `activeOwnerMask`, appending modified vertices into
+   * `dirtyList` via `dirtyStamp`. Skips untouched port-band pairs completely
+   * while producing bit-identical results.
+   *
+   * @returns Updated `dirtyCount`.
+   */
+  blendActive?(
+    positions: Float64Array,
+    masterPositions: ArrayLike<number>,
+    activeOwnerMask: Uint8Array,
+    dirtyStamp: Uint32Array,
+    stampValue: number,
+    dirtyList: Uint32Array,
+    dirtyCount: number,
+    diagnostics?: IHumanPortBandDiagnostics,
+  ): number;
 }

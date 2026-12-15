@@ -12,4 +12,7 @@ export interface IShapeMorphDeltaWorkspace {
 
   /** Reusable `-1`-initialized `sourceVertex -> 3 * slot` map per part. */
   readonly vertexSlotScratchByPart: Map<IPreparedShapePart, Int32Array>;
+
+  /** Whether the most recent `writeShapeMorphDeltas` call modified any CSR entry. */
+  lastChanged?: boolean;
 }

@@ -194,11 +194,88 @@ export function prepareHumanModeBEvaluator(
     );
   }
 
+  function applyActive(
+    outPositions: Float64Array,
+    weights: ReadonlyMap<string, number> | Readonly<Record<string, number>>,
+    dirtyStamp: Uint32Array,
+    stampValue: number,
+    dirtyList: Uint32Array,
+    dirtyCount: number,
+    diagnostics?: IHumanModeBDiagnostics,
+  ): {
+    readonly result: IHumanModeBResult;
+    readonly dirtyCount: number;
+    readonly allDirty: boolean;
+  } {
+    const length: number = 3 * vertexCount;
+    if (outPositions.length < length)
+      throw new Error("mode-b output buffer smaller than 3 * vertexCount");
+    const anyActive: boolean = readWeights(weights);
+    const jointOffsets: Map<string, AutoMovieVector3Tuple> = new Map();
+    if (!anyActive)
+      return {
+        result: { positions: outPositions, jointOffsets, identity: true },
+        dirtyCount,
+        allDirty: false,
+      };
+
+    let nextDirtyCount: number = dirtyCount;
+    let allDirty: boolean = false;
+    for (let s: number = 0; s < slotCount; ++s) {
+      const w: number = activeWeights[s]!;
+      if (w === 0) continue;
+      if (diagnostics !== undefined) diagnostics.componentsActive += 1;
+      const entry: IPackedEntry = packedEntries[s]!;
+      const deltas: Float32Array = entry.deltas;
+      const indices: Uint32Array | null = entry.indices;
+      if (indices === null) {
+        allDirty = true;
+        for (let i: number = 0; i < length; ++i)
+          outPositions[i] = outPositions[i]! + w * deltas[i]!;
+      } else {
+        const count: number = indices.length;
+        for (let k: number = 0; k < count; ++k) {
+          const v: number = indices[k]!;
+          const dst: number = 3 * v;
+          const src: number = 3 * k;
+          const dx: number = w * deltas[src]!;
+          const dy: number = w * deltas[src + 1]!;
+          const dz: number = w * deltas[src + 2]!;
+          if (dx === 0 && dy === 0 && dz === 0) continue;
+          outPositions[dst] = outPositions[dst]! + dx;
+          outPositions[dst + 1] = outPositions[dst + 1]! + dy;
+          outPositions[dst + 2] = outPositions[dst + 2]! + dz;
+          if (!allDirty && dirtyStamp[v] !== stampValue) {
+            dirtyStamp[v] = stampValue;
+            dirtyList[nextDirtyCount] = v;
+            nextDirtyCount += 1;
+          }
+        }
+      }
+      for (const [joint, dx, dy, dz] of entry.jointEntries) {
+        const prev: AutoMovieVector3Tuple | undefined = jointOffsets.get(joint);
+        if (prev === undefined)
+          jointOffsets.set(joint, [w * dx, w * dy, w * dz]);
+        else {
+          prev[0] += w * dx;
+          prev[1] += w * dy;
+          prev[2] += w * dz;
+        }
+      }
+    }
+    return {
+      result: { positions: outPositions, jointOffsets, identity: false },
+      dirtyCount: nextDirtyCount,
+      allDirty,
+    };
+  }
+
   return {
     vertexCount,
     names,
     evaluate,
     apply,
+    applyActive,
     toMorphTargets,
   };
 }

@@ -21,7 +21,10 @@ import type { IHumanShapeScatter } from "./IHumanShapeScatter";
 import type { IHumanTangentFrameDiagnostics } from "./IHumanTangentFrameDiagnostics";
 import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDelta";
 import type { IHumanTangentFrameTransfer } from "./IHumanTangentFrameTransfer";
+import type { IHumanVertexTriangleAdjacency } from "./IHumanVertexTriangleAdjacency";
+import { buildHumanVertexTriangleAdjacency } from "./buildHumanVertexTriangleAdjacency";
 import { computeHumanAreaWeightedNormals } from "./computeHumanAreaWeightedNormals";
+import { computePartialHumanAreaWeightedNormals } from "./computePartialHumanAreaWeightedNormals";
 import { extractHumanNativeSkeleton } from "./extractHumanNativeSkeleton";
 import { offsetHumanSegmentFrames } from "./offsetHumanSegmentFrames";
 import { prepareHumanModeAEvaluator } from "./prepareHumanModeAEvaluator";
@@ -118,11 +121,57 @@ export function prepareHumanParametricShape(
       : null;
 
   // Reusable per-frame buffers (zero allocations during interactive drags).
-  const outPositions: Float64Array = new Float64Array(3 * vertexCount);
-  const outNormals: Float64Array = new Float64Array(3 * vertexCount);
+  const outPositions: Float64Array = new Float64Array(masterPositions);
+  const outNormals: Float64Array = new Float64Array(masterNormals);
   const modeAScratch: Float64Array | null =
-    modeA !== null ? new Float64Array(3 * modeA.covered) : null;
+    modeA !== null && modeA.evaluateActive === undefined
+      ? new Float64Array(3 * modeA.covered)
+      : null;
   const triangleCount: number = indices.length / 3;
+  const adjacency: IHumanVertexTriangleAdjacency =
+    buildHumanVertexTriangleAdjacency(vertexCount, indices);
+
+  // Verify once whether masterNormals equals exact area-weighted normals so
+  // partial 1-ring recomputation stays bit-identical to full recomputation even
+  // if a caller supplies custom non-area-weighted neutral normals.
+  const computedNeutralNormals: Float64Array = new Float64Array(
+    3 * vertexCount,
+  );
+  computeHumanAreaWeightedNormals(
+    masterPositions,
+    indices,
+    computedNeutralNormals,
+  );
+  let normalsDifferFromComputed: boolean = false;
+  for (let i: number = 0; i < masterNormals.length; ++i) {
+    if (!Object.is(masterNormals[i], computedNeutralNormals[i])) {
+      normalsDifferFromComputed = true;
+      break;
+    }
+  }
+  const baseEditedNormals: Float64Array = normalsDifferFromComputed
+    ? computedNeutralNormals
+    : masterNormals;
+
+  // Per-session incremental dirty tracking (no global state, zero drag allocs).
+  const dirtyPosStamp: Uint32Array = new Uint32Array(vertexCount);
+  let dirtyPosList: Uint32Array = new Uint32Array(vertexCount);
+  let prevDirtyPosList: Uint32Array = new Uint32Array(vertexCount);
+  let dirtyPosGen: number = 0;
+  let prevDirtyPosCount: number = 0;
+  let prevAllPosDirty: boolean = false;
+
+  const dirtyNormStamp: Uint32Array = new Uint32Array(vertexCount);
+  let dirtyNormList: Uint32Array = new Uint32Array(vertexCount);
+  let prevDirtyNormList: Uint32Array = new Uint32Array(vertexCount);
+  let dirtyNormGen: number = 0;
+  let prevDirtyNormCount: number = 0;
+  let prevAllNormDirty: boolean = false;
+  let outNormalsIsMaster: boolean = true;
+
+  const activeOwnerMask: Uint8Array = new Uint8Array(
+    input.master.owners.length,
+  );
 
   if (input.onPrepareDiagnostics !== undefined) {
     input.onPrepareDiagnostics({
@@ -178,8 +227,28 @@ export function prepareHumanParametricShape(
         ? nativeAdapter.adapt(request.nativeFields)
         : null;
 
-    // Start from the exact neutral master positions.
-    outPositions.set(masterPositions);
+    // Restore only vertices modified on the previous frame back to neutral.
+    if (prevAllPosDirty) {
+      outPositions.set(masterPositions);
+      prevAllPosDirty = false;
+      prevDirtyPosCount = 0;
+    } else if (prevDirtyPosCount > 0) {
+      for (let i: number = 0; i < prevDirtyPosCount; ++i) {
+        const vo: number = 3 * prevDirtyPosList[i]!;
+        outPositions[vo] = masterPositions[vo]!;
+        outPositions[vo + 1] = masterPositions[vo + 1]!;
+        outPositions[vo + 2] = masterPositions[vo + 2]!;
+      }
+      prevDirtyPosCount = 0;
+    }
+
+    dirtyPosGen += 1;
+    if (dirtyPosGen === 0xffffffff) {
+      dirtyPosStamp.fill(0);
+      dirtyPosGen = 1;
+    }
+    let dirtyPosCount: number = 0;
+    let allPosDirty: boolean = false;
     let shapeChanged: boolean = false;
     let modeAVerticesWritten: number = 0;
 
@@ -190,45 +259,117 @@ export function prepareHumanParametricShape(
           ? adaptedNative.modeA
           : undefined;
 
-    if (effectiveModeA !== undefined && modeA !== null && modeAScratch !== null) {
-      const scatter: IHumanShapeScatter = modeA.evaluate(
-        effectiveModeA,
-        modeAScratch,
-        modeADiag,
-      );
-      const count: number = scatter.vertices.length;
-      for (let i: number = 0; i < count; ++i) {
-        const v: number = scatter.vertices[i]!;
-        const vo: number = 3 * v;
-        const so: number = 3 * i;
-        const px: number = scatter.positions[so]!;
-        const py: number = scatter.positions[so + 1]!;
-        const pz: number = scatter.positions[so + 2]!;
-        if (
-          px !== masterPositions[vo] ||
-          py !== masterPositions[vo + 1] ||
-          pz !== masterPositions[vo + 2]
-        ) {
+    if (effectiveModeA !== undefined && modeA !== null) {
+      if (modeA.evaluateActive !== undefined) {
+        dirtyPosCount = modeA.evaluateActive(
+          effectiveModeA,
+          outPositions,
+          dirtyPosStamp,
+          dirtyPosGen,
+          dirtyPosList,
+          dirtyPosCount,
+          activeOwnerMask,
+          modeADiag,
+        );
+        modeAVerticesWritten = dirtyPosCount;
+        if (dirtyPosCount > 0) {
           shapeChanged = true;
-          modeAVerticesWritten += 1;
-          outPositions[vo] = px;
-          outPositions[vo + 1] = py;
-          outPositions[vo + 2] = pz;
+          if (portBlend !== null) {
+            if (portBlend.blendActive !== undefined) {
+              dirtyPosCount = portBlend.blendActive(
+                outPositions,
+                masterPositions,
+                activeOwnerMask,
+                dirtyPosStamp,
+                dirtyPosGen,
+                dirtyPosList,
+                dirtyPosCount,
+                portBandDiag,
+              );
+            } else {
+              portBlend.blend(outPositions, masterPositions, portBandDiag);
+              allPosDirty = true;
+            }
+          }
+        }
+      } else if (modeAScratch !== null) {
+        const scatter: IHumanShapeScatter = modeA.evaluate(
+          effectiveModeA,
+          modeAScratch,
+          modeADiag,
+        );
+        const count: number = scatter.vertices.length;
+        for (let i: number = 0; i < count; ++i) {
+          const v: number = scatter.vertices[i]!;
+          const vo: number = 3 * v;
+          const so: number = 3 * i;
+          const px: number = scatter.positions[so]!;
+          const py: number = scatter.positions[so + 1]!;
+          const pz: number = scatter.positions[so + 2]!;
+          if (
+            px !== masterPositions[vo] ||
+            py !== masterPositions[vo + 1] ||
+            pz !== masterPositions[vo + 2]
+          ) {
+            shapeChanged = true;
+            modeAVerticesWritten += 1;
+            outPositions[vo] = px;
+            outPositions[vo + 1] = py;
+            outPositions[vo + 2] = pz;
+            if (dirtyPosStamp[v] !== dirtyPosGen) {
+              dirtyPosStamp[v] = dirtyPosGen;
+              dirtyPosList[dirtyPosCount] = v;
+              dirtyPosCount += 1;
+            }
+          }
+        }
+        if (shapeChanged && portBlend !== null) {
+          portBlend.blend(outPositions, masterPositions, portBandDiag);
+          allPosDirty = true;
         }
       }
-      if (shapeChanged && portBlend !== null)
-        portBlend.blend(outPositions, masterPositions, portBandDiag);
     }
 
     let modeBResult: IHumanModeBResult | null = null;
     if (request.modeB !== undefined && modeB !== null) {
-      modeBResult = modeB.apply(
-        outPositions,
-        request.modeB,
-        outPositions,
-        modeBDiag,
-      );
+      if (modeB.applyActive !== undefined) {
+        const applied: {
+          readonly result: IHumanModeBResult;
+          readonly dirtyCount: number;
+          readonly allDirty: boolean;
+        } = modeB.applyActive(
+          outPositions,
+          request.modeB,
+          dirtyPosStamp,
+          dirtyPosGen,
+          dirtyPosList,
+          dirtyPosCount,
+          modeBDiag,
+        );
+        modeBResult = applied.result;
+        dirtyPosCount = applied.dirtyCount;
+        if (applied.allDirty) allPosDirty = true;
+      } else {
+        modeBResult = modeB.apply(
+          outPositions,
+          request.modeB,
+          outPositions,
+          modeBDiag,
+        );
+        if (!modeBResult.identity) allPosDirty = true;
+      }
       if (!modeBResult.identity) shapeChanged = true;
+    }
+
+    if (allPosDirty) {
+      prevAllPosDirty = true;
+      prevDirtyPosCount = 0;
+    } else if (dirtyPosCount > 0) {
+      const tmpPos: Uint32Array = prevDirtyPosList;
+      prevDirtyPosList = dirtyPosList;
+      dirtyPosList = tmpPos;
+      prevDirtyPosCount = dirtyPosCount;
+      prevAllPosDirty = false;
     }
 
     // Resolve live skeleton frames when requested, adapted from nativeFields,
@@ -279,20 +420,131 @@ export function prepareHumanParametricShape(
     }
 
     const identity: boolean = !shapeChanged && !skeletonChanged;
+    let normalTrianglesAccumulated: number = 0;
+    let normalVerticesNormalized: number = 0;
+    let usedFullNormals: boolean = false;
+
     if (!shapeChanged) {
-      outNormals.set(masterNormals);
-    } else {
+      if (prevAllNormDirty || !outNormalsIsMaster) {
+        outNormals.set(masterNormals);
+        prevAllNormDirty = false;
+        prevDirtyNormCount = 0;
+        outNormalsIsMaster = true;
+      } else if (prevDirtyNormCount > 0) {
+        for (let i: number = 0; i < prevDirtyNormCount; ++i) {
+          const vo: number = 3 * prevDirtyNormList[i]!;
+          outNormals[vo] = masterNormals[vo]!;
+          outNormals[vo + 1] = masterNormals[vo + 1]!;
+          outNormals[vo + 2] = masterNormals[vo + 2]!;
+        }
+        prevDirtyNormCount = 0;
+      }
+    } else if (allPosDirty || prevDirtyPosCount > vertexCount / 2) {
       computeHumanAreaWeightedNormals(outPositions, indices, outNormals);
+      normalTrianglesAccumulated = triangleCount;
+      normalVerticesNormalized = vertexCount;
+      prevAllNormDirty = true;
+      prevDirtyNormCount = 0;
+      outNormalsIsMaster = !normalsDifferFromComputed;
+      usedFullNormals = true;
+    } else {
+      // Expand dirty positions by closed 1-ring via incident triangles.
+      dirtyNormGen += 1;
+      if (dirtyNormGen === 0xffffffff) {
+        dirtyNormStamp.fill(0);
+        dirtyNormGen = 1;
+      }
+      let dirtyNormCount: number = 0;
+      const halfVertices: number = vertexCount / 2;
+      const adjStarts: Uint32Array = adjacency.starts;
+      const adjTris: Uint32Array = adjacency.triangles;
+      for (let i: number = 0; i < prevDirtyPosCount; ++i) {
+        const v: number = prevDirtyPosList[i]!;
+        if (dirtyNormStamp[v] !== dirtyNormGen) {
+          dirtyNormStamp[v] = dirtyNormGen;
+          dirtyNormList[dirtyNormCount] = v;
+          dirtyNormCount += 1;
+        }
+        const tStart: number = adjStarts[v]!;
+        const tEnd: number = adjStarts[v + 1]!;
+        for (let e: number = tStart; e < tEnd; ++e) {
+          const base: number = 3 * adjTris[e]!;
+          const a: number = indices[base]!;
+          const b: number = indices[base + 1]!;
+          const c: number = indices[base + 2]!;
+          if (dirtyNormStamp[a] !== dirtyNormGen) {
+            dirtyNormStamp[a] = dirtyNormGen;
+            dirtyNormList[dirtyNormCount] = a;
+            dirtyNormCount += 1;
+          }
+          if (dirtyNormStamp[b] !== dirtyNormGen) {
+            dirtyNormStamp[b] = dirtyNormGen;
+            dirtyNormList[dirtyNormCount] = b;
+            dirtyNormCount += 1;
+          }
+          if (dirtyNormStamp[c] !== dirtyNormGen) {
+            dirtyNormStamp[c] = dirtyNormGen;
+            dirtyNormList[dirtyNormCount] = c;
+            dirtyNormCount += 1;
+          }
+        }
+        if (dirtyNormCount > halfVertices) break;
+      }
+
+      if (dirtyNormCount > halfVertices) {
+        computeHumanAreaWeightedNormals(outPositions, indices, outNormals);
+        normalTrianglesAccumulated = triangleCount;
+        normalVerticesNormalized = vertexCount;
+        prevAllNormDirty = true;
+        prevDirtyNormCount = 0;
+        outNormalsIsMaster = !normalsDifferFromComputed;
+        usedFullNormals = true;
+      } else {
+        if (prevAllNormDirty || (normalsDifferFromComputed && outNormalsIsMaster)) {
+          outNormals.set(baseEditedNormals);
+          prevAllNormDirty = false;
+          prevDirtyNormCount = 0;
+          outNormalsIsMaster = !normalsDifferFromComputed;
+        } else if (prevDirtyNormCount > 0) {
+          for (let i: number = 0; i < prevDirtyNormCount; ++i) {
+            const u: number = prevDirtyNormList[i]!;
+            if (dirtyNormStamp[u] === dirtyNormGen) continue;
+            const uo: number = 3 * u;
+            outNormals[uo] = baseEditedNormals[uo]!;
+            outNormals[uo + 1] = baseEditedNormals[uo + 1]!;
+            outNormals[uo + 2] = baseEditedNormals[uo + 2]!;
+          }
+        }
+        normalTrianglesAccumulated = computePartialHumanAreaWeightedNormals(
+          outPositions,
+          indices,
+          adjacency,
+          dirtyNormList,
+          dirtyNormCount,
+          outNormals,
+        );
+        normalVerticesNormalized = dirtyNormCount;
+        const tmpNorm: Uint32Array = prevDirtyNormList;
+        prevDirtyNormList = dirtyNormList;
+        dirtyNormList = tmpNorm;
+        prevDirtyNormCount = dirtyNormCount;
+        prevAllNormDirty = false;
+      }
     }
 
     const morphDeltas: readonly IHumanTangentFrameTargetDelta[] | undefined =
       morphTransfer !== null
-        ? morphTransfer.transfer(
-            outPositions,
-            outNormals,
-            !shapeChanged,
-            morphDiag,
-          )
+        ? !shapeChanged
+          ? morphTransfer.transfer(outPositions, outNormals, true, morphDiag)
+          : usedFullNormals || morphTransfer.transferActive === undefined
+            ? morphTransfer.transfer(outPositions, outNormals, false, morphDiag)
+            : morphTransfer.transferActive(
+                outPositions,
+                outNormals,
+                prevDirtyNormList,
+                prevDirtyNormCount,
+                morphDiag,
+              )
         : undefined;
 
     if (onDiagnostics !== undefined) {
@@ -307,8 +559,8 @@ export function prepareHumanParametricShape(
         modeAVerticesWritten,
         portBandVerticesBlended: portBandDiag!.verticesBlended,
         modeBComponentsActive: modeBDiag!.componentsActive,
-        normalTrianglesAccumulated: shapeChanged ? triangleCount : 0,
-        normalVerticesNormalized: shapeChanged ? vertexCount : 0,
+        normalTrianglesAccumulated,
+        normalVerticesNormalized,
         morphActiveVerticesEvaluated: morphDiag!.activeVerticesEvaluated,
         morphTargetsReconstructed: morphDiag!.targetsReconstructed,
         morphEntriesReconstructed: morphDiag!.entriesReconstructed,

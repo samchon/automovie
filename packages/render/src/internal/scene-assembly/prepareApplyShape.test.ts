@@ -2092,7 +2092,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(firstRest.detachedGpuBytes.detachedMorphLayoutCount, 0);
       assert.equal(sibling.detachedGpuBytes!.totalBytes, 0);
 
-      // 3. Steady-state rest write with explicit normals detaches zero geometries and skips CPU normal recompute.
+      // 3. Steady-state rest write with identical positions + new explicit normals skips redundant position upload.
       live.applyShape({
         positions: new Map([["tube", widened]]),
         normals: new Map([["tube", radialNormals(widened)]]),
@@ -2104,7 +2104,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.equal(steadyRest.geometriesDetached, 0);
       assert.equal(steadyRest.normalRecomputeParts, 0);
       assert.equal(steadyRest.restPiecesWritten, pieces.length);
-      assert.equal(steadyRest.restUploadBytes, expectedRestUploadBytes);
+      assert.equal(steadyRest.restUploadBytes, expectedRestUploadBytes / 2);
       assert.equal(
         steadyRest.detachedGpuBytes.totalBytes,
         expectedRestUploadBytes,
@@ -2157,7 +2157,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         expectedRestUploadBytes + expectedMorphEntryBytes,
       );
 
-      // 5. Steady-state morph + rig update detaches nothing and reports exact rig counters.
+      // 5. Steady-state unchanged morph + changed rig update skips redundant morph upload and reports exact rig counters.
       live.applyShape({
         morphDeltas: new Map([["tube", morphUpdates]]),
         restTransforms: {
@@ -2174,6 +2174,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       const steadyMorphRig: IAutoMovieRenderShapeDiagnostics = events[4]!;
       assert.equal(steadyMorphRig.geometriesDetached, 0);
       assert.equal(steadyMorphRig.morphLayoutsDetached, 0);
+      assert.equal(steadyMorphRig.morphTargetsWritten, 0);
+      assert.equal(steadyMorphRig.morphUploadBytes, 0);
       assert.equal(steadyMorphRig.restPiecesWritten, 0);
       assert.equal(steadyMorphRig.restBonesUpdated, 1);
       assert.equal(steadyMorphRig.skeletonsRebound, 1);
@@ -2189,6 +2191,180 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     } finally {
       live.dispose();
       sibling.dispose();
+      template.dispose(true);
+    }
+  });
+
+  test("skips unchanged piece uploads, emits safe post-upload VBO and single-row texture updateRanges, and skips no-op rig rebinds", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry: IAutoMovieModel["parts"][number]["geometry"] =
+      model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+
+    try {
+      const posBuf: Float32Array = Float32Array.from(widenedPositions(mesh));
+      const normBuf: Float32Array = Float32Array.from(
+        radialNormals(Array.from(posBuf)),
+      );
+      const morphBufs: Float32Array[] = mesh.targets!.map(
+        (t: NonNullable<IAutoMovieMesh["targets"]>[number]): Float32Array =>
+          Float32Array.from(t.positions),
+      );
+      const morphUpdates: IAutoMovieRenderShapeMorphDelta[] = mesh.targets!.map(
+        (
+          t: NonNullable<IAutoMovieMesh["targets"]>[number],
+          idx: number,
+        ): IAutoMovieRenderShapeMorphDelta => ({
+          name: t.name,
+          indices: t.indices ?? null,
+          positions: morphBufs[idx]!,
+          normals: null,
+        }),
+      );
+      const spineRest: IAutoMovieTransform = {
+        translation: { x: 0, y: 1.08, z: 0 },
+        rotation: IDENTITY_ROTATION,
+        scale: UNIT_SCALE,
+      };
+      const mutableFrames: {
+        spine: { flexion: { sign: 1 | -1; neutral: number } };
+      } = {
+        spine: { flexion: { sign: 1, neutral: 12 } },
+      };
+
+      // 1. Initial detach keeps updateRanges empty for full GPU buffer/storage initialization.
+      live.applyShape({
+        positions: new Map([["tube", posBuf]]),
+        normals: new Map([["tube", normBuf]]),
+        morphDeltas: new Map([["tube", morphUpdates]]),
+        restTransforms: { spine: spineRest },
+        restFrames: mutableFrames,
+      });
+      const pieces: PosedSkinnedMesh[] = piecesOf(live);
+      const versionsAfterFirst: (number | undefined)[] = pieces.map(
+        (p: PosedSkinnedMesh): number | undefined => {
+          const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+          const normAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+            "normal",
+          ) as THREE.BufferAttribute;
+          assert.equal(posAttr.updateRanges.length, 0);
+          assert.equal(normAttr.updateRanges.length, 0);
+          const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+            p.geometry,
+          );
+          if (layout !== undefined)
+            assert.equal(layout.posEntryTexture.updateRanges.length, 0);
+          return layout?.version;
+        },
+      );
+
+      // 2. Identical repeat performs zero VBO upload, zero morph upload, zero layout version bump, and zero rig rebind.
+      let repeatDiag: IAutoMovieRenderShapeDiagnostics | undefined;
+      live.applyShape({
+        positions: new Map([["tube", posBuf]]),
+        normals: new Map([["tube", normBuf]]),
+        morphDeltas: new Map([["tube", morphUpdates]]),
+        restTransforms: { spine: spineRest },
+        restFrames: mutableFrames,
+        onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+          repeatDiag = d;
+        },
+      });
+      assert.ok(repeatDiag !== undefined);
+      assert.equal(repeatDiag.restPiecesWritten, 0);
+      assert.equal(repeatDiag.restUploadBytes, 0);
+      assert.equal(repeatDiag.morphTargetsWritten, 0);
+      assert.equal(repeatDiag.morphUploadBytes, 0);
+      assert.equal(repeatDiag.restBonesUpdated, 0);
+      assert.equal(repeatDiag.skeletonsRebound, 0);
+      assert.equal(repeatDiag.poseWriterRebound, false);
+      pieces.forEach((p: PosedSkinnedMesh, idx: number): void => {
+        assert.equal(
+          readSparseMorphLayout(p.geometry)?.version,
+          versionsAfterFirst[idx],
+        );
+      });
+
+      // 3. Simulate completed WebGL initial uploads (onUploadCallback / onUpdate), then apply a localized 1-vertex edit.
+      let totalPosBytes: number = 0;
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        const normAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "normal",
+        ) as THREE.BufferAttribute;
+        totalPosBytes += posAttr.array.byteLength;
+        posAttr.onUploadCallback();
+        normAttr.onUploadCallback();
+        const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+          p.geometry,
+        );
+        if (layout !== undefined) {
+          layout.posEntryTexture.onUpdate?.(layout.posEntryTexture);
+          layout.normEntryTexture?.onUpdate?.(layout.normEntryTexture);
+        }
+      }
+
+      posBuf[0] = posBuf[0]! + 0.02;
+      morphBufs[0]![0] = morphBufs[0]![0]! + 0.015;
+      let partialDiag: IAutoMovieRenderShapeDiagnostics | undefined;
+      live.applyShape({
+        positions: new Map([["tube", posBuf]]),
+        normals: new Map([["tube", normBuf]]),
+        morphDeltas: new Map([["tube", morphUpdates]]),
+        onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+          partialDiag = d;
+        },
+      });
+      assert.ok(partialDiag !== undefined);
+      assert.ok(partialDiag.restUploadBytes > 0 && partialDiag.restUploadBytes < totalPosBytes);
+      assert.ok(partialDiag.morphUploadBytes > 0);
+
+      let sawPartialVboRange: boolean = false;
+      for (const p of pieces) {
+        const posAttr: THREE.BufferAttribute = p.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
+        if (posAttr.updateRanges.length > 0) {
+          sawPartialVboRange = true;
+          for (const range of posAttr.updateRanges) {
+            assert.ok(range.count > 0 && range.count < posAttr.array.length);
+          }
+        }
+        const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
+          p.geometry,
+        );
+        if (layout !== undefined && layout.posEntryTexture.updateRanges.length > 0) {
+          const width: number = layout.posEntrySize.x;
+          for (const range of layout.posEntryTexture.updateRanges) {
+            assert.equal(range.start % (width * 4), 0);
+            assert.equal(range.count, width * 4);
+            const x: number = (range.start / 4) % width;
+            assert.ok(x + range.count / 4 <= width);
+          }
+        }
+      }
+      assert.equal(sawPartialVboRange, true);
+
+      // 4. Mutating caller restFrames after snapshot still triggers rebind cleanly.
+      mutableFrames.spine.flexion.neutral = 20;
+      let frameChangeDiag: IAutoMovieRenderShapeDiagnostics | undefined;
+      live.applyShape({
+        restFrames: mutableFrames,
+        onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+          frameChangeDiag = d;
+        },
+      });
+      assert.equal(frameChangeDiag!.restBonesUpdated, 0);
+      assert.equal(frameChangeDiag!.poseWriterRebound, true);
+    } finally {
+      live.dispose();
       template.dispose(true);
     }
   });

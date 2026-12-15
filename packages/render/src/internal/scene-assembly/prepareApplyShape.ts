@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieAxisFrame,
   IAutoMovieBone,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
@@ -21,6 +22,7 @@ import type { IPreparedShapeRig } from "./IPreparedShapeRig";
 import type { IShapeMorphDeltaWorkspace } from "./IShapeMorphDeltaWorkspace";
 import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
+import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { buildPartMorphSupport } from "./buildPartMorphSupport";
 import { writeRestShapeGeometry } from "./writeRestShapeGeometry";
@@ -86,14 +88,23 @@ export function prepareApplyShape(
     entries: new Map(),
   };
   const normalScratchByPart: Map<string, Float64Array> = new Map();
+  const restWriteWorkspace: IShapeRestWriteWorkspace = {
+    attributeStates: new Map(),
+    lastChanged: false,
+  };
   const morphDeltaWorkspace: IShapeMorphDeltaWorkspace = {
     pieceCaches: new Map(),
     vertexSlotScratchByPart: new Map(),
+    lastChanged: false,
   };
   const morphSupportByPart: Map<
     IPreparedShapePart,
     Map<string, IPartMorphSupport>
   > = new Map();
+  let hasBoundRestFrames: boolean = false;
+  let lastRestFrames:
+    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+    | undefined;
 
   return (shape: IAutoMovieRenderShapeUpdate): void => {
     // Refuse every malformed update before anything rewrites, so a rejected
@@ -198,14 +209,14 @@ export function prepareApplyShape(
     let poseWriterRebound: boolean = false;
     let rewritten: boolean = false;
     if (shape.restTransforms !== undefined || shape.restFrames !== undefined) {
-      restBonesUpdated = rewriteRig(
-        rig!,
-        shape.restTransforms,
-        shape.restFrames,
-      );
+      const rigOutcome: {
+        readonly restBonesUpdated: number;
+        readonly poseWriterRebound: boolean;
+      } = rewriteRig(rig!, shape.restTransforms, shape.restFrames);
+      restBonesUpdated = rigOutcome.restBonesUpdated;
       if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
-      poseWriterRebound = true;
-      rewritten = true;
+      poseWriterRebound = rigOutcome.poseWriterRebound;
+      if (restBonesUpdated > 0 || poseWriterRebound) rewritten = true;
     }
     if (shape.positions !== undefined)
       for (const [id, positions] of shape.positions) {
@@ -227,9 +238,12 @@ export function prepareApplyShape(
           owned,
           scratch,
           restStats,
+          restWriteWorkspace,
         );
-        part.contact?.({ positions, normals: written });
-        rewritten = true;
+        if (restWriteWorkspace.lastChanged) {
+          part.contact?.({ positions, normals: written });
+          rewritten = true;
+        }
       }
     if (shape.morphDeltas !== undefined)
       for (const [id, deltas] of shape.morphDeltas) {
@@ -242,8 +256,10 @@ export function prepareApplyShape(
           morphDeltaWorkspace,
           morphStats,
         );
-        part.contact?.({ morphDeltas: deltas });
-        rewritten = true;
+        if (morphDeltaWorkspace.lastChanged === true) {
+          part.contact?.({ morphDeltas: deltas });
+          rewritten = true;
+        }
       }
     if (rewritten) invalidateSkinnedPose(root);
     if (onDiagnostics !== undefined) {
@@ -283,7 +299,10 @@ export function prepareApplyShape(
     restFrames?: Readonly<
       Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>
     >,
-  ): number {
+  ): {
+    readonly restBonesUpdated: number;
+    readonly poseWriterRebound: boolean;
+  } {
     // The rest translation is the bone's persistent local position; poses
     // never rewrite it. Rotations stay with the live pose until `applyPose`.
     let updatedBones: number = 0;
@@ -294,6 +313,9 @@ export function prepareApplyShape(
         const rest: IAutoMovieTransform | undefined = restTransforms[bone];
         if (rest === undefined) continue;
         const object: THREE.Bone = target.bones.get(bone)!;
+        const prevRest: IAutoMovieTransform | undefined = restLocals!.get(object);
+        if (prevRest !== undefined && sameRestTransform(prevRest, rest))
+          continue;
         object.position.set(
           rest.translation.x,
           rest.translation.y,
@@ -335,6 +357,11 @@ export function prepareApplyShape(
         updatedBones += 1;
       }
     }
+    const framesChanged: boolean =
+      restFrames !== undefined &&
+      (!hasBoundRestFrames || !sameRestFrames(lastRestFrames, restFrames));
+    if (updatedBones === 0 && !framesChanged)
+      return { restBonesUpdated: 0, poseWriterRebound: false };
     if (updatedBones > 0) {
       writeRestBoneInverses(
         root,
@@ -345,9 +372,114 @@ export function prepareApplyShape(
       for (const part of parts.values())
         part.contact?.({ skeleton: patchedSkeleton! });
     }
-    target.rebind(patchedSkeleton!, restFrames);
-    return updatedBones;
+    const nextFramesSnapshot:
+      | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+      | undefined =
+      restFrames === undefined ? undefined : cloneRestFrames(restFrames);
+    if (restFrames !== undefined) {
+      hasBoundRestFrames = true;
+      lastRestFrames = nextFramesSnapshot;
+    }
+    target.rebind(patchedSkeleton!, nextFramesSnapshot);
+    return { restBonesUpdated: updatedBones, poseWriterRebound: true };
   }
+}
+
+function sameRestTransform(
+  a: IAutoMovieTransform,
+  b: IAutoMovieTransform,
+): boolean {
+  return (
+    a.translation.x === b.translation.x &&
+    a.translation.y === b.translation.y &&
+    a.translation.z === b.translation.z &&
+    a.rotation.x === b.rotation.x &&
+    a.rotation.y === b.rotation.y &&
+    a.rotation.z === b.rotation.z &&
+    a.rotation.w === b.rotation.w &&
+    a.scale.x === b.scale.x &&
+    a.scale.y === b.scale.y &&
+    a.scale.z === b.scale.z
+  );
+}
+
+function sameAxisFrame(
+  a: IAutoMovieAxisFrame | undefined,
+  b: IAutoMovieAxisFrame | undefined,
+): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  return a.sign === b.sign && a.neutral === b.neutral;
+}
+
+function sameRestFrames(
+  a:
+    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+    | undefined,
+  b:
+    | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
+    | undefined,
+): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  const keysA: AutoMovieHumanoidBone[] = Object.keys(
+    a,
+  ) as AutoMovieHumanoidBone[];
+  const keysB: AutoMovieHumanoidBone[] = Object.keys(
+    b,
+  ) as AutoMovieHumanoidBone[];
+  if (keysA.length !== keysB.length) return false;
+  for (let i: number = 0; i < keysA.length; ++i) {
+    const bone: AutoMovieHumanoidBone = keysA[i]!;
+    const fa: IAutoMovieRestFrame | undefined = a[bone];
+    const fb: IAutoMovieRestFrame | undefined = b[bone];
+    if (fa === fb) continue;
+    if (fa === undefined || fb === undefined) return false;
+    if (
+      !sameAxisFrame(fa.flexion, fb.flexion) ||
+      !sameAxisFrame(fa.abduction, fb.abduction) ||
+      !sameAxisFrame(fa.twist, fb.twist)
+    )
+      return false;
+  }
+  return true;
+}
+
+function cloneRestFrames(
+  frames: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>,
+): Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>> {
+  const out: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>> = {};
+  for (const bone of Object.keys(frames) as AutoMovieHumanoidBone[]) {
+    const entry: IAutoMovieRestFrame | undefined = frames[bone];
+    if (entry === undefined) continue;
+    out[bone] = {
+      ...(entry.flexion === undefined
+        ? {}
+        : {
+            flexion: {
+              sign: entry.flexion.sign,
+              neutral: entry.flexion.neutral,
+            },
+          }),
+      ...(entry.abduction === undefined
+        ? {}
+        : {
+            abduction: {
+              sign: entry.abduction.sign,
+              neutral: entry.abduction.neutral,
+            },
+          }),
+      ...(entry.twist === undefined
+        ? {}
+        : {
+            twist: {
+              sign: entry.twist.sign,
+              neutral: entry.twist.neutral,
+            },
+          }),
+    };
+  }
+  return out;
 }
 
 function buildInitialRestLocals(

@@ -159,9 +159,46 @@ export function prepareHumanPortBandBlend(
   const firstAnchors: Uint32Array = new Uint32Array(bridgedCount);
   const secondAnchors: Int32Array = new Int32Array(bridgedCount);
   const secondWeights: Float64Array = new Float64Array(bridgedCount);
-  let out: number = 0;
+
+  // Group bridged vertices by (ownerA, ownerB) pair so partial Mode-A edits
+  // iterate only port bands touching an active owner family.
+  const pairIndexByKey: Map<string, number> = new Map();
+  const pairOwnerAList: number[] = [];
+  const pairOwnerBList: number[] = [];
+  const pairCountsList: number[] = [];
+  const vertexPair: Int32Array = new Int32Array(vertexCount).fill(-1);
   for (let v: number = 0; v < vertexCount; ++v) {
     if (covered[v] !== 0 || anchorA[v]! < 0) continue;
+    const oa: number = ownerA[v]!;
+    const ob: number = anchorB[v]! >= 0 ? ownerB[v]! : -1;
+    const key: string = `${oa}:${ob}`;
+    let pairIdx: number | undefined = pairIndexByKey.get(key);
+    if (pairIdx === undefined) {
+      pairIdx = pairOwnerAList.length;
+      pairIndexByKey.set(key, pairIdx);
+      pairOwnerAList.push(oa);
+      pairOwnerBList.push(ob);
+      pairCountsList.push(0);
+    }
+    pairCountsList[pairIdx] = pairCountsList[pairIdx]! + 1;
+    vertexPair[v] = pairIdx;
+  }
+
+  const pairCount: number = pairOwnerAList.length;
+  const pairOwnerA: Int32Array = Int32Array.from(pairOwnerAList);
+  const pairOwnerB: Int32Array = Int32Array.from(pairOwnerBList);
+  const pairStarts: Uint32Array = new Uint32Array(pairCount + 1);
+  for (let p: number = 0; p < pairCount; ++p)
+    pairStarts[p + 1] = pairStarts[p]! + pairCountsList[p]!;
+  const pairCursor: Uint32Array = new Uint32Array(
+    pairStarts.subarray(0, pairCount),
+  );
+
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const pairIdx: number = vertexPair[v]!;
+    if (pairIdx < 0) continue;
+    const out: number = pairCursor[pairIdx]!;
+    pairCursor[pairIdx] = out + 1;
     targetVertices[out] = v;
     firstAnchors[out] = anchorA[v]!;
     const b: number = anchorB[v]!;
@@ -176,7 +213,6 @@ export function prepareHumanPortBandBlend(
       secondAnchors[out] = -1;
       secondWeights[out] = 0;
     }
-    out += 1;
   }
 
   function blend(
@@ -225,5 +261,75 @@ export function prepareHumanPortBandBlend(
     if (diagnostics !== undefined) diagnostics.verticesBlended += blended;
   }
 
-  return { bridgedCount, blend };
+  function blendActive(
+    livePositions: Float64Array,
+    masterPositions: ArrayLike<number>,
+    activeOwnerMask: Uint8Array,
+    dirtyStamp: Uint32Array,
+    stampValue: number,
+    dirtyList: Uint32Array,
+    dirtyCount: number,
+    diagnostics?: IHumanPortBandDiagnostics,
+  ): number {
+    let nextDirtyCount: number = dirtyCount;
+    let blended: number = 0;
+    for (let p: number = 0; p < pairCount; ++p) {
+      const oa: number = pairOwnerA[p]!;
+      const ob: number = pairOwnerB[p]!;
+      if (
+        activeOwnerMask[oa] === 0 &&
+        (ob < 0 || activeOwnerMask[ob] === 0)
+      )
+        continue;
+      const start: number = pairStarts[p]!;
+      const end: number = pairStarts[p + 1]!;
+      for (let i: number = start; i < end; ++i) {
+        const v: number = targetVertices[i]!;
+        const a: number = firstAnchors[i]!;
+        const vo: number = 3 * v;
+        const ao: number = 3 * a;
+        const dax: number = livePositions[ao]! - masterPositions[ao]!;
+        const day: number = livePositions[ao + 1]! - masterPositions[ao + 1]!;
+        const daz: number = livePositions[ao + 2]! - masterPositions[ao + 2]!;
+        const b: number = secondAnchors[i]!;
+        if (b < 0) {
+          if (dax === 0 && day === 0 && daz === 0) continue;
+          livePositions[vo] = masterPositions[vo]! + dax;
+          livePositions[vo + 1] = masterPositions[vo + 1]! + day;
+          livePositions[vo + 2] = masterPositions[vo + 2]! + daz;
+        } else {
+          const bo: number = 3 * b;
+          const dbx: number = livePositions[bo]! - masterPositions[bo]!;
+          const dby: number = livePositions[bo + 1]! - masterPositions[bo + 1]!;
+          const dbz: number = livePositions[bo + 2]! - masterPositions[bo + 2]!;
+          if (
+            dax === 0 &&
+            day === 0 &&
+            daz === 0 &&
+            dbx === 0 &&
+            dby === 0 &&
+            dbz === 0
+          )
+            continue;
+          const wb: number = secondWeights[i]!;
+          const wa: number = 1 - wb;
+          livePositions[vo] = masterPositions[vo]! + wa * dax + wb * dbx;
+          livePositions[vo + 1] =
+            masterPositions[vo + 1]! + wa * day + wb * dby;
+          livePositions[vo + 2] =
+            masterPositions[vo + 2]! + wa * daz + wb * dbz;
+        }
+        blended += 1;
+        if (dirtyStamp[v] !== stampValue) {
+          dirtyStamp[v] = stampValue;
+          dirtyList[nextDirtyCount] = v;
+          nextDirtyCount += 1;
+        }
+      }
+    }
+    if (diagnostics !== undefined) diagnostics.verticesBlended += blended;
+    return nextDirtyCount;
+  }
+
+  return { bridgedCount, blend, blendActive };
 }

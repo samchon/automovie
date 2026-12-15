@@ -875,4 +875,52 @@ describe("buildSparseMorphLayout", (): void => {
       prepared.dispose();
     }
   });
+
+  test("hoisted channel fast paths pack exact CSR entries across empty, position-only, normal-only and mixed targets", (): void => {
+    const targets: readonly IAutoMovieMeshMorphTarget[] = [
+      {
+        name: "empty",
+        indices: new Uint32Array([0, 1]),
+        positions: new Float32Array([0, 0, 0, 0, 0, 0]),
+        normals: new Float32Array([0, 0, 0, 0, 0, 0]),
+      },
+      {
+        name: "posOnly",
+        indices: new Uint32Array([0, 2]),
+        positions: new Float32Array([0.1, 0, 0, 0, 0.2, 0]),
+        normals: null,
+      },
+      {
+        name: "normOnly",
+        indices: new Uint32Array([1]),
+        positions: new Float32Array([0, 0, 0]),
+        normals: new Float32Array([0, 0.25, 0]),
+      },
+      {
+        name: "mixed",
+        indices: new Uint32Array([0, 1]),
+        positions: new Float32Array([0, 0, 0.3, 0, 0, 0]),
+        normals: new Float32Array([0.125, 0, 0, -0.25, 0, 0]),
+      },
+    ];
+    const layout: ISparseMorphLayout = buildSparseMorphLayout(targets, 4);
+    try {
+      assert.equal(layout.posEntryCount, 3);
+      assert.equal(layout.normEntryCount, 3);
+      assert.equal(layout.hasNormals, true);
+
+      const pos0: THREE.Vector3 = new THREE.Vector3(0, 0, 0);
+      evaluateSparseMorphPosition(layout, 0, [1, 1, 1, 1], pos0);
+      assert.ok(nclose(pos0.x, 0.1, 1e-6));
+      assert.ok(nclose(pos0.z, 0.3, 1e-6));
+
+      const norm1: THREE.Vector3 = new THREE.Vector3(0, 0, 1);
+      evaluateSparseMorphNormal(layout, 1, [1, 1, 1, 1], norm1);
+      assert.ok(nclose(norm1.x, -0.25, 1e-4));
+      assert.ok(nclose(norm1.y, 0.25, 1e-4));
+      assert.ok(nclose(norm1.z, 1, 1e-4));
+    } finally {
+      layout.dispose();
+    }
+  });
 });

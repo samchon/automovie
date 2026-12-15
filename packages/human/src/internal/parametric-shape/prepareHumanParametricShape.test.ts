@@ -544,4 +544,251 @@ describe("AutoMovieHumanParametricShape unified evaluator (#5154)", () => {
     assert.equal(returnedDiag.morphActiveVerticesEvaluated, 0);
     assert.equal(returnedDiag.morphEntriesReconstructed, 0);
   });
+
+  test("maintains bit-exact parity against full recomputation while skipping untouched owners, normals, morph targets and repeated neutral work", (): void => {
+    const sides: number = 8;
+    const rings: number = 16; // rings 0..4 wall-lower, 5..10 port-band, 11..15 wall-upper
+    const vertexCount: number = rings * sides;
+    const radiusMm: number = 80;
+    const stepMm: number = 40;
+    const lowerAxis: IAutoMovieViewAxis.IAxis = verticalAxis([0, 0, 0]);
+    const upperAxis: IAutoMovieViewAxis.IAxis = verticalAxis([0, 440, 0]);
+
+    const positions: Float64Array = new Float64Array(vertexCount * 3);
+    const coordinates: Float64Array = new Float64Array(vertexCount * 3);
+    for (let r: number = 0; r < rings; ++r) {
+      const owner: number = r <= 4 ? 0 : r <= 10 ? 1 : 2;
+      const normalized: number =
+        owner === 0 ? r / 4 : owner === 1 ? (r - 5) / 5 : (r - 11) / 4;
+      const yMm: number = r * stepMm;
+      for (let s: number = 0; s < sides; ++s) {
+        const phi: number = (2 * Math.PI * s) / sides;
+        const v: number = r * sides + s;
+        positions[3 * v] = (radiusMm * Math.cos(phi)) / 1000;
+        positions[3 * v + 1] = yMm / 1000;
+        positions[3 * v + 2] = (radiusMm * Math.sin(phi)) / 1000;
+        coordinates[3 * v] = owner;
+        coordinates[3 * v + 1] = normalized;
+        coordinates[3 * v + 2] = phi;
+      }
+    }
+    const idx: number[] = [];
+    for (let r: number = 0; r + 1 < rings; ++r) {
+      for (let s: number = 0; s < sides; ++s) {
+        const a: number = r * sides + s;
+        const b: number = r * sides + ((s + 1) % sides);
+        const c: number = a + sides;
+        const d: number = b + sides;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    const indices: Uint32Array = new Uint32Array(idx);
+    const normals: Float64Array = new Float64Array(positions.length);
+    computeHumanAreaWeightedNormals(positions, indices, normals);
+
+    const owners: readonly string[] = ["wall-lower", "port-band", "wall-upper"];
+    const modeAOwners: Map<string, IHumanModeAOwnerSpec> = new Map([
+      [
+        "wall-lower",
+        { reference: lowerAxis, domain: { minimum: 0, maximum: 160 } },
+      ],
+      [
+        "wall-upper",
+        { reference: upperAxis, domain: { minimum: 0, maximum: 160 } },
+      ],
+    ]);
+    const modeBBasis: IHumanModeBBasis = {
+      vertexCount,
+      entries: [
+        {
+          name: "upperNudge",
+          indices: new Uint32Array([120, 121]),
+          deltas: new Float32Array([0.008, 0.002, 0, -0.004, 0.003, 0.005]),
+        },
+        {
+          name: "lowerNudge",
+          indices: new Uint32Array([0, 1]),
+          deltas: new Float32Array([0.006, 0, -0.003, -0.005, 0.001, 0.004]),
+        },
+      ],
+    };
+    const targets: readonly {
+      readonly name: string;
+      readonly indices: readonly number[];
+      readonly positions: readonly number[];
+      readonly normals: null;
+    }[] = [
+      {
+        name: "lowerTarget",
+        indices: [0, 1],
+        positions: [0.005, 0.002, 0, -0.003, 0.004, 0.001],
+        normals: null,
+      },
+      {
+        name: "upperTarget",
+        indices: [120, 121],
+        positions: [0.004, 0.006, -0.002, 0.002, -0.005, 0.003],
+        normals: null,
+      },
+    ];
+
+    const session: IHumanParametricShapeEvaluator =
+      AutoMovieHumanParametricShape.prepare({
+        master: { positions, normals, indices, coordinates, owners, targets },
+        modeAOwners,
+        modeBBasis,
+      });
+
+    const checkBitExactNormals: (frame: IHumanParametricShapeFrame) => void = (
+      frame: IHumanParametricShapeFrame,
+    ): void => {
+      const refNormals: Float64Array = new Float64Array(positions.length);
+      computeHumanAreaWeightedNormals(frame.positions, indices, refNormals);
+      for (let i: number = 0; i < refNormals.length; ++i)
+        assert.equal(Object.is(frame.normals[i], refNormals[i]), true);
+    };
+
+    const evaluateFresh: (
+      req: Parameters<IHumanParametricShapeEvaluator["evaluate"]>[0],
+    ) => IHumanParametricShapeFrame = (
+      req: Parameters<IHumanParametricShapeEvaluator["evaluate"]>[0],
+    ): IHumanParametricShapeFrame => {
+      const fresh: IHumanParametricShapeEvaluator =
+        AutoMovieHumanParametricShape.prepare({
+          master: { positions, normals, indices, coordinates, owners, targets },
+          modeAOwners,
+          modeBBasis,
+        });
+      return fresh.evaluate(req);
+    };
+
+    const assertMatchesFresh: (
+      actual: IHumanParametricShapeFrame,
+      expected: IHumanParametricShapeFrame,
+    ) => void = (
+      actual: IHumanParametricShapeFrame,
+      expected: IHumanParametricShapeFrame,
+    ): void => {
+      assert.equal(actual.identity, expected.identity);
+      for (let i: number = 0; i < positions.length; ++i) {
+        assert.equal(Object.is(actual.positions[i], expected.positions[i]), true);
+        assert.equal(Object.is(actual.normals[i], expected.normals[i]), true);
+      }
+      assert.equal(actual.morphDeltas!.length, expected.morphDeltas!.length);
+      for (let t: number = 0; t < actual.morphDeltas!.length; ++t) {
+        const aDelta: Float32Array = actual.morphDeltas![t]!.positions;
+        const eDelta: Float32Array = expected.morphDeltas![t]!.positions;
+        for (let k: number = 0; k < aDelta.length; ++k)
+          assert.equal(Object.is(aDelta[k], eDelta[k]), true);
+      }
+    };
+
+    let lastDiag: IHumanParametricShapeDiagnostics | undefined;
+    const capture: (d: IHumanParametricShapeDiagnostics) => void = (
+      d: IHumanParametricShapeDiagnostics,
+    ): void => {
+      lastDiag = d;
+    };
+
+    // Step 1: initial neutral
+    const step1: IHumanParametricShapeFrame = session.evaluate({
+      onDiagnostics: capture,
+    });
+    assert.equal(step1.identity, true);
+    assert.equal(lastDiag!.normalVerticesNormalized, 0);
+    assert.equal(lastDiag!.morphActiveVerticesEvaluated, 0);
+    assert.equal(lastDiag!.morphTargetsReconstructed, 0);
+
+    // Step 2: sparse 2-vertex Mode-B edit on ring 15 skips untouched normals & lowerTarget
+    const req2: Parameters<IHumanParametricShapeEvaluator["evaluate"]>[0] = {
+      modeB: { upperNudge: 1.0 },
+    };
+    const step2: IHumanParametricShapeFrame = session.evaluate({
+      ...req2,
+      onDiagnostics: capture,
+    });
+    checkBitExactNormals(step2);
+    assertMatchesFresh(step2, evaluateFresh(req2));
+    assert.ok(
+      lastDiag!.normalVerticesNormalized > 0 &&
+        lastDiag!.normalVerticesNormalized < vertexCount,
+    );
+    assert.equal(lastDiag!.morphActiveVerticesEvaluated, 2);
+    assert.equal(lastDiag!.morphTargetsReconstructed, 1);
+
+    // Step 3: partial Mode-A edit on wall-upper (wall-lower verbatim)
+    const liftedUpper: IAutoMovieViewAxis.IAxis = verticalAxis([0, 480, 0]);
+    const unity: ReturnType<typeof humanNativeScaleProfileCreate> =
+      humanNativeScaleProfileCreate([[0, [1, 1]]]);
+    const scaled: ReturnType<typeof humanNativeScaleProfileCreate> =
+      humanNativeScaleProfileCreate([[0, [1.2, 0.9]]]);
+    const req3: Parameters<IHumanParametricShapeEvaluator["evaluate"]>[0] = {
+      modeA: {
+        owners: new Map([
+          ["wall-lower", { axis: lowerAxis, scale: unity }],
+          ["wall-upper", { axis: liftedUpper, scale: scaled }],
+        ]),
+      },
+    };
+    const step3: IHumanParametricShapeFrame = session.evaluate({
+      ...req3,
+      onDiagnostics: capture,
+    });
+    checkBitExactNormals(step3);
+    assertMatchesFresh(step3, evaluateFresh(req3));
+    assert.equal(lastDiag!.modeAOwnersEvaluated, 1);
+    assert.equal(lastDiag!.modeAOwnersVerbatim, 1);
+
+    // Step 4: switch to sparse Mode-B edit on lowerTarget (restores upperTarget to neutral!)
+    const req4: Parameters<IHumanParametricShapeEvaluator["evaluate"]>[0] = {
+      modeB: { lowerNudge: 0.75 },
+    };
+    const step4: IHumanParametricShapeFrame = session.evaluate({
+      ...req4,
+      onDiagnostics: capture,
+    });
+    checkBitExactNormals(step4);
+    assertMatchesFresh(step4, evaluateFresh(req4));
+    assert.ok(lastDiag!.normalVerticesNormalized < vertexCount);
+    assert.equal(lastDiag!.morphActiveVerticesEvaluated, 2);
+    assert.equal(lastDiag!.morphTargetsReconstructed, 1);
+
+    // Step 5: return to neutral restores all positions, normals, and targets bit-identically
+    const step5: IHumanParametricShapeFrame = session.evaluate({
+      onDiagnostics: capture,
+    });
+    assertMatchesFresh(step5, evaluateFresh({}));
+    assert.equal(lastDiag!.normalVerticesNormalized, 0);
+    assert.equal(lastDiag!.morphActiveVerticesEvaluated, 0);
+
+    // Step 6: repeated neutral performs zero active work
+    const step6: IHumanParametricShapeFrame = session.evaluate({
+      onDiagnostics: capture,
+    });
+    assertMatchesFresh(step6, evaluateFresh({}));
+    assert.equal(lastDiag!.normalVerticesNormalized, 0);
+    assert.equal(lastDiag!.morphTargetsReconstructed, 0);
+
+    // Custom non-area-weighted master.normals still stays bit-exact on sparse edit and neutral return.
+    const flatNormals: Float64Array = new Float64Array(positions.length);
+    for (let v: number = 0; v < vertexCount; ++v) flatNormals[3 * v + 2] = 1;
+    const customSession: IHumanParametricShapeEvaluator =
+      AutoMovieHumanParametricShape.prepare({
+        master: {
+          positions,
+          normals: flatNormals,
+          indices,
+          coordinates,
+          owners,
+        },
+        modeBBasis,
+      });
+    const customEdited: IHumanParametricShapeFrame = customSession.evaluate({
+      modeB: { upperNudge: 0.5 },
+    });
+    checkBitExactNormals(customEdited);
+    const customNeutral: IHumanParametricShapeFrame = customSession.evaluate({});
+    for (let i: number = 0; i < flatNormals.length; ++i)
+      assert.equal(Object.is(customNeutral.normals[i], flatNormals[i]), true);
+  });
 });

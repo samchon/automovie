@@ -359,9 +359,9 @@ export function prepareHumanTangentFrameTransfer(
         }
       }
 
-      const outPositions: Float32Array = new Float32Array(3 * entryCount);
+      const outPositions: Float32Array = new Float32Array(neutralPositions);
       const outNormals: Float32Array | null =
-        neutralNormals === null ? null : new Float32Array(3 * entryCount);
+        neutralNormals === null ? null : new Float32Array(neutralNormals);
       const output: IHumanTangentFrameTargetDelta = {
         name: target.name,
         indices,
@@ -393,183 +393,187 @@ export function prepareHumanTangentFrameTransfer(
   for (let i: number = 0; i < preparedTargets.length; ++i)
     totalEntries += preparedTargets[i]!.entryCount;
 
-  function transfer(
+  // Build CSR activeSlot -> touching targets so sparse edits skip untouched targets.
+  const targetCount: number = preparedTargets.length;
+  const slotTargetCounts: Uint32Array = new Uint32Array(activeCount);
+  const slotSeenTarget: Int32Array = new Int32Array(activeCount).fill(-1);
+  for (let t: number = 0; t < targetCount; ++t) {
+    const activeSlots: Int32Array = preparedTargets[t]!.activeSlots;
+    for (let k: number = 0; k < activeSlots.length; ++k) {
+      const slot: number = activeSlots[k]!;
+      if (slot < 0 || slotSeenTarget[slot] === t) continue;
+      slotSeenTarget[slot] = t;
+      slotTargetCounts[slot] = slotTargetCounts[slot]! + 1;
+    }
+  }
+  const slotTargetStarts: Uint32Array = new Uint32Array(activeCount + 1);
+  for (let slot: number = 0; slot < activeCount; ++slot)
+    slotTargetStarts[slot + 1] =
+      slotTargetStarts[slot]! + slotTargetCounts[slot]!;
+  const slotTargets: Uint32Array = new Uint32Array(
+    slotTargetStarts[activeCount]!,
+  );
+  const slotTargetCursor: Uint32Array = new Uint32Array(
+    slotTargetStarts.subarray(0, activeCount),
+  );
+  slotSeenTarget.fill(-1);
+  for (let t: number = 0; t < targetCount; ++t) {
+    const activeSlots: Int32Array = preparedTargets[t]!.activeSlots;
+    for (let k: number = 0; k < activeSlots.length; ++k) {
+      const slot: number = activeSlots[k]!;
+      if (slot < 0 || slotSeenTarget[slot] === t) continue;
+      slotSeenTarget[slot] = t;
+      const pos: number = slotTargetCursor[slot]!;
+      slotTargetCursor[slot] = pos + 1;
+      slotTargets[pos] = t;
+    }
+  }
+
+  // Per-instance incremental dirty tracking (buffers start initialized to neutral).
+  let allDirty: boolean = false;
+  let prevDirtySlotList: Uint32Array = new Uint32Array(activeCount);
+  let currDirtySlotList: Uint32Array = new Uint32Array(activeCount);
+  let prevDirtySlotCount: number = 0;
+  let prevDirtySlotStamp: Uint32Array = new Uint32Array(activeCount);
+  let currDirtySlotStamp: Uint32Array = new Uint32Array(activeCount);
+  let prevSlotGen: number = 0;
+  let currSlotGen: number = 0;
+  const touchedTargetList: Uint32Array = new Uint32Array(targetCount);
+  const touchedTargetStamp: Uint32Array = new Uint32Array(targetCount);
+  let targetStampGen: number = 0;
+  const prevDirtyTargetList: Uint32Array = new Uint32Array(targetCount);
+  let prevDirtyTargetCount: number = 0;
+
+  function computeSlotFrame(
+    slot: number,
     positions: ArrayLike<number>,
     normals: ArrayLike<number>,
-    identity: boolean = false,
-    diagnostics?: IHumanTangentFrameDiagnostics,
-  ): readonly IHumanTangentFrameTargetDelta[] {
-    if (positions.length !== 3 * vertexCount)
-      throw new Error(
-        `tangent-frame transfer positions length (${positions.length}) does not match master (${3 * vertexCount})`,
-      );
-    if (normals.length !== 3 * vertexCount)
-      throw new Error(
-        `tangent-frame transfer normals length (${normals.length}) does not match master (${3 * vertexCount})`,
-      );
-    if (identity) {
-      for (const entry of preparedTargets) {
-        entry.outPositions.set(entry.neutralPositions);
-        if (entry.outNormals !== null && entry.neutralNormals !== null)
-          entry.outNormals.set(entry.neutralNormals);
+  ): void {
+    const v: number = activeVertices[slot]!;
+    const vo: number = 3 * v;
+    const rawNx: number = normals[vo]!;
+    const rawNy: number = normals[vo + 1]!;
+    const rawNz: number = normals[vo + 2]!;
+    const nLen: number = Math.sqrt(
+      rawNx * rawNx + rawNy * rawNy + rawNz * rawNz,
+    );
+    const f: number = 9 * slot;
+    const nx: number =
+      nLen > MIN_EDGE_LENGTH_M ? rawNx / nLen : refFrames[f + 6]!;
+    const ny: number =
+      nLen > MIN_EDGE_LENGTH_M ? rawNy / nLen : refFrames[f + 7]!;
+    const nz: number =
+      nLen > MIN_EDGE_LENGTH_M ? rawNz / nLen : refFrames[f + 8]!;
+
+    let tx: number;
+    let ty: number;
+    let tz: number;
+    let bx: number;
+    let by: number;
+    let bz: number;
+    let dtx: number;
+    let dty: number;
+    let dtz: number;
+    let dbx: number;
+    let dby: number;
+    let dbz: number;
+    let sN: number;
+
+    if (hasGradient[slot] === 1) {
+      const px0: number = positions[vo]!;
+      const py0: number = positions[vo + 1]!;
+      const pz0: number = positions[vo + 2]!;
+      const eStart: number = neighborStarts[slot]!;
+      const eEnd: number = neighborStarts[slot + 1]!;
+      dtx = 0;
+      dty = 0;
+      dtz = 0;
+      dbx = 0;
+      dby = 0;
+      dbz = 0;
+      for (let e: number = eStart; e < eEnd; ++e) {
+        const uo: number = 3 * neighbors[e]!;
+        const ex: number = positions[uo]! - px0;
+        const ey: number = positions[uo + 1]! - py0;
+        const ez: number = positions[uo + 2]! - pz0;
+        const dotN: number = ex * nx + ey * ny + ez * nz;
+        const qx: number = ex - dotN * nx;
+        const qy: number = ey - dotN * ny;
+        const qz: number = ez - dotN * nz;
+        const alpha: number = dualAlpha[e]!;
+        const beta: number = dualBeta[e]!;
+        dtx += alpha * qx;
+        dty += alpha * qy;
+        dtz += alpha * qz;
+        dbx += beta * qx;
+        dby += beta * qy;
+        dbz += beta * qz;
       }
-      return outputs;
-    }
 
-    // Recompute live tangent-plane deformation gradient [d_T, d_B] and exact
-    // 2D polar orthonormal frame (T_1, B_1, N_1) once per active vertex.
-    for (let slot: number = 0; slot < activeCount; ++slot) {
-      const v: number = activeVertices[slot]!;
-      const vo: number = 3 * v;
-      const rawNx: number = normals[vo]!;
-      const rawNy: number = normals[vo + 1]!;
-      const rawNz: number = normals[vo + 2]!;
-      const nLen: number = Math.sqrt(
-        rawNx * rawNx + rawNy * rawNy + rawNz * rawNz,
-      );
-      const f: number = 9 * slot;
-      const nx: number =
-        nLen > MIN_EDGE_LENGTH_M ? rawNx / nLen : refFrames[f + 6]!;
-      const ny: number =
-        nLen > MIN_EDGE_LENGTH_M ? rawNy / nLen : refFrames[f + 7]!;
-      const nz: number =
-        nLen > MIN_EDGE_LENGTH_M ? rawNz / nLen : refFrames[f + 8]!;
+      // Signed tangent-plane area det(D) = (d_T x d_B) . N_1.
+      const cx: number = dty * dbz - dtz * dby;
+      const cy: number = dtz * dbx - dtx * dbz;
+      const cz: number = dtx * dby - dty * dbx;
+      const area: number = cx * nx + cy * ny + cz * nz;
 
-      let tx: number;
-      let ty: number;
-      let tz: number;
-      let bx: number;
-      let by: number;
-      let bz: number;
-      let dtx: number;
-      let dty: number;
-      let dtz: number;
-      let dbx: number;
-      let dby: number;
-      let dbz: number;
-      let sN: number;
+      // Exact 2D polar rotation axis p = d_T + (d_B x N_1) in (N_1)^perp.
+      const bnx: number = dby * nz - dbz * ny;
+      const bny: number = dbz * nx - dbx * nz;
+      const bnz: number = dbx * ny - dby * nx;
+      let rx: number = dtx + bnx;
+      let ry: number = dty + bny;
+      let rz: number = dtz + bnz;
+      const rDotN: number = rx * nx + ry * ny + rz * nz;
+      rx -= rDotN * nx;
+      ry -= rDotN * ny;
+      rz -= rDotN * nz;
+      const pLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
 
-      if (hasGradient[slot] === 1) {
-        const px0: number = positions[vo]!;
-        const py0: number = positions[vo + 1]!;
-        const pz0: number = positions[vo + 2]!;
-        const eStart: number = neighborStarts[slot]!;
-        const eEnd: number = neighborStarts[slot + 1]!;
-        dtx = 0;
-        dty = 0;
-        dtz = 0;
-        dbx = 0;
-        dby = 0;
-        dbz = 0;
-        for (let e: number = eStart; e < eEnd; ++e) {
-          const uo: number = 3 * neighbors[e]!;
-          const ex: number = positions[uo]! - px0;
-          const ey: number = positions[uo + 1]! - py0;
-          const ez: number = positions[uo + 2]! - pz0;
-          const dotN: number = ex * nx + ey * ny + ez * nz;
-          const qx: number = ex - dotN * nx;
-          const qy: number = ey - dotN * ny;
-          const qz: number = ez - dotN * nz;
-          const alpha: number = dualAlpha[e]!;
-          const beta: number = dualBeta[e]!;
-          dtx += alpha * qx;
-          dty += alpha * qy;
-          dtz += alpha * qz;
-          dbx += beta * qx;
-          dby += beta * qy;
-          dbz += beta * qz;
-        }
+      if (pLen > MIN_EDGE_LENGTH_M && area >= -1e-12) {
+        const invP: number = 1 / pLen;
+        tx = rx * invP;
+        ty = ry * invP;
+        tz = rz * invP;
+        bx = ny * tz - nz * ty;
+        by = nz * tx - nx * tz;
+        bz = nx * ty - ny * tx;
 
-        // Signed tangent-plane area det(D) = (d_T x d_B) . N_1.
-        const cx: number = dty * dbz - dtz * dby;
-        const cy: number = dtz * dbx - dtx * dbz;
-        const cz: number = dtx * dby - dty * dbx;
-        const area: number = cx * nx + cy * ny + cz * nz;
+        const s11: number = dtx * tx + dty * ty + dtz * tz;
+        const s22: number = dbx * bx + dby * by + dbz * bz;
+        const s12: number =
+          0.5 *
+          (dtx * bx + dty * by + dtz * bz + dbx * tx + dby * ty + dbz * tz);
+        const halfTr: number = 0.5 * (s11 + s22);
+        const halfDiff: number = 0.5 * (s11 - s22);
+        const rad: number = Math.hypot(halfDiff, s12);
+        const l1: number = halfTr + rad;
+        const l2: number = halfTr - rad;
+        const c1: number = clampScale(l1);
+        const c2: number = clampScale(l2);
+        sN = Math.sqrt(c1 * c2);
 
-        // Exact 2D polar rotation axis p = d_T + (d_B x N_1) in (N_1)^perp.
-        const bnx: number = dby * nz - dbz * ny;
-        const bny: number = dbz * nx - dbx * nz;
-        const bnz: number = dbx * ny - dby * nx;
-        let rx: number = dtx + bnx;
-        let ry: number = dty + bny;
-        let rz: number = dtz + bnz;
-        const rDotN: number = rx * nx + ry * ny + rz * nz;
-        rx -= rDotN * nx;
-        ry -= rDotN * ny;
-        rz -= rDotN * nz;
-        const pLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
-
-        if (pLen > MIN_EDGE_LENGTH_M && area >= -1e-12) {
-          const invP: number = 1 / pLen;
-          tx = rx * invP;
-          ty = ry * invP;
-          tz = rz * invP;
-          bx = ny * tz - nz * ty;
-          by = nz * tx - nx * tz;
-          bz = nx * ty - ny * tx;
-
-          const s11: number = dtx * tx + dty * ty + dtz * tz;
-          const s22: number = dbx * bx + dby * by + dbz * bz;
-          const s12: number =
-            0.5 *
-            (dtx * bx + dty * by + dtz * bz + dbx * tx + dby * ty + dbz * tz);
-          const halfTr: number = 0.5 * (s11 + s22);
-          const halfDiff: number = 0.5 * (s11 - s22);
-          const rad: number = Math.hypot(halfDiff, s12);
-          const l1: number = halfTr + rad;
-          const l2: number = halfTr - rad;
-          const c1: number = clampScale(l1);
-          const c2: number = clampScale(l2);
-          sN = Math.sqrt(c1 * c2);
-
-          if (c1 !== l1 || c2 !== l2) {
-            const cHalfTr: number = 0.5 * (c1 + c2);
-            const cHalfDiff: number = 0.5 * (c1 - c2);
-            let cs11: number;
-            let cs12: number;
-            let cs22: number;
-            if (rad > 1e-15) {
-              const ratio: number = cHalfDiff / rad;
-              cs11 = cHalfTr + ratio * halfDiff;
-              cs12 = ratio * s12;
-              cs22 = cHalfTr - ratio * halfDiff;
-            } else {
-              cs11 = c1;
-              cs12 = 0;
-              cs22 = c1;
-            }
-            dtx = cs11 * tx + cs12 * bx;
-            dty = cs11 * ty + cs12 * by;
-            dtz = cs11 * tz + cs12 * bz;
-            dbx = cs12 * tx + cs22 * bx;
-            dby = cs12 * ty + cs22 * by;
-            dbz = cs12 * tz + cs22 * bz;
+        if (c1 !== l1 || c2 !== l2) {
+          const cHalfTr: number = 0.5 * (c1 + c2);
+          const cHalfDiff: number = 0.5 * (c1 - c2);
+          let cs11: number;
+          let cs12: number;
+          let cs22: number;
+          if (rad > 1e-15) {
+            const ratio: number = cHalfDiff / rad;
+            cs11 = cHalfTr + ratio * halfDiff;
+            cs12 = ratio * s12;
+            cs22 = cHalfTr - ratio * halfDiff;
+          } else {
+            cs11 = c1;
+            cs12 = 0;
+            cs22 = c1;
           }
-        } else {
-          const rotated: readonly [number, number, number] = rotateTangent(
-            refFrames[f + 6]!,
-            refFrames[f + 7]!,
-            refFrames[f + 8]!,
-            nx,
-            ny,
-            nz,
-            refFrames[f]!,
-            refFrames[f + 1]!,
-            refFrames[f + 2]!,
-          );
-          tx = rotated[0];
-          ty = rotated[1];
-          tz = rotated[2];
-          bx = ny * tz - nz * ty;
-          by = nz * tx - nx * tz;
-          bz = nx * ty - ny * tx;
-          sN = MIN_METRIC_SCALE;
-          dtx = sN * tx;
-          dty = sN * ty;
-          dtz = sN * tz;
-          dbx = sN * bx;
-          dby = sN * by;
-          dbz = sN * bz;
+          dtx = cs11 * tx + cs12 * bx;
+          dty = cs11 * ty + cs12 * by;
+          dtz = cs11 * tz + cs12 * bz;
+          dbx = cs12 * tx + cs22 * bx;
+          dby = cs12 * ty + cs22 * by;
+          dbz = cs12 * tz + cs22 * bz;
         }
       } else {
         const rotated: readonly [number, number, number] = rotateTangent(
@@ -589,123 +593,330 @@ export function prepareHumanTangentFrameTransfer(
         bx = ny * tz - nz * ty;
         by = nz * tx - nx * tz;
         bz = nx * ty - ny * tx;
-        sN = 1;
-        dtx = tx;
-        dty = ty;
-        dtz = tz;
-        dbx = bx;
-        dby = by;
-        dbz = bz;
+        sN = MIN_METRIC_SCALE;
+        dtx = sN * tx;
+        dty = sN * ty;
+        dtz = sN * tz;
+        dbx = sN * bx;
+        dby = sN * by;
+        dbz = sN * bz;
       }
-
-      liveTangent[f] = dtx;
-      liveTangent[f + 1] = dty;
-      liveTangent[f + 2] = dtz;
-      liveTangent[f + 3] = dbx;
-      liveTangent[f + 4] = dby;
-      liveTangent[f + 5] = dbz;
-      liveTangent[f + 6] = sN * nx;
-      liveTangent[f + 7] = sN * ny;
-      liveTangent[f + 8] = sN * nz;
-
-      liveFrames[f] = tx;
-      liveFrames[f + 1] = ty;
-      liveFrames[f + 2] = tz;
-      liveFrames[f + 3] = bx;
-      liveFrames[f + 4] = by;
-      liveFrames[f + 5] = bz;
-      liveFrames[f + 6] = nx;
-      liveFrames[f + 7] = ny;
-      liveFrames[f + 8] = nz;
+    } else {
+      const rotated: readonly [number, number, number] = rotateTangent(
+        refFrames[f + 6]!,
+        refFrames[f + 7]!,
+        refFrames[f + 8]!,
+        nx,
+        ny,
+        nz,
+        refFrames[f]!,
+        refFrames[f + 1]!,
+        refFrames[f + 2]!,
+      );
+      tx = rotated[0];
+      ty = rotated[1];
+      tz = rotated[2];
+      bx = ny * tz - nz * ty;
+      by = nz * tx - nx * tz;
+      bz = nx * ty - ny * tx;
+      sN = 1;
+      dtx = tx;
+      dty = ty;
+      dtz = tz;
+      dbx = bx;
+      dby = by;
+      dbz = bz;
     }
+
+    liveTangent[f] = dtx;
+    liveTangent[f + 1] = dty;
+    liveTangent[f + 2] = dtz;
+    liveTangent[f + 3] = dbx;
+    liveTangent[f + 4] = dby;
+    liveTangent[f + 5] = dbz;
+    liveTangent[f + 6] = sN * nx;
+    liveTangent[f + 7] = sN * ny;
+    liveTangent[f + 8] = sN * nz;
+
+    liveFrames[f] = tx;
+    liveFrames[f + 1] = ty;
+    liveFrames[f + 2] = tz;
+    liveFrames[f + 3] = bx;
+    liveFrames[f + 4] = by;
+    liveFrames[f + 5] = bz;
+    liveFrames[f + 6] = nx;
+    liveFrames[f + 7] = ny;
+    liveFrames[f + 8] = nz;
+  }
+
+  function reconstructTargetEntry(
+    entry: IPreparedTarget,
+    k: number,
+    slot: number,
+  ): void {
+    const o: number = 3 * k;
+    const outPos: Float32Array = entry.outPositions;
+    const outNorm: Float32Array | null = entry.outNormals;
+    if (slot < 0) {
+      outPos[o] = 0;
+      outPos[o + 1] = 0;
+      outPos[o + 2] = 0;
+      if (outNorm !== null) {
+        outNorm[o] = 0;
+        outNorm[o + 1] = 0;
+        outNorm[o + 2] = 0;
+      }
+      return;
+    }
+    const f: number = 9 * slot;
+    const localPos: Float64Array = entry.localPos;
+    const ct: number = localPos[o]!;
+    const cb: number = localPos[o + 1]!;
+    const cn: number = localPos[o + 2]!;
+    outPos[o] =
+      ct * liveTangent[f]! +
+      cb * liveTangent[f + 3]! +
+      cn * liveTangent[f + 6]!;
+    outPos[o + 1] =
+      ct * liveTangent[f + 1]! +
+      cb * liveTangent[f + 4]! +
+      cn * liveTangent[f + 7]!;
+    outPos[o + 2] =
+      ct * liveTangent[f + 2]! +
+      cb * liveTangent[f + 5]! +
+      cn * liveTangent[f + 8]!;
+
+    const localNorm: Float64Array | null = entry.localNorm;
+    if (outNorm !== null && localNorm !== null) {
+      const mt: number = localNorm[o]!;
+      const mb: number = localNorm[o + 1]!;
+      const mn: number = localNorm[o + 2]!;
+      if (mt === 0 && mb === 0 && mn === 0) {
+        outNorm[o] = 0;
+        outNorm[o + 1] = 0;
+        outNorm[o + 2] = 0;
+      } else {
+        const tx: number = liveFrames[f]!;
+        const ty: number = liveFrames[f + 1]!;
+        const tz: number = liveFrames[f + 2]!;
+        const bx: number = liveFrames[f + 3]!;
+        const by: number = liveFrames[f + 4]!;
+        const bz: number = liveFrames[f + 5]!;
+        const nx: number = liveFrames[f + 6]!;
+        const ny: number = liveFrames[f + 7]!;
+        const nz: number = liveFrames[f + 8]!;
+        const rx: number = mt * tx + mb * bx + mn * nx;
+        const ry: number = mt * ty + mb * by + mn * ny;
+        const rz: number = mt * tz + mb * bz + mn * nz;
+        const rLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
+        if (rLen > MIN_EDGE_LENGTH_M) {
+          outNorm[o] = rx / rLen - nx;
+          outNorm[o + 1] = ry / rLen - ny;
+          outNorm[o + 2] = rz / rLen - nz;
+        } else {
+          outNorm[o] = 0;
+          outNorm[o + 1] = 0;
+          outNorm[o + 2] = 0;
+        }
+      }
+    }
+  }
+
+  function restoreAllNeutral(): void {
+    for (let t: number = 0; t < targetCount; ++t) {
+      const entry: IPreparedTarget = preparedTargets[t]!;
+      entry.outPositions.set(entry.neutralPositions);
+      if (entry.outNormals !== null && entry.neutralNormals !== null)
+        entry.outNormals.set(entry.neutralNormals);
+    }
+    allDirty = false;
+    prevDirtySlotCount = 0;
+    prevDirtyTargetCount = 0;
+  }
+
+  function transfer(
+    positions: ArrayLike<number>,
+    normals: ArrayLike<number>,
+    identity: boolean = false,
+    diagnostics?: IHumanTangentFrameDiagnostics,
+  ): readonly IHumanTangentFrameTargetDelta[] {
+    if (positions.length !== 3 * vertexCount)
+      throw new Error(
+        `tangent-frame transfer positions length (${positions.length}) does not match master (${3 * vertexCount})`,
+      );
+    if (normals.length !== 3 * vertexCount)
+      throw new Error(
+        `tangent-frame transfer normals length (${normals.length}) does not match master (${3 * vertexCount})`,
+      );
+    if (identity) {
+      if (allDirty) {
+        restoreAllNeutral();
+      } else if (prevDirtyTargetCount > 0) {
+        for (let i: number = 0; i < prevDirtyTargetCount; ++i) {
+          const entry: IPreparedTarget =
+            preparedTargets[prevDirtyTargetList[i]!]!;
+          entry.outPositions.set(entry.neutralPositions);
+          if (entry.outNormals !== null && entry.neutralNormals !== null)
+            entry.outNormals.set(entry.neutralNormals);
+        }
+        prevDirtySlotCount = 0;
+        prevDirtyTargetCount = 0;
+      }
+      return outputs;
+    }
+
+    // Recompute live tangent-plane deformation gradient [d_T, d_B] and exact
+    // 2D polar orthonormal frame (T_1, B_1, N_1) once per active vertex.
+    for (let slot: number = 0; slot < activeCount; ++slot)
+      computeSlotFrame(slot, positions, normals);
 
     // Reconstruct every target entry from its pre-encoded TBN coordinates.
-    for (const entry of preparedTargets) {
+    for (let t: number = 0; t < targetCount; ++t) {
+      const entry: IPreparedTarget = preparedTargets[t]!;
       const count: number = entry.entryCount;
       const activeSlots: Int32Array = entry.activeSlots;
-      const localPos: Float64Array = entry.localPos;
-      const localNorm: Float64Array | null = entry.localNorm;
-      const outPos: Float32Array = entry.outPositions;
-      const outNorm: Float32Array | null = entry.outNormals;
-      for (let k: number = 0; k < count; ++k) {
-        const slot: number = activeSlots[k]!;
-        const o: number = 3 * k;
-        if (slot < 0) {
-          outPos[o] = 0;
-          outPos[o + 1] = 0;
-          outPos[o + 2] = 0;
-          if (outNorm !== null) {
-            outNorm[o] = 0;
-            outNorm[o + 1] = 0;
-            outNorm[o + 2] = 0;
-          }
-          continue;
-        }
-        const f: number = 9 * slot;
-        const ct: number = localPos[o]!;
-        const cb: number = localPos[o + 1]!;
-        const cn: number = localPos[o + 2]!;
-        outPos[o] =
-          ct * liveTangent[f]! +
-          cb * liveTangent[f + 3]! +
-          cn * liveTangent[f + 6]!;
-        outPos[o + 1] =
-          ct * liveTangent[f + 1]! +
-          cb * liveTangent[f + 4]! +
-          cn * liveTangent[f + 7]!;
-        outPos[o + 2] =
-          ct * liveTangent[f + 2]! +
-          cb * liveTangent[f + 5]! +
-          cn * liveTangent[f + 8]!;
-
-        if (outNorm !== null && localNorm !== null) {
-          const mt: number = localNorm[o]!;
-          const mb: number = localNorm[o + 1]!;
-          const mn: number = localNorm[o + 2]!;
-          if (mt === 0 && mb === 0 && mn === 0) {
-            outNorm[o] = 0;
-            outNorm[o + 1] = 0;
-            outNorm[o + 2] = 0;
-          } else {
-            const tx: number = liveFrames[f]!;
-            const ty: number = liveFrames[f + 1]!;
-            const tz: number = liveFrames[f + 2]!;
-            const bx: number = liveFrames[f + 3]!;
-            const by: number = liveFrames[f + 4]!;
-            const bz: number = liveFrames[f + 5]!;
-            const nx: number = liveFrames[f + 6]!;
-            const ny: number = liveFrames[f + 7]!;
-            const nz: number = liveFrames[f + 8]!;
-            const rx: number = mt * tx + mb * bx + mn * nx;
-            const ry: number = mt * ty + mb * by + mn * ny;
-            const rz: number = mt * tz + mb * bz + mn * nz;
-            const rLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
-            if (rLen > MIN_EDGE_LENGTH_M) {
-              outNorm[o] = rx / rLen - nx;
-              outNorm[o + 1] = ry / rLen - ny;
-              outNorm[o + 2] = rz / rLen - nz;
-            } else {
-              outNorm[o] = 0;
-              outNorm[o + 1] = 0;
-              outNorm[o + 2] = 0;
-            }
-          }
-        }
-      }
+      for (let k: number = 0; k < count; ++k)
+        reconstructTargetEntry(entry, k, activeSlots[k]!);
     }
+    allDirty = true;
+    prevDirtySlotCount = 0;
+    prevDirtyTargetCount = 0;
     if (diagnostics !== undefined) {
       diagnostics.activeVerticesEvaluated += activeCount;
-      diagnostics.targetsReconstructed += preparedTargets.length;
+      diagnostics.targetsReconstructed += targetCount;
       diagnostics.entriesReconstructed += totalEntries;
     }
     return outputs;
   }
 
+  function transferActive(
+    positions: ArrayLike<number>,
+    normals: ArrayLike<number>,
+    affectedVertices: Uint32Array,
+    affectedCount: number,
+    diagnostics?: IHumanTangentFrameDiagnostics,
+  ): readonly IHumanTangentFrameTargetDelta[] {
+    if (positions.length !== 3 * vertexCount)
+      throw new Error(
+        `tangent-frame transfer positions length (${positions.length}) does not match master (${3 * vertexCount})`,
+      );
+    if (normals.length !== 3 * vertexCount)
+      throw new Error(
+        `tangent-frame transfer normals length (${normals.length}) does not match master (${3 * vertexCount})`,
+      );
+    if (allDirty) restoreAllNeutral();
+
+    currSlotGen += 1;
+    if (currSlotGen === 0xffffffff) {
+      currDirtySlotStamp.fill(0);
+      currSlotGen = 1;
+    }
+    let currDirtySlotCount: number = 0;
+    for (let i: number = 0; i < affectedCount; ++i) {
+      const slot: number = vertexToActive[affectedVertices[i]!]!;
+      if (slot < 0 || currDirtySlotStamp[slot] === currSlotGen) continue;
+      currDirtySlotStamp[slot] = currSlotGen;
+      currDirtySlotList[currDirtySlotCount] = slot;
+      currDirtySlotCount += 1;
+    }
+
+    if (currDirtySlotCount > activeCount / 2 && activeCount > 0)
+      return transfer(positions, normals, false, diagnostics);
+
+    for (let i: number = 0; i < currDirtySlotCount; ++i)
+      computeSlotFrame(currDirtySlotList[i]!, positions, normals);
+
+    targetStampGen += 1;
+    if (targetStampGen === 0xffffffff) {
+      touchedTargetStamp.fill(0);
+      targetStampGen = 1;
+    }
+    let touchedTargetCount: number = 0;
+    let nextDirtyTargetCount: number = 0;
+    for (let i: number = 0; i < currDirtySlotCount; ++i) {
+      const slot: number = currDirtySlotList[i]!;
+      const start: number = slotTargetStarts[slot]!;
+      const end: number = slotTargetStarts[slot + 1]!;
+      for (let e: number = start; e < end; ++e) {
+        const t: number = slotTargets[e]!;
+        if (touchedTargetStamp[t] === targetStampGen) continue;
+        touchedTargetStamp[t] = targetStampGen;
+        touchedTargetList[touchedTargetCount] = t;
+        touchedTargetCount += 1;
+        prevDirtyTargetList[nextDirtyTargetCount] = t;
+        nextDirtyTargetCount += 1;
+      }
+    }
+    for (let i: number = 0; i < prevDirtySlotCount; ++i) {
+      const slot: number = prevDirtySlotList[i]!;
+      if (currDirtySlotStamp[slot] === currSlotGen) continue;
+      const start: number = slotTargetStarts[slot]!;
+      const end: number = slotTargetStarts[slot + 1]!;
+      for (let e: number = start; e < end; ++e) {
+        const t: number = slotTargets[e]!;
+        if (touchedTargetStamp[t] === targetStampGen) continue;
+        touchedTargetStamp[t] = targetStampGen;
+        touchedTargetList[touchedTargetCount] = t;
+        touchedTargetCount += 1;
+      }
+    }
+
+    let entriesReconstructed: number = 0;
+    for (let i: number = 0; i < touchedTargetCount; ++i) {
+      const entry: IPreparedTarget = preparedTargets[touchedTargetList[i]!]!;
+      const count: number = entry.entryCount;
+      const activeSlots: Int32Array = entry.activeSlots;
+      const neutralPos: Float32Array = entry.neutralPositions;
+      const neutralNorm: Float32Array | null = entry.neutralNormals;
+      const outPos: Float32Array = entry.outPositions;
+      const outNorm: Float32Array | null = entry.outNormals;
+      for (let k: number = 0; k < count; ++k) {
+        const slot: number = activeSlots[k]!;
+        if (slot < 0) continue;
+        if (currDirtySlotStamp[slot] === currSlotGen) {
+          reconstructTargetEntry(entry, k, slot);
+          entriesReconstructed += 1;
+        } else if (
+          prevDirtySlotCount > 0 &&
+          prevDirtySlotStamp[slot] === prevSlotGen
+        ) {
+          const o: number = 3 * k;
+          outPos[o] = neutralPos[o]!;
+          outPos[o + 1] = neutralPos[o + 1]!;
+          outPos[o + 2] = neutralPos[o + 2]!;
+          if (outNorm !== null && neutralNorm !== null) {
+            outNorm[o] = neutralNorm[o]!;
+            outNorm[o + 1] = neutralNorm[o + 1]!;
+            outNorm[o + 2] = neutralNorm[o + 2]!;
+          }
+        }
+      }
+    }
+
+    const tmpList: Uint32Array = prevDirtySlotList;
+    prevDirtySlotList = currDirtySlotList;
+    currDirtySlotList = tmpList;
+    const tmpStamp: Uint32Array = prevDirtySlotStamp;
+    prevDirtySlotStamp = currDirtySlotStamp;
+    currDirtySlotStamp = tmpStamp;
+    prevSlotGen = currSlotGen;
+    prevDirtySlotCount = currDirtySlotCount;
+    prevDirtyTargetCount = nextDirtyTargetCount;
+
+    if (diagnostics !== undefined) {
+      diagnostics.activeVerticesEvaluated += currDirtySlotCount;
+      diagnostics.targetsReconstructed += nextDirtyTargetCount;
+      diagnostics.entriesReconstructed += entriesReconstructed;
+    }
+    return outputs;
+  }
+
   return {
-    targetCount: targets.length,
+    targetCount,
     activeVertices,
     totalEntries,
     transfer,
+    transferActive,
   };
 }
 

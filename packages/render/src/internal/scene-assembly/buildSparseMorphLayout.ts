@@ -29,8 +29,11 @@ export function buildSparseMorphLayout(
   const names: string[] = new Array<string>(targetCount);
   const posCounts: Uint32Array = new Uint32Array(vertexCount);
   const normCounts: Uint32Array = new Uint32Array(vertexCount);
+  const targetHasPos: Uint8Array = new Uint8Array(targetCount);
+  const targetHasNorm: Uint8Array = new Uint8Array(targetCount);
 
-  // Pass 1: count nonzero position and normal entries per vertex.
+  // Pass 1: count nonzero position and normal entries per vertex, hoisting
+  // channel-presence branches outside the inner vertex loop.
   for (let t: number = 0; t < targetCount; ++t) {
     const target: IAutoMovieMeshMorphTarget = targets[t]!;
     names[t] = target.name;
@@ -38,21 +41,47 @@ export function buildSparseMorphLayout(
     const positions: ArrayLike<number> = target.positions;
     const normals: ArrayLike<number> | null = target.normals;
     const count: number = indices === null ? vertexCount : indices.length;
-    for (let k: number = 0; k < count; ++k) {
-      const v: number = indices === null ? k : indices[k]!;
-      const o: number = 3 * k;
-      const dx: number = positions[o]!;
-      const dy: number = positions[o + 1]!;
-      const dz: number = positions[o + 2]!;
-      if (dx !== 0 || dy !== 0 || dz !== 0) posCounts[v] = posCounts[v]! + 1;
-      if (normals !== null) {
-        const dnx: number = normals[o]!;
-        const dny: number = normals[o + 1]!;
-        const dnz: number = normals[o + 2]!;
-        if (dnx !== 0 || dny !== 0 || dnz !== 0)
-          normCounts[v] = normCounts[v]! + 1;
+    let anyPos: boolean = false;
+    let anyNorm: boolean = false;
+    if (normals === null) {
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        if (
+          positions[o]! !== 0 ||
+          positions[o + 1]! !== 0 ||
+          positions[o + 2]! !== 0
+        ) {
+          const v: number = indices === null ? k : indices[k]!;
+          posCounts[v] = posCounts[v]! + 1;
+          anyPos = true;
+        }
+      }
+    } else {
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        const posNz: boolean =
+          positions[o]! !== 0 ||
+          positions[o + 1]! !== 0 ||
+          positions[o + 2]! !== 0;
+        const normNz: boolean =
+          normals[o]! !== 0 ||
+          normals[o + 1]! !== 0 ||
+          normals[o + 2]! !== 0;
+        if (posNz || normNz) {
+          const v: number = indices === null ? k : indices[k]!;
+          if (posNz) {
+            posCounts[v] = posCounts[v]! + 1;
+            anyPos = true;
+          }
+          if (normNz) {
+            normCounts[v] = normCounts[v]! + 1;
+            anyNorm = true;
+          }
+        }
       }
     }
+    if (anyPos) targetHasPos[t] = 1;
+    if (anyNorm) targetHasNorm[t] = 1;
   }
 
   // Prefix sums into padded texture backing arrays (single allocation per table).
@@ -107,34 +136,76 @@ export function buildSparseMorphLayout(
     normCursor = new Uint32Array(normOffsetBuffer.subarray(0, vertexCount));
   }
 
-  // Pass 2: scatter nonzero deltas in ascending target-index order per vertex.
+  // Pass 2: scatter nonzero deltas in ascending target-index order per vertex,
+  // skipping targets or channels proven empty in Pass 1.
   for (let t: number = 0; t < targetCount; ++t) {
+    const hasPos: boolean = targetHasPos[t] !== 0;
+    const hasNorm: boolean = targetHasNorm[t] !== 0;
+    if (!hasPos && !hasNorm) continue;
     const target: IAutoMovieMeshMorphTarget = targets[t]!;
     const indices: ArrayLike<number> | null = target.indices ?? null;
     const positions: ArrayLike<number> = target.positions;
     const normals: ArrayLike<number> | null = target.normals;
     const count: number = indices === null ? vertexCount : indices.length;
-    const halfTarget: number = hasNormals ? THREE.DataUtils.toHalfFloat(t) : 0;
-    for (let k: number = 0; k < count; ++k) {
-      const v: number = indices === null ? k : indices[k]!;
-      const o: number = 3 * k;
-      const dx: number = positions[o]!;
-      const dy: number = positions[o + 1]!;
-      const dz: number = positions[o + 2]!;
-      if (dx !== 0 || dy !== 0 || dz !== 0) {
-        const slot: number = posCursor[v]!;
-        posCursor[v] = slot + 1;
-        const dst: number = slot * 4;
-        posEntries[dst] = dx;
-        posEntries[dst + 1] = dy;
-        posEntries[dst + 2] = dz;
-        posEntries[dst + 3] = t;
+    if (!hasNorm || normals === null || normEntries === null || normCursor === null) {
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        const dx: number = positions[o]!;
+        const dy: number = positions[o + 1]!;
+        const dz: number = positions[o + 2]!;
+        if (dx !== 0 || dy !== 0 || dz !== 0) {
+          const v: number = indices === null ? k : indices[k]!;
+          const slot: number = posCursor[v]!;
+          posCursor[v] = slot + 1;
+          const dst: number = slot * 4;
+          posEntries[dst] = dx;
+          posEntries[dst + 1] = dy;
+          posEntries[dst + 2] = dz;
+          posEntries[dst + 3] = t;
+        }
       }
-      if (normals !== null && normEntries !== null && normCursor !== null) {
+    } else if (!hasPos) {
+      const halfTarget: number = THREE.DataUtils.toHalfFloat(t);
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
         const dnx: number = normals[o]!;
         const dny: number = normals[o + 1]!;
         const dnz: number = normals[o + 2]!;
         if (dnx !== 0 || dny !== 0 || dnz !== 0) {
+          const v: number = indices === null ? k : indices[k]!;
+          const slot: number = normCursor[v]!;
+          normCursor[v] = slot + 1;
+          const dst: number = slot * 4;
+          normEntries[dst] = THREE.DataUtils.toHalfFloat(dnx);
+          normEntries[dst + 1] = THREE.DataUtils.toHalfFloat(dny);
+          normEntries[dst + 2] = THREE.DataUtils.toHalfFloat(dnz);
+          normEntries[dst + 3] = halfTarget;
+        }
+      }
+    } else {
+      const halfTarget: number = THREE.DataUtils.toHalfFloat(t);
+      for (let k: number = 0; k < count; ++k) {
+        const o: number = 3 * k;
+        const dx: number = positions[o]!;
+        const dy: number = positions[o + 1]!;
+        const dz: number = positions[o + 2]!;
+        const dnx: number = normals[o]!;
+        const dny: number = normals[o + 1]!;
+        const dnz: number = normals[o + 2]!;
+        const posNz: boolean = dx !== 0 || dy !== 0 || dz !== 0;
+        const normNz: boolean = dnx !== 0 || dny !== 0 || dnz !== 0;
+        if (!posNz && !normNz) continue;
+        const v: number = indices === null ? k : indices[k]!;
+        if (posNz) {
+          const slot: number = posCursor[v]!;
+          posCursor[v] = slot + 1;
+          const dst: number = slot * 4;
+          posEntries[dst] = dx;
+          posEntries[dst + 1] = dy;
+          posEntries[dst + 2] = dz;
+          posEntries[dst + 3] = t;
+        }
+        if (normNz) {
           const slot: number = normCursor[v]!;
           normCursor[v] = slot + 1;
           const dst: number = slot * 4;

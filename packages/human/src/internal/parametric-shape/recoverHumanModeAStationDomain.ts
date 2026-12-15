@@ -12,8 +12,11 @@ const COARSE_SAMPLES: number = 64;
 /** Maximum number of stratified vertices projected per owner for domain fit. */
 const MAX_RECOVERY_SAMPLES: number = 64;
 
-/** Bisection iterations refining each projected station to sub-nanometre precision. */
-const BISECTION_STEPS: number = 44;
+/** Tolerance on bracketed station refinement in millimetres. */
+const STATION_TOLERANCE_MM: number = 1e-11;
+
+/** Maximum iterations for bracketed secant-bisection refinement. */
+const MAX_REFINE_STEPS: number = 44;
 
 /** Minimum normalized-station span separating non-degenerate owners from flat rings. */
 const DEGENERATE_SPAN_EPSILON: number = 1e-9;
@@ -45,6 +48,7 @@ export function recoverHumanModeAStationDomain(
   ownerName: string,
   reference: IAutoMovieViewAxis.IAxis,
   searchDomain: IHumanModeAStationDomain,
+  precomputedOwnerVertices?: readonly number[],
 ): IHumanModeAStationDomain {
   if (searchDomain.maximum < searchDomain.minimum)
     throw new Error(
@@ -55,23 +59,41 @@ export function recoverHumanModeAStationDomain(
   if (ownerIndex < 0)
     return { minimum: searchDomain.minimum, maximum: searchDomain.maximum };
   const vertexCount: number = master.positions.length / 3;
-  const ownerVertices: number[] = [];
+  let ownerVertices: readonly number[];
   let minUIndex: number = -1;
   let maxUIndex: number = -1;
   let minU: number = Infinity;
   let maxU: number = -Infinity;
-  for (let v: number = 0; v < vertexCount; ++v) {
-    if (master.coordinates[3 * v] !== ownerIndex) continue;
-    ownerVertices.push(v);
-    const u: number = master.coordinates[3 * v + 1]!;
-    if (u < minU) {
-      minU = u;
-      minUIndex = v;
+  if (precomputedOwnerVertices !== undefined) {
+    ownerVertices = precomputedOwnerVertices;
+    for (let i: number = 0; i < ownerVertices.length; ++i) {
+      const v: number = ownerVertices[i]!;
+      const u: number = master.coordinates[3 * v + 1]!;
+      if (u < minU) {
+        minU = u;
+        minUIndex = v;
+      }
+      if (u > maxU) {
+        maxU = u;
+        maxUIndex = v;
+      }
     }
-    if (u > maxU) {
-      maxU = u;
-      maxUIndex = v;
+  } else {
+    const collected: number[] = [];
+    for (let v: number = 0; v < vertexCount; ++v) {
+      if (master.coordinates[3 * v] !== ownerIndex) continue;
+      collected.push(v);
+      const u: number = master.coordinates[3 * v + 1]!;
+      if (u < minU) {
+        minU = u;
+        minUIndex = v;
+      }
+      if (u > maxU) {
+        maxU = u;
+        maxUIndex = v;
+      }
     }
+    ownerVertices = collected;
   }
   if (ownerVertices.length === 0)
     return { minimum: searchDomain.minimum, maximum: searchDomain.maximum };
@@ -256,19 +278,32 @@ function projectPointOntoAxis(
   let lo: number = coarseStations[bestIndex]!;
   let hi: number = coarseStations[bestIndex + 1]!;
   let gLo: number = sectionResidual(px, py, pz, reference, lo);
-  const gHi: number = sectionResidual(px, py, pz, reference, hi);
+  let gHi: number = sectionResidual(px, py, pz, reference, hi);
   if (gLo === 0) return lo;
   if (gHi === 0) return hi;
 
-  for (let iter: number = 0; iter < BISECTION_STEPS; ++iter) {
-    const mid: number = 0.5 * (lo + hi);
-    const gMid: number = sectionResidual(px, py, pz, reference, mid);
-    if (gMid === 0) return mid;
-    if ((gLo < 0 && gMid < 0) || (gLo > 0 && gMid > 0)) {
-      lo = mid;
-      gLo = gMid;
+  const tol: number =
+    STATION_TOLERANCE_MM * Math.max(1, Math.abs(lo), Math.abs(hi));
+  let stagnantSide: number = 0;
+  for (let iter: number = 0; iter < MAX_REFINE_STEPS; ++iter) {
+    const spanBracket: number = hi - lo;
+    if (spanBracket <= tol) break;
+    let probe: number = 0.5 * (lo + hi);
+    if (stagnantSide < 2 && gHi !== gLo) {
+      const secant: number = lo - (gLo * spanBracket) / (gHi - gLo);
+      const pad: number = 0.05 * spanBracket;
+      if (secant >= lo + pad && secant <= hi - pad) probe = secant;
+    }
+    const gProbe: number = sectionResidual(px, py, pz, reference, probe);
+    if (Math.abs(gProbe) <= STATION_TOLERANCE_MM) return probe;
+    if ((gLo < 0 && gProbe < 0) || (gLo > 0 && gProbe > 0)) {
+      lo = probe;
+      gLo = gProbe;
+      stagnantSide = stagnantSide >= 0 ? stagnantSide + 1 : 1;
     } else {
-      hi = mid;
+      hi = probe;
+      gHi = gProbe;
+      stagnantSide = stagnantSide <= 0 ? stagnantSide - 1 : -1;
     }
   }
   return 0.5 * (lo + hi);

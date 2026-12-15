@@ -10,6 +10,9 @@ import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
+/** Maximum queued single-row `DataTexture.addUpdateRange` spans before full fallback. */
+const MAX_TEXTURE_UPDATE_RANGES: number = 64;
+
 /**
  * Rewrite transported morph target deltas in place on one part's pieces for
  * one instance (#5154).
@@ -39,13 +42,17 @@ export function writeShapeMorphDeltas(
   workspace?: IShapeMorphDeltaWorkspace,
   stats?: IShapeMorphWriteStats,
 ): void {
-  if (deltas.length === 0) return;
+  if (deltas.length === 0) {
+    if (workspace !== undefined) workspace.lastChanged = false;
+    return;
+  }
 
   const pieceCaches: Map<IPreparedShapePiece, IPieceMorphDeltaCache> =
     workspace?.pieceCaches ?? new Map();
   const vertexSlotScratchByPart: Map<IPreparedShapePart, Int32Array> =
     workspace?.vertexSlotScratchByPart ?? new Map();
   let vertexToOffset: Int32Array | undefined;
+  let anyPieceChanged: boolean = false;
 
   for (const piece of part.pieces) {
     const templateLayout: ISparseMorphLayout | undefined =
@@ -54,6 +61,7 @@ export function writeShapeMorphDeltas(
 
     // Fast skip before detaching when this piece carries none of the updated targets.
     let cache: IPieceMorphDeltaCache | undefined = pieceCaches.get(piece);
+    let newlyDetached: boolean = false;
     if (cache === undefined) {
       let pieceAffected: boolean = false;
       for (let i: number = 0; i < deltas.length; ++i) {
@@ -69,12 +77,11 @@ export function writeShapeMorphDeltas(
         piece,
         ownedGeometries,
       );
-      if (stats !== undefined) {
-        const existingLayout: ISparseMorphLayout | undefined =
-          readSparseMorphLayout(geometry);
-        if (existingLayout === undefined || existingLayout === templateLayout)
-          stats.morphLayoutsDetached += 1;
-      }
+      const existingLayout: ISparseMorphLayout | undefined =
+        readSparseMorphLayout(geometry);
+      newlyDetached =
+        existingLayout === undefined || existingLayout === templateLayout;
+      if (stats !== undefined && newlyDetached) stats.morphLayoutsDetached += 1;
       const layout: ISparseMorphLayout = ownPieceMorphLayout(
         geometry,
         templateLayout,
@@ -96,8 +103,23 @@ export function writeShapeMorphDeltas(
     const normTargetStarts: Int32Array | null = cache.normTargetStarts;
     const normEntryOffsets: Int32Array | null = cache.normEntryOffsets;
     const normSourceVertices: Int32Array | null = cache.normSourceVertices;
+    const posWidth: number = layout.posEntrySize.x;
+    const posHeight: number = layout.posEntrySize.y;
+    const posDirtyRows: Uint8Array = cache.posDirtyRows;
+    const normWidth: number = layout.normEntrySize?.x ?? 0;
+    const normHeight: number = layout.normEntrySize?.y ?? 0;
+    const normDirtyRows: Uint8Array | null = cache.normDirtyRows;
+    const trackPosRows: boolean = !newlyDetached && cache.posUploaded && !cache.posFullPending;
+    const trackNormRows: boolean =
+      !newlyDetached &&
+      normDirtyRows !== null &&
+      cache.normUploaded &&
+      !cache.normFullPending;
+
     let posUpdated: boolean = false;
     let normUpdated: boolean = false;
+    let posDirtyRowCount: number = 0;
+    let normDirtyRowCount: number = 0;
 
     for (let d: number = 0; d < deltas.length; ++d) {
       const delta: IAutoMovieRenderShapeMorphDelta = deltas[d]!;
@@ -126,26 +148,64 @@ export function writeShapeMorphDeltas(
       const positions: ArrayLike<number> = delta.positions;
       const normals: ArrayLike<number> | null = delta.normals ?? null;
       const indices: ArrayLike<number> | null = delta.indices ?? null;
+      let targetPosChanged: number = 0;
+      let targetNormChanged: number = 0;
 
       if (indices === null) {
         for (let j: number = posStart; j < posEnd; ++j) {
           const dst: number = posEntryOffsets[j]!;
           const src: number = 3 * posSourceVertices[j]!;
-          posEntries[dst] = positions[src]!;
-          posEntries[dst + 1] = positions[src + 1]!;
-          posEntries[dst + 2] = positions[src + 2]!;
+          const nx: number = Math.fround(positions[src]!);
+          const ny: number = Math.fround(positions[src + 1]!);
+          const nz: number = Math.fround(positions[src + 2]!);
+          if (
+            newlyDetached ||
+            posEntries[dst] !== nx ||
+            posEntries[dst + 1] !== ny ||
+            posEntries[dst + 2] !== nz
+          ) {
+            posEntries[dst] = nx;
+            posEntries[dst + 1] = ny;
+            posEntries[dst + 2] = nz;
+            posUpdated = true;
+            targetPosChanged += 1;
+            if (trackPosRows) {
+              const row: number = Math.floor((dst >>> 2) / posWidth);
+              if (posDirtyRows[row] === 0) {
+                posDirtyRows[row] = 1;
+                posDirtyRowCount += 1;
+              }
+            }
+          }
         }
-        if (posStart < posEnd) posUpdated = true;
         if (writeNormals && normStart < normEnd) {
           const nSrc: ArrayLike<number> = normals!;
           for (let j: number = normStart; j < normEnd; ++j) {
             const dst: number = normEntryOffsets![j]!;
             const src: number = 3 * normSourceVertices![j]!;
-            normEntries![dst] = THREE.DataUtils.toHalfFloat(nSrc[src]!);
-            normEntries![dst + 1] = THREE.DataUtils.toHalfFloat(nSrc[src + 1]!);
-            normEntries![dst + 2] = THREE.DataUtils.toHalfFloat(nSrc[src + 2]!);
+            const hx: number = THREE.DataUtils.toHalfFloat(nSrc[src]!);
+            const hy: number = THREE.DataUtils.toHalfFloat(nSrc[src + 1]!);
+            const hz: number = THREE.DataUtils.toHalfFloat(nSrc[src + 2]!);
+            if (
+              newlyDetached ||
+              normEntries![dst] !== hx ||
+              normEntries![dst + 1] !== hy ||
+              normEntries![dst + 2] !== hz
+            ) {
+              normEntries![dst] = hx;
+              normEntries![dst + 1] = hy;
+              normEntries![dst + 2] = hz;
+              normUpdated = true;
+              targetNormChanged += 1;
+              if (trackNormRows) {
+                const row: number = Math.floor((dst >>> 2) / normWidth);
+                if (normDirtyRows![row] === 0) {
+                  normDirtyRows![row] = 1;
+                  normDirtyRowCount += 1;
+                }
+              }
+            }
           }
-          normUpdated = true;
         }
       } else {
         if (vertexToOffset === undefined) {
@@ -161,60 +221,142 @@ export function writeShapeMorphDeltas(
         for (let j: number = posStart; j < posEnd; ++j) {
           const dst: number = posEntryOffsets[j]!;
           const src: number = vertexToOffset[posSourceVertices[j]!]!;
-          if (src < 0) {
-            posEntries[dst] = 0;
-            posEntries[dst + 1] = 0;
-            posEntries[dst + 2] = 0;
-          } else {
-            posEntries[dst] = positions[src]!;
-            posEntries[dst + 1] = positions[src + 1]!;
-            posEntries[dst + 2] = positions[src + 2]!;
+          const nx: number = src < 0 ? 0 : Math.fround(positions[src]!);
+          const ny: number = src < 0 ? 0 : Math.fround(positions[src + 1]!);
+          const nz: number = src < 0 ? 0 : Math.fround(positions[src + 2]!);
+          if (
+            newlyDetached ||
+            posEntries[dst] !== nx ||
+            posEntries[dst + 1] !== ny ||
+            posEntries[dst + 2] !== nz
+          ) {
+            posEntries[dst] = nx;
+            posEntries[dst + 1] = ny;
+            posEntries[dst + 2] = nz;
+            posUpdated = true;
+            targetPosChanged += 1;
+            if (trackPosRows) {
+              const row: number = Math.floor((dst >>> 2) / posWidth);
+              if (posDirtyRows[row] === 0) {
+                posDirtyRows[row] = 1;
+                posDirtyRowCount += 1;
+              }
+            }
           }
         }
-        if (posStart < posEnd) posUpdated = true;
 
         if (writeNormals && normStart < normEnd) {
           const nSrc: ArrayLike<number> = normals!;
           for (let j: number = normStart; j < normEnd; ++j) {
             const dst: number = normEntryOffsets![j]!;
             const src: number = vertexToOffset[normSourceVertices![j]!]!;
-            if (src < 0) {
-              normEntries![dst] = 0;
-              normEntries![dst + 1] = 0;
-              normEntries![dst + 2] = 0;
-            } else {
-              normEntries![dst] = THREE.DataUtils.toHalfFloat(nSrc[src]!);
-              normEntries![dst + 1] = THREE.DataUtils.toHalfFloat(
-                nSrc[src + 1]!,
-              );
-              normEntries![dst + 2] = THREE.DataUtils.toHalfFloat(
-                nSrc[src + 2]!,
-              );
+            const hx: number =
+              src < 0 ? 0 : THREE.DataUtils.toHalfFloat(nSrc[src]!);
+            const hy: number =
+              src < 0 ? 0 : THREE.DataUtils.toHalfFloat(nSrc[src + 1]!);
+            const hz: number =
+              src < 0 ? 0 : THREE.DataUtils.toHalfFloat(nSrc[src + 2]!);
+            if (
+              newlyDetached ||
+              normEntries![dst] !== hx ||
+              normEntries![dst + 1] !== hy ||
+              normEntries![dst + 2] !== hz
+            ) {
+              normEntries![dst] = hx;
+              normEntries![dst + 1] = hy;
+              normEntries![dst + 2] = hz;
+              normUpdated = true;
+              targetNormChanged += 1;
+              if (trackNormRows) {
+                const row: number = Math.floor((dst >>> 2) / normWidth);
+                if (normDirtyRows![row] === 0) {
+                  normDirtyRows![row] = 1;
+                  normDirtyRowCount += 1;
+                }
+              }
             }
           }
-          normUpdated = true;
         }
 
         for (let k: number = 0; k < indices.length; ++k)
           vertexToOffset[indices[k]!] = -1;
       }
-      if (stats !== undefined) {
+
+      if (stats !== undefined && (targetPosChanged > 0 || targetNormChanged > 0)) {
         stats.morphTargetsWritten += 1;
-        stats.morphPosEntriesWritten += posEnd - posStart;
-        if (writeNormals) stats.morphNormEntriesWritten += normEnd - normStart;
+        stats.morphPosEntriesWritten += targetPosChanged;
+        stats.morphNormEntriesWritten += targetNormChanged;
       }
     }
 
-    if (posUpdated) layout.posEntryTexture.needsUpdate = true;
-    if (normUpdated && layout.normEntryTexture !== null)
-      layout.normEntryTexture.needsUpdate = true;
-    if (stats !== undefined) {
-      if (posUpdated) stats.morphUploadBytes += layout.posEntries.byteLength;
-      if (normUpdated && layout.normEntries !== null)
-        stats.morphUploadBytes += layout.normEntries.byteLength;
+    if (posUpdated) {
+      if (
+        trackPosRows &&
+        posDirtyRowCount > 0 &&
+        posDirtyRowCount <= posHeight * 0.5 &&
+        layout.posEntryTexture.updateRanges.length + posDirtyRowCount <=
+          MAX_TEXTURE_UPDATE_RANGES
+      ) {
+        const rowComponents: number = posWidth * 4;
+        for (let row: number = 0; row < posHeight; ++row) {
+          if (posDirtyRows[row] === 0) continue;
+          posDirtyRows[row] = 0;
+          layout.posEntryTexture.addUpdateRange(
+            row * rowComponents,
+            rowComponents,
+          );
+        }
+        layout.posEntryTexture.needsUpdate = true;
+        if (stats !== undefined)
+          stats.morphUploadBytes += posDirtyRowCount * posWidth * 16;
+      } else {
+        if (posDirtyRowCount > 0) posDirtyRows.fill(0);
+        layout.posEntryTexture.clearUpdateRanges();
+        cache.posFullPending = true;
+        layout.posEntryTexture.needsUpdate = true;
+        if (stats !== undefined)
+          stats.morphUploadBytes += layout.posEntries.byteLength;
+      }
     }
-    if (posUpdated || normUpdated) layout.version += 1;
+
+    if (normUpdated && layout.normEntryTexture !== null && layout.normEntries !== null) {
+      if (
+        trackNormRows &&
+        normDirtyRows !== null &&
+        normDirtyRowCount > 0 &&
+        normDirtyRowCount <= normHeight * 0.5 &&
+        layout.normEntryTexture.updateRanges.length + normDirtyRowCount <=
+          MAX_TEXTURE_UPDATE_RANGES
+      ) {
+        const rowComponents: number = normWidth * 4;
+        for (let row: number = 0; row < normHeight; ++row) {
+          if (normDirtyRows[row] === 0) continue;
+          normDirtyRows[row] = 0;
+          layout.normEntryTexture.addUpdateRange(
+            row * rowComponents,
+            rowComponents,
+          );
+        }
+        layout.normEntryTexture.needsUpdate = true;
+        if (stats !== undefined)
+          stats.morphUploadBytes += normDirtyRowCount * normWidth * 8;
+      } else {
+        if (normDirtyRows !== null && normDirtyRowCount > 0)
+          normDirtyRows.fill(0);
+        layout.normEntryTexture.clearUpdateRanges();
+        cache.normFullPending = true;
+        layout.normEntryTexture.needsUpdate = true;
+        if (stats !== undefined)
+          stats.morphUploadBytes += layout.normEntries.byteLength;
+      }
+    }
+
+    if (posUpdated || normUpdated) {
+      layout.version += 1;
+      anyPieceChanged = true;
+    }
   }
+  if (workspace !== undefined) workspace.lastChanged = anyPieceChanged;
 }
 
 function buildPieceMorphDeltaCache(
@@ -305,7 +447,7 @@ function buildPieceMorphDeltaCache(
     }
   }
 
-  return {
+  const cache: IPieceMorphDeltaCache = {
     layout,
     targetIndexByName,
     posTargetStarts,
@@ -314,7 +456,27 @@ function buildPieceMorphDeltaCache(
     normTargetStarts,
     normEntryOffsets,
     normSourceVertices,
+    posUploaded: false,
+    posFullPending: true,
+    posDirtyRows: new Uint8Array(layout.posEntrySize.y),
+    normUploaded: false,
+    normFullPending: true,
+    normDirtyRows:
+      layout.normEntrySize === null
+        ? null
+        : new Uint8Array(layout.normEntrySize.y),
   };
+  layout.posEntryTexture.onUpdate = (): void => {
+    cache.posUploaded = true;
+    cache.posFullPending = false;
+  };
+  if (layout.normEntryTexture !== null) {
+    layout.normEntryTexture.onUpdate = (): void => {
+      cache.normUploaded = true;
+      cache.normFullPending = false;
+    };
+  }
+  return cache;
 }
 
 function ownPieceGeometry(

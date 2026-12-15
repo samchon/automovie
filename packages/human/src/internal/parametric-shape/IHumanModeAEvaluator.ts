@@ -46,4 +46,25 @@ export interface IHumanModeAEvaluator {
     out?: Float64Array,
     diagnostics?: IHumanModeADiagnostics,
   ): IHumanShapeScatter;
+
+  /**
+   * Evaluate only active (non-verbatim) owners directly into full-mesh
+   * `outPositions`, recording modified vertices into `dirtyList` via
+   * `dirtyStamp` and setting active master owner indices in `activeOwnerMask`.
+   *
+   * Skips all verbatim owners completely with zero per-vertex copy or
+   * comparison work while producing bit-identical positions.
+   *
+   * @returns Updated `dirtyCount` after appending newly written vertices.
+   */
+  evaluateActive?(
+    update: IHumanModeAUpdate,
+    outPositions: Float64Array,
+    dirtyStamp: Uint32Array,
+    stampValue: number,
+    dirtyList: Uint32Array,
+    dirtyCount: number,
+    activeOwnerMask: Uint8Array,
+    diagnostics?: IHumanModeADiagnostics,
+  ): number;
 }

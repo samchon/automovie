@@ -39,4 +39,18 @@ export interface IHumanTangentFrameTransfer {
     identity?: boolean,
     diagnostics?: IHumanTangentFrameDiagnostics,
   ): readonly IHumanTangentFrameTargetDelta[];
+
+  /**
+   * Reconstruct transported morph deltas only for active vertices whose
+   * position, normal, or 1-ring neighborhood moved (`affectedVertices`),
+   * restoring previously deformed vertices that returned to neutral and
+   * skipping untouched targets completely.
+   */
+  transferActive?(
+    positions: ArrayLike<number>,
+    normals: ArrayLike<number>,
+    affectedVertices: Uint32Array,
+    affectedCount: number,
+    diagnostics?: IHumanTangentFrameDiagnostics,
+  ): readonly IHumanTangentFrameTargetDelta[];
 }
