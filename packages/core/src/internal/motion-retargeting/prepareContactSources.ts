@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieCoreKeyframeSearch } from "../../math/AutoMovieCoreKeyframeSearch";
 import type { IAutoMovieContactWindow } from "./IAutoMovieContactWindow";
+import type { IContactBoundary } from "./IContactBoundary";
 import type { IContactPoint } from "./IContactPoint";
 import type { IContactSources } from "./IContactSources";
 import type { prepareEffectors } from "./prepareEffectors";
@@ -13,31 +14,79 @@ import type { prepareEffectors } from "./prepareEffectors";
  * Bind source FK to the contacts needed between successive window boundaries.
  *
  * Godot 7c97c297 separates RetargetModifier3D::cache_rests from pose reads.
- * Here each clip supplies the key times for inclusive hand contacts. Even
- * an empty demand must admit all joints before any ground query.
+ * The rig and inclusive windows fix all reader choices. A clip supplies
+ * only the keys at which those choices take effect. Even an empty demand
+ * admits all joints before any ground query.
  */
 export function prepareContactSources(
   windows: readonly IAutoMovieContactWindow[],
   bind: (names: AutoMovieHumanoidBone[]) => ReturnType<typeof prepareEffectors>,
 ): (frames: readonly IAutoMovieKeyframe[]) => IContactSources {
-  const feet: AutoMovieHumanoidBone[] = [];
-  const names: Set<AutoMovieHumanoidBone> = new Set();
+  const active: Map<AutoMovieHumanoidBone, number> = new Map();
+  const events: IContactBoundary[] = [];
+  const slots: ([number, number] | null)[] = [];
   for (const { chain, window } of windows) {
-    names.add(chain.effector);
-    if (window === null) feet.push(chain.effector);
+    const effector: AutoMovieHumanoidBone = chain.effector;
+    if (!active.has(effector)) active.set(effector, 0);
+    if (window === null) {
+      active.set(effector, active.get(effector)! + 1);
+      slots.push(null);
+      continue;
+    }
+    const pair: [number, number] = [0, 0];
+    slots.push(pair);
+    events.push(
+      { time: window.start, edge: 0, effector, slots: pair },
+      { time: window.end, edge: 1, effector, slots: pair },
+    );
   }
-  if (feet.length === windows.length) {
-    const read: ReturnType<typeof prepareEffectors> = bind(feet);
-    const ranges: IContactSources["ranges"] = windows.map((): null => null);
+  const ordered: AutoMovieHumanoidBone[] = [...active.keys()];
+  if (events.length === 0) {
+    const read: ReturnType<typeof prepareEffectors> = bind(ordered);
     return (frames: readonly IAutoMovieKeyframe[]): IContactSources => ({
-      ranges,
+      ranges: slots.slice(),
       points: frames.map(
-        (frame: IAutoMovieKeyframe): (IContactPoint | undefined)[] =>
-          read(frame.pose),
+        (frame: IAutoMovieKeyframe): (IContactPoint | undefined)[] => read(frame.pose),
       ),
     });
   }
-  const ordered: AutoMovieHumanoidBone[] = [...names];
+  events.sort((a: IContactBoundary, b: IContactBoundary): number =>
+    a.time - b.time || a.edge - b.edge,
+  );
+
+  // The map only deduplicates bindings during preparation. The clip reader
+  // uses a fixed schedule with at most two changes per hand declaration.
+  const bindings: Map<string, ReturnType<typeof prepareEffectors>> = new Map();
+  function current(): ReturnType<typeof prepareEffectors> {
+    const requested: AutoMovieHumanoidBone[] = ordered.filter(
+      (name: AutoMovieHumanoidBone): boolean => active.get(name)! > 0,
+    );
+    const key: string = requested.join(",");
+    const found: ReturnType<typeof prepareEffectors> | undefined = bindings.get(key);
+    if (found !== undefined) return found;
+    const read: ReturnType<typeof prepareEffectors> = bind(requested);
+    bindings.set(key, read);
+    return read;
+  }
+  const times: number[] = [];
+  const edges: (0 | 1)[] = [];
+  const readers: ReturnType<typeof prepareEffectors>[] = [current()];
+  for (let i: number = 0; i < events.length;) {
+    const { time, edge }: IContactBoundary = events[i]!;
+    const slot: number = times.length;
+    times.push(time);
+    edges.push(edge);
+    // Apply simultaneous changes together. An overlap retains the effector
+    // until its last covering declaration ends.
+    do {
+      const event: IContactBoundary = events[i++]!;
+      event.slots[edge] = slot;
+      active.set(event.effector, active.get(event.effector)! + (edge === 0 ? 1 : -1));
+    } while (events[i]?.time === time && events[i]!.edge === edge);
+    readers.push(current());
+  }
+  bindings.clear();
+  active.clear();
   return (frames: readonly IAutoMovieKeyframe[]): IContactSources => {
     const timeAt: (index: number) => number = (index: number): number =>
       frames[index]!.time;
@@ -45,49 +94,22 @@ export function prepareContactSources(
       AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(frames.length, timeAt);
     const after: (t: number) => number =
       AutoMovieCoreKeyframeSearch.prepareFirstAfter(frames.length, timeAt);
-    const ranges: IContactSources["ranges"] = [];
-    const changes: Map<number, [AutoMovieHumanoidBone, number][]> = new Map();
-    function change(index: number, name: AutoMovieHumanoidBone, delta: number): void {
-      const entries: [AutoMovieHumanoidBone, number][] | undefined = changes.get(index);
-      if (entries === undefined) changes.set(index, [[name, delta]]);
-      else entries.push([name, delta]);
-    }
-    for (const { chain, window } of windows) {
-      if (window === null) {
-        ranges.push(null);
-        continue;
-      }
-      const start: number = first(window.start);
-      const end: number = after(window.end);
-      ranges.push([start, end]);
-      if (start >= end) continue;
-      change(start, chain.effector, 1);
-      if (end < frames.length) change(end, chain.effector, -1);
-    }
-
-    // Overlapping declarations keep the branch until the last one ends.
-    const active: Map<AutoMovieHumanoidBone, number> = new Map();
-    for (const foot of feet) active.set(foot, 1);
-    const readers: Map<string, ReturnType<typeof prepareEffectors>> = new Map();
+    const limits: number[] = [];
     const points: IContactSources["points"] = [];
-    let read: ReturnType<typeof prepareEffectors> | undefined;
-    for (const [index, frame] of frames.entries()) {
-      const events: [AutoMovieHumanoidBone, number][] | undefined = changes.get(index);
-      if (events !== undefined || read === undefined) {
-        for (const [name, delta] of events ?? [])
-          active.set(name, (active.get(name) ?? 0) + delta);
-        const requested: AutoMovieHumanoidBone[] = ordered.filter(
-          (name: AutoMovieHumanoidBone): boolean => (active.get(name) ?? 0) > 0,
-        );
-        const key: string = requested.join(",");
-        read = readers.get(key);
-        if (read === undefined) {
-          read = bind(requested);
-          readers.set(key, read);
-        }
-      }
-      points.push(read(frame.pose));
+    for (let i: number = 0; i < readers.length; ++i) {
+      const end: number = i === times.length
+        ? frames.length
+        : (edges[i] === 0 ? first : after)(times[i]!);
+      limits.push(end);
+      const read: ReturnType<typeof prepareEffectors> = readers[i]!;
+      while (points.length < end) points.push(read(frames[points.length]!.pose));
     }
-    return { points, ranges };
+    return {
+      points,
+      ranges: slots.map(
+        (pair: [number, number] | null): IContactSources["ranges"][number] =>
+          pair === null ? null : [limits[pair[0]]!, limits[pair[1]]!],
+      ),
+    };
   };
 }

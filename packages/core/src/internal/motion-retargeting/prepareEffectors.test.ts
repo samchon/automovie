@@ -57,12 +57,43 @@ describe("prepareEffectors", () => {
       if (dense(frame.pose)[hand] !== undefined) denseIndices.push(i);
     assert.deepEqual(denseIndices, [0, 1, 2, 3, 4]);
     const read: ReturnType<typeof prepareContactSources> = prepareContactSources([left], bind);
-    assert.deepEqual(present(read(frames)), [2]);
     assert.deepEqual(prepared, [[], ["leftHand"]]);
+    assert.deepEqual(present(read(frames)), [2]);
     assert.deepEqual(present(read(retargetValidationFixture.motion(0, [0, 0.5, 1]).keyframes)), [1]);
     assert.deepEqual(present(read(frames)), [2]);
+    assert.deepEqual(prepared, [[], ["leftHand"]]);
     const gap: IAutoMovieContactWindow = { ...left, window: { start: 0.3, end: 0.4 } };
     assert.deepEqual(present(prepareContactSources([gap], bind)(frames)), []);
+  });
+
+  test("keeps each rig and window binding independent of later edits to its inputs", (): void => {
+    const rig: IAutoMovieSkeleton = createRetargetContactRig("source-rig", 1);
+    const topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(rig);
+    const frames: IAutoMovieKeyframe[] = retargetValidationFixture.motion(0, [0, 0.5, 1]).keyframes;
+    const contact: IAutoMovieContactWindow = {
+      chain: { upper: "leftUpperArm", lower: "leftLowerArm", effector: "leftHand" },
+      window: { start: 0.5, end: 0.5 },
+    };
+    function bind(names: AutoMovieHumanoidBone[]): ReturnType<typeof prepareEffectors> {
+      return prepareEffectors(rig, topology, {}, {}, names);
+    }
+    const original: ReturnType<typeof prepareContactSources> = prepareContactSources([contact], bind);
+    const hand: number = AutoMovieCoreBoneIndex.leftHand;
+    const bone: IAutoMovieSkeleton["bones"][number] | undefined = rig.bones.find(
+      (entry: IAutoMovieSkeleton["bones"][number]): boolean => entry.bone === "leftHand",
+    );
+    assert.ok(bone);
+    bone.rest.translation.y = -0.25;
+    contact.window = { start: 1, end: 1 };
+    const changed: ReturnType<typeof prepareContactSources> = prepareContactSources([contact], bind);
+    const updated: IContactSources = changed(frames);
+    assert.equal(updated.points[1]![hand], undefined);
+    assert.ok(vclose(updated.points[2]![hand]!.worldPosition, { x: 0.25, y: 0.75, z: 0 }, 0));
+    const earlier: IContactSources = original(frames);
+    assert.ok(vclose(earlier.points[1]![hand]!.worldPosition, { x: 0.25, y: 0.5, z: 0 }, 0));
+    assert.equal(earlier.points[2]![hand], undefined);
+    frames[1]!.pose.joints[0]!.flexion = 90;
+    assert.ok(vclose(original(frames).points[1]![hand]!.worldPosition, { x: 0.25, y: 1.5, z: -1 }, 1e-12));
   });
 
   test("matches dense FK on shared ancestors, overlapping hands and automatic feet", (): void => {
