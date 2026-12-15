@@ -14,11 +14,13 @@ import { prepareHumanArmKnotRates } from "./prepareHumanArmKnotRates";
 export function prepareBoundedHumanArmKnotRates(
   context: Parameters<typeof prepareHumanArmTrajectoryRateProjection>[0],
 ): (x: readonly (readonly (readonly number[])[])[]) => IHumanArmTrajectoryKnotRates {
-  const rates: ReturnType<typeof prepareHumanArmKnotRates> = prepareHumanArmKnotRates(
-    context.times,
-  );
-  const project: ReturnType<typeof prepareHumanArmTrajectoryRateProjection> =
-    prepareHumanArmTrajectoryRateProjection(context, "owned");
-  return (x: readonly (readonly (readonly number[])[])[]): IHumanArmTrajectoryKnotRates =>
-    project(x, rates(x));
+  // A refused transport may never reach playback or timing. Factor this
+  // immutable clock only at its first request, then solve each new path.
+  let rates: ReturnType<typeof prepareHumanArmKnotRates> | undefined;
+  let project: ReturnType<typeof prepareHumanArmTrajectoryRateProjection> | undefined;
+  return (x: readonly (readonly (readonly number[])[])[]): IHumanArmTrajectoryKnotRates => {
+    rates ??= prepareHumanArmKnotRates(context.times);
+    project ??= prepareHumanArmTrajectoryRateProjection(context, "owned");
+    return project(x, rates(x));
+  };
 }

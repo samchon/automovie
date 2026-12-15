@@ -2,6 +2,8 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
+import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
+import { prepareRetimedHumanArmTrajectory } from "./prepareRetimedHumanArmTrajectory";
 import { prepareHumanArmKnotRates } from "./prepareHumanArmKnotRates";
 import { prepareReadHumanArmKnotPosition } from "./prepareReadHumanArmKnotPosition";
 import type { IHumanArmTrajectoryKnotWeight } from "./IHumanArmTrajectoryKnotWeight";
@@ -52,6 +54,57 @@ const X: number[][][] = [
  *    0.103515625, 0.52734375 per second and 1.40625 per second squared.
  */
 describe("prepareReadHumanArmKnots", () => {
+  test("defers the knot factor until a path asks for rates and solves each new path", (): void => {
+    let reads: number = 0;
+    const times: number[] = [0, 1, 2];
+    Object.defineProperty(times, 1, {
+      get(): number {
+        ++reads;
+        return 1;
+      },
+    });
+    const bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
+      prepareBoundedHumanArmKnotRates({
+        times, n: 3, open: false, free: [[0]], bounds: [[[-10, 10]]],
+        rest: [[0]], back: [[0]],
+      });
+    assert.equal(reads, 0);
+    const positive: IHumanArmTrajectoryKnotRates = bounded([[[0], [1], [0]]]);
+    const once: number = reads;
+    assert.ok(once > 0);
+    const negative: IHumanArmTrajectoryKnotRates = bounded([[[0], [-1], [0]]]);
+    assert.equal(reads, once);
+    assert.ok(positive.accelerations[0]![1]![0]! < 0);
+    assert.ok(negative.accelerations[0]![1]![0]! > 0);
+  });
+
+  test("retimes both arms together and reads a replacement time map on the same clock", (): void => {
+    const read: ReturnType<typeof prepareRetimedHumanArmTrajectory> =
+      prepareRetimedHumanArmTrajectory({ times: [5, 6, 7] }, 2);
+    const rows: number[][][] = [[[0], [2], [4]], [[10], [6], [0]]];
+    const rates: IHumanArmTrajectoryKnotRates = {
+      velocities: [[[0], [0], [0]], [[0], [0], [0]]],
+      accelerations: [[[0], [0], [0]], [[0], [0], [0]]],
+    };
+    // The path parameter t²/4 at t=1 is halfway to its first knot.
+    const slow: number[][][] = read(rows, {
+      success: true, parameter: [0, 0.5, 1], rates,
+      timed: {
+        times: [0, Math.SQRT2, 2],
+        velocities: [0, Math.SQRT2 / 2, 1],
+        accelerations: [0.5, 0.5],
+      },
+    });
+    assert.ok(nclose(slow[0]![1]![0]!, 1, ROUNDING));
+    assert.ok(nclose(slow[1]![1]![0]!, 8, ROUNDING));
+    const direct: number[][][] = read(rows, {
+      success: true, parameter: [0, 0.5, 1], rates,
+      timed: { times: [0, 1, 2], velocities: [0.5, 0.5, 0.5], accelerations: [0, 0] },
+    });
+    assert.deepEqual(direct, rows);
+    assert.notEqual(direct[0]![1], rows[0]![1]);
+  });
+
   test("locates a shuffled grid once while fitting every new set of knot rates", (): void => {
     const grid: number[] = [2, 1, 1.5, -1, 0, 1.5, 3];
     let reads: number = 0;
