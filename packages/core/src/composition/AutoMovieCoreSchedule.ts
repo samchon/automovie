@@ -141,15 +141,22 @@ export namespace AutoMovieCoreSchedule {
   export function prepareEvaluate(
     schedule: IAutoMovieSchedule,
   ): (t: number) => IAutoMovieEvaluateSchedule.IInstant {
-    // Each entry with its subject's place among the subjects.
+    // Intern names in first appearance order, as in prepareClipSequence.
     const named: string[] = [];
+    const places: Map<string, number> = new Map();
+    let ordered: boolean = true;
+    let priorStart: number = -Infinity;
     const entries: readonly ISubjectEntry[] = schedule.entries.map(
       (entry: IAutoMovieScheduleEntry): ISubjectEntry => {
-        const known: number = named.indexOf(entry.subject);
-        return {
-          entry,
-          subject: known < 0 ? named.push(entry.subject) - 1 : known,
-        };
+        const { subject: name, start, end }: IAutoMovieScheduleEntry = entry;
+        let subject: number | undefined = places.get(name);
+        if (subject === undefined) {
+          subject = named.push(name) - 1;
+          places.set(name, subject);
+        }
+        if (!(priorStart <= start && start <= end)) ordered = false;
+        priorStart = start;
+        return { entry, subject, start, end, duration: end - start };
       },
     );
     return (t: number): IAutoMovieEvaluateSchedule.IInstant => {
@@ -157,29 +164,30 @@ export namespace AutoMovieCoreSchedule {
 
       // Each subject's latest ended entry, by the subject's place, and the
       // places in the order their first entries ended.
-      const latest: (IAutoMovieScheduleEntry | undefined)[] = [];
+      const latest: (ISubjectEntry | undefined)[] = [];
       const order: number[] = [];
-      for (const { entry, subject } of entries) {
-        if (entry.start <= t && t < entry.end)
-          active.push({
-            entry,
-            local: t - entry.start,
-            ratio: (t - entry.start) / (entry.end - entry.start),
-          });
-        if (entry.end <= t && entry.state !== undefined) {
-          const previous: IAutoMovieScheduleEntry | undefined = latest[subject];
+      for (const placed of entries) {
+        const { entry, subject, start, end }: ISubjectEntry = placed;
+        // Preserve supplied order even for a caller's unsorted entries.
+        if (ordered && t < start) break;
+        if (start <= t && t < end) {
+          const local: number = t - start;
+          active.push({ entry, local, ratio: local / placed.duration });
+        }
+        if (end <= t && entry.state !== undefined) {
+          const previous: ISubjectEntry | undefined = latest[subject];
           if (previous === undefined) order.push(subject);
           if (
             previous === undefined ||
-            entry.end > previous.end ||
-            (entry.end === previous.end && entry.index > previous.index)
+            end > previous.end ||
+            (end === previous.end && entry.index > previous.entry.index)
           )
-            latest[subject] = entry;
+            latest[subject] = placed;
         }
       }
       const states: Record<string, unknown> = {};
       for (const subject of order)
-        states[named[subject]!] = latest[subject]!.state;
+        states[named[subject]!] = latest[subject]!.entry.state;
       return { time: t, active, states };
     };
   }
@@ -305,6 +313,9 @@ export namespace AutoMovieCoreSchedule {
   interface ISubjectEntry {
     entry: IAutoMovieScheduleEntry;
     subject: number;
+    start: number;
+    end: number;
+    duration: number;
   }
 
   function place(

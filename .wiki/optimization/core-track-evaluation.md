@@ -44,6 +44,8 @@ The [focus pull](../../packages/core/src/internal/camera-moves/compilePerformSho
 
 The [schedule measurement](../../packages/core/src/composition/AutoMovieCoreSchedule.ts) formerly copied A(A − 1)/2 references for A actions and scanned all N entries for each subject. Group entries by subject in first appearance order and remember the previous classified action per subject. This takes one subject read per entry and O(N) temporary storage. Keep action classification before the gap read, then displacement, presence and idle callbacks in subject order, then camera and cut passes. Sorting for interval unions still costs up to O(N log N).
 
+Schedule playback assigns each subject a dense slot with the [clip sequence](../../packages/core/src/internal/keyframes/clip-playback/prepareClipSequence.ts) first-appearance rule. It captures each immutable span once and borrows entries and states. When starts are ordered and no interval ends before it starts, the first future start excludes the remaining suffix. Unsorted inputs retain supplied order. A late query can still visit every entry to collect active overlaps and latest ended states.
+
 Check [both marks](../../packages/core/src/internal/camera-moves/compilePerformShotFocusPull.test.ts), [reordered reads](../../packages/core/src/internal/camera-moves/prepareSampledPoint.test.ts) and [classification order](../../packages/core/src/composition/AutoMovieCoreSchedule.test.ts) separately. The earlier runs below predate these changes.
 
 ## Verification
