@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
@@ -9,10 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreConstruction } from "../../geometry/AutoMovieCoreConstruction";
+import { AutoMovieCoreSolidBody } from "../../geometry/AutoMovieCoreSolidBody";
 import { AutoMovieCoreSolidVector as Vector } from "../../geometry/AutoMovieCoreSolidVector";
+import { createConstructionSharedLoop } from "../solid-construction/createConstructionSharedLoop";
 import { ConstructionRead } from "../test/engine/construction/ConstructionRead";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import { constructionPortAddress } from "./constructionPortAddress";
+import { curveConstructionPortCurve } from "./curveConstructionPortCurve";
 
 describe("constructionPortRealize", () => {
   // A wall of radius 80 mm down -z from z = 0 (station 0) to -0.2 m, phase 0 at +x. A slit 0.04 mm tall and
@@ -192,5 +196,214 @@ describe("constructionPortRealize", () => {
       /crease is not a finite direction of positive length/,
     );
     assert.throws(() => realize(port({ loop: { ...loop, bend: [0.001] } })), /loop bend is not at least 2 finite station offsets/);
+  });
+
+  test("rejects mismatched port and shared-loop shapes by default while admitting explicit source sampling", () => {
+    const sourceShares: number[] = Array.from(
+      { length: 24 },
+      (_: unknown, j: number): number =>
+        1 + 0.12 * Math.cos((4 * Math.PI * j) / 24),
+    );
+    const baseLoop: IAutoMovieConstructionPortLoop = {
+      centre: { station: 0.1, phase: 0 },
+      semi: { stationMetres: 0.014, phaseRadians: 0.18 },
+      sense: 1,
+      shape: sourceShares,
+    };
+    const radialPort = (
+      override: Partial<IAutoMovieConstructionPort> = {},
+    ): IAutoMovieConstructionPort => ({
+      type: "port",
+      name: "radial.port",
+      host: ConstructionShapes.cylinder("wall", ConstructionShapes.DOWN, 0.08, 0.2),
+      hostFace: "wall",
+      loop: baseLoop,
+      band: "band.radial",
+      part: ConstructionShapes.cylinder(
+        "branch",
+        {
+          origin: { x: 0.07, y: 0, z: -0.1 },
+          u: { x: 0, y: 1, z: 0 },
+          v: { x: 0, y: 0, z: 1 },
+        },
+        0.012,
+        0.06,
+      ),
+      partFace: "branch",
+      partEnd: "bottom",
+      rail: 0.02,
+      correspondence: "length",
+      count: 12,
+      rows: 4,
+      ...override,
+    });
+
+    // Default mode rejects 24 source shares against 12 columns.
+    assert.throws(
+      () => realize(radialPort()),
+      /loop shape is not 12 positive shares, one per column/,
+    );
+    // Source mode rejects fewer than 3 shares or non-positive entries.
+    assert.throws(
+      () =>
+        realize(
+          radialPort({
+            loop: { ...baseLoop, shape: [1, 1], shapeSampling: "source" },
+          }),
+        ),
+      /loop source shape is not at least 3 positive shares/,
+    );
+    assert.throws(
+      () =>
+        realize(
+          radialPort({
+            loop: { ...baseLoop, shape: [1, 0, 1, 1], shapeSampling: "source" },
+          }),
+        ),
+      /loop source shape is not at least 3 positive shares/,
+    );
+
+    // Explicit source mode realizes cleanly at both divisor (12) and non-divisor (16) counts
+    // on the original 24-knot periodic curve.
+    const originalCurve = curveConstructionPortCurve(baseLoop, 24, 2 * Math.PI);
+    assert.ok(originalCurve.success);
+    for (const count of [12, 16] as const) {
+      const real = realize(
+        radialPort({
+          count,
+          loop: { ...baseLoop, shapeSampling: "source" },
+        }),
+      );
+      assert.deepEqual(real.diagnostics, [], `count ${count}`);
+      const wall: IAutoMovieSolidSurface = ConstructionRead.surface(real, "wall");
+      const band: IAutoMovieSolidSurface = ConstructionRead.surface(
+        real,
+        "band.radial",
+      );
+      for (let k: number = 0; k < count; ++k) {
+        const psi: number = (2 * Math.PI * k) / count;
+        const [u, v]: [number, number] = originalCurve.value.at(psi).point;
+        const actual = readJet(band, 0, psi).p;
+        const expected = readJet(wall, u, v).p;
+        assert.ok(
+          Vector.norm(Vector.sub(actual, expected)) < 1e-6,
+          `count ${count} k=${k}: ${actual} vs ${expected}`,
+        );
+      }
+    }
+
+    // Shared-loop join admission and direct createConstructionSharedLoop enforce
+    // default mismatch rejection, positivity, and explicit source sampling.
+    const sharedJoin = (
+      joinLoop: IAutoMovieConstructionPortLoop,
+      count: number,
+    ): IAutoMovieConstructionJoin => ({
+      type: "join",
+      kind: "merge",
+      name: "shared.join",
+      host: ConstructionShapes.cylinder("wall", ConstructionShapes.DOWN, 0.08, 0.2),
+      part: ConstructionShapes.cylinder(
+        "branch",
+        {
+          origin: { x: 0.07, y: 0, z: -0.1 },
+          u: { x: 0, y: 1, z: 0 },
+          v: { x: 0, y: 0, z: 1 },
+        },
+        0.012,
+        0.06,
+      ),
+      seed: {
+        type: "search",
+        hostFace: "wall",
+        partFace: "branch",
+        phase: 0,
+        phases: 8,
+        from: 0,
+        to: 0.5,
+      },
+      parameter: { type: "arc" },
+      loop: joinLoop,
+      partWidth: { type: "chord", value: 0.004 },
+      hostWidth: { type: "chord", value: 0.004 },
+      continuity: "G2",
+      count,
+      rows: 4,
+      tolerance: 1e-5,
+      grazing: 0.05,
+    });
+    assert.throws(
+      () => realize(sharedJoin(baseLoop, 12)),
+      /when shaped, 12 positive shares/,
+    );
+    assert.throws(
+      () =>
+        realize(
+          sharedJoin(
+            { ...baseLoop, shape: [1, 1], shapeSampling: "source" },
+            12,
+          ),
+        ),
+      /when source-shaped, at least 3 positive shares/,
+    );
+
+    const wallReal = realize(
+      ConstructionShapes.cylinder("wall", ConstructionShapes.DOWN, 0.08, 0.2),
+    );
+    const branchReal = realize(
+      ConstructionShapes.cylinder(
+        "branch",
+        {
+          origin: { x: 0.07, y: 0, z: -0.1 },
+          u: { x: 0, y: 1, z: 0 },
+          v: { x: 0, y: 0, z: 1 },
+        },
+        0.012,
+        0.06,
+      ),
+    );
+    const wallSurface: IAutoMovieSolidSurface = ConstructionRead.surface(
+      wallReal,
+      "wall",
+    );
+    const branchSurface: IAutoMovieSolidSurface = ConstructionRead.surface(
+      branchReal,
+      "branch",
+    );
+    const body = AutoMovieCoreSolidBody.create("shared-check", [
+      { surface: wallSurface, stations: [0, 200], phases: [0, Math.PI] },
+      { surface: branchSurface, stations: [0, 60], phases: [0, Math.PI] },
+    ]);
+    const { atlas } = AutoMovieCoreSolidBody.atlas(body, 1);
+    const mismatchShared = createConstructionSharedLoop(
+      sharedJoin(baseLoop, 12),
+      branchSurface,
+      atlas,
+      0,
+    );
+    assert.equal(mismatchShared.success, false);
+    const nonPositiveShared = createConstructionSharedLoop(
+      sharedJoin(
+        { ...baseLoop, shape: [1, 0, 1, 1], shapeSampling: "source" },
+        12,
+      ),
+      branchSurface,
+      atlas,
+      0,
+    );
+    assert.equal(nonPositiveShared.success, false);
+    const undershootShared = createConstructionSharedLoop(
+      sharedJoin(
+        {
+          ...baseLoop,
+          shape: [0.05, 0.05, 4, 0.05, 0.05, 0.05],
+          shapeSampling: "source",
+        },
+        12,
+      ),
+      branchSurface,
+      atlas,
+      0,
+    );
+    assert.equal(undershootShared.success, false);
   });
 });

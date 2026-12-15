@@ -2,6 +2,7 @@ import type { IAutoMovieConstructionFill } from "../construction/IAutoMovieConst
 import type { IAutoMovieConstructionNode } from "../construction/IAutoMovieConstructionNode";
 import type { IAutoMovieConstructionPortLoop } from "../construction/IAutoMovieConstructionPortLoop";
 import type { IAutoMovieConstructionSeed } from "../construction/IAutoMovieConstructionSeed";
+import type { IAutoMovieViewLoft } from "../construction/IAutoMovieViewLoft";
 import type { IAutoMovieViewPart } from "../construction/IAutoMovieViewPart";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
@@ -179,6 +180,13 @@ export namespace IAutoMovieHumanF1 {
 
     /** The view part of every source leaf, by its name. */
     sources: ReadonlyMap<string, IAutoMovieViewPart>;
+
+    /**
+     * Call-scoped pre-lofted results keyed by exact {@link IAutoMovieViewPart}
+     * object identity for parts already lofted during construction, forwarded to
+     * realization to avoid duplicate view lofts.
+     */
+    lofts?: ReadonlyMap<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>;
 
     /**
      * The skin's discs faired once it is drawn

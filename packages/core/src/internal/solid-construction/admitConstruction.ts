@@ -121,17 +121,22 @@ export function admitConstruction(
 
         // A mixed join's declared loop and each fold's reach (`IAutoMovieConstructionJoin.loop`, `IAutoMovieConstructionFoldWidth.reach`).
         const loop: typeof node.loop = node.loop;
+        const sourceShape: boolean = loop?.shapeSampling === "source";
         if (
           loop !== undefined &&
           (loop.semi.stationMetres <= 0 ||
             loop.semi.phaseRadians <= 0 ||
             loop.semi.phaseRadians >= Math.PI ||
             (loop.shape !== undefined &&
-              (loop.shape.length !== node.count ||
+              ((sourceShape
+                ? loop.shape.length < 3
+                : loop.shape.length !== node.count) ||
                 loop.shape.some((share: number): boolean => share <= 0))))
         )
           return invalid(
-            `realizeAutoMovieConstruction: ${name}'s loop needs a centre, positive semi-axes with the phase one under pi, a sense of 1 or -1 and, when shaped, ${node.count} positive shares`,
+            sourceShape
+              ? `realizeAutoMovieConstruction: ${name}'s loop needs a centre, positive semi-axes with the phase one under pi, a sense of 1 or -1 and, when source-shaped, at least 3 positive shares`
+              : `realizeAutoMovieConstruction: ${name}'s loop needs a centre, positive semi-axes with the phase one under pi, a sense of 1 or -1 and, when shaped, ${node.count} positive shares`,
           );
         if (loop?.bend !== undefined)
           throw new Error(
@@ -433,13 +438,16 @@ export function admitConstruction(
             );
         }
         const shape: number[] | undefined = node.loop.shape;
+        const sourceShape: boolean = node.loop.shapeSampling === "source";
         if (
           shape !== undefined &&
-          (shape.length !== node.count ||
+          ((sourceShape ? shape.length < 3 : shape.length !== node.count) ||
             shape.some((x: number): boolean => x <= 0))
         )
           return invalid(
-            `realizeAutoMovieConstruction: ${name}'s loop shape is not ${node.count} positive shares, one per column`,
+            sourceShape
+              ? `realizeAutoMovieConstruction: ${name}'s loop source shape is not at least 3 positive shares`
+              : `realizeAutoMovieConstruction: ${name}'s loop shape is not ${node.count} positive shares, one per column`,
           );
         const bend: number[] | undefined = node.loop.bend;
         if (

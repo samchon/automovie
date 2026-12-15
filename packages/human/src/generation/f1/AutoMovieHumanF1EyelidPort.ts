@@ -1,6 +1,8 @@
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieHumanF1,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -29,7 +31,17 @@ export namespace AutoMovieHumanF1EyelidPort {
     trunk: IAutoMovieViewPart,
     pockets: readonly [IAutoMovieViewPart, IAutoMovieViewPart],
     params: IHumanEyelidPortParams = HUMAN_F1_EYE_PARAMS.eyelidPort,
+    hostSurface?: IAutoMovieSolidSurface,
+    lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
   ): IAutoMovieConstructionNode {
-    return attachHumanEyelidPort(placed, host, trunk, pockets, params);
+    return attachHumanEyelidPort(
+      placed,
+      host,
+      trunk,
+      pockets,
+      params,
+      hostSurface,
+      lofts,
+    );
   }
 }

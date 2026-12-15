@@ -14,8 +14,10 @@ import { curveConstructionPortCurve } from "../internal/construction-port/curveC
 /** The existing radial port chart and angle/length clock correspondence. */
 export namespace AutoMovieCoreConstructionPortCurve {
   /**
-   * The admitted loop's existing column addresses and unscaled inward chart
-   * directions.
+   * The admitted loop's column addresses and unscaled inward chart directions.
+   * Under default `shapeSampling: "columns"`, `shape.length` must equal
+   * `count`; under `shapeSampling: "source"`, exact source knots read
+   * `shape[(k * M) / count]` and intervening clocks sample the periodic cubic.
    */
   export function chart(
     loop: IAutoMovieConstructionPortLoop,

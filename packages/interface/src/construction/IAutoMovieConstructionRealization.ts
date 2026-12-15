@@ -7,6 +7,7 @@ import type { IAutoMovieSolidBody } from "./IAutoMovieSolidBody";
 import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 import type { IAutoMovieSolidTrim } from "./IAutoMovieSolidTrim";
+import type { IAutoMovieViewLoft } from "./IAutoMovieViewLoft";
 import type { IAutoMovieViewPart } from "./IAutoMovieViewPart";
 
 /** Data and callback contracts shared by the ConstructionRealization operations. */
@@ -145,6 +146,14 @@ export namespace IAutoMovieConstructionRealization {
      * through output-reader lifetime.
      */
     profiles?: ReadonlyMap<string, IAutoMovieConstructionProfileSource>;
+
+    /**
+     * Optional call-scoped pre-lofted view results keyed by exact
+     * {@link IAutoMovieViewPart} object identity. Matching source leaves reuse
+     * the immutable loft result instead of running `AutoMovieCoreViewLoft.create`
+     * again; replaced or distinct part objects miss automatically.
+     */
+    lofts?: ReadonlyMap<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>;
   }
 
   /**

@@ -31,7 +31,7 @@ export function buildHumanMasterLodGrid(
   bilateral("leg", spec.leg);
   for (const finger of fingers) bilateral(finger, spec.finger);
   for (const toe of toes) bilateral(toe, spec.toe);
-  bilateral("ear", spec.ear);
+  bilateral("auricle", spec.ear);
   bilateral("breast", spec.breast);
   map.set("nose", spec.nose);
   bilateral("nostril", spec.nostril);

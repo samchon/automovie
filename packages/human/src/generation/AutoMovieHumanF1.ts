@@ -3,6 +3,7 @@ import {
   AutoMovieCoreLoftPoint,
   AutoMovieCoreMath,
   AutoMovieCoreNaturalSpline,
+  AutoMovieCoreViewLoft,
 } from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
@@ -23,6 +24,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieSolidSurface,
   IAutoMovieViewAxis,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
@@ -1149,6 +1151,11 @@ export namespace AutoMovieHumanF1 {
    * @param neutralShoulder Which shoulder rests abducted, if either.
    * @param params Construction parameter preset.
    * @param profile Instrumentation sink (#5146); absent, nothing is measured.
+   * @param overriddenPhaseFaces Optional periodic face names whose display
+   *   phases are replaced by realization's `grid` (`skin !== false`) and that
+   *   are not `hostFace` of a band-less `continue` node. Skips unused
+   *   `humanConicLoftSampled` turn scans on those faces while leaving full-res
+   *   calls (`undefined`) untouched.
    */
   export function constructionFrom(
     placed: IAutoMovieHumanF1.IAssembly,
@@ -1156,13 +1163,26 @@ export namespace AutoMovieHumanF1 {
     neutralShoulder?: 1 | -1,
     params: IHumanBodyConstructionParams = PARAMS,
     profile?: IHumanConstructionProfile,
+    overriddenPhaseFaces?: ReadonlySet<string>,
   ): IAutoMovieHumanF1.IConstruction {
     const stageStart: number =
       profile === undefined ? 0 : performance.now();
     const { sampling, bands, nostril: nostrilParams, crotch }: IHumanBodyConstructionParams =
       params;
     const sources: Map<string, IAutoMovieViewPart> = new Map();
+    const lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> = new Map();
     const digits: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map();
+    const registered: Map<string, IAutoMovieHumanConicLoft.IFamily> = new Map();
+    // Preserve full-res (`shape.length === count`) loop objects verbatim while
+    // opting into source periodic-curve sampling when LOD changes column count.
+    function portLoopFor(
+      loop: IAutoMovieConstructionPortLoop,
+      count: number,
+    ): IAutoMovieConstructionPortLoop {
+      return loop.shape !== undefined && loop.shape.length !== count
+        ? { ...loop, shapeSampling: "source" }
+        : loop;
+    }
     // One memoized section resolver per family object, call-scoped: a leaf's probe lofts and final part resolve each shared station once, and the cache dies with this construction. Resolution never reads reliefs, so the reliefs-stripped probe builds use the same resolver.
     const resolvers: Map<IAutoMovieHumanConicLoft.IFamily, IHumanConicLoftResolver> =
       new Map();
@@ -1259,24 +1279,42 @@ export namespace AutoMovieHumanF1 {
         readonly chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null;
         readonly unchanged: boolean;
       } = swept(family, stations, resolver);
-      sources.set(
-        family.name,
-        AutoMovieHumanConicLoft.part(
-          family,
-          folded(
-            family,
-            domed(
-              family,
-              sweptResult.stations,
-              dome,
-              resolver,
-              sweptResult.unchanged ? sweptResult.chain : null,
-            ),
-            resolver,
-          ),
-          resolver,
-        ),
+      const partFamily: IAutoMovieHumanConicLoft.IFamily =
+        family.turn !== undefined &&
+        overriddenPhaseFaces?.has(family.name) === true
+          ? { ...family, turn: undefined }
+          : family;
+      const domedStations: number[] = domed(
+        family,
+        sweptResult.stations,
+        dome,
+        resolver,
+        sweptResult.unchanged ? sweptResult.chain : null,
       );
+      const foldedResult: {
+        readonly stations: number[];
+        readonly probePart: IAutoMovieViewPart | null;
+        readonly probeLoft: IAutoMovieViewLoft.IResult | null;
+        readonly unchanged: boolean;
+      } = folded(family, domedStations, resolver);
+      const builtPart: IAutoMovieViewPart =
+        foldedResult.unchanged &&
+        partFamily.turn === undefined &&
+        foldedResult.probePart !== null
+          ? foldedResult.probePart
+          : AutoMovieHumanConicLoft.part(
+              partFamily,
+              foldedResult.stations,
+              resolver,
+            );
+      if (
+        foldedResult.unchanged &&
+        partFamily.turn === undefined &&
+        foldedResult.probePart !== null &&
+        foldedResult.probeLoft !== null
+      )
+        lofts.set(builtPart, foldedResult.probeLoft);
+      sources.set(family.name, builtPart);
       if (profile !== undefined)
         profile.families.push({
           family: family.name,
@@ -1462,14 +1500,23 @@ export namespace AutoMovieHumanF1 {
       family: IAutoMovieHumanConicLoft.IFamily,
       stations: number[],
       resolver: IHumanConicLoftResolver,
-    ): number[] {
-      if ((family.reliefs ?? []).length === 0) return stations;
-      const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-        { ...family, turn: undefined },
+    ): {
+      readonly stations: number[];
+      readonly probePart: IAutoMovieViewPart | null;
+      readonly probeLoft: IAutoMovieViewLoft.IResult | null;
+      readonly unchanged: boolean;
+    } {
+      if ((family.reliefs ?? []).length === 0)
+        return { stations, probePart: null, probeLoft: null, unchanged: true };
+      const probePart: IAutoMovieViewPart = AutoMovieHumanConicLoft.part(
+        family.turn === undefined ? family : { ...family, turn: undefined },
         stations,
         resolver,
       );
-      if (loft.chain === null) return stations;
+      const loft: IAutoMovieViewLoft.IResult =
+        AutoMovieCoreViewLoft.create(probePart);
+      if (loft.chain === null)
+        return { stations, probePart: null, probeLoft: null, unchanged: true };
       const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
         loft.chain;
       const fold: IHumanBodyConstructionParams["sampling"]["fold"] =
@@ -1521,7 +1568,15 @@ export namespace AutoMovieHumanF1 {
           placed.station(family.name, crease.stations[0]),
           placed.station(family.name, crease.stations[1]),
         ]);
-      if (windows.length === 0) return cut;
+      if (windows.length === 0) {
+        const unchanged: boolean = cut.length === stations.length;
+        return {
+          stations: cut,
+          probePart: unchanged ? probePart : null,
+          probeLoft: unchanged ? loft : null,
+          unchanged,
+        };
+      }
       function turned(
         low: Float64Array,
         mid: Float64Array,
@@ -1582,7 +1637,13 @@ export namespace AutoMovieHumanF1 {
           bend(cut[i - 1]!, sharp[i - 1]!, s, sharp[i]!, out);
         out.push(s);
       }
-      return out;
+      const unchanged: boolean = out.length === stations.length;
+      return {
+        stations: out,
+        probePart: unchanged ? probePart : null,
+        probeLoft: unchanged ? loft : null,
+        unchanged,
+      };
     }
     function twin(
       family: IAutoMovieHumanConicLoft.IFamily,
@@ -1701,15 +1762,21 @@ export namespace AutoMovieHumanF1 {
         scope.wallDomain[1],
       );
       for (const { digit, chords, places } of AutoMovieHumanF1DigitRoots[which]) {
-        const own: IAutoMovieHumanConicLoft.IFamily = {
-          ...AutoMovieHumanRootMerge.register(
-            bedded(digit),
-            scope.family,
-            places ?? [],
-          ),
-          turn: sampling.digitTurnRad,
-          pitch: sampling.digitPitchMm,
-        };
+        let own: IAutoMovieHumanConicLoft.IFamily | undefined =
+          registered.get(digit);
+        if (own === undefined) {
+          own = {
+            ...AutoMovieHumanRootMerge.register(
+              bedded(digit),
+              scope.family,
+              places ?? [],
+              resolverFor(scope.family),
+            ),
+            turn: sampling.digitTurnRad,
+            pitch: sampling.digitPitchMm,
+          };
+          registered.set(digit, own);
+        }
         const part: IAutoMovieHumanConicLoft.IFamily =
           side > 0 ? own : twin(own);
         const digitBand:
@@ -1820,7 +1887,10 @@ export namespace AutoMovieHumanF1 {
         name: "auricular." + ear.name,
         host: root,
         hostFace: trunk,
-        loop: placed.roots.ear[side > 0 ? 0 : 1],
+        loop: portLoopFor(
+          placed.roots.ear[side > 0 ? 0 : 1],
+          bands.earPort.columns,
+        ),
         band: "band." + ear.name,
         part: leaf(ear),
         partFace: ear.name,
@@ -1843,7 +1913,7 @@ export namespace AutoMovieHumanF1 {
         name: "mammary." + breast.name,
         host: root,
         hostFace: trunk,
-        loop: mammary(side, placed),
+        loop: portLoopFor(mammary(side, placed), bands.shoulderColumns),
         band: "band." + breast.name,
         part: leaf(breast, Infinity, sampling.breastLayerMm),
         partFace: breast.name,
@@ -1878,7 +1948,7 @@ export namespace AutoMovieHumanF1 {
       name: "nostril." + placed.body.nose.name,
       host: root,
       hostFace: trunk,
-      loop: nostril(placed),
+      loop: portLoopFor(nostril(placed), bands.noseColumns),
       band: "band." + placed.body.nose.name,
       part: leaf(sourceScope(placed, "nose", params).family),
       partFace: placed.body.nose.name,
@@ -1954,6 +2024,19 @@ export namespace AutoMovieHumanF1 {
         clamp: true,
       };
     }
+    // Loft the finalized trunk once and share its immutable surface across mouth,
+    // eyelids, and realization (`lofts` keyed by exact part identity).
+    const trunkPart: IAutoMovieViewPart | undefined = sources.get(trunk);
+    let trunkSurface: IAutoMovieSolidSurface | undefined;
+    if (trunkPart !== undefined) {
+      let trunkLoft: IAutoMovieViewLoft.IResult | undefined =
+        lofts.get(trunkPart);
+      if (trunkLoft === undefined) {
+        trunkLoft = AutoMovieCoreViewLoft.create(trunkPart);
+        lofts.set(trunkPart, trunkLoft);
+      }
+      trunkSurface = trunkLoft.surface ?? undefined;
+    }
     const mouth: {
       node: IAutoMovieConstructionNode;
       mouth: IAutoMovieHumanMouthConstruction.IOutput;
@@ -1974,6 +2057,8 @@ export namespace AutoMovieHumanF1 {
               collarMm: bands.mouthPort.collarMm,
             },
           },
+      trunkSurface,
+      lofts,
     );
     root = AutoMovieHumanF1EyeConstruction.cut(
       placed,
@@ -1990,6 +2075,8 @@ export namespace AutoMovieHumanF1 {
               rows: bands.eyelidPort.rows,
             },
           },
+      trunkSurface,
+      lofts,
     );
     const breastFan: [number, number, number] = placed.point("breastFan");
     const fills: IAutoMovieConstructionFill[] = buildHumanBreastFanFill(
@@ -2010,6 +2097,7 @@ export namespace AutoMovieHumanF1 {
     return {
       root,
       sources,
+      lofts,
       fills: [...fills, ...shoulderFills],
       mouth: mouth.mouth,
     };
@@ -2207,7 +2295,11 @@ export namespace AutoMovieHumanF1 {
     const real: IAutoMovieConstructionRealization.IRealization =
       AutoMovieCoreConstruction.realize(
         { name: "f1.body", root: declared.root, fills: declared.fills },
-        { chord, sources: declared.sources },
+        {
+          chord,
+          sources: declared.sources,
+          ...(declared.lofts === undefined ? {} : { lofts: declared.lofts }),
+        },
       );
     const pieces: IAutoMovieHumanF1.IPiece[] = [
       {

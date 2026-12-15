@@ -3,6 +3,7 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieSolidSurface,
+  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -46,6 +47,8 @@ export function cutHumanMouth(
   hostFace: string,
   sources: Map<string, IAutoMovieViewPart>,
   params: IHumanMouthConstructionParams,
+  hostSurface?: IAutoMovieSolidSurface,
+  lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
 ): {
   node: IAutoMovieConstructionNode;
   mouth: IAutoMovieHumanMouthConstruction.IOutput;
@@ -53,8 +56,19 @@ export function cutHumanMouth(
   const trunk: IAutoMovieViewPart | undefined = sources.get(hostFace);
   if (trunk === undefined)
     throw new Error("mouth port requires the host's source");
-  const surface: IAutoMovieSolidSurface | null =
-    AutoMovieCoreViewLoft.create(trunk).surface;
+  let surface: IAutoMovieSolidSurface | null;
+  if (hostSurface !== undefined) {
+    if (hostSurface.name !== trunk.name)
+      throw new Error(
+        `mouth port host surface ${hostSurface.name} does not match host face ${trunk.name}`,
+      );
+    surface = hostSurface;
+  } else {
+    const trunkLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(trunk);
+    lofts?.set(trunk, trunkLoft);
+    surface = trunkLoft.surface;
+  }
   if (surface === null) throw new Error("mouth port requires the host's surface");
   const { inputs, valley } = readHumanMouthInputs(placed, surface, params);
   const mouth: IAutoMovieHumanMouthConstruction.IOutput = humanMouthCreate(
@@ -62,8 +76,11 @@ export function cutHumanMouth(
   );
 
   const sac = humanOralSac(mouth.mouth, params);
-  const sacSurface: IAutoMovieSolidSurface | null =
-    AutoMovieCoreViewLoft.create(sac.part).surface;
+  const sacLoft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
+    sac.part,
+  );
+  lofts?.set(sac.part, sacLoft);
+  const sacSurface: IAutoMovieSolidSurface | null = sacLoft.surface;
   if (sacSurface === null) throw new Error("mouth port requires the sac's surface");
   const rails: number[] = humanOralSacRails(
     sacSurface,

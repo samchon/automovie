@@ -125,4 +125,30 @@ describe("humanConicLoftSampled", () => {
     assert.deepEqual(first.phases, second.phases);
     assert.equal(first.samples, second.samples);
   });
+
+  test("omitting turn on humanConicLoftPart preserves geometry outlines identically while skipping phase-turn scans", () => {
+    const withTurn: IAutoMovieHumanConicLoft.IFamily = {
+      ...makeTube(),
+      turn: 0.1,
+      pitch: 1,
+    };
+    const withoutTurn: IAutoMovieHumanConicLoft.IFamily = {
+      ...withTurn,
+      turn: undefined,
+    };
+    const partWithTurn: IAutoMovieViewPart = humanConicLoftPart(withTurn, [
+      ...withTurn.knots,
+    ]);
+    const partWithoutTurn: IAutoMovieViewPart = humanConicLoftPart(withoutTurn, [
+      ...withoutTurn.knots,
+    ]);
+    assert.ok(partWithTurn.phases !== undefined);
+    assert.equal(partWithoutTurn.phases, undefined);
+    assert.deepEqual(partWithoutTurn.stations, partWithTurn.stations);
+    assert.deepEqual(partWithoutTurn.front, partWithTurn.front);
+    assert.deepEqual(partWithoutTurn.side, partWithTurn.side);
+    assert.deepEqual(partWithoutTurn.fullness, partWithTurn.fullness);
+    assert.deepEqual(partWithoutTurn.pole, partWithTurn.pole);
+    assert.deepEqual(partWithoutTurn.reliefs, partWithTurn.reliefs);
+  });
 });

@@ -2,6 +2,7 @@ import { nclose, throwsError } from "@automovie/config";
 import {
   AutoMovieCoreConstructionSplitBand,
   AutoMovieCoreViewAxis,
+  AutoMovieCoreViewLoft,
   AutoMovieCoreViewSection,
 } from "@automovie/core";
 import type {
@@ -10,7 +11,9 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieHumanSegmentFrame,
+  IAutoMovieSolidSurface,
   IAutoMovieViewAxis,
+  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -418,6 +421,92 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
             }),
           ),
         "referenceCanthalSpanMm",
+      ),
+    );
+  });
+
+  test("reuses a supplied hostSurface bit-identically with zero extra trunk lofting and refuses mismatched names", () => {
+    const placed: IHumanEyePlacement = syntheticPlacement();
+    const params: IHumanEyeConstructionParams = syntheticParams();
+    const trunk: IAutoMovieViewPart = syntheticHeadWall(
+      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      80,
+    );
+    const preLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(trunk);
+    assert.ok(preLoft.surface !== null);
+
+    let frontReads: number = 0;
+    const rawFront: IAutoMovieViewPart["front"] = trunk.front;
+    const counted: IAutoMovieViewPart = { ...trunk };
+    Object.defineProperty(counted, "front", {
+      enumerable: true,
+      get: (): IAutoMovieViewPart["front"] => {
+        ++frontReads;
+        return rawFront;
+      },
+    });
+    const host: IAutoMovieConstructionNode = {
+      type: "source",
+      name: "trunk",
+      source: "trunk",
+    };
+
+    const baselineSources: Map<string, IAutoMovieViewPart> = new Map([
+      ["trunk", trunk],
+    ]);
+    const baseline: IAutoMovieConstructionNode = cutHumanEyeOrbit(
+      placed,
+      host,
+      "trunk",
+      baselineSources,
+      params,
+    );
+
+    const sharedSources: Map<string, IAutoMovieViewPart> = new Map([
+      ["trunk", counted],
+    ]);
+    const lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> = new Map([
+      [counted, preLoft],
+    ]);
+    const shared: IAutoMovieConstructionNode = cutHumanEyeOrbit(
+      placed,
+      host,
+      "trunk",
+      sharedSources,
+      params,
+      preLoft.surface,
+      lofts,
+    );
+
+    assert.equal(frontReads, 0, "supplied hostSurface must skip trunk lofting");
+    const pocket: IAutoMovieViewPart | undefined = sharedSources.get("eye.pocket");
+    const pocketMirror: IAutoMovieViewPart | undefined =
+      sharedSources.get("eye.pocket.mirror");
+    assert.ok(
+      pocket !== undefined &&
+        pocketMirror !== undefined &&
+        lofts.has(pocket) &&
+        lofts.has(pocketMirror),
+    );
+    assert.deepEqual(shared, baseline);
+
+    const wrongSurface: IAutoMovieSolidSurface = {
+      ...preLoft.surface,
+      name: "other.trunk",
+    };
+    assert.ok(
+      throwsError(
+        () =>
+          cutHumanEyeOrbit(
+            placed,
+            host,
+            "trunk",
+            new Map([["trunk", trunk]]),
+            params,
+            wrongSurface,
+          ),
+        "does not match host face",
       ),
     );
   });

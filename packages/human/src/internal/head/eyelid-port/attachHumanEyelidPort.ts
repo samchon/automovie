@@ -60,6 +60,8 @@ export function attachHumanEyelidPort(
   trunk: IAutoMovieViewPart,
   pockets: readonly [IAutoMovieViewPart, IAutoMovieViewPart],
   params: IHumanEyelidPortParams,
+  hostSurface?: IAutoMovieSolidSurface,
+  lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
 ): IAutoMovieConstructionNode {
   if (!(params.referenceCanthalSpanMm > 0))
     throw new Error("eyelid port requires positive referenceCanthalSpanMm");
@@ -78,8 +80,19 @@ export function attachHumanEyelidPort(
   const head: IAutoMovieHumanSegmentFrame | undefined =
     placed.frames.get("head");
   const eye: IAutoMovieHumanSegmentFrame | undefined = placed.frames.get("eye");
-  const surface: IAutoMovieSolidSurface | null =
-    AutoMovieCoreViewLoft.create(trunk).surface;
+  let surface: IAutoMovieSolidSurface | null;
+  if (hostSurface !== undefined) {
+    if (hostSurface.name !== trunk.name)
+      throw new Error(
+        `eyelid port host surface ${hostSurface.name} does not match host face ${trunk.name}`,
+      );
+    surface = hostSurface;
+  } else {
+    const trunkLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(trunk);
+    lofts?.set(trunk, trunkLoft);
+    surface = trunkLoft.surface;
+  }
   if (head === undefined || eye === undefined || surface === null)
     throw new Error(
       "eyelid port requires head and eye frames and a lofted trunk",
@@ -197,6 +210,7 @@ export function attachHumanEyelidPort(
     const side: 1 | -1 = index === 0 ? 1 : -1;
     const lofted: IAutoMovieViewLoft.IResult =
       AutoMovieCoreViewLoft.create(pocket);
+    lofts?.set(pocket, lofted);
     const wall: IAutoMovieSolidSurface | null = lofted.surface;
     const chain: IAutoMovieLoftChain | null = lofted.chain;
     if (wall === null || chain === null)

@@ -2,6 +2,8 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,
   IAutoMovieHumanF1,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -27,8 +29,18 @@ export namespace AutoMovieHumanF1EyeConstruction {
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
     params: IHumanEyeConstructionParams = HUMAN_F1_EYE_PARAMS,
+    hostSurface?: IAutoMovieSolidSurface,
+    lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
   ): IAutoMovieConstructionNode {
-    return cutHumanEyeOrbit(placed, host, hostFace, sources, params);
+    return cutHumanEyeOrbit(
+      placed,
+      host,
+      hostFace,
+      sources,
+      params,
+      hostSurface,
+      lofts,
+    );
   }
 
   /** Paired closed conic globe lofts seated in neutral gaze. */

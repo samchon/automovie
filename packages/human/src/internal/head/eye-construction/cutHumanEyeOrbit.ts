@@ -1,6 +1,8 @@
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieHumanSegmentFrame,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -32,6 +34,8 @@ export function cutHumanEyeOrbit(
   hostFace: string,
   sources: Map<string, IAutoMovieViewPart>,
   params: IHumanEyeConstructionParams,
+  hostSurface?: IAutoMovieSolidSurface,
+  lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
 ): IAutoMovieConstructionNode {
   if (!(params.conjunctivalGapMm > 0))
     throw new Error("orbital pocket requires positive conjunctivalGapMm");
@@ -74,5 +78,7 @@ export function cutHumanEyeOrbit(
     trunk,
     [positive, negative],
     params.eyelidPort,
+    hostSurface,
+    lofts,
   );
 }

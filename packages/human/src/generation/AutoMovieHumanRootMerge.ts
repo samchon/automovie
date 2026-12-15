@@ -15,6 +15,7 @@ import type {
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 
+import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
 import { humanCalibratedSection } from "../internal/result/humanCalibratedSection";
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
@@ -95,6 +96,7 @@ export namespace AutoMovieHumanRootMerge {
     child: IAutoMovieHumanConicLoft.IFamily,
     parent: IAutoMovieHumanConicLoft.IFamily,
     places: readonly IPlace[],
+    resolver?: IHumanConicLoftResolver,
   ): IAutoMovieHumanConicLoft.IFamily {
     if (places.length === 0) return child;
     const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(child);
@@ -103,6 +105,7 @@ export namespace AutoMovieHumanRootMerge {
       places.map(
         ({ knot }: IPlace): readonly number[] => axis.at(child.knots[knot]!).origin,
       ),
+      resolver,
     );
     const at: number[] = AutoMovieHumanConicSection.offsets(child.layout).at;
     const extremes: number[] = child.layout.anchors.flatMap(
@@ -383,6 +386,7 @@ export namespace AutoMovieHumanRootMerge {
   function caster(
     parent: IAutoMovieHumanConicLoft.IFamily,
     centres: readonly (readonly number[])[],
+    resolver?: IHumanConicLoftResolver,
   ): Cast {
     const tip: IAutoMovieHumanConicLoft.ITip | null = parent.tips?.[1] ?? null;
     const to: number = tip === null ? parent.knots.at(-1)! : tip.from;
@@ -393,9 +397,12 @@ export namespace AutoMovieHumanRootMerge {
       (_: unknown, k: number): number =>
         k === count ? to : from + ((to - from) * k) / count,
     );
+    // Sampling only reads uniform `REGISTER_PHASES` via `AutoMovieCoreLoftPoint.sampler`,
+    // never `chain.phases`, so stripping `turn` avoids wasted phase-turn scans bit-identically.
     const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-      parent,
+      parent.turn === undefined ? parent : { ...parent, turn: undefined },
       stations,
+      resolver,
     );
     if (loft.chain === null)
       throw new Error("root merge: " + parent.name + " does not loft");

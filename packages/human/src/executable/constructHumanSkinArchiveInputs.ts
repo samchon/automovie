@@ -28,12 +28,27 @@ export function constructHumanSkinArchiveInputs(
   const person: string = spec.revision;
   hooks?.phase?.("construction");
   const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
+  const overriddenPhaseFaces: ReadonlySet<string> | undefined =
+    spec.grid === undefined
+      ? undefined
+      : new Set<string>(
+          Object.entries(spec.grid)
+            .filter(
+              ([, faceGrid]: [
+                string,
+                IAutoMovieConstructionRealization.IFaceGrid,
+              ]): boolean => faceGrid.phases !== undefined,
+            )
+            .map(([name]: [string, unknown]): string => name),
+        );
   const declared: IAutoMovieHumanF1.IConstruction =
     AutoMovieHumanF1.constructionFrom(
       placed,
       spec.construction.sampling.layerMm,
       undefined,
       spec.construction,
+      undefined,
+      overriddenPhaseFaces,
     );
   hooks?.phase?.("realization");
   const chords: Map<string, number> | undefined =
@@ -60,6 +75,7 @@ export function constructHumanSkinArchiveInputs(
         ...(chords === undefined ? {} : { chords }),
         ...(grid === undefined ? {} : { grid }),
         sources: declared.sources,
+        ...(declared.lofts === undefined ? {} : { lofts: declared.lofts }),
       },
     );
   hooks?.phase?.("pieces");

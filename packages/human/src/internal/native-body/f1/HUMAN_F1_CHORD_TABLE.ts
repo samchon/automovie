@@ -7,7 +7,7 @@
  *   declared stations and localized display-grid windows).
  * - `arm`, `hand`, `leg` (`+.mirror`): `0.003 m` (limb radii ~40–80 mm; joint
  *   creases and relief windows remain pinned by declared marks).
- * - `breast`, `ear` (`+.mirror`): `0.0015 m` (moderate curvature).
+ * - `breast`, `auricle` (`+.mirror`): `0.0015 m` (moderate curvature).
  * - `nose`, `nostril`, `eye.pocket`, `mouth.sac` (`+.mirror`): `0.001 m`
  *   (fine facial/ocular/oral floor).
  * - `finger.*`, `toe.*` (`+.mirror`): `0.0005 m` (small digit radii ~5–10 mm).
@@ -29,8 +29,8 @@ export const HUMAN_F1_CHORD_TABLE: ReadonlyMap<string, number> = new Map<
   ["leg.mirror", 0.003],
   ["breast", 0.0015],
   ["breast.mirror", 0.0015],
-  ["ear", 0.0015],
-  ["ear.mirror", 0.0015],
+  ["auricle", 0.0015],
+  ["auricle.mirror", 0.0015],
   ["nose", 0.001],
   ["nostril", 0.001],
   ["nostril.mirror", 0.001],

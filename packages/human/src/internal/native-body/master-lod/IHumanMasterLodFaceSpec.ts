@@ -3,7 +3,7 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 /**
  * Regional display-grid budgets for a bilateral human body construction.
  *
- * Bilateral regions (`arm`, `hand`, `leg`, `finger`, `toe`, `ear`, `breast`,
+ * Bilateral regions (`arm`, `hand`, `leg`, `finger`, `toe`, `auricle`, `breast`,
  * `nostril`, `eyePocket`) apply identically to both their positive-side owner
  * and its `.mirror` twin so the realized master topology remains bilaterally
  * symmetric.
@@ -27,7 +27,7 @@ export interface IHumanMasterLodFaceSpec {
   /** Each toe family (`toe.*` and `toe.*.mirror`). */
   readonly toe: IAutoMovieConstructionRealization.IFaceGrid;
 
-  /** Outer ear / auricle (`ear` and `ear.mirror`). */
+  /** Outer ear / auricle (`auricle` and `auricle.mirror`). */
   readonly ear: IAutoMovieConstructionRealization.IFaceGrid;
 
   /** Mammary mound (`breast` and `breast.mirror`). */

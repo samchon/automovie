@@ -7,9 +7,14 @@ import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
+  IAutoMovieViewLoft,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieCoreConstruction } from "../../geometry/AutoMovieCoreConstruction";
+import { AutoMovieCoreViewAxis } from "../../geometry/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewLoft } from "../../geometry/AutoMovieCoreViewLoft";
+import { AutoMovieCoreViewSection } from "../../geometry/AutoMovieCoreViewSection";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
 import { ConstructionSplitCompose } from "../test/engine/construction/ConstructionSplitCompose";
 
@@ -271,5 +276,193 @@ describe("realizeConstruction identity", (): void => {
       diagnostics:
         "939870f1c55c5ff6ef0141178be5d64e9a2f4fdcdc76ae95e3253de2d0199704",
     });
+  });
+
+  /** Synthetic periodic barrel part with optional non-uniform declared phases. */
+  function syntheticPart(
+    name: string,
+    zOffsetMm: number,
+    radiusMm: number,
+    samples: number,
+    phases?: number[],
+  ): IAutoMovieViewPart {
+    const stations: number[] = [0, 25, 50, 75, 100];
+    const outline = (tag: string, sign: 1 | -1): IAutoMovieViewPart.IOutline => ({
+      knots: stations.map((station: number, i: number) => ({
+        site: `${tag}.${i}`,
+        station,
+        value: sign * (radiusMm + 2 * Math.sin((Math.PI * station) / 100)),
+      })),
+    });
+    const shoulder: IAutoMovieViewPart.IOutline = {
+      knots: stations.map((station: number, i: number) => ({
+        site: `s.${i}`,
+        station,
+        value: AutoMovieCoreViewSection.ELLIPSE,
+      })),
+    };
+    return {
+      name,
+      axis: AutoMovieCoreViewAxis.straight([0, 0, zOffsetMm], [1, 0, 0], [0, 1, 0]),
+      stations,
+      front: { positive: outline("fp", 1), negative: outline("fn", -1) },
+      side: { positive: outline("sp", 1), negative: outline("sn", -1) },
+      fullness: { kind: "shoulder", shoulder },
+      order: 16,
+      samples,
+      ...(phases === undefined ? {} : { phases }),
+    };
+  }
+
+  test("grid phase override is bit-identical across declared part phases and banded continuations, but band-less continuations depend on host samples", (): void => {
+    const skewed: number[] = Array.from({ length: 48 }, (_: unknown, k: number): number => {
+      const t: number = k / 48;
+      return 2 * Math.PI * (t + 0.04 * Math.sin(2 * Math.PI * t));
+    });
+    const hostSkewed: IAutoMovieViewPart = syntheticPart("host", 0, 24, skewed.length, skewed);
+    const hostUniform: IAutoMovieViewPart = syntheticPart("host", 0, 24, 32);
+    const partUniform: IAutoMovieViewPart = syntheticPart("part", 100, 18, 32);
+    const bandedTree: IAutoMovieConstructionNode = {
+      type: "continue",
+      name: "bridge.part",
+      host: { type: "source", name: "host", source: "host" },
+      hostFace: "host",
+      hostEnd: "top",
+      part: { type: "source", name: "part", source: "part" },
+      partFace: "part",
+      partEnd: "bottom",
+      band: { rail: 0.015, count: 24, rows: 4, correspondence: "length" },
+    };
+    const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> = new Map([
+      [
+        "host",
+        {
+          phases: 24,
+          phaseWindows: [
+            { start: 0, end: Math.PI / 3, weight: 2 },
+            { start: 2 * Math.PI - Math.PI / 3, end: 2 * Math.PI, weight: 2 },
+          ],
+        },
+      ],
+      ["part", { phases: 20 }],
+    ]);
+    const fromSkewed = AutoMovieCoreConstruction.realize(
+      { name: "banded-skewed", root: bandedTree },
+      {
+        chord: 1e-3,
+        grid,
+        sources: new Map([
+          ["host", hostSkewed],
+          ["part", partUniform],
+        ]),
+      },
+    );
+    const fromUniform = AutoMovieCoreConstruction.realize(
+      { name: "banded-uniform", root: bandedTree },
+      {
+        chord: 1e-3,
+        grid,
+        sources: new Map([
+          ["host", hostUniform],
+          ["part", partUniform],
+        ]),
+      },
+    );
+    assert.deepEqual(fromSkewed.diagnostics, []);
+    assert.deepEqual(identity(fromSkewed), identity(fromUniform));
+
+    // Negative guard: a band-less continuation reads hostChain.samples directly
+    // for its shared ring count, so changing host samples alters realized topology.
+    const directTree: IAutoMovieConstructionNode = {
+      type: "continue",
+      name: "direct.part",
+      host: { type: "source", name: "host", source: "host" },
+      hostFace: "host",
+      hostEnd: "top",
+      part: { type: "source", name: "part", source: "part" },
+      partFace: "part",
+      partEnd: "bottom",
+    };
+    const directA = AutoMovieCoreConstruction.realize(
+      { name: "direct-48", root: directTree },
+      {
+        chord: 1e-3,
+        grid,
+        sources: new Map([
+          ["host", syntheticPart("host", 0, 24, 48)],
+          ["part", partUniform],
+        ]),
+      },
+    );
+    const directB = AutoMovieCoreConstruction.realize(
+      { name: "direct-32", root: directTree },
+      {
+        chord: 1e-3,
+        grid,
+        sources: new Map([
+          ["host", syntheticPart("host", 0, 24, 32)],
+          ["part", partUniform],
+        ]),
+      },
+    );
+    assert.notDeepEqual(identity(directA), identity(directB));
+  });
+
+  test("reuses reference-keyed pre-lofted parts bit-identically with zero re-lofting and misses on replacement", (): void => {
+    const base: IAutoMovieViewPart = syntheticPart("tube", 0, 24, 32);
+    let frontReads: number = 0;
+    const rawFront: IAutoMovieViewPart["front"] = base.front;
+    const counted: IAutoMovieViewPart = { ...base };
+    Object.defineProperty(counted, "front", {
+      enumerable: true,
+      get: (): IAutoMovieViewPart["front"] => {
+        ++frontReads;
+        return rawFront;
+      },
+    });
+    const root: IAutoMovieConstructionNode = {
+      type: "source",
+      name: "tube",
+      source: "tube",
+    };
+    const preLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(counted);
+    const readsAfterPreLoft: number = frontReads;
+    assert.ok(readsAfterPreLoft > 0);
+
+    const reused = AutoMovieCoreConstruction.realize(
+      { name: "reused", root },
+      {
+        chord: 1e-3,
+        sources: new Map([["tube", counted]]),
+        lofts: new Map([[counted, preLoft]]),
+      },
+    );
+    assert.equal(
+      frontReads,
+      readsAfterPreLoft,
+      "pre-lofted part must not invoke AutoMovieCoreViewLoft.create again",
+    );
+
+    const fresh = AutoMovieCoreConstruction.realize(
+      { name: "fresh", root },
+      {
+        chord: 1e-3,
+        sources: new Map([["tube", base]]),
+      },
+    );
+    assert.deepEqual(identity(reused), identity(fresh));
+
+    // Replacing the source part with a distinct object misses the identity-keyed map.
+    const replaced: IAutoMovieViewPart = syntheticPart("tube", 0, 30, 32);
+    const realizedReplaced = AutoMovieCoreConstruction.realize(
+      { name: "replaced", root },
+      {
+        chord: 1e-3,
+        sources: new Map([["tube", replaced]]),
+        lofts: new Map([[counted, preLoft]]),
+      },
+    );
+    assert.notDeepEqual(identity(realizedReplaced), identity(fresh));
   });
 });

@@ -220,9 +220,9 @@ export function realizeConstruction(
           readGeometryFailureReason(part),
           part.errors,
         );
-      const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
-        part.value,
-      );
+      const loft: IAutoMovieViewLoft.IResult =
+        props.lofts?.get(part.value) ??
+        AutoMovieCoreViewLoft.create(part.value);
       absorb(node.name, loft.diagnostics);
       if (loft.chain === null) return;
       let chain: IAutoMovieLoftChain = loft.chain;

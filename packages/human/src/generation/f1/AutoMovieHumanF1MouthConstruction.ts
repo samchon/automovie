@@ -3,6 +3,8 @@ import type {
   IAutoMovieHumanF1,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -29,6 +31,8 @@ export namespace AutoMovieHumanF1MouthConstruction {
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
     params: IHumanMouthConstructionParams = HUMAN_F1_MOUTH_PARAMS,
+    hostSurface?: IAutoMovieSolidSurface,
+    lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
   ): {
     node: IAutoMovieConstructionNode;
     mouth: IAutoMovieHumanMouthConstruction.IOutput;
@@ -39,6 +43,8 @@ export namespace AutoMovieHumanF1MouthConstruction {
       hostFace,
       sources,
       params,
+      hostSurface,
+      lofts,
     );
   }
 

@@ -23,11 +23,23 @@ export interface IAutoMovieConstructionPortLoop {
   sense: 1 | -1;
 
   /**
-   * Optional positive radial shares at uniform port clocks 2πk/count in column
-   * order. A periodic cubic supplies the intervening values. Omission uses the
-   * base ellipse.
+   * Optional positive radial shares at uniform port clocks. Under the default
+   * `shapeSampling: "columns"`, supply one share per column (`2πk / count`);
+   * under `shapeSampling: "source"`, supply at least three shares at uniform
+   * clocks `2πj / shape.length` defining the original periodic cubic curve.
+   * Omission uses the base ellipse.
    */
   shape?: number[];
+
+  /**
+   * How `shape` is sampled against a node's column `count`. `"columns"`, the
+   * default when omitted, requires `shape.length === count` and rejects any
+   * mismatch. `"source"` keeps the authored periodic cubic (`shape.length >= 3`)
+   * as the continuous curve, reading exact source knots whenever
+   * `(k * shape.length) % count === 0` and evaluating the periodic cubic at
+   * intervening column clocks.
+   */
+  shapeSampling?: "columns" | "source";
 
   /**
    * Optional station offsets in metres of the loop's centre line, at uniform

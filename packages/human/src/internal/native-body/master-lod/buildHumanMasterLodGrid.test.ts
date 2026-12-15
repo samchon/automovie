@@ -53,7 +53,7 @@ describe("buildHumanMasterLodGrid", (): void => {
       "arm",
       "hand",
       "leg",
-      "ear",
+      "auricle",
       "breast",
       "nostril",
       "eye.pocket",
@@ -65,6 +65,8 @@ describe("buildHumanMasterLodGrid", (): void => {
       assert.ok(first.has(`${owner}.mirror`), `missing ${owner}.mirror`);
       assert.strictEqual(first.get(owner), first.get(`${owner}.mirror`));
     }
+    assert.equal(first.has("ear"), false);
+    assert.equal(first.has("ear.mirror"), false);
     for (const midline of ["trunk", "nose", "mouth.sac"]) {
       assert.ok(first.has(midline), `missing midline ${midline}`);
       assert.equal(first.has(`${midline}.mirror`), false);
