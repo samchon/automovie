@@ -117,8 +117,8 @@ function point(actual: IAutoMovieVector3 | null, x: number, label: string): void
 
 describe("prepareSampledPoint", () => {
   /**
-   * A reader binds each node's fixed motion at most once, eagerly or on first
-   * demand, however often and in whatever order it samples. The bound keys
+   * A reader binds each node's fixed motion exactly once, on first demand,
+   * however often and in whatever order it samples. The bound keys
    * stay its own: editing the motion's key list later changes only a fresh
    * reader. The object clip sequence is prepared once per reader.
    *
@@ -152,7 +152,7 @@ describe("prepareSampledPoint", () => {
       prepareObjects,
     );
     for (const t of times) point(node(t), 1 + t, `walker at ${t}`);
-    assert.ok(walker.binds() <= 1, `walker bound ${walker.binds()} times`);
+    assert.equal(walker.binds(), 1, "walker binds once");
     assert.equal(objects, 1);
 
     const before: number = walker.binds();
@@ -163,8 +163,8 @@ describe("prepareSampledPoint", () => {
       prepareObjects,
     );
     for (const t of [...times].reverse()) point(group(t), (3 * t) / 2, `group at ${t}`);
-    assert.ok(walker.binds() - before <= 1, `group bound walker ${walker.binds() - before} times`);
-    assert.ok(strider.binds() <= 1, `strider bound ${strider.binds()} times`);
+    assert.equal(walker.binds() - before, 1, "the group binds walker once");
+    assert.equal(strider.binds(), 1, "the group binds strider once");
     assert.equal(objects, 2);
 
     // A later key list reaches only a fresh reader: 1 + 8 at the end.
@@ -179,11 +179,27 @@ describe("prepareSampledPoint", () => {
   });
 
   /**
-   * An object clip that animates the node answers before its motion, so the
-   * reader needs no motion binding there; it may still bind once.
+   * A group reads its members in order and stops at the first one without a
+   * staged placement, so a later member's motion is never bound.
    */
-  test("reads a clip-driven node from the clip without rebinding its motion", () => {
+  test("stops a group at its first unplaced member before binding later members", () => {
     const walker = counted([key(0, 0), key(2, 2)]);
+    const read: (t: number) => IAutoMovieVector3 | null = prepareSampledPoint(
+      context({ walker: { x: 1, y: 0, z: -4 } }),
+      props({ walker: walker.motion }),
+      { kind: "group", nodes: ["ghost", "walker"] },
+      (): ISampleClipSequence => prepareSampleClipSequence([]),
+    );
+    for (const t of [0, 1, 2]) assert.equal(read(t), null);
+    assert.equal(walker.binds(), 0);
+  });
+
+  /**
+   * An object clip that animates the node answers before its motion, so a
+   * motion that cannot be bound, here one without keys, is never bound.
+   */
+  test("reads a clip-driven node from the clip without binding its motion", () => {
+    const walker = counted([]);
     const clip: IAutoMovieClip = {
       id: "slide",
       name: null,
@@ -205,6 +221,6 @@ describe("prepareSampledPoint", () => {
       (): ISampleClipSequence => prepareSampleClipSequence([clip]),
     );
     for (const t of [1, 0, 2, 0.5, 1]) point(read(t), 5 + t, `clip at ${t}`);
-    assert.ok(walker.binds() <= 1, `walker bound ${walker.binds()} times`);
+    assert.equal(walker.binds(), 0);
   });
 });

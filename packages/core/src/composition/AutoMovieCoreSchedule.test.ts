@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieIntent, IAutoMovieMeasureSchedule, IAutoMovieMotionError, IAutoMovieSchedule, IAutoMovieScheduleCue, IAutoMovieScheduleEntry, IAutoMovieScheduleLaws } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -425,6 +426,122 @@ describe("AutoMovieCoreSchedule.measure", (): void => {
         cameraMotionShare: 0,
         cutsPerMinute: 0,
       }, "an empty schedule measures zero");
+  });
+});
+
+describe("AutoMovieCoreSchedule.measure work", (): void => {
+  /**
+   * `measure` reads each entry's subject once, whatever the numbers of
+   * entries, actions and subjects. The classification keeps its order: every
+   * entry's action call, then per subject in first-seen order its entries'
+   * displacements, its presence and its entries' idle calls, then every
+   * entry's camera move, then every entry's cut.
+   *
+   * Fixture: S subjects, each with K entries interleaved by k. Entry k of a
+   * subject runs [1.25 k, 1.25 k + 1], so consecutive entries of a subject are
+   * 0.25 s apart and the schedule ends at E = 1.25 (K - 1) + 1. All but the
+   * last entry of each subject are actions; entry 0 is idle and cut; subject
+   * 0's entries move the camera; every displacement is 1 lateral, 3 linear.
+   *
+   * Expected: actions A = S (K - 1); with gap 0.5 every action but each
+   * subject's first combines, S (K - 2) of A, and with gap 0.2 none does.
+   * Lateral share 1/4; idle E - (K - 1), the busy entries 1..K-1 being
+   * disjoint unit spans; camera share K / E; cuts S per E / 60 minutes.
+   */
+  test("reads each subject once and keeps the classification order", (): void => {
+    for (const [subjects, keys] of [[2, 3], [3, 8], [5, 13]] as const)
+      for (const gap of [0.5, 0.2]) {
+        let reads: number = 0;
+        const places: Map<IAutoMovieScheduleEntry, [number, number]> = new Map();
+        const names: string[] = Array.from(
+          { length: subjects },
+          (_: unknown, s: number): string => `subject-${subjects - s}`,
+        );
+        const entries: IAutoMovieScheduleEntry[] = [];
+        for (let k: number = 0; k < keys; ++k)
+          for (let s: number = 0; s < subjects; ++s) {
+            const name: string = names[s]!;
+            const entry: IAutoMovieScheduleEntry = {
+              index: entries.length,
+              get subject(): string {
+                ++reads;
+                return name;
+              },
+              intent: { subject: name, capability: "act" },
+              start: 1.25 * k,
+              end: 1.25 * k + 1,
+            };
+            places.set(entry, [s, k]);
+            entries.push(entry);
+          }
+        const end: number = 1.25 * (keys - 1) + 1;
+        const calls: string[] = [];
+        function place(entry: IAutoMovieScheduleEntry): [number, number] {
+          return places.get(entry)!;
+        }
+        const measured: IAutoMovieMeasureSchedule.IMeasure =
+          AutoMovieCoreSchedule.measure(
+            { entries, end },
+            {
+              combinationGap: gap,
+              action(entry: IAutoMovieScheduleEntry): boolean {
+                calls.push(`action ${entry.index}`);
+                return place(entry)[1] < keys - 1;
+              },
+              displacement(entry: IAutoMovieScheduleEntry): IAutoMovieMeasureSchedule.IDisplacement {
+                calls.push(`displacement ${entry.index}`);
+                return { lateral: -1, linear: 3 };
+              },
+              presence(subject: string): IAutoMovieMeasureSchedule.IPresence {
+                calls.push(`presence ${subject}`);
+                return { start: 0, end };
+              },
+              idle(entry: IAutoMovieScheduleEntry): boolean {
+                calls.push(`idle ${entry.index}`);
+                return place(entry)[1] === 0;
+              },
+              cameraMoves(entry: IAutoMovieScheduleEntry): boolean {
+                calls.push(`camera ${entry.index}`);
+                return place(entry)[0] === 0;
+              },
+              cut(entry: IAutoMovieScheduleEntry): boolean {
+                calls.push(`cut ${entry.index}`);
+                return place(entry)[1] === 0;
+              },
+            },
+          );
+        const label: string = `${subjects} subjects, ${keys} keys, gap ${gap}`;
+        assert.equal(reads, entries.length, `${label}: subject reads`);
+
+        const order: number[] = entries.map(({ index }: IAutoMovieScheduleEntry): number => index);
+        function own(s: number): number[] {
+          return order.filter((index: number): boolean => index % subjects === s);
+        }
+        assert.deepEqual(calls, [
+          ...order.map((index: number): string => `action ${index}`),
+          ...names.flatMap((name: string, s: number): string[] => [
+            ...own(s).map((index: number): string => `displacement ${index}`),
+            `presence ${name}`,
+            ...own(s).map((index: number): string => `idle ${index}`),
+          ]),
+          ...order.map((index: number): string => `camera ${index}`),
+          ...order.map((index: number): string => `cut ${index}`),
+        ], `${label}: classification order`);
+
+        const actions: number = subjects * (keys - 1);
+        const combined: number = gap === 0.5 ? subjects * (keys - 2) : 0;
+        const minutes: number = end / 60;
+        assert.ok(nclose(measured.actionsPerMinute, actions / minutes, 1e-12), `${label}: actions per minute`);
+        assert.ok(nclose(measured.combinationShare, combined / actions, 1e-12), `${label}: combination share`);
+        assert.ok(nclose(measured.cameraMotionShare, keys / end, 1e-12), `${label}: camera share`);
+        assert.ok(nclose(measured.cutsPerMinute, subjects / minutes, 1e-12), `${label}: cuts per minute`);
+        assert.deepEqual(Object.keys(measured.subjects), names, `${label}: first-seen subjects`);
+        for (const name of names) {
+          const subject: IAutoMovieMeasureSchedule.ISubject = measured.subjects[name]!;
+          assert.ok(nclose(subject.lateralShare, 0.25, 1e-12), `${label}: ${name} lateral share`);
+          assert.ok(nclose(subject.idleDuration, end - (keys - 1), 1e-12), `${label}: ${name} idle`);
+        }
+      }
   });
 });
 
