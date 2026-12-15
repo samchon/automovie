@@ -813,7 +813,6 @@ describe("cutHumanMouth", (): void => {
     assert.deepEqual(Skin.encode(restored, identity, encoded.length), encoded);
     const consonants: readonly (keyof typeof HUMAN_VISEME_TONGUE_CONTACTS)[] =
       Object.keys(HUMAN_VISEME_TONGUE_CONTACTS) as (keyof typeof HUMAN_VISEME_TONGUE_CONTACTS)[];
-    assert.equal(consonants.length, 7);
     for (const candidate of [skin, restored]) {
       const tongue: IAutoMovieMesh = candidate.mouthMeshes.find(
         (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>

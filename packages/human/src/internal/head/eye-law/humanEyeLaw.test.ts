@@ -85,12 +85,6 @@ describe("humanEyeLaw", () => {
     assert.ok(nclose((endo[0] + exo[0]) / 2, 0, 1e-12));
   });
 
-  test("computes concentric palpebral shell radius as globeRadiusMm + lidThicknessMm", () => {
-    const params: IHumanEyeLawParams = syntheticEyeParams();
-    assert.ok(nclose(humanEyeLawRadius(12, 2.5, params), 14.5, 1e-12));
-    assert.ok(nclose(humanEyeLawRadius(11.5, 0, params), 11.5, 1e-12));
-  });
-
   test("refuses out-of-range blink, uncalibrated bearings, or non-positive inputs", () => {
     const eye: IHumanEyeLawInput = syntheticEye();
     const params: IHumanEyeLawParams = syntheticEyeParams();

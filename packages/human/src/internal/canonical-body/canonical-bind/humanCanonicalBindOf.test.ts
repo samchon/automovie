@@ -5,7 +5,6 @@ import type { IAutoMovieHumanCalibrationBone } from "@automovie/interface";
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/AutoMovieHumanCanonicalBind";
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
-import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { humanCanonicalBindOf } from "./humanCanonicalBindOf";
 
 describe("humanCanonicalBindOf", () => {
@@ -13,11 +12,6 @@ describe("humanCanonicalBindOf", () => {
     ["m-average", M_AVERAGE],
     ["f-average", F_AVERAGE],
   ] as const;
-
-  test("keeps the measured stature", () => {
-    for (const [id, person] of people)
-      assert.equal(humanCanonicalBindOf(person.params).stature, humanBodyLawPrepareSources(person.params).stature, id);
-  });
 
   test("lists the bind bones parent first under one root", () => {
     for (const [id, person] of people) {

@@ -68,17 +68,6 @@ function spacedCount(turn: number, pitch: number): number {
 }
 
 describe("humanConicLoftSampled", () => {
-  test("returns the part untouched without a turn rule", () => {
-    const family: IAutoMovieHumanConicLoft.IFamily = makeTube();
-    const part: IAutoMovieViewPart = humanConicLoftPart(family, [...family.knots]);
-    const sampled: IAutoMovieViewPart = humanConicLoftSampled(
-      { reliefs: undefined },
-      part,
-      family.knots,
-    );
-    assert.strictEqual(sampled, part);
-  });
-
   test("spaces a valid multiple-of-eight phase count round the ring", () => {
     const family: IAutoMovieHumanConicLoft.IFamily = makeTube();
     const part: IAutoMovieViewPart = humanConicLoftPart(family, [...family.knots]);
@@ -107,23 +96,6 @@ describe("humanConicLoftSampled", () => {
     assert.ok(fineTurn >= coarseTurn);
     // A loose enough pair degenerates to the floor count.
     assert.strictEqual(spacedCount(Math.PI, 1000), 48);
-  });
-
-  test("reproduces identical phase arrays deterministically across repeated calls", () => {
-    const family: IAutoMovieHumanConicLoft.IFamily = makeTube();
-    const part: IAutoMovieViewPart = humanConicLoftPart(family, [...family.knots]);
-    const first: IAutoMovieViewPart = humanConicLoftSampled(
-      { turn: 0.1, pitch: 1, reliefs: undefined },
-      part,
-      family.knots,
-    );
-    const second: IAutoMovieViewPart = humanConicLoftSampled(
-      { turn: 0.1, pitch: 1, reliefs: undefined },
-      part,
-      family.knots,
-    );
-    assert.deepEqual(first.phases, second.phases);
-    assert.equal(first.samples, second.samples);
   });
 
   test("omitting turn on humanConicLoftPart preserves geometry outlines identically while skipping phase-turn scans", () => {

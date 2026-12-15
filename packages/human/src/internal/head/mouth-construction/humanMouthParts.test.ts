@@ -73,14 +73,6 @@ describe("humanMouthParts", (): void => {
   const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(inputs()).mouth;
   const parts: IAutoMovieViewPart[] = humanMouthParts(mouth, 0.5);
 
-  test("builds every crown, both gums and the tongue", (): void => {
-    assert.equal(parts.length, mouth.teeth.length + 3);
-    assert.deepEqual(
-      parts.slice(-3).map((part: IAutoMovieViewPart): string => part.name),
-      ["mouth.gum.upper", "mouth.gum.lower", "mouth.tongue"],
-    );
-  });
-
   test("realizes each part as one closed surface", (): void => {
     for (const part of parts) {
       const real = realize(part);

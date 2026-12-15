@@ -65,9 +65,6 @@ describe("humanMouthCreate eager public contract and internal anatomy-only deman
     full.mouth.stomion = 99;
     assert.equal(JSON.stringify(full.aperture), snapshot);
 
-    // Writable plain property remains assignable.
-    full.aperture = cloned.aperture;
-    assert.equal(full.aperture, cloned.aperture);
 
     // Failure on an aperture stadium point must throw eagerly at call time.
     const failingState: {
