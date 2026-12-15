@@ -147,10 +147,17 @@ export function runHumanSkinContactWorker(
         const results: IHumanSkinContactSampleResult[] = dispatch.sampleWave(
           message.requests,
         );
+        const transfers: ArrayBuffer[] =
+          collectTransferableSampleBuffers(results);
         postSampleReply(
           replyPort,
-          { ok: true, batchId, results },
-          collectTransferableSampleBuffers(results),
+          {
+            ok: true,
+            batchId,
+            results,
+            transferredBuffers: transfers.length,
+          },
+          transfers,
         );
       } else if (message.type === "sample-wave-queue") {
         const items: {
@@ -170,10 +177,17 @@ export function runHumanSkinContactWorker(
           waveResults.push(result);
           items.push({ index: item.index, result });
         }
+        const transfers: ArrayBuffer[] =
+          collectTransferableSampleBuffers(waveResults);
         postSampleReply(
           replyPort,
-          { ok: true, batchId, items },
-          collectTransferableSampleBuffers(waveResults),
+          {
+            ok: true,
+            batchId,
+            items,
+            transferredBuffers: transfers.length,
+          },
+          transfers,
         );
       } else if (message.type === "clear-bake") {
         dispatch.clearBake();

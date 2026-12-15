@@ -353,4 +353,202 @@ describe("runHumanSkinPreparation", () => {
       });
     },
   );
+
+  test(
+    "forwards opt-in worker.profile telemetry and bounds requested worker counts through runHumanSkinChild",
+    async (): Promise<void> => {
+      await withRoot(async (root: string, output: string): Promise<void> => {
+        const previousProfileEnv: string | undefined =
+          process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE;
+        const previousWorkersEnv: string | undefined =
+          process.env.AUTOMOVIE_HUMAN_WORKERS;
+        process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE = "1";
+        delete process.env.AUTOMOVIE_HUMAN_WORKERS;
+        try {
+          const stderrChunks: string[] = [];
+          const outcome: IHumanSkinPrepareOutcome =
+            await runHumanSkinPreparation({
+              root,
+              entry: workerFixture,
+              spec: { subject: "worker-profile", samples: 10, grid: {} },
+              output,
+              esbuild,
+              timeoutMs: 60_000,
+              workers: 2,
+              stderr: (chunk: string): void => {
+                stderrChunks.push(chunk);
+              },
+            });
+          assert.equal(outcome.success, true);
+          const stageLines: string[] = stderrChunks
+            .join("")
+            .split(/\r?\n/u)
+            .filter((line: string): boolean =>
+              line.startsWith("human.skin.stage "),
+            );
+          const workerStage: Record<string, unknown> | undefined = stageLines
+            .map(
+              (line: string): Record<string, unknown> =>
+                JSON.parse(
+                  line.slice("human.skin.stage ".length),
+                ) as Record<string, unknown>,
+            )
+            .find(
+              (entry: Record<string, unknown>): boolean =>
+                entry.phase === "worker.profile",
+            );
+          assert.ok(
+            workerStage !== undefined,
+            "expected worker.profile telemetry line on child stderr",
+          );
+          const profile: Record<string, unknown> = workerStage.profile as Record<
+            string,
+            unknown
+          >;
+          assert.equal(profile.workerCount, 2);
+          assert.equal(profile.deferReady, true);
+          assert.equal(Array.isArray(profile.perWorker), true);
+          assert.equal((profile.perWorker as unknown[]).length, 2);
+
+          // contact: false forces 0 workers on auto-resolution.
+          const noContactChunks: string[] = [];
+          const noContactOutput: string = path.join(
+            root,
+            "staging",
+            "no-contact-archive",
+          );
+          const noContactOutcome: IHumanSkinPrepareOutcome =
+            await runHumanSkinPreparation({
+              root,
+              entry: workerFixture,
+              spec: { subject: "no-contact", samples: 4, contact: false },
+              output: noContactOutput,
+              esbuild,
+              timeoutMs: 60_000,
+              stderr: (chunk: string): void => {
+                noContactChunks.push(chunk);
+              },
+            });
+          assert.equal(noContactOutcome.success, true);
+          const noContactStage: Record<string, unknown> | undefined =
+            noContactChunks
+              .join("")
+              .split(/\r?\n/u)
+              .filter((line: string): boolean =>
+                line.startsWith("human.skin.stage "),
+              )
+              .map(
+                (line: string): Record<string, unknown> =>
+                  JSON.parse(
+                    line.slice("human.skin.stage ".length),
+                  ) as Record<string, unknown>,
+              )
+              .find(
+                (entry: Record<string, unknown>): boolean =>
+                  entry.phase === "worker.profile",
+              );
+          assert.ok(noContactStage !== undefined);
+          assert.equal(
+            (noContactStage.profile as Record<string, unknown>).workerCount,
+            0,
+          );
+        } finally {
+          if (previousProfileEnv === undefined)
+            delete process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE;
+          else process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE = previousProfileEnv;
+          if (previousWorkersEnv === undefined)
+            delete process.env.AUTOMOVIE_HUMAN_WORKERS;
+          else process.env.AUTOMOVIE_HUMAN_WORKERS = previousWorkersEnv;
+        }
+      });
+    },
+  );
+
+  test(
+    "forwards multi-chunk large stage JSON intact and settles cleanly on truncated child telemetry",
+    async (): Promise<void> => {
+      await withRoot(async (root: string, output: string): Promise<void> => {
+        const telemetryEntry: string = path.join(root, "telemetryEntry.ts");
+        const digestHex: string =
+          "a".repeat(64);
+        fs.writeFileSync(
+          telemetryEntry,
+          [
+            `export function prepareHumanSkinArchive(spec: unknown): { identity: string; archive: Uint8Array } {`,
+            `  const mode: string = (spec as { mode?: string }).mode ?? "large";`,
+            `  if (mode === "truncated") {`,
+            `    process.stderr.write('human.skin.stage {"phase":"realization.profile","partial":true');`,
+            `    throw new Error("aborted mid-telemetry");`,
+            `  }`,
+            `  const payload: { phase: string; entries: string[] } = {`,
+            `    phase: "realization.profile",`,
+            `    entries: Array.from({ length: 1200 }, (_: unknown, i: number): string => "family-" + String(i) + "-" + "x".repeat(80)),`,
+            `  };`,
+            `  process.stderr.write("human.skin.stage " + JSON.stringify(payload) + "\\n");`,
+            `  return { identity: "sha256:${digestHex}", archive: new Uint8Array(48) };`,
+            `}`,
+          ].join("\n"),
+        );
+
+        const largeChunks: string[] = [];
+        const largeOutcome: IHumanSkinPrepareOutcome =
+          await runHumanSkinPreparation({
+            root,
+            entry: telemetryEntry,
+            spec: { mode: "large" },
+            output,
+            esbuild,
+            timeoutMs: 60_000,
+            stderr: (chunk: string): void => {
+              largeChunks.push(chunk);
+            },
+          });
+        assert.equal(largeOutcome.success, true);
+        const largeJoined: string = largeChunks.join("");
+        const largeLine: string | undefined = largeJoined
+          .split(/\r?\n/u)
+          .find((line: string): boolean =>
+            line.startsWith("human.skin.stage "),
+          );
+        assert.ok(largeLine !== undefined);
+        assert.ok(largeLine.length > 96 * 1024);
+        const decodedLarge: { phase: string; entries: string[] } = JSON.parse(
+          largeLine.slice("human.skin.stage ".length),
+        ) as { phase: string; entries: string[] };
+        assert.equal(decodedLarge.phase, "realization.profile");
+        assert.equal(decodedLarge.entries.length, 1200);
+
+        const truncatedChunks: string[] = [];
+        const truncatedOutput: string = path.join(
+          root,
+          "staging",
+          "truncated-archive",
+        );
+        const truncatedOutcome: IHumanSkinPrepareOutcome =
+          await runHumanSkinPreparation({
+            root,
+            entry: telemetryEntry,
+            spec: { mode: "truncated" },
+            output: truncatedOutput,
+            esbuild,
+            timeoutMs: 60_000,
+            stderr: (chunk: string): void => {
+              truncatedChunks.push(chunk);
+            },
+          });
+        assert.equal(truncatedOutcome.success, false);
+        if (!truncatedOutcome.success) {
+          assert.equal(truncatedOutcome.type, "run");
+          assert.match(truncatedOutcome.message, /exited with 1/u);
+        }
+        assert.equal(
+          truncatedChunks
+            .join("")
+            .includes('human.skin.stage {"phase":"realization.profile","partial":true'),
+          true,
+        );
+        assert.equal(fs.existsSync(truncatedOutput), false);
+      });
+    },
+  );
 });

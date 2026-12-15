@@ -8,13 +8,16 @@ import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieImplicitRegion } from "@automovie/interface";
 
 import type { IHumanSkinContactBakeContext } from "./IHumanSkinContactBakeContext";
+import type { IHumanSkinContactExecutor } from "./IHumanSkinContactExecutor";
 import type { IHumanSkinContactFieldTask } from "./IHumanSkinContactFieldTask";
 import type { IHumanSkinContactFitInput } from "./IHumanSkinContactFitInput";
 import type { IHumanSkinContactSampleRequest } from "./IHumanSkinContactSampleRequest";
 import type { IHumanSkinContactSampleResult } from "./IHumanSkinContactSampleResult";
 import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerDispatch";
 import type { IHumanSkinContactWorkerPool } from "./IHumanSkinContactWorkerPool";
+import type { IHumanSkinContactWorkerPoolProfile } from "./IHumanSkinContactWorkerPoolProfile";
 import { createHumanSkinContactWorkerPool } from "./createHumanSkinContactWorkerPool";
+import { createHumanSkinContactWorkerPoolProfile } from "./createHumanSkinContactWorkerPoolProfile";
 import { resolveContactWorkerCount } from "./resolveContactWorkerCount";
 import { resolveContactWorkerResourceLimits } from "./resolveContactWorkerResourceLimits";
 
@@ -1174,7 +1177,8 @@ describe("createHumanSkinContactWorkerPool", (): void => {
     );
 
     // A deferred startup failure must wake waitReady immediately on first runContact
-    // and poison subsequent reuse.
+    // and poison subsequent reuse, preserving both the first cause and refusal header
+    // across multi-line Node worker evaluation stacks (CI 49462658785).
     const failingPool: IHumanSkinContactWorkerPool =
       await createHumanSkinContactWorkerPool({
         workerCount: 2,
@@ -1185,20 +1189,197 @@ describe("createHumanSkinContactWorkerPool", (): void => {
         createFallbackDispatch: createSyntheticDispatch,
       });
     try {
-      assert.throws(
-        (): void => {
-          failingPool.runContact((): void => undefined);
-        },
-        /deferred boot failure/u,
+      let firstError: Error | undefined;
+      try {
+        failingPool.runContact((): void => undefined);
+      } catch (error: unknown) {
+        assert.ok(error instanceof Error);
+        firstError = error;
+      }
+      assert.ok(
+        firstError !== undefined,
+        "expected deferred startup failure on first runContact",
       );
-      assert.throws(
-        (): void => {
-          failingPool.runContact((): void => undefined);
-        },
-        /unusable after prior failure.*deferred boot failure/u,
+      assert.match(firstError.message, /deferred boot failure/u);
+
+      let reuseError: Error | undefined;
+      try {
+        failingPool.runContact((): void => undefined);
+      } catch (error: unknown) {
+        assert.ok(error instanceof Error);
+        reuseError = error;
+      }
+      assert.ok(
+        reuseError !== undefined,
+        "expected poisoned pool refusal on subsequent runContact",
       );
+      assert.match(
+        reuseError.message,
+        /Contact worker pool is unusable after prior failure:/u,
+      );
+      assert.match(reuseError.message, /deferred boot failure/u);
+      assert.equal(reuseError.message.includes(firstError.message), true);
     } finally {
       await failingPool.close();
+    }
+  });
+
+  test("opt-in worker pool profile tracks phases, bounded distinctJobs truncation and 0/2 worker parity", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const positions: number[] = [
+      0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.5, 0.5, 0.2, 0.3, 0.4,
+    ];
+    const normals: number[] = [
+      1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0,
+    ];
+    const tasks: IHumanSkinContactFieldTask[] = Array.from(
+      { length: 6 },
+      (_: unknown, region: number): IHumanSkinContactFieldTask => ({
+        region,
+        vertices: new Int32Array([region]),
+        segment: null,
+        joined: [false, false],
+        samples: region + 1,
+      }),
+    );
+    const context: IHumanSkinContactBakeContext = {
+      positions,
+      normals,
+      indices: null,
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(24),
+        weights: new Float32Array(24),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(6),
+      clearance: 0.001,
+      skeleton: { id: "profile-test", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+    // 70 distinct job indices exceed the 64-entry per-worker cap so at least one
+    // worker sets `truncated = true` while keeping valid bounded JSON output.
+    const requests: IHumanSkinContactSampleRequest[] = Array.from(
+      { length: 70 },
+      (_: unknown, i: number): IHumanSkinContactSampleRequest => ({
+        jobIndex: i,
+        angle: 0.02 * (i + 1),
+      }),
+    );
+
+    const syncProfile: IHumanSkinContactWorkerPoolProfile =
+      createHumanSkinContactWorkerPoolProfile();
+    const syncPool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 0,
+        workerScript,
+        eval: true,
+        profile: syncProfile,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    let syncSamples: IHumanSkinContactSampleResult[] = [];
+    try {
+      syncPool.runContact((exec: IHumanSkinContactExecutor): void => {
+        exec.fitRegions({ positions, normals, tasks });
+        exec.withBakeContext(
+          context,
+          (
+            sampleWave: (
+              req: readonly IHumanSkinContactSampleRequest[],
+            ) => IHumanSkinContactSampleResult[],
+          ): void => {
+            syncSamples = sampleWave(requests);
+          },
+        );
+      });
+    } finally {
+      await syncPool.close();
+    }
+    assert.equal(syncProfile.workerCount, 0);
+    assert.equal(syncProfile.deferReady, false);
+    assert.equal(syncProfile.fitRegions.calls, 1);
+    assert.equal(syncProfile.fitRegions.items, 6);
+    assert.equal(syncProfile.initBake.calls, 1);
+    assert.equal(syncProfile.sampleWaves.calls, 1);
+    assert.equal(syncProfile.sampleWaves.items, 70);
+    assert.equal(syncProfile.sampleWaves.maxWaveRequests, 70);
+    assert.equal(syncProfile.sampleWaves.minWaveRequests, 70);
+    assert.equal(syncProfile.clearBake.calls, 1);
+    assert.equal(syncProfile.perWorker.length, 0);
+
+    const singleWorkerProfile: IHumanSkinContactWorkerPoolProfile =
+      createHumanSkinContactWorkerPoolProfile();
+    const singlePool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 1,
+        workerScript,
+        eval: true,
+        deferReady: true,
+        startupTimeoutMs: 15_000,
+        timeoutMs: 15_000,
+        profile: singleWorkerProfile,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    let singleSamples: IHumanSkinContactSampleResult[] = [];
+    try {
+      singlePool.runContact((exec: IHumanSkinContactExecutor): void => {
+        exec.fitRegions({ positions, normals, tasks });
+        exec.withBakeContext(
+          context,
+          (
+            sampleWave: (
+              req: readonly IHumanSkinContactSampleRequest[],
+            ) => IHumanSkinContactSampleResult[],
+          ): void => {
+            singleSamples = sampleWave(requests);
+          },
+        );
+      });
+    } finally {
+      await singlePool.close();
+    }
+    assert.equal(singleWorkerProfile.workerCount, 1);
+    assert.equal(singleWorkerProfile.deferReady, true);
+    assert.equal(singleWorkerProfile.perWorker.length, 1);
+    assert.equal(singleWorkerProfile.perWorker[0]!.fitTasks, 6);
+    assert.equal(singleWorkerProfile.perWorker[0]!.sampleRequests, 70);
+    assert.equal(singleWorkerProfile.perWorker[0]!.distinctJobs.length, 64);
+    assert.equal(singleWorkerProfile.truncated, true);
+    assert.ok(singleWorkerProfile.perWorker[0]!.transferableBuffers > 0);
+    assert.equal(singleSamples.length, syncSamples.length);
+    for (let i: number = 0; i < syncSamples.length; ++i)
+      assert.deepEqual(singleSamples[i], syncSamples[i]);
+
+    const encoded: string = JSON.stringify(singleWorkerProfile);
+    assert.equal(
+      (JSON.parse(encoded) as IHumanSkinContactWorkerPoolProfile).truncated,
+      true,
+    );
+
+    // Direct pool creation also clamps oversized workerCount to the 8-worker cap.
+    const clampedProfile: IHumanSkinContactWorkerPoolProfile =
+      createHumanSkinContactWorkerPoolProfile();
+    const clampedPool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 16,
+        workerScript,
+        eval: true,
+        deferReady: true,
+        startupTimeoutMs: 15_000,
+        profile: clampedProfile,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    try {
+      assert.equal(clampedPool.workerCount, 8);
+      assert.equal(clampedProfile.workerCount, 8);
+      assert.equal(clampedProfile.perWorker.length, 8);
+    } finally {
+      await clampedPool.close();
     }
   });
 

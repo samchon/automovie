@@ -1,6 +1,7 @@
 import type { ResourceLimits } from "node:worker_threads";
 
 import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerDispatch";
+import type { IHumanSkinContactWorkerPoolProfile } from "./IHumanSkinContactWorkerPoolProfile";
 
 /** Configuration for `createHumanSkinContactWorkerPool`. */
 export interface IHumanSkinContactWorkerPoolOptions {
@@ -31,4 +32,10 @@ export interface IHumanSkinContactWorkerPoolOptions {
   readonly deferReady?: boolean;
   /** Pure in-process dispatcher used when `workerCount === 0`. */
   readonly createFallbackDispatch: () => IHumanSkinContactWorkerDispatch;
+  /**
+   * Optional caller-owned opt-in profile record collecting worker boot, wait,
+   * SharedArrayBuffer packing, batch, and per-worker counters. Absent skips all
+   * clock reads and telemetry allocations.
+   */
+  readonly profile?: IHumanSkinContactWorkerPoolProfile;
 }

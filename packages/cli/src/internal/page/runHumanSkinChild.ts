@@ -8,7 +8,9 @@ import {
 import type { IHumanSkinContactRunner } from "./IHumanSkinContactRunner";
 import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerDispatch";
 import type { IHumanSkinContactWorkerPool } from "./IHumanSkinContactWorkerPool";
+import type { IHumanSkinContactWorkerPoolProfile } from "./IHumanSkinContactWorkerPoolProfile";
 import { createHumanSkinContactWorkerPool } from "./createHumanSkinContactWorkerPool";
+import { createHumanSkinContactWorkerPoolProfile } from "./createHumanSkinContactWorkerPoolProfile";
 import { resolveContactWorkerCount } from "./resolveContactWorkerCount";
 import { resolveContactWorkerResourceLimits } from "./resolveContactWorkerResourceLimits";
 import { runHumanSkinContactWorker } from "./runHumanSkinContactWorker";
@@ -62,11 +64,15 @@ export async function runHumanSkinChild(
     typeof entry.createWorkerDispatch === "function"
       ? entry.createWorkerDispatch
       : undefined;
+  const requestedWorkers: number | undefined =
+    typeof input.workers === "number" && Number.isSafeInteger(input.workers)
+      ? input.workers
+      : undefined;
   const workerCount: number =
     createDispatch === undefined
       ? 0
       : resolveContactWorkerCount(
-          input.workers,
+          requestedWorkers,
           undefined,
           undefined,
           autoContactWorkerCap(input.spec),
@@ -77,6 +83,16 @@ export async function runHumanSkinChild(
       : Math.min(input.timeoutMs, MAX_CONTACT_BATCH_TIMEOUT_MS);
   const resourceLimits: ResourceLimits | undefined =
     resolveContactWorkerResourceLimits(process.availableMemory(), workerCount);
+  const enableWorkerProfile: boolean =
+    process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE === "1" ||
+    process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1" ||
+    process.env.AUTOMOVIE_HUMAN_REALIZATION_PROFILE === "1";
+  const workerProfile: IHumanSkinContactWorkerPoolProfile | undefined =
+    enableWorkerProfile ? createHumanSkinContactWorkerPoolProfile() : undefined;
+  if (workerProfile !== undefined) {
+    workerProfile.workerCount = workerCount;
+    workerProfile.deferReady = createDispatch !== undefined && workerCount >= 1;
+  }
   const pool: IHumanSkinContactWorkerPool | undefined =
     createDispatch !== undefined && workerCount >= 1
       ? await createHumanSkinContactWorkerPool({
@@ -85,6 +101,7 @@ export async function runHumanSkinChild(
           timeoutMs: batchTimeoutMs,
           deferReady: true,
           ...(resourceLimits === undefined ? {} : { resourceLimits }),
+          ...(workerProfile === undefined ? {} : { profile: workerProfile }),
           createFallbackDispatch: createDispatch,
         })
       : undefined;
@@ -95,7 +112,17 @@ export async function runHumanSkinChild(
       pool === undefined ? undefined : { runContact: pool.runContact },
     );
   } finally {
-    if (pool !== undefined) await pool.close();
+    try {
+      if (pool !== undefined) await pool.close();
+    } finally {
+      if (workerProfile !== undefined)
+        process.stderr.write(
+          `human.skin.stage ${JSON.stringify({
+            phase: "worker.profile",
+            profile: workerProfile,
+          })}\n`,
+        );
+    }
   }
   writeFileSync(input.output, prepared.archive);
   process.stdout.write(
