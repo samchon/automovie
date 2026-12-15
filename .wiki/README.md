@@ -6,6 +6,7 @@ Start with the [measurements and open work](optimization/performance-5159.md) fo
 
 | Question | Start here |
 | --- | --- |
+| Where does motion preparation spend time? | [Shared motion primitives and the `70e51b568f` profile](optimization/motion-primitives.md) |
 | Which cases missed their budgets? | [Motion results](optimization/performance-5159.md#motion-results) and [the 100 ms investigation](optimization/handover.md#can-ordinary-actions-prepare-in-under-100-ms) |
 | Which tests ran on each revision? | [Unit and integration results](optimization/performance-5159.md#unit-and-integration-results) and [core test coverage](optimization/core-tests.md) |
 | What remains for the human model? | [Skin preparation and rendering](optimization/performance-5159.md#skin-preparation-and-rendering) and [readback and clone identity](oss/render-readback-and-clone-identity.md) |

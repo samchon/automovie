@@ -4,6 +4,8 @@
 
 ## Motion results
 
+For the later `70e51b568f` run, see [shared motion primitives](motion-primitives.md) for the stage totals, failures during preparation and rules for comparing the next run.
+
 The [report for `0d8b3aeaf3`](https://github.com/samchon/automovie/actions/runs/49385631634/job/152002103575) failed with all 1,093 indices present. The [profile](https://github.com/samchon/automovie/actions/runs/49385631634/artifacts/16807287293) records checkout `f0935707cc`. All IDs and composition digests match the run on `4b917337d5`. Of 921 takes within budget, nine were previously slow. Of 60 slow takes, eight previously met budget.
 
 The same 111 takes refused. The first refusal concerned reach in 101 cases, a participant in nine and a parameter in one. Inspect the first refusal before tracing dependent cues. Preparation again timed out at 120 s for `scene:chokehold:3`. The `sled-and-carry` variants 0 and 1 and all four `workshop` variants spent 59 to 80 s preparing and under 1.6 ms per frame sampling.
