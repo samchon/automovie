@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_CLEARANCE_ROUNDS } from "../pose-clearance/HUMAN_CLEARANCE_ROUNDS";
 import { projectPickUpApproach } from "./projectPickUpApproach";
 
 const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -54,6 +55,67 @@ test("a change of active pair and a failed rate constraint retain earlier cleara
 test("a blocked flat region and a rejected replay both refuse a projection", () => {
   assert.equal(projectPickUpApproach(origin, 0.04, 0, true, () => 1, () => true), undefined);
   assert.equal(projectPickUpApproach(origin, 0.04, 0, true, () => 0, () => undefined), undefined);
+});
+
+test("a projection can stop between a collision and a nearby travel or playback limit", () => {
+  const h: number = AutoMovieCoreFilmTolerance.REFINEMENT;
+  for (const delayed of [false, true]) {
+    let submissions: number = 0;
+    function limit(_turn: number, _roll: number, point: IAutoMovieVector3): number {
+      return Math.max(0, point.x / h - 4.4);
+    }
+    function local(turn: number, roll: number, point: IAutoMovieVector3): number {
+      return Math.max(0, 4 - point.x / h, delayed ? 0 : limit(turn, roll, point));
+    }
+    function admit(turn: number, roll: number, point: IAutoMovieVector3): number | undefined {
+      ++submissions;
+      return point.x >= 4 * h && limit(turn, roll, point) === 0 ? point.x / h : undefined;
+    }
+    const fitted: number | undefined = projectPickUpApproach(
+      origin, 0.04, 0, delayed, local, admit, delayed ? limit : undefined,
+    );
+    // The first two full steps land at 5 and 3.25. The midpoint is 4.125.
+    assert.ok(fitted !== undefined && nclose(fitted, 4.125, 1e-12));
+    assert.equal(submissions, delayed ? 2 : 1);
+  }
+});
+
+test("a closed gap stays refused within the original projection budget", () => {
+  const h: number = AutoMovieCoreFilmTolerance.REFINEMENT;
+  let probes: number = 0;
+  let submissions: number = 0;
+  const result: boolean | undefined = projectPickUpApproach(
+    origin, 0.04, 0, false,
+    (_turn: number, _roll: number, point: IAutoMovieVector3): number => {
+      ++probes;
+      return Math.max(4 - point.x / h, point.x / h - 3);
+    },
+    (): undefined => {
+      ++submissions;
+      assert.ok(probes >= 7 * HUMAN_CLEARANCE_ROUNDS);
+      return undefined;
+    },
+  );
+  assert.equal(result, undefined);
+  assert.ok(submissions <= 1);
+  // Six central probes per round, one current point and at most one
+  // midpoint before each subsequent round.
+  assert.ok(probes <= 8 * HUMAN_CLEARANCE_ROUNDS - 1);
+});
+
+test("an unhelpful midpoint preserves the full step across a plateau", () => {
+  const h: number = AutoMovieCoreFilmTolerance.REFINEMENT;
+  const result: number | undefined = projectPickUpApproach(
+    origin, 0.04, 0, false,
+    (_turn: number, _roll: number, point: IAutoMovieVector3): number => {
+      const x: number = point.x / h;
+      return x <= 1 ? 4 - x : Math.max(0, Math.min(5, 9 - x));
+    },
+    (_turn: number, _roll: number, point: IAutoMovieVector3): number => point.x / h,
+  );
+  // The first proposal at 5 ties the origin. The midpoint at 2.5 is
+  // flat and worse. Continuing from 5 reaches the clear side at 10.
+  assert.ok(result !== undefined && nclose(result, 10, 1e-12));
 });
 
 test("a free hand can turn at the obstacle and brake on opposite flanks", () => {

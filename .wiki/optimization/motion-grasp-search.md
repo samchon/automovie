@@ -293,8 +293,30 @@ checks the displayed arm rates and invalidates only changed intervals.
 Further knots stay in the mandatory final verification. This bounds
 the repair queue even if every correction introduces another midpoint.
 The original held-wrist comparison, collision limit and post-composition
-verification still apply. The 86 earlier refusals have no new trial
-from this change.
+verification still apply. The 86 earlier refusals occur before this grid.
+
+All 36 exhausted sets recorded both out-of-bounds and collision
+rejections. Sixteen also had a reach rejection, one a speed rejection
+and one a prior-key rejection. None reached the displayed rate rejection.
+All 50 playback cases included collisions, 48 included curve speed
+rejections, 34 prior keys, 30 reach and 25 bounds. These are overlapping
+counts per take. The log combines local and wider attempts and does
+not record successive projections or establish that a solution exists.
+
+The two paths share a projection hazard. The extra refinement unit
+after a Newton step can cross a thin feasible region and activate the
+opposite constraint. In units of wrist refinement, a minimum of 4 and
+a maximum of 4.4 produce consecutive full proposals of 5 and 3.25.
+The same reversal occurs if the upper limit first appears in playback.
+Use one [Ceres bisection](https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/internal/ceres/line_search.cc#L219-L224)
+when the full proposal fails to decrease the maximum active excess.
+Keep the midpoint only if it improves on both ends. This gives 4.125
+in the example. An unchanged plateau retains the full proposal.
+Carry the chosen score into the next round. Eight rounds cost at most
+seven extra scores per projection, with no new seeds, submissions beyond
+the existing cap or relaxed admission checks. A closed-gap regression
+counts probes and verifies refusal. The number of affected real takes
+and net runtime remain unknown until the next integrated run.
 
 The patterned glove failed its joint-range check before the cloth
 separation query could certify the interval. The old message did not

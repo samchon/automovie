@@ -41,8 +41,8 @@ export function projectPickUpApproach<T>(
     const local: number = score(bend, twist, at, hand, via);
     return constrained ? Math.max(local, playback!(bend, twist, at, hand, via)) : local;
   }
+  let excess: number = active(turn, roll, position, wrist);
   for (let round: number = 0; round < HUMAN_CLEARANCE_ROUNDS; ++round) {
-    let excess: number = active(turn, roll, position, wrist);
     if (excess === 0) {
       const result: T | undefined = admit(turn, roll, position, wrist, flanks);
       if (result !== undefined || playback === undefined) return result;
@@ -82,11 +82,31 @@ export function projectPickUpApproach<T>(
     // Central differences span two units. Advance one additional unit
     // to cross the boundary, limiting each update to a forearm radius.
     const scale: number = Math.min(cap, 1 + 2 * excess / length) / length;
-    position = AutoMovieCoreVector3.add(position, AutoMovieCoreVector3.scale(shift, scale * h));
-    turn += bend * scale * angle;
-    roll += twist * scale * angle;
-    if (rotate) wrist = AutoMovieCoreVector3.addScaled(wrist, swing, scale * angle);
-    if (constrained) flanks = [left + incoming * scale * angle, right + outgoing * scale * angle];
+    function advance(amount: number): Parameters<Trial<number>> {
+      return [
+        turn + bend * amount * angle,
+        roll + twist * amount * angle,
+        AutoMovieCoreVector3.addScaled(position, shift, amount * h),
+        rotate ? AutoMovieCoreVector3.addScaled(wrist, swing, amount * angle) : wrist,
+        constrained ? [left + incoming * amount * angle, right + outgoing * amount * angle] : flanks,
+      ];
+    }
+    let next: Parameters<Trial<number>> = advance(scale);
+    if (round + 1 === HUMAN_CLEARANCE_ROUNDS) return admit(...next);
+    // The extra unit can cross a narrow gap between opposing constraints.
+    // Try one Ceres-style bisection only on a non-decreasing step. Keep
+    // the full step across a plateau unless the midpoint improves both.
+    let residual: number = active(...next);
+    if (residual >= excess) {
+      const middle: Parameters<Trial<number>> = advance(scale / 2);
+      const reduced: number = active(...middle);
+      if (reduced < excess) {
+        next = middle;
+        residual = reduced;
+      }
+    }
+    [turn, roll, position, wrist, flanks] = next;
+    excess = residual;
   }
-  return admit(turn, roll, position, wrist, flanks);
+  return undefined;
 }
