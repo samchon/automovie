@@ -650,11 +650,20 @@ describe("engineViewChain D0/D1/D2 kernels", (): void => {
 
     // Non-station-only jet input (non-zero [2]/[4]/[5] phase coupling) must route
     // through the full 6-component AD fallback cleanly without throwing or NaN.
+    const source: [number, number, number, number, number, number] = [
+      4.2, 0.8, 0.05, -0.3, 0.01, -0.02,
+    ];
+    let reads: number = 0;
     const coupled: IAutoMovieViewChain.IFieldInput = {
       ...base,
       points: [
         [
-          [4.2, 0.8, 0.05, -0.3, 0.01, -0.02],
+          new Proxy(source, {
+            get(target, key) {
+              ++reads;
+              return Reflect.get(target, key);
+            },
+          }),
           [0.1, 0.05, 0, 0.02, 0, 0],
         ],
         ...base.points.slice(1),
@@ -663,6 +672,7 @@ describe("engineViewChain D0/D1/D2 kernels", (): void => {
     const d2Coupled: ReturnType<typeof jets> = jets(coupled);
     if (!d2Coupled.success)
       return assert.fail(readGeometryFailureReason(d2Coupled));
+    reads = 0;
     for (const phi of [0.25, 1.8, 4.1]) {
       const reading: IAutoMovieViewChain.IReading | null =
         d2Coupled.value(phi);
@@ -684,5 +694,16 @@ describe("engineViewChain D0/D1/D2 kernels", (): void => {
     assert.ok(
       Math.abs(coupledAt025.radial[2] - uncoupledAt025.radial[2]) > 1e-4,
     );
+    source[1] += 2;
+    const reread: IAutoMovieViewChain.IReading | null = d2Coupled.value(0.25);
+    assert.ok(reread !== null);
+    assert.equal(reads, 0);
+    for (let i: number = 0; i < 6; ++i)
+      assert.ok(Object.is(reread.radial[i], coupledAt025.radial[i]));
+    const edited = jets(coupled);
+    if (!edited.success) return assert.fail(readGeometryFailureReason(edited));
+    const changed: IAutoMovieViewChain.IReading | null = edited.value(0.25);
+    assert.ok(changed !== null);
+    assert.ok(Math.abs(changed.radial[1] - reread.radial[1]) > 1e-4);
   });
 });

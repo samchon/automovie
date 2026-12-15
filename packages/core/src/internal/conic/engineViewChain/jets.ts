@@ -355,15 +355,22 @@ export function jets(
   }
 
   // General 6-component input fallback preserving exact AD semantics.
+  // Adjacent arcs share an endpoint. Snapshot it once for both phase readers.
+  const points: IAutoMovieViewChain.IFieldInput["points"] = input.points.map(
+    ([x, y]): [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] => [
+      [...x],
+      [...y],
+    ],
+  );
   const pieces: IJetsPiece[] = new Array<IJetsPiece>(K);
   for (let j: number = 0; j < K; ++j) {
     const k: number = j + 1 === K ? 0 : j + 1;
     const P0: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-      input.points[j]!;
+      points[j]!;
     const T0: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
       input.tangents[j]!;
     const P2: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-      input.points[k]!;
+      points[k]!;
     const T2: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
       input.tangents[k]!;
     const d: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] = [
