@@ -11,6 +11,7 @@ import type {
   IAutoMovieScheduleCallbackError,
   IAutoMovieScheduleContext,
   IAutoMovieScheduleEntry,
+  IAutoMovieScheduleError,
   IAutoMovieScheduleLaws,
   IAutoMovieScheduleSite,
 } from "@automovie/interface";
@@ -330,7 +331,7 @@ export namespace AutoMovieCoreSchedule {
       axis: IAutoMovieScheduleCallbackError["axis"],
       law: () => ValueT,
     ): IAutoMovieResult<ValueT, PlacementError, null> {
-      const outer: typeof demandFailure = demandFailure;
+      const outer: IAutoMovieResult.IFailure<null, PlacementError> | undefined = demandFailure;
       demandFailure = undefined;
       try {
         const value: ValueT = law();
@@ -362,7 +363,7 @@ export namespace AutoMovieCoreSchedule {
       resolve: () => IAutoMovieResult<IAutoMovieScheduleContext.Demand, PlacementError, null>,
     ): IAutoMovieResult<IAutoMovieScheduleContext.Demand, PlacementError, null> {
       if (demandFailure !== undefined) return demandFailure;
-      const demand: ReturnType<typeof resolve> = resolve();
+      const demand: IAutoMovieResult<IAutoMovieScheduleContext.Demand, PlacementError, null> = resolve();
       if (!demand.success) demandFailure ??= demand;
       return demand;
     }
@@ -386,9 +387,14 @@ export namespace AutoMovieCoreSchedule {
       meeting(walk, subject);
     walk.horizon = (subject: string): number | undefined =>
       horizon(walk, subject);
-    walk.demandAnchor = (anchor: string): ReturnType<typeof demandAnchor> =>
+    walk.demandAnchor = (
+      anchor: string,
+    ): IAutoMovieResult<IAutoMovieScheduleContext.Demand, PlacementError, null> =>
       readDemand(() => demandAnchor(walk, anchor));
-    walk.demand = (subject: string, through?: number): ReturnType<typeof demand> =>
+    walk.demand = (
+      subject: string,
+      through?: number,
+    ): IAutoMovieResult<IAutoMovieScheduleContext.Demand, PlacementError, null> =>
       readDemand(() => demand(walk, subject, through));
     const placed: IAutoMovieResult<number, PlacementError, null> = preparePlace(walk, composition)(
       0,
@@ -479,7 +485,7 @@ export namespace AutoMovieCoreSchedule {
         const progress: IAutoMovieScheduleProgress =
           part.progress ?? fresh(part.start);
         part.progress = progress;
-        const advance: ReturnType<IAdvance> = part.advance!(progress);
+        const advance: IAutoMovieResult<undefined, PlacementError, null> = part.advance!(progress);
         if (!advance.success) return advance;
         part.end = progress.at;
       } else {
@@ -520,7 +526,7 @@ export namespace AutoMovieCoreSchedule {
     walk.placing.push(part);
     ++walk.demanding;
     try {
-      const placed: ReturnType<IAdvance> = part.advance!(progress, (named: ReadonlySet<string>): boolean =>
+      const placed: IAutoMovieResult<undefined, PlacementError, null> = part.advance!(progress, (named: ReadonlySet<string>): boolean =>
         progress.at >= through || waits(walk, named, readers),
       );
       if (!placed.success) return placed;
@@ -596,7 +602,7 @@ export namespace AutoMovieCoreSchedule {
     if (next === undefined) return { success: true, value: "none" };
     ++walk.demanding;
     try {
-      const placed: ReturnType<typeof placePart> = placePart(walk, next);
+      const placed: IAutoMovieResult<number, PlacementError, null> = placePart(walk, next);
       return placed.success ? { success: true, value: "placed" } : placed;
     } finally {
       --walk.demanding;
@@ -619,7 +625,7 @@ export namespace AutoMovieCoreSchedule {
     if (next !== undefined) {
       const blocked: boolean = waits(walk, next.references, walk.placing);
       if (blocked || (through !== undefined && next.node.type === "sequence")) {
-        const prefix: ReturnType<typeof placePrefix> =
+        const prefix: IAutoMovieResult<boolean, PlacementError, null> =
           placePrefix(walk, next, blocked ? [...walk.placing] : [], through);
         return prefix.success
           ? {
@@ -632,7 +638,7 @@ export namespace AutoMovieCoreSchedule {
     if (next !== undefined) {
       ++walk.demanding;
       try {
-        const placed: ReturnType<typeof placePart> = placePart(walk, next);
+        const placed: IAutoMovieResult<number, PlacementError, null> = placePart(walk, next);
         return placed.success ? { success: true, value: "placed" } : placed;
       } finally {
         --walk.demanding;
@@ -663,7 +669,7 @@ export namespace AutoMovieCoreSchedule {
         const child: INames | undefined = interruptible
           ? { subjects: names!.subjects, anchors: names!.anchors, references: new Set() }
           : names;
-        const place: ReturnType<typeof preparePlace> = preparePlace(walk, part, child);
+        const place: (start: number) => IAutoMovieResult<number, PlacementError, null> = preparePlace(walk, part, child);
         if (interruptible)
           for (const reference of child!.references) names!.references.add(reference);
         return {
@@ -683,7 +689,7 @@ export namespace AutoMovieCoreSchedule {
           links[progress.next]!;
         if (until !== undefined && until(references)) break;
         const first: number = walk.entries.length;
-        const placed: ReturnType<typeof place> = place(progress.at);
+        const placed: IAutoMovieResult<number, PlacementError, null> = place(progress.at);
         if (!placed.success) return placed;
         progress.at = placed.value;
         const last: IAutoMovieScheduleEntry | undefined = walk.entries.at(-1);
@@ -753,7 +759,7 @@ export namespace AutoMovieCoreSchedule {
       const advance: IAdvance = prepareAdvance(walk, node.parts, names);
       return (start: number): IAutoMovieResult<number, PlacementError, null> => {
         const progress: IAutoMovieScheduleProgress = fresh(start);
-        const result: ReturnType<IAdvance> = advance(progress);
+        const result: IAutoMovieResult<undefined, PlacementError, null> = advance(progress);
         return result.success ? { success: true, value: progress.at } : result;
       };
     }
@@ -788,7 +794,7 @@ export namespace AutoMovieCoreSchedule {
         let end: number = start;
         for (const part of group) {
           if (part.status !== "placed") {
-            const placed: ReturnType<typeof placePart> = placePart(walk, part);
+            const placed: IAutoMovieResult<number, PlacementError, null> = placePart(walk, part);
             if (!placed.success) return placed;
           }
           end = Math.max(end, part.end);
@@ -804,7 +810,7 @@ export namespace AutoMovieCoreSchedule {
       prepareAtPlacement(
         walk,
         node,
-        (part: IAutoMovieComposition): ReturnType<typeof preparePlace> =>
+        (part: IAutoMovieComposition): (start: number) => IAutoMovieResult<number, PlacementError, null> =>
           preparePlace(walk, part, names),
       ),
     );
@@ -823,12 +829,12 @@ export namespace AutoMovieCoreSchedule {
         ? (node.intent.until.index ?? 0)
         : undefined;
     return (start: number): IAutoMovieResult<number, PlacementError, null> => {
-      const outer: typeof walk.site = walk.site;
+      const outer: (() => IAutoMovieScheduleSite) | undefined = walk.site;
       walk.site = (): IAutoMovieScheduleSite => ({
         placement: node, slot, start, ...(ordinal === undefined ? {} : { ordinal }),
       });
       try {
-        const result: ReturnType<typeof place> = place(start);
+        const result: IAutoMovieResult<number, PlacementError, null> = place(start);
         if (result.success) return result;
         const finding: PlacementError | undefined = result.errors[0];
         if (finding === undefined || finding.domain !== "schedule" || finding.site.placement !== node ||
@@ -839,7 +845,9 @@ export namespace AutoMovieCoreSchedule {
             !walk.entries.some((entry: IAutoMovieScheduleEntry): boolean => entry.intent === node.intent)) ||
           (node.type === "at" &&
             (finding.kind === "anchor" || finding.kind === "event" || finding.kind === "index"));
-        const skip: typeof walk.laws.skipUnplaced = walk.laws.skipUnplaced;
+        const skip:
+          | ((error: IAutoMovieScheduleError, site: IAutoMovieScheduleSite) => boolean)
+          | undefined = walk.laws.skipUnplaced;
         if (!skippable || skip === undefined) return result;
         const skipped: IAutoMovieResult<boolean, PlacementError, null> = walk.read(
           "skipUnplaced",
