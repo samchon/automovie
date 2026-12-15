@@ -6,8 +6,14 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import type { IHumanTongueLiningQuery } from "../skin-rig/IHumanTongueLiningQuery";
+import { prepareHumanTongueLiningQuery } from "../skin-rig/prepareHumanTongueLiningQuery";
+import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
+import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
+import { HUMAN_BODY_WEIGHTS_HM08 } from "./HUMAN_BODY_WEIGHTS_HM08";
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
 import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
+import { decodeHumanBodyWeightSource } from "./decodeHumanBodyWeightSource";
 import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQuery";
 
 type SlotQuery = ReturnType<typeof prepareHumanBodyWeightSlotQuery>;
@@ -208,4 +214,80 @@ test("the slot query snapshots its registration against later target edits", ():
   const control: SlotQuery = prepareHumanBodyWeightSlotQuery(shifted.source, shifted.target, Math.SQRT2);
   assert.ok(control([0.25, 0.4, 10], [0, 0, 1], row));
   assert.deepEqual(dense(row), before);
+});
+
+test("the donor signed mesh cached on rest topology answers as a fresh build on the warped donor", (): void => {
+  // The slot query refits a topology and BVH built on the donor's rest
+  // positions. A fresh build on the warped positions is the reference:
+  // nearest distances and pseudonormals decide trust, so they must agree
+  // exactly under a non-affine registration.
+  const source: IHumanBodyWeightSource = HUMAN_BODY_WEIGHTS_HM08;
+  const from: AutoMovieVector3Tuple[] = [];
+  const to: AutoMovieVector3Tuple[] = [];
+  for (const bone of source.palette) {
+    const at: AutoMovieVector3Tuple | undefined = source.landmarks[bone];
+    if (at === undefined) continue;
+    from.push(at);
+    to.push([
+      at[0] + 0.02 * Math.sin(7 * at[1]),
+      1.03 * at[1] + 0.01 * Math.cos(5 * at[2]),
+      at[2] + 0.015 * Math.sin(3 * at[0]),
+    ]);
+  }
+  const spline: IHumanThinPlateSpline = prepareHumanThinPlateSpline(from, to);
+  const { positions: rest, indices } = decodeHumanBodyWeightSource(source);
+  const warped: Float64Array = new Float64Array(rest.length);
+  const mapped: number[] = [];
+  for (let i: number = 0; i < rest.length; i += 3) {
+    spline.map([rest[i]!, rest[i + 1]!, rest[i + 2]!], mapped);
+    warped[i] = mapped[0]!;
+    warped[i + 1] = mapped[1]!;
+    warped[i + 2] = mapped[2]!;
+  }
+  const cached: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
+    warped,
+    indices,
+    { key: {}, restPositions: rest },
+  );
+  const fresh: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(warped, indices);
+  const limit: number = 0.05;
+  const a: Float64Array = new Float64Array(3);
+  const b: Float64Array = new Float64Array(3);
+  const directions: readonly AutoMovieVector3Tuple[] = [
+    [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
+  ];
+  let checked: number = 0;
+  const mismatches: string[] = [];
+  function compare(x: number, y: number, z: number): void {
+    a.fill(0);
+    b.fill(0);
+    const da: number = cached.queryWithin(x, y, z, limit, a);
+    const db: number = fresh.queryWithin(x, y, z, limit, b);
+    ++checked;
+    if (!Object.is(da, db) || !Object.is(a[0], b[0]) || !Object.is(a[1], b[1]) || !Object.is(a[2], b[2]))
+      if (mismatches.length < 8)
+        mismatches.push(JSON.stringify({ point: [x, y, z], cached: [da, ...a], fresh: [db, ...b] }));
+      else mismatches.push("");
+  }
+  // Points off vertices, edge midpoints and centroids, where several
+  // triangles tie for the nearest feature.
+  for (let t: number = 0; t + 2 < indices.length; t += 3) {
+    const i0: number = 3 * indices[t]!;
+    const i1: number = 3 * indices[t + 1]!;
+    const i2: number = 3 * indices[t + 2]!;
+    const d: AutoMovieVector3Tuple = directions[(t / 3) % directions.length]!;
+    const step: number = 0.004 + 0.002 * ((t / 3) % 5);
+    for (const [u, v, w] of [[1, 0, 0], [0.5, 0.5, 0], [1 / 3, 1 / 3, 1 / 3]] as const) {
+      const x: number = u * warped[i0]! + v * warped[i1]! + w * warped[i2]!;
+      const y: number = u * warped[i0 + 1]! + v * warped[i1 + 1]! + w * warped[i2 + 1]!;
+      const z: number = u * warped[i0 + 2]! + v * warped[i1 + 2]! + w * warped[i2 + 2]!;
+      compare(x + step * d[0], y + step * d[1], z + step * d[2]);
+    }
+  }
+  assert.ok(checked > 0);
+  assert.deepEqual(
+    { mismatches: mismatches.length, first: mismatches.slice(0, 8) },
+    { mismatches: 0, first: [] },
+    `${mismatches.length} of ${checked} queries differ`,
+  );
 });
