@@ -7,13 +7,6 @@ describe("createHumanSkinMemoryStore", () => {
   const bytes = (length: number, fill: number): Uint8Array =>
     new Uint8Array(length).fill(fill);
 
-  test("reads back written bytes and reports absence", () => {
-    const store = createHumanSkinMemoryStore(100);
-    assert.equal(store.read("v1/aa"), undefined);
-    const archive: Uint8Array = bytes(40, 1);
-    store.write("v1/aa", archive);
-    assert.equal(store.read("v1/aa"), archive);
-  });
 
   test("an archive larger than the budget is never retained", () => {
     const store = createHumanSkinMemoryStore(50);

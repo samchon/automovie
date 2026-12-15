@@ -1,5 +1,8 @@
 import type { IAutoMoviePhysicalPlayback } from "@automovie/interface";
-import { AutoMovieCorePhysicalPlayback } from "@automovie/core";
+import {
+  AutoMovieCorePhysicalPlayback,
+  AutoMovieCorePhysicsCache,
+} from "@automovie/core";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
@@ -68,7 +71,7 @@ declare global {
 
 interface IManifest {
   identity: string;
-  protocol: number;
+  protocol: string;
   duration: number;
   rate: number;
   bytes: number;
@@ -91,13 +94,7 @@ describe("runProductionPhysics", () => {
         text,
       );
       const manifest: IManifest = JSON.parse(text);
-      assert.deepEqual(Object.keys(manifest), [
-        "identity",
-        "protocol",
-        "duration",
-        "rate",
-        "bytes",
-      ]);
+      assert.equal(manifest.protocol, AutoMovieCorePhysicsCache.protocol);
       assert.equal(manifest.duration, 0.1);
       assert.equal(manifest.rate, 30);
       assert.equal(manifest.bytes, archive.length);

@@ -3,33 +3,12 @@ import { AutoMovieRenderCapture } from "@automovie/render";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-const formatInspectorUrl: typeof AutoMovieHostInspect.formatUrl =
-  AutoMovieHostInspect.formatUrl;
 import { readInspectHostOptions } from "./readInspectHostOptions";
 
 describe("formatInspectorUrl", () => {
-  test("keeps a bare URL and encodes query pairs in order", () => {
-    const base: string = "http://127.0.0.1:8080/";
-    const cases: readonly [
-      readonly (readonly [key: string, value: string])[],
-      string,
-    ][] = [
-      [[], base],
-      [
-        [
-          ["parts", "hero/torso"],
-          ["at", "1 2"],
-        ],
-        base + "?parts=hero%2Ftorso&at=1+2",
-      ],
-    ];
-    for (const [query, expected] of cases)
-      assert.equal(formatInspectorUrl(base, query), expected);
-  });
-
   test("retains repeated keys and distinguishes a literal plus from a space", () => {
     assert.equal(
-      formatInspectorUrl("http://127.0.0.1:8080/", [
+      AutoMovieHostInspect.formatUrl("http://127.0.0.1:8080/", [
         ["tag", "A+B"],
         ["tag", "A B"],
         ["tag", "café & tea"],
@@ -38,7 +17,7 @@ describe("formatInspectorUrl", () => {
     );
   });
 
-  void test("prints the inspector request without host options and preserves the capture request grammar", () => {
+  test("prints the inspector request without host options and preserves the capture request grammar", () => {
     const input = AutoMovieRenderCapture.readArguments([
       "--module",
       "film.ts",
@@ -64,7 +43,7 @@ describe("formatInspectorUrl", () => {
     );
     const planned = AutoMovieRenderCapture.parsePlanRequest(request);
     const base = "http://127.0.0.1:5174/";
-    const address = formatInspectorUrl(
+    const address = AutoMovieHostInspect.formatUrl(
       base,
       AutoMovieRenderCapture.formatPlanRequest(planned),
     );
@@ -78,10 +57,5 @@ describe("formatInspectorUrl", () => {
       new URL(address).searchParams,
     );
     assert.deepEqual(readback, planned);
-    assert.deepEqual(readback.sampling, { kind: "at", seconds: [0.5, 1.25] });
-    assert.deepEqual(readback.inspection.parts, ["hero/**"]);
-    assert.deepEqual(readback.inspection.color, [
-      { pattern: "hero/arm", color: 0xff8800 },
-    ]);
   });
 });

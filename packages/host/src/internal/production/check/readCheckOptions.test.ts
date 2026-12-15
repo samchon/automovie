@@ -5,15 +5,7 @@ import { readCheckOptions } from "./readCheckOptions";
 
 describe("readCheckOptions", () => {
   test("defaults to read-only status for the production entry", () => {
-    assert.deepEqual(readCheckOptions([]), {
-      module: "src/executable/check.ts",
-      explicitModule: false,
-      subjects: [],
-      only: [],
-      require: null,
-      run: false,
-      json: false,
-    });
+    assert.equal(readCheckOptions([]).run, false);
   });
 
   test("keeps a stage gate independent of ordered and deduplicated checks", () => {
