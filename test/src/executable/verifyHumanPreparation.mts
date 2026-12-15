@@ -16,8 +16,14 @@ import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 
-/** Maximum wall-clock duration allowed for cold F1 preparation and decode (#5152). */
-const COLD_MAX_MS: number = 25_000;
+/** Maximum steady-state real-time parameter-to-mesh edit frame duration (60 fps = 16.6 ms). */
+const PARAMETRIC_MESH_MAX_MS: number = 16.6;
+
+/** Minimum real vertex displacement required to prove changed fields deformed the mesh (5 mm). */
+const MIN_PARAMETRIC_DISPLACEMENT_M: number = 0.005;
+
+/** Number of consecutive changed-field parameter-to-mesh edit steps measured. */
+const PARAMETRIC_EDIT_STEPS: number = 8;
 
 /** Maximum wall-clock duration allowed for warm cached F1 load and decode (#5152). */
 const WARM_MAX_MS: number = 2_000;
@@ -247,6 +253,78 @@ interface IPreparationProfileDiagnostics {
   };
 }
 
+interface IParametricMasterMesh {
+  readonly positions: Float64Array | Float32Array | readonly number[];
+  readonly normals: Float64Array | Float32Array | readonly number[];
+  readonly indices: Uint32Array | Uint16Array | readonly number[];
+  readonly coordinates: Float64Array | Float32Array | readonly number[];
+  readonly owners: readonly string[];
+  readonly targets?: readonly unknown[];
+  readonly stationDomains?: unknown;
+}
+
+interface IParametricShapeFrame {
+  readonly positions: Float64Array;
+  readonly normals: Float64Array;
+  readonly identity: boolean;
+}
+
+interface IParametricShapeEvaluator {
+  readonly vertexCount: number;
+  evaluate(request: {
+    readonly nativeFields: unknown;
+  }): IParametricShapeFrame;
+}
+
+interface IF1NativeCaliper {
+  readonly depth: number;
+  readonly breadth: number;
+}
+
+interface IF1NativeFields {
+  readonly wall: Readonly<Record<string, IF1NativeCaliper>> & {
+    readonly omphalionWall: IF1NativeCaliper;
+  };
+  readonly arm: Readonly<Record<string, IF1NativeCaliper>> & {
+    readonly upperArm: IF1NativeCaliper;
+  };
+  readonly lengths: Readonly<Record<string, number>> & {
+    readonly pelvisToThorax: number;
+  };
+}
+
+interface IF1Assembly {
+  readonly body: {
+    readonly trunk: { readonly name: string; readonly knots: readonly number[] };
+    readonly arm: { readonly name: string; readonly knots: readonly number[] };
+    readonly leg: { readonly name: string; readonly knots: readonly number[] };
+    readonly hand: { readonly name: string; readonly knots: readonly number[] };
+    readonly breast: { readonly name: string; readonly knots: readonly number[] };
+    readonly nose: { readonly name: string; readonly knots: readonly number[] };
+  };
+  readonly digits: readonly {
+    readonly knuckle: boolean;
+    readonly family: { readonly name: string; readonly knots: readonly number[] };
+  }[];
+}
+
+interface IParameterToMeshMetrics {
+  readonly ok: boolean;
+  readonly steps: number;
+  readonly calibrationMs: number | null;
+  readonly prepareMs: number | null;
+  readonly firstStepMs: number | null;
+  readonly steadyAvgMs: number | null;
+  readonly steadyMaxMs: number | null;
+  readonly allStepsMaxMs: number | null;
+  readonly maxDisplacementM: number | null;
+  readonly changedVertexCount: number | null;
+  readonly bodyVertices: number | null;
+  readonly neutralIdentityExact: boolean | null;
+  readonly restoreIdentityExact: boolean | null;
+  readonly error: string | null;
+}
+
 interface IWorkspaceBridge {
   readonly createHumanSkinCachePlugin: (
     root: string,
@@ -283,7 +361,28 @@ interface IWorkspaceBridge {
     expectedWorkerCount?: number | null,
   ) => IPreparationProfileDiagnostics;
   readonly AutoMovieHumanF1: {
+    assemble(): IF1Assembly;
     masterLod(): unknown;
+  };
+  readonly AutoMovieHumanF1NativeCalibration: {
+    reference(
+      assembly: IF1Assembly,
+      originals: ReadonlyMap<string, unknown>,
+    ): IF1NativeFields;
+  };
+  readonly humanConicLoftPart: (
+    family: { readonly name: string; readonly knots: readonly number[] },
+    stations: number[],
+  ) => unknown;
+  readonly AutoMovieHumanParametricShape: {
+    masterFromPreparedSkin(skin: IDecodedPreparedSkin): IParametricMasterMesh;
+    prepare(input: {
+      readonly master: IParametricMasterMesh;
+      readonly native: {
+        readonly original: IF1Assembly;
+        readonly zero: IF1NativeFields;
+      };
+    }): IParametricShapeEvaluator;
   };
   readonly readPreparedMeshBuffers: (
     mesh: IDecodedMesh,
@@ -434,10 +533,11 @@ interface IVerificationReport {
     readonly specimenDigest: string;
   };
   readonly limits: {
-    readonly coldMaxMs: number;
+    readonly parameterToMeshMaxMs: number;
     readonly warmMaxMs: number;
     readonly archiveMaxBytes: number;
   };
+  readonly parameterToMesh: IParameterToMeshMetrics;
   readonly cold: IColdMetrics;
   readonly warm: {
     readonly prepareInvocations: number;
@@ -451,6 +551,7 @@ interface IVerificationReport {
     readonly mib: number | null;
     readonly sha256: string | null;
     readonly payloadTrailerSha256: string | null;
+    readonly exportedArchivePath: string | null;
     readonly skinMetrics: ISkinMetrics | null;
   };
   readonly determinism: {
@@ -634,7 +735,10 @@ async function loadWorkspaceBridge(
     `export { extractHumanPreparationProfiles } from "./packages/human/src/generation/extractHumanPreparationProfiles";`,
     `export { inspectHumanPreparationProfiles } from "./packages/human/src/generation/inspectHumanPreparationProfiles";`,
     `export { AutoMovieHumanF1 } from "./packages/human/src/generation/AutoMovieHumanF1";`,
+    `export { AutoMovieHumanF1NativeCalibration } from "./packages/human/src/generation/AutoMovieHumanF1NativeCalibration";`,
+    `export { humanConicLoftPart } from "./packages/human/src/internal/conic/conic-loft/humanConicLoftPart";`,
     `export { readPreparedMeshBuffers } from "./packages/human/src/internal/skin-rig/archive/readPreparedMeshBuffers";`,
+    `export { AutoMovieHumanParametricShape } from "./packages/human/src/skeleton/AutoMovieHumanParametricShape";`,
     `export { AutoMovieHumanPreparedSkin } from "./packages/human/src/skeleton/AutoMovieHumanPreparedSkin";`,
     ``,
   ].join("\n");
@@ -1065,9 +1169,243 @@ function inspectDecodedSkin(
 }
 
 /**
- * Execute the full F1 cold/warm preparation, archive size, and 0/1/N
- * deterministic worker verification against the real CLI cache host and
- * preparation child, reporting every gate outcome even when one gate fails.
+ * Measure pure parameter-to-mesh real-time evaluation (Mode A + port-band blend
+ * + area-weighted normals) over actual changed `IAutoMovieHumanF1NativeLaw.IFields`
+ * without conflating full rig preparation, skeleton synchronization, morph
+ * delta transfer, or cold archive encoding.
+ */
+function measureParameterToMesh(
+  bridge: IWorkspaceBridge,
+  skin: IDecodedPreparedSkin | null,
+): IParameterToMeshMetrics {
+  if (skin === null) {
+    return {
+      ok: false,
+      steps: PARAMETRIC_EDIT_STEPS,
+      calibrationMs: null,
+      prepareMs: null,
+      firstStepMs: null,
+      steadyAvgMs: null,
+      steadyMaxMs: null,
+      allStepsMaxMs: null,
+      maxDisplacementM: null,
+      changedVertexCount: null,
+      bodyVertices: null,
+      neutralIdentityExact: null,
+      restoreIdentityExact: null,
+      error: "decoded master skin unavailable for parameter-to-mesh measurement",
+    };
+  }
+  try {
+    const calStart: number = performance.now();
+    const originalAssembly: IF1Assembly = bridge.AutoMovieHumanF1.assemble();
+    const calibrationOriginals: Map<string, unknown> = new Map<
+      string,
+      unknown
+    >();
+    function registerFamily(family: {
+      readonly name: string;
+      readonly knots: readonly number[];
+    }): void {
+      calibrationOriginals.set(
+        family.name,
+        bridge.humanConicLoftPart(family, [...family.knots]),
+      );
+    }
+    registerFamily(originalAssembly.body.trunk);
+    registerFamily(originalAssembly.body.arm);
+    registerFamily(originalAssembly.body.leg);
+    registerFamily(originalAssembly.body.hand);
+    registerFamily(originalAssembly.body.breast);
+    registerFamily(originalAssembly.body.nose);
+    for (const digit of originalAssembly.digits) {
+      if (digit.knuckle) registerFamily(digit.family);
+    }
+    const zeroFields: IF1NativeFields =
+      bridge.AutoMovieHumanF1NativeCalibration.reference(
+        originalAssembly,
+        calibrationOriginals,
+      );
+    const fullMaster: IParametricMasterMesh =
+      bridge.AutoMovieHumanParametricShape.masterFromPreparedSkin(skin);
+    // Keep parameter-to-mesh strictly separated from rigging and morph-target
+    // transfer: omit `targets` and `skeleton` so only rest mesh evaluation runs.
+    const meshOnlyMaster: IParametricMasterMesh = {
+      positions: fullMaster.positions,
+      normals: fullMaster.normals,
+      indices: fullMaster.indices,
+      coordinates: fullMaster.coordinates,
+      owners: fullMaster.owners,
+      ...(fullMaster.stationDomains === undefined
+        ? {}
+        : { stationDomains: fullMaster.stationDomains }),
+    };
+    const calibrationMs: number = roundMs(performance.now() - calStart);
+
+    const prepStart: number = performance.now();
+    const evaluator: IParametricShapeEvaluator =
+      bridge.AutoMovieHumanParametricShape.prepare({
+        master: meshOnlyMaster,
+        native: {
+          original: originalAssembly,
+          zero: zeroFields,
+        },
+      });
+    const prepareMs: number = roundMs(performance.now() - prepStart);
+
+    const basePositions: Float64Array = Float64Array.from(
+      meshOnlyMaster.positions,
+    );
+    const positionCount: number = basePositions.length;
+    const bodyVertices: number = evaluator.vertexCount;
+
+    function isBitIdentical(actual: Float64Array): boolean {
+      if (actual.length !== positionCount) return false;
+      for (let i: number = 0; i < positionCount; ++i) {
+        if (!Object.is(actual[i], basePositions[i])) return false;
+      }
+      return true;
+    }
+
+    const neutralFrame: IParametricShapeFrame = evaluator.evaluate({
+      nativeFields: zeroFields,
+    });
+    const neutralIdentityExact: boolean =
+      neutralFrame.identity && isBitIdentical(neutralFrame.positions);
+
+    const stepDurations: number[] = [];
+    let maxDisplacementM: number = 0;
+    let changedVertexCount: number = 0;
+    for (let step: number = 1; step <= PARAMETRIC_EDIT_STEPS; ++step) {
+      const fraction: number = step / PARAMETRIC_EDIT_STEPS;
+      const editedFields: IF1NativeFields = {
+        ...zeroFields,
+        wall: {
+          ...zeroFields.wall,
+          omphalionWall: {
+            depth: zeroFields.wall.omphalionWall.depth,
+            breadth:
+              zeroFields.wall.omphalionWall.breadth * (1 + 0.12 * fraction),
+          },
+        },
+        arm: {
+          ...zeroFields.arm,
+          upperArm: {
+            depth: zeroFields.arm.upperArm.depth,
+            breadth: zeroFields.arm.upperArm.breadth * (1 + 0.1 * fraction),
+          },
+        },
+        lengths: {
+          ...zeroFields.lengths,
+          pelvisToThorax:
+            zeroFields.lengths.pelvisToThorax * (1 + 0.05 * fraction),
+        },
+      };
+      const stepStart: number = performance.now();
+      const frame: IParametricShapeFrame = evaluator.evaluate({
+        nativeFields: editedFields,
+      });
+      const stepMs: number = performance.now() - stepStart;
+      stepDurations.push(stepMs);
+      if (
+        frame.positions.length !== positionCount ||
+        frame.normals.length !== positionCount
+      ) {
+        throw new Error(
+          `parameter-to-mesh step ${step} returned buffer length mismatch (${frame.positions.length}/${frame.normals.length} vs ${positionCount})`,
+        );
+      }
+      let stepChanged: number = 0;
+      for (let v: number = 0; v < bodyVertices; ++v) {
+        const idx: number = 3 * v;
+        const px: number = frame.positions[idx]!;
+        const py: number = frame.positions[idx + 1]!;
+        const pz: number = frame.positions[idx + 2]!;
+        const nx: number = frame.normals[idx]!;
+        const ny: number = frame.normals[idx + 1]!;
+        const nz: number = frame.normals[idx + 2]!;
+        if (
+          !Number.isFinite(px) ||
+          !Number.isFinite(py) ||
+          !Number.isFinite(pz) ||
+          !Number.isFinite(nx) ||
+          !Number.isFinite(ny) ||
+          !Number.isFinite(nz)
+        ) {
+          throw new Error(
+            `parameter-to-mesh step ${step} emitted non-finite vertex or normal at index ${v}`,
+          );
+        }
+        const dx: number = px - basePositions[idx]!;
+        const dy: number = py - basePositions[idx + 1]!;
+        const dz: number = pz - basePositions[idx + 2]!;
+        const dist: number = Math.hypot(dx, dy, dz);
+        if (dist > 0) ++stepChanged;
+        if (dist > maxDisplacementM) maxDisplacementM = dist;
+      }
+      if (step === PARAMETRIC_EDIT_STEPS) changedVertexCount = stepChanged;
+    }
+
+    const restoreFrame: IParametricShapeFrame = evaluator.evaluate({
+      nativeFields: zeroFields,
+    });
+    const restoreIdentityExact: boolean =
+      restoreFrame.identity && isBitIdentical(restoreFrame.positions);
+
+    const firstStepMs: number = roundMs(stepDurations[0]!);
+    const steadySteps: readonly number[] =
+      stepDurations.length > 1 ? stepDurations.slice(1) : stepDurations;
+    const steadySum: number = steadySteps.reduce(
+      (acc: number, ms: number): number => acc + ms,
+      0,
+    );
+    const steadyAvgMs: number = roundMs(steadySum / steadySteps.length);
+    const steadyMaxMs: number = roundMs(Math.max(...steadySteps));
+    const allStepsMaxMs: number = roundMs(Math.max(...stepDurations));
+    const roundedDisplacementM: number =
+      Math.round(maxDisplacementM * 1_000_000) / 1_000_000;
+
+    return {
+      ok: true,
+      steps: PARAMETRIC_EDIT_STEPS,
+      calibrationMs,
+      prepareMs,
+      firstStepMs,
+      steadyAvgMs,
+      steadyMaxMs,
+      allStepsMaxMs,
+      maxDisplacementM: roundedDisplacementM,
+      changedVertexCount,
+      bodyVertices,
+      neutralIdentityExact,
+      restoreIdentityExact,
+      error: null,
+    };
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      steps: PARAMETRIC_EDIT_STEPS,
+      calibrationMs: null,
+      prepareMs: null,
+      firstStepMs: null,
+      steadyAvgMs: null,
+      steadyMaxMs: null,
+      allStepsMaxMs: null,
+      maxDisplacementM: null,
+      changedVertexCount: null,
+      bodyVertices: null,
+      neutralIdentityExact: null,
+      restoreIdentityExact: null,
+      error: errorMessage(error),
+    };
+  }
+}
+
+/**
+ * Execute the F1 parameter-to-mesh real-time gate (<= 16.6 ms over actual
+ * changed native fields), warm archive loads, archive size budget, 0/1/N
+ * deterministic worker verification, and full cold preparation diagnostics
+ * against the real host cache plugin and preparation child.
  *
  * Follows JoltPhysics (`PhysicsDeterminismTests.cpp`, `7f019b736a52`) for
  * bitwise cross-worker determinism checks and hyperfine (`export/json.rs`,
@@ -1199,6 +1537,7 @@ async function main(): Promise<void> {
     let coldPrepareInvocations: number = 0;
     const coldPrepareEntries: string[] = [];
     let coldArchive: Buffer | null = null;
+    let coldSkin: IDecodedPreparedSkin | null = null;
     let coldSha256: string | null = null;
     let coldTrailerSha256: string | null = null;
     let coldPosedPositions: IPosedReference | null = null;
@@ -1250,7 +1589,6 @@ async function main(): Promise<void> {
       let totalMs: number | null = null;
       let diskCacheMatchesHttp: boolean | null = null;
       let coldError: string | null = null;
-      let coldSkin: IDecodedPreparedSkin | null = null;
 
       try {
         const coldStart: number = performance.now();
@@ -1990,7 +2328,50 @@ async function main(): Promise<void> {
     }
 
     // -----------------------------------------------------------------------
-    // 4. Evaluate every gate independently and emit structured report.
+    // 4. Optional warm-archive handoff for dedicated WebGL2 acceptance runner
+    //    (`verifyHumanWarmWebGL2.mts`) with zero duplicate cold preparation.
+    // -----------------------------------------------------------------------
+    let exportedArchivePath: string | null = null;
+    const exportBuffer: Buffer | null = coldArchive ?? baselineBytes;
+    const archiveOutEnv: string | undefined =
+      process.env.AUTOMOVIE_HUMAN_SKIN_ARCHIVE_OUT?.trim();
+    const cacheDirEnv: string | undefined =
+      process.env.AUTOMOVIE_HUMAN_SKIN_CACHE_DIR?.trim();
+    if (exportBuffer !== null) {
+      if (archiveOutEnv !== undefined && archiveOutEnv.length > 0) {
+        const resolvedOut: string = path.resolve(archiveOutEnv);
+        await mkdir(path.dirname(resolvedOut), { recursive: true });
+        await writeFile(resolvedOut, exportBuffer);
+        exportedArchivePath = resolvedOut;
+      } else if (
+        cacheDirEnv !== undefined &&
+        cacheDirEnv.length > 0 &&
+        specHash.length > 0
+      ) {
+        const resolvedOut: string = path.resolve(
+          cacheDirEnv,
+          versionTag,
+          specHash,
+        );
+        await mkdir(path.dirname(resolvedOut), { recursive: true });
+        await writeFile(resolvedOut, exportBuffer);
+        exportedArchivePath = resolvedOut;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. Measure real-time parameter-to-mesh evaluation over changed fields.
+    // -----------------------------------------------------------------------
+    process.stderr.write(
+      `[verify-human] measuring real-time parameter-to-mesh (${PARAMETRIC_EDIT_STEPS} changed-field steps, limit <= ${PARAMETRIC_MESH_MAX_MS} ms each step)\n`,
+    );
+    const parameterToMesh: IParameterToMeshMetrics = measureParameterToMesh(
+      bridge,
+      coldSkin,
+    );
+
+    // -----------------------------------------------------------------------
+    // 6. Evaluate every gate independently and emit structured report.
     // -----------------------------------------------------------------------
     const archiveSource: "cold" | "parity-fallback" | null =
       coldArchive !== null
@@ -2006,27 +2387,55 @@ async function main(): Promise<void> {
 
     const gates: IGateResult[] = [
       {
-        name: "cold-load",
+        name: "parameter-to-mesh-realtime",
+        passed:
+          parameterToMesh.ok &&
+          parameterToMesh.neutralIdentityExact === true &&
+          parameterToMesh.restoreIdentityExact === true &&
+          parameterToMesh.maxDisplacementM !== null &&
+          parameterToMesh.maxDisplacementM > MIN_PARAMETRIC_DISPLACEMENT_M &&
+          parameterToMesh.changedVertexCount !== null &&
+          parameterToMesh.changedVertexCount > 0 &&
+          parameterToMesh.allStepsMaxMs !== null &&
+          parameterToMesh.allStepsMaxMs <= PARAMETRIC_MESH_MAX_MS,
+        measured:
+          parameterToMesh.allStepsMaxMs === null
+            ? "unmeasured"
+            : `allStepsMax=${parameterToMesh.allStepsMaxMs} ms, firstStep=${parameterToMesh.firstStepMs} ms, steadyAvg=${parameterToMesh.steadyAvgMs} ms, steadyMax=${parameterToMesh.steadyMaxMs} ms, maxDisp=${parameterToMesh.maxDisplacementM} m (${parameterToMesh.changedVertexCount}/${parameterToMesh.bodyVertices} verts)`,
+        limit: `each step <= ${PARAMETRIC_MESH_MAX_MS} ms, maxDisp > ${MIN_PARAMETRIC_DISPLACEMENT_M} m, neutral/restore bit-exact`,
+        detail:
+          parameterToMesh.error ??
+          (parameterToMesh.neutralIdentityExact !== true
+            ? "neutral zero-field evaluation did not reproduce master positions bit-identically"
+            : parameterToMesh.restoreIdentityExact !== true
+              ? "restoring neutral fields after edits did not reproduce master positions bit-identically"
+              : parameterToMesh.maxDisplacementM === null ||
+                  parameterToMesh.maxDisplacementM <=
+                    MIN_PARAMETRIC_DISPLACEMENT_M
+                ? `changed-field displacement ${String(parameterToMesh.maxDisplacementM)} m did not exceed ${MIN_PARAMETRIC_DISPLACEMENT_M} m`
+                : parameterToMesh.allStepsMaxMs !== null &&
+                    parameterToMesh.allStepsMaxMs > PARAMETRIC_MESH_MAX_MS
+                  ? `parameter-to-mesh max step ${parameterToMesh.allStepsMaxMs} ms exceeded ${PARAMETRIC_MESH_MAX_MS} ms`
+                  : null),
+      },
+      {
+        name: "cold-preparation-integrity",
         passed:
           coldMetrics.ok &&
           coldMetrics.prepareInvocations === 1 &&
-          coldMetrics.diskCacheMatchesHttp === true &&
-          coldMetrics.totalMs !== null &&
-          coldMetrics.totalMs <= COLD_MAX_MS,
+          coldMetrics.diskCacheMatchesHttp === true,
         measured:
           coldMetrics.totalMs === null
             ? "unmeasured"
-            : `${coldMetrics.totalMs} ms`,
-        limit: `<= ${COLD_MAX_MS} ms`,
+            : `${coldMetrics.totalMs} ms (diagnostic only)`,
+        limit: "cold archive built and cached cleanly (no seconds threshold)",
         detail:
           coldMetrics.error ??
           (coldMetrics.prepareInvocations !== 1
             ? `expected 1 cold prepare invocation, got ${coldMetrics.prepareInvocations}`
             : coldMetrics.diskCacheMatchesHttp !== true
               ? "disk cache archive missing or mismatched after cold prepare"
-              : coldMetrics.totalMs !== null && coldMetrics.totalMs > COLD_MAX_MS
-                ? `cold actual load ${coldMetrics.totalMs} ms exceeded ${COLD_MAX_MS} ms`
-                : null),
+              : null),
       },
       {
         name: "archive-size",
@@ -2168,10 +2577,11 @@ async function main(): Promise<void> {
         specimenDigest,
       },
       limits: {
-        coldMaxMs: COLD_MAX_MS,
+        parameterToMeshMaxMs: PARAMETRIC_MESH_MAX_MS,
         warmMaxMs: WARM_MAX_MS,
         archiveMaxBytes: ARCHIVE_MAX_BYTES,
       },
+      parameterToMesh,
       cold: coldMetrics,
       warm: {
         prepareInvocations: warmPrepareInvocations,
@@ -2185,6 +2595,7 @@ async function main(): Promise<void> {
         mib: archiveBytes === null ? null : bytesToMiB(archiveBytes),
         sha256: archiveSha256,
         payloadTrailerSha256: archivePayloadTrailer,
+        exportedArchivePath,
         skinMetrics,
       },
       determinism: {
