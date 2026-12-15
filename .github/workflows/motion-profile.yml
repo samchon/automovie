@@ -6,6 +6,7 @@ on:
       - "packages/*/src/**"
       - "packages/*/package.json"
       - "gallery/src/**"
+      - "gallery/package.json"
       - "website/src/motions/**"
       - "website/build/profile*"
       - "website/build/profile*/**"
@@ -39,7 +40,8 @@ jobs:
         with:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install --frozen-lockfile
+      # Keep website's esbuild, but omit workspace dev tools like the video CLI.
+      - run: pnpm --filter-prod '@automovie/website...' --fail-if-no-match install --frozen-lockfile
       - name: Measure each motion trial and scene take
         run: |
           node --experimental-strip-types website/build/profile.mts --shard ${{ matrix.shard }} --shards ${{ strategy.job-total }} > "$env:RUNNER_TEMP/motion-${{ matrix.shard }}.jsonl"
