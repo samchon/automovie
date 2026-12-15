@@ -10,6 +10,8 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
   IAutoMovieMotionError,
+  IAutoMoviePlantChain,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
@@ -21,6 +23,7 @@ import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBo
 import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { describeUnseededLimb } from "../limb-chain-placement/describeUnseededLimb";
@@ -30,6 +33,7 @@ import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { IFittedHumanLimbKey } from "./prepare-fit-human-limb-key/IFittedHumanLimbKey";
 import { prepareKeyProjection } from "./prepare-fit-human-limb-key/prepareKeyProjection";
 import { prepareStraightLimbSwivel } from "./prepare-fit-human-limb-key/prepareStraightLimbSwivel";
+import { projectHumanShin } from "./prepare-fit-human-limb-key/projectHumanShin";
 import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 
 /**
@@ -89,7 +93,12 @@ export function prepareFitHumanLimbKey(
     side !== undefined && fixing
       ? prepareFitHumanFixedWrist(body, side, fit!)
       : undefined;
-  const wrist: ReturnType<typeof prepareFrameHumanBone> | undefined = retaining
+  const legChain: IAutoMoviePlantChain | undefined =
+    retaining && side === undefined ? body.chains[limb]!.chain : undefined;
+  const leg: ReturnType<typeof preparePoseBones> | undefined = legChain === undefined
+    ? undefined
+    : preparePoseBones(body, [legChain.upper, legChain.lower, legChain.effector]);
+  const wrist: ReturnType<typeof prepareFrameHumanBone> | undefined = retaining && side !== undefined
     ? prepareFrameHumanBone(body, body.chains[limb]!.chain.effector)
     : undefined;
   const close: ReturnType<typeof prepareFitHumanLimbKeyContact> | undefined =
@@ -226,6 +235,51 @@ export function prepareFitHumanLimbKey(
                   : readSeed(candidate.value),
               };
             },
+          },
+        };
+      }
+      if (leg !== undefined && legChain !== undefined) {
+        const lower: number = AutoMovieCoreBoneIndex[legChain.lower];
+        const end: number = AutoMovieCoreBoneIndex[legChain.effector];
+        let shown: IAutoMovieResolvedBones = leg(fitted.pose);
+        let notes: typeof tested = tested;
+        if (key.shinShare !== undefined) {
+          const share: number = key.shinShare;
+          const mark: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(goal.bend, goal.point)(share);
+          function miss(bones: IAutoMovieResolvedBones): number {
+            return AutoMovieCoreVector3.distance(mark, AutoMovieCoreVector3.prepareLerp(
+              bones[lower]!.worldPosition, bones[end]!.worldPosition,
+            )(share));
+          }
+          const gap: number = miss(shown);
+          if (gap > AutoMovieCoreFilmTolerance.REFINEMENT) {
+            const candidate: IAutoMovieHumanLimbGoal | undefined = projectHumanShin(
+              goal, shown[AutoMovieCoreBoneIndex[legChain.upper]]!.worldPosition,
+              mark, shown[lower]!.worldPosition, share,
+            );
+            if (candidate !== undefined) {
+              props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
+              const retry: ReturnType<NonNullable<typeof fit>> =
+                fit!(key.pose, candidate, key.placed ?? []);
+              if (retry.success && retry.value.seed !== null) {
+                const alternative: IAutoMovieResolvedBones = leg(retry.value.pose);
+                if (miss(alternative) < gap) {
+                  shown = alternative;
+                  fitted = retry.value;
+                  notes = withContactWarnings(retry, tested);
+                }
+              }
+            }
+          }
+        }
+        const knee: IAutoMovieVector3 = shown[lower]!.worldPosition;
+        const ankle: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(shown[end]!);
+        return {
+          ...notes,
+          value: {
+            ...readSeed(fitted),
+            knee: key.frame === undefined ? knee : AutoMovieCoreRigidTransform.prepareLocalPoint(key.frame)(knee),
+            wrist: key.frame === undefined ? ankle : AutoMovieCoreRigidTransform.prepareRelative(key.frame)(ankle),
           },
         };
       }

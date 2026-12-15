@@ -19,7 +19,38 @@ describe("prepareHumanShin", async (): Promise<void> => {
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
   const hip: IAutoMovieVector3 = { x: -0.5, y: 1, z: 0.25 };
-  const solve: ReturnType<typeof prepareHumanShin> = prepareHumanShin(context, 0.5);
+  const solve: ReturnType<typeof prepareHumanShin> = prepareHumanShin(context, 0.5, "right");
+
+  test("a one-sided reach uses the displayed leg lengths, even on an asymmetric rig", (): void => {
+    const rig: IAutoMovieMotionHumanActionContext = {
+      ...context,
+      body: {
+        ...body,
+        chains: {
+          ...body.chains,
+          leftLeg: {
+            ...body.chains.leftLeg!,
+            lowerOffset: { x: 0, y: -0.25, z: 0 },
+            effectorOffset: { x: 0, y: -0.25, z: 0 },
+          },
+          rightLeg: {
+            ...body.chains.rightLeg!,
+            lowerOffset: { x: 0, y: -0.5, z: 0 },
+            effectorOffset: { x: 0, y: -0.5, z: 0 },
+          },
+        },
+      },
+    };
+    const mark: IAutoMovieVector3 = { ...hip, y: hip.y - 0.75 };
+    const pole: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+    const left: ReturnType<typeof solve> = prepareHumanShin(rig, 0.5, "left")(hip, mark, pole, 0, true);
+    assert.ok(!left.success);
+    assert.equal(left.errors[0]!.axis, "goal.effector.shin");
+    const right: IAutoMovieHumanLimbGoal =
+      requireMotionValue(prepareHumanShin(rig, 0.5, "right")(hip, mark, pole, 0, true));
+    assert.ok(vclose(right.bend, { ...hip, y: hip.y - 0.5 }, 0));
+    assert.ok(vclose(right.point, { ...hip, y: hip.y - 1 }, 0));
+  });
 
   test("a level thigh hangs the ankle below the knee in three headings", (): void => {
     // A right triangle with its right angle at the knee gives the two

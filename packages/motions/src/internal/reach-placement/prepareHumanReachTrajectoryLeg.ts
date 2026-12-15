@@ -28,6 +28,7 @@ import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
 import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
+import { readHumanLegLengths } from "./readHumanLegLengths";
 
 /**
  * A leg goal's read: the ankle goal that lays the foot's named sole point on
@@ -124,7 +125,9 @@ export function prepareHumanReachTrajectoryLeg(
     if (props.shift && props.fold === undefined && share > 0) {
       // Measure the requested point before solving the knee. The same
       // target reader owns the frozen opening and its findings in both stages.
-      const radius: number = context.body.measure.thigh + share * context.body.measure.shank;
+      const { thigh, shank }: ReturnType<typeof readHumanLegLengths> =
+        readHumanLegLengths(context.body, props.side);
+      const radius: number = thigh + share * shank;
       const material: { read: HumanReachTrajectoryRead; radius: number } = { read: pointReader(), radius };
       folded.read.material = (): typeof material => material;
     }

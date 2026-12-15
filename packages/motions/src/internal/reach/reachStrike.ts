@@ -112,7 +112,7 @@ export function reachStrike<Instant extends string>(
   const effector: typeof props.goal.effector = props.goal.effector;
   const share: number = effector.type === "shin" ? effector.at ?? SHIN : 0;
   const shin: ReturnType<typeof prepareHumanShin> | undefined =
-    share > 0 ? prepareHumanShin(context, share) : undefined;
+    share > 0 ? prepareHumanShin(context, share, props.side) : undefined;
   const automaticKnee: boolean = shin !== undefined && props.bend === undefined;
   const prepare: typeof prepareHumanReachTrajectoryArmResult | typeof prepareHumanReachTrajectoryLeg =
     arm ? prepareHumanReachTrajectoryArmResult : prepareHumanReachTrajectoryLeg;
@@ -572,6 +572,7 @@ export function reachStrike<Instant extends string>(
     limb: props.limb,
     side: props.side,
     trajectory,
+    ...(automaticKnee && share < 1 ? { shinShare: share } : {}),
     entry: startEntry,
     end: carryEntry ? end : props.phases.end,
     command: "AutoMovieMotionHumanReach.strike",

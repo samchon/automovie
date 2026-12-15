@@ -1,5 +1,6 @@
 import { AutoMovieCoreMath, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -13,6 +14,7 @@ import { DOWN } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { readHumanLegLengths } from "./readHumanLegLengths";
 
 /** Carry the resting knee plane onto the current line of reach. */
 interface IHeading {
@@ -30,6 +32,7 @@ interface IHeading {
 export function prepareHumanShin(
   context: IAutoMovieMotionHumanActionContext,
   share: number,
+  side: AutoMovieHumanSide,
 ): (
   hip: IAutoMovieVector3,
   mark: IAutoMovieVector3,
@@ -37,7 +40,7 @@ export function prepareHumanShin(
   time: number,
   exact: boolean,
 ) => IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> {
-  const { thigh, shank } = context.body.measure;
+  const { thigh, shank }: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(context.body, side);
   const segment: number = share * shank;
   const minimum: number = Math.abs(thigh - segment);
   const maximum: number = thigh + segment;

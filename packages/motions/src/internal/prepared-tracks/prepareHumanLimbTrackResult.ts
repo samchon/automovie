@@ -99,6 +99,7 @@ export function prepareHumanLimbTrackResult(
                 ...key.goal,
                 point: seed.wrist.position,
                 rotation: seed.wrist.rotation,
+                ...(seed.knee === undefined ? {} : { bend: seed.knee }),
               },
             };
       return {

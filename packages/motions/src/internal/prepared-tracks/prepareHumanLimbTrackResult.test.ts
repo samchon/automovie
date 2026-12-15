@@ -1,4 +1,4 @@
-import { nclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
@@ -470,6 +470,37 @@ test("takes an authored place curve in place of the fitted one", () => {
   }));
   assert.equal(track.position, authored);
   assertExactReading(seen, [props.keys]);
+});
+
+test("a prescribed curve receives the fitted knee and ankle in the same key frame", (): void => {
+  const { keys }: IScene = scene();
+  const props: IHumanLimbTrackKeys = keys({});
+  const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  const fitted: IHumanLimbKey[] = props.keys.map((key: IHumanLimbKey): IHumanLimbKey => ({
+    ...key,
+    freeAnkle: true,
+    fitted: {
+      swivel: 0,
+      knee: { x: key.time, y: 0.5, z: 0 },
+      wrist: { position: { x: -key.time, y: 0, z: 0 }, rotation },
+    },
+  }));
+  let reads: number = 0;
+  requireMotionValue(prepareHumanLimbTrackResult({
+    ...props,
+    limb: "rightLeg",
+    keys: fitted,
+    position: (given: readonly IHumanLimbKey[]): IAutoMovieMotionHumanPreparedCurve => {
+      ++reads;
+      assert.equal(given.length, fitted.length);
+      for (const { goal, time } of given) {
+        assert.ok(vclose(goal.bend, { x: time, y: 0.5, z: 0 }, 0));
+        assert.ok(vclose(goal.point, { x: -time, y: 0, z: 0 }, 0));
+      }
+      return { times: [0, 1], width: 3, degree: 1, coefficients: [0, -1, 0, 0, 0, 0] };
+    },
+  }));
+  assert.equal(reads, 1);
 });
 
 test("a prescribed drive uses the joint frames that kept the contact fixed", () => {

@@ -22,6 +22,9 @@ export interface IHumanLimbKey {
   /** A knee or shin goal can leave the ankle turn to the fit. */
   freeAnkle?: true;
 
+  /** Fraction from knee to ankle on an automatically oriented material goal. */
+  shinShare?: number;
+
   /** Retain the fitted wrist that holds this material contact. */
   retainFittedWrist?: true;
 
@@ -46,6 +49,8 @@ export interface IHumanLimbKey {
   /** A verified swivel and twist, with the placed wrist in key coordinates. */
   fitted?: Pick<IAutoMovieSwivelSeed, "swivel" | "twist"> & {
     wrist?: IAutoMovieRigidTransform;
+    /** Displayed knee in the same coordinates as the fitted ankle. */
+    knee?: IAutoMovieVector3;
     wristAngles?: IAutoMovieVector3;
   };
 

@@ -62,6 +62,7 @@ export function keyedLimb(
     onRoot?: true;
     observation?: IReachObservation;
     wristAngles?: true;
+    shinShare?: number;
   },
 ): IAutoMovieResult<IKeyedLimb, IAutoMovieMotionError, null> {
   const entry: IHumanLimbKey["goal"] =
@@ -187,6 +188,9 @@ export function keyedLimb(
       ...key,
       goal,
       ...(read.freeAnkle || goal.bendPlaced === true ? { freeAnkle: true as const } : {}),
+      ...(goal.bendPlaced === true && props.shinShare !== undefined && key.time > trajectory.ready
+        ? { shinShare: props.shinShare }
+        : {}),
       ...(read.frame === undefined ? {} : { frame: read.frame }),
       pose: assemble === undefined ? context.entry.pose : assemble(posture).pose,
       ...(trajectory.fixedWristKeys?.has(key.time) === true

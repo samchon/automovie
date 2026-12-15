@@ -281,6 +281,7 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
           }).node,
       });
     const take: AutoMovieMotionHumanPerformance = perform();
+    assert.deepEqual(take.errors, [], "the redirected motion must be admitted before reading its events");
     const [middle, high]: readonly IAutoMovieMotionHumanSegment[] = take.segments("k");
     const rear: AutoMovieHumanSide = AutoMovieMotionHumanGuard.stance(middle!.context).rear;
     const impact: number =

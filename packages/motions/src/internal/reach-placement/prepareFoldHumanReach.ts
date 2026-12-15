@@ -76,7 +76,7 @@ export function prepareFoldHumanReach(
   const segment: number = share * lower;
   const shin: ReturnType<typeof prepareHumanShin> | undefined =
     limb === "leg" && segment > 0 && props.fold === undefined
-      ? prepareHumanShin(context, share)
+      ? prepareHumanShin(context, share, props.side)
       : undefined;
   const middle: AutoMovieHumanoidBone =
     limb === "arm"
