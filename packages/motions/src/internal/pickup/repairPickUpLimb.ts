@@ -25,6 +25,7 @@ import type {
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import type { prepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { HUMAN_CLEARANCE_ROUNDS } from "../pose-clearance/HUMAN_CLEARANCE_ROUNDS";
 import { prepareClosePreparedLimb } from "../prepared-track-sampling/prepareClosePreparedLimb";
@@ -32,7 +33,7 @@ import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlac
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { bendPickUpCurve } from "./bendPickUpCurve";
+import { preparePickUpExcursion } from "./preparePickUpExcursion";
 
 /**
  * Refit one obstructed key on the composed posture, preserving finger tracks.
@@ -56,7 +57,8 @@ export function repairPickUpLimb(
   tangle: ReturnType<typeof prepareArm>,
 ): IAutoMovieMotionHumanPreparedLimb | undefined {
   if (track.weight || track.mask || track.source !== undefined ||
-      track.on !== undefined || time <= start)
+      track.on !== undefined || track.input !== undefined || time <= start ||
+      start < track.start || end > track.end)
     return undefined;
   const { body } = context;
   const limb: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
@@ -75,6 +77,10 @@ export function repairPickUpLimb(
   const swivel: number = prepareReadPreparedScalar(track.swivel)(time);
   const twist: number = prepareReadPreparedScalar(track.twist)(time);
   const radians: number = Math.PI / 180;
+  const { step, limits, prepare } = preparePickUpExcursion(start, time, end);
+  const bendSwivel = prepare("swivel", track.swivel);
+  const bendTwist = prepare("twist", track.twist);
+  const bendPosition = prepare("position", track.position);
   const trial: IAutoMovieMotionHumanPosture = { ...posture, joints: { ...posture.joints } };
   function write(joint: IAutoMovieJointPose): void {
     trial.joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
@@ -97,6 +103,9 @@ export function repairPickUpLimb(
     roll: number,
     displacement?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanPreparedLimb | undefined {
+    if (Math.abs(turn) > limits.swivel || Math.abs(roll) > limits.twist ||
+        (displacement !== undefined && AutoMovieCoreVector3.length(displacement) > limits.position))
+      return undefined;
     const position: IAutoMovieVector3 = displacement === undefined
       ? requested.position : AutoMovieCoreVector3.add(requested.position, displacement);
     place(turn, roll, position);
@@ -112,36 +121,43 @@ export function repairPickUpLimb(
       return undefined;
     if (tangle(bones(assemble(trial).pose), undefined, (x: number): boolean => x > 0) > 0)
       return undefined;
-    return {
-      ...track,
-      swivel: bendPickUpCurve(track.swivel, start, time, end, [turn]),
-      twist: bendPickUpCurve(track.twist, start, time, end, [roll]),
-      position: displacement === undefined ? track.position : bendPickUpCurve(
-        track.position, start, time, end, [displacement.x, displacement.y, displacement.z],
-      ),
-    };
+    const turned: ReturnType<typeof bendSwivel> = bendSwivel([turn]);
+    if (turned === undefined) return undefined;
+    const rolled: ReturnType<typeof bendTwist> = bendTwist([roll]);
+    if (rolled === undefined) return undefined;
+    const moved: ReturnType<typeof bendPosition> = displacement === undefined
+      ? track.position : bendPosition([displacement.x, displacement.y, displacement.z]);
+    return moved === undefined ? undefined
+      : { ...track, swivel: turned, twist: rolled, position: moved };
   }
   const proximal: boolean = segment === chain.upper || segment === chain.lower;
   // Only a proximal collision can be resolved by swivelling a fixed hand.
   if (proximal) {
-    const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb, "key");
     const pose: IAutoMoviePose = assemble(posture).pose;
-    context.work?.({ kind: "fit", operation: "fitHumanLimb", command: "AutoMovieMotionHumanGrip.preparePickUp" });
-    const other: ReturnType<typeof fit> = fit(pose, {
-      point: hand.worldPosition, rotation: hand.worldRotation, bend: elbow.worldPosition,
-    }, [side === "left" ? "right" : "left"]);
-    const seed: IAutoMovieSwivelSeed | null = other.success ? other.value.seed : null;
-    if (seed !== null) {
-      const turned: ReturnType<typeof candidate> = candidate(
-        AutoMovieCoreMath.shortestDegrees(seed.swivel - swivel / radians) * radians,
-        (seed.twist ?? 0) * radians - twist,
-      );
-      if (turned !== undefined) return turned;
+    const shownSeed: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(body, limb)(pose);
+    if (shownSeed !== null) {
+      const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb, "key");
+      context.work?.({ kind: "fit", operation: "fitHumanLimb", command: "AutoMovieMotionHumanGrip.preparePickUp" });
+      const other: ReturnType<typeof fit> = fit(pose, {
+        point: hand.worldPosition, rotation: hand.worldRotation, bend: elbow.worldPosition,
+      }, [side === "left" ? "right" : "left"], undefined, {
+        ...shownSeed,
+        steps: Math.ceil(limits.swivel / step),
+        tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
+      });
+      const seed: IAutoMovieSwivelSeed | null = other.success ? other.value.seed : null;
+      if (seed !== null) {
+        const turned: ReturnType<typeof candidate> = candidate(
+          AutoMovieCoreMath.shortestDegrees(seed.swivel - swivel / radians) * radians,
+          (seed.twist ?? 0) * radians - twist,
+        );
+        if (turned !== undefined) return turned;
+      }
     }
-    const step: number = AutoMovieCoreHingedArmSwivel.reach({});
-    for (let angle: number = step; angle <= 180; angle += step) {
+    // Opposite half-turns share one endpoint but have opposite rates.
+    for (let i: number = 1; i * step <= limits.swivel; ++i) {
       const nearer: ReturnType<typeof candidate> =
-        candidate(angle * radians, 0) ?? candidate(-angle * radians, 0);
+        candidate(i * step, 0) ?? candidate(-i * step, 0);
       if (nearer !== undefined) return nearer;
     }
   }
@@ -185,7 +201,7 @@ export function repairPickUpLimb(
   const reach: number = body.measure.upperArm + body.measure.forearm;
   for (let step: number = 1; step <= HUMAN_CLEARANCE_ROUNDS; ++step) {
     const distance: number = step * radius;
-    if (distance > reach) break;
+    if (distance > reach || distance > limits.position) break;
     const moved: ReturnType<typeof candidate> =
       candidate(0, 0, AutoMovieCoreVector3.scale(axis, distance));
     if (moved !== undefined) return moved;

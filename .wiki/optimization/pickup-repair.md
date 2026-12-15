@@ -50,6 +50,16 @@ The bounded search can miss solutions. Sampled checks cannot prove clearance
 for every instant. Blended and attached tracks keep their existing refusal
 path because a world-space correction does not describe their local goals.
 
+## Bound the repair before fitting
+
+The [unit run](https://github.com/samchon/automovie/actions/runs/49431912189) and [profile](https://github.com/samchon/automovie/actions/runs/49431912258) predate the repair in `301f9f0d0c`. They establish the original refusals. They do not measure the cost of the repair.
+
+Use the shorter side of the excursion to bound the correction at the failed key. A stop-to-stop minimum-jerk change of magnitude D over h seconds peaks at 1.875 D/h. Apply the existing one-step-per-arm-frame continuation rule to the extra swivel, the elbow pronation limit to the twist and the daily reach speed to a free wrist offset. A terminal key has only an incoming side. Opposite half-turns have the same endpoint but follow opposite paths, so retain both directions if the time budget admits them.
+
+Check the resulting curve as well. Preserve the pace already specified by the original path when faster than the correction allowance. Compute the maximum speed on the affected interval at endpoints and stationary points of squared velocity. [Ruckig `14c9814ff00e`](https://github.com/pantor/ruckig/blob/14c9814ff00e/include/ruckig/profile.hpp#L217-L255) checks velocity at interior zero acceleration. For a vector, solve for the zeros of velocity dotted with acceleration using the engine's polynomial roots. The velocity bound applies to the prepared coordinates. Clinical angles after inverse kinematics can vary nonlinearly.
+
+Reuse earlier clear samples outside a correction only when the input pose is unchanged, following [MuJoCo `da8449a12f4c`](https://github.com/google-deepmind/mujoco/blob/da8449a12f4c/src/engine/engine_forward.c#L2628-L2652) and its dependency rule for `mj_forwardSkip`. Inspect new subdivision points and the repaired span with the ordinary posture reader. During the hold, compare the wrist against the original displayed grip on the arm grid and at curve keys. Keep the independent composed collision check at the union of these instants. This sampled check does not certify continuous clearance or wrist contact between reads.
+
 ## Placement and verification
 
 For free yaw, rank each reachable heading by fitted miss plus authored

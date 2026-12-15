@@ -46,3 +46,20 @@ test("an approach via point leaves the lifted wrist on the original path", () =>
     assert.ok(nclose(moved(t).z - read(t).z, t === 0.5 ? -0.02 : 0, 1e-10));
   }
 });
+
+test("splitting a sixth-degree position keeps its analytic path on both sides", () => {
+  const curve: IAutoMovieMotionHumanPreparedCurve = {
+    times: [0, 1], width: 3, degree: 6,
+    coefficients: [
+      0, 0, 0, 0, 0, 0, 1,
+      0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0,
+    ],
+  };
+  const moved = prepareReadPreparedVector(bendPickUpCurve(curve, 0.25, 0.5, 0.75, [0, 0.1, 0]));
+  for (const t of [0.875, 0.6, 0.125, 0.39, 1, 0.875]) {
+    const cube: number = t * t * t;
+    assert.ok(nclose(moved(t).x, cube * cube, 1e-12));
+  }
+  assert.ok(nclose(moved(0.5).y, 0.1, 1e-12));
+});

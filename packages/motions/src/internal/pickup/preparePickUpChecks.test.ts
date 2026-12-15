@@ -1,0 +1,38 @@
+import type { IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { preparePickUpChecks } from "./preparePickUpChecks";
+
+const arm: IAutoMovieMotionHumanPreparedLimb = {
+  type: "limb", limb: "leftArm", start: 0, end: 1,
+  swivel: { times: [0], width: 1, degree: 0, coefficients: [0] },
+  twist: { times: [0], width: 1, degree: 0, coefficients: [0] },
+  position: { times: [0], width: 3, degree: 0, coefficients: [0, 0, 0] },
+  rotation: {
+    times: [0, 0.72], width: 4, degree: 0, coefficients: [0, 0, 0],
+    origins: [0, 0, 0, 1],
+  },
+};
+
+test("subdivision retains clear earlier sites and rechecks each repaired site once", () => {
+  const checks = preparePickUpChecks([0.25, 0.5, 0.75, 1]);
+  const reads: number[] = [];
+  for (let site = checks.next(); site !== undefined; site = checks.next()) {
+    const { start, time, end, tried } = site;
+    reads.push(time);
+    if ((time === 0.75 || time === 0.375) && !tried)
+      checks.changed(start, time, end, arm);
+  }
+  assert.deepEqual(reads, [
+    0.25, 0.5, 0.75, 0.125, 0.375, 0.375, 0.625, 0.75, 0.875, 1,
+  ]);
+  // The original quarter instants and all added midpoints remain in the
+  // displayed audit. The moving wrist has an independent key at 0.72 s.
+  assert.deepEqual(checks.times, [0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]);
+  assert.ok(checks.probes.has(0.72));
+  assert.ok(checks.probes.has(0.3125));
+  const ordered: number[] = [...checks.probes].sort((a, b) => a - b);
+  for (let i: number = 1; i < ordered.length; ++i)
+    assert.ok(ordered[i]! - ordered[i - 1]! <= 1 / 30 + 1e-12);
+});
