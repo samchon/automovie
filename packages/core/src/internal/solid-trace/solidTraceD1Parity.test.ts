@@ -98,6 +98,8 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
       grad: (): [[number, number, number], number] => [[0, 0, 0], 1],
       gt: (): number => -1,
       extra: (): number => 0,
+      angle: (p: readonly [number, number, number]): number =>
+        Math.atan2(p[2], p[0]),
     };
     const t: number = 0.6;
     const guess: [number, number, number, number] = [9.0, 0.55, 4.0, 0.3];

@@ -216,9 +216,11 @@ export function solidTraceSolveSolveOn(
       currentFace1,
     );
   }
-  observation.meeting = null;
-  observation.trial = null;
-  observation.failure = null;
+  if (observation !== undefined) {
+    observation.meeting = null;
+    observation.trial = null;
+    observation.failure = null;
+  }
   let x: AutoMovieSolidChartVector4 = [guess[0], guess[1], guess[2], guess[3]];
   const partStart = solidDomainJet(part, x[0], x[1]);
   if (!partStart.success || partStart.value === null)
@@ -261,8 +263,9 @@ export function solidTraceSolveSolveOn(
 
   for (let step: number = 0; step < SOLID_TRACE_SOLVE_STEPS && gap > tolerance; step++) {
     const J: number[][] = solidTraceSolveJacobian(a, b, law, t);
-    if (observation?.meeting !== undefined && observation.meeting !== null)
-      observation.meeting.jacobian = J;
+    const currentMeeting: AutoMovieCoreSolidTraceSolve.IObservation["meeting"] =
+      observation.meeting;
+    if (currentMeeting !== null) currentMeeting.jacobian = J;
     const dx: number[] | null = AutoMovieCoreMath.solveLinearSystem(
       J,
       r.map((v: number): number => -v),

@@ -98,6 +98,7 @@ export async function runHumanSkinChild(
           workerScript: bundleFilename,
           timeoutMs: batchTimeoutMs,
           deferReady: true,
+          deferSpawn: true,
           ...(resourceLimits === undefined ? {} : { resourceLimits }),
           ...(workerProfile === undefined ? {} : { profile: workerProfile }),
           createFallbackDispatch: createDispatch,
@@ -107,7 +108,14 @@ export async function runHumanSkinChild(
   try {
     prepared = await entry(
       input.spec,
-      pool === undefined ? undefined : { runContact: pool.runContact },
+      pool === undefined
+        ? undefined
+        : {
+            runContact: pool.runContact,
+            onPhase: (name: string): void => {
+              if (name === "pieces") pool.prepare?.();
+            },
+          },
     );
   } finally {
     try {
@@ -154,7 +162,10 @@ function autoContactWorkerCap(spec: unknown): number | undefined {
 interface IPrepareHumanSkinArchiveEntry {
   (
     spec: unknown,
-    host?: { readonly runContact?: IHumanSkinContactRunner },
+    host?: {
+      readonly runContact?: IHumanSkinContactRunner;
+      readonly onPhase?: (name: string) => void;
+    },
   ):
     | { identity: string; archive: Uint8Array }
     | Promise<{ identity: string; archive: Uint8Array }>;

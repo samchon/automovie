@@ -174,7 +174,6 @@ describe("demand-driven D0 and D1 conic evaluators", (): void => {
         coordinates: [],
         indices: [],
         owners: [],
-        surfaces: [],
       },
     };
     const atlasResult: IAutoMovieSolidBody.IAtlasResult =

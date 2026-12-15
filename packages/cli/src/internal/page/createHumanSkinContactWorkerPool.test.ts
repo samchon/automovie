@@ -1674,4 +1674,149 @@ describe("createHumanSkinContactWorkerPool", (): void => {
       }
     }
   });
+
+  test("joint-affine sampleWaves pins each joint to one home worker and deferSpawn skips workers until prepare or runContact", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const context: IHumanSkinContactBakeContext = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.5, 0.5, 0.2, 0.3, 0.4],
+      normals: [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0],
+      indices: null,
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(24),
+        weights: new Float32Array(24),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(6),
+      clearance: 0.001,
+      skeleton: { id: "affine-test", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+
+    // Closing a deferSpawn pool before prepare() or runContact() spawns zero workers.
+    const unusedProfile: IHumanSkinContactWorkerPoolProfile =
+      createHumanSkinContactWorkerPoolProfile();
+    const unusedPool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 4,
+        workerScript,
+        eval: true,
+        deferSpawn: true,
+        startupTimeoutMs: 15_000,
+        timeoutMs: 15_000,
+        profile: unusedProfile,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    assert.equal(unusedProfile.spawnMs, 0);
+    await unusedPool.close();
+    assert.equal(unusedProfile.spawnMs, 0);
+
+    // Joint-affine routing across 4 workers keeps every joint on its home worker
+    // across full and partial waves, matching synchronous 0-worker output bitwise.
+    const waves: readonly (readonly IHumanSkinContactSampleRequest[])[] = [
+      [
+        { jobIndex: 0, angle: 0.9 },
+        { jobIndex: 1, angle: 0.8 },
+        { jobIndex: 2, angle: 0.7 },
+        { jobIndex: 3, angle: 0.6 },
+        { jobIndex: 0, angle: 0.5 },
+        { jobIndex: 1, angle: 0.4 },
+        { jobIndex: 2, angle: 0.3 },
+        { jobIndex: 3, angle: 0.2 },
+      ],
+      [
+        { jobIndex: 1, angle: 0.45 },
+        { jobIndex: 3, angle: 0.25 },
+      ],
+    ];
+    const syncPool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 0,
+        workerScript,
+        eval: true,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    const expected: IHumanSkinContactSampleResult[][] = syncPool.runContact(
+      (exec: IHumanSkinContactExecutor): IHumanSkinContactSampleResult[][] =>
+        exec.withBakeContext(
+          context,
+          (
+            sampleWave: (
+              req: readonly IHumanSkinContactSampleRequest[],
+            ) => IHumanSkinContactSampleResult[],
+          ): IHumanSkinContactSampleResult[][] =>
+            waves.map(
+              (
+                wave: readonly IHumanSkinContactSampleRequest[],
+              ): IHumanSkinContactSampleResult[] => sampleWave(wave),
+            ),
+        ),
+    );
+    await syncPool.close();
+
+    const affineProfile: IHumanSkinContactWorkerPoolProfile =
+      createHumanSkinContactWorkerPoolProfile();
+    const affinePool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 4,
+        workerScript,
+        eval: true,
+        deferReady: true,
+        deferSpawn: true,
+        startupTimeoutMs: 15_000,
+        timeoutMs: 15_000,
+        profile: affineProfile,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    try {
+      assert.equal(affineProfile.spawnMs, 0);
+      affinePool.prepare?.();
+      assert.ok(affineProfile.spawnMs >= 0);
+      const actual: IHumanSkinContactSampleResult[][] = affinePool.runContact(
+        (exec: IHumanSkinContactExecutor): IHumanSkinContactSampleResult[][] =>
+          exec.withBakeContext(
+            context,
+            (
+              sampleWave: (
+                req: readonly IHumanSkinContactSampleRequest[],
+              ) => IHumanSkinContactSampleResult[],
+            ): IHumanSkinContactSampleResult[][] =>
+              waves.map(
+                (
+                  wave: readonly IHumanSkinContactSampleRequest[],
+                ): IHumanSkinContactSampleResult[] => sampleWave(wave),
+              ),
+          ),
+      );
+      assert.equal(actual.length, expected.length);
+      for (let w: number = 0; w < expected.length; ++w) {
+        assert.equal(actual[w]!.length, expected[w]!.length);
+        for (let i: number = 0; i < expected[w]!.length; ++i) {
+          assert.deepEqual(
+            Array.from(actual[w]![i]!.vertices),
+            Array.from(expected[w]![i]!.vertices),
+          );
+          assert.deepEqual(
+            Array.from(actual[w]![i]!.shifts),
+            Array.from(expected[w]![i]!.shifts),
+          );
+        }
+      }
+      assert.deepEqual(affineProfile.perWorker[0]!.distinctJobs, [0]);
+      assert.deepEqual(affineProfile.perWorker[1]!.distinctJobs, [1]);
+      assert.deepEqual(affineProfile.perWorker[2]!.distinctJobs, [2]);
+      assert.deepEqual(affineProfile.perWorker[3]!.distinctJobs, [3]);
+      assert.equal(affineProfile.perWorker[0]!.sampleRequests, 2);
+      assert.equal(affineProfile.perWorker[1]!.sampleRequests, 3);
+      assert.equal(affineProfile.perWorker[2]!.sampleRequests, 2);
+      assert.equal(affineProfile.perWorker[3]!.sampleRequests, 3);
+    } finally {
+      await affinePool.close();
+    }
+  });
 });

@@ -6,6 +6,11 @@ export interface IHumanSkinContactWorkerPool {
   readonly workerCount: number;
   /** Deterministic session runner placing all task results at their input index. */
   readonly runContact: IHumanSkinContactRunner;
+  /**
+   * Begin spawning compute workers when created with `deferSpawn: true`.
+   * Idempotent; no-op when workers are already started or `workerCount === 0`.
+   */
+  prepare?(): void;
   /** Terminate all worker threads and release their message ports. */
   close(): Promise<void>;
 }

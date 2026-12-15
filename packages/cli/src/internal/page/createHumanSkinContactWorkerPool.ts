@@ -46,14 +46,17 @@ export async function createHumanSkinContactWorkerPool(
 ): Promise<IHumanSkinContactWorkerPool> {
   const profile: IHumanSkinContactWorkerPoolProfile | undefined =
     options.profile;
-  const spawnStart: number = profile === undefined ? 0 : performance.now();
   const workerCount: number = Math.max(
     0,
     Math.min(MAX_POOL_WORKERS, Math.floor(options.workerCount)),
   );
+  const spawnStart: number =
+    profile === undefined || workerCount !== 0 ? 0 : performance.now();
   if (profile !== undefined) {
     profile.workerCount = workerCount;
-    profile.deferReady = options.deferReady === true && workerCount >= 1;
+    profile.deferReady =
+      (options.deferReady === true || options.deferSpawn === true) &&
+      workerCount >= 1;
     profile.perWorker.length = 0;
     for (let w: number = 0; w < workerCount; ++w)
       profile.perWorker.push({
@@ -228,6 +231,20 @@ export async function createHumanSkinContactWorkerPool(
     closing = true;
     closed = true;
     clearSharedGeometryCache();
+    if (!started) {
+      try {
+        fatalChannel.port1.close();
+      } catch {
+        // Ignore already-closed port.
+      }
+      try {
+        fatalChannel.port2.close();
+      } catch {
+        // Ignore already-closed port.
+      }
+      closePromise ??= Promise.resolve();
+      return closePromise;
+    }
     closePromise ??= terminatePool(
       monitor,
       (): boolean => monitorExited,
@@ -309,7 +326,10 @@ export async function createHumanSkinContactWorkerPool(
     }
   }
 
-  try {
+  function ensureStarted(): void {
+    if (started || closed || closing || terminalError !== undefined) return;
+    const localSpawnStart: number =
+      profile === undefined ? 0 : performance.now();
     const workerRequestPorts: MessagePort[] = [];
     const workerReplyPorts: MessagePort[] = [];
     for (let w: number = 0; w < workerCount; ++w) {
@@ -370,17 +390,22 @@ export async function createHumanSkinContactWorkerPool(
         ),
       );
     });
-    if (options.deferReady === true) {
-      started = true;
-      if (terminalError !== undefined) throw terminalError;
-    } else {
-      await awaitMonitorReady(monitor, startupTimeoutMs);
-      ready = true;
-      started = true;
-      if (terminalError !== undefined) throw terminalError;
-    }
+    started = true;
     if (profile !== undefined)
-      profile.spawnMs += Math.max(0, performance.now() - spawnStart);
+      profile.spawnMs += Math.max(0, performance.now() - localSpawnStart);
+  }
+
+  try {
+    if (options.deferSpawn !== true) {
+      ensureStarted();
+      if (options.deferReady === true) {
+        if (terminalError !== undefined) throw terminalError;
+      } else {
+        await awaitMonitorReady(monitor!, startupTimeoutMs);
+        ready = true;
+        if (terminalError !== undefined) throw terminalError;
+      }
+    }
   } catch (error: unknown) {
     started = true;
     await ensureClosing();
@@ -390,6 +415,17 @@ export async function createHumanSkinContactWorkerPool(
   function waitReady(): void {
     if (ready) return;
     assertUsable();
+    if (!started) {
+      try {
+        ensureStarted();
+      } catch (spawnError: unknown) {
+        throw poison(
+          spawnError instanceof Error
+            ? spawnError
+            : new Error(String(spawnError)),
+        );
+      }
+    }
     const waitStart: number = profile === undefined ? 0 : performance.now();
     try {
       if (Atomics.load(control, CTRL_READY) >= workerCount) {
@@ -476,14 +512,15 @@ export async function createHumanSkinContactWorkerPool(
     if (terminalError !== undefined) throw terminalError;
   }
 
-  function drainReplies<R extends IWorkerReply>(
-    count: number,
+  function drainWorkerReplies<R extends IWorkerReply>(
+    workerIds: readonly number[],
     expectedBatchId: number,
   ): R[] {
-    const replies: R[] = new Array<R>(count);
+    const replies: R[] = new Array<R>(workerIds.length);
     let firstTaskError: Error | undefined;
     let firstProtocolError: Error | undefined;
-    for (let w: number = 0; w < count; ++w) {
+    for (let i: number = 0; i < workerIds.length; ++i) {
+      const w: number = workerIds[i]!;
       const message: { message: unknown } | undefined = receiveMessageOnPort(
         replyPorts[w]!,
       );
@@ -506,11 +543,20 @@ export async function createHumanSkinContactWorkerPool(
         );
         continue;
       }
-      replies[w] = reply;
+      replies[i] = reply;
     }
     if (firstProtocolError !== undefined) throw poison(firstProtocolError);
     if (firstTaskError !== undefined) throw firstTaskError;
     return replies;
+  }
+
+  function drainReplies<R extends IWorkerReply>(
+    count: number,
+    expectedBatchId: number,
+  ): R[] {
+    const ids: number[] = new Array<number>(count);
+    for (let w: number = 0; w < count; ++w) ids[w] = w;
+    return drainWorkerReplies<R>(ids, expectedBatchId);
   }
 
   function postOrPoison(workerIndex: number, message: unknown): void {
@@ -952,57 +998,57 @@ export async function createHumanSkinContactWorkerPool(
               profile.sampleWaves.items += count;
             }
             try {
-              if (workerCount > 1 && count > workerCount) {
+              if (workerCount > 1) {
                 if (profile !== undefined)
-                  profile.sampleWaves.queueBatches += 1;
-                // Order heaviest flexion samples first and zero-cost rest angles
-                // last so dynamic atomic claiming avoids arm-vs-leg wave stalls
-                // while scattering outputs bit-identically by request index.
-                const order: number[] = new Array<number>(count);
-                for (let i: number = 0; i < count; ++i) order[i] = i;
-                order.sort((a: number, b: number): number => {
-                  const ra: IHumanSkinContactSampleRequest = requests[a]!;
-                  const rb: IHumanSkinContactSampleRequest = requests[b]!;
-                  return (
-                    rb.angle - ra.angle ||
-                    rb.jobIndex - ra.jobIndex ||
-                    a - b
-                  );
-                });
-                const queuedRequests: IQueuedSampleRequest[] =
-                  new Array<IQueuedSampleRequest>(count);
-                for (let i: number = 0; i < count; ++i) {
-                  const index: number = order[i]!;
-                  queuedRequests[i] = { index, request: requests[index]! };
+                  profile.sampleWaves.sliceBatches += 1;
+                // Static joint-affine routing (oneTBB affinity_partitioner model):
+                // keep each joint's stateful `prepareMeshContact` projector and
+                // `restCache` resident on one home worker across all refinement
+                // waves while scattering replies bit-identically by request index.
+                const buckets: IHumanSkinContactSampleRequest[][] =
+                  new Array<IHumanSkinContactSampleRequest[]>(workerCount);
+                const bucketIndices: number[][] = new Array<number[]>(
+                  workerCount,
+                );
+                for (let w: number = 0; w < workerCount; ++w) {
+                  buckets[w] = [];
+                  bucketIndices[w] = [];
                 }
+                for (let i: number = 0; i < count; ++i) {
+                  const req: IHumanSkinContactSampleRequest = requests[i]!;
+                  const w: number =
+                    ((req.jobIndex % workerCount) + workerCount) % workerCount;
+                  buckets[w]!.push(req);
+                  bucketIndices[w]!.push(i);
+                }
+                const activeWorkers: number[] = [];
+                for (let w: number = 0; w < workerCount; ++w)
+                  if (buckets[w]!.length > 0) activeWorkers.push(w);
                 const batchId: number = nextBatchId++;
                 Atomics.store(control, CTRL_FAILED, 0);
-                Atomics.store(control, CTRL_NEXT_TASK, 0);
-                Atomics.store(control, CTRL_PENDING, workerCount);
-                const message: {
-                  readonly type: "sample-wave-queue";
-                  readonly batchId: number;
-                  readonly requests: readonly IQueuedSampleRequest[];
-                  readonly profile?: boolean;
-                } =
-                  profile === undefined
-                    ? {
-                        type: "sample-wave-queue",
-                        batchId,
-                        requests: queuedRequests,
-                      }
-                    : {
-                        type: "sample-wave-queue",
-                        batchId,
-                        requests: queuedRequests,
-                        profile: true,
-                      };
-                for (let w: number = 0; w < workerCount; ++w)
-                  postOrPoison(w, message);
+                Atomics.store(control, CTRL_PENDING, activeWorkers.length);
+                for (let i: number = 0; i < activeWorkers.length; ++i) {
+                  const w: number = activeWorkers[i]!;
+                  postOrPoison(
+                    w,
+                    profile === undefined
+                      ? {
+                          type: "sample-wave",
+                          batchId,
+                          requests: buckets[w]!,
+                        }
+                      : {
+                          type: "sample-wave",
+                          batchId,
+                          requests: buckets[w]!,
+                          profile: true,
+                        },
+                  );
+                }
                 const waitStart: number =
                   profile === undefined ? 0 : performance.now();
                 try {
-                  waitBatch(workerCount);
+                  waitBatch(activeWorkers.length);
                 } finally {
                   if (profile !== undefined)
                     profile.sampleWaves.waitMs += Math.max(
@@ -1013,42 +1059,40 @@ export async function createHumanSkinContactWorkerPool(
                 const drainStart: number =
                   profile === undefined ? 0 : performance.now();
                 try {
-                  const replies: ISampleQueueReply[] =
-                    drainReplies<ISampleQueueReply>(workerCount, batchId);
+                  const replies: ISampleReply[] =
+                    drainWorkerReplies<ISampleReply>(activeWorkers, batchId);
                   const out: (IHumanSkinContactSampleResult | undefined)[] =
                     new Array<IHumanSkinContactSampleResult | undefined>(
                       count,
                     ).fill(undefined);
                   let received: number = 0;
-                  for (let w: number = 0; w < workerCount; ++w) {
-                    const reply: ISampleQueueReply = replies[w]!;
+                  for (let i: number = 0; i < activeWorkers.length; ++i) {
+                    const w: number = activeWorkers[i]!;
+                    const reply: ISampleReply = replies[i]!;
+                    const indicesForWorker: number[] = bucketIndices[w]!;
+                    if (reply.results.length !== indicesForWorker.length) {
+                      throw poison(
+                        new Error(
+                          `Contact worker ${w} returned ${reply.results.length}/${indicesForWorker.length} sample-wave results.`,
+                        ),
+                      );
+                    }
                     if (profile !== undefined) {
                       const stats: IHumanSkinContactWorkerStats =
                         profile.perWorker[w]!;
-                      stats.sampleRequests += reply.items.length;
+                      stats.sampleRequests += reply.results.length;
                       stats.transferableBuffers +=
                         reply.transferredBuffers ?? 0;
                     }
-                    for (const item of reply.items) {
-                      if (
-                        item.index < 0 ||
-                        item.index >= count ||
-                        item.result === undefined ||
-                        out[item.index] !== undefined
-                      ) {
-                        throw poison(
-                          new Error(
-                            `Contact worker ${w} returned invalid sample-wave index ${item.index}.`,
-                          ),
-                        );
-                      }
+                    for (let k: number = 0; k < reply.results.length; ++k) {
+                      const origIndex: number = indicesForWorker[k]!;
                       if (profile !== undefined)
                         recordWorkerJob(
                           profile,
                           profile.perWorker[w]!,
-                          requests[item.index]!.jobIndex,
+                          requests[origIndex]!.jobIndex,
                         );
-                      out[item.index] = item.result;
+                      out[origIndex] = reply.results[k]!;
                       ++received;
                     }
                   }
@@ -1185,6 +1229,18 @@ export async function createHumanSkinContactWorkerPool(
 
   return {
     workerCount,
+    prepare(): void {
+      if (closed || closing || terminalError !== undefined) return;
+      try {
+        ensureStarted();
+      } catch (spawnError: unknown) {
+        poison(
+          spawnError instanceof Error
+            ? spawnError
+            : new Error(String(spawnError)),
+        );
+      }
+    },
     runContact<T>(run: (exec: IHumanSkinContactExecutor) => T): T {
       assertUsable();
       waitReady();
@@ -1240,14 +1296,6 @@ interface ISampleReply extends IWorkerReply {
   readonly transferredBuffers?: number;
 }
 
-interface ISampleQueueReply extends IWorkerReply {
-  readonly items: readonly {
-    readonly index: number;
-    readonly result: IHumanSkinContactSampleResult;
-  }[];
-  readonly transferredBuffers?: number;
-}
-
 /** Upper bound on distinct job indices stored per worker in diagnostic telemetry. */
 const MAX_TRACKED_DISTINCT_JOBS: number = 64;
 
@@ -1297,11 +1345,6 @@ interface IQueuedFieldTask {
   readonly segment: readonly number[] | null;
   readonly joined: readonly [boolean, boolean];
   readonly samples: number;
-}
-
-interface IQueuedSampleRequest {
-  readonly index: number;
-  readonly request: IHumanSkinContactSampleRequest;
 }
 
 /** Format any thrown value into a concise message string. */

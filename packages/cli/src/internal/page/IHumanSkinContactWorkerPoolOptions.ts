@@ -30,6 +30,12 @@ export interface IHumanSkinContactWorkerPoolOptions {
    * with single-threaded construction and realization.
    */
   readonly deferReady?: boolean;
+  /**
+   * Defer spawning the monitor and compute workers until `pool.prepare()` or
+   * the first `runContact` call (implies `deferReady: true`), preventing early
+   * worker bundle-parse contention during CPU-bound construction and realization.
+   */
+  readonly deferSpawn?: boolean;
   /** Pure in-process dispatcher used when `workerCount === 0`. */
   readonly createFallbackDispatch: () => IHumanSkinContactWorkerDispatch;
   /**
