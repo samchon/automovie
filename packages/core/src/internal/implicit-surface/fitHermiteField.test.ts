@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { powBinary64 } from "../binary64/binary64Operations";
+import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
+import { solveFlatDenseSystem } from "../dense-linear-algebra/solveFlatDenseSystem";
 import type { IHermiteField } from "./IHermiteField";
 import { evaluateHermiteField } from "./evaluateHermiteField";
 import { fitHermiteField } from "./fitHermiteField";
@@ -62,5 +65,59 @@ describe("fitHermiteField", (): void => {
         assert.ok(Math.abs(numeric - analytic[axis]!) < 1e-6, `${numeric} ${analytic[axis]}`);
       }
     }
+  });
+
+  it("matches legacy number[][] solveDenseSystem bitwise (0 ULP) and returns null on singular input", (): void => {
+    const subCount: number = 10;
+    const subCentres: number[] = centres.slice(0, subCount * 3);
+    const subNormals: number[] = normals.slice(0, subCount * 3);
+    const rows: number[][] = [];
+    const right: number[] = [];
+    for (let k: number = 0; k < subCount; ++k) {
+      const value: number[] = [];
+      const grad: number[][] = [[], [], []];
+      for (let j: number = 0; j < subCount; ++j) {
+        const ux: number = subCentres[3 * k]! - subCentres[3 * j]!;
+        const uy: number = subCentres[3 * k + 1]! - subCentres[3 * j + 1]!;
+        const uz: number = subCentres[3 * k + 2]! - subCentres[3 * j + 2]!;
+        const u: number[] = [ux, uy, uz];
+        const r: number = Math.hypot(ux, uy, uz);
+        value.push(powBinary64(r, 3), 3 * r * ux, 3 * r * uy, 3 * r * uz);
+        for (let b: number = 0; b < 3; ++b) {
+          grad[b]!.push(3 * r * u[b]!);
+          for (let a: number = 0; a < 3; ++a)
+            grad[b]!.push(
+              r === 0 ? 0 : 3 * ((u[a]! * u[b]!) / r + (a === b ? r : 0)),
+            );
+        }
+      }
+      rows.push(value, ...grad);
+      right.push(
+        0,
+        subNormals[3 * k]!,
+        subNormals[3 * k + 1]!,
+        subNormals[3 * k + 2]!,
+      );
+    }
+    const legacy: number[] | null = solveDenseSystem(rows, right);
+    assert.ok(legacy !== null);
+    const fastField: IHermiteField | null = fitHermiteField(
+      subCentres,
+      subNormals,
+    );
+    assert.ok(fastField !== null);
+    for (let j: number = 0; j < subCount; ++j) {
+      assert.ok(Object.is(fastField.alphas[j], legacy[4 * j]));
+      assert.ok(Object.is(fastField.betas[3 * j], legacy[4 * j + 1]));
+      assert.ok(Object.is(fastField.betas[3 * j + 1], legacy[4 * j + 2]));
+      assert.ok(Object.is(fastField.betas[3 * j + 2], legacy[4 * j + 3]));
+    }
+    // Singular duplicate-centre input must return null identically.
+    const singularMatrix: Float64Array = new Float64Array(2 * 3);
+    assert.equal(solveFlatDenseSystem(singularMatrix, 2, 1), null);
+    assert.equal(
+      fitHermiteField([0, 0, 0, 0, 0, 0], [1, 0, 0, 1, 0, 0]),
+      null,
+    );
   });
 });
