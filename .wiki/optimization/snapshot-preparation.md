@@ -14,4 +14,6 @@ At each support station, rotating the grip around its axis depends on the statio
 
 ## Verification
 
+The staged presentation regression supplies a different forearm trajectory on each solve. A fixed lead must bind once, while a tracked lead must solve again. A reach or rule refusal at placement retries the same roll once with the original primitives. The successful retry keeps the lead and support warnings in order and drops the failed placement's warning. A parameter refusal stops immediately. A refused support leaves the leading preview without events. The test uses the production composer with synthetic arm trajectories, so it isolates reuse from inverse kinematics and cannot establish physical clearance.
+
 The composer tests count preparations and exercise both lead sides, placement refusal, channel overlap and reverse reads. The station tests check ordered turn angles, frame identity within each station and isolation after moving the target. These tests await batch execution. Integrated verification must still cover moving subjects, lens aim, both hands, coupled collision and fallback cases, the website job and the motion profile. No post-change timing or visual result is available yet.

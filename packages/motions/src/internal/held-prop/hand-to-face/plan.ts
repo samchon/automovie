@@ -78,7 +78,9 @@ import type { ITooled } from "./ITooled";
 import { ROWS as HAND_TO_FACE_ROWS } from "./ROWS";
 import { admitHold } from "./admitHold";
 import { admitTask } from "./admitTask";
+import { composeHeldPresentation } from "./composeHeldPresentation";
 import { prepareAimedFaceGrip } from "./prepareAimedFaceGrip";
+import { retryablePresentation } from "./retryablePresentation";
 import { turnResolution as handToFaceTurnResolution } from "./turnResolution";
 
 /*
@@ -638,67 +640,31 @@ export function plan(
         primitives.push(...touch.value);
       }
       if (support && propInHand !== undefined && p.other !== undefined) {
-        // The support fits against this roll's exact lead. Only a single
-        // full-span playback can keep that fit when the other arm is added.
-        const arms = primitives.flatMap(({ armPlan }) =>
-          armPlan === undefined ? [] : [armPlan],
-        );
-        const arm = arms.length === 1 ? arms[0] : undefined;
-        const fixed: boolean =
-          arm?.stage !== undefined &&
-          arm.carry.side === first &&
-          arm.carry.span?.start === 0 &&
-          arm.carry.span.end === clock.end &&
-          arm.carry.tracked !== true &&
-          arm.carry.attitude === undefined;
-        let leadWriters: readonly IAutoMovieMotionHumanPrimitive[] = primitives;
-        const leading: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
-          {
-            base,
-            clock,
-            primitives,
+        const handle: string = p.other;
+        return composeHeldPresentation(
+          { base, clock, primitives },
+          first,
+          warnings,
+          (lead: IAutoMovieMotionHumanActionPlan): ReturnType<typeof planHumanHeldSupport> => {
+            const strokeStart: number = clock.time("strokeStart");
+            const ready: number = clock.time("ready");
+            const relax: number = clock.time("relax");
+            return planHumanHeldSupport({
+              context,
+              clock,
+              held: propInHand,
+              handle,
+              lead,
+              span: {
+                start: ready,
+                ready: strokeStart,
+                relax: relax - (strokeStart - ready),
+                end: relax,
+              },
+            });
           },
-          fixed ? (writers): void => { leadWriters = writers; } : undefined,
+          finish,
         );
-        warnings.push(...(leading.warnings ?? []));
-        if (!leading.success)
-          return warnings.length === 0 ? leading : { ...leading, warnings };
-        const lead: NonNullable<typeof leading.value> = leading.value;
-        const strokeStart: number = clock.time("strokeStart");
-        const ready: number = clock.time("ready");
-        const relax: number = clock.time("relax");
-        const prepare: number = strokeStart - ready;
-        const supported: ReturnType<typeof planHumanHeldSupport> = planHumanHeldSupport(
-          {
-            context,
-            clock,
-            held: propInHand,
-            handle: p.other,
-            lead,
-            span: {
-              start: ready,
-              ready: strokeStart,
-              relax: relax - prepare,
-              end: relax,
-            },
-          },
-        );
-        warnings.push(...(supported.warnings ?? []));
-        if (!supported.success) return {
-          ...supported,
-          value: { ...lead, events: [] },
-          ...(warnings.length === 0 ? {} : { warnings }),
-        };
-        if (leadWriters !== primitives) {
-          const retained: ReturnType<typeof plan> = finish(
-            [...leadWriters, ...supported.value],
-            [...warnings],
-          );
-          if (retained.success || !retryable(retained.errors)) return retained;
-          // A coupled reach or clearance refusal still gets the original
-          // whole solve on this roll before trying another roll.
-        }
-        primitives.push(...supported.value);
       }
       return finish(primitives, warnings);
 
@@ -760,15 +726,12 @@ export function plan(
         return withContactWarnings(readPreparedHumanPlan(value), candidate);
       }
     };
-    function retryable(errors: readonly IAutoMovieMotionError[]): boolean {
-      return errors.every(({ kind }) => kind === "reach" || kind === "rule");
-    }
     if (limits?.length !== 2) return present(undefined, warnings);
     function admit(roll?: number): ReturnType<typeof plan> {
       return present(roll, [...warnings]);
     }
     const initial: ReturnType<typeof plan> = admit();
-    if (initial.success || !retryable(initial.errors))
+    if (initial.success || !retryablePresentation(initial.errors))
       return initial;
     // A roll accepted by the lead arm may put the support beyond the other
     // arm. Pin the roll about the two material sites and admit both arms.
