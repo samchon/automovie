@@ -922,11 +922,22 @@ export function HumanMountOnPlan(
       crossingSwing !== null && t > crossingSwing[0] && t < crossingSwing[1]
     );
   }
+  const held: IAutoMovieMotionHumanPosture | undefined =
+    seatedKey === undefined
+      ? undefined
+      : {
+          ...seatedKey.posture,
+          limbs: {
+            leftLeg: seatedKey.feet.left,
+            rightLeg: seatedKey.feet.right,
+          },
+        };
   const carry: SitCarriedPose = sitCarriedPrepare(
     context,
     seat,
     duration,
     contacts,
+    material?.reader.prepareSite === undefined ? undefined : held,
   );
   const materialReader: IAutoMovieMotionHumanPropReader | undefined =
     material?.reader;
@@ -1003,16 +1014,6 @@ export function HumanMountOnPlan(
           position: seatedKey.posture.root,
           rotation: humanPostureHeading(seatedKey.posture),
         });
-  const held: IAutoMovieMotionHumanPosture | undefined =
-    seatedKey === undefined
-      ? undefined
-      : {
-          ...seatedKey.posture,
-          limbs: {
-            leftLeg: seatedKey.feet.left,
-            rightLeg: seatedKey.feet.right,
-          },
-        };
   function settledAt(t: number): IAutoMovieMotionHumanPosture {
     const posture: IAutoMovieMotionHumanPosture = carry(held!, t);
     if (siteAt === undefined || localHeld === undefined) return posture;

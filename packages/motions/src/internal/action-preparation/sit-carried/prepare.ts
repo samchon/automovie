@@ -32,6 +32,8 @@ import { prepareGroundWindows } from "./prepareGroundWindows";
  * Parameter seat: The seat, read where its carrier stands at the sit's start.
  * Parameter duration: The plan's length, seconds.
  * Parameter contacts: The mount's explicit ground and carrier contact windows.
+ * Parameter anchored: A fixed seated key whose caller places the pelvis
+ * directly on the live seat after carrying the feet.
  * Returns: The frame change shared by preparation and the displayed posture.
  */
 export function prepare(
@@ -39,12 +41,15 @@ export function prepare(
   seat: IAutoMovieMotionHumanSeated.ISeat,
   duration: number,
   contacts?: readonly IAutoMovieMotionHumanContactWindow[],
+  anchored?: IAutoMovieMotionHumanPosture,
 ): SitCarriedPose {
   if (seat.carrier === undefined) return (posture) => posture;
   const read: IAutoMovieMotionHumanPropReader = context.prop(seat.carrier);
   const origin: IAutoMovieRigidTransform = read.frame(context.offset);
   const carry: ReturnType<typeof prepareCarryHumanPosture> =
     prepareCarryHumanPosture(origin);
+  const held: ReturnType<typeof carry> | undefined =
+    anchored === undefined ? undefined : carry(anchored);
   const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     origin.rotation,
   );
@@ -141,7 +146,8 @@ export function prepare(
     const clamped: number = Math.min(duration, Math.max(0, t));
     const film: number = context.offset + clamped;
     const now: IAutoMovieRigidTransform = read.frame(film);
-    const posture: IAutoMovieMotionHumanPosture = carry(source)(now);
+    const posture: IAutoMovieMotionHumanPosture =
+      source === anchored && held !== undefined ? held(now) : carry(source)(now);
     for (const { side, grounded, part } of feet) {
       const left: boolean = side === "left";
       const raw: IAutoMovieHumanLimbGoal | undefined = left
@@ -211,6 +217,9 @@ export function prepare(
       if (left) posture.limbs.leftLeg = carriedGoal;
       else posture.limbs.rightLeg = carriedGoal;
     }
+    // The seat anchor replaces the whole root frame. The rigid root above
+    // remains its fallback when the live site has no displayed frame.
+    if (source === anchored) return posture;
     const moved: IAutoMovieVector3 | undefined =
       seatOffset === undefined || seatAt === undefined
         ? undefined
