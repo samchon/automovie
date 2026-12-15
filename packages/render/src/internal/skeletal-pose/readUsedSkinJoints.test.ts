@@ -40,4 +40,119 @@ describe("readUsedSkinJoints", (): void => {
     weights1.needsUpdate = true;
     assert.deepEqual([...readUsedSkinJoints(indices, weights, indices1, weights1)], [2, 12, 300, 400]);
   });
+
+  test("reads Float16BufferAttribute indices and weights through Three's half-float accessors", (): void => {
+    // IEEE-754 half-float bit patterns: 1.0 -> 0x3c00 (15360), 3.0 -> 0x4200 (16896),
+    // -0.0 -> 0x8000 (32768, nonzero raw bits but numerically zero via getX/Y/Z/W).
+    const halfIndices: THREE.Float16BufferAttribute = new THREE.Float16BufferAttribute(
+      new Uint16Array([
+        THREE.DataUtils.toHalfFloat(1),
+        THREE.DataUtils.toHalfFloat(3),
+        THREE.DataUtils.toHalfFloat(5),
+        THREE.DataUtils.toHalfFloat(7),
+      ]),
+      4,
+    );
+    const halfWeights: THREE.Float16BufferAttribute = new THREE.Float16BufferAttribute(
+      new Uint16Array([
+        THREE.DataUtils.toHalfFloat(1),
+        0x8000,
+        THREE.DataUtils.toHalfFloat(0.25),
+        THREE.DataUtils.toHalfFloat(0),
+      ]),
+      4,
+    );
+    // Accessor-equivalent result must decode joints [1, 5], never raw uint16 codes
+    // [15360, 16896, ...] and must treat -0.0 (0x8000) as zero weight.
+    assert.deepEqual([...readUsedSkinJoints(halfIndices, halfWeights)], [1, 5]);
+  });
+
+  test("stays reentrant when a custom weight accessor triggers a nested readUsedSkinJoints call", (): void => {
+    const innerIndices: THREE.BufferAttribute = new THREE.BufferAttribute(
+      Uint16Array.of(9, 10, 0, 0),
+      4,
+    );
+    const innerWeights: THREE.BufferAttribute = new THREE.BufferAttribute(
+      Float32Array.of(0.6, 0.4, 0, 0),
+      4,
+    );
+    const outerIndices: THREE.BufferAttribute = new THREE.BufferAttribute(
+      Uint16Array.of(1, 4, 0, 0),
+      4,
+    );
+    const outerWeights: THREE.BufferAttribute = new THREE.BufferAttribute(
+      Float32Array.of(0.5, 0.5, 0, 0),
+      4,
+    );
+    let innerSeen: number[] = [];
+    const baseGetY: (index: number) => number =
+      THREE.BufferAttribute.prototype.getY;
+    outerWeights.getY = function (index: number): number {
+      innerSeen = [...readUsedSkinJoints(innerIndices, innerWeights)];
+      return baseGetY.call(this, index);
+    };
+    assert.deepEqual([...readUsedSkinJoints(outerIndices, outerWeights)], [1, 4]);
+    assert.deepEqual(innerSeen, [9, 10]);
+  });
+
+  test("caches used joints across repeated calls, scales linearly with vertex count, isolates unrelated meshes, and rescans once on version change", (): void => {
+    class CountingWeightAttribute extends THREE.BufferAttribute {
+      public getXCalls: number = 0;
+
+      public constructor(values: Float32Array) {
+        super(values, 4);
+      }
+
+      public override getX(index: number): number {
+        this.getXCalls += 1;
+        return super.getX(index);
+      }
+    }
+
+    const buildPair = (
+      vertexCount: number,
+      jointA: number,
+      jointB: number,
+    ): {
+      readonly indices: THREE.BufferAttribute;
+      readonly weights: CountingWeightAttribute;
+    } => {
+      const idx: Uint16Array = new Uint16Array(vertexCount * 4);
+      const wgt: Float32Array = new Float32Array(vertexCount * 4);
+      for (let v: number = 0; v < vertexCount; ++v) {
+        idx[4 * v] = jointA;
+        idx[4 * v + 1] = jointB;
+        wgt[4 * v] = 0.6;
+        wgt[4 * v + 1] = 0.4;
+      }
+      return {
+        indices: new THREE.Uint16BufferAttribute(idx, 4),
+        weights: new CountingWeightAttribute(wgt),
+      };
+    };
+
+    const meshA = buildPair(8, 2, 5);
+    const meshB = buildPair(64, 7, 11);
+
+    // Cold scan reads exact V=8 vertices once; 25 repeated calls perform 0 additional reads.
+    assert.deepEqual([...readUsedSkinJoints(meshA.indices, meshA.weights)], [2, 5]);
+    assert.equal(meshA.weights.getXCalls, 8);
+    for (let i: number = 0; i < 25; ++i)
+      assert.deepEqual([...readUsedSkinJoints(meshA.indices, meshA.weights)], [2, 5]);
+    assert.equal(meshA.weights.getXCalls, 8);
+
+    // Unrelated mesh B (8x vertices) scales strictly linearly (exact 64 reads)
+    // and never invalidates mesh A's cached entry.
+    assert.deepEqual([...readUsedSkinJoints(meshB.indices, meshB.weights)], [7, 11]);
+    assert.equal(meshB.weights.getXCalls, 64);
+    assert.deepEqual([...readUsedSkinJoints(meshA.indices, meshA.weights)], [2, 5]);
+    assert.equal(meshA.weights.getXCalls, 8);
+
+    // Changing weights version invalidates cache and triggers exact 1 rescan (+8 reads).
+    meshA.weights.needsUpdate = true;
+    assert.deepEqual([...readUsedSkinJoints(meshA.indices, meshA.weights)], [2, 5]);
+    assert.equal(meshA.weights.getXCalls, 16);
+    assert.deepEqual([...readUsedSkinJoints(meshA.indices, meshA.weights)], [2, 5]);
+    assert.equal(meshA.weights.getXCalls, 16);
+  });
 });

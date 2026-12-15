@@ -467,4 +467,302 @@ describe("encloseSkinPose", (): void => {
     layout.dispose();
     geometry.dispose();
   });
+
+  test("matches Float32 accessor rest-sphere, morph bound, and raycast for Float16BufferAttribute geometry", (): void => {
+    const buildMesh = (
+      useHalfFloat: boolean,
+    ): {
+      readonly mesh: PosedSkinnedMesh;
+      readonly geometry: THREE.BufferGeometry;
+    } => {
+      const root: THREE.Bone = new THREE.Bone();
+      const tip: THREE.Bone = new THREE.Bone();
+      tip.position.set(0, 0.5, 0);
+      tip.rotation.z = 0.25;
+      const bones: THREE.Bone[] = [root, tip];
+      for (const bone of bones) bone.updateMatrixWorld(true);
+
+      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+      if (useHalfFloat) {
+        const halfPosition: THREE.Float16BufferAttribute =
+          new THREE.Float16BufferAttribute(new Uint16Array(9), 3);
+        halfPosition.setXYZ(0, 1, 0, 0);
+        halfPosition.setXYZ(1, 1, 1, 0);
+        halfPosition.setXYZ(2, 1, 0, 1);
+        geometry.setAttribute("position", halfPosition);
+
+        const halfMorph: THREE.Float16BufferAttribute =
+          new THREE.Float16BufferAttribute(new Uint16Array(9), 3);
+        halfMorph.setXYZ(0, 0.25, 0, 0);
+        halfMorph.setXYZ(1, 0.25, 0, 0);
+        halfMorph.setXYZ(2, 0.25, 0, 0);
+        geometry.morphAttributes.position = [halfMorph];
+      } else {
+        geometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute([1, 0, 0, 1, 1, 0, 1, 0, 1], 3),
+        );
+        geometry.morphAttributes.position = [
+          new THREE.Float32BufferAttribute(
+            [0.25, 0, 0, 0.25, 0, 0, 0.25, 0, 0],
+            3,
+          ),
+        ];
+      }
+      geometry.morphTargetsRelative = true;
+      geometry.setAttribute(
+        "skinIndex",
+        new THREE.Uint16BufferAttribute(
+          [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+          4,
+        ),
+      );
+      geometry.setAttribute(
+        "skinWeight",
+        new THREE.Float32BufferAttribute(
+          [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+          4,
+        ),
+      );
+
+      const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
+        side: THREE.DoubleSide,
+      });
+      const mesh: PosedSkinnedMesh = new PosedSkinnedMesh(
+        geometry,
+        material,
+        "dual-quaternion",
+      );
+      mesh.bind(
+        new THREE.Skeleton(bones, [new THREE.Matrix4(), new THREE.Matrix4()]),
+        new THREE.Matrix4(),
+      );
+      mesh.morphTargetInfluences = [0.5];
+      mesh.updateMatrixWorld(true);
+      return { mesh, geometry };
+    };
+
+    const half: {
+      readonly mesh: PosedSkinnedMesh;
+      readonly geometry: THREE.BufferGeometry;
+    } = buildMesh(true);
+    const float32: {
+      readonly mesh: PosedSkinnedMesh;
+      readonly geometry: THREE.BufferGeometry;
+    } = buildMesh(false);
+
+    try {
+      const halfSphere: THREE.Sphere | null = half.mesh.readBoundingSphere();
+      const floatSphere: THREE.Sphere | null =
+        float32.mesh.readBoundingSphere();
+      assert.ok(halfSphere !== null);
+      assert.ok(floatSphere !== null);
+      assert.ok(halfSphere.center.distanceTo(floatSphere.center) < 1e-12);
+      assert.ok(Math.abs(halfSphere.radius - floatSphere.radius) < 1e-12);
+      assert.ok(halfSphere.radius < 10);
+
+      for (let i: number = 0; i < 3; ++i) {
+        const hp: THREE.Vector3 = half.mesh.getVertexPosition(
+          i,
+          new THREE.Vector3(),
+        );
+        const fp: THREE.Vector3 = float32.mesh.getVertexPosition(
+          i,
+          new THREE.Vector3(),
+        );
+        assert.ok(hp.distanceTo(fp) < 1e-6);
+      }
+
+      // Compute the exact triangle centroid from Float32 and cast a ray along -X
+      // through the posed card at x ≈ 1; Float16 must hit at the identical point.
+      const v0: THREE.Vector3 = float32.mesh.getVertexPosition(
+        0,
+        new THREE.Vector3(),
+      );
+      const v1: THREE.Vector3 = float32.mesh.getVertexPosition(
+        1,
+        new THREE.Vector3(),
+      );
+      const v2: THREE.Vector3 = float32.mesh.getVertexPosition(
+        2,
+        new THREE.Vector3(),
+      );
+      const centroid: THREE.Vector3 = new THREE.Vector3()
+        .add(v0)
+        .add(v1)
+        .add(v2)
+        .multiplyScalar(1 / 3);
+      const rayOrigin: THREE.Vector3 = centroid
+        .clone()
+        .add(new THREE.Vector3(2, 0, 0));
+      const raycaster: THREE.Raycaster = new THREE.Raycaster(
+        rayOrigin,
+        new THREE.Vector3(-1, 0, 0),
+      );
+      const halfHits: THREE.Intersection[] = [];
+      const floatHits: THREE.Intersection[] = [];
+      half.mesh.raycast(raycaster, halfHits);
+      float32.mesh.raycast(raycaster, floatHits);
+      assert.equal(halfHits.length, 1);
+      assert.equal(floatHits.length, 1);
+      assert.ok(halfHits[0]!.point.distanceTo(floatHits[0]!.point) < 1e-6);
+    } finally {
+      (half.mesh.material as THREE.Material).dispose();
+      (float32.mesh.material as THREE.Material).dispose();
+      half.geometry.dispose();
+      float32.geometry.dispose();
+    }
+  });
+
+  test("encloseSkinPose scans rest positions once across repeated pose/morph frames, scales O(1) in vertices per frame, isolates unrelated meshes, and rescans once on rest mutation", (): void => {
+    class CountingPositionAttribute extends THREE.BufferAttribute {
+      public getXCalls: number = 0;
+
+      public constructor(values: Float32Array) {
+        super(values, 3);
+      }
+
+      public override getX(index: number): number {
+        this.getXCalls += 1;
+        return super.getX(index);
+      }
+    }
+
+    const buildCountedMesh = (
+      vertexCount: number,
+    ): {
+      readonly mesh: PosedSkinnedMesh;
+      readonly position: CountingPositionAttribute;
+      readonly tip: THREE.Bone;
+      readonly geometry: THREE.BufferGeometry;
+      readonly layout: ISparseMorphLayout;
+    } => {
+      const root: THREE.Bone = new THREE.Bone();
+      const tip: THREE.Bone = new THREE.Bone();
+      tip.position.set(0, 1, 0);
+      const bones: THREE.Bone[] = [root, tip];
+      for (const bone of bones) bone.updateMatrixWorld(true);
+
+      const posData: Float32Array = new Float32Array(vertexCount * 3);
+      const skinIdx: Uint16Array = new Uint16Array(vertexCount * 4);
+      const skinWgt: Float32Array = new Float32Array(vertexCount * 4);
+      for (let v: number = 0; v < vertexCount; ++v) {
+        const angle: number = (2 * Math.PI * v) / vertexCount;
+        posData[3 * v] = 0.25 * Math.cos(angle);
+        posData[3 * v + 1] = v / vertexCount;
+        posData[3 * v + 2] = 0.25 * Math.sin(angle);
+        skinIdx[4 * v] = v < vertexCount / 2 ? 0 : 1;
+        skinWgt[4 * v] = 1;
+      }
+      const position: CountingPositionAttribute =
+        new CountingPositionAttribute(posData);
+      const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", position);
+      geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIdx, 4));
+      geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skinWgt, 4));
+
+      const layout: ISparseMorphLayout = buildSparseMorphLayout(
+        [
+          {
+            name: "smile",
+            indices: [0, 1, 2],
+            positions: [0.02, 0.01, 0, -0.02, 0.01, 0, 0, 0.03, 0.01],
+            normals: null,
+          },
+          {
+            name: "jawOpen",
+            indices: [3, 4],
+            positions: [0, -0.04, 0.01, 0, -0.03, 0.01],
+            normals: null,
+          },
+        ],
+        vertexCount,
+      );
+      geometry.userData.automovieMorphLayout = layout;
+
+      const mesh: PosedSkinnedMesh = new PosedSkinnedMesh(
+        geometry,
+        new THREE.MeshBasicMaterial(),
+        "linear",
+      );
+      mesh.bind(
+        new THREE.Skeleton(bones, [new THREE.Matrix4(), new THREE.Matrix4()]),
+        new THREE.Matrix4(),
+      );
+      mesh.morphTargetInfluences = [0.2, 0.1];
+      mesh.updateMatrixWorld(true);
+      return { mesh, position, tip, geometry, layout };
+    };
+
+    const small = buildCountedMesh(16);
+    const large = buildCountedMesh(256);
+    try {
+      let smallExactCalls: number = 0;
+      let largeExactCalls: number = 0;
+
+      // 30 consecutive pose + active sparse morph frames on both small (V=16) and large (V=256) meshes.
+      for (let frame: number = 0; frame < 30; ++frame) {
+        const t: number = frame / 29;
+        small.tip.rotation.z = 0.1 + 0.5 * t;
+        small.tip.updateMatrixWorld(true);
+        small.mesh.morphTargetInfluences![0] = 0.2 + 0.6 * t;
+        small.mesh.morphTargetInfluences![1] = 0.1 + 0.4 * t;
+        small.mesh.invalidatePose();
+        const sSphere: THREE.Sphere | null = small.mesh.readBoundingSphere(
+          (): boolean => {
+            smallExactCalls += 1;
+            return true;
+          },
+        );
+        assert.ok(sSphere !== null);
+
+        large.tip.rotation.z = 0.1 + 0.5 * t;
+        large.tip.updateMatrixWorld(true);
+        large.mesh.morphTargetInfluences![0] = 0.2 + 0.6 * t;
+        large.mesh.morphTargetInfluences![1] = 0.1 + 0.4 * t;
+        large.mesh.invalidatePose();
+        const lSphere: THREE.Sphere | null = large.mesh.readBoundingSphere(
+          (): boolean => {
+            largeExactCalls += 1;
+            return true;
+          },
+        );
+        assert.ok(lSphere !== null);
+      }
+
+      // Zero per-vertex CPU skinning fallbacks across all 30 frames on both meshes.
+      assert.equal(smallExactCalls, 0);
+      assert.equal(largeExactCalls, 0);
+      // Rest-sphere scanned exactly once (2 passes over V: AABB + max radius),
+      // completely independent of frame count (0 vertex reads on frames 1..29).
+      assert.equal(small.position.getXCalls, 2 * 16);
+      assert.equal(large.position.getXCalls, 2 * 256);
+
+      // Unrelated mesh activity on `large` causes 0 reads on `small`.
+      const smallReadsBefore: number = small.position.getXCalls;
+      large.position.needsUpdate = true;
+      large.mesh.invalidatePose();
+      assert.ok(large.mesh.readBoundingSphere() !== null);
+      assert.equal(large.position.getXCalls, 4 * 256);
+      assert.equal(small.position.getXCalls, smallReadsBefore);
+
+      // Mutating rest geometry on `small` rescans exactly once, then returns to 0 on repeat.
+      small.position.needsUpdate = true;
+      small.mesh.invalidatePose();
+      assert.ok(small.mesh.readBoundingSphere() !== null);
+      assert.equal(small.position.getXCalls, 4 * 16);
+      small.tip.rotation.z = 0.4;
+      small.tip.updateMatrixWorld(true);
+      small.mesh.invalidatePose();
+      assert.ok(small.mesh.readBoundingSphere() !== null);
+      assert.equal(small.position.getXCalls, 4 * 16);
+    } finally {
+      (small.mesh.material as THREE.Material).dispose();
+      (large.mesh.material as THREE.Material).dispose();
+      small.layout.dispose();
+      large.layout.dispose();
+      small.geometry.dispose();
+      large.geometry.dispose();
+    }
+  });
 });
