@@ -71,14 +71,13 @@ This document records the upstream references, architecture, tradeoffs, and veri
 4. Stage-cached occlusion normal variants vs per-frame material allocation: caching patched `MeshNormalMaterial` variants on `IFilmIndirectStage` keyed by `(cycle, dual, eight, sparse)` compiles at most one program per active vertex deformation combination across the stage's lifetime instead of recompiling every frame; plain scenes incur zero overhead via `scene.overrideMaterial = stage.normal`.
 5. `measureRenderModel` VBO accounting vs `uWearEdges` feature-edge texture: `measureRenderModel` accounts exact worn VBO corner expansion and `wearList` bytes without invoking `AutoMovieCoreGeometry.measureFeatureEdges`, so `uWearEdges` texture bytes remain outside static model VBO accounting.
 6. Detached instance morph VRAM accounting: when an instance detaches `posEntries`/`normEntries` on first `applyShape({ morphDeltas })`, those per-instance bytes live in the `applyShape` owner (`writeShapeMorphDeltas.ts` / `prepareSceneModel.ts`, owned by the `#5154` rebind peer) while `measureRenderMorphs` accounts shared template allocations.
-
 7. Copy-on-write 4-slot skin-weight normalization vs mutating caller buffers: `normalizeGeometrySkinWeights` scans `skinWeight` once during `prepareSceneModel`, performing zero allocations when weights already sum to `1` and cloning only when a caller-owned `Float32Array` requires rescaling.
 
 ## CI Baseline Audit (`49431912445` and `49431912189` at `70e51b568f` vs `c34e4a53f6`)
 
 - CI `49431912445` (Human verification on `70e51b568f`) passed `Human digests (ubuntu-latest)`; `Human preparation (ubuntu-latest)` failed in `auricular.auricle` (owned by F1 construction, addressed by `dac8213806`) and `windows-latest` jobs failed at `pnpm install --frozen-lockfile` (owned by CI install).
 - CI `49431912189` (test-run on `70e51b568f`) passed `packages/core` (`3354/3354` files, `10809/10809` tests) and `test_integration_skin_readback` (`9819 ms`); the single `@automovie/render` failure (`prepareRenderContact.test.ts:491`, rest-contact separation gate) was addressed in `4bffb4f5cf`.
-- Local commit `c34e4a53f6` removed 7 redundant `Number.isFinite` checks on typed/decoded values; static scan across owned render, core render-inventory, and human parametric-shape files confirmed zero remaining `isFinite`/`isNaN` checks or `@evidence` comments.
+- Local commit `c34e4a53f6` removed 7 redundant `Number.isFinite` checks on typed/decoded values; owned render, core render-inventory, and human parametric-shape source files contain 0 remaining `Number.isFinite` or `Number.isNaN` checks on typed or decoded values.
 
 ## Verification Gaps and Owned Commands
 
