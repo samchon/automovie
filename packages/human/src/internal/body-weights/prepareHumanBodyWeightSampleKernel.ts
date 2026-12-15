@@ -33,14 +33,13 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
   // Every leaf holds >= 4 points once count > LEAF_LIMIT (or 1 leaf for count <= 8),
   // so total tree nodes is always <= max(1, count).
   const maxNodes: number = Math.max(1, count);
-  const nodeAxis: Uint8Array = new Uint8Array(maxNodes);
-  const nodeSplit: Float64Array = new Float64Array(maxNodes);
   const nodeLeft: Int32Array = new Int32Array(maxNodes).fill(-1);
   const nodeRight: Int32Array = new Int32Array(maxNodes).fill(-1);
   const nodeStart: Int32Array = new Int32Array(maxNodes);
   const nodeCount: Int32Array = new Int32Array(maxNodes);
   const leafSource: Int32Array = new Int32Array(count);
   const leafCoords: Float64Array = new Float64Array(3 * count);
+  let totalNodes: number = 0;
 
   if (count > 0) {
     const order: Int32Array = new Int32Array(count);
@@ -103,7 +102,6 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
     buildHi[0] = count - 1;
     buildParent[0] = -1;
     buildSide[0] = 0;
-    let nextNode: number = 0;
     let leafCursor: number = 0;
 
     while (buildTop > 0) {
@@ -112,7 +110,7 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
       const hi: number = buildHi[buildTop]!;
       const parent: number = buildParent[buildTop]!;
       const side: number = buildSide[buildTop]!;
-      const nodeId: number = nextNode++;
+      const nodeId: number = totalNodes++;
       if (parent >= 0) {
         if (side === 0) nodeLeft[parent] = nodeId;
         else nodeRight[parent] = nodeId;
@@ -164,8 +162,6 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
 
       const middle: number = lo + (spanLen >>> 1);
       nthElement(lo, hi, middle, split);
-      nodeAxis[nodeId] = split;
-      nodeSplit[nodeId] = positions[3 * order[middle]! + split]!;
 
       buildLo[buildTop] = middle;
       buildHi[buildTop] = hi;
@@ -181,11 +177,106 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
     }
   }
 
+  // Tight 3D AABB per node computed bottom-up in reverse preorder (pbrt-v3 BVH),
+  // pruning far subtrees by exact 3-axis squared box distance rather than a
+  // single split plane while preserving exact `(squared, vertex)` tie-breaking.
+  const nodeBounds: Float64Array = new Float64Array(6 * Math.max(1, totalNodes));
+  for (let id: number = totalNodes - 1; id >= 0; --id) {
+    const bo: number = 6 * id;
+    const leafLen: number = nodeCount[id]!;
+    if (leafLen > 0) {
+      const start: number = nodeStart[id]!;
+      const end: number = start + leafLen;
+      let minX: number = Infinity;
+      let minY: number = Infinity;
+      let minZ: number = Infinity;
+      let maxX: number = -Infinity;
+      let maxY: number = -Infinity;
+      let maxZ: number = -Infinity;
+      for (let k: number = start; k < end; ++k) {
+        const o: number = 3 * k;
+        const x: number = leafCoords[o]!;
+        const y: number = leafCoords[o + 1]!;
+        const z: number = leafCoords[o + 2]!;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+      nodeBounds[bo] = minX;
+      nodeBounds[bo + 1] = minY;
+      nodeBounds[bo + 2] = minZ;
+      nodeBounds[bo + 3] = maxX;
+      nodeBounds[bo + 4] = maxY;
+      nodeBounds[bo + 5] = maxZ;
+    } else {
+      const lb: number = 6 * nodeLeft[id]!;
+      const rb: number = 6 * nodeRight[id]!;
+      nodeBounds[bo] =
+        nodeBounds[lb]! < nodeBounds[rb]! ? nodeBounds[lb]! : nodeBounds[rb]!;
+      nodeBounds[bo + 1] =
+        nodeBounds[lb + 1]! < nodeBounds[rb + 1]!
+          ? nodeBounds[lb + 1]!
+          : nodeBounds[rb + 1]!;
+      nodeBounds[bo + 2] =
+        nodeBounds[lb + 2]! < nodeBounds[rb + 2]!
+          ? nodeBounds[lb + 2]!
+          : nodeBounds[rb + 2]!;
+      nodeBounds[bo + 3] =
+        nodeBounds[lb + 3]! > nodeBounds[rb + 3]!
+          ? nodeBounds[lb + 3]!
+          : nodeBounds[rb + 3]!;
+      nodeBounds[bo + 4] =
+        nodeBounds[lb + 4]! > nodeBounds[rb + 4]!
+          ? nodeBounds[lb + 4]!
+          : nodeBounds[rb + 4]!;
+      nodeBounds[bo + 5] =
+        nodeBounds[lb + 5]! > nodeBounds[rb + 5]!
+          ? nodeBounds[lb + 5]!
+          : nodeBounds[rb + 5]!;
+    }
+  }
+
+  function boxDist2(nodeId: number, px: number, py: number, pz: number): number {
+    const bo: number = 6 * nodeId;
+    let d2: number = 0;
+    const lx: number = nodeBounds[bo]!;
+    const hx: number = nodeBounds[bo + 3]!;
+    if (px < lx) {
+      const dx: number = lx - px;
+      d2 += dx * dx;
+    } else if (px > hx) {
+      const dx: number = px - hx;
+      d2 += dx * dx;
+    }
+    const ly: number = nodeBounds[bo + 1]!;
+    const hy: number = nodeBounds[bo + 4]!;
+    if (py < ly) {
+      const dy: number = ly - py;
+      d2 += dy * dy;
+    } else if (py > hy) {
+      const dy: number = py - hy;
+      d2 += dy * dy;
+    }
+    const lz: number = nodeBounds[bo + 2]!;
+    const hz: number = nodeBounds[bo + 5]!;
+    if (pz < lz) {
+      const dz: number = lz - pz;
+      d2 += dz * dz;
+    } else if (pz > hz) {
+      const dz: number = pz - hz;
+      d2 += dz * dz;
+    }
+    return d2;
+  }
+
   const limit: number = Math.min(32, count - 1);
   const ids: Int32Array = new Int32Array(Math.max(1, limit + 1));
   const distances: Float64Array = new Float64Array(Math.max(1, limit + 1));
-  const stackNode: Int32Array = new Int32Array(64);
-  const stackBound: Float64Array = new Float64Array(64);
+  let stackNode: Int32Array = new Int32Array(64);
+  let stackBound: Float64Array = new Float64Array(64);
 
   return (
     point: AutoMovieVector3Tuple,
@@ -200,7 +291,7 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
     const pz: number = point[2];
     let top: number = 1;
     stackNode[0] = 0;
-    stackBound[0] = 0;
+    stackBound[0] = boxDist2(0, px, py, pz);
     while (top > 0) {
       --top;
       if (stackBound[top]! > distances[limit]!) continue;
@@ -233,20 +324,42 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
         }
         continue;
       }
-      const ax: number = nodeAxis[node]!;
-      const delta: number = (ax === 0 ? px : ax === 1 ? py : pz) - nodeSplit[node]!;
-      const near: number = delta < 0 ? nodeLeft[node]! : nodeRight[node]!;
-      const far: number = delta < 0 ? nodeRight[node]! : nodeLeft[node]!;
-      const delta2: number = delta * delta;
-      if (far >= 0 && delta2 <= distances[limit]!) {
-        stackNode[top] = far;
-        stackBound[top] = delta2;
-        ++top;
+      const left: number = nodeLeft[node]!;
+      const right: number = nodeRight[node]!;
+      const dl: number = boxDist2(left, px, py, pz);
+      const dr: number = boxDist2(right, px, py, pz);
+      if (top + 2 > stackNode.length) {
+        const nextCap: number = stackNode.length * 2;
+        const nn: Int32Array = new Int32Array(nextCap);
+        nn.set(stackNode);
+        stackNode = nn;
+        const nb: Float64Array = new Float64Array(nextCap);
+        nb.set(stackBound);
+        stackBound = nb;
       }
-      if (near >= 0) {
-        stackNode[top] = near;
-        stackBound[top] = 0;
-        ++top;
+      const worst: number = distances[limit]!;
+      if (dl <= dr) {
+        if (dr <= worst) {
+          stackNode[top] = right;
+          stackBound[top] = dr;
+          ++top;
+        }
+        if (dl <= worst) {
+          stackNode[top] = left;
+          stackBound[top] = dl;
+          ++top;
+        }
+      } else {
+        if (dl <= worst) {
+          stackNode[top] = left;
+          stackBound[top] = dl;
+          ++top;
+        }
+        if (dr <= worst) {
+          stackNode[top] = right;
+          stackBound[top] = dr;
+          ++top;
+        }
       }
     }
     // The face binding uses the same squared one-nanometre coincidence test.

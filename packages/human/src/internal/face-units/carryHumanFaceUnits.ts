@@ -105,33 +105,9 @@ export function carryHumanFaceUnits(
     groupMembers[pos] = n;
   }
 
-  // Each region vertex's stencil entries, so a target spreads its shifts only
-  // over the subdivided vertices they reach.
-  const { stencilStarts, stencilSources, stencilWeights } = subdivision;
-  const stencilCount: number = stencilStarts[subdivision.vertexCount]!;
-  const spreadStarts: Int32Array = new Int32Array(units.vertexCount + 1);
-  for (let k: number = 0; k < stencilCount; ++k) {
-    const idx: number = stencilSources[k]! + 1;
-    spreadStarts[idx] = spreadStarts[idx]! + 1;
-  }
-  for (let u: number = 0; u < units.vertexCount; ++u)
-    spreadStarts[u + 1] = spreadStarts[u + 1]! + spreadStarts[u]!;
-  const spreadVertex: Int32Array = new Int32Array(stencilCount);
-  const spreadWeight: Float64Array = new Float64Array(stencilCount);
-  const spreadNext: Int32Array = spreadStarts.slice(0, units.vertexCount);
-  for (let v: number = 0; v < subdivision.vertexCount; ++v) {
-    const end: number = stencilStarts[v + 1]!;
-    for (let k: number = stencilStarts[v]!; k < end; ++k) {
-      const src: number = stencilSources[k]!;
-      const at: number = spreadNext[src]!;
-      spreadNext[src] = at + 1;
-      spreadVertex[at] = v;
-      spreadWeight[at] = stencilWeights[k]!;
-    }
-  }
-
   // Each subdivided vertex's binding entries, so a target visits only the
-  // bound vertices its moved vertices reach.
+  // bound vertices its moved vertices reach. Build this first so the stencil
+  // transpose below skips subdivided vertices that no bound vertex references.
   const sourceCount: number = subdivision.vertexCount;
   const entryCount: number = binding.starts[count]!;
   const bySourceStarts: Int32Array = new Int32Array(sourceCount + 1);
@@ -152,6 +128,37 @@ export function carryHumanFaceUnits(
       sourceNext[src] = at + 1;
       bySourceVertex[at] = n;
       bySourceWeight[at] = binding.weights[k]!;
+    }
+  }
+
+  // Each region vertex's stencil entries restricted to subdivided vertices
+  // that at least one bound skin vertex references, preserving exact
+  // accumulation order on every bound vertex while skipping unbound stencils.
+  const { stencilStarts, stencilSources, stencilWeights } = subdivision;
+  const spreadStarts: Int32Array = new Int32Array(units.vertexCount + 1);
+  for (let v: number = 0; v < sourceCount; ++v) {
+    if (bySourceStarts[v + 1] === bySourceStarts[v]) continue;
+    const end: number = stencilStarts[v + 1]!;
+    for (let k: number = stencilStarts[v]!; k < end; ++k) {
+      const idx: number = stencilSources[k]! + 1;
+      spreadStarts[idx] = spreadStarts[idx]! + 1;
+    }
+  }
+  for (let u: number = 0; u < units.vertexCount; ++u)
+    spreadStarts[u + 1] = spreadStarts[u + 1]! + spreadStarts[u]!;
+  const spreadTotal: number = spreadStarts[units.vertexCount]!;
+  const spreadVertex: Int32Array = new Int32Array(spreadTotal);
+  const spreadWeight: Float64Array = new Float64Array(spreadTotal);
+  const spreadNext: Int32Array = spreadStarts.slice(0, units.vertexCount);
+  for (let v: number = 0; v < sourceCount; ++v) {
+    if (bySourceStarts[v + 1] === bySourceStarts[v]) continue;
+    const end: number = stencilStarts[v + 1]!;
+    for (let k: number = stencilStarts[v]!; k < end; ++k) {
+      const src: number = stencilSources[k]!;
+      const at: number = spreadNext[src]!;
+      spreadNext[src] = at + 1;
+      spreadVertex[at] = v;
+      spreadWeight[at] = stencilWeights[k]!;
     }
   }
 

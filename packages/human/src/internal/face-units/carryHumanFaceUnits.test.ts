@@ -383,4 +383,109 @@ describe("carryHumanFaceUnits", (): void => {
       }
     }
   });
+
+  test("work-count guard: skips unbound subdivided vertices during stencil transpose with bit-identical output", (): void => {
+    function runCarry(extraUnbound: number): {
+      stencilWeightReads: number;
+      positions: number[];
+      indices: number[];
+    } {
+      const baseSubVerts: number = 4;
+      const totalSubVerts: number = baseSubVerts + extraUnbound;
+      const positions: Float64Array = new Float64Array(3 * totalSubVerts);
+      positions.set([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]);
+      const stencilStarts: Int32Array = new Int32Array(totalSubVerts + 1);
+      const stencilSources: Int32Array = new Int32Array(totalSubVerts);
+      const rawWeights: Float64Array = new Float64Array(totalSubVerts).fill(1);
+      for (let v: number = 0; v < totalSubVerts; ++v) {
+        stencilStarts[v + 1] = v + 1;
+        stencilSources[v] = v % baseSubVerts;
+      }
+      let stencilWeightReads: number = 0;
+      const countedWeights: Float64Array = new Proxy(rawWeights, {
+        get(target: Float64Array, prop: string | symbol, receiver: unknown): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop))
+            ++stencilWeightReads;
+          const value: unknown = Reflect.get(target, prop, receiver);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const units: IHumanFaceUnits = {
+        vertexCount: baseSubVerts,
+        teethStart: baseSubVerts,
+        positions: Float32Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0),
+        polygons: Uint16Array.of(0, 1, 2, 3),
+        polygonStarts: Uint32Array.of(0, 4),
+        flags: new Uint8Array(baseSubVerts),
+        head: new Float32Array(baseSubVerts).fill(1),
+        jaw: new Float32Array(baseSubVerts),
+        upperLid: new Float32Array(baseSubVerts),
+        lowerLid: new Float32Array(baseSubVerts),
+        landmarks: new Map(),
+        targets: [
+          {
+            name: "shiftX",
+            pack: "faceunits01",
+            indices: Uint16Array.of(0, 1, 2, 3),
+            deltas: Float32Array.of(
+              0.01, 0, 0,
+              0.02, 0, 0,
+              0.03, 0, 0,
+              0.04, 0, 0,
+            ),
+          },
+        ],
+      };
+      const subdivision: IHumanFaceUnitsSubdivision = {
+        vertexCount: totalSubVerts,
+        positions,
+        quads: Int32Array.of(0, 1, 2, 3),
+        parents: Int32Array.of(0),
+        stencilStarts,
+        stencilSources,
+        stencilWeights: countedWeights,
+      };
+      const binding: {
+        vertices: Int32Array;
+        starts: Int32Array;
+        sources: Int32Array;
+        weights: Float64Array;
+      } = {
+        vertices: Int32Array.of(0, 1),
+        starts: Int32Array.of(0, 2, 4),
+        sources: Int32Array.of(0, 1, 2, 3),
+        weights: Float64Array.of(0.5, 0.5, 0.25, 0.75),
+      };
+      const identity: readonly [number, number, number][] = [
+        [0, 0, 0],
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ];
+      const carried: ReturnType<typeof carryHumanFaceUnits> = carryHumanFaceUnits(
+        units,
+        subdivision,
+        binding,
+        null,
+        prepareHumanThinPlateSpline(identity, identity),
+        Int32Array.of(0, 1),
+      );
+      assert.equal(carried.length, 1);
+      return {
+        stencilWeightReads,
+        indices: carried[0]!.indices!,
+        positions: carried[0]!.positions,
+      };
+    }
+
+    const base: ReturnType<typeof runCarry> = runCarry(0);
+    const withUnbound: ReturnType<typeof runCarry> = runCarry(64);
+    assert.equal(base.stencilWeightReads, 4);
+    assert.equal(withUnbound.stencilWeightReads, base.stencilWeightReads);
+    assert.deepEqual(withUnbound.indices, base.indices);
+    // Analytic expectations: v0 = 0.5 * 0.01 + 0.5 * 0.02 = 0.015, v1 = 0.25 * 0.03 + 0.75 * 0.04 = 0.0375.
+    assert.ok(Math.abs(withUnbound.positions[0]! - 0.015) <= 1e-9);
+    assert.ok(Math.abs(withUnbound.positions[3]! - 0.0375) <= 1e-9);
+    assert.deepEqual(withUnbound.positions, base.positions);
+  });
 });

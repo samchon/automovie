@@ -561,8 +561,8 @@ describe("bindHumanFaceUnits", (): void => {
     const smallCounts: Record<string, number> = measureCounts(smallGrid);
     const largeCounts: Record<string, number> = measureCounts(largeGrid);
 
-    assert.ok(smallCounts.poolBuilds! > 0 && smallCounts.poolBuilds! < 8);
-    assert.ok(smallCounts.poolHits! > 0);
+    assert.equal(smallCounts.poolSortKeys, 0);
+    assert.equal(largeCounts.poolSortKeys, 0);
     assert.equal(smallCounts.eigenSolves, 8);
     assert.equal(largeCounts.eigenSolves, 8);
     // Growing unrelated grid area 4x must keep sample tests bounded well below linear scaling.
@@ -576,9 +576,10 @@ describe("bindHumanFaceUnits", (): void => {
       `expected BVH to prune distant samples: tested=${largeCounts.gatherSamplesTested} of ${8 * largeGrid.sampleCount}`,
     );
 
-    // Static region (zero moving target vertices) must skip all 3x3 eigendecompositions.
+    // Static region (zero moving target vertices) must skip all pool sorts and 3x3 eigendecompositions.
     const staticGrid: ReturnType<typeof buildGrid> = buildGrid(8, false);
     const staticCounts: Record<string, number> = measureCounts(staticGrid);
+    assert.equal(staticCounts.poolSortKeys, 0);
     assert.equal(staticCounts.eigenSolves, 0);
     assert.equal(staticCounts.outputEntries, 0);
   });

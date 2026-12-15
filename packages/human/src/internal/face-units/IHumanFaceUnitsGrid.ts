@@ -1,9 +1,7 @@
-import type { IHumanFaceUnitsPool } from "./IHumanFaceUnitsPool";
-
 /**
  * Compact flat preorder BVH over non-empty 2 mm surface cells admitting one
- * binding class, paired with the lazy 4.5 mm cell pool cache used for
- * bit-identical v54 pool sorting and tie-breaking.
+ * binding class, enabling direct single-pass 33-NN traversal with zero
+ * full-pool sorting and lazy 4.5 mm border-cell mover lookup.
  */
 export interface IHumanFaceUnitsGrid {
   /** Lowest coordinate corner of the admitted samples, metres. */
@@ -24,6 +22,9 @@ export interface IHumanFaceUnitsGrid {
   /** Flat `[minX, minY, minZ, maxX, maxY, maxZ]` tight AABB per BVH node. */
   nodeBounds: Float64Array;
 
+  /** `1` if any sample in this BVH subtree moves in some target, else `0`. */
+  nodeHasMover: Uint8Array;
+
   /** Sample indices packed contiguously in BVH leaf order. */
   samples: Int32Array;
 
@@ -31,9 +32,8 @@ export interface IHumanFaceUnitsGrid {
   places: Float64Array;
 
   /**
-   * By 4.5 mm cell, inside the grid or past its edge, the samples any point in
-   * the cell may count among its 33 closest, gathered on the first point that
-   * needs them; `null` when no target moves any of them.
+   * Cached 4.5 mm cell mover verdict consulted only for static-neighbourhood
+   * vertices whose 33 nearest samples all have `movers[s] === 0`.
    */
-  pools: Map<number, IHumanFaceUnitsPool | null>;
+  moverCells: Map<number, boolean>;
 }

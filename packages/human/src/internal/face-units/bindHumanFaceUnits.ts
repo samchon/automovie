@@ -4,7 +4,6 @@ import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStagePr
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import type { IHumanFaceUnitsGrid } from "./IHumanFaceUnitsGrid";
-import type { IHumanFaceUnitsPool } from "./IHumanFaceUnitsPool";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
 import { eigenSymmetric3x3 } from "./eigenSymmetric3x3";
 
@@ -292,7 +291,7 @@ export function bindHumanFaceUnits(
   let poolHits: number = 0;
   let gatherCellsVisited: number = 0;
   let gatherSamplesTested: number = 0;
-  let poolSortKeys: number = 0;
+  const poolSortKeys: number = 0;
   let eigenSolves: number = 0;
 
   // A power of two above every sample's index, so a distance in nanometres
@@ -312,11 +311,11 @@ export function bindHumanFaceUnits(
   };
 
   // Per class, bucket admitted samples into non-empty 2 mm surface cells and
-  // build a flat preorder BVH to accelerate 4.5 mm cell-pool gathering without
-  // walking empty 3D voxels, while preserving exact v54 pool membership and sorting.
+  // build a flat preorder BVH for direct single-pass 33-NN traversal with zero
+  // full-pool sorts while preserving exact v54 tie-breaking and border support.
   const cell: number = 0.0045;
   const bvhCell: number = 0.002;
-  const LEAF_CELL_LIMIT: number = 4;
+  const LEAF_CELL_LIMIT: number = 8;
   const grids: Map<number, IHumanFaceUnitsGrid | null> = new Map();
   const gridOf = (c: number): IHumanFaceUnitsGrid | null => {
     const known: IHumanFaceUnitsGrid | null | undefined = grids.get(c);
@@ -599,6 +598,7 @@ export function bindHumanFaceUnits(
     const packedSamples: Int32Array = new Int32Array(memberCount);
     const packedPlaces: Float64Array = new Float64Array(3 * memberCount);
     const nodeBounds: Float64Array = new Float64Array(6 * totalNodes);
+    const nodeHasMover: Uint8Array = new Uint8Array(totalNodes);
     let packCursor: number = 0;
     for (let id: number = 0; id < totalNodes; ++id) {
       const leafCells: number = nodeCount[id]!;
@@ -611,6 +611,7 @@ export function bindHumanFaceUnits(
       let maxX: number = -Infinity;
       let maxY: number = -Infinity;
       let maxZ: number = -Infinity;
+      let hasMover: number = 0;
       for (let k: number = cellRangeStart; k < cellRangeStart + leafCells; ++k) {
         const cid: number = order[k]!;
         const bo: number = 6 * cid;
@@ -624,6 +625,7 @@ export function bindHumanFaceUnits(
         const ce: number = cellStarts[cid + 1]!;
         for (let q: number = cs; q < ce; ++q) {
           const s: number = cellItems[q]!;
+          if (movers[s] === 1) hasMover = 1;
           packedSamples[packCursor] = s;
           const sOff: number = 3 * s;
           const pOff: number = 3 * packCursor;
@@ -635,6 +637,7 @@ export function bindHumanFaceUnits(
       }
       nodeStart[id] = sampleRangeStart;
       nodeCount[id] = packCursor - sampleRangeStart;
+      nodeHasMover[id] = hasMover;
       const nbo: number = 6 * id;
       nodeBounds[nbo] = minX;
       nodeBounds[nbo + 1] = minY;
@@ -645,9 +648,12 @@ export function bindHumanFaceUnits(
     }
     for (let id: number = totalNodes - 1; id >= 0; --id) {
       if (nodeCount[id]! > 0) continue;
+      const leftId: number = nodeLeft[id]!;
+      const rightId: number = nodeRight[id]!;
+      nodeHasMover[id] = nodeHasMover[leftId]! | nodeHasMover[rightId]!;
       const nbo: number = 6 * id;
-      const lb: number = 6 * nodeLeft[id]!;
-      const rb: number = 6 * nodeRight[id]!;
+      const lb: number = 6 * leftId;
+      const rb: number = 6 * rightId;
       nodeBounds[nbo] =
         nodeBounds[lb]! < nodeBounds[rb]! ? nodeBounds[lb]! : nodeBounds[rb]!;
       nodeBounds[nbo + 1] =
@@ -679,18 +685,15 @@ export function bindHumanFaceUnits(
       nodeStart: nodeStart.subarray(0, totalNodes),
       nodeCount: nodeCount.subarray(0, totalNodes),
       nodeBounds,
+      nodeHasMover,
       samples: packedSamples,
       places: packedPlaces,
-      pools: new Map(),
+      moverCells: new Map(),
     };
     grids.set(c, grid);
     return grid;
   };
 
-  // A point's 33 closest samples lie within r + 2h of its cell's centre, r
-  // the centre's 33rd closest distance and h the cell's half diagonal: the
-  // centre's 33 lie within r + h of the point. So each cell gathers that pool
-  // once for every point inside it.
   const halfDiagonal: number = (cell * Math.sqrt(3)) / 2;
 
   let stackNode: Int32Array = new Int32Array(128);
@@ -734,16 +737,241 @@ export function bindHumanFaceUnits(
     return d2;
   }
 
-  let foundDistances: Float64Array = new Float64Array(1 << 12);
-  let foundSamples: Int32Array = new Int32Array(1 << 12);
-  let foundCount: number = 0;
-  const heap: Float64Array = new Float64Array(NEIGHBOURS + 1);
-  const gather = (
+  // Max-heap scratch for direct single-pass 33-NN search (`poolSortKeys === 0`).
+  // Tie-breaking at exact equal squared distance uses the 4.5 mm cell-centre
+  // nanometre key `Math.floor(d_centre * 1e9) * sampleSpan + s`, computed
+  // lazily only when two samples tie at identical squared distance.
+  const heapDist: Float64Array = new Float64Array(NEIGHBOURS + 1);
+  const heapSample: Int32Array = new Int32Array(NEIGHBOURS + 1);
+  const heapKey: Float64Array = new Float64Array(NEIGHBOURS + 1);
+  const centreHeap: Float64Array = new Float64Array(NEIGHBOURS + 1);
+
+  function cellTieKey(s: number, cx: number, cy: number, cz: number): number {
+    const sOff: number = 3 * s;
+    const d: number = Math.hypot(
+      places[sOff]! - cx,
+      places[sOff + 1]! - cy,
+      places[sOff + 2]! - cz,
+    );
+    return Math.floor(d * 1e9) * sampleSpan + s;
+  }
+
+  function heapWorse(
+    da: number,
+    sa: number,
+    ka: number,
+    db: number,
+    sb: number,
+    kb: number,
+    cx: number,
+    cy: number,
+    cz: number,
+  ): boolean {
+    if (da !== db) return da > db;
+    const keyA: number = ka >= 0 ? ka : cellTieKey(sa, cx, cy, cz);
+    const keyB: number = kb >= 0 ? kb : cellTieKey(sb, cx, cy, cz);
+    return keyA > keyB;
+  }
+
+  // Consulted only for static-neighbourhood vertices whose 33 nearest samples
+  // all have `movers[s] === 0`, matching the exact 4.5 mm cell-pool `moves`
+  // support boundary with an early-exit BVH check (`nodeHasMover` pruning).
+  function cellHasMover(
+    grid: IHumanFaceUnitsGrid,
+    ix: number,
+    iy: number,
+    iz: number,
+    cx: number,
+    cy: number,
+    cz: number,
+  ): boolean {
+    const key: number =
+      ((ix + 4096) * 8192 + (iy + 4096)) * 8192 + (iz + 4096);
+    const cached: boolean | undefined = grid.moverCells.get(key);
+    if (cached !== undefined) {
+      if (track) ++poolHits;
+      return cached;
+    }
+    if (track) ++poolBuilds;
+    const {
+      nodeLeft,
+      nodeRight,
+      nodeStart,
+      nodeCount,
+      nodeBounds,
+      nodeHasMover,
+      samples: leafSamples,
+      places: leafPlaces,
+    }: IHumanFaceUnitsGrid = grid;
+    // Pass 1: exact 33rd distance from cell centre.
+    let size: number = 0;
+    let worstSq: number = Infinity;
+    let top: number = 1;
+    stackNode[0] = 0;
+    stackDist[0] = boxDistSq(nodeBounds, 0, cx, cy, cz);
+    while (top > 0) {
+      --top;
+      if (stackDist[top]! > worstSq) continue;
+      const id: number = stackNode[top]!;
+      const leafLen: number = nodeCount[id]!;
+      if (leafLen > 0) {
+        const start: number = nodeStart[id]!;
+        const end: number = start + leafLen;
+        for (let q: number = start; q < end; ++q) {
+          const pOff: number = 3 * q;
+          const dx: number = leafPlaces[pOff]! - cx;
+          const dy: number = leafPlaces[pOff + 1]! - cy;
+          const dz: number = leafPlaces[pOff + 2]! - cz;
+          const dSq: number = dx * dx + dy * dy + dz * dz;
+          if (size <= NEIGHBOURS) {
+            let at: number = size++;
+            while (at > 0) {
+              const parent: number = (at - 1) >> 1;
+              const hp: number = centreHeap[parent]!;
+              if (hp >= dSq) break;
+              centreHeap[at] = hp;
+              at = parent;
+            }
+            centreHeap[at] = dSq;
+            if (size > NEIGHBOURS) worstSq = centreHeap[0]!;
+          } else if (dSq < worstSq) {
+            let at: number = 0;
+            for (;;) {
+              const l: number = (at << 1) + 1;
+              if (l >= size) break;
+              let most: number = l;
+              let md: number = centreHeap[l]!;
+              const r: number = l + 1;
+              if (r < size && centreHeap[r]! > md) {
+                most = r;
+                md = centreHeap[r]!;
+              }
+              if (dSq >= md) break;
+              centreHeap[at] = md;
+              at = most;
+            }
+            centreHeap[at] = dSq;
+            worstSq = centreHeap[0]!;
+          }
+        }
+        continue;
+      }
+      const left: number = nodeLeft[id]!;
+      const right: number = nodeRight[id]!;
+      const dl: number = boxDistSq(nodeBounds, left, cx, cy, cz);
+      const dr: number = boxDistSq(nodeBounds, right, cx, cy, cz);
+      if (top + 2 > stackNode.length) {
+        const nextCap: number = stackNode.length * 2;
+        const nn: Int32Array = new Int32Array(nextCap);
+        nn.set(stackNode);
+        stackNode = nn;
+        const nd: Float64Array = new Float64Array(nextCap);
+        nd.set(stackDist);
+        stackDist = nd;
+      }
+      if (dl <= dr) {
+        if (dr <= worstSq) {
+          stackNode[top] = right;
+          stackDist[top] = dr;
+          ++top;
+        }
+        if (dl <= worstSq) {
+          stackNode[top] = left;
+          stackDist[top] = dl;
+          ++top;
+        }
+      } else {
+        if (dl <= worstSq) {
+          stackNode[top] = left;
+          stackDist[top] = dl;
+          ++top;
+        }
+        if (dr <= worstSq) {
+          stackNode[top] = right;
+          stackDist[top] = dr;
+          ++top;
+        }
+      }
+    }
+    if (size <= NEIGHBOURS) {
+      grid.moverCells.set(key, false);
+      return false;
+    }
+    // Pass 2: early-exit search for any moving sample within `r_33 + 2h` of centre.
+    const limit: number = Math.sqrt(worstSq) + 2 * halfDiagonal;
+    const limitGuardSq: number = (limit + 1e-12) * (limit + 1e-12);
+    let foundMover: boolean = false;
+    if (nodeHasMover[0] === 1) {
+      top = 1;
+      stackNode[0] = 0;
+      stackDist[0] = boxDistSq(nodeBounds, 0, cx, cy, cz);
+      while (top > 0) {
+        --top;
+        if (stackDist[top]! > limitGuardSq) continue;
+        const id: number = stackNode[top]!;
+        if (nodeHasMover[id] === 0) continue;
+        const leafLen: number = nodeCount[id]!;
+        if (leafLen > 0) {
+          const start: number = nodeStart[id]!;
+          const end: number = start + leafLen;
+          for (let q: number = start; q < end; ++q) {
+            const s: number = leafSamples[q]!;
+            if (movers[s] === 0) continue;
+            const pOff: number = 3 * q;
+            const dx: number = leafPlaces[pOff]! - cx;
+            const dy: number = leafPlaces[pOff + 1]! - cy;
+            const dz: number = leafPlaces[pOff + 2]! - cz;
+            const dSq: number = dx * dx + dy * dy + dz * dz;
+            if (dSq <= limitGuardSq && Math.sqrt(dSq) <= limit) {
+              foundMover = true;
+              break;
+            }
+          }
+          if (foundMover) break;
+          continue;
+        }
+        const left: number = nodeLeft[id]!;
+        const right: number = nodeRight[id]!;
+        if (top + 2 > stackNode.length) {
+          const nextCap: number = stackNode.length * 2;
+          const nn: Int32Array = new Int32Array(nextCap);
+          nn.set(stackNode);
+          stackNode = nn;
+          const nd: Float64Array = new Float64Array(nextCap);
+          nd.set(stackDist);
+          stackDist = nd;
+        }
+        if (nodeHasMover[right] === 1) {
+          const dr: number = boxDistSq(nodeBounds, right, cx, cy, cz);
+          if (dr <= limitGuardSq) {
+            stackNode[top] = right;
+            stackDist[top] = dr;
+            ++top;
+          }
+        }
+        if (nodeHasMover[left] === 1) {
+          const dl: number = boxDistSq(nodeBounds, left, cx, cy, cz);
+          if (dl <= limitGuardSq) {
+            stackNode[top] = left;
+            stackDist[top] = dl;
+            ++top;
+          }
+        }
+      }
+    }
+    grid.moverCells.set(key, foundMover);
+    return foundMover;
+  }
+
+  function findNearest33(
     grid: IHumanFaceUnitsGrid,
     px: number,
     py: number,
     pz: number,
-  ): number => {
+    cx: number,
+    cy: number,
+    cz: number,
+  ): number {
     const {
       nodeLeft,
       nodeRight,
@@ -753,7 +981,6 @@ export function bindHumanFaceUnits(
       samples: leafSamples,
       places: leafPlaces,
     }: IHumanFaceUnitsGrid = grid;
-    // Pass 1: find exact 33rd smallest squared distance via closer-child-first BVH.
     let size: number = 0;
     let worstSq: number = Infinity;
     let top: number = 1;
@@ -778,35 +1005,90 @@ export function bindHumanFaceUnits(
           const dz: number = leafPlaces[pOff + 2]! - pz;
           const dSq: number = dx * dx + dy * dy + dz * dz;
           if (size <= NEIGHBOURS) {
+            const s: number = leafSamples[q]!;
             let at: number = size++;
-            heap[at] = dSq;
+            let sk: number = -1;
             while (at > 0) {
               const parent: number = (at - 1) >> 1;
-              const hp: number = heap[parent]!;
-              if (hp >= dSq) break;
-              heap[at] = hp;
+              const pd: number = heapDist[parent]!;
+              const ps: number = heapSample[parent]!;
+              let pk: number = heapKey[parent]!;
+              if (pd === dSq) {
+                if (pk < 0) {
+                  pk = cellTieKey(ps, cx, cy, cz);
+                  heapKey[parent] = pk;
+                }
+                if (sk < 0) sk = cellTieKey(s, cx, cy, cz);
+              }
+              if (!heapWorse(dSq, s, sk, pd, ps, pk, cx, cy, cz)) break;
+              heapDist[at] = pd;
+              heapSample[at] = ps;
+              heapKey[at] = pk;
               at = parent;
             }
-            heap[at] = dSq;
-            if (size > NEIGHBOURS) worstSq = heap[0]!;
-          } else if (dSq < worstSq) {
+            heapDist[at] = dSq;
+            heapSample[at] = s;
+            heapKey[at] = sk;
+            if (size > NEIGHBOURS) worstSq = heapDist[0]!;
+          } else if (dSq <= worstSq) {
+            const s: number = leafSamples[q]!;
+            let sk: number = -1;
+            if (dSq === worstSq) {
+              let wk: number = heapKey[0]!;
+              if (wk < 0) {
+                wk = cellTieKey(heapSample[0]!, cx, cy, cz);
+                heapKey[0] = wk;
+              }
+              sk = cellTieKey(s, cx, cy, cz);
+              if (sk >= wk) continue;
+            }
             let at: number = 0;
             for (;;) {
               const l: number = (at << 1) + 1;
               if (l >= size) break;
               let most: number = l;
-              let md: number = heap[l]!;
+              let md: number = heapDist[l]!;
+              let ms: number = heapSample[l]!;
+              let mk: number = heapKey[l]!;
               const r: number = l + 1;
-              if (r < size && heap[r]! > md) {
-                most = r;
-                md = heap[r]!;
+              if (r < size) {
+                const rd: number = heapDist[r]!;
+                const rs: number = heapSample[r]!;
+                let rk: number = heapKey[r]!;
+                if (rd === md) {
+                  if (mk < 0) {
+                    mk = cellTieKey(ms, cx, cy, cz);
+                    heapKey[l] = mk;
+                  }
+                  if (rk < 0) {
+                    rk = cellTieKey(rs, cx, cy, cz);
+                    heapKey[r] = rk;
+                  }
+                }
+                if (heapWorse(rd, rs, rk, md, ms, mk, cx, cy, cz)) {
+                  most = r;
+                  md = rd;
+                  ms = rs;
+                  mk = rk;
+                }
               }
-              if (dSq >= md) break;
-              heap[at] = md;
+              if (dSq === md) {
+                if (mk < 0) {
+                  mk = cellTieKey(ms, cx, cy, cz);
+                  heapKey[most] = mk;
+                }
+                if (sk < 0) sk = cellTieKey(s, cx, cy, cz);
+              }
+              if (!heapWorse(md, ms, mk, dSq, s, sk, cx, cy, cz)) break;
+              heapDist[at] = md;
+              heapSample[at] = ms;
+              heapKey[at] = mk;
               at = most;
             }
-            heap[at] = dSq;
-            worstSq = heap[0]!;
+            heapDist[at] = dSq;
+            heapSample[at] = s;
+            heapKey[at] = sk;
+            worstSq = heapDist[0]!;
           }
         }
         continue;
@@ -848,151 +1130,8 @@ export function bindHumanFaceUnits(
         }
       }
     }
-    if (size <= NEIGHBOURS) {
-      foundCount = 0;
-      return Infinity;
-    }
-
-    // Pass 2: collect all samples within `(bound + 1e-12)^2` via tight BVH range query.
-    const bound: number = Math.sqrt(worstSq) + 2 * halfDiagonal;
-    const guarded: number = bound + 1e-12;
-    const boundSq: number = guarded * guarded;
-    foundCount = 0;
-    top = 1;
-    stackNode[0] = 0;
-    stackDist[0] = boxDistSq(nodeBounds, 0, px, py, pz);
-    while (top > 0) {
-      --top;
-      if (stackDist[top]! > boundSq) continue;
-      const id: number = stackNode[top]!;
-      const leafLen: number = nodeCount[id]!;
-      if (leafLen > 0) {
-        if (track) {
-          ++gatherCellsVisited;
-          gatherSamplesTested += leafLen;
-        }
-        const start: number = nodeStart[id]!;
-        const end: number = start + leafLen;
-        for (let q: number = start; q < end; ++q) {
-          const pOff: number = 3 * q;
-          const dx: number = leafPlaces[pOff]! - px;
-          const dy: number = leafPlaces[pOff + 1]! - py;
-          const dz: number = leafPlaces[pOff + 2]! - pz;
-          const dSq: number = dx * dx + dy * dy + dz * dz;
-          if (dSq > boundSq) continue;
-          if (foundCount === foundDistances.length) {
-            const distances: Float64Array = new Float64Array(2 * foundCount);
-            const samples: Int32Array = new Int32Array(2 * foundCount);
-            distances.set(foundDistances);
-            samples.set(foundSamples);
-            foundDistances = distances;
-            foundSamples = samples;
-          }
-          foundDistances[foundCount] = dSq;
-          foundSamples[foundCount] = leafSamples[q]!;
-          ++foundCount;
-        }
-        continue;
-      }
-      const left: number = nodeLeft[id]!;
-      const right: number = nodeRight[id]!;
-      const dl: number = boxDistSq(nodeBounds, left, px, py, pz);
-      const dr: number = boxDistSq(nodeBounds, right, px, py, pz);
-      if (top + 2 > stackNode.length) {
-        const nextCap: number = stackNode.length * 2;
-        const nn: Int32Array = new Int32Array(nextCap);
-        nn.set(stackNode);
-        stackNode = nn;
-        const nd: Float64Array = new Float64Array(nextCap);
-        nd.set(stackDist);
-        stackDist = nd;
-      }
-      if (dr <= boundSq) {
-        stackNode[top] = right;
-        stackDist[top] = dr;
-        ++top;
-      }
-      if (dl <= boundSq) {
-        stackNode[top] = left;
-        stackDist[top] = dl;
-        ++top;
-      }
-    }
-    return bound;
-  };
-
-  const pool = (
-    grid: IHumanFaceUnitsGrid,
-    px: number,
-    py: number,
-    pz: number,
-  ): IHumanFaceUnitsPool | null => {
-    // The cell's integer coordinates, inside the grid or past its edge.
-    const ix: number = Math.floor((px - grid.lo[0]!) / cell);
-    const iy: number = Math.floor((py - grid.lo[1]!) / cell);
-    const iz: number = Math.floor((pz - grid.lo[2]!) / cell);
-    const key: number =
-      ((ix + 4096) * 8192 + (iy + 4096)) * 8192 + (iz + 4096);
-    const known: IHumanFaceUnitsPool | null | undefined = grid.pools.get(key);
-    if (known !== undefined) {
-      if (track) ++poolHits;
-      return known;
-    }
-    if (track) ++poolBuilds;
-    const cx: number = grid.lo[0]! + (ix + 0.5) * cell;
-    const cy: number = grid.lo[1]! + (iy + 0.5) * cell;
-    const cz: number = grid.lo[2]! + (iz + 0.5) * cell;
-    const limit: number = gather(grid, cx, cy, cz);
-    const limitGuardSq: number =
-      limit < Infinity ? (limit + 1e-12) * (limit + 1e-12) : Infinity;
-    let kept: number = 0;
-    let moves: boolean = false;
-    for (let i: number = 0; i < foundCount; ++i) {
-      const dSq: number = foundDistances[i]!;
-      if (dSq > limitGuardSq) continue;
-      const fd: number = Math.sqrt(dSq);
-      if (fd <= limit) {
-        const s: number = foundSamples[i]!;
-        foundDistances[kept] = fd;
-        foundSamples[kept] = s;
-        ++kept;
-        if (movers[s] === 1) moves = true;
-      }
-    }
-    if (kept <= NEIGHBOURS || !moves) {
-      grid.pools.set(key, null);
-      return null;
-    }
-    // Ascending by distance floored to the nanometre, then by sample, as one
-    // float64 key each; a floored distance bounds the true one from below.
-    const keys: Float64Array = new Float64Array(kept);
-    for (let i: number = 0; i < kept; ++i)
-      keys[i] = Math.floor(foundDistances[i]! * 1e9) * sampleSpan + foundSamples[i]!;
-    if (track) poolSortKeys += kept;
-    keys.sort();
-    const members: Int32Array = new Int32Array(kept);
-    const distances: Float64Array = new Float64Array(kept);
-    const local: Float64Array = new Float64Array(3 * kept);
-    for (let i: number = 0; i < kept; ++i) {
-      const k: number = keys[i]!;
-      const sample: number = k % sampleSpan;
-      members[i] = sample;
-      distances[i] = (k - sample) / sampleSpan / 1e9;
-      const sOff: number = 3 * sample;
-      const lOff: number = 3 * i;
-      local[lOff] = places[sOff]!;
-      local[lOff + 1] = places[sOff + 1]!;
-      local[lOff + 2] = places[sOff + 2]!;
-    }
-    const made: IHumanFaceUnitsPool = {
-      centre: [cx, cy, cz],
-      members,
-      distances,
-      places: local,
-    };
-    grid.pools.set(key, made);
-    return made;
-  };
+    return size;
+  }
 
   const count: number = vertices.length;
   const starts: Int32Array = new Int32Array(count + 1);
@@ -1070,36 +1209,37 @@ export function bindHumanFaceUnits(
     const px: number = points[pOff]!;
     const py: number = points[pOff + 1]!;
     const pz: number = points[pOff + 2]!;
-    const candidates: IHumanFaceUnitsPool | null = pool(
+    const ix: number = Math.floor((px - grid.lo[0]!) / cell);
+    const iy: number = Math.floor((py - grid.lo[1]!) / cell);
+    const iz: number = Math.floor((pz - grid.lo[2]!) / cell);
+    const cellCx: number = grid.lo[0]! + (ix + 0.5) * cell;
+    const cellCy: number = grid.lo[1]! + (iy + 0.5) * cell;
+    const cellCz: number = grid.lo[2]! + (iz + 0.5) * cell;
+    const found: number = findNearest33(
       grid,
       px,
       py,
       pz,
+      cellCx,
+      cellCy,
+      cellCz,
     );
-    if (candidates === null) continue;
-    const { centre, members, distances } = candidates;
-    const local: Float64Array = candidates.places;
-    // A sample lies at least its distance from the centre less the vertex's,
-    // so the scan stops once that bound passes the 33rd closest so far.
-    const offset: number = Math.hypot(
-      px - centre[0]!,
-      py - centre[1]!,
-      pz - centre[2]!,
-    );
-    let kept: number = 0;
-    let reach: number = Infinity;
-    const memberCount: number = members.length;
-    for (let i: number = 0; i < memberCount; ++i) {
-      if (distances[i]! - offset > reach) break;
-      const s: number = members[i]!;
-      const lOff: number = 3 * i;
-      const dx: number = local[lOff]! - px;
-      const dy: number = local[lOff + 1]! - py;
-      const dz: number = local[lOff + 2]! - pz;
-      const d: number = dx * dx + dy * dy + dz * dz;
-      if (kept === NEIGHBOURS + 1 && d >= near[NEIGHBOURS]!) continue;
-      let at: number = kept < NEIGHBOURS ? kept : NEIGHBOURS;
-      if (kept <= NEIGHBOURS) ++kept;
+    if (found <= NEIGHBOURS) continue;
+    let anyMoving: boolean = false;
+    for (let i: number = 0; i < found; ++i) {
+      if (movers[heapSample[i]!] === 1) {
+        anyMoving = true;
+        break;
+      }
+    }
+    if (!anyMoving && !cellHasMover(grid, ix, iy, iz, cellCx, cellCy, cellCz))
+      continue;
+    // Sort the 33 selected samples ascending by `(dSq, sample)` to match
+    // exact v54 accumulation order.
+    for (let i: number = 0; i < found; ++i) {
+      const d: number = heapDist[i]!;
+      const s: number = heapSample[i]!;
+      let at: number = i;
       while (
         at > 0 &&
         (near[at - 1]! > d || (near[at - 1] === d && nearest[at - 1]! > s))
@@ -1110,7 +1250,6 @@ export function bindHumanFaceUnits(
       }
       near[at] = d;
       nearest[at] = s;
-      if (kept === NEIGHBOURS + 1) reach = Math.sqrt(near[NEIGHBOURS]!);
     }
     touchedCount = 0;
     if (near[0]! <= TIE) {

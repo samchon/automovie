@@ -109,94 +109,6 @@ export function transferHumanBodyWeights(
   let eligibleVertices: number = 0;
   let matchedVertices: number = 0;
   let midlineVertices: number = 0;
-  let mirrorCacheHits: number = 0;
-
-  // Exact binary64 mirror cache over reflected query keys `(x, y, |z|, nx, ny, |nz|)`
-  // so exact bilateral twins reuse their `+Z` twin's donor row without repeating
-  // `surfaceQuery.queryWithin` or `kdSample`. Any 1-ULP or asymmetric vertex
-  // misses the cache and evaluates `query` directly (100% bit-identical).
-  const f64View: Float64Array = new Float64Array(1);
-  const i32View: Int32Array = new Int32Array(f64View.buffer);
-  function hashDouble(v: number): number {
-    f64View[0] = v === 0 ? 0 : v;
-    return (
-      Math.imul(i32View[0]!, 0x9e3779b1) ^ Math.imul(i32View[1]!, 0x85ebca6b)
-    );
-  }
-  function hashQuery(
-    qx: number,
-    qy: number,
-    qz: number,
-    nx: number,
-    ny: number,
-    nz: number,
-  ): number {
-    let h: number = hashDouble(qx);
-    h = Math.imul(h ^ hashDouble(qy), 0x85ebca6b);
-    h = Math.imul(h ^ hashDouble(qz), 0xc2b2ae35);
-    h = Math.imul(h ^ hashDouble(nx), 0x27d4eb2f);
-    h = Math.imul(h ^ hashDouble(ny), 0x165667b1);
-    return h ^ hashDouble(nz);
-  }
-  let cacheHashCap: number = 1024;
-  const estEntries: number = Math.max(64, coincident.length >> 1);
-  while (cacheHashCap < estEntries * 2) cacheHashCap <<= 1;
-  let cacheHashMask: number = cacheHashCap - 1;
-  let cacheHashSlots: Int32Array = new Int32Array(cacheHashCap).fill(-1);
-  let cacheEntryCap: number = estEntries;
-  let cacheKeys: Float64Array = new Float64Array(6 * cacheEntryCap);
-  let cacheRowStart: Int32Array = new Int32Array(cacheEntryCap);
-  let cacheRowCount: Int32Array = new Int32Array(cacheEntryCap);
-  let cacheEntryTotal: number = 0;
-  let cacheDataCap: number = Math.max(256, estEntries * 6);
-  let cacheDataSlots: Int32Array = new Int32Array(cacheDataCap);
-  let cacheDataWeights: Float64Array = new Float64Array(cacheDataCap);
-  let cacheDataLen: number = 0;
-
-  function rehashMirrorCache(): void {
-    cacheHashCap <<= 1;
-    cacheHashMask = cacheHashCap - 1;
-    cacheHashSlots = new Int32Array(cacheHashCap).fill(-1);
-    for (let id: number = 0; id < cacheEntryTotal; ++id) {
-      const kOff: number = 6 * id;
-      let slot: number =
-        hashQuery(
-          cacheKeys[kOff]!,
-          cacheKeys[kOff + 1]!,
-          cacheKeys[kOff + 2]!,
-          cacheKeys[kOff + 3]!,
-          cacheKeys[kOff + 4]!,
-          cacheKeys[kOff + 5]!,
-        ) & cacheHashMask;
-      while (cacheHashSlots[slot] !== -1) slot = (slot + 1) & cacheHashMask;
-      cacheHashSlots[slot] = id;
-    }
-  }
-  function growMirrorEntries(): void {
-    const nextCap: number = cacheEntryCap * 2;
-    const nk: Float64Array = new Float64Array(6 * nextCap);
-    nk.set(cacheKeys);
-    cacheKeys = nk;
-    const ns: Int32Array = new Int32Array(nextCap);
-    ns.set(cacheRowStart);
-    cacheRowStart = ns;
-    const nc: Int32Array = new Int32Array(nextCap);
-    nc.set(cacheRowCount);
-    cacheRowCount = nc;
-    cacheEntryCap = nextCap;
-  }
-  function ensureMirrorData(need: number): void {
-    if (need <= cacheDataCap) return;
-    let nextCap: number = cacheDataCap * 2;
-    while (nextCap < need) nextCap *= 2;
-    const ns: Int32Array = new Int32Array(nextCap);
-    ns.set(cacheDataSlots);
-    cacheDataSlots = ns;
-    const nw: Float64Array = new Float64Array(nextCap);
-    nw.set(cacheDataWeights);
-    cacheDataWeights = nw;
-    cacheDataCap = nextCap;
-  }
 
   for (let v: number = 0; v < coincident.length; ++v) {
     if (coincident[v] !== v) continue;
@@ -218,94 +130,15 @@ export function transferHumanBodyWeights(
     const side: number = Math.sign(pz);
     if (track && side === 0) ++midlineVertices;
     const zDir: number = side < 0 ? -1 : 1;
-    const qx: number = positions[pOff]!;
-    const qy: number = positions[pOff + 1]!;
-    const qz: number = zDir * pz;
-    const nx: number = normals[pOff]!;
-    const ny: number = normals[pOff + 1]!;
-    const nz: number = zDir * normals[pOff + 2]!;
-    point[0] = qx;
-    point[1] = qy;
-    point[2] = qz;
-    normal[0] = nx;
-    normal[1] = ny;
-    normal[2] = nz;
+    point[0] = positions[pOff]!;
+    point[1] = positions[pOff + 1]!;
+    point[2] = zDir * pz;
+    normal[0] = normals[pOff]!;
+    normal[1] = normals[pOff + 1]!;
+    normal[2] = zDir * normals[pOff + 2]!;
     // Source head weight is excluded by `sourceHeadSlot` so collar traces
     // cannot veto a matched body row while leaving the destination head mask intact.
-    let matched: boolean = false;
-    if (side !== 0) {
-      if (cacheEntryTotal * 2 >= cacheHashCap) rehashMirrorCache();
-      let slot: number = hashQuery(qx, qy, qz, nx, ny, nz) & cacheHashMask;
-      let hitId: number = -1;
-      for (;;) {
-        const id: number = cacheHashSlots[slot]!;
-        if (id === -1) break;
-        const kOff: number = 6 * id;
-        if (
-          cacheKeys[kOff] === qx &&
-          cacheKeys[kOff + 1] === qy &&
-          cacheKeys[kOff + 2] === qz &&
-          cacheKeys[kOff + 3] === nx &&
-          cacheKeys[kOff + 4] === ny &&
-          cacheKeys[kOff + 5] === nz
-        ) {
-          hitId = id;
-          break;
-        }
-        slot = (slot + 1) & cacheHashMask;
-      }
-      if (hitId >= 0) {
-        if (track) ++mirrorCacheHits;
-        const rStart: number = cacheRowStart[hitId]!;
-        if (rStart < 0) {
-          matched = false;
-        } else {
-          const rCount: number = cacheRowCount[hitId]!;
-          const rv: Float64Array = rowScratch.values;
-          const ru: Int32Array = rowScratch.used;
-          for (let i: number = 0; i < rowScratch.count; ++i) rv[ru[i]!] = 0;
-          for (let i: number = 0; i < rCount; ++i) {
-            const s: number = cacheDataSlots[rStart + i]!;
-            ru[i] = s;
-            rv[s] = cacheDataWeights[rStart + i]!;
-          }
-          rowScratch.count = rCount;
-          matched = true;
-        }
-      } else {
-        matched = query(point, normal, rowScratch);
-        const nid: number = cacheEntryTotal++;
-        if (nid === cacheEntryCap) growMirrorEntries();
-        const kOff: number = 6 * nid;
-        cacheKeys[kOff] = qx;
-        cacheKeys[kOff + 1] = qy;
-        cacheKeys[kOff + 2] = qz;
-        cacheKeys[kOff + 3] = nx;
-        cacheKeys[kOff + 4] = ny;
-        cacheKeys[kOff + 5] = nz;
-        if (!matched) {
-          cacheRowStart[nid] = -1;
-          cacheRowCount[nid] = 0;
-        } else {
-          const rCount: number = rowScratch.count;
-          ensureMirrorData(cacheDataLen + rCount);
-          cacheRowStart[nid] = cacheDataLen;
-          cacheRowCount[nid] = rCount;
-          const rv: Float64Array = rowScratch.values;
-          const ru: Int32Array = rowScratch.used;
-          for (let i: number = 0; i < rCount; ++i) {
-            const s: number = ru[i]!;
-            cacheDataSlots[cacheDataLen] = s;
-            cacheDataWeights[cacheDataLen] = rv[s]!;
-            ++cacheDataLen;
-          }
-        }
-        cacheHashSlots[slot] = nid;
-      }
-    } else {
-      matched = query(point, normal, rowScratch);
-    }
-    if (!matched) {
+    if (!query(point, normal, rowScratch)) {
       missing.push(v);
       continue;
     }
@@ -414,7 +247,6 @@ export function transferHumanBodyWeights(
         signedMeshCalls: queryCounts!.signedMeshCalls,
         kdSampleCalls: queryCounts!.kdSampleCalls,
         midlineVertices,
-        mirrorCacheHits,
       },
     });
   }

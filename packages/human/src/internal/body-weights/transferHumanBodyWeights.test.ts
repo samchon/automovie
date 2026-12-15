@@ -340,7 +340,7 @@ test("flat CSR denseRowsCsr and slot sharing match Map denseRows bit-for-bit acr
     assert.ok(Math.abs(csrOutWeights[i]! - mapOutWeights[i]!) <= 1e-14);
 });
 
-test("exact mirror cache deduplicates bilateral twins without reusing perturbed asymmetric vertices", (): void => {
+test("bilateral twins reflect weights bit-for-bit while perturbed asymmetric vertices evaluate independently", (): void => {
   const data: typeof HUMAN_BODY_WEIGHTS_HM08 = HUMAN_BODY_WEIGHTS_HM08;
   const vertices: Float32Array = new Float32Array(
     Uint8Array.from(Buffer.from(data.positions, "base64")).buffer,
@@ -363,8 +363,6 @@ test("exact mirror cache deduplicates bilateral twins without reusing perturbed 
     );
   const knee: number[] = Array.from(vertices.slice(3 * 4584, 3 * 4585));
   const n: number[] = nearest(knee).normal;
-  // v0: right knee, v1: exact left mirror twin (hits cache),
-  // v2: perturbed left knee (misses cache and evaluates independently).
   const perturbed: number[] = [knee[0]! + 0.008, knee[1]!, -knee[2]!];
   const counts: Record<string, number>[] = [];
   const binding: IHumanBodyWeightBinding = {
@@ -389,18 +387,18 @@ test("exact mirror cache deduplicates bilateral twins without reusing perturbed 
     binding,
     undefined,
     (entry: IHumanSkinSubStageProfile): void => {
-    if (entry.subStage === "vertexQuery" && entry.counts !== undefined)
-      counts.push(entry.counts);
-  });
+      if (entry.subStage === "vertexQuery" && entry.counts !== undefined)
+        counts.push(entry.counts);
+    },
+  );
   assert.equal(counts.length, 1);
-  assert.equal(counts[0]!.mirrorCacheHits, 1);
-  assert.equal(counts[0]!.signedMeshCalls, 2);
+  assert.equal(counts[0]!.signedMeshCalls, 3);
   // Exact left twin matches right knee with reflected joint names bit-for-bit.
   assert.equal(data.palette[binding.boneIndices[0]!], "rightUpperLeg");
   assert.equal(data.palette[binding.boneIndices[4]!], "leftUpperLeg");
   assert.equal(binding.weights[4], binding.weights[0]);
   assert.equal(binding.weights[5], binding.weights[1]);
-  // Perturbed vertex evaluated independently (does not blindly copy twin weight).
+  // Perturbed vertex evaluates independently (does not blindly copy twin weight).
   assert.equal(data.palette[binding.boneIndices[8]!], "leftUpperLeg");
   assert.ok(
     binding.weights[8] !== binding.weights[4] ||
