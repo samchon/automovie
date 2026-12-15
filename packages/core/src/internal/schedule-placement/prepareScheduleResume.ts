@@ -1,6 +1,5 @@
 import type {
   IAutoMovieIntent,
-  IAutoMovieScheduleContext,
   IAutoMovieScheduleEntry,
   IAutoMovieScheduleWalk,
 } from "@automovie/interface";
