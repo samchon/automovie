@@ -1,8 +1,13 @@
-import type { IAutoMovieMotionHumanBallPlayHold, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBallPlayHold,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { checkPossession, checkTransfers } from "./checkBallYard";
+import { checkPossession, checkTransfers, prepareGripProbes } from "./checkBallYard";
 
 const holds: IAutoMovieMotionHumanBallPlayHold[] = [
   { kind: "hold", subject: "th", hands: ["right"], start: 0, end: 1, caught: false },
@@ -31,15 +36,77 @@ test("a catch belongs to the named receiver at the authored intercept", () => {
     /interception time/);
 });
 
+const identity = { x: 0, y: 0, z: 0, w: 1 };
+const quarterTurn = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+const pad: IAutoMoviePhysicalShape = {
+  kind: "sphere", radius: 0.01, id: "pad", material: "skin",
+  transform: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+};
+const shapes = [pad];
+const probes = prepareGripProbes([{ shapes }]);
+
+function frame(x: number, y = 1, rotation = identity): IAutoMovieRigidTransform {
+  return { position: { x, y, z: 0 }, rotation };
+}
+
+function possession() {
+  const left = frame(-0.11);
+  const right = frame(0.11);
+  return {
+    ball: frame(0),
+    hands: {
+      left: { wrist: left, segments: [{ bone: "leftHand" as const, pose: left, shapes }] },
+      right: {
+        wrist: right,
+        segments: [
+          { bone: "rightHand" as const, pose: right, shapes },
+          { bone: "rightIndexDistal" as const, pose: frame(0, 1.15), shapes },
+        ],
+      },
+    },
+  };
+}
+
+function carry(edit: (pose: ReturnType<typeof possession>, time: number) => void): void {
+  checkPossession(holds[2]!, 3, [2.61], 0.1, probes, (t) => {
+    const pose = possession();
+    edit(pose, t);
+    return pose;
+  }, "fixture");
+}
+
 test("both palms stay on the ball through cues between frames and the final carry", () => {
-  const left = { gap: 0, local: point(-0.1) };
-  const right = { gap: 0, local: point(0.1) };
-  const carry = holds[2]!;
-  checkPossession(carry, 3, [], () => ({ left, right }));
-  assert.throws(() => checkPossession(carry, 3, [2.61], (t) =>
-    ({ left, right: t === 2.61 ? { ...right, gap: 0.01 } : right })), /right hand.*misses/);
-  assert.throws(() => checkPossession(carry, 3, [], (t) =>
-    ({ left: t === 3 ? { ...left, local: point(-0.09) } : left, right })), /left hand.*slips/);
-  assert.throws(() => checkPossession(carry, 3, [], (t) =>
-    ({ left, right: t === 2.75 ? { ...right, gap: -0.003 } : right })), /penetrates/);
+  carry(() => {});
+  assert.throws(() => carry(({ hands }, t) => {
+    if (t === 2.61) hands.right.segments[0]!.pose = frame(0.12);
+  }), /right hand.*misses/);
+  assert.throws(() => carry(({ hands }, t) => {
+    if (t === 3) hands.left.wrist = frame(-0.1);
+  }), /left hand.*slips/);
+  assert.throws(() => carry(({ hands }, t) => {
+    if (t === 2.75) hands.right.segments[0]!.pose = frame(0.107);
+  }), /penetrates/);
+});
+
+test("a finger cannot replace the original palm contact while the wrist stays put", () => {
+  assert.throws(() => carry(({ hands }, t) => {
+    if (t === 2.61) {
+      hands.right.segments[0]!.pose = frame(0.13);
+      hands.right.segments[1]!.pose = frame(0, 1.11);
+    }
+  }), /rightHand slips/);
+});
+
+test("turning the ball under fixed palms slips but turning the entire grip preserves contact", () => {
+  assert.throws(() => carry(({ ball }, t) => {
+    if (t === 3) ball.rotation = quarterTurn;
+  }), /slips.*surface/);
+  carry(({ ball, hands }, t) => {
+    if (t === 3) {
+      ball.rotation = quarterTurn;
+      hands.left.wrist = hands.left.segments[0]!.pose = frame(0, 0.89, quarterTurn);
+      hands.right.wrist = hands.right.segments[0]!.pose = frame(0, 1.11, quarterTurn);
+      hands.right.segments[1]!.pose = frame(-0.15, 1, quarterTurn);
+    }
+  });
 });

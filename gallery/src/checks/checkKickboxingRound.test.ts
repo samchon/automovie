@@ -41,3 +41,18 @@ test("the kick completes its recoil and keeps the recovered plant to the next en
     assert.throws(() => checkReplant(kick, (t) =>
       t === failure ? { ...planted(t), right: foot(0.3, 0.03, 0.03) } : planted(t)), /right.*off support/);
 });
+
+test("the absolute floor and the returning heel are independent of the support ball", () => {
+  assert.throws(() => checkReplant(kick, (t) => ({
+    ...planted(t), left: foot(0, 0.0055, 0.0055),
+  })), /left.*off support/);
+  assert.throws(() => checkReplant(kick, (t) => ({
+    ...planted(t), left: foot(0, 0.0049, -0.0019),
+  })), /left.*off support/);
+  for (const time of [kick.recovered, kick.next])
+    assert.throws(() => checkReplant(kick, (t) => {
+      const pose = planted(t);
+      if (t === time) pose.left[0]!.x += 0.009;
+      return pose;
+    }), /left.*heel slips/);
+});

@@ -1,17 +1,19 @@
 import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanGuard } from "@automovie/motions";
 import assert from "node:assert/strict";
 
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { contactTimes } from "./contactTimes";
+import { prepareContactTrack } from "./prepareContactTrack";
 import { requireSceneResult } from "./requireSceneResult";
 
 /** Read the approach and both performers' responses on the played clock. */
 export const checkKickboxingRound: checkSceneTakes.IReader = {
   scene: "kickboxing-round",
   takes: [0, 1, 2, 3],
-  read: ({ performance }) => {
+  read: ({ performance, baked }) => {
+    const decoded = prepareContactTrack(baked);
     const red = performance.bones("red");
     const blue = performance.bones("blu");
     const hips = AutoMovieCoreBoneIndex.hips;
@@ -29,6 +31,9 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
       const segments = performance.segments(subject);
       const bones = subject === "red" ? red : blue;
       const body = segments[0]!.context.body;
+      const displayed = decoded.bones(subject, body.skeleton.bones, new Set([
+        "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot", "leftToes", "rightToes",
+      ]));
       const left = AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, "left");
       const right = AutoMovieMotionHumanFoot.prepareDisplayedSockets(body, "right");
       const kicks = segments.filter(({ name }) =>
@@ -43,23 +48,64 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
         };
         const stance = AutoMovieMotionHumanGuard.stance(kick.context);
         const next = segments[segments.indexOf(kick) + 1];
-        checkReplant({
+        const support = kick.name === "switchKick" ? stance.rear : stance.lead;
+        const side = support === "left" ? "right" : "left";
+        const stop = kick.stops.find(({ limb }) => limb === `${side}Leg`);
+        const window: IKick = {
           id: `${subject} ${kick.id}`,
-          support: kick.name === "switchKick" ? stance.rear : stance.lead,
+          support,
           launch: cue("launch"),
           impact: cue("impact"),
           recovered: cue("recovered"),
           end: kick.end,
           next: next?.entryTime ?? performance.end,
-          cues: kick.motion.events.map(({ time }) => kick.offset + time),
-        }, (time) => {
-          const pose = bones(time);
-          return { left: left(pose).map(({ point }) => point), right: right(pose).map(({ point }) => point) };
-        });
+          cues: [
+            ...kick.motion.events.map(({ time }) => kick.offset + time),
+            ...kick.stops.map(({ time }) => time),
+          ],
+        };
+        for (const [name, read] of [["performance", bones], ["decoded", displayed]] as const) {
+          const id = `${name} ${window.id}`;
+          checkReplant({ ...window, id }, (time) => {
+            const pose = read(time);
+            return { left: left(pose).map(({ point }) => point), right: right(pose).map(({ point }) => point) };
+          });
+        }
+        if (kick.name !== "teep") {
+          // A block can stop the shin before the intended impact. Its
+          // committed knee and ankle then replace the nominal landing.
+          const time = stop?.time ?? window.impact;
+          const record = kick.motion.weapons.find(({ record }) => record !== undefined)?.record?.();
+          assert(record, `${window.id} has no landing record`);
+          const target = stop === undefined
+            ? record.planned
+            : shinPoint(stop.goal.bend, stop.goal.point);
+          checkShin(`performance ${window.id} at ${time} s`, side, bones(time), target);
+          checkShin(`decoded ${window.id} at ${time} s`, side, displayed(time), target);
+        }
       }
     }
   },
 };
+
+/** The round kick specifies the lower shin, 70% from knee to ankle. */
+function shinPoint(knee: IAutoMovieVector3, ankle: IAutoMovieVector3): IAutoMovieVector3 {
+  return AutoMovieCoreVector3.prepareLerp(knee, ankle)(0.7);
+}
+
+export function checkShin(
+  id: string,
+  side: AutoMovieHumanSide,
+  pose: IAutoMovieResolvedBones,
+  target: IAutoMovieVector3,
+): void {
+  const point = shinPoint(
+    pose[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
+    pose[AutoMovieCoreBoneIndex[`${side}Foot`]]!.worldPosition,
+  );
+  const gap = AutoMovieCoreVector3.distance(point, target);
+  assert(gap <= AutoMovieCoreFilmTolerance.SITE, `${id} ${side} shin misses by ${gap} m`);
+}
 
 interface IKick {
   id: string;
@@ -90,9 +136,19 @@ export function checkReplant(kick: IKick, feet: (time: number) => Feet): void {
       if (time === impact && side !== support)
         assert(ball.y > AutoMovieMotionHumanFoot.BEARING, `${label} never leaves the floor`);
       if (side !== support && time > launch && time < recovered) continue;
-      assert(ball.y <= AutoMovieMotionHumanFoot.BEARING, `${label} off support`);
-      if (time >= recovered && entry[side][0]!.y <= AutoMovieMotionHumanFoot.BEARING)
-        assert(sole[0]!.y <= AutoMovieMotionHumanFoot.BEARING, `${label} heel stays raised`);
+      const lowest = Math.min(sole[0]!.y, ball.y, sole[2]!.y);
+      assert(ball.y <= AutoMovieCoreFilmTolerance.SITE && ball.y - lowest <= AutoMovieMotionHumanFoot.BEARING,
+        `${label} off support at ${ball.y} m above the floor`);
+      const heel = sole[0]!;
+      const initial = entry[side][0]!;
+      if (initial.y <= AutoMovieMotionHumanFoot.BEARING) {
+        if (time === launch || time >= recovered)
+          assert(heel.y <= AutoMovieCoreFilmTolerance.SITE, `${label} heel stays raised`);
+        if (heel.y <= AutoMovieCoreFilmTolerance.SITE) {
+          const drift = AutoMovieCoreVector3.horizontalDistance(heel, initial);
+          assert(drift <= AutoMovieCoreFilmTolerance.SLIP, `${label} heel slips ${drift} m`);
+        }
+      }
       const slip = AutoMovieCoreVector3.distance(ball, entry[side][1]!);
       assert(slip <= AutoMovieCoreFilmTolerance.SLIP, `${label} slips ${slip} m`);
     }
