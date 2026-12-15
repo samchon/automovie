@@ -24,6 +24,8 @@ Coverage reports the sampled area bracketed at the requested tolerance. It does 
 
 [Comparison](../../packages/recovery/src/internal/metaball-fitting/compareMetaballs.ts) reuses each surface hierarchy's exact box. As in [libigl fef4d6da](https://github.com/libigl/libigl/blob/fef4d6da6a192c91eed6b269c3e9c420c495907a/include/igl/point_mesh_squared_distance.cpp#L44-L46), one prepared index serves many queries. Each component involved in an overlapping pair gets at most one crossing snapshot per comparison. Box comparisons still grow quadratically in the part count. [Buffer access checks](../../packages/recovery/src/internal/metaball-fitting/compareMetaballs.test.ts) cover disjoint, overlapping and coplanar parts after in-place edits.
 
+[Deviation measurement](../../packages/recovery/src/internal/metaball-fitting/measureMetaballDeviation.ts) uses one point buffer for the six synchronous queries per face. A stable sort of sample ordinals preserves the order of equal distances and area accumulation. For each face the numeric buffers store six double distances, six 32-bit ordinals and one double weight, or 80 bytes before sort workspace. The [work-count check](../../packages/recovery/src/internal/metaball-fitting/measureMetaballDeviation.test.ts) distinguishes area weighting from counting samples.
+
 Replay accepts independent JSON strings, per-call limits, spacing and cancellation. It re-extracts each part. Retaining caller-mutable output meshes between calls would expose stale geometry and diagnostics. No cross-call cache is used.
 
 ## Integration
