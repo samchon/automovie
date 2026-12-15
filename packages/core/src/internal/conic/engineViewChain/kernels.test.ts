@@ -73,10 +73,49 @@ function makeAnalyticEllipseInput(): IAutoMovieViewChain.IFieldInput {
   };
 }
 
-function analyticEllipseR(s: number, phi: number): number {
-  const a: number = 3 + s + 0.25 * s * s;
-  const b: number = 2 - 0.5 * s + 0.1 * s * s;
-  return (a * b) / Math.hypot(b * Math.cos(phi), a * Math.sin(phi));
+function analyticEllipseHessian(
+  phi: number,
+): readonly [number, number, number, number, number, number] {
+  // Semi-axes a(s) = 3 + s + 0.25 s^2, b(s) = 2 - 0.5 s + 0.1 s^2 at s = 0:
+  // a = 3, a' = 1, a'' = 0.5; b = 2, b' = -0.5, b'' = 0.2.
+  // Q(s, phi) = cos^2(phi) / a(s)^2 + sin^2(phi) / b(s)^2 = r(s, phi)^(-2).
+  const a: number = 3;
+  const a1: number = 1;
+  const a2: number = 0.5;
+  const b: number = 2;
+  const b1: number = -0.5;
+  const b2: number = 0.2;
+  const c: number = Math.cos(phi);
+  const sn: number = Math.sin(phi);
+  const c2: number = c * c;
+  const s2: number = sn * sn;
+  const invA: number = 1 / a;
+  const invA2: number = invA * invA;
+  const invA3: number = invA2 * invA;
+  const invA4: number = invA2 * invA2;
+  const invB: number = 1 / b;
+  const invB2: number = invB * invB;
+  const invB3: number = invB2 * invB;
+  const invB4: number = invB2 * invB2;
+  const q: number = c2 * invA2 + s2 * invB2;
+  const qs: number = -2 * c2 * a1 * invA3 - 2 * s2 * b1 * invB3;
+  const qss: number =
+    c2 * (6 * a1 * a1 * invA4 - 2 * a2 * invA3) +
+    s2 * (6 * b1 * b1 * invB4 - 2 * b2 * invB3);
+  const qp: number = 2 * c * sn * (invB2 - invA2);
+  const qsp: number = 4 * c * sn * (a1 * invA3 - b1 * invB3);
+  const qpp: number = 2 * (c2 - s2) * (invB2 - invA2);
+  const r: number = 1 / Math.sqrt(q);
+  const r3: number = r * r * r;
+  const r5: number = r3 * r * r;
+  return [
+    r,
+    -0.5 * r3 * qs,
+    -0.5 * r3 * qp,
+    0.75 * r5 * qs * qs - 0.5 * r3 * qss,
+    0.75 * r5 * qs * qp - 0.5 * r3 * qsp,
+    0.75 * r5 * qp * qp - 0.5 * r3 * qpp,
+  ];
 }
 
 describe("engineViewChain D0/D1/D2 kernels", (): void => {
@@ -230,7 +269,6 @@ describe("engineViewChain D0/D1/D2 kernels", (): void => {
     if (!compactD1.success)
       return assert.fail(readGeometryFailureReason(compactD1));
 
-    const h: number = 1e-5;
     const scratch: Float64Array = new Float64Array(8);
     for (const phi of [0, 0.37, Math.PI / 2, 2.15, Math.PI, 4.82]) {
       const r2: IAutoMovieViewChain.IReading | null = d2Res.value(phi);
@@ -251,33 +289,21 @@ describe("engineViewChain D0/D1/D2 kernels", (): void => {
       assert.equal(Object.is(scratch[3], r2.point[0]), true);
       assert.equal(Object.is(scratch[4], r2.point[1]), true);
 
-      // Independent finite-difference verification of all 6 Hessian entries.
-      const r0: number = analyticEllipseR(0, phi);
-      const rs: number =
-        (analyticEllipseR(h, phi) - analyticEllipseR(-h, phi)) / (2 * h);
-      const rp: number =
-        (analyticEllipseR(0, phi + h) - analyticEllipseR(0, phi - h)) /
-        (2 * h);
-      const rss: number =
-        (analyticEllipseR(h, phi) - 2 * r0 + analyticEllipseR(-h, phi)) /
-        (h * h);
-      const rsp: number =
-        (analyticEllipseR(h, phi + h) -
-          analyticEllipseR(h, phi - h) -
-          analyticEllipseR(-h, phi + h) +
-          analyticEllipseR(-h, phi - h)) /
-        (4 * h * h);
-      const rpp: number =
-        (analyticEllipseR(0, phi + h) -
-          2 * r0 +
-          analyticEllipseR(0, phi - h)) /
-        (h * h);
-      assert.ok(Math.abs(r2.radial[0] - r0) < 1e-13);
-      assert.ok(Math.abs(r2.radial[1] - rs) < 1e-8);
-      assert.ok(Math.abs(r2.radial[2] - rp) < 1e-8);
-      assert.ok(Math.abs(r2.radial[3] - rss) < 1e-5);
-      assert.ok(Math.abs(r2.radial[4] - rsp) < 1e-5);
-      assert.ok(Math.abs(r2.radial[5] - rpp) < 1e-5);
+      // Independent closed-form analytical Hessian verification of all 6 entries.
+      const expected: readonly [
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+      ] = analyticEllipseHessian(phi);
+      assert.ok(Math.abs(r2.radial[0] - expected[0]) < 1e-13);
+      assert.ok(Math.abs(r2.radial[1] - expected[1]) < 1e-12);
+      assert.ok(Math.abs(r2.radial[2] - expected[2]) < 1e-12);
+      assert.ok(Math.abs(r2.radial[3] - expected[3]) < 1e-11);
+      assert.ok(Math.abs(r2.radial[4] - expected[4]) < 1e-11);
+      assert.ok(Math.abs(r2.radial[5] - expected[5]) < 1e-11);
     }
   });
 

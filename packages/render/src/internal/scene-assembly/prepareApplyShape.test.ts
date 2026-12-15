@@ -1100,7 +1100,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       const partMesh: IContactMesh = live.model.parts.get("tube") as IContactMesh;
       const origBind: IContactBinding | null | undefined =
         partMesh[CONTACT_BINDING];
-      assert.ok(typeof origBind === "function");
+      if (origBind == null)
+        throw new Error("expected tube part to expose CONTACT_BINDING");
       partMesh[CONTACT_BINDING] = (axes) => {
         ++contactBindCalls;
         return origBind(axes);

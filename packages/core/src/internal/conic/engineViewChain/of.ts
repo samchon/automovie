@@ -4,8 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { powBinary64 } from "../../binary64/binary64Operations";
-import { COMPILED_CHAIN_SECTIONS } from "./COMPILED_CHAIN_SECTIONS";
-import type { ICompiledChainSection } from "./ICompiledChainSection";
 import { cross } from "./cross";
 
 /** Prepare a chain's arcs, or return its fault naming the arc and premise. */
@@ -26,9 +24,11 @@ export function of(
       `a chain needs at least 3 points with one tangent and shoulder each (${K}, ${input.tangents.length}, ${input.shoulders.length})`,
     );
   for (let j: number = 0; j < K; ++j) {
-    if (Math.hypot(...input.points[j]!) <= 0)
+    const pt: AutoMovieVector2Tuple = input.points[j]!;
+    if (Math.hypot(pt[0], pt[1]) <= 0)
       return fail(`point ${j} stands on the path point`);
-    if (Math.hypot(...input.tangents[j]!) <= 0)
+    const tg: AutoMovieVector2Tuple = input.tangents[j]!;
+    if (Math.hypot(tg[0], tg[1]) <= 0)
       return fail(`point ${j}: its tangent is zero`);
     if (input.shoulders[j]! <= 0 || input.shoulders[j]! >= 1)
       return fail(`arc ${j}: shoulder ${input.shoulders[j]} outside (0, 1)`);
@@ -56,20 +56,23 @@ export function of(
     // The tangent lines' meeting: P0 + a T0 = P2 - b T2.
     const den: number = cross(T0, T2);
     if (den === 0) return fail(`arc ${j}: its end tangents are parallel`);
-    const d: AutoMovieVector2Tuple = [P2[0] - P0[0], P2[1] - P0[1]];
-    const a: number = cross(d, T2) / den;
-    const b: number = cross(T0, d) / den;
+    const dx: number = P2[0] - P0[0];
+    const dy: number = P2[1] - P0[1];
+    const a: number = (dx * T2[1] - dy * T2[0]) / den;
+    const b: number = (T0[0] * dy - T0[1] * dx) / den;
     if (a <= 0 || b <= 0)
       return fail(
         `arc ${j}: the tangent lines meet ${a > 0 ? "behind the end" : "behind the start"} (a ${a.toExponential(3)}, b ${b.toExponential(3)}), so no positive-weight arc joins them`,
       );
-    const A: AutoMovieVector2Tuple = [P0[0] + a * T0[0], P0[1] + a * T0[1]];
+    const axVal: number = P0[0] + a * T0[0];
+    const ayVal: number = P0[1] + a * T0[1];
+    const A: AutoMovieVector2Tuple = [axVal, ayVal];
     const w: number = input.shoulders[j]! / (1 - input.shoulders[j]!);
 
     // Exact phase advance: f(t) = w c0 (1-t)^2 + c1 t (1-t) + w c2 t^2 > 0 on [0, 1].
-    const c0: number = cross(P0, A);
+    const c0: number = P0[0] * ayVal - P0[1] * axVal;
     const c1: number = cross(P0, P2);
-    const c2: number = cross(A, P2);
+    const c2: number = axVal * P2[1] - ayVal * P2[0];
     const qa: number = w * c0 - c1 + w * c2;
     const qb: number = c1 - 2 * w * c0;
     // Only an upward quadratic has an interior minimum; Infinity leaves the
@@ -88,10 +91,13 @@ export function of(
       );
 
     // Signed end curvatures of the rational quadratic with weights 1, w, 1.
-    const e0: AutoMovieVector2Tuple = [A[0] - P0[0], A[1] - P0[1]];
-    const e1: AutoMovieVector2Tuple = [P2[0] - A[0], P2[1] - A[1]];
-    const turn: number = cross(e0, e1);
+    const e0x: number = axVal - P0[0];
+    const e0y: number = ayVal - P0[1];
+    const e1x: number = P2[0] - axVal;
+    const e1y: number = P2[1] - ayVal;
+    const turn: number = e0x * e1y - e0y * e1x;
     const end: number = k === 0 ? phases[0]! + 2 * Math.PI : phases[k]!;
+    const twoWW: number = 2 * w * w;
     arcs.push({
       start: P0,
       control: A,
@@ -99,65 +105,25 @@ export function of(
       weight: w,
       span: [phases[j]!, end],
       curvature: [
-        turn / (2 * w * w * powBinary64(Math.hypot(...e0), 3)),
-        turn / (2 * w * w * powBinary64(Math.hypot(...e1), 3)),
+        turn / (twoWW * powBinary64(Math.hypot(e0x, e0y), 3)),
+        turn / (twoWW * powBinary64(Math.hypot(e1x, e1y), 3)),
       ],
     });
   }
-  const spanStart: Float64Array = new Float64Array(K);
-  const spanEnd: Float64Array = new Float64Array(K);
-  const p0x: Float64Array = new Float64Array(K);
-  const p0y: Float64Array = new Float64Array(K);
-  const ax: Float64Array = new Float64Array(K);
-  const ay: Float64Array = new Float64Array(K);
-  const p2x: Float64Array = new Float64Array(K);
-  const p2y: Float64Array = new Float64Array(K);
-  const weight: Float64Array = new Float64Array(K);
-  const sidedJoin: Uint8Array = new Uint8Array(K);
-  const joins: IAutoMovieViewChain.IJoin[] = arcs.map(
-    (
-      arc: IAutoMovieViewChain.IArc,
-      j: number,
-    ): IAutoMovieViewChain.IJoin => {
-      const before: number = arcs[(j + K - 1) % K]!.curvature[1];
-      const after: number = arc.curvature[0];
-      spanStart[j] = arc.span[0];
-      spanEnd[j] = arc.span[1];
-      p0x[j] = arc.start[0];
-      p0y[j] = arc.start[1];
-      ax[j] = arc.control[0];
-      ay[j] = arc.control[1];
-      p2x[j] = arc.end[0];
-      p2y[j] = arc.end[1];
-      weight[j] = arc.weight;
-      sidedJoin[j] = before !== after ? 1 : 0;
-      return {
-        phase: phases[j]!,
-        before,
-        after,
-      };
-    },
+  const joins: IAutoMovieViewChain.IJoin[] = new Array<IAutoMovieViewChain.IJoin>(
+    K,
   );
-  const section: IAutoMovieViewChain.ISection = {
+  for (let j: number = 0; j < K; ++j) {
+    joins[j] = {
+      phase: phases[j]!,
+      before: arcs[(j + K - 1) % K]!.curvature[1],
+      after: arcs[j]!.curvature[0],
+    };
+  }
+  return {
     input,
     arcs,
     joins,
     fault: null,
   };
-  const compiled: ICompiledChainSection = {
-    count: K,
-    first: spanStart[0]!,
-    spanStart,
-    spanEnd,
-    p0x,
-    p0y,
-    ax,
-    ay,
-    p2x,
-    p2y,
-    weight,
-    sidedJoin,
-  };
-  COMPILED_CHAIN_SECTIONS.set(section, compiled);
-  return section;
 }

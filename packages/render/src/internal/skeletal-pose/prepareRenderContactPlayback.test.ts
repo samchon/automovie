@@ -28,8 +28,8 @@ function createSeparatedContactTubeModel(): {
   readonly model: IAutoMovieModel;
   readonly mesh: IAutoMovieMesh;
   readonly skeleton: IAutoMovieSkeleton;
-  /** Exact count of `region.bounds` reads (1 per region per `prepareRegionIndex` grid build). */
-  readonly getRegionBoundsReads: () => number;
+  /** Exact count of `region.alphas` reads (32^3 per region per `prepareImplicitGrid` inside `prepareRegionIndex`; never read by broad-phase AABB checks or rest-shape transport). */
+  readonly getRegionGridSamples: () => number;
   /** Exact count of `contact.carriers` reads (1 at eager prepare + 1 per `prepareMeshContact`). */
   readonly getCarriersReads: () => number;
 } {
@@ -39,15 +39,17 @@ function createSeparatedContactTubeModel(): {
   const mesh: IAutoMovieMesh = geometry.mesh;
   const skeleton: IAutoMovieSkeleton = model.skeleton!;
 
-  // Place two regions on opposite ends of the 17-ring tube so rest and small
-  // bends keep their carried HRBF support boxes strictly separated, while a
-  // deep 170-degree bend brings them into overlap.
+  // Place two regions on opposite ends of the 17-ring tube (rings 0..2 and
+  // 14..16, 1.5 m apart at rest) so rest and small bends keep their carried
+  // HRBF support boxes strictly separated, while a 165-degree fold drives the
+  // upper cylinder into the lower cylinder's interior while leaving 528
+  // untouched floats across the middle shaft.
   const vertexRegions: number[] = Array.from(
     { length: mesh.positions.length / 3 },
     (_: unknown, i: number): number =>
       i < 16 * 3 ? 0 : i >= 16 * 14 ? 1 : -1,
   );
-  let regionBoundsReads: number = 0;
+  let regionGridSamples: number = 0;
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
     (r: number): IAutoMovieImplicitRegion => {
       const members: number[] = vertexRegions.flatMap(
@@ -65,16 +67,19 @@ function createSeparatedContactTubeModel(): {
           32,
         );
       assert.ok(field);
-      const rawBounds: number[] | Float64Array = field.bounds;
+      const rawAlphas: number[] | Float64Array = field.alphas;
+      const countedAlphas: number[] | Float64Array = new Proxy(rawAlphas, {
+        get(target: number[] | Float64Array, prop: string | symbol): unknown {
+          if (prop === "0") regionGridSamples += 1;
+          return Reflect.get(target, prop);
+        },
+      });
       const countedRegion: IAutoMovieImplicitRegion = {
         centres: field.centres,
-        alphas: field.alphas,
+        alphas: countedAlphas,
         betas: field.betas,
+        bounds: field.bounds,
         radius: field.radius,
-        get bounds(): number[] | Float64Array {
-          regionBoundsReads += 1;
-          return rawBounds;
-        },
       };
       return countedRegion;
     },
@@ -95,7 +100,7 @@ function createSeparatedContactTubeModel(): {
     model,
     mesh,
     skeleton,
-    getRegionBoundsReads: (): number => regionBoundsReads,
+    getRegionGridSamples: (): number => regionGridSamples,
     getCarriersReads: (): number => carriersReads,
   };
 }
@@ -151,9 +156,10 @@ describe("skeletal-pose playback optimizations", (): void => {
     const {
       model,
       skeleton,
-      getRegionBoundsReads,
+      getRegionGridSamples,
       getCarriersReads,
     } = createSeparatedContactTubeModel();
+    const GRID_CELLS_PER_REGION: number = 32 * 32 * 32;
     const neutral: IAutoMoviePose = {
       skeleton: skeleton.id,
       root: null,
@@ -165,7 +171,7 @@ describe("skeletal-pose playback optimizations", (): void => {
     };
     const deepFold: IAutoMoviePose = {
       ...neutral,
-      joints: [{ bone: "spine", flexion: 170, abduction: null, twist: null }],
+      joints: [{ bone: "spine", flexion: 165, abduction: null, twist: null }],
     };
 
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
@@ -173,7 +179,7 @@ describe("skeletal-pose playback optimizations", (): void => {
     try {
       // Eager prepare validates carriers exactly once (1) and builds 0 HRBF region grids (0).
       assert.equal(getCarriersReads(), 1);
-      assert.equal(getRegionBoundsReads(), 0);
+      assert.equal(getRegionGridSamples(), 0);
 
       // Separated poses (rest and 25 slight non-overlapping bends) run broad-phase only.
       const observed: [number, number][] = [];
@@ -190,7 +196,7 @@ describe("skeletal-pose playback optimizations", (): void => {
       assert.equal(observed.length, 26);
       for (const entry of observed) assert.deepEqual(entry, [0, 0]);
       assert.equal(getCarriersReads(), 1);
-      assert.equal(getRegionBoundsReads(), 0);
+      assert.equal(getRegionGridSamples(), 0);
 
       // 25 repeated applyShape rest-position drags on a separated pose detach
       // geometry exactly once (step 0) and keep HRBF grids & mesh contact unbaked.
@@ -221,14 +227,14 @@ describe("skeletal-pose playback optimizations", (): void => {
       }
       assert.ok(totalDetachedGeometries >= 1);
       assert.equal(getCarriersReads(), 1);
-      assert.equal(getRegionBoundsReads(), 0);
+      assert.equal(getRegionGridSamples(), 0);
 
       // First overlapping pose lazily runs prepareRegionIndex exactly once
-      // (2 regions -> exact 2 bounds reads) and prepareMeshContact exactly once
+      // (2 regions -> exact 2 * 32^3 grid samples) and prepareMeshContact exactly once
       // (1 eager + 1 lazy = exact 2 carriers reads). Duplicate preparation in
-      // the same frame would read 4 bounds or 3 carriers and fail.
+      // the same frame would sample 4 * 32^3 or read 3 carriers and fail.
       instance.applyPose(deepFold, onContact);
-      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getRegionGridSamples(), 2 * GRID_CELLS_PER_REGION);
       assert.equal(getCarriersReads(), 2);
 
       // Repeated overlapping and separated frames never re-bake HRBF grids or
@@ -238,7 +244,7 @@ describe("skeletal-pose playback optimizations", (): void => {
         instance.applyPose(slightBend, onContact);
         assert.deepEqual(observed.at(-1), [0, 0]);
       }
-      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getRegionGridSamples(), 2 * GRID_CELLS_PER_REGION);
       assert.equal(getCarriersReads(), 2);
     } finally {
       instance.dispose();
@@ -388,7 +394,7 @@ describe("skeletal-pose playback optimizations", (): void => {
     };
     const deepFold: IAutoMoviePose = {
       ...neutral,
-      joints: [{ bone: "spine", flexion: 170, abduction: null, twist: null }],
+      joints: [{ bone: "spine", flexion: 165, abduction: null, twist: null }],
     };
     try {
       const posed: PosedSkinnedMesh[] = [];
@@ -438,7 +444,77 @@ describe("skeletal-pose playback optimizations", (): void => {
   });
 
   test("transitively coalesces bridged contact VBO updateRanges regardless of insertion order", (): void => {
-    const { model, skeleton } = createSeparatedContactTubeModel();
+    const { model, mesh, skeleton } = createSeparatedContactTubeModel();
+    // Use a connected 40-side x 17-ring tube (680 verts / 2,040 floats, >= 960
+    // floats per piece) so the contacted piece has ample untouched middle-shaft
+    // headroom for transitive (> MERGE_GAP_FLOATS = 192) and mixed-origin tests.
+    const sides: number = 40;
+    const rings: number = 17;
+    const radius: number = 0.2;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const boneIndices: number[] = [];
+    const weights: number[] = [];
+    for (let ring: number = 0; ring < rings; ++ring) {
+      const y: number = (2 * ring) / (rings - 1);
+      const t: number = Math.min(1, Math.max(0, (y - 0.75) / 0.5));
+      const child: number = t * t * (3 - 2 * t);
+      for (let side: number = 0; side < sides; ++side) {
+        const angle: number = (2 * Math.PI * side) / sides;
+        positions.push(radius * Math.cos(angle), y, radius * Math.sin(angle));
+        normals.push(Math.cos(angle), 0, Math.sin(angle));
+        boneIndices.push(0, 1, 0, 0);
+        weights.push(1 - child, child, 0, 0);
+      }
+    }
+    const indices: number[] = [];
+    for (let ring: number = 0; ring + 1 < rings; ++ring)
+      for (let side: number = 0; side < sides; ++side) {
+        const a: number = ring * sides + side;
+        const b: number = ring * sides + ((side + 1) % sides);
+        const c: number = a + sides;
+        const d: number = b + sides;
+        indices.push(a, c, b, b, c, d);
+      }
+    const vrArr: number[] = Array.from(
+      { length: sides * rings },
+      (_: unknown, i: number): number =>
+        i < sides * 3 ? 0 : i >= sides * 14 ? 1 : -1,
+    );
+    const wideRegions: IAutoMovieImplicitRegion[] = [0, 1].map(
+      (r: number): IAutoMovieImplicitRegion => {
+        const members: number[] = vrArr.flatMap(
+          (v: number, i: number): number[] => (v === r ? [i] : []),
+        );
+        const y0: number = r === 0 ? 0 : 1.75;
+        const y1: number = r === 0 ? 0.25 : 2.0;
+        const field: IAutoMovieImplicitRegion | null =
+          AutoMovieCoreImplicitSkinning.fitRegion(
+            positions,
+            normals,
+            members,
+            [0, y0, 0, 0, y1, 0],
+            [r === 1, r === 0],
+            32,
+          );
+        assert.ok(field);
+        return field;
+      },
+    );
+    mesh.targets = undefined;
+    mesh.positions = positions;
+    mesh.normals = normals;
+    mesh.indices = indices;
+    mesh.skin = {
+      ...mesh.skin!,
+      boneIndices,
+      weights,
+    };
+    mesh.contact = {
+      ...mesh.contact!,
+      regions: wideRegions,
+      vertexRegions: vrArr,
+    };
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     const neutral: IAutoMoviePose = {
@@ -448,7 +524,7 @@ describe("skeletal-pose playback optimizations", (): void => {
     };
     const deepFold: IAutoMoviePose = {
       ...neutral,
-      joints: [{ bone: "spine", flexion: 170, abduction: null, twist: null }],
+      joints: [{ bone: "spine", flexion: 165, abduction: null, twist: null }],
     };
     try {
       const posed: PosedSkinnedMesh[] = [];
@@ -457,13 +533,26 @@ describe("skeletal-pose playback optimizations", (): void => {
       });
       assert.ok(posed.length > 0);
 
-      // Detach contact geometry once, reset to neutral, then measure the exact
-      // displaced range written by deepFold on the detached position attribute.
+      // Detach contact geometry once, identify the contacted piece whose detached
+      // position buffer receives updateRanges, reset to neutral, then measure the
+      // exact displaced range written by deepFold on that attribute.
       instance.applyPose(deepFold);
+      const contactedPiece: PosedSkinnedMesh | undefined = posed.find(
+        (piece: PosedSkinnedMesh): boolean => {
+          const attr: THREE.BufferAttribute = piece.geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+          return (
+            attr.updateRanges.length > 0 && attr.count * attr.itemSize >= 500
+          );
+        },
+      );
+      assert.ok(contactedPiece !== undefined);
       instance.applyPose(neutral);
-      const activeAttr: THREE.BufferAttribute = posed[0]!.geometry.getAttribute(
-        "position",
-      ) as THREE.BufferAttribute;
+      const activeAttr: THREE.BufferAttribute =
+        contactedPiece.geometry.getAttribute(
+          "position",
+        ) as THREE.BufferAttribute;
       const totalFloats: number = activeAttr.count * activeAttr.itemSize;
       activeAttr.clearUpdateRanges();
       instance.applyPose(deepFold);
@@ -499,20 +588,20 @@ describe("skeletal-pose playback optimizations", (): void => {
       activeAttr.clearUpdateRanges();
       let expectedStart: number;
       let expectedEnd: number;
-      if (anchorEnd + 333 <= totalFloats) {
+      if (anchorEnd + 208 <= totalFloats) {
         activeAttr.addUpdateRange(anchor.start, 3);
         if (anchor.count >= 6) activeAttr.addUpdateRange(anchor.start + 3, 3);
-        activeAttr.addUpdateRange(anchorEnd + 160, 3);
-        activeAttr.addUpdateRange(anchorEnd + 330, 3);
+        activeAttr.addUpdateRange(anchorEnd + 100, 3);
+        activeAttr.addUpdateRange(anchorEnd + 205, 3);
         expectedStart = anchor.start;
-        expectedEnd = anchorEnd + 333;
+        expectedEnd = anchorEnd + 208;
       } else {
-        assert.ok(anchor.start >= 333);
+        assert.ok(anchor.start >= 208);
         activeAttr.addUpdateRange(anchorEnd - 3, 3);
         if (anchor.count >= 6) activeAttr.addUpdateRange(anchorEnd - 6, 3);
-        activeAttr.addUpdateRange(anchor.start - 163, 3);
-        activeAttr.addUpdateRange(anchor.start - 333, 3);
-        expectedStart = anchor.start - 333;
+        activeAttr.addUpdateRange(anchor.start - 103, 3);
+        activeAttr.addUpdateRange(anchor.start - 208, 3);
+        expectedStart = anchor.start - 208;
         expectedEnd = anchorEnd;
       }
 
@@ -566,18 +655,18 @@ describe("skeletal-pose playback optimizations", (): void => {
       activeAttr.clearUpdateRanges();
       let mixedStart: number;
       let mixedEnd: number;
-      if (high.start >= 330) {
-        const r0Start: number = high.start - 330;
-        activeAttr.addUpdateRange(r0Start, 120);
-        activeAttr.addUpdateRange(high.start - 222, 228);
+      if (high.start >= 225) {
+        const r0Start: number = high.start - 225;
+        activeAttr.addUpdateRange(r0Start, 24);
+        activeAttr.addUpdateRange(high.start - 210, 216);
         mixedStart = r0Start;
         mixedEnd = Math.max(high.start + 6, highEnd);
       } else {
-        assert.ok(highEnd + 330 <= totalFloats);
-        activeAttr.addUpdateRange(highEnd + 210, 120);
-        activeAttr.addUpdateRange(highEnd - 6, 228);
+        assert.ok(highEnd + 225 <= totalFloats);
+        activeAttr.addUpdateRange(highEnd + 201, 24);
+        activeAttr.addUpdateRange(highEnd - 6, 216);
         mixedStart = Math.min(high.start, highEnd - 6);
-        mixedEnd = highEnd + 330;
+        mixedEnd = highEnd + 225;
       }
       instance.applyPose(neutral);
       const afterMixed: readonly {
@@ -626,9 +715,10 @@ describe("skeletal-pose playback optimizations", (): void => {
       model,
       mesh,
       skeleton,
-      getRegionBoundsReads,
+      getRegionGridSamples,
       getCarriersReads,
     } = createSeparatedContactTubeModel();
+    const GRID_CELLS_PER_REGION: number = 32 * 32 * 32;
     const vertexCount: number = mesh.positions.length / 3;
     const rawPositions: Float32Array = Float32Array.from(mesh.positions);
     const rawNormals: Float32Array = Float32Array.from(mesh.normals!);
@@ -704,7 +794,7 @@ describe("skeletal-pose playback optimizations", (): void => {
     };
     const deepFold: IAutoMoviePose = {
       ...neutral,
-      joints: [{ bone: "spine", flexion: 170, abduction: null, twist: null }],
+      joints: [{ bone: "spine", flexion: 165, abduction: null, twist: null }],
     };
 
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
@@ -719,7 +809,7 @@ describe("skeletal-pose playback optimizations", (): void => {
       assert.ok((prepared.morphBytes ?? 0) > 0);
       assert.equal(boxedReads, 0);
       assert.equal(getCarriersReads(), 1);
-      assert.equal(getRegionBoundsReads(), 0);
+      assert.equal(getRegionGridSamples(), 0);
 
       // Drive live expression + viseme channels and a separated pose.
       applySceneExpression(
@@ -739,7 +829,7 @@ describe("skeletal-pose playback optimizations", (): void => {
       instance.model.object.updateMatrixWorld(true);
       assert.equal(boxedReads, 0);
       assert.equal(getCarriersReads(), 1);
-      assert.equal(getRegionBoundsReads(), 0);
+      assert.equal(getRegionGridSamples(), 0);
 
       // Every split piece must compute its culling sphere without CPU vertex skinning,
       // and strictly contain every posed + morphed vertex.
@@ -784,10 +874,10 @@ describe("skeletal-pose playback optimizations", (): void => {
       }
       assert.equal(boxedReads, 0);
       assert.equal(getCarriersReads(), 1);
-      assert.equal(getRegionBoundsReads(), 0);
+      assert.equal(getRegionGridSamples(), 0);
 
       // First overlapping pose lazily builds HRBF region grids exactly once
-      // (2 regions -> exact 2 bounds reads) and prepareMeshContact exactly once
+      // (2 regions -> exact 2 * 32^3 grid samples) and prepareMeshContact exactly once
       // (1 eager + 1 lazy = exact 2 carriers reads), never re-running on repeat.
       const observed: [number, number][] = [];
       const onContact: (ms: number, regions: number, verts: number) => void = (
@@ -799,15 +889,15 @@ describe("skeletal-pose playback optimizations", (): void => {
       };
       instance.applyPose(deepFold, onContact);
       assert.equal(boxedReads, 0);
-      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getRegionGridSamples(), 2 * GRID_CELLS_PER_REGION);
       assert.equal(getCarriersReads(), 2);
 
       instance.applyPose(slightBend, onContact);
       assert.deepEqual(observed.at(-1), [0, 0]);
-      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getRegionGridSamples(), 2 * GRID_CELLS_PER_REGION);
       assert.equal(getCarriersReads(), 2);
       instance.applyPose(deepFold, onContact);
-      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getRegionGridSamples(), 2 * GRID_CELLS_PER_REGION);
       assert.equal(getCarriersReads(), 2);
     } finally {
       instance.dispose();

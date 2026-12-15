@@ -156,11 +156,34 @@ test("shares one current skin pose between point, bounds and ray queries, follow
   morph(0.5);
   assert.equal(mesh.boundingSphere, null);
   assert.equal(mesh.boundingBox, null);
-  assert.equal(mesh.readBoundingSphere(refuse), null);
+  const admissionsBeforeMorph: number = admissions;
+  const morphedSphere: THREE.Sphere | null = mesh.readBoundingSphere(refuse);
+  assert(morphedSphere !== null);
+  assert.equal(admissions, admissionsBeforeMorph);
+  const morphedRadius: number = Math.SQRT2 + 8;
+  assert(
+    nclose(
+      morphedSphere.radius,
+      morphedRadius + (Math.SQRT2 + morphedRadius) * 2 ** -18,
+      1e-12,
+    ),
+  );
   assert.equal(cast(8.5, 0.5).length, 1);
   slide.setX(1, 20);
   slide.needsUpdate = true;
   assert(vclose(second(mesh), { x: 12, y: 0, z: 0 }, 1e-6));
+  const editedSphere: THREE.Sphere | null = mesh.readBoundingSphere(refuse);
+  assert(editedSphere !== null);
+  assert.equal(admissions, admissionsBeforeMorph);
+  assert(editedSphere.containsPoint(second(mesh)));
+  const editedRadius: number = Math.SQRT2 + 10;
+  assert(
+    nclose(
+      editedSphere.radius,
+      editedRadius + (Math.SQRT2 + editedRadius) * 2 ** -18,
+      1e-12,
+    ),
+  );
   morph(0);
   assert.equal(cast(8.5, 0.5).length, 0);
   assert.equal(cast(0.5, 0.5).length, 1);
