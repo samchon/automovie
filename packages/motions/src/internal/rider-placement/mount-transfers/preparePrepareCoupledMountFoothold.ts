@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
+import type { ITread } from "./ITread";
+import { sameMountMaterial } from "./sameMountMaterial";
 import { tread } from "./tread";
 
 /*
@@ -18,20 +18,27 @@ import { tread } from "./tread";
  * ball on the tread inside the iron and clear of every other solid of the
  * mount.
  * Parameter body: The measured rider.
- * Parameter support: The named material prepared for this mount.
- * Parameter preferred: The settled posture, with the admitted seat root.
+ * Parameter pose: The nominal rider resolved before hanging either iron.
  * Parameter side: The tread's side.
- * Returns: Whether the tread has a bearing foothold.
+ * Returns: The bearing foothold, if any, on the given material.
  */
 export function preparePrepareCoupledMountFoothold(
   body: IAutoMovieMotionHumanBody,
-  preferred: IAutoMovieMotionHumanPosture,
+  pose: IAutoMoviePose,
   side: AutoMovieHumanSide,
-): (support: IPrepareMountMaterialSeatContext) => boolean {
-  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)({
-    ...preferred,
-    limbs: {},
-  }).pose;
-  return (support: IPrepareMountMaterialSeatContext): boolean =>
-    tread(body, support, pose, side) !== undefined;
+): (support: IPrepareMountMaterialSeatContext) => ITread | undefined {
+  let admitted: ITread | undefined;
+  let material: IPrepareMountMaterialSeatContext | undefined;
+  return (support: IPrepareMountMaterialSeatContext): ITread | undefined => {
+    // The coupled fit can take the swing's bearing witness only if
+    // hanging the other iron left the entire collision scene unchanged.
+    if (material !== undefined && sameMountMaterial(material, support))
+      return admitted;
+    const found: ITread | undefined = tread(body, support, pose, side);
+    if (found !== undefined) {
+      material = support;
+      admitted = found;
+    }
+    return found;
+  };
 }

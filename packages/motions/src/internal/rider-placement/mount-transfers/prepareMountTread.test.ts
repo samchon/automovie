@@ -77,6 +77,30 @@ function yaw(rotation: IAutoMovieRigidTransform["rotation"]): number {
 }
 
 describe("prepareMountTread", async () => {
+  test("uses only the bounds of iron beyond the foot's entire sweep", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const support: IPrepareMountTreadPlate = plate(0.12);
+    const pose: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
+    const input = {
+      body, side: "left" as const, pose, plate: support, rotation: IDENTITY, depth: 0,
+    };
+    const clear = prepareMountTread({ ...input, iron: [] });
+    assert.ok(clear.length > 0);
+    let reads: number = 0;
+    const distant = prepareMountTread({
+      ...input,
+      iron: [{
+        shape: support.shape,
+        get pose(): IAutoMovieRigidTransform {
+          ++reads;
+          return { position: { x: 0, y: 2, z: 0 }, rotation: IDENTITY };
+        },
+      }],
+    });
+    assert.deepEqual(distant, clear);
+    assert.equal(reads, 1);
+  });
+
   for (const name of humanFixture.NAMES) {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
     const rest: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };

@@ -214,10 +214,7 @@ export function prepareMountTread(
   );
   let open: Span[] = [[bounds.min.x, bounds.max.x]];
   for (const hardware of below ? [plate, ...iron] : iron) {
-    const host: AutoMovieCorePhysicsGjkTypes.ISolid =
-      AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(hardware.shape)(
-        hardware.pose,
-      );
+    let host: AutoMovieCorePhysicsGjkTypes.ISolid | undefined;
     const limits: IAutoMoviePhysicalShapeBounds.IResult =
       hardware === plate
         ? bounds
@@ -246,6 +243,11 @@ export function prepareMountTread(
         !open.some((range: Span): boolean => range[0] < to && range[1] > from)
       )
         continue;
+      // Place the solid only if a cell's sweep reaches it in a still-open
+      // interval. Every such cell uses the same hardware in tread axes.
+      host ??= AutoMovieCorePhysics.preparePhysicalShapeGjkSolid(hardware.shape)(
+        hardware.pose,
+      );
       const blocked: Span | undefined = mountCastObstruction(
         actor.solid,
         host,
