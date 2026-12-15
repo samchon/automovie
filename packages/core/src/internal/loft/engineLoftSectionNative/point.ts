@@ -81,7 +81,8 @@ export function point(
           );
         const px: number = at.point[0];
         const py: number = at.point[1];
-        if (Math.hypot(px, py) <= 0)
+        const normSq: number = px * px + py * py;
+        if (!(normSq > 0) && Math.hypot(px, py) <= 0)
           return refuseGeometry(
             "surface",
             "The native primal point has no positive norm.",
@@ -110,7 +111,8 @@ export function point(
       > = locate(geometry, phi);
       if (!ray.success) return ray;
       const p: [number, number] = cartesian(ray.value);
-      if (Math.hypot(p[0], p[1]) <= 0)
+      const normSq: number = p[0] * p[0] + p[1] * p[1];
+      if (!(normSq > 0) && Math.hypot(p[0], p[1]) <= 0)
         return refuseGeometry(
           "surface",
           "The native primal point has no positive norm.",

@@ -27,6 +27,7 @@ import { solidSurfaceJet1 } from "../../solid-join/solidSurfaceJet1";
 import { requireGeometryValue } from "../../test/engine/geometry/requireGeometryValue";
 import { evaluate } from "./evaluate";
 import { evaluate1 } from "./evaluate1";
+import { evaluate1Conic } from "./evaluate1Conic";
 
 describe("demand-driven D0 and D1 conic evaluators", (): void => {
   test("evaluate1 matches evaluate bitwise on [r, r_s, r_phi] across all quarters and orientations", (): void => {
@@ -62,6 +63,14 @@ describe("demand-driven D0 and D1 conic evaluators", (): void => {
       assert.ok(Object.is(fast[0], full[0]));
       assert.ok(Object.is(fast[1], full[1]));
       assert.ok(Object.is(fast[2], full[2]));
+      if (ray.kind === "conic") {
+        const direct: readonly [number, number, number] = requireGeometryValue(
+          evaluate1Conic(extents, shoulders, ray),
+        );
+        assert.ok(Object.is(direct[0], full[0]));
+        assert.ok(Object.is(direct[1], full[1]));
+        assert.ok(Object.is(direct[2], full[2]));
+      }
     }
   });
 

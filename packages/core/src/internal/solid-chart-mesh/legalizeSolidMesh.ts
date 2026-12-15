@@ -11,7 +11,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ILegalizeSolidMeshFlip } from "./ILegalizeSolidMeshFlip";
 import type { ILegalizeSolidMeshSide } from "./ILegalizeSolidMeshSide";
 import { legalizeSolidMeshFlip } from "./legalizeSolidMeshFlip";
-import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
 
 export function legalizeSolidMesh(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -31,89 +30,158 @@ export function legalizeSolidMesh(
     (
       triangle: IAutoMovieSolidMeshPlan.ITriangle,
     ): IAutoMovieSolidMeshPlan.ITriangle => ({
-      vertices: [...triangle.vertices],
-      lifts: [...triangle.lifts],
+      vertices: [
+        triangle.vertices[0],
+        triangle.vertices[1],
+        triangle.vertices[2],
+      ],
+      lifts: [triangle.lifts[0], triangle.lifts[1], triangle.lifts[2]],
     }),
   );
-  const fixed: Set<string> = new Set(
-    constraints.map((edge: IAutoMovieSolidMeshConstraints.ISegment): string =>
-      AutoMovieCoreSolidMeshConstraints.turnKey(edge.a, edge.b, edge.turn),
-    ),
-  );
-  const pairs: Map<string, number> = new Map();
+
+  // Compute safe integer key packing bound over all referenced vertex ids.
+  let maxId: number = -1;
+  for (let i: number = 0; i < constraints.length; ++i) {
+    const seg: IAutoMovieSolidMeshConstraints.ISegment = constraints[i]!;
+    if (seg.a > maxId) maxId = seg.a;
+    if (seg.b > maxId) maxId = seg.b;
+  }
+  const distinctVertices: Set<number> = new Set();
+  for (let i: number = 0; i < result.length; ++i) {
+    const verts: IAutoMovieSolidMeshPlan.ITriangle["vertices"] =
+      result[i]!.vertices;
+    for (let c: number = 0; c < 3; ++c) {
+      const id: number = verts[c]!;
+      distinctVertices.add(id);
+      if (id > maxId) maxId = id;
+    }
+  }
+  const bound: number = maxId + 1;
+  const packPairSafe: boolean =
+    bound > 0 && bound * bound <= Number.MAX_SAFE_INTEGER;
+  const packTurnSafe: boolean =
+    bound > 0 && bound * bound * 3 <= Number.MAX_SAFE_INTEGER;
+
+  function turnKey(a: number, b: number, turn: number): number | string {
+    const forward: boolean = a < b || (a === b && turn > 0);
+    const lo: number = forward ? a : b;
+    const hi: number = forward ? b : a;
+    const signedTurn: number = forward ? turn : -turn;
+    if (
+      packTurnSafe &&
+      lo >= 0 &&
+      hi < bound &&
+      signedTurn >= -1 &&
+      signedTurn <= 1
+    )
+      return (lo * bound + hi) * 3 + (signedTurn + 1);
+    return `${lo}/${hi}/${signedTurn}`;
+  }
+
+  function triangleEdgeKey(
+    triangle: IAutoMovieSolidMeshPlan.ITriangle,
+    corner: number,
+  ): number | string {
+    const next: number = corner === 2 ? 0 : corner + 1;
+    return turnKey(
+      triangle.vertices[corner]!,
+      triangle.vertices[next]!,
+      triangle.lifts[next]! - triangle.lifts[corner]!,
+    );
+  }
+
+  function pairKey(a: number, b: number): number | string {
+    const lo: number = a < b ? a : b;
+    const hi: number = a < b ? b : a;
+    if (packPairSafe && lo >= 0 && hi < bound) return lo * bound + hi;
+    return `${lo}/${hi}`;
+  }
+
+  const fixed: Set<number | string> = new Set();
+  const pairs: Map<number | string, number> = new Map();
   function count(a: number, b: number, change: number): void {
-    const name: string = AutoMovieCoreSolidMeshConstraints.pairKey(a, b);
+    const name: number | string = pairKey(a, b);
     pairs.set(name, (pairs.get(name) ?? 0) + change);
   }
   // Every distinct edge identity, constraint or triangle side, counts once against its vertex pair.
-  const counted: Set<string> = new Set();
-  for (const segment of constraints) {
-    const name: string = AutoMovieCoreSolidMeshConstraints.turnKey(
+  for (let i: number = 0; i < constraints.length; ++i) {
+    const segment: IAutoMovieSolidMeshConstraints.ISegment = constraints[i]!;
+    const name: number | string = turnKey(
       segment.a,
       segment.b,
       segment.turn,
     );
-    if (counted.has(name)) continue;
-    counted.add(name);
+    if (fixed.has(name)) continue;
+    fixed.add(name);
     count(segment.a, segment.b, 1);
   }
-  const sides: Map<string, ILegalizeSolidMeshSide[]> = new Map();
-  function attach(triangle: number): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
+  const sides: Map<number | string, ILegalizeSolidMeshSide[]> = new Map();
+  function attach(
+    triangle: number,
+  ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
+    const t: IAutoMovieSolidMeshPlan.ITriangle = result[triangle]!;
     for (let corner: number = 0; corner < 3; corner++) {
-      const name: string = solidMeshTriangleEdgeKey(result[triangle]!, corner);
-      const owners: ILegalizeSolidMeshSide[] = sides.get(name) ?? [];
-      if (owners.length === 0 && !fixed.has(name)) {
-        const t: IAutoMovieSolidMeshPlan.ITriangle = result[triangle]!;
-        count(t.vertices[corner]!, t.vertices[(corner + 1) % 3]!, 1);
+      const name: number | string = triangleEdgeKey(t, corner);
+      let owners: ILegalizeSolidMeshSide[] | undefined = sides.get(name);
+      if (owners === undefined) {
+        owners = [];
+        sides.set(name, owners);
+        if (!fixed.has(name)) {
+          const next: number = corner === 2 ? 0 : corner + 1;
+          count(t.vertices[corner]!, t.vertices[next]!, 1);
+        }
       }
       owners.push({ triangle, corner });
       if (owners.length > 2)
-        return refuseGeometry("mesh", "legalization needs manifold diagonal incidence");
-      sides.set(name, owners);
+        return refuseGeometry(
+          "mesh",
+          "legalization needs manifold diagonal incidence",
+        );
     }
     return { success: true, value: null };
   }
   function detach(triangle: number): void {
+    const t: IAutoMovieSolidMeshPlan.ITriangle = result[triangle]!;
     for (let corner: number = 0; corner < 3; corner++) {
-      const name: string = solidMeshTriangleEdgeKey(result[triangle]!, corner);
-      const owners: ILegalizeSolidMeshSide[] = (sides.get(name) ?? []).filter(
-        (side: ILegalizeSolidMeshSide): boolean => side.triangle !== triangle,
-      );
+      const name: number | string = triangleEdgeKey(t, corner);
+      const owners: ILegalizeSolidMeshSide[] | undefined = sides.get(name);
+      if (owners === undefined) continue;
+      for (let i: number = owners.length - 1; i >= 0; --i) {
+        if (owners[i]!.triangle === triangle) owners.splice(i, 1);
+      }
       if (owners.length === 0) {
         sides.delete(name);
         if (!fixed.has(name)) {
-          const t: IAutoMovieSolidMeshPlan.ITriangle = result[triangle]!;
-          count(t.vertices[corner]!, t.vertices[(corner + 1) % 3]!, -1);
+          const next: number = corner === 2 ? 0 : corner + 1;
+          count(t.vertices[corner]!, t.vertices[next]!, -1);
         }
-      } else sides.set(name, owners);
+      }
     }
   }
   for (let triangle: number = 0; triangle < result.length; triangle++) {
-    const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> = attach(
-      triangle,
-    );
+    const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> =
+      attach(triangle);
     if (!attached.success) return attached;
   }
 
-  const queue: string[] = [];
-  const queued: Set<string> = new Set();
-  function enqueue(name: string): void {
+  const queue: (number | string)[] = [];
+  const queued: Set<number | string> = new Set();
+  function enqueue(name: number | string): void {
     if (fixed.has(name) || queued.has(name)) return;
     queued.add(name);
     queue.push(name);
   }
-  for (let triangle: number = 0; triangle < result.length; triangle++)
+  for (let triangle: number = 0; triangle < result.length; triangle++) {
+    const t: IAutoMovieSolidMeshPlan.ITriangle = result[triangle]!;
     for (let corner: number = 0; corner < 3; corner++)
-      enqueue(solidMeshTriangleEdgeKey(result[triangle]!, corner));
-  const distinct: number = new Set(
-    result.flatMap(
-      (t: IAutoMovieSolidMeshPlan.ITriangle): number[] => t.vertices,
-    ),
-  ).size;
+      enqueue(triangleEdgeKey(t, corner));
+  }
+  const distinct: number = distinctVertices.size;
   const limit: number = (distinct * (distinct - 1)) / 2;
+  const hasOccupied: boolean = occupied !== undefined && occupied.size > 0;
   let flips: number = 0;
   for (let cursor: number = 0; cursor < queue.length; cursor++) {
-    const name: string = queue[cursor]!;
+    const name: number | string = queue[cursor]!;
     queued.delete(name);
     const owners: ILegalizeSolidMeshSide[] | undefined = sides.get(name);
     if (owners === undefined || owners.length !== 2) continue;
@@ -128,34 +196,40 @@ export function legalizeSolidMesh(
       local,
     );
     if (made === null) continue;
-    const apart: string = AutoMovieCoreSolidMeshConstraints.pairKey(
-      made.first.vertices[1],
-      made.first.vertices[2],
-    );
-    if (occupied?.has(apart) === true || (pairs.get(apart) ?? 0) !== 0)
+    const apartA: number = made.first.vertices[1];
+    const apartB: number = made.first.vertices[2];
+    if (
+      (pairs.get(pairKey(apartA, apartB)) ?? 0) !== 0 ||
+      (hasOccupied &&
+        occupied!.has(
+          AutoMovieCoreSolidMeshConstraints.pairKey(apartA, apartB),
+        ))
+    )
       continue;
     if (++flips > limit)
-      return refuseGeometry("mesh", `legalization exceeded Lawson's ${limit} flips for ${distinct} vertices; the incidence is inconsistent`);
+      return refuseGeometry(
+        "mesh",
+        `legalization exceeded Lawson's ${limit} flips for ${distinct} vertices; the incidence is inconsistent`,
+      );
     const first: number = owners[0]!.triangle;
     const second: number = owners[1]!.triangle;
     detach(first);
     detach(second);
     result[first] = made.first;
     result[second] = made.second;
-    for (const triangle of [first, second]) {
-      const attached: IAutoMovieResult<null, IAutoMovieGeometryError, null> = attach(
-        triangle,
-      );
-      if (!attached.success) return attached;
+    const attachedFirst: IAutoMovieResult<null, IAutoMovieGeometryError, null> =
+      attach(first);
+    if (!attachedFirst.success) return attachedFirst;
+    const attachedSecond: IAutoMovieResult<null, IAutoMovieGeometryError, null> =
+      attach(second);
+    if (!attachedSecond.success) return attachedSecond;
+    const diagonalKey: number | string = triangleEdgeKey(made.first, 1);
+    for (let corner: number = 0; corner < 3; corner++) {
+      const sideA: number | string = triangleEdgeKey(made.first, corner);
+      if (sideA !== diagonalKey) enqueue(sideA);
+      const sideB: number | string = triangleEdgeKey(made.second, corner);
+      if (sideB !== diagonalKey) enqueue(sideB);
     }
-    for (const triangle of [first, second])
-      for (let corner: number = 0; corner < 3; corner++) {
-        const side: string = solidMeshTriangleEdgeKey(
-          result[triangle]!,
-          corner,
-        );
-        if (side !== solidMeshTriangleEdgeKey(made.first, 1)) enqueue(side);
-      }
   }
   return { success: true, value: result };
 }

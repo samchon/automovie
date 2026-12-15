@@ -8,11 +8,14 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
+import { AutoMovieCoreConicFieldJet } from "../../../geometry/AutoMovieCoreConicFieldJet";
+import { AutoMovieCoreConicPreparation } from "../../../geometry/AutoMovieCoreConicPreparation";
 import { AutoMovieCoreViewSectionField } from "../../../geometry/AutoMovieCoreViewSectionField";
 import { AutoMovieCoreViewSectionReading } from "../../../geometry/AutoMovieCoreViewSectionReading";
 import type { IChainReading1 } from "../../conic/engineViewChain/IChainReading1";
 import { jet1 as chainJet1 } from "../../conic/engineViewChain/jet1";
 import { evaluate1 } from "../../conic/engineViewSectionReading/evaluate1";
+import { evaluate1Conic } from "../../conic/engineViewSectionReading/evaluate1Conic";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Direction } from "./Direction";
@@ -108,17 +111,71 @@ export function jet1(
       },
     };
   }
-  const prepared: IAutoMovieViewSectionField.IPreparation =
-    AutoMovieCoreViewSectionField.prepare(inputs.extents, inputs.shoulders);
-  if (!prepared.success)
-    return mapGeometryFailureReason(
-      prepared,
-      (reason: string): string => `Native physical source2: ${reason}`,
+  const extents: readonly IAutoMovieViewSectionField.IStationJet[] =
+    inputs.extents;
+  const shoulders: readonly IAutoMovieViewSectionField.IStationJet[] =
+    inputs.shoulders;
+  const validShape: boolean =
+    extents.length === 4 &&
+    shoulders.length === 4 &&
+    extents[0]![0] > 0 &&
+    extents[1]![0] > 0 &&
+    extents[2]![0] > 0 &&
+    extents[3]![0] > 0 &&
+    shoulders[0]![0] > 0 &&
+    shoulders[0]![0] < 1 &&
+    shoulders[1]![0] > 0 &&
+    shoulders[1]![0] < 1 &&
+    shoulders[2]![0] > 0 &&
+    shoulders[2]![0] < 1 &&
+    shoulders[3]![0] > 0 &&
+    shoulders[3]![0] < 1;
+  if (!validShape) {
+    const failed: IAutoMovieViewSectionField.IPreparation =
+      AutoMovieCoreViewSectionField.prepare(extents, shoulders);
+    if (!failed.success)
+      return mapGeometryFailureReason(
+        failed,
+        (reason: string): string => `Native physical source2: ${reason}`,
+      );
+  }
+  const e0: readonly [number, number, number, number] = [
+    extents[0]![0],
+    extents[1]![0],
+    extents[2]![0],
+    extents[3]![0],
+  ];
+  const r0: readonly [number, number, number, number] = [
+    shoulders[0]![0],
+    shoulders[1]![0],
+    shoulders[2]![0],
+    shoulders[3]![0],
+  ];
+  const curvatures: [number, number, number, number] =
+    AutoMovieCoreConicPreparation.curvatures(
+      AutoMovieCoreConicFieldJet.NUMBER,
+      e0,
+      r0,
     );
-  const source: IAutoMovieViewSectionField.IPrepared = prepared.value;
+  const geometry: IAutoMovieViewConic.ICurve =
+    AutoMovieCoreConicPreparation.geometry(
+      AutoMovieCoreConicFieldJet.NUMBER,
+      e0,
+      r0,
+      curvatures,
+    );
+  if (geometry.failure !== null)
+    return refuseGeometry(
+      "surface",
+      `Native physical source2: ${geometry.failure}`,
+    );
+
+  // Lazily construct full AD preparation only if a ray lands on a non-conic
+  // G2 Hermite patch; pure conic rays skip all 6-element AD setup and evaluation.
+  let lazyFull: IAutoMovieViewSectionField.IPrepared | null = null;
   let verified: boolean = false;
   return {
-    ...prepared,
+    success: true,
     value(
       phi: number,
     ): IAutoMovieResult<ISectionJet1, IAutoMovieGeometryError, null> {
@@ -126,15 +183,30 @@ export function jet1(
         IAutoMovieViewConic.IRay,
         IAutoMovieGeometryError,
         null
-      > = locate(source.geometry, phi);
+      > = locate(geometry, phi);
       if (!ray.success) return ray;
-      const fault: string | null = verified
-        ? null
-        : AutoMovieCoreViewSectionReading.validate(source);
-      if (fault !== null)
-        return refuseGeometry("surface", `Native physical source2: ${fault}`);
-      verified = true;
-      const radial: ReturnType<typeof evaluate1> = evaluate1(source, ray.value);
+      let radial: ReturnType<typeof evaluate1>;
+      if (ray.value.kind === "conic") {
+        radial = evaluate1Conic(extents, shoulders, ray.value);
+      } else {
+        if (lazyFull === null) {
+          const prepared: IAutoMovieViewSectionField.IPreparation =
+            AutoMovieCoreViewSectionField.prepare(extents, shoulders);
+          if (!prepared.success)
+            return mapGeometryFailureReason(
+              prepared,
+              (reason: string): string => `Native physical source2: ${reason}`,
+            );
+          lazyFull = prepared.value;
+        }
+        const fault: string | null = verified
+          ? null
+          : AutoMovieCoreViewSectionReading.validate(lazyFull);
+        if (fault !== null)
+          return refuseGeometry("surface", `Native physical source2: ${fault}`);
+        verified = true;
+        radial = evaluate1(lazyFull, ray.value);
+      }
       if (!radial.success)
         return mapGeometryFailureReason(
           radial,

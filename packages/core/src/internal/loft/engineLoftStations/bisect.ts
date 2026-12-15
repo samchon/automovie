@@ -8,6 +8,11 @@ import { AutoMovieCoreLoftChain } from "../../../geometry/AutoMovieCoreLoftChain
 import { PROBES } from "./PROBES";
 import type { Ring } from "./Ring";
 
+const PROBES_PHASES: readonly number[] = Array.from(
+  { length: PROBES },
+  (_: unknown, i: number): number => (2 * Math.PI * i) / PROBES,
+);
+
 /**
  * Insert stations until neighbouring sections agree within a tolerance.
  *
@@ -21,10 +26,8 @@ export function bisect(
   depth: number = 8,
   rings?: Map<number, Ring>,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
-  const probes: number[] = Array.from(
-    { length: PROBES },
-    (_: unknown, i: number): number => (2 * Math.PI * i) / PROBES,
-  );
+  const probes: readonly number[] = PROBES_PHASES;
+  const tolSq: number = tolerance * tolerance;
   const marks: number[] = [
     from,
     ...chain.layers
@@ -59,13 +62,10 @@ export function bisect(
       let exceeded: boolean = false;
       for (let i: number = 0; i < mid.length; ++i) {
         const p: [number, number, number] = mid[i]!;
-        if (
-          Math.hypot(
-            p[0] - (ra[i]![0] + rb[i]![0]) / 2,
-            p[1] - (ra[i]![1] + rb[i]![1]) / 2,
-            p[2] - (ra[i]![2] + rb[i]![2]) / 2,
-          ) > tolerance
-        ) {
+        const dx: number = p[0] - (ra[i]![0] + rb[i]![0]) / 2;
+        const dy: number = p[1] - (ra[i]![1] + rb[i]![1]) / 2;
+        const dz: number = p[2] - (ra[i]![2] + rb[i]![2]) / 2;
+        if (dx * dx + dy * dy + dz * dz > tolSq) {
           exceeded = true;
           break;
         }
