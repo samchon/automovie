@@ -2,16 +2,16 @@
 
 <!-- @reference [AFTRS, Screenwriting](https://medialab.aftrs.edu.au/wp-content/uploads/2021/07/AFTRS16_Screenwriting.pdf) on choosing a short film's scope to fit the production. -->
 
-Identify the fixed conditions, the delegated choices and what supplied material must keep, and study what [when to study](research.md#when-to-study) assigns to direction. Changing a user-fixed condition needs the user's authority.
+Identify fixed conditions, delegated choices and what supplied material must keep. [Study facts that could change the direction](research.md#when-to-study). Only the user can authorize a change to a fixed condition.
 
-When the premise is delegated, compare materially different directions, distinguished by situation, pursuit, forces, progression or ending. Choose the one that best serves the commission, settling as far as delegation allows:
+For a delegated premise, compare alternatives that differ in situation, pursuit, forces, progression or ending. Choose the one that best serves the commission. Within delegated limits, settle the following.
 
-- who or what the audience follows, the starting situation and destination;
-- consequential choices and their costs;
-- what sustains attention across the requested duration;
-- the audience's access to information;
-- the intended image, sound, tone, rhythm and form;
-- what closes, what stays open and what later authors may decide afresh.
+- Who or what the audience follows, from the starting situation to the destination
+- Consequential choices and their costs
+- What sustains attention across the requested duration
+- The audience's access to information
+- Image, sound, tone, rhythm and form
+- What closes, what stays open and what later authors may decide
 
 Record why the direction serves the work among the creative requirements.
 

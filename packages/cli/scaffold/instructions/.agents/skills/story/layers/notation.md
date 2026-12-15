@@ -1,6 +1,6 @@
 # Notation
 
-Scripts and screenplay share stable [heading identities](#identities).
+Use [heading identities](#identities) for authored scripts and screenplays. Preserve user-fixed text verbatim.
 
 ## Blocks
 
@@ -8,27 +8,26 @@ For the screenplay, unless commissioned otherwise, follow [BBC](https://download
 
 Start a new action paragraph at each change of action, response or attention. Mark off-screen speech, voiceover, overlap, screen text and time shifts wherever they would otherwise be ambiguous.
 
-Write events in the order the viewer discovers them. When attention shifts during an ongoing action, show what continues underneath. Estimate running time from the performed action, overlapping speech, pauses and edit. Name the clock for a fixed cue when screen time, story time or a replay differ.
+When attention shifts, show which actions continue. Estimate running time from the performed action, overlapping speech, pauses and edit. Name the clock for a fixed cue when screen time, story time or a replay differ.
 
-Where music is stated, name its usage, where visual means a source the picture shows:
+Mark each music cue by use. For visual music, the picture shows its source.
 
-- `BI` background instrumental and `BV` background vocal;
-- `VI` visual instrumental and `VV` visual vocal;
-- `MT` main title and `ET` end title music.
+- `BI` background instrumental and `BV` background vocal
+- `VI` visual instrumental and `VV` visual vocal
+- `MT` main title and `ET` end title music
 
 ## Identities
 
 A script episode has an H1 for the episode and H2s for scenes. A screenplay scene has an H1 for the scene, H2s for sections and H3s for beats. Give each lower heading an explicit anchor for staging and review.
 
-Never reuse or renumber an anchor in any layer, or a scene file's number. Number scene files with room for insertions, such as `010-` and `020-`, and record removals and insertions this way:
+Never reuse or renumber anchors or scene file numbers. Leave gaps for insertions, such as `010-` and `020-`.
 
-- Retain the heading of a removed script scene, screenplay section or beat.
-  - Under it, keep only the line `OMITTED`.
-- Keep only H1 and `OMITTED` in a removed screenplay scene file.
-  - This retires its section and beat anchors.
-- Give an inserted script scene, screenplay section or beat a new anchor.
-  - Use a suffix such as `{#s03-b04a}`.
-- Give an inserted screenplay scene file an unused number between neighbors.
+| Change | Preserve identity |
+| --- | --- |
+| Remove a script scene, screenplay section or beat | Keep the heading with only `OMITTED` beneath it |
+| Remove a screenplay scene | Keep only H1 and `OMITTED` in its file. Retire its section and beat anchors |
+| Insert a script scene, screenplay section or beat | Give it a new anchor, using a suffix such as `{#s03-b04a}` |
+| Insert a screenplay scene | Choose an unused number between neighbors |
 
 ## Opening state
 

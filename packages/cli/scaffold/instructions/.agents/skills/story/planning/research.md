@@ -6,9 +6,9 @@ Study facts and practices that affect a decision. Cite each study where it infor
 
 ### When to study
 
-Before choosing a direction, study facts that could change it. On a short, the brief or screenplay author studies what their layer needs. On the long route, settings establish world facts. Study a practice's limits in the first treatment or script that uses it.
+Study facts that could change direction before choosing it. On a short, the brief and screenplay authors each study what their layer needs. On the long route, establish world facts in settings and study a practice's limits in the first treatment or script that uses it.
 
-A direct writer studies the screenplay's open decisions. With fixed text or a standalone asset, the maker studies the production choices left open.
+For direct writing, study the screenplay's open decisions. With fixed text or a standalone asset, study the production choices left open.
 
 ### What needs a study
 
@@ -16,7 +16,7 @@ Study a skilled performance even when installed actions cover it. Reuse studies 
 
 ### Performance study
 
-Study a complete passage at the depicted level and in its relevant cultural, historical or genre context. Record how timing, action density and variation change through the passage. Keep measured values separate from estimates. Study its filming when camera choices matter.
+Study a complete passage at the depicted skill level and in its cultural, historical or genre context. Record changes in timing, action density and variation. Distinguish measurements from estimates. Study how it was filmed when camera choices matter.
 
 ## Sources
 

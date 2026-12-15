@@ -1,12 +1,12 @@
 # Repair
 
-Identify the earliest owner, its consumers, the current pass and closed boundaries. Record the requested change, what to preserve and its smallest useful scope. Trace dependencies through facts, scenes, assets, performance and edit.
+Record the requested change, what to preserve and the smallest useful scope. Identify the active pass and closed layers. Trace dependencies through facts, scenes, assets, performance and edit.
 
 ## Owner repairs
 
 ### Upstream defects
 
-Trace a story finding to the first decision that must change. On a short, check whether the brief fixed the decision or left it to the screenplay. On the long route, follow the actual parents. Scripts organize scenes, treatments establish event causes and reveals, and settings establish world and character facts. If the decision depends on a disputed fact, check its study.
+Find the first decision that must change. On a short, check whether the brief fixed it or left it to the screenplay. On the long route, trace scenes to scripts, event causes and reveals to treatments, and world and character facts to settings. Check disputed facts against their studies.
 
 Repair that decision before its dependents. Follow a shared change into every affected scene or film in the commission. Refer changes to user-fixed requirements to the user.
 
@@ -18,17 +18,17 @@ Update dependent text, quotations and values together. Before the next round, re
 
 ### Concretization
 
-Return a missing or changed story decision to its earliest owner. This includes a changed cause, choice, outcome, audience discovery or fixed requirement. The writer puts a scene decision in its action or opening state. Add newly established subject facts to their brief or settings records.
+Return changed or missing causes, choices, outcomes, audience discoveries and fixed requirements to their earliest owner. The writer records scene decisions in action or opening state and new subject facts in the brief or settings.
 
-For a user-fixed screenplay, record the limits of delegated staging in the instructions. Refer a missing story decision to the user.
+For fixed text, record delegated staging limits in instructions. Refer missing or unperformable story decisions to the user.
 
 ## Boundaries
 
 ### Closed passes
 
-Preserve the checked revision in its record. Recheck the changed manuscript and its consumers under the applicable review.
+Preserve the checked revision in its record. Its verdict covers only that revision.
 
-Closure records the revision reviewed. Revisit a story decision when observed performance exposes a defect in it, a new source changes its basis or the user directs a revision. The director rereads the affected passages in sequence. Reread the complete screenplay if the repair changes the work's causal sequence or overall rhythm. For commissioned performance, inspect the rebuilt film. A prior verdict covers only its recorded revision.
+Reopen a decision when performance exposes a defect, a source changes its basis or the user requests revision. Recheck the manuscript and consumers under the applicable review. The director rereads affected passages in order, or the whole screenplay if causal sequence or overall rhythm changed. For commissioned performance, inspect the rebuilt film.
 
 If a closed unit is rewritten, replace its current review and update its descendants. Follow the adopted route for newly commissioned scope.
 

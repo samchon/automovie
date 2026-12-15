@@ -1,38 +1,36 @@
 # Long route
 
-Long work runs settings, treatments, scripts and screenplay, one layer at a time. Each layer is a pass that closes before the next builds on it.
+Close each layer's pass before starting the next.
 
-Run [discovery](../planning/discovery.md) on the director's [recorded answers](../planning/requirements.md#asking-the-user) before bulk settings and [again after settings](../planning/discovery.md#checkpoints).
+Run [discovery](../planning/discovery.md) on the director's [recorded answers](../planning/requirements.md#asking-the-user) before drafting settings. Repeat it [after settings and at later checkpoints](../planning/discovery.md#checkpoints).
 
 ## Parents
 
 | Submitted layer | Required parent |
 | --- | --- |
-| Settings | Adopted instructions, discovered requirements and [studies](../planning/research.md) |
-| Treatments | Completed settings |
-| Scripts | Completed treatments |
-| Screenplay | Completed treatments and scripts |
+| [Settings](../layers/settings.md) | Adopted instructions, discovery findings and [studies](../planning/research.md) |
+| [Treatments](../layers/treatments.md) | Completed settings |
+| [Scripts](../layers/scripts.md) | Completed treatments |
+| [Screenplay](../layers/screenplay.md) | Completed treatments and scripts |
 
-Each layer inherits through its actual parents and repairs a missing handoff at its owner under [upstream defects](../correction/repair.md#upstream-defects), never bypassing it.
+Return missing decisions to their [earliest owner](../correction/repair.md#upstream-defects).
 
 ## Each layer's pass
 
 ### 1. Construction
 
-The author finishes the whole body, inspects it under [inspection](../correction/inspection.md), independent classification included, and repairs by [cause](../correction/repair.md#cause-rounds).
+The author completes and inspects the entire layer. Finish [independent classification](../correction/inspection.md#independent-classification) and [recheck repairs](../correction/inspection.md#changed-work) before review.
 
 ### 2. Review
 
-An independent reviewer checks every file in the layer and the transitions between them under [narrative rounds](../../review/narrative-rounds.md).
+An independent reviewer checks every file and transition under [narrative rounds](../../review/narrative-rounds.md). Lock the first reading before [classification](../correction/inspection.md#independent-classification).
 
 ### 3. Repair
 
-The author decides each finding and repairs the accepted ones at their owners.
+The author decides each review finding, then [repairs accepted findings together](../correction/repair.md#cause-rounds).
 
 ### Closing
 
-Run at most two review rounds.
-
-A round in which the author accepts no finding closes the pass. Otherwise a fresh reviewer reads the repaired body in a second and last round, and the pass closes once that round's accepted findings are repaired.
+If the author accepts no finding, close the pass. Otherwise a fresh reviewer reads the entire repaired layer in a second and final round. Close after the author decides that round's findings and repairs those accepted.
 
 Record the revision that closes the layer. Follow [closed passes](../correction/repair.md#closed-passes) for later repairs.

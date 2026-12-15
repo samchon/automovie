@@ -1,23 +1,21 @@
 # Screenplay
 
-Write what the audience sees, hears and learns in viewing order. Shape pressure, density and motifs across sections. Use the [screenplay blocks](notation.md). Compare voices, rhythms and recurring forms across the film. Check that each beat changes the situation or the audience's understanding. Make each action playable in the time available.
+Write what the audience sees, hears and learns in viewing order. Shape pressure, density and motifs across sections. Use [screenplay blocks](notation.md). Make each beat playable in time and check that it changes the situation or the audience's understanding.
 
 ## Scenes
 
-Use one file per continuous place and time. With long-route narrative passes, map each script scene to one file in its episode folder. Follow [document layout](../document-layout.md#documents) and [heading identities](notation.md#identities).
+Use one file per continuous place and time. With long-route passes, map each script scene to one file in its episode folder. Follow [document layout](../document-layout.md#documents) and [heading identities](notation.md#identities).
 
 ## Realization
 
-On the long route with narrative passes:
+For long work with passes, draft from notes and verify against both parents.
 
-1. Extract the required identities, choices, states, chronology and space.
-   - Include audience knowledge. Use the treatments and scripts as sources.
-2. Draft from the notes, requirements and fixed quotes in a [separate context](../workflow/routes.md#separate-contexts).
-3. Write dialogue from each exchange's intent, information and outcome.
-   - Preserve event order and compose the pictures and sound afresh.
-4. Check the draft against the actual parents.
+1. Extract identities, choices, states, chronology, space and audience knowledge from treatments and scripts.
+2. Draft in a [separate context](../workflow/routes.md#separate-contexts) from those notes, requirements and fixed quotations.
+3. Preserve event order. Compose pictures and sound afresh. Write dialogue from each exchange's intent, information and outcome.
+4. Check the draft against the treatments and scripts.
 
-On the short route with narrative passes, take instructions as the basis for events, consequences, setups, payoffs and ending. Decide when the audience and characters learn dangers and secrets. Cite the [brief](brief.md) and complete assigned [research](../planning/research.md#when-to-study).
+For a short with passes, derive events, consequences, setups, payoffs and ending from instructions. Decide when the audience and characters learn dangers and secrets. Cite the [brief](brief.md) and complete assigned [research](../planning/research.md#when-to-study).
 
 For direct writing, base creative decisions on adopted instructions and assigned research.
 
@@ -27,8 +25,8 @@ Write for the commissioned representation in [project context](../../production/
 
 Write one beat per exchange, ending when intent or initiative changes. Give speakers an aim and let reactions follow the cue the participant can see or hear.
 
-Show movement, circumstances and atmosphere through action and sound. Specify a gesture, view, sound, transition or synchronization when the audience's reading or a fixed requirement depends on it. In multi-actor scenes, carry visible background groups through the scene's beats instead of naming them only on entry. For a silent 3D motion-hint pass, write physical and facial acting beats alongside dialogue so the script conveys cause and reaction without audible speech.
+Show movement, circumstances and atmosphere through action and sound. Specify a gesture, view, sound, transition or synchronization when the audience's reading or a fixed requirement depends on it. Carry visible background groups through each beat. For silent 3D motion hints, pair dialogue with physical and facial acting that conveys cause and reaction without speech.
 
 For skilled practice, use the [performance study](../planning/research.md#performance-study) for the cues, pace and reactions the outcome depends on. Cite the observation and put its consequence in the action.
 
-Reread the complete draft in viewing order and repair gaps. On a route with passes, send the draft for independent review.
+Reread in viewing order. Compare voices, rhythms and recurring forms across the film. Repair gaps before any required independent review.

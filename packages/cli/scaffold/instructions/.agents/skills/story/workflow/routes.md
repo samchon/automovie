@@ -8,26 +8,26 @@ Use the long route for causes, setups and payoffs that span many scenes or relea
 
 Record the route in `PROJECT.md`. In a workspace, `movies/shorts/<name>` takes the short route and `movies/series/<name>` the long route.
 
-Asset-only work has no narrative: choose its form and scale through [direction](../planning/direction.md), and make the complete work unless the user authorizes a slice.
+For a standalone asset, choose form and scale through [direction](../planning/direction.md). Skip narrative work and make the complete asset unless the user authorizes a slice.
 
 ### Who writes the screenplay
 
-At intake, use the user's explicit choice or ask which approach they want. Record their answer in `PROJECT.md`. Follow the chosen route in order. Changing or skipping a required stage needs the user's explicit direction. Creative delegation covers only the choices delegated.
+At intake, ask the user unless they already chose. Record their answer in `PROJECT.md`. Follow the chosen stages in order. Changing or skipping one requires explicit user direction, even when the user delegates creative choices.
 
-| Choice | Narrative passes | Screenplay |
-| --- | --- | --- |
-| This workflow, recommended | The route's | Develop through those layers |
-| Without this workflow | None | The writer [writes it directly](#direct-writing) |
-| The user's, refined | The route's | Material, through [intake](../document-layout.md#intake-of-existing-work) |
-| The user's, fixed | None | [Used exactly as given](#fixed-screenplay) |
+| User choice | Writer's task |
+| --- | --- |
+| Original with narrative passes (recommended) | Develop through all layers of the adopted route |
+| Refine supplied material | [Record the source and limits](../document-layout.md#intake-of-existing-work), then develop through all layers |
+| Original without narrative passes | [Write directly](#direct-writing) |
+| Fixed screenplay | [Use the supplied text verbatim](#fixed-screenplay) |
 
 ### Direct writing
 
-Settle [undelegated creative choices](../planning/requirements.md#asking-the-user) and record the [instructions](../planning/requirements.md#requirements). Write the screenplay directly from them.
+Settle [undelegated choices](../planning/requirements.md#asking-the-user), record the [requirements](../planning/requirements.md#requirements) and write the screenplay from them.
 
 ### Fixed screenplay
 
-[Take in the supplied revision](../document-layout.md#intake-of-existing-work) verbatim. Refer missing or unperformable story decisions under [concretization](../correction/repair.md#concretization).
+[Preserve the supplied revision](../document-layout.md#intake-of-existing-work) verbatim. Refer missing or unperformable decisions to the user under [concretization](../correction/repair.md#concretization).
 
 ## One chain
 
@@ -37,12 +37,8 @@ Cite the preceding decisions each stage realizes.
 
 ## Separate contexts
 
-Use separate contexts for the author and independent reviewer.
-
-Start an authorized fresh context with the author's model. Pass the job and input paths without inherited conversation or memory. Report the task as unperformed if isolation is unavailable.
+Keep author and independent reviewer separate. For each required fresh context, use an authorized session with the author's model. Supply the task and permitted input paths without conversation history or memory. If isolation is unavailable, report the task as unperformed and leave it pending.
 
 ## Completion
 
-Record the accepted revision and review coverage in `docs/acceptance/<output>.md`.
-
-Check the reviewer's unit records and verdict against the revision read. Report later changes and open findings under [closed passes](../correction/repair.md#closed-passes).
+The director checks each required unit review and verdict against the revision read. Record the accepted revision and review coverage in `docs/acceptance/<output>.md`. Report open findings and [changes since review](../correction/repair.md#closed-passes).

@@ -5,16 +5,12 @@ description: Writes each narrative layer and its notation.
 
 # Layers
 
-Each layer makes its own contribution and hands usable decisions to its next recipient, in the order its route runs.
-
-| Layer | Hands onward |
+| Layer | Decisions for the next author |
 | --- | --- |
-| [Settings](settings.md), long route | Addressed decisions with one owner |
-| [Brief](brief.md), short route | Decisions with stable addresses the screenplay cites |
-| [Treatments](treatments.md) | A progression that needs no invented decisive event |
+| [Settings](settings.md), long route | World facts and baseline states by subject |
+| [Brief](brief.md), short route | Facts the screenplay and design rely on |
+| [Treatments](treatments.md) | Decisive events, causes, consequences and reveals |
 | [Scripts](scripts.md) | First-draft scenes, exchanges and release boundaries |
-| [Screenplay](screenplay.md) | Complete production text the scenes realize |
-
-Settings and the brief own what the later layers keep true, each on its own route. Treatments, scripts and the screenplay own the story in turn.
+| [Screenplay](screenplay.md) | Final action, dialogue, pictures and sound |
 
 Use [notation](notation.md) for stable scene headings and screenplay blocks.

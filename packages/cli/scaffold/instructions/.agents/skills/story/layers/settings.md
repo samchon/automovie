@@ -1,60 +1,40 @@
 # Settings
 
-On the long route, define findable world facts and baseline states for each subject. [Treatments](treatments.md) choose how events change or reveal them. A short uses its brief.
+Define world facts and baseline states for each subject. [Treatments](treatments.md) decide how events change or reveal them.
 
-Read the [instructions](../planning/requirements.md#requirements) and finish [discovery](../planning/discovery.md). Derive needed facts from planned scenes. Do assigned [research](../planning/research.md#when-to-study), cite support and uncertainty, and finish the settings [pass](../workflow/long.md#each-layers-pass).
+Use [instructions](../planning/requirements.md#requirements), initial [discovery](../planning/discovery.md) and planned scenes to identify needed facts. Complete [research](../planning/research.md#when-to-study) and cite support and uncertainty.
 
 ## Records
 
 Follow [canon records](../document-layout.md#canon-records) for subject files, anchors, fixed interpretations and references.
 
-Write only the facets the planned scenes and arcs use, leaving an unused facet out, not marked `N/A`:
+Include only facets used by planned scenes and arcs. Leave out `N/A` entries.
 
 | Domain | Facets the scenes may need |
 | --- | --- |
-| `world` | Rules of the world and any practice shown, defaults and tone |
+| `world` | Rules of the world and practices such as sports or ceremonies, tone and defaults for time of day, weather and season |
 | `cast` | The cast facets listed below |
 | `crowds` | Makeup, arrangement and what the crowd does and reacts to |
-| `props` | Form, material, markings, handling and state changes |
-| `sets` | Shape, routes, levels, landmarks, dressing, use and state changes |
-| `cinematography` | Framing grammar, camera movement and look |
-| `sound` | Ambience and music palettes; voices belong to the cast |
-
-`world` records time of day, weather and season defaults.
-
-`props` includes vehicles and animals and how people hold, use or ride them.
-
-`sets` records zones, entrances and how people use the space.
-
-A practice shown is, for example, a sport or a ceremony. The film's look is its medium or rendering style, lighting style, lens character and grade.
+| `props` | Form, material, markings, handling and state changes, including how people hold, use or ride vehicles and animals |
+| `sets` | Shape, zones, entrances, routes, levels, landmarks, dressing, use and state changes |
+| `cinematography` | Framing, camera movement, medium or rendering style, lighting, lens character and grade |
+| `sound` | Ambience and music palettes. Cast records own voices |
 
 The work's scope record links the adopted representation in `PROJECT.md` and states what it cannot show. Keep dimensions and timing in the study unless they constrain the story or the design.
 
 ### Cast facets
 
-A cast member's record may need these facets:
-
-- identity;
-- the body facts a polygon man's parameters derive from, and canon references;
-- wardrobe, makeup and wounds by story day;
-- carried props;
-- movement style;
-- repertoire and proficiency;
-- habits and tells, each with its trigger and response;
-- speech and voice;
-- values, worldview and motives;
-- relationships;
-- knowledge;
-- state changes over story time.
+- Identity, body facts that determine polygon man parameters and canon references
+- Wardrobe, makeup and wounds by story day, plus carried props
+- Movement style, repertoire and proficiency
+- Habits and tells with each trigger and response
+- Speech and voice
+- Values, worldview, motives, relationships and knowledge
+- State changes over story time
 
 ## Outline and changes
 
-Keep `outline/index.md` as a finding guide:
-
-- domain H2s and file H3s in reading order;
-- each file entry anchored by its settings-relative path;
-  - Drop `.md` and replace `/` with `--` in that anchor.
-- each record citing its entry.
+In `outline/index.md`, list domains as H2s and files as H3s in reading order. Anchor each file entry by its settings-relative path, dropping `.md` and replacing `/` with `--`. Each record cites its entry.
 
 When later work establishes a state other consumers must preserve, add an anchored fact citing the establishing unit in the same repair. Follow [closed passes](../correction/repair.md#closed-passes).
 

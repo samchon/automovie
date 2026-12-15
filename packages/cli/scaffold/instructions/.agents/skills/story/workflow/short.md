@@ -2,15 +2,13 @@
 
 For a short with narrative passes, accept the brief and screenplay before programming the whole film.
 
-A short has no settings, treatments, scripts or outline. Wherever a skill cites settings or brief facts, a short cites its brief, or its screenplay for what the [brief leaves to it](../layers/brief.md#what-it-holds).
+Omit settings, outline, treatments and scripts. Cite the brief for canon and the screenplay for decisions [left to it](../layers/brief.md#what-it-holds).
 
 ## Steps
 
-Follow these steps when [the screenplay choice](routes.md#who-writes-the-screenplay) includes narrative passes.
-
 ### 1. Questions
 
-Run [discovery](../planning/discovery.md) once on the director's [recorded answers](../planning/requirements.md#asking-the-user). A short runs none of discovery's later checkpoints.
+Run [discovery](../planning/discovery.md) once on the director's [recorded answers](../planning/requirements.md#asking-the-user).
 
 ### 2. Brief
 
@@ -18,17 +16,13 @@ Write the [brief](../layers/brief.md).
 
 ### 3. Screenplay
 
-Write the complete [screenplay](../layers/screenplay.md). Repair brief decisions that the screenplay draft exposes as missing or wrong. If performance is commissioned, apply the director's [feasibility check](../../production/director.md#feasibility-before-short-screenplay-acceptance).
-
-Check the draft against the brief and studies and repair gaps. This route skips independent sentence classification.
+Write the complete [screenplay](../layers/screenplay.md). Check it against the brief and studies. Repair gaps in either manuscript. For commissioned performance the director [tests uncertain cues](../../production/director.md#feasibility-before-short-screenplay-acceptance).
 
 ### 4. Independent review
 
-Have one reviewer [read the complete screenplay independently](../../review/independent-reading.md#reading-as-the-recipient), then compare it with the brief. Record findings for both under [narrative rounds](../../review/narrative-rounds.md#records).
+One reviewer [reads the entire screenplay independently](../../review/independent-reading.md#reading-as-the-recipient), then compares it with the brief. Skip sentence classification. [Record findings](../../review/narrative-rounds.md#records) for both manuscripts and [resolve them with the author](../../review/narrative-rounds.md#findings-and-decisions).
 
-Resolve findings under [narrative rounds](../../review/narrative-rounds.md#findings-and-decisions).
-
-The reviewer rereads changed units and affected passages before updating their review records. If a repair changes the work's causal sequence or overall rhythm, reread the complete screenplay.
+The same reviewer rereads changed units and affected passages before updating the records. Reread the whole screenplay if a repair changes causal sequence or overall rhythm.
 
 ### 5. Acceptance
 
