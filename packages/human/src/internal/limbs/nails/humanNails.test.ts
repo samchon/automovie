@@ -21,6 +21,7 @@ import { buildHumanNail } from "./buildHumanNail";
 import { humanNailFoldHeightWithParams } from "./humanNailFoldHeightWithParams";
 import { humanNailNames } from "./humanNailNames";
 import { humanNailPlateSizeWithParams } from "./humanNailPlateSizeWithParams";
+import { humanNailSinkClosedForm } from "./humanNailSinkClosedForm";
 import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
 import { sampleHumanNailSkinGrid } from "./sampleHumanNailSkinGrid";
 
@@ -91,6 +92,52 @@ describe("nail conic & C2 step primitives", () => {
       const expected: number = r - Math.sqrt(r * r - z * z);
       assert.ok(nclose(humanNailSink(r, r, w, z), expected, 1e-10));
     }
+  });
+
+  test("humanNailSinkClosedForm matches exact circular arc, Citardauq endpoints, A = 0 transitions, and humanNailSink", (): void => {
+    const r: number = 10;
+    const wCircle: number = Math.SQRT1_2;
+    assert.strictEqual(Object.is(humanNailSinkClosedForm(r, r, wCircle, 0), 0), true);
+    assert.strictEqual(Object.is(humanNailSinkClosedForm(r, r, wCircle, -0), 0), true);
+    assert.strictEqual(humanNailSinkClosedForm(r, r, wCircle, -1), 0);
+    assert.strictEqual(humanNailSinkClosedForm(r, r, wCircle, r), r);
+    assert.strictEqual(humanNailSinkClosedForm(r, r, wCircle, r + 1), r);
+    assert.strictEqual(humanNailSinkClosedForm(0, r, wCircle, 0), 0);
+    assert.strictEqual(humanNailSinkClosedForm(r, 0, wCircle, 5), 0);
+
+    // Exact circular sagitta across interior and near-vertical-tangent endpoints.
+    for (const z of [1e-9, 2, 5, 7.5, 9, r * (1 - 1e-12)]) {
+      const expected: number = r - Math.sqrt(r * r - z * z);
+      assert.ok(nclose(humanNailSinkClosedForm(r, r, wCircle, z), expected, 1e-12));
+    }
+
+    // Weight sweep including the quadratic A = 0 singularity u = (1 - 2w) / (2 - 2w)
+    // and extreme solver bounds [0.03/0.97, 0.85/0.15].
+    const weights: readonly number[] = [0.03 / 0.97, 0.25, 0.5, wCircle, 1, 2, 0.85 / 0.15];
+    const side: number = 8;
+    const drop: number = 3.2;
+    for (const w of weights) {
+      const offsets: number[] = [0, 1e-10, 0.5, 2.5, 5.5, side * (1 - 1e-12), side];
+      if (w < 0.5) {
+        const uSingularity: number = (1 - 2 * w) / (2 - 2 * w);
+        offsets.push(side * uSingularity);
+      }
+      for (const z of offsets) {
+        const closed: number = humanNailSinkClosedForm(side, drop, w, z);
+        const bisected: number = humanNailSink(side, drop, w, z);
+        assert.ok(nclose(closed, bisected, 1e-10));
+      }
+      // Forward conic reconstruction check: verify z(t) and y(t) consistency at w = 0 limit too.
+      for (const t of [0.1, 0.4, 0.75, 0.99]) {
+        const omt: number = 1 - t;
+        const denom: number = omt * omt + 2 * w * t * omt + t * t;
+        const zFwd: number = (side * (2 * w * t * omt + t * t)) / denom;
+        const yFwd: number = (drop * t * t) / denom;
+        assert.ok(nclose(humanNailSinkClosedForm(side, drop, w, zFwd), yFwd, 1e-12));
+      }
+    }
+    // Limit w = 0: z/side = t^2 / ((1-t)^2 + t^2) => y = drop * u.
+    assert.ok(nclose(humanNailSinkClosedForm(side, drop, 0, side * 0.3), drop * 0.3, 1e-12));
   });
 
   test("humanNailStep satisfies C2 quintic Hermite boundary, symmetry, and monotonicity laws", () => {
@@ -323,6 +370,51 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     };
     let baselineCalls: number = 0;
     let fastCalls: number = 0;
+    // Independent reference bilinear oracle (explicit modular wrap + 4-corner weights;
+    // deliberately shares zero code with production sampleHumanNailSkinGrid).
+    function independentBilinearOracle(
+      sourceGrid: IHumanNailSkinGrid,
+      station: number,
+      phase: number,
+    ): AutoMovieVector3Tuple {
+      const maxRow: number = sourceGrid.rows - 1;
+      const rawRow: number = (station - sourceGrid.first) / sourceGrid.pitch;
+      const clampedRow: number = Math.max(0, Math.min(maxRow, rawRow));
+      const r0: number = Math.min(maxRow - 1, Math.floor(clampedRow));
+      const r1: number = r0 + 1;
+      const u: number = clampedRow - r0;
+      const wrappedPhase: number = ((phase % twoPi) + twoPi) % twoPi;
+      const colCoord: number = (wrappedPhase / twoPi) * sourceGrid.phaseSamples;
+      const c0: number = Math.floor(colCoord) % sourceGrid.phaseSamples;
+      const c1: number = (c0 + 1) % sourceGrid.phaseSamples;
+      const v: number = colCoord - Math.floor(colCoord);
+      const w00: number = (1 - u) * (1 - v);
+      const w01: number = (1 - u) * v;
+      const w10: number = u * (1 - v);
+      const w11: number = u * v;
+      const i00: number = (r0 * sourceGrid.phaseSamples + c0) * 3;
+      const i01: number = (r0 * sourceGrid.phaseSamples + c1) * 3;
+      const i10: number = (r1 * sourceGrid.phaseSamples + c0) * 3;
+      const i11: number = (r1 * sourceGrid.phaseSamples + c1) * 3;
+      const gNet: Float64Array = sourceGrid.net;
+      return [
+        w00 * gNet[i00]! + w01 * gNet[i01]! + w10 * gNet[i10]! + w11 * gNet[i11]!,
+        w00 * gNet[i00 + 1]! + w01 * gNet[i01 + 1]! + w10 * gNet[i10 + 1]! + w11 * gNet[i11 + 1]!,
+        w00 * gNet[i00 + 2]! + w01 * gNet[i01 + 2]! + w10 * gNet[i10 + 2]! + w11 * gNet[i11 + 2]!,
+      ];
+    }
+
+    // Direct independent oracle verification of sampleHumanNailSkinGrid across wrapped/boundary inputs.
+    for (const sProbe of [first - 2, first, first + 5.37, analytic.tip, analytic.tip + 3]) {
+      for (const pProbe of [-7.5 * Math.PI, -twoPi, -1e-17, -0, 0, 1.234, twoPi, 5.123 * Math.PI]) {
+        const actual: AutoMovieVector3Tuple = sampleHumanNailSkinGrid(grid, sProbe, pProbe);
+        const expected: AutoMovieVector3Tuple = independentBilinearOracle(grid, sProbe, pProbe);
+        for (let k: number = 0; k < 3; ++k) {
+          assert.ok(nclose(actual[k]!, expected[k]!, 1e-12));
+        }
+      }
+    }
+
     function makeBilinearSkin(
       sourceGrid: IHumanNailSkinGrid,
       onCall: () => void,
@@ -332,7 +424,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
         tip: sourceGrid.first + sourceGrid.pitch * (sourceGrid.rows - 1),
         point(station: number, phase: number): AutoMovieVector3Tuple {
           onCall();
-          return sampleHumanNailSkinGrid(sourceGrid, station, phase);
+          return independentBilinearOracle(sourceGrid, station, phase);
         },
       };
     }
@@ -604,6 +696,95 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     for (let k: number = 0; k < mixedBase.bed.heights.length; ++k) {
       assert.ok(
         nclose(mixedFast.bed.heights[k]!, mixedBase.bed.heights[k]!, 1e-5),
+      );
+    }
+
+    // Trailing flat-plateau columns (x[rows - 2] === x[rows - 1]) and interior plateaus
+    // must fall back cleanly to stationBisect rather than clamping prematurely to skin.tip.
+    const plateauNet: Float64Array = new Float64Array(net);
+    for (let j: number = 0; j < phaseSamples; ++j) {
+      const prevOff: number = ((rows - 2) * phaseSamples + j) * 3;
+      const lastOff: number = ((rows - 1) * phaseSamples + j) * 3;
+      plateauNet[prevOff] = plateauNet[lastOff]!;
+      const midA: number = (20 * phaseSamples + j) * 3;
+      const midB: number = (21 * phaseSamples + j) * 3;
+      plateauNet[midB] = plateauNet[midA]!;
+    }
+    const plateauGrid: IHumanNailSkinGrid = {
+      net: plateauNet,
+      rows,
+      phaseSamples,
+      first,
+      pitch,
+    };
+    const plateauBase: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.plateau.base",
+      "nailbed.plateau.base",
+      frame,
+      makeBilinearSkin(plateauGrid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+    );
+    const plateauFast: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.plateau.fast",
+      "nailbed.plateau.fast",
+      frame,
+      makeBilinearSkin(plateauGrid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+      plateauGrid,
+    );
+    assert.ok(nclose(plateauFast.readings.roll, plateauBase.readings.roll, 1e-6));
+    assert.ok(nclose(plateauFast.readings.pitch, plateauBase.readings.pitch, 1e-6));
+    assert.equal(plateauFast.bed.heights.length, plateauBase.bed.heights.length);
+    for (let k: number = 0; k < plateauBase.bed.heights.length; ++k) {
+      assert.ok(
+        nclose(plateauFast.bed.heights[k]!, plateauBase.bed.heights[k]!, 1e-5),
+      );
+    }
+
+    // Prime non-divisible ringSamples (127 vs 144 grid columns) plus exact upright phase hits
+    // must agree with the independent bilinear oracle with zero crossing drift.
+    const primeSolver: IHumanNailSolverParams = {
+      ...SYNTHETIC_SOLVER,
+      ringSamples: 127,
+    };
+    const uprightFrame: IAutoMovieHumanNail.IFrame = {
+      origin: [0, 0, 0],
+      distal: [1, 0, 0],
+      dorsal: [0, 1, 0],
+    };
+    const primeBase: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.prime.base",
+      "nailbed.prime.base",
+      uprightFrame,
+      makeBilinearSkin(grid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      primeSolver,
+    );
+    const primeFast: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.prime.fast",
+      "nailbed.prime.fast",
+      uprightFrame,
+      makeBilinearSkin(grid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      primeSolver,
+      grid,
+    );
+    assert.ok(nclose(primeFast.readings.roll, primeBase.readings.roll, 1e-6));
+    assert.ok(nclose(primeFast.readings.pitch, primeBase.readings.pitch, 1e-6));
+    assert.equal(primeFast.bed.heights.length, primeBase.bed.heights.length);
+    for (let k: number = 0; k < primeBase.bed.heights.length; ++k) {
+      assert.ok(
+        nclose(primeFast.bed.heights[k]!, primeBase.bed.heights[k]!, 1e-5),
       );
     }
   });

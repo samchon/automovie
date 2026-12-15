@@ -11,6 +11,7 @@ import { humanNailTabled } from "../../digit/nail/humanNailTabled";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import type { IHumanNailSolverParams } from "./IHumanNailSolverParams";
+import { humanNailSinkClosedForm } from "./humanNailSinkClosedForm";
 import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
 
 /** Quarter-ellipse conic shoulder `sqrt(2) - 1` (`Derived`). */
@@ -785,7 +786,7 @@ export function buildHumanNail(
       const absV: number = v < 0 ? -v : v;
       return (
         below -
-        nailSinkClosedForm(
+        humanNailSinkClosedForm(
           s.side,
           s.drop,
           s.weight,
@@ -1182,30 +1183,6 @@ function solveLinear3(
 }
 
 /**
- * Exact closed-form inversion of the rational quadratic upper-face conic
- * `z(t) = side (2 w t (1 - t) + t^2) / ((1 - t)^2 + 2 w t (1 - t) + t^2)`
- * using the cancellation-free Citardauq root (`Derived`, matching
- * `humanNailSink` to `< 1e-15`).
- */
-function nailSinkClosedForm(
-  side: number,
-  drop: number,
-  w: number,
-  z: number,
-): number {
-  if (z <= 0) return 0;
-  if (z >= side) return drop;
-  const u: number = z / side;
-  const oneMinusU: number = 1 - u;
-  const halfB: number = u + w * oneMinusU;
-  const disc: number = oneMinusU * (u + w * w * oneMinusU);
-  const t: number = u / (halfB + Math.sqrt(disc > 0 ? disc : 0));
-  const oneMinusT: number = 1 - t;
-  const tSq: number = t * t;
-  return (drop * tSq) / (oneMinusT * oneMinusT + 2 * w * t * oneMinusT + tSq);
-}
-
-/**
  * Solve the rational quadratic middle weight `w` for an upper face conic
  * turning on crown radius `radius` and passing through `(edge, sagitta)`.
  */
@@ -1217,7 +1194,7 @@ function solveConicWeight(
 ): number {
   function miss(w: number): number {
     return (
-      nailSinkClosedForm(side, (2 * w * w * side * side) / radius, w, edge) -
+      humanNailSinkClosedForm(side, (2 * w * w * side * side) / radius, w, edge) -
       sagitta
     );
   }
@@ -1326,19 +1303,18 @@ function createReader(
     ringPlanJNext = new Uint32Array(ringCount);
     ringPlanT = new Float64Array(ringCount);
     for (let k: number = 0; k < ringCount; ++k) {
-      const b: number = (k * gPhases) / ringCount;
-      const bFloor: number = Math.floor(b);
-      let j: number = bFloor % gPhases;
-      let t: number = b - bFloor;
-      if (t <= 1e-14) {
-        t = 0;
-      } else if (t >= 1 - 1e-14) {
-        j = j + 1 === gPhases ? 0 : j + 1;
-        t = 0;
+      const numer: number = k * gPhases;
+      if (numer % ringCount === 0) {
+        const j: number = (numer / ringCount) % gPhases;
+        ringPlanJ[k] = j;
+        ringPlanJNext[k] = j + 1 === gPhases ? 0 : j + 1;
+        ringPlanT[k] = 0;
+      } else {
+        decodePhase((twoPi * k) / ringCount);
+        ringPlanJ[k] = phaseJ;
+        ringPlanJNext[k] = phaseJNext;
+        ringPlanT[k] = phaseT;
       }
-      ringPlanJ[k] = j;
-      ringPlanJNext[k] = j + 1 === gPhases ? 0 : j + 1;
-      ringPlanT[k] = t;
     }
   }
 
@@ -1360,7 +1336,10 @@ function createReader(
       cx[base + r] = vx;
       cy[base + r] = px * ux + py * uy + pz * uz;
       cz[base + r] = px * lx + py * ly + pz * lz;
-      if (r > 0 && !(vx >= prevX)) mono = 0;
+      // Strict monotonicity guarantees a unique root on [xFirst, xLast] for any
+      // convex combination of adjacent monotone columns; plateaus, folds, or NaN
+      // fall back cleanly to stationBisect.
+      if (r > 0 && !(vx > prevX)) mono = 0;
       prevX = vx;
     }
     colMonotone![j] = mono;
@@ -1652,12 +1631,14 @@ function createReader(
     z: number,
     from: number,
     to: number,
+    faInitial?: number,
+    fbInitial?: number,
   ): number {
     let a: number = from;
     let b: number = to;
-    let fa: number = lateralZ(x, a) - z;
+    let fa: number = faInitial !== undefined ? faInitial : lateralZ(x, a) - z;
     if (fa === 0) return a;
-    let fb: number = lateralZ(x, b) - z;
+    let fb: number = fbInitial !== undefined ? fbInitial : lateralZ(x, b) - z;
     if (fb === 0) return b;
     if ((fa > 0) === (fb > 0)) {
       const sign: number = Math.sign(fa);
@@ -1708,8 +1689,10 @@ function createReader(
       const b: number = (twoPi * (k + 1)) / ringCount;
       const p: AutoMovieVector3Tuple = around[k]!;
       const q: AutoMovieVector3Tuple = around[(k + 1) % ringCount]!;
-      if (p[2] - z === 0 || (p[2] - z) * (q[2] - z) < 0) {
-        const phase: number = crossing(x, z, a, b);
+      const dp: number = p[2] - z;
+      const dq: number = q[2] - z;
+      if (dp === 0 || dp * dq < 0) {
+        const phase: number = dp === 0 ? a : crossing(x, z, a, b, dp, dq);
         let s: number;
         let height: number;
         if (usableGrid !== undefined) {
@@ -1881,10 +1864,12 @@ function createReader(
     for (let k: number = 0; k < ringCount; ++k) {
       const pz: number = ringZScratch[k]!;
       const qz: number = ringZScratch[k + 1 === ringCount ? 0 : k + 1]!;
-      if (pz - zTarget === 0 || (pz - zTarget) * (qz - zTarget) < 0) {
+      const dp: number = pz - zTarget;
+      const dq: number = qz - zTarget;
+      if (dp === 0 || dp * dq < 0) {
         const a: number = (twoPi * k) / ringCount;
         const b: number = (twoPi * (k + 1)) / ringCount;
-        const phase: number = crossing(x, zTarget, a, b);
+        const phase: number = dp === 0 ? a : crossing(x, zTarget, a, b, dp, dq);
         let hVal: number;
         if (usableGrid !== undefined) {
           decodePhase(phase);
