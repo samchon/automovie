@@ -1,8 +1,15 @@
 import { AutoMovieCoreRenderMeasure } from "@automovie/core";
-import { AutoMovieHumanPreparedSkin } from "@automovie/human";
+import {
+  AutoMovieHumanParametricShape,
+  AutoMovieHumanPreparedSkin,
+} from "@automovie/human";
 import type {
   IAutoMovieExpression,
+  IAutoMovieHumanConicLoft,
+  IAutoMovieHumanF1,
+  IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanVisemeWeights,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
@@ -12,6 +19,7 @@ import type {
   IAutoMovieRenderSubject,
   IAutoMovieSemanticMask,
   IAutoMovieTransform,
+  IAutoMovieViewPart,
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
@@ -25,12 +33,18 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { AutoMovieHumanF1 } from "../../../../packages/human/src/generation/AutoMovieHumanF1";
+import { AutoMovieHumanF1NativeCalibration } from "../../../../packages/human/src/generation/AutoMovieHumanF1NativeCalibration";
+import { humanConicLoftPart } from "../../../../packages/human/src/internal/conic/conic-loft/humanConicLoftPart";
+import type { IHumanJawRig } from "../../../../packages/human/src/internal/skin-rig/IHumanJawRig";
 import type { IPreparedMeshBuffers } from "../../../../packages/human/src/internal/skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../../../../packages/human/src/internal/skin-rig/archive/readPreparedMeshBuffers";
+import { deriveHumanJawRig } from "../../../../packages/human/src/internal/skin-rig/deriveHumanJawRig";
 import type { IRealF1WarmArchiveWebGL2Report } from "./IRealF1WarmArchiveWebGL2Report";
 
 const MAX_DECODE_BYTES: number = 1024 * 1024 * 1024;
 const APPLY_SHAPE_STEPS: number = 10;
+const PARAMETRIC_STEPS: number = 10;
 const APPLY_POSE_FRAMES: number = 10;
 
 /**
@@ -403,8 +417,272 @@ export async function checkRealF1WarmArchiveWebGL2(
     rootGroup.updateMatrixWorld(true);
     measureReadbackError();
 
+    // End-to-end #5154 AutoMovieHumanParametricShape.evaluate + applyShape on a
+    // clean sibling instance from the same prepared template (compatible with
+    // committed HEAD API, zero duplicate geometry laws, zero cold F1 construction).
+    const originalAssembly: IAutoMovieHumanF1.IAssembly =
+      AutoMovieHumanF1.assemble();
+    const calibrationOriginals: Map<string, IAutoMovieViewPart> = new Map<
+      string,
+      IAutoMovieViewPart
+    >();
+    const registerCalibrationFamily = (
+      family: IAutoMovieHumanConicLoft.IFamily,
+    ): void => {
+      calibrationOriginals.set(
+        family.name,
+        humanConicLoftPart(family, [...family.knots]),
+      );
+    };
+    registerCalibrationFamily(originalAssembly.body.trunk);
+    registerCalibrationFamily(originalAssembly.body.arm);
+    registerCalibrationFamily(originalAssembly.body.leg);
+    registerCalibrationFamily(originalAssembly.body.hand);
+    registerCalibrationFamily(originalAssembly.body.breast);
+    registerCalibrationFamily(originalAssembly.body.nose);
+    for (const digit of originalAssembly.digits) {
+      if (digit.knuckle) registerCalibrationFamily(digit.family);
+    }
+    const zeroFields: IAutoMovieHumanF1NativeLaw.IFields =
+      AutoMovieHumanF1NativeCalibration.reference(
+        originalAssembly,
+        calibrationOriginals,
+      );
+    const eyeFrame: IAutoMovieHumanSegmentFrame | undefined =
+      originalAssembly.frames.get("eye");
+    if (eyeFrame === undefined)
+      throw new Error("F1 assembly is missing eye frame for jaw rig derivation.");
+    const jawRig: IHumanJawRig = deriveHumanJawRig(
+      eyeFrame.origin,
+      preparedSkin.mouth,
+    );
+    const parametricMaster: AutoMovieHumanParametricShape.IInput["master"] =
+      AutoMovieHumanParametricShape.masterFromPreparedSkin(preparedSkin);
+
+    const parametricPrepareStart: number = performance.now();
+    const parametric: AutoMovieHumanParametricShape.IEvaluator =
+      AutoMovieHumanParametricShape.prepare({
+        master: parametricMaster,
+        native: {
+          original: originalAssembly,
+          zero: zeroFields,
+        },
+        skeleton: {
+          baseFrames: originalAssembly.frames,
+          jaw: jawRig,
+          skeletonId: preparedSkin.skeleton.id,
+        },
+      });
+    const parametricPrepareMs: number =
+      performance.now() - parametricPrepareStart;
+
+    // 1. Strict neutral identity: evaluating zeroFields must return identity=true
+    //    and reproduce every rest coordinate bit-identically (Object.is).
+    const neutralFrame: AutoMovieHumanParametricShape.IFrame =
+      parametric.evaluate({ nativeFields: zeroFields });
+    let parametricNeutralIdentityExact: boolean =
+      neutralFrame.identity === true &&
+      neutralFrame.positions.length === baseBodyPositions.length;
+    if (parametricNeutralIdentityExact) {
+      for (let i: number = 0; i < baseBodyPositions.length; ++i) {
+        if (!Object.is(neutralFrame.positions[i], baseBodyPositions[i])) {
+          parametricNeutralIdentityExact = false;
+          break;
+        }
+      }
+    }
+
+    const parametricInstance: IAutoMovieRenderModelInstance =
+      template.instantiate(preparedSkin.jointAxes, preparedSkin.restFrames);
+    const parametricReader: IAutoMovieRenderSkinReadback =
+      AutoMovieRenderSkinReadback.prepare(parametricInstance.model);
+    const parametricGroup: THREE.Group = new THREE.Group();
+    parametricGroup.rotation.y = -Math.PI / 2;
+    parametricGroup.add(parametricInstance.model.object);
+    const parametricScene: THREE.Scene = new THREE.Scene();
+    parametricScene.add(
+      new THREE.AmbientLight(0xffffff, 0.55),
+      keyLight.clone(),
+      parametricGroup,
+    );
+
+    let parametricEvaluateTotalMs: number = 0;
+    let parametricEndToEndTotalMs: number = 0;
+    let parametricMaxDisplacementM: number = 0;
+    let parametricPostEditGpuError: number = 0;
+    let parametricRestoreIdentityExact: boolean = false;
+    let parametricRestoreMaxErrorM: number = 0;
+
+    try {
+      AutoMovieRenderSceneMotion.applyExpression(
+        parametricInstance.model,
+        activeExpression,
+        activeVisemes,
+      );
+      parametricInstance.applyPose(activePose);
+      parametricGroup.updateMatrixWorld(true);
+
+      // 2. Drive 10 real supported native slider drag steps (waist breadth,
+      //    upper-arm breadth, and pelvis-to-thorax torso length).
+      let lastFrame: AutoMovieHumanParametricShape.IFrame = neutralFrame;
+      for (let step: number = 1; step <= PARAMETRIC_STEPS; ++step) {
+        const editedFields: IAutoMovieHumanF1NativeLaw.IFields = {
+          ...zeroFields,
+          wall: {
+            ...zeroFields.wall,
+            omphalionWall: {
+              depth: zeroFields.wall.omphalionWall.depth,
+              breadth:
+                zeroFields.wall.omphalionWall.breadth * (1 + 0.012 * step),
+            },
+          },
+          arm: {
+            ...zeroFields.arm,
+            upperArm: {
+              depth: zeroFields.arm.upperArm.depth,
+              breadth: zeroFields.arm.upperArm.breadth * (1 + 0.01 * step),
+            },
+          },
+          lengths: {
+            ...zeroFields.lengths,
+            pelvisToThorax:
+              zeroFields.lengths.pelvisToThorax * (1 + 0.005 * step),
+          },
+        };
+        const evalStart: number = performance.now();
+        const frame: AutoMovieHumanParametricShape.IFrame =
+          parametric.evaluate({ nativeFields: editedFields });
+        const evalEnd: number = performance.now();
+        parametricEvaluateTotalMs += evalEnd - evalStart;
+
+        parametricInstance.applyShape({
+          positions: new Map<string, ArrayLike<number>>([
+            [bodyPart.id, frame.positions],
+          ]),
+          normals: new Map<string, ArrayLike<number>>([
+            [bodyPart.id, frame.normals],
+          ]),
+          ...(frame.morphDeltas === undefined
+            ? {}
+            : {
+                morphDeltas: new Map<
+                  string,
+                  readonly IAutoMovieRenderShapeMorphDelta[]
+                >([[bodyPart.id, frame.morphDeltas]]),
+              }),
+          ...(frame.restTransforms === undefined
+            ? {}
+            : { restTransforms: frame.restTransforms }),
+          ...(frame.restFrames === undefined
+            ? {}
+            : { restFrames: frame.restFrames }),
+        });
+        parametricEndToEndTotalMs += performance.now() - evalStart;
+        lastFrame = frame;
+      }
+
+      if (lastFrame.identity)
+        throw new Error(
+          "Real F1 supported slider edit unexpectedly returned identity=true.",
+        );
+      for (let v: number = 0; v < bodyVertices; ++v) {
+        const o: number = 3 * v;
+        const dx: number = lastFrame.positions[o]! - baseBodyPositions[o]!;
+        const dy: number =
+          lastFrame.positions[o + 1]! - baseBodyPositions[o + 1]!;
+        const dz: number =
+          lastFrame.positions[o + 2]! - baseBodyPositions[o + 2]!;
+        const dist: number = Math.hypot(dx, dy, dz);
+        if (dist > parametricMaxDisplacementM)
+          parametricMaxDisplacementM = dist;
+      }
+
+      // Render and read back GPU vs CPU parity on the edited real F1 instance.
+      parametricInstance.applyPose(activePose);
+      parametricGroup.updateMatrixWorld(true);
+      renderer.setRenderTarget(colorTarget);
+      renderer.render(parametricScene, camera);
+      drainGlErrors();
+      parametricReader.read(
+        renderer,
+        (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
+          const vertexCount: number = xyz.length / 3;
+          for (let i: number = 0; i < vertexCount; ++i) {
+            gpuPoint.fromArray(xyz, 3 * i);
+            piece.getVertexPosition(i, cpuPoint);
+            const error: number = gpuPoint.distanceTo(cpuPoint);
+            if (error > parametricPostEditGpuError)
+              parametricPostEditGpuError = error;
+          }
+        },
+      );
+      drainGlErrors();
+
+      // 3. Restore to neutral zeroFields and verify exact CPU & GPU restoration.
+      const restoredFrame: AutoMovieHumanParametricShape.IFrame =
+        parametric.evaluate({ nativeFields: zeroFields });
+      parametricRestoreIdentityExact = restoredFrame.identity === true;
+      for (let v: number = 0; v < bodyVertices; ++v) {
+        const o: number = 3 * v;
+        const dist: number = Math.hypot(
+          restoredFrame.positions[o]! - baseBodyPositions[o]!,
+          restoredFrame.positions[o + 1]! - baseBodyPositions[o + 1]!,
+          restoredFrame.positions[o + 2]! - baseBodyPositions[o + 2]!,
+        );
+        if (dist > parametricRestoreMaxErrorM)
+          parametricRestoreMaxErrorM = dist;
+      }
+      parametricInstance.applyShape({
+        positions: new Map<string, ArrayLike<number>>([
+          [bodyPart.id, restoredFrame.positions],
+        ]),
+        normals: new Map<string, ArrayLike<number>>([
+          [bodyPart.id, restoredFrame.normals],
+        ]),
+        ...(restoredFrame.morphDeltas === undefined
+          ? {}
+          : {
+              morphDeltas: new Map<
+                string,
+                readonly IAutoMovieRenderShapeMorphDelta[]
+              >([[bodyPart.id, restoredFrame.morphDeltas]]),
+            }),
+        ...(restoredFrame.restTransforms === undefined
+          ? {}
+          : { restTransforms: restoredFrame.restTransforms }),
+        ...(restoredFrame.restFrames === undefined
+          ? {}
+          : { restFrames: restoredFrame.restFrames }),
+      });
+      parametricInstance.applyPose(activePose);
+      parametricGroup.updateMatrixWorld(true);
+      parametricReader.read(
+        renderer,
+        (_id: string, piece: THREE.SkinnedMesh, xyz: Float32Array): void => {
+          const vertexCount: number = xyz.length / 3;
+          for (let i: number = 0; i < vertexCount; ++i) {
+            gpuPoint.fromArray(xyz, 3 * i);
+            piece.getVertexPosition(i, cpuPoint);
+            const error: number = gpuPoint.distanceTo(cpuPoint);
+            if (error > parametricRestoreMaxErrorM)
+              parametricRestoreMaxErrorM = error;
+          }
+        },
+      );
+      drainGlErrors();
+    } finally {
+      parametricReader.dispose();
+      parametricInstance.dispose();
+    }
+
+    const parametricEvaluateAvgMs: number =
+      parametricEvaluateTotalMs / PARAMETRIC_STEPS;
+    const parametricEndToEndAvgMs: number =
+      parametricEndToEndTotalMs / PARAMETRIC_STEPS;
+
     // Check lazy boxed-array getters before inventory accounting so we prove
-    // the entire render, readback, and applyShape pipeline stays unboxed.
+    // the entire render, readback, standalone applyShape, and #5154 parametric
+    // pipeline stays unboxed.
     const posDesc: PropertyDescriptor | undefined =
       Object.getOwnPropertyDescriptor(preparedSkin.bodyMesh, "positions");
     const normDesc: PropertyDescriptor | undefined =
@@ -447,6 +725,14 @@ export async function checkRealF1WarmArchiveWebGL2(
       memoryTexturesStep0,
       memoryTexturesStepLast,
       lazyGettersPreserved,
+      parametricPrepareMs,
+      parametricNeutralIdentityExact,
+      parametricEvaluateAvgMs,
+      parametricEndToEndAvgMs,
+      parametricMaxDisplacementM,
+      parametricPostEditGpuError,
+      parametricRestoreIdentityExact,
+      parametricRestoreMaxErrorM,
     };
   } finally {
     reader.dispose();

@@ -490,11 +490,26 @@ describe("engineViewChain D0/D1/D2 kernels", (): void => {
     assert.equal(highReads, 0);
 
     const readsAfterPrepare: number = lowReads;
-    for (let i: number = 0; i < 64; ++i) {
-      const phi: number = (2 * Math.PI * i) / 64;
+    // Repeated, reversed, and shuffled phase reads on the returned sampler
+    // must never re-run preparation or re-read input jets.
+    const queryPhases: readonly number[] = [
+      ...Array.from(
+        { length: 32 },
+        (_: unknown, i: number): number => (2 * Math.PI * i) / 32,
+      ),
+      ...Array.from(
+        { length: 32 },
+        (_: unknown, i: number): number => (2 * Math.PI * (31 - i)) / 32,
+      ),
+      4.91,
+      0.13,
+      3.14,
+      0.13,
+      5.77,
+    ];
+    for (const phi of queryPhases) {
       assert.ok(preparedD1.value(phi) !== null);
     }
-    // Phase sampling consumes compiled SoA arrays with zero re-reads of input jets.
     assert.equal(lowReads, readsAfterPrepare);
     assert.equal(highReads, 0);
 
@@ -504,23 +519,21 @@ describe("engineViewChain D0/D1/D2 kernels", (): void => {
     assert.equal(highReads, 0);
     const readsAfterIntoPrepare: number = lowReads;
     const scratch: Float64Array = new Float64Array(5);
-    for (let i: number = 0; i < 64; ++i) {
-      const phi: number = (2 * Math.PI * i) / 64;
+    for (const phi of queryPhases) {
       assert.equal(preparedD1Into.value(phi, scratch, 0), true);
     }
     assert.equal(lowReads, readsAfterIntoPrepare);
     assert.equal(highReads, 0);
 
     // D2 jets reads higher-order jet slots during prepare only, then samples
-    // all 64 phases from compiled SoA buffers with 0 additional input reads.
+    // repeated/reversed/shuffled phases from compiled SoA buffers with 0 input reads.
     const preparedD2: ReturnType<typeof jets> = jets(trackedInput);
     if (!preparedD2.success)
       return assert.fail(readGeometryFailureReason(preparedD2));
     assert.ok(highReads > 0);
     const lowAfterD2Prepare: number = lowReads;
     const highAfterD2Prepare: number = highReads;
-    for (let i: number = 0; i < 64; ++i) {
-      const phi: number = (2 * Math.PI * i) / 64;
+    for (const phi of queryPhases) {
       assert.ok(preparedD2.value(phi) !== null);
     }
     assert.equal(lowReads, lowAfterD2Prepare);

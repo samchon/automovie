@@ -71,8 +71,33 @@ export interface IRealF1WarmArchiveWebGL2Report {
 
   /**
    * Whether `prepared.bodyMesh` kept its lazy `positions`, `normals` and
-   * `indices` getters unmaterialized throughout prepare, playback, readback
-   * and `applyShape`.
+   * `indices` getters unmaterialized throughout prepare, playback, readback,
+   * standalone `applyShape`, and end-to-end `#5154` `AutoMovieHumanParametricShape`
+   * preparation and evaluation.
    */
   readonly lazyGettersPreserved: boolean;
+
+  /** Wall-clock milliseconds spent in `AutoMovieHumanParametricShape.prepare` on the decoded warm F1 archive. */
+  readonly parametricPrepareMs: number;
+
+  /** Whether evaluating neutral F1 native fields produced `identity: true` and `Object.is` bit-exact positions. */
+  readonly parametricNeutralIdentityExact: boolean;
+
+  /** Average wall-clock milliseconds per `AutoMovieHumanParametricShape.evaluate` call across 10 real slider steps. */
+  readonly parametricEvaluateAvgMs: number;
+
+  /** Average wall-clock milliseconds per combined `evaluate + applyShape` drag step across 10 real slider steps. */
+  readonly parametricEndToEndAvgMs: number;
+
+  /** Maximum Euclidean rest-vertex displacement in metres produced by the real supported slider edit. */
+  readonly parametricMaxDisplacementM: number;
+
+  /** Maximum GPU-vs-CPU readback error in metres after real `#5154` `evaluate + applyShape` and `applyPose`. */
+  readonly parametricPostEditGpuError: number;
+
+  /** Whether restoring neutral native fields after editing returned `identity: true`. */
+  readonly parametricRestoreIdentityExact: boolean;
+
+  /** Maximum CPU rest-position or WebGL2 readback error in metres after restoring neutral native fields. */
+  readonly parametricRestoreMaxErrorM: number;
 }

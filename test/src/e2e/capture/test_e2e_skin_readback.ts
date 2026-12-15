@@ -256,7 +256,33 @@ export async function test_e2e_skin_readback(): Promise<void> {
       assert.equal(realF1.memoryTexturesStepLast, realF1.memoryTexturesStep0);
       assert.ok(
         realF1.applyShapeAvgMs <= 16.6,
-        `Real-F1 applyShape average ${realF1.applyShapeAvgMs.toFixed(3)} ms exceeded 16.6 ms`,
+        `Real-F1 standalone applyShape average ${realF1.applyShapeAvgMs.toFixed(3)} ms exceeded 16.6 ms`,
+      );
+      assert.equal(
+        realF1.parametricNeutralIdentityExact,
+        true,
+        "Expected exact Object.is neutral identity from AutoMovieHumanParametricShape.evaluate",
+      );
+      assert.ok(
+        realF1.parametricMaxDisplacementM > 0.005,
+        `Expected meaningful real-F1 parametric displacement > 5 mm, observed ${realF1.parametricMaxDisplacementM.toFixed(6)} m`,
+      );
+      assert.ok(
+        realF1.parametricPostEditGpuError <= 1e-6,
+        `Real-F1 post-parametric evaluate+applyShape GPU discrepancy reached ${realF1.parametricPostEditGpuError} m`,
+      );
+      assert.equal(
+        realF1.parametricRestoreIdentityExact,
+        true,
+        "Expected exact neutral identity=true after restoring real-F1 parametric sliders",
+      );
+      assert.ok(
+        realF1.parametricRestoreMaxErrorM <= 1e-6,
+        `Real-F1 neutral restore discrepancy reached ${realF1.parametricRestoreMaxErrorM} m`,
+      );
+      assert.ok(
+        realF1.parametricEndToEndAvgMs <= 16.6,
+        `Real-F1 end-to-end evaluate+applyShape average ${realF1.parametricEndToEndAvgMs.toFixed(3)} ms exceeded 16.6 ms (evaluate alone ${realF1.parametricEvaluateAvgMs.toFixed(3)} ms)`,
       );
     } finally {
       await realF1Page.close();

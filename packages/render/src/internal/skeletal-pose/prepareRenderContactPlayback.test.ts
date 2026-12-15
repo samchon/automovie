@@ -27,7 +27,10 @@ function createSeparatedContactTubeModel(): {
   readonly model: IAutoMovieModel;
   readonly mesh: IAutoMovieMesh;
   readonly skeleton: IAutoMovieSkeleton;
-  readonly getHrbfReads: () => number;
+  /** Exact count of `region.bounds` reads (1 per region per `prepareRegionIndex` grid build). */
+  readonly getRegionBoundsReads: () => number;
+  /** Exact count of `contact.carriers` reads (1 at eager prepare + 1 per `prepareMeshContact`). */
+  readonly getCarriersReads: () => number;
 } {
   const model: IAutoMovieModel = createMorphRegionTubeModel();
   const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
@@ -43,7 +46,7 @@ function createSeparatedContactTubeModel(): {
     (_: unknown, i: number): number =>
       i < 16 * 3 ? 0 : i >= 16 * 14 ? 1 : -1,
   );
-  let hrbfReads: number = 0;
+  let regionBoundsReads: number = 0;
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
     (r: number): IAutoMovieImplicitRegion => {
       const members: number[] = vertexRegions.flatMap(
@@ -61,24 +64,29 @@ function createSeparatedContactTubeModel(): {
           32,
         );
       assert.ok(field);
-      const rawAlphas: number[] | Float64Array = field.alphas;
+      const rawBounds: number[] | Float64Array = field.bounds;
       const countedRegion: IAutoMovieImplicitRegion = {
         centres: field.centres,
+        alphas: field.alphas,
         betas: field.betas,
         radius: field.radius,
-        bounds: field.bounds,
-        get alphas(): number[] | Float64Array {
-          hrbfReads += 1;
-          return rawAlphas;
+        get bounds(): number[] | Float64Array {
+          regionBoundsReads += 1;
+          return rawBounds;
         },
       };
       return countedRegion;
     },
   );
+  let carriersReads: number = 0;
+  const rawCarriers: ("hips" | "spine")[] = ["hips", "spine"];
   mesh.contact = {
     regions,
     vertexRegions,
-    carriers: ["hips", "spine"],
+    get carriers(): ("hips" | "spine")[] {
+      carriersReads += 1;
+      return rawCarriers;
+    },
     pairs: [[0, 1]],
     clearance: 0.00025,
   };
@@ -86,7 +94,8 @@ function createSeparatedContactTubeModel(): {
     model,
     mesh,
     skeleton,
-    getHrbfReads: (): number => hrbfReads,
+    getRegionBoundsReads: (): number => regionBoundsReads,
+    getCarriersReads: (): number => carriersReads,
   };
 }
 
@@ -138,7 +147,12 @@ describe("skeletal-pose playback optimizations", (): void => {
   });
 
   test("defers prepareRegionIndex and prepareMeshContact until first overlapping pose and skips separated playback frames", (): void => {
-    const { model, skeleton, getHrbfReads } = createSeparatedContactTubeModel();
+    const {
+      model,
+      skeleton,
+      getRegionBoundsReads,
+      getCarriersReads,
+    } = createSeparatedContactTubeModel();
     const neutral: IAutoMoviePose = {
       skeleton: skeleton.id,
       root: null,
@@ -156,8 +170,9 @@ describe("skeletal-pose playback optimizations", (): void => {
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     try {
-      // Neither prepareSceneModel nor instantiate reads HRBF field weights eagerly.
-      assert.equal(getHrbfReads(), 0);
+      // Eager prepare validates carriers exactly once (1) and builds 0 HRBF region grids (0).
+      assert.equal(getCarriersReads(), 1);
+      assert.equal(getRegionBoundsReads(), 0);
 
       // Separated poses (rest and 25 slight non-overlapping bends) run broad-phase only.
       const observed: [number, number][] = [];
@@ -173,10 +188,11 @@ describe("skeletal-pose playback optimizations", (): void => {
         instance.applyPose(slightBend, onContact);
       assert.equal(observed.length, 26);
       for (const entry of observed) assert.deepEqual(entry, [0, 0]);
-      assert.equal(getHrbfReads(), 0);
+      assert.equal(getCarriersReads(), 1);
+      assert.equal(getRegionBoundsReads(), 0);
 
       // 25 repeated applyShape rest-position drags on a separated pose detach
-      // geometry exactly once (step 0) and keep HRBF grids completely unbaked.
+      // geometry exactly once (step 0) and keep HRBF grids & mesh contact unbaked.
       const meshGeom: IAutoMovieGeometry = model.parts[0]!.geometry;
       assert.equal(meshGeom.type, "mesh");
       const shifted: Float32Array = new Float32Array(
@@ -203,20 +219,26 @@ describe("skeletal-pose playback optimizations", (): void => {
         assert.deepEqual(observed.at(-1), [0, 0]);
       }
       assert.ok(totalDetachedGeometries >= 1);
-      assert.equal(getHrbfReads(), 0);
+      assert.equal(getCarriersReads(), 1);
+      assert.equal(getRegionBoundsReads(), 0);
 
-      // First overlapping pose lazily samples HRBF region grids once.
+      // First overlapping pose lazily runs prepareRegionIndex exactly once
+      // (2 regions -> exact 2 bounds reads) and prepareMeshContact exactly once
+      // (1 eager + 1 lazy = exact 2 carriers reads). Duplicate preparation in
+      // the same frame would read 4 bounds or 3 carriers and fail.
       instance.applyPose(deepFold, onContact);
-      const readsAfterFirstOverlap: number = getHrbfReads();
-      assert.ok(readsAfterFirstOverlap > 0);
+      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getCarriersReads(), 2);
 
-      // Repeated overlapping and separated frames never re-bake HRBF grids.
+      // Repeated overlapping and separated frames never re-bake HRBF grids or
+      // re-prepare mesh contact.
       for (let i: number = 0; i < 5; ++i) {
         instance.applyPose(deepFold, onContact);
         instance.applyPose(slightBend, onContact);
         assert.deepEqual(observed.at(-1), [0, 0]);
       }
-      assert.equal(getHrbfReads(), readsAfterFirstOverlap);
+      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getCarriersReads(), 2);
     } finally {
       instance.dispose();
       prepared.dispose(true);
@@ -352,8 +374,13 @@ describe("skeletal-pose playback optimizations", (): void => {
   });
 
   test("preserves unboxed buffers, lazy HRBF deferral, and zero-CPU-skinning culling bounds across multi-piece (>64 targets) decoded-archive playback", (): void => {
-    const { model, mesh, skeleton, getHrbfReads } =
-      createSeparatedContactTubeModel();
+    const {
+      model,
+      mesh,
+      skeleton,
+      getRegionBoundsReads,
+      getCarriersReads,
+    } = createSeparatedContactTubeModel();
     const vertexCount: number = mesh.positions.length / 3;
     const rawPositions: Float32Array = Float32Array.from(mesh.positions);
     const rawNormals: Float32Array = Float32Array.from(mesh.normals!);
@@ -443,7 +470,8 @@ describe("skeletal-pose playback optimizations", (): void => {
       assert.ok(posed.length >= 2);
       assert.ok((prepared.morphBytes ?? 0) > 0);
       assert.equal(boxedReads, 0);
-      assert.equal(getHrbfReads(), 0);
+      assert.equal(getCarriersReads(), 1);
+      assert.equal(getRegionBoundsReads(), 0);
 
       // Drive live expression + viseme channels and a separated pose.
       applySceneExpression(
@@ -462,7 +490,8 @@ describe("skeletal-pose playback optimizations", (): void => {
       instance.applyPose(slightBend);
       instance.model.object.updateMatrixWorld(true);
       assert.equal(boxedReads, 0);
-      assert.equal(getHrbfReads(), 0);
+      assert.equal(getCarriersReads(), 1);
+      assert.equal(getRegionBoundsReads(), 0);
 
       // Every split piece must compute its culling sphere without CPU vertex skinning,
       // and strictly contain every posed + morphed vertex.
@@ -485,7 +514,7 @@ describe("skeletal-pose playback optimizations", (): void => {
       }
 
       // Repeated in-place applyShape on a separated pose detaches geometries
-      // once (step 0) and stays lazy with zero HRBF bake.
+      // once (step 0) and stays lazy with zero HRBF bake or mesh-contact setup.
       const shifted: Float32Array = new Float32Array(rawPositions.length);
       for (let step: number = 0; step < 5; ++step) {
         const dx: number = 0.001 * (step + 1);
@@ -506,10 +535,12 @@ describe("skeletal-pose playback optimizations", (): void => {
         instance.applyPose(slightBend);
       }
       assert.equal(boxedReads, 0);
-      assert.equal(getHrbfReads(), 0);
+      assert.equal(getCarriersReads(), 1);
+      assert.equal(getRegionBoundsReads(), 0);
 
-      // First overlapping pose lazily samples HRBF region grids once and
-      // subsequent frames (overlapping or separated) never re-bake them.
+      // First overlapping pose lazily builds HRBF region grids exactly once
+      // (2 regions -> exact 2 bounds reads) and prepareMeshContact exactly once
+      // (1 eager + 1 lazy = exact 2 carriers reads), never re-running on repeat.
       const observed: [number, number][] = [];
       const onContact: (ms: number, regions: number, verts: number) => void = (
         _ms: number,
@@ -520,14 +551,16 @@ describe("skeletal-pose playback optimizations", (): void => {
       };
       instance.applyPose(deepFold, onContact);
       assert.equal(boxedReads, 0);
-      const readsAfterFirstOverlap: number = getHrbfReads();
-      assert.ok(readsAfterFirstOverlap > 0);
+      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getCarriersReads(), 2);
 
       instance.applyPose(slightBend, onContact);
       assert.deepEqual(observed.at(-1), [0, 0]);
-      assert.equal(getHrbfReads(), readsAfterFirstOverlap);
+      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getCarriersReads(), 2);
       instance.applyPose(deepFold, onContact);
-      assert.equal(getHrbfReads(), readsAfterFirstOverlap);
+      assert.equal(getRegionBoundsReads(), 2);
+      assert.equal(getCarriersReads(), 2);
     } finally {
       instance.dispose();
       prepared.dispose(true);

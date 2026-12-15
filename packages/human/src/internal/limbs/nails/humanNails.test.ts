@@ -1039,7 +1039,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     assert.ok(unrelatedResolver.reads > 0);
   });
 
-  test("buildHumanNail work-count guard: monotone grids make zero fallback skin reads and non-monotone bisection scales independently of grid row density", (): void => {
+  test("buildHumanNail work-count guard: monotone grids project each column at most once (O(rows) prep + O(log rows) lookup) and fixed non-monotone analytic fallback stays bounded against analytic oracle", (): void => {
     const shaft: number = 14;
     const cap: number = 6;
     const a: number = 8;
@@ -1059,37 +1059,64 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     const tip: number = analyticSkin.tip;
     const phaseSamples: number = 36;
 
-    const buildGrid = (
+    // Fixed physical non-monotone fold over [tip - 2, tip] independent of grid row density:
+    // adds a smooth +0.5 mm distal bulge peaking at s = tip - 1 so x(s) decreases toward tip.
+    const fixedNonMonoSkin: IAutoMovieHumanNail.ISkin = {
+      first,
+      tip,
+      point: (s: number, phi: number): AutoMovieVector3Tuple => {
+        const base: readonly [number, number, number] = analyticSkin.point(
+          s,
+          phi,
+        );
+        if (s <= tip - 2) return [base[0], base[1], base[2]];
+        const u: number = Math.min(1, Math.max(0, (s - (tip - 2)) / 2));
+        return [base[0] + 0.5 * Math.sin(Math.PI * u), base[1], base[2]];
+      },
+    };
+
+    const buildCountedGrid = (
+      source: IAutoMovieHumanNail.ISkin,
       rows: number,
-      nonMonotoneTip: boolean,
-    ): IHumanNailSkinGrid => {
+    ): {
+      readonly grid: IHumanNailSkinGrid;
+      readonly getNetReads: () => number;
+    } => {
       const pitch: number = (tip - first) / (rows - 1);
-      const net: Float64Array = new Float64Array(rows * phaseSamples * 3);
+      const rawNet: Float64Array = new Float64Array(rows * phaseSamples * 3);
       for (let i: number = 0; i < rows; ++i) {
         const s: number = i === rows - 1 ? tip : first + pitch * i;
         for (let j: number = 0; j < phaseSamples; ++j) {
           const phi: number = (2 * Math.PI * j) / phaseSamples;
-          const pt: readonly [number, number, number] = analyticSkin.point(
-            s,
-            phi,
-          );
+          const pt: readonly [number, number, number] = source.point(s, phi);
           const off: number = (i * phaseSamples + j) * 3;
-          net[off] = pt[0];
-          net[off + 1] = pt[1];
-          net[off + 2] = pt[2];
+          rawNet[off] = pt[0];
+          rawNet[off + 1] = pt[1];
+          rawNet[off + 2] = pt[2];
         }
       }
-      if (nonMonotoneTip) {
-        for (let j: number = 0; j < phaseSamples; ++j) {
-          const prevOff: number = ((rows - 2) * phaseSamples + j) * 3;
-          const lastOff: number = ((rows - 1) * phaseSamples + j) * 3;
-          net[prevOff] = net[lastOff]! + 0.35;
-        }
-      }
-      return { net, rows, phaseSamples, first, pitch };
+      let netReads: number = 0;
+      const countedNet: Float64Array = new Proxy(rawNet, {
+        get(target: Float64Array, prop: string | symbol): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) netReads += 1;
+          return Reflect.get(target, prop);
+        },
+      });
+      return {
+        grid: { net: countedNet, rows, phaseSamples, first, pitch },
+        getNetReads: (): number => netReads,
+      };
     };
 
-    const runWithGrid = (grid: IHumanNailSkinGrid): number => {
+    const runWithGrid = (
+      source: IAutoMovieHumanNail.ISkin,
+      rows: number,
+    ): {
+      readonly nail: IAutoMovieHumanNail.INail;
+      readonly skinPointCalls: number;
+      readonly netReads: number;
+    } => {
+      const { grid, getNetReads } = buildCountedGrid(source, rows);
       let skinPointCalls: number = 0;
       const countedSkin: IAutoMovieHumanNail.ISkin = {
         first: grid.first,
@@ -1099,7 +1126,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
           return sampleHumanNailSkinGrid(grid, s, phi);
         },
       };
-      buildHumanNail(
+      const nail: IAutoMovieHumanNail.INail = buildHumanNail(
         "nail.wc",
         "nailbed.wc",
         frame,
@@ -1110,23 +1137,86 @@ describe("buildHumanNail and applyHumanNailBed", () => {
         SYNTHETIC_SOLVER,
         grid,
       );
-      return skinPointCalls;
+      return { nail, skinPointCalls, netReads: getNetReads() };
     };
 
-    // Monotone grids at both 16 and 32 rows must stay strictly on the O(1)/col
-    // fast path with exact 0 fallback skin.point calls.
-    assert.strictEqual(runWithGrid(buildGrid(16, false)), 0);
-    assert.strictEqual(runWithGrid(buildGrid(32, false)), 0);
+    // Monotone grids (rows=16 and rows=32):
+    // - Zero fallback skin.point calls.
+    // - Each column in grid.net is projected at most once (O(rows) per touched
+    //   column, so total netReads <= 3 * rows * phaseSamples, exact 2:1 scaling
+    //   when rows doubles). Blind spot: internal binary-search comparisons on
+    //   cached colX (O(log rows) per query) are not observed through grid.net.
+    // - Observed roll/pitch agree with the independent symmetric-cylinder expectation.
+    const mono16 = runWithGrid(analyticSkin, 16);
+    const mono32 = runWithGrid(analyticSkin, 32);
+    assert.strictEqual(mono16.skinPointCalls, 0);
+    assert.strictEqual(mono32.skinPointCalls, 0);
+    assert.ok(mono16.netReads > 0);
+    assert.ok(mono16.netReads <= 3 * 16 * phaseSamples);
+    assert.ok(mono32.netReads <= 3 * 32 * phaseSamples);
+    assert.strictEqual(mono32.netReads, 2 * mono16.netReads);
+    assert.ok(Math.abs(mono16.nail.readings.roll) < 1e-3);
+    assert.ok(Math.abs(mono32.nail.readings.roll) < 1e-3);
+    assert.ok(Math.abs(mono16.nail.readings.pitch) < 0.05);
+    assert.ok(Math.abs(mono32.nail.readings.pitch) < 0.05);
 
-    // Non-monotone fallback uses bounded bisection per column rather than linear
-    // row scanning: doubling rows (16 -> 32) must not double skin.point calls.
-    const fallbackCalls16: number = runWithGrid(buildGrid(16, true));
-    const fallbackCalls32: number = runWithGrid(buildGrid(32, true));
-    assert.ok(fallbackCalls16 > 0);
-    assert.ok(fallbackCalls32 > 0);
+    // Fixed analytic non-monotone skin across rows=16 and rows=32:
+    // Both grids must fall back to stationBisect on the fixed physical fold,
+    // agree with the grid-free analytic non-monotone oracle, and keep fallback
+    // skin.point calls within a tight row-independent bisection budget (each
+    // fallback call runs at most 24 bisection steps + endpoint/projection reads).
+    const oracleNonMono: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.nonmono.oracle",
+      "nailbed.nonmono.oracle",
+      frame,
+      fixedNonMonoSkin,
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+    );
+    const nonMono16 = runWithGrid(fixedNonMonoSkin, 16);
+    const nonMono32 = runWithGrid(fixedNonMonoSkin, 32);
     assert.ok(
-      fallbackCalls32 <= fallbackCalls16 + 64,
-      `Expected row-independent bisection calls: rows=16 used ${fallbackCalls16}, rows=32 used ${fallbackCalls32}`,
+      nclose(nonMono16.nail.readings.roll, oracleNonMono.readings.roll, 0.05),
+    );
+    assert.ok(
+      nclose(nonMono32.nail.readings.roll, oracleNonMono.readings.roll, 0.02),
+    );
+    assert.ok(
+      nclose(nonMono16.nail.readings.pitch, oracleNonMono.readings.pitch, 0.05),
+    );
+    assert.ok(
+      nclose(nonMono32.nail.readings.pitch, oracleNonMono.readings.pitch, 0.02),
+    );
+    assert.ok(nonMono16.skinPointCalls > 0);
+    assert.ok(nonMono32.skinPointCalls > 0);
+    // Counted baseline on grid-free oracle bounds non-monotone fallback work
+    // tightly (fallback must not exceed grid-free bisection work).
+    let oracleCalls: number = 0;
+    buildHumanNail(
+      "nail.nonmono.counted",
+      "nailbed.nonmono.counted",
+      frame,
+      {
+        first,
+        tip,
+        point: (s: number, phi: number): AutoMovieVector3Tuple => {
+          oracleCalls += 1;
+          return fixedNonMonoSkin.point(s, phi);
+        },
+      },
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+    );
+    assert.ok(nonMono16.skinPointCalls <= oracleCalls);
+    assert.ok(nonMono32.skinPointCalls <= oracleCalls);
+    assert.ok(
+      Math.abs(nonMono32.skinPointCalls - nonMono16.skinPointCalls) <=
+        Math.ceil(oracleCalls * 0.1),
+      `Non-monotone fallback calls drifted across row densities: rows=16 (${nonMono16.skinPointCalls}), rows=32 (${nonMono32.skinPointCalls}), oracle (${oracleCalls})`,
     );
   });
 });
