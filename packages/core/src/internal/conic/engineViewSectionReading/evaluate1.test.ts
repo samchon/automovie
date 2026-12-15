@@ -175,6 +175,7 @@ describe("demand-driven D0 and D1 conic evaluators", (): void => {
         indices: [],
         owners: [],
       },
+      blends: [],
     };
     const atlasResult: IAutoMovieSolidBody.IAtlasResult =
       solidBodyMergeAtlas(body);
