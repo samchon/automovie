@@ -26,22 +26,29 @@ export function prepareHumanLipCompression(
   const start: number = mouth.edge[1] / 1000 - margin;
   const width: number = mouth.vestibule.width / 1000;
   const ceiling: number = (mouth.vestibule.y + mouth.vestibule.up) / 1000;
-  const depths: Map<number, number> = new Map();
+  const vertexCount: number = positions.length / 3;
+  const depthReady: Uint8Array = new Uint8Array(vertexCount);
+  const depths: Float64Array = new Float64Array(vertexCount);
   function envelope(z: number): number {
     return humanMouthVestibuleWall(mouth, 1000 * z) / 1000 - margin;
   }
   return (vertex: number, x: number, y: number, z: number): number => {
     if (y <= start || y >= ceiling || Math.abs(z) >= width) return 0;
-    let gap: number | undefined = depths.get(vertex);
-    if (gap === undefined) {
+    let gap: number;
+    if (depthReady[vertex] === 0) {
       gap = positions[3 * vertex]! - envelope(positions[3 * vertex + 2]!);
-      depths.set(vertex, gap);
+      depths[vertex] = gap;
+      depthReady[vertex] = 1;
+    } else {
+      gap = depths[vertex]!;
     }
     if (gap <= 0) return 0;
     const retreat: number = gap - (x - envelope(z));
     if (retreat <= 0) return 0;
-    const weight: number = smoothstep5((y - start) / margin) *
-      smoothstep5((ceiling - y) / margin) * smoothstep5((width - Math.abs(z)) / margin);
+    const weight: number =
+      smoothstep5((y - start) / margin) *
+      smoothstep5((ceiling - y) / margin) *
+      smoothstep5((width - Math.abs(z)) / margin);
     return weight * retreat * (1 - gap / Math.hypot(gap, retreat));
   };
 }

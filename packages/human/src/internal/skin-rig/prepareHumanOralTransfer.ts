@@ -175,21 +175,43 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
     grid.fill(0);
     for (let i: number = 0; i < size; ++i) {
       const v: number = nodes[i]!;
-      if (turn) {
-        for (let a: number = 0; a < 3; ++a) point[a] = positions[3 * v + a]!;
+      const vOff: number = 3 * v;
+      const rOff: number = 3 * i;
+      const ai: number = area[i]!;
+      let t0: number;
+      let t1: number;
+      let t2: number;
+      if (turn !== undefined) {
+        point[0] = positions[vOff]!;
+        point[1] = positions[vOff + 1]!;
+        point[2] = positions[vOff + 2]!;
         turn(point, turned);
+        const jw: number = jawWeights[v]!;
+        const d0: number = turned[0]! - point[0]!;
+        const d1: number = turned[1]! - point[1]!;
+        const d2: number = turned[2]! - point[2]!;
+        rigid[rOff] = d0;
+        rigid[rOff + 1] = d1;
+        rigid[rOff + 2] = d2;
+        t0 = ai * (shift[vOff]! - jw * d0);
+        t1 = ai * (shift[vOff + 1]! - jw * d1);
+        t2 = ai * (shift[vOff + 2]! - jw * d2);
+      } else {
+        rigid[rOff] = 0;
+        rigid[rOff + 1] = 0;
+        rigid[rOff + 2] = 0;
+        t0 = ai * shift[vOff]!;
+        t1 = ai * shift[vOff + 1]!;
+        t2 = ai * shift[vOff + 2]!;
       }
-      for (let a: number = 0; a < 3; ++a) {
-        const d: number = turn ? turned[a]! - point[a]! : 0;
-        rigid[3 * i + a] = d;
-        turned[a] = area[i]! * (shift[3 * v + a]! - jawWeights[v]! * d);
-      }
-      for (let k: number = count * i; k < count * (i + 1); ++k) {
+      if (t0 === 0 && t1 === 0 && t2 === 0) continue;
+      const kEnd: number = count * (i + 1);
+      for (let k: number = count * i; k < kEnd; ++k) {
         const j: number = 3 * columns[k]!;
         const f: number = basis[k]!;
-        grid[j]! += f * turned[0]!;
-        grid[j + 1]! += f * turned[1]!;
-        grid[j + 2]! += f * turned[2]!;
+        grid[j] = grid[j]! + f * t0;
+        grid[j + 1] = grid[j + 1]! + f * t1;
+        grid[j + 2] = grid[j + 2]! + f * t2;
       }
     }
     for (let j: number = 0; j < normalizer.length; ++j) {
