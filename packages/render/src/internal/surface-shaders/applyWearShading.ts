@@ -6,7 +6,7 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { expandSparseMorphLayout } from "../scene-assembly/expandSparseMorphLayout";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
@@ -123,7 +123,7 @@ export function applyWearShading(
       : `smoothstep( 1.0 - ${prefix}Amount, 1.0, clamp( 1.0 - ${distance} / ${prefix}Width, 0.0, 1.0 ) ) * ( 0.5 + 0.5 * autoMovieProceduralFractal( uWearSeed, vWearPoint / ${prefix}Width ) )`;
   }
   material.userData.wear = wear;
-  addRenderShaderPatch(material, {
+  addReadableVertexPatch(material, {
     key: `automovie-wear-${wear.edge === undefined ? "" : "e"}${wear.grime === undefined ? "" : "g"}`,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);

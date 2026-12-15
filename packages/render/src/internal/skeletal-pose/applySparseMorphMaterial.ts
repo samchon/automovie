@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { isMesh } from "../three-kinds/isMesh";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
@@ -32,7 +32,7 @@ export function applySparseMorphMaterial(material: THREE.Material): void {
   if (SPARSE_MORPH_UNIFORMS.has(material)) return;
   const uniforms: ISparseMorphUniforms = createSparseMorphUniforms();
   SPARSE_MORPH_UNIFORMS.set(material, uniforms);
-  addRenderShaderPatch(material, {
+  addReadableVertexPatch(material, {
     key: SPARSE_MORPH_SHADER_KEY,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);

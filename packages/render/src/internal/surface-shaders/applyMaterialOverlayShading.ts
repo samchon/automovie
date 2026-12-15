@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/IAutoMovieRenderMaterialOverlayShading";
 import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/IAutoMovieRenderMaterialOverlayShape";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { getOverlayFlatNormal } from "./getOverlayFlatNormal";
 import { materialOverlayFragment } from "./materialOverlayFragment";
 import { materialOverlayVertex } from "./materialOverlayVertex";
@@ -74,7 +74,7 @@ export function applyMaterialOverlayShading(
       normal: overlay.normal !== null,
     }),
   );
-  addRenderShaderPatch(material, {
+  addReadableVertexPatch(material, {
     key: `automovie-overlays-${shapes
       .map(
         (shape: IAutoMovieRenderMaterialOverlayShape): string =>

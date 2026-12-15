@@ -25,8 +25,10 @@ export function readDrawnRanges(
   const position: BufferAttribute | InterleavedBufferAttribute =
     mesh.geometry.getAttribute("position");
   const total: number = mesh.geometry.index?.count ?? position.count;
-  const start: number = Math.max(0, mesh.geometry.drawRange.start);
-  const end: number = Math.min(total, start + mesh.geometry.drawRange.count);
+  // WebGLRenderer.renderBufferDirect clips both ends of the original interval.
+  const { start: first, count } = mesh.geometry.drawRange;
+  const start: number = Math.max(0, first);
+  const end: number = Math.min(total, first + count);
   const material: Material | Material[] = mesh.material;
   if (isMaterial(material))
     return material.visible && start < end ? [{ start, end, material }] : [];

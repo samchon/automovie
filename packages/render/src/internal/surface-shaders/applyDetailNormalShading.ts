@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import type { IDetailNormalShaderPatch } from "./IDetailNormalShaderPatch";
 import { createDetailNormalShaderPatch } from "./createDetailNormalShaderPatch";
 
@@ -20,5 +20,5 @@ export function applyDetailNormalShading(
   const patch: IDetailNormalShaderPatch =
     createDetailNormalShaderPatch(texture, scale);
   material.userData.detailNormal = { texture, scale };
-  addRenderShaderPatch(material, patch);
+  addReadableVertexPatch(material, patch);
 }

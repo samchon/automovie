@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { applyDualQuaternionSkinning } from "./applyDualQuaternionSkinning";
 import { eightSlotLinearSkinningVertex } from "./eightSlotLinearSkinningVertex";
 
@@ -21,7 +21,7 @@ export function applyEightSlotSkinning(
     applyDualQuaternionSkinning(material);
     return;
   }
-  addRenderShaderPatch(material, {
+  addReadableVertexPatch(material, {
     key: "automovie-eight-slot-linear-skinning",
     apply: (shader: { vertexShader: string }): void => {
       shader.vertexShader = eightSlotLinearSkinningVertex(shader.vertexShader);

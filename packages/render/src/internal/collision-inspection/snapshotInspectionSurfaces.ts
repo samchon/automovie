@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
 import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
+import { matchesStockDisplayShader } from "../displayed-geometry/matchesStockDisplayShader";
 import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
@@ -35,7 +36,8 @@ import { prepareAppendVertex } from "./prepareAppendVertex";
  * and meshes with a material that displaces vertices on the GPU cannot be
  * reproduced on the CPU. When `admit` accepts their box, for a displaced mesh
  * the box grown by the displacement's largest reach, their paths are listed in
- * `skipped` instead of read.
+ * `skipped` instead of read. An unknown vertex shader has no CPU bound, so
+ * its path is always reported.
  *
  * Returns the surfaces in traversal order, or a failure when the triangles to
  * read exceed `triangleBudget`.
@@ -77,6 +79,13 @@ export function snapshotInspectionSurfaces(
     );
     const coverage: IDrawnMaterialRange[] = admit === undefined ? ranges : drawn;
     if (coverage.length === 0) return;
+    // A vertex program can move a mesh into the ray from outside its CPU box.
+    if (coverage.some((range: IDrawnMaterialRange): boolean =>
+      !matchesStockDisplayShader(object, range.material, "ray"),
+    )) {
+      skipped.push(path);
+      return;
+    }
     // A displacement map moves each vertex along its normal by at most its
     // reach, so the drawn surface stays inside the box grown by it.
     const displaced: IDrawnMaterialRange[] = coverage.filter(

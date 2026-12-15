@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { SPACE_GROUP_NAME } from "../scene-assembly/SPACE_GROUP_NAME";
 import { isMesh } from "../three-kinds/isMesh";
-import { bindShadowMask } from "./bindShadowMask";
+import { applyMaterialCasting } from "./applyMaterialCasting";
 
 /**
  * Say which objects cast a shadow and which receive one.
@@ -62,17 +62,7 @@ export function applyShadowParticipation(root: THREE.Object3D): void {
     // rather than not at all.
     if (!isMesh(object)) return;
     const patch: boolean = ground.has(object);
-    // A blended surface (a lantern's glass globe, a flame, a screen's graphic)
-    // would cast a fully opaque shadow, because the shadow map ignores
-    // opacity, and would shut its own light in; it casts none.
-    const material: THREE.Material | THREE.Material[] = object.material;
-    const blended: boolean = [material]
-      .flat()
-      .some((entry: THREE.Material): boolean => entry.transparent);
-    object.castShadow = !patch && !blended;
-    if (object.castShadow && [material].flat().some(
-      (entry: THREE.Material): boolean => entry.alphaTest > 0,
-    )) bindShadowMask(object);
+    applyMaterialCasting(object, !patch);
     object.receiveShadow = !patch;
   });
 }

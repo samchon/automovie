@@ -5,9 +5,15 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { ABSORBING_CHANNEL_PATCH } from "../material-textures/ABSORBING_CHANNEL_PATCH";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { bindSparseMorphTargets } from "../scene-assembly/bindSparseMorphTargets";
 import { buildGeometry } from "../scene-assembly/buildGeometry";
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { SPARSE_MORPH_SHADER_KEY } from "../skeletal-pose/SPARSE_MORPH_SHADER_KEY";
+import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
+import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
 
 const origin: number[] = [0.25, 0.125, 0];
 const direction: number[] = [0, 0, 3];
@@ -162,6 +168,66 @@ test("reports skipped-only coverage and still validates an empty query", (): voi
   batch.dispose();
 });
 
+test("reports unbounded shader motion even outside the CPU ray box", (): void => {
+  const scene = new THREE.Scene();
+  const geometry = new THREE.PlaneGeometry(2, 2);
+  const custom = new THREE.MeshStandardMaterial();
+  custom.onBeforeCompile = (shader): void => {
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <begin_vertex>", "vec3 transformed = position - vec3(5.,0.,0.);",
+    );
+  };
+  const forged = new THREE.MeshStandardMaterial();
+  addRenderShaderPatch(forged, {
+    key: SPARSE_MORPH_SHADER_KEY,
+    apply: (shader): void => { shader.vertexShader = "void main(){gl_Position=vec4(0.);}"; },
+  });
+  const glass = new THREE.MeshPhysicalMaterial();
+  addRenderShaderPatch(glass, ABSORBING_CHANNEL_PATCH);
+  applySubsurfaceShading(glass, { r: 0.01, g: 0.02, b: 0.03 });
+  for (const [name, material] of [
+    ["shader", new THREE.ShaderMaterial()], ["hook", custom], ["forged", forged], ["glass", glass],
+  ] as const) {
+    const panel = new THREE.Mesh(geometry, material);
+    panel.name = name;
+    panel.position.set(material === custom ? 5 : 0, 0, -2);
+    scene.add(panel);
+  }
+  const query = prepare(scene, 2);
+  const expected = ["shader", "hook", "forged"];
+  assert.deepEqual(query.skipped, expected);
+  assert.equal(query.nearest(origin, [0, 0, -1], 3)?.path, "glass");
+  const pick = AutoMovieRenderInspection.pick({
+    scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10), point: { u: 0.5, v: 0.5 },
+  });
+  assert.deepEqual(pick.skipped, expected);
+  assert.deepEqual(pick.hits.map((hit) => hit.path), ["glass"]);
+});
+
+test("clips the original draw interval before budgeting and picking", (): void => {
+  const scene = new THREE.Scene();
+  const material = new THREE.MeshBasicMaterial();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  for (const indexed of [false, true]) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(
+      [-3, -2].flatMap((z: number): number[] => [-2,-2,z, 2,-2,z, 0,2,z]), 3,
+    ));
+    if (indexed) geometry.setIndex([0,1,2, 3,4,5]);
+    geometry.setDrawRange(-3, 6);
+    geometry.addGroup(0, 6, 0);
+    scene.clear().add(new THREE.Mesh(geometry, indexed ? [material] : material));
+    const query = prepare(scene, 1);
+    assert.equal(query.triangles, 1);
+    assert.equal(query.blocked(origin, [0, 0, -1], 2.5), false);
+    const pick = AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
+    assert.equal(pick.hits.length, 1);
+    assert.ok(nclose(pick.hits[0]!.depth, 3, 1e-12));
+    geometry.setDrawRange(-3, 3);
+    assert.equal(prepare(scene, 0).triangles, 0);
+  }
+});
+
 test("reads sparse morphs before both skinning methods and keeps the camera box posed", (): void => {
   const result = buildGeometry({
     type: "mesh",
@@ -179,6 +245,7 @@ test("reads sparse morphs before both skinning methods and keeps the camera box 
   const camera = new THREE.OrthographicCamera(-0.75, 1.25, 1.125, -0.875, 0.1, 10);
   camera.updateMatrixWorld();
   const rigid: THREE.Mesh = new THREE.Mesh(geometry, material);
+  applySparseMorphMaterial(material);
   bindSparseMorphTargets(rigid);
   rigid.morphTargetInfluences![0] = 1;
   const pick = AutoMovieRenderInspection.pick({
@@ -189,6 +256,7 @@ test("reads sparse morphs before both skinning methods and keeps the camera box 
   geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(12), 4));
   geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
   for (const method of ["linear", "dual-quaternion"] as const) {
+    if (method === "dual-quaternion") applyDualQuaternionSkinning(material);
     const mesh = new PosedSkinnedMesh(geometry, material, method);
     const root = new THREE.Bone();
     mesh.add(root);

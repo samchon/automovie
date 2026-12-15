@@ -30,7 +30,11 @@ When a material returns from revision B to cached A, [Three keeps the table inst
 
 [WebGLShadowMap](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/renderers/webgl/WebGLShadowMap.js) selects depth or distance materials before the mesh callback. The callback composes with existing vertex hooks, supplies the group's opacity and refreshes uniforms when consecutive groups share a projection. A constant mask resolves in float32 before drawing. Geometric ray hits do not establish pixel coverage.
 
+[Three.js 7817146, WebGLShadowMap.renderObject](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/renderers/webgl/WebGLShadowMap.js) checks shadow participation before invoking the mesh callback. A [practical material cue](../../packages/render/src/internal/material-textures/applyPracticalSurfaceMaterials.ts) therefore updates casting on the part and its morph regions before drawing. A mask restores casting when a previous blend suppressed it. Surfaces excluded at scene assembly stay excluded on reverse playback.
+
 ## Verification
+
+The [coverage scenario](../../test/src/internal/coverage/checkRenderCoverage.ts) samples x = −0.484375 and 0.515625 m relative to a card whose opaque half spans [0, 1] m. The second bank of four influences carries half of a −1.5 m translation, swapping which sample is covered. A +0.75 m sparse morph restores the original coverage. A separate formation transform swaps the samples again on an instanced card. Check each state in the color and normal passes and on directional, spot and point shadow receivers.
 
 For revisions A, B and A again, use distinct uniform names and change A's value before returning. Check the last pixel and program count. Compare a borrowed palette clone with the original glass on both sides of a zero-to-positive thickness step. Model a device clamp in the light unit test and count disposals before and after a size change. The new cases have not run.
 

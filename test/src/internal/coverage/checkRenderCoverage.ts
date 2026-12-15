@@ -11,6 +11,7 @@ import { createFilmIndirectStage } from "../../../../packages/render/src/interna
 import { disposeFilmIndirectStage } from "../../../../packages/render/src/internal/film-compositing/disposeFilmIndirectStage";
 import { occludeFilmIndirectStage } from "../../../../packages/render/src/internal/film-compositing/occludeFilmIndirectStage";
 import { exactPaletteMaterial } from "../../../../packages/render/src/internal/formation-instancing/exactPaletteMaterial";
+import type { PosedSkinnedMesh } from "../../../../packages/render/src/internal/skeletal-pose/PosedSkinnedMesh";
 
 /** Sample interiors on either side of the UV split, away from filtered edges. */
 export function checkRenderCoverage(): string[] {
@@ -154,10 +155,13 @@ export function checkRenderCoverage(): string[] {
           positions: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0],
           normals: [0,0,1, 0,0,1, 0,0,1, 0,0,1],
           uvs: [0,0, 1,0, 1,1, 0,1], indices: [0,1,2, 0,2,3],
-          targets: [{ name: "corner", indices: [2], positions: [-0.05, 0, 0], normals: [0,0,0] }],
+          targets: [{
+            name: "slide", indices: [0, 1, 2, 3],
+            positions: [0.75,0,0, 0.75,0,0, 0.75,0,0, 0.75,0,0], normals: null,
+          }, { name: "corner", indices: [2], positions: [-0.05, 0, 0], normals: [0,0,0] }],
           skin: { method: "dual-quaternion", influences: 8, joints: ["hips","spine"],
-            boneIndices: new Uint16Array(32).fill(1),
-            weights: Float32Array.from({ length: 32 }, (_, i) => i % 8 === 0 ? 1 : 0),
+            boneIndices: Uint16Array.from({ length: 32 }, (_, i) => i % 8 < 4 ? 0 : 1),
+            weights: new Float32Array(32).fill(0.125),
           },
         } },
       }],
@@ -169,19 +173,34 @@ export function checkRenderCoverage(): string[] {
     const prepared = AutoMovieRenderPreparedModel.prepare(model, () => texture);
     const instance = prepared.instantiate();
     try {
+      instance.model.object.position.x = 8;
+      const body = instance.model.parts.get("leaf") as PosedSkinnedMesh;
+      const materials = [body.material].flat();
+      // Pixel centres are -0.484375 and 0.515625 relative to the card.
+      // Bank two carries half the translation. The opaque half moves from
+      // [0, 1] to [-0.75, 0.25], then the morph moves it back.
+      coverage("skin rest", instance.model.object, materials, [false, true]);
+      const spine = instance.model.bones.get("spine")!;
+      spine.position.x = -1.5;
+      body.invalidatePose();
+      coverage("second weight bank", instance.model.object, materials, [true, false]);
+      body.morphTargetInfluences![0] = 1;
+      body.invalidatePose();
+      coverage("posed sparse", instance.model.object, materials, [false, true]);
+      body.morphTargetInfluences![0] = 0;
+      spine.position.x = 0;
       instance.applyPose({ skeleton: "rig", root: null, joints: [
         { bone: "spine", flexion: 3, twist: 0, abduction: 0 },
       ] });
-      instance.model.object.position.x = 8;
-      const body = instance.model.parts.get("leaf") as THREE.SkinnedMesh;
-      body.morphTargetInfluences![0] = 1;
-      coverage("posed sparse", instance.model.object, [body.material].flat(), [false, true]);
+      body.morphTargetInfluences![1] = 1;
+      body.invalidatePose();
+      coverage("posed rotation", instance.model.object, materials, [false, true]);
     } finally {
       instance.dispose();
       prepared.dispose();
     }
 
-    const rows = new Float32Array([1,0,0,0.03, 0,1,0,0, 0,0,1,0]);
+    const rows = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0]);
     const table = new THREE.DataTexture(rows, 1, 3, THREE.RGBAFormat, THREE.FloatType);
     table.needsUpdate = true;
     const take = { gait: "walk" as const, strideMeters: 1, periodSeconds: 1, matrices: rows, texture: table };
@@ -206,6 +225,9 @@ export function checkRenderCoverage(): string[] {
       shadows.beforeDraw(depth, crowdMaterial);
     try {
       coverage("formation", crowd, [crowdMaterial], [false, true]);
+      rows[3] = -0.75;
+      table.needsUpdate = true;
+      coverage("formation translated", crowd, [crowdMaterial], [true, false]);
     } finally {
       shadows.dispose();
       table.dispose();

@@ -4,6 +4,8 @@ import type { IAutoMovieShot } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../index";
+import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
+import { SPACE_GROUP_NAME } from "../scene-assembly/SPACE_GROUP_NAME";
 import { applyPracticalSurfaceMaterials } from "./applyPracticalSurfaceMaterials";
 
 describe("applyPracticalSurfaceMaterials", (): void => {
@@ -66,6 +68,32 @@ describe("applyPracticalSurfaceMaterials", (): void => {
     apply([switching], 0.5);
     assert.equal(panel.material, active);
     assert.equal(frame.material, idle);
+  });
+
+  test("restores casting across blend and mask cues in either playback order", (): void => {
+    const { idle, active, panel, apply } = fixture();
+    idle.transparent = true;
+    active.alphaTest = 0.5;
+    applyShadowParticipation(panel);
+    assert.equal(panel.castShadow, false);
+    const previous = panel.onBeforeShadow;
+    apply([switching], 0.5);
+    const mask = panel.onBeforeShadow;
+    assert.notEqual(mask, previous);
+    assert.equal(panel.castShadow, true);
+    for (const time of [0.75, 0, 0.5, 0.25]) {
+      apply([switching], time);
+      assert.equal(panel.castShadow, time >= 0.5);
+      assert.equal(panel.receiveShadow, true);
+      assert.equal(panel.onBeforeShadow, mask);
+    }
+    const ground = new THREE.Group();
+    ground.name = SPACE_GROUP_NAME;
+    ground.add(panel);
+    applyShadowParticipation(ground);
+    apply([switching], 0.5);
+    assert.equal(panel.castShadow, false);
+    assert.equal(panel.receiveShadow, false);
   });
 
   test("refuses a target without one distinct single-material mesh, assigning nothing", (): void => {

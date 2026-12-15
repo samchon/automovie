@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
@@ -65,7 +65,7 @@ export function applyFilmIndirectPatch(
     throw new Error(
       `Film shading cannot patch material "${material.name}": its compile hook was set outside AutoMovieRenderMaterial.addShaderPatch`,
     );
-  addRenderShaderPatch(material, {
+  addReadableVertexPatch(material, {
     key: "automovie-film-indirect",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);

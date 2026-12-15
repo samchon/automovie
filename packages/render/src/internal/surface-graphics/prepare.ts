@@ -27,7 +27,7 @@ import { createFilmResponseStage } from "../film-compositing/createFilmResponseS
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
 import { decodeFontSources } from "../font-decoding/decodeFontSources";
-import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { addReadableVertexPatch } from "../material-textures/addReadableVertexPatch";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
@@ -271,7 +271,7 @@ export async function prepare(
           made.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
             feed.mesh = meshes[index]!;
             feed.group = group;
-            addRenderShaderPatch(
+            addReadableVertexPatch(
               feed.mesh.material,
               decodeSurfaceFeedPatch(encoded),
             );

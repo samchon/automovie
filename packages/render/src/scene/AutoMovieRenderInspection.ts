@@ -514,7 +514,7 @@ export namespace AutoMovieRenderInspection {
    */
   export interface IRayQuery {
     readonly triangles: number;
-    /** Instanced, batched or GPU-displaced meshes omitted from all queries. */
+    /** Instanced, batched or CPU-unreadable vertex paths omitted from all queries. */
     readonly skipped: readonly string[];
     /** First hit in the order used by all, or null on a miss. */
     nearest: (
@@ -566,7 +566,7 @@ export namespace AutoMovieRenderInspection {
    *
    * Use the settled scene before inspection changes its layers or materials.
    * Report transparent hits and the dominant bone where available. Report
-   * unreadable instanced, batched or GPU-displaced meshes as skipped.
+   * instanced, batched and CPU-unreadable vertex paths as skipped.
    *
    * @param props The scene, the camera and the point.
    * @returns The point, its ordered hits and the meshes it could not read.

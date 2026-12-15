@@ -14,7 +14,9 @@ The camera supplies layer membership. The snapshot includes eligible geometry be
 
 [Three.js 7817146, Mesh.checkGeometryIntersection](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/objects/Mesh.js) reads the current vertices and selects material sides in mesh space. AutoMovie reads the same vertex API at preparation, including sparse morphs and dual quaternion skins. Its world-space winding changes under a mirror, so admission swaps the side while the returned normal retains the world winding. The compact triangle ordinal counts filtered group draws. Use the three source vertex indices for interpolation.
 
-A miss with skipped paths leaves coverage unknown. A hit on a masked triangle leaves texture coverage unknown. Use a raster pass when the question concerns visible pixels.
+[WebGLRenderer.renderBufferDirect](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/renderers/WebGLRenderer.js#L1233-L1251) intersects the original draw interval with the group and buffer. A start of −3 and count of 6 leaves one triangle. Clamping the start before computing the end would charge and pick a second triangle.
+
+A miss with skipped paths leaves coverage unknown. A shader material or an unrecognized compile hook can move the surface outside its CPU box, so the [snapshot](../../packages/render/src/internal/collision-inspection/snapshotInspectionSurfaces.ts) reports its path even when the ray misses that box. Engine shading patches that preserve positions and skin or morph patches with matching CPU readers remain eligible. Registration tracks the patch object because a user can reuse its program key. A hit on a masked triangle leaves texture coverage unknown. Use a raster pass when the question concerns visible pixels.
 
 ## Camera selection
 
