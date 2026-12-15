@@ -347,14 +347,7 @@ export function solidIntersectionTraceCreate(
       });
 
   /** Read the curve at any parameter from stored points, law and faces. */
-  const sampledPoints: Map<number, IAutoMovieSolidIntersection.IPoint | null> =
-    new Map();
-  const at: IAutoMovieSolidIntersection.ICurve["at"] = (
-    t: number,
-  ): IAutoMovieSolidIntersection.IPoint | null => {
-    const cached: IAutoMovieSolidIntersection.IPoint | null | undefined =
-      sampledPoints.get(t);
-    if (cached !== undefined) return cached;
+  const at: IAutoMovieSolidIntersection.ICurve["at"] = (t: number): IAutoMovieSolidIntersection.IPoint | null => {
     // The nearest traced point by parameter, the loop's own copy of the
     // start closing the turn.
 
@@ -392,17 +385,14 @@ export function solidIntersectionTraceCreate(
       local,
       tolerance,
     );
-    const resolved: IAutoMovieSolidIntersection.IPoint | null =
-      p === null
-        ? null
-        : solidTraceSolveShifted(
-            p,
-            turns * shift,
-            turns * partShift,
-            turns * turn,
-          );
-    sampledPoints.set(t, resolved);
-    return resolved;
+    return p === null
+      ? null
+      : solidTraceSolveShifted(
+          p,
+          turns * shift,
+          turns * partShift,
+          turns * turn,
+        );
   };
   return {
     curve: {

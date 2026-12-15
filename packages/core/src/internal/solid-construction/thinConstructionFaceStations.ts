@@ -6,6 +6,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import { PROBES as LOFT_STATION_PROBES } from "../loft/engineLoftStations/PROBES";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 
 /** Number of evenly strided ring phases probed for axial chord error. */
@@ -37,6 +38,7 @@ export function thinConstructionFaceStations(
   stations: readonly number[],
   phases: readonly number[],
   spec: IAutoMovieConstructionRealization.IFaceGrid,
+  cachedRings?: ReadonlyMap<number, readonly AutoMovieVector3Tuple[]>,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const n: number = stations.length;
   if (n < 2) return { success: true, value: [...stations] };
@@ -124,20 +126,44 @@ export function thinConstructionFaceStations(
     ? new Float64Array(n * probeCount * 3)
     : null;
   if (ringBuffer !== null) {
+    let probeToCachedIndex: Int32Array | null = null;
+    if (cachedRings !== undefined && cachedRings.size > 0) {
+      probeToCachedIndex = new Int32Array(probeCount);
+      for (let p: number = 0; p < probeCount; ++p) {
+        const v: number = probePhases[p]!;
+        const k: number = Math.round((v * LOFT_STATION_PROBES) / (2 * Math.PI));
+        probeToCachedIndex[p] =
+          k >= 0 &&
+          k < LOFT_STATION_PROBES &&
+          Object.is(v, (2 * Math.PI * k) / LOFT_STATION_PROBES)
+            ? k
+            : -1;
+      }
+    }
     for (let i: number = 0; i < n; ++i) {
       const u: number = stations[i]!;
       const rowOffset: number = i * probeCount * 3;
+      const cachedRing: readonly AutoMovieVector3Tuple[] | undefined =
+        probeToCachedIndex === null ? undefined : cachedRings?.get(u);
       for (let p: number = 0; p < probeCount; ++p) {
-        const v: number = probePhases[p]!;
+        const cachedIndex: number =
+          cachedRing !== undefined && probeToCachedIndex !== null
+            ? probeToCachedIndex[p]!
+            : -1;
         let point: AutoMovieVector3Tuple;
-        if (surface.point !== undefined) {
-          const read = surface.point(u, v);
-          if (!read.success) return read;
-          point = read.value;
+        if (cachedIndex >= 0 && cachedIndex < cachedRing!.length) {
+          point = cachedRing![cachedIndex]!;
         } else {
-          const read = surface.jet(u, v);
-          if (!read.success) return read;
-          point = read.value.p;
+          const v: number = probePhases[p]!;
+          if (surface.point !== undefined) {
+            const read = surface.point(u, v);
+            if (!read.success) return read;
+            point = read.value;
+          } else {
+            const read = surface.jet(u, v);
+            if (!read.success) return read;
+            point = read.value.p;
+          }
         }
         const at: number = rowOffset + 3 * p;
         ringBuffer[at] = point[0];

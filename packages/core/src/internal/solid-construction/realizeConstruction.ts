@@ -28,7 +28,6 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftStations } from "../../geometry/AutoMovieCoreLoftStations";
 import { AutoMovieCoreSolidBody } from "../../geometry/AutoMovieCoreSolidBody";
 import { AutoMovieCoreSolidBodyMerge } from "../../geometry/AutoMovieCoreSolidBodyMerge";
 import { AutoMovieCoreSolidIntersection } from "../../geometry/AutoMovieCoreSolidIntersection";
@@ -43,6 +42,8 @@ import { meshConstructionSkin } from "../construction-skin/meshConstructionSkin"
 import { constructionSplitRealize } from "../construction-split/constructionSplitRealize";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { bisect as bisectLoftStations } from "../loft/engineLoftStations/bisect";
+import type { Ring as LoftStationRing } from "../loft/engineLoftStations/Ring";
 import { solidBodyDraw } from "../solid-body/solidBodyDraw";
 import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
@@ -168,6 +169,12 @@ export function realizeConstruction(
    * The call's request, read once without changing construction admission.
    */
   const withSkin: boolean = props.skin !== false;
+  const bisectRings:
+    | Map<string, Map<number, LoftStationRing>>
+    | undefined =
+    withSkin && props.grid !== undefined && props.grid.size > 0
+      ? new Map<string, Map<number, LoftStationRing>>()
+      : undefined;
   function chordOf(face: string): number {
     return (props.chords?.get(face) ?? props.chord) * CONSTRUCTION_VIEWS_SCALE;
   }
@@ -338,24 +345,32 @@ export function realizeConstruction(
         (pole: IAutoMovieLoftChain["pole"]): number[] =>
           pole?.source === undefined ? [] : [pole.source.station],
       );
-      const stations: ReturnType<typeof AutoMovieCoreLoftStations.bisect> =
+      const captureRings: Map<number, LoftStationRing> | undefined =
+        bisectRings !== undefined && props.grid?.has(node.name) === true
+          ? new Map<number, LoftStationRing>()
+          : undefined;
+      const stations: ReturnType<typeof bisectLoftStations> =
         profiler === undefined
-          ? AutoMovieCoreLoftStations.bisect(
+          ? bisectLoftStations(
               chain,
               first,
               last,
               chordOf(node.name),
+              8,
+              captureRings,
             )
           : profiler.measure(
               "leaf.stations",
               node.name,
               "leaf",
-              (): ReturnType<typeof AutoMovieCoreLoftStations.bisect> =>
-                AutoMovieCoreLoftStations.bisect(
+              (): ReturnType<typeof bisectLoftStations> =>
+                bisectLoftStations(
                   chain,
                   first,
                   last,
                   chordOf(node.name),
+                  8,
+                  captureRings,
                 ),
             );
       if (stations.warnings !== undefined)
@@ -363,6 +378,8 @@ export function realizeConstruction(
           report(node.name, "surface", warning.reason, [warning]);
       if (!stations.success)
         return report(node.name, "surface", readGeometryFailureReason(stations), stations.errors);
+      if (captureRings !== undefined && stations.warnings === undefined)
+        bisectRings?.set(node.name, captureRings);
       const keptStations: number[] = stations.value.filter(
         (station: number): boolean => !tips.includes(station),
       );
@@ -947,6 +964,7 @@ export function realizeConstruction(
               face.stations,
               nextPhases,
               activeSpec,
+              bisectRings?.get(face.surface.name),
             );
           if (thinned.warnings !== undefined)
             for (const warning of thinned.warnings)
@@ -980,6 +998,7 @@ export function realizeConstruction(
             resampleFace,
           );
       }
+      bisectRings?.clear();
     }
     const drawn: ReturnType<typeof AutoMovieCoreSolidBody.draw> =
       profiler === undefined

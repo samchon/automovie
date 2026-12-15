@@ -11,8 +11,13 @@ import { bearing } from "../engineLoftRelief/bearing";
 import { direction } from "../engineLoftRelief/direction";
 import { jet as reliefJet } from "../engineLoftRelief/jet";
 import { second } from "../engineLoftRelief/second";
-import { width } from "../engineLoftRelief/width";
 import { wrap } from "../engineLoftRelief/wrap";
+import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
+import { applyReliefBearingDisplacement1 } from "./applyReliefBearingDisplacement1";
+import { applyReliefDirectionDisplacement1 } from "./applyReliefDirectionDisplacement1";
+import { composeReliefBearing1 } from "./composeReliefBearing1";
+import { evalPreparedReliefNet } from "./evalPreparedReliefNet";
+import { prepareReliefStationEntries } from "./prepareReliefStationEntries";
 
 /**
  * Prepare a station-scoped relief displacement applicator for surface jets.
@@ -32,85 +37,9 @@ export function prepareReliefJetStation(
     ) => IAutoMovieResult<null, IAutoMovieGeometryError>)
   | null {
   if (reliefs.length === 0) return null;
-  const active: (IPreparedJetRelief | IAutoMovieLoftRelief)[] = [];
-  for (let i: number = 0; i < reliefs.length; ++i) {
-    const relief: IAutoMovieLoftRelief = reliefs[i]!;
-    const s0: number = relief.stations.start;
-    const s1: number = relief.stations.end;
-    if (s <= s0 || s >= s1) continue;
-    if (relief.shift !== undefined) {
-      active.push(relief);
-      continue;
-    }
-    const span: number = width(relief);
-    const su: number = (relief.rows - 3) / (s1 - s0);
-    const sv: number = (relief.columns - 3) / span;
-    const [iu, wu, du, eu] = second(
-      ((s - s0) / (s1 - s0)) * (relief.rows - 3),
-      relief.rows,
-    );
-    let bearingCross: AutoMovieVector3Tuple | undefined;
-    const declared: IAutoMovieLoftRelief.IBearing | undefined = relief.bearing;
-    if (declared !== undefined && relief.turn !== undefined) {
-      const size: number = relief.rows * relief.columns;
-      if (
-        declared.turn.length === size &&
-        (declared.tilt === undefined || declared.tilt.length === size)
-      ) {
-        const a: AutoMovieVector3Tuple = relief.axis;
-        const b: AutoMovieVector3Tuple = relief.turn;
-        bearingCross = [
-          a[1] * b[2] - a[2] * b[1],
-          a[2] * b[0] - a[0] * b[2],
-          a[0] * b[1] - a[1] * b[0],
-        ];
-      }
-    }
-    active.push({ relief, span, su, sv, iu, wu, du, eu, bearingCross });
-  }
+  const active: (IPreparedReliefStationEntry | IAutoMovieLoftRelief)[] =
+    prepareReliefStationEntries(reliefs, s);
   if (active.length === 0) return null;
-
-  /** Evaluate one unshifted tensor-product net using precomputed B-spline bases. */
-  function evalPreparedNet(
-    net: readonly number[],
-    columns: number,
-    iu: number,
-    wu: readonly number[],
-    du: readonly number[],
-    eu: readonly number[],
-    iv: number,
-    wv: readonly number[],
-    dv: readonly number[],
-    ev: readonly number[],
-    su: number,
-    sv: number,
-  ): [number, number, number, number, number, number] {
-    let f0: number = 0;
-    let f1: number = 0;
-    let f2: number = 0;
-    let f3: number = 0;
-    let f4: number = 0;
-    let f5: number = 0;
-    for (let a: number = 0; a < 4; ++a) {
-      const rowOffset: number = (iu + a) * columns + iv;
-      const wua: number = wu[a]!;
-      const dua: number = du[a]!;
-      const eua: number = eu[a]!;
-      for (let b: number = 0; b < 4; ++b) {
-        const h: number = net[rowOffset + b]!;
-        const wvb: number = wv[b]!;
-        const dvb: number = dv[b]!;
-        const evb: number = ev[b]!;
-        f0 += wua * wvb * h;
-        f1 += dua * wvb * h * su;
-        f2 += wua * dvb * h * sv;
-        f3 += eua * wvb * h * su * su;
-        f4 += dua * dvb * h * su * sv;
-        f5 += wua * evb * h * sv * sv;
-      }
-    }
-    return [f0, f1, f2, f3, f4, f5];
-  }
 
   return function applyPreparedReliefJet(
     target: IAutoMovieLoftSurfaceJet,
@@ -118,7 +47,8 @@ export function prepareReliefJetStation(
   ): IAutoMovieResult<null, IAutoMovieGeometryError> {
     let value: IAutoMovieLoftSurfaceJet | null = null;
     for (let i: number = 0; i < active.length; ++i) {
-      const entry: IPreparedJetRelief | IAutoMovieLoftRelief = active[i]!;
+      const entry: IPreparedReliefStationEntry | IAutoMovieLoftRelief =
+        active[i]!;
       let relief: IAutoMovieLoftRelief;
       let h0: number;
       let h1: number;
@@ -126,7 +56,7 @@ export function prepareReliefJetStation(
       let h3: number;
       let h4: number;
       let h5: number;
-      let preparedEntry: IPreparedJetRelief | null = null;
+      let preparedEntry: IPreparedReliefStationEntry | null = null;
       let ivPrepared: number = 0;
       let wvPrepared: readonly number[] | null = null;
       let dvPrepared: readonly number[] | null = null;
@@ -144,38 +74,27 @@ export function prepareReliefJetStation(
         wvPrepared = wv;
         dvPrepared = dv;
         evPrepared = ev;
-        const heights: readonly number[] = relief.heights;
-        const columns: number = relief.columns;
-        const iu: number = entry.iu;
-        const wu: readonly number[] = entry.wu;
-        const du: readonly number[] = entry.du;
-        const eu: readonly number[] = entry.eu;
-        const su: number = entry.su;
-        const sv: number = entry.sv;
-        h0 = 0;
-        h1 = 0;
-        h2 = 0;
-        h3 = 0;
-        h4 = 0;
-        h5 = 0;
-        for (let a: number = 0; a < 4; ++a) {
-          const rowOffset: number = (iu + a) * columns + iv;
-          const wua: number = wu[a]!;
-          const dua: number = du[a]!;
-          const eua: number = eu[a]!;
-          for (let b: number = 0; b < 4; ++b) {
-            const h: number = heights[rowOffset + b]!;
-            const wvb: number = wv[b]!;
-            const dvb: number = dv[b]!;
-            const evb: number = ev[b]!;
-            h0 += wua * wvb * h;
-            h1 += dua * wvb * h * su;
-            h2 += wua * dvb * h * sv;
-            h3 += eua * wvb * h * su * su;
-            h4 += dua * dvb * h * su * sv;
-            h5 += wua * evb * h * sv * sv;
-          }
-        }
+        const h: [number, number, number, number, number, number] =
+          evalPreparedReliefNet(
+            relief.heights,
+            relief.columns,
+            entry.iu,
+            entry.wu,
+            entry.du,
+            entry.eu,
+            iv,
+            wv,
+            dv,
+            ev,
+            entry.su,
+            entry.sv,
+          );
+        h0 = h[0];
+        h1 = h[1];
+        h2 = h[2];
+        h3 = h[3];
+        h4 = h[4];
+        h5 = h[5];
       } else {
         relief = entry;
         const h: number[] = reliefJet(relief, s, t);
@@ -212,7 +131,7 @@ export function prepareReliefJetStation(
         ) {
           const declared: IAutoMovieLoftRelief.IBearing = relief.bearing;
           const phi: [number, number, number, number, number, number] =
-            evalPreparedNet(
+            evalPreparedReliefNet(
               declared.turn,
               relief.columns,
               preparedEntry.iu,
@@ -229,7 +148,7 @@ export function prepareReliefJetStation(
           const psi: [number, number, number, number, number, number] =
             declared.tilt === undefined
               ? [0, 0, 0, 0, 0, 0]
-              : evalPreparedNet(
+              : evalPreparedReliefNet(
                   declared.tilt,
                   relief.columns,
                   preparedEntry.iu,
@@ -243,35 +162,13 @@ export function prepareReliefJetStation(
                   preparedEntry.su,
                   preparedEntry.sv,
                 );
-          const cf: number = Math.cos(phi[0]);
-          const sf: number = Math.sin(phi[0]);
-          const cp: number = Math.cos(psi[0]);
-          const sp: number = Math.sin(psi[0]);
-          const a: AutoMovieVector3Tuple = relief.axis;
-          const b: AutoMovieVector3Tuple = relief.turn!;
           const c: AutoMovieVector3Tuple = preparedEntry.bearingCross;
-          const g: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
-            [cf, a],
-            [sf, b],
-          ]);
-          const hVec: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
-            [-sf, a],
-            [cf, b],
-          ]);
-          e = AutoMovieCoreSolidVector.combine([
-            [cp, g],
-            [sp, c],
-          ]);
-          es = AutoMovieCoreSolidVector.combine([
-            [-sp * psi[1], g],
-            [cp * phi[1], hVec],
-            [cp * psi[1], c],
-          ]);
-          et = AutoMovieCoreSolidVector.combine([
-            [-sp * psi[2], g],
-            [cp * phi[2], hVec],
-            [cp * psi[2], c],
-          ]);
+          const firstOrder: ReturnType<typeof composeReliefBearing1> =
+            composeReliefBearing1(relief.axis, relief.turn!, c, phi, psi);
+          const { g, hVec, cp, sp } = firstOrder;
+          e = firstOrder.e;
+          es = firstOrder.es;
+          et = firstOrder.et;
           ess = AutoMovieCoreSolidVector.combine([
             [-cp * (psi[1] * psi[1] + phi[1] * phi[1]) - sp * psi[3], g],
             [cp * phi[3] - sp * (psi[1] * phi[1] + psi[1] * phi[1]), hVec],
@@ -297,20 +194,7 @@ export function prepareReliefJetStation(
           est = fieldResult.value.stationPhase;
           ett = fieldResult.value.phaseSecond;
         }
-        value.p = AutoMovieCoreSolidVector.sum(
-          value.p,
-          AutoMovieCoreSolidVector.scale(e, h0),
-        );
-        value.s = AutoMovieCoreSolidVector.sum(
-          value.s,
-          AutoMovieCoreSolidVector.scale(e, h1),
-          AutoMovieCoreSolidVector.scale(es, h0),
-        );
-        value.t = AutoMovieCoreSolidVector.sum(
-          value.t,
-          AutoMovieCoreSolidVector.scale(e, h2),
-          AutoMovieCoreSolidVector.scale(et, h0),
-        );
+        applyReliefBearingDisplacement1(value, e, es, et, h0, h1, h2);
         value.ss = AutoMovieCoreSolidVector.sum(
           value.ss,
           AutoMovieCoreSolidVector.scale(e, h3),
@@ -337,21 +221,7 @@ export function prepareReliefJetStation(
         AutoMovieVector3Tuple,
         AutoMovieVector3Tuple,
       ] = direction(relief, t);
-      value.p = AutoMovieCoreSolidVector.sum(
-        value.p,
-        AutoMovieCoreSolidVector.scale(e, h0),
-      );
-      value.s = AutoMovieCoreSolidVector.sum(
-        value.s,
-        AutoMovieCoreSolidVector.scale(e, h1),
-      );
-      value.t = AutoMovieCoreSolidVector.sum(
-        AutoMovieCoreSolidVector.sum(
-          value.t,
-          AutoMovieCoreSolidVector.scale(e, h2),
-        ),
-        AutoMovieCoreSolidVector.scale(e1, h0),
-      );
+      applyReliefDirectionDisplacement1(value, e, e1, h0, h1, h2);
       value.ss = AutoMovieCoreSolidVector.sum(
         value.ss,
         AutoMovieCoreSolidVector.scale(e, h3),
@@ -377,16 +247,4 @@ export function prepareReliefJetStation(
     if (value !== null) Object.assign(target, value);
     return { success: true, value: null };
   };
-}
-
-interface IPreparedJetRelief {
-  readonly relief: IAutoMovieLoftRelief;
-  readonly span: number;
-  readonly su: number;
-  readonly sv: number;
-  readonly iu: number;
-  readonly wu: readonly number[];
-  readonly du: readonly number[];
-  readonly eu: readonly number[];
-  readonly bearingCross: AutoMovieVector3Tuple | undefined;
 }

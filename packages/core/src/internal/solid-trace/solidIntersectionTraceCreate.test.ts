@@ -61,4 +61,30 @@ describe("solidIntersectionTraceCreate", () => {
     assert.equal(sparse.curve, null);
     assert.deepEqual(sparse.diagnostics, [{ producer: "solid.intersection.cylinder.plane", level: 6, contract: "trace count", detail: "7 points per turn, under 8" }]);
   });
+
+  test("returns fresh unaliased points on repeated non-grid curve.at queries even after caller mutation", (): void => {
+    const traced: IAutoMovieSolidIntersection.IResult = solidIntersectionTraceCreate(
+      input(),
+      64,
+      4,
+      6,
+    );
+    assert.ok(traced.curve !== null);
+    const nonGridT: number = traced.curve.points[0]!.t + 0.137;
+    const first: IAutoMovieSolidIntersection.IPoint | null =
+      traced.curve.at(nonGridT);
+    assert.ok(first !== null);
+    const snapshot: string = JSON.stringify(first);
+    first.point[0] = 999;
+    first.tangent[1] = -999;
+    first.second[2] = 777;
+    first.rate[0] = 123;
+    first.rate2[1] = -456;
+
+    const repeated: IAutoMovieSolidIntersection.IPoint | null =
+      traced.curve.at(nonGridT);
+    assert.ok(repeated !== null);
+    assert.notStrictEqual(repeated, first);
+    assert.equal(JSON.stringify(repeated), snapshot);
+  });
 });

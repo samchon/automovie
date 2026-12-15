@@ -154,4 +154,92 @@ describe("jet", () => {
       }
     }
   });
+
+  test("prepareReliefJet1Station preserves second-order refusal and signed zeros when h0..h2 vanish but h_st != 0", (): void => {
+    // 5x5 checkerboard at zero-based rows/columns (1,3): at s=t=1,
+    // h = h_s = h_t = h_ss = h_tt = 0 while h_st = 1.
+    const heights: number[] = new Array<number>(25).fill(0);
+    heights[1 * 5 + 1] = 1;
+    heights[1 * 5 + 3] = -1;
+    heights[3 * 5 + 1] = -1;
+    heights[3 * 5 + 3] = 1;
+    const baseChecker: IAutoMovieLoftRelief = {
+      name: "checker",
+      stations: { start: 0, end: 2 },
+      phases: { start: 0, end: 2 },
+      axis: [1, 0, 0],
+      rows: 5,
+      columns: 5,
+      heights,
+      bearing: {
+        turn: new Array<number>(25).fill(0),
+      },
+    };
+
+    // Case 1: declared bearing missing relief.turn must refuse identically to full jet.
+    const applyMissingTurn: ReturnType<typeof prepareReliefJet1Station> =
+      prepareReliefJet1Station([baseChecker], 1);
+    assert.ok(applyMissingTurn !== null);
+    const directMissingTarget: IAutoMovieLoftSurfaceJet = zero();
+    const directMissing: IAutoMovieResult<null, IAutoMovieGeometryError> = jet(
+      directMissingTarget,
+      [baseChecker],
+      1,
+      1,
+    );
+    const jet1MissingTarget: {
+      p: AutoMovieVector3Tuple;
+      s: AutoMovieVector3Tuple;
+      t: AutoMovieVector3Tuple;
+    } = { p: [0, 0, 0], s: [0, 0, 0], t: [0, 0, 0] };
+    const jet1Missing: IAutoMovieResult<null, IAutoMovieGeometryError> =
+      applyMissingTurn(jet1MissingTarget, 1);
+    assert.equal(directMissing.success, false);
+    assert.equal(jet1Missing.success, false);
+    if (!directMissing.success && !jet1Missing.success) {
+      assert.equal(jet1Missing.errors[0]?.path, "$input.relief.turn");
+      assert.equal(jet1Missing.errors[0]?.path, directMissing.errors[0]?.path);
+      assert.equal(jet1Missing.errors[0]?.reason, directMissing.errors[0]?.reason);
+    }
+
+    // Case 2: valid bearing must apply the zero lower jet so signed zeros match full jet.
+    const validChecker: IAutoMovieLoftRelief = {
+      ...baseChecker,
+      turn: [0, 0, 1],
+    };
+    const applyValid: ReturnType<typeof prepareReliefJet1Station> =
+      prepareReliefJet1Station([validChecker], 1);
+    assert.ok(applyValid !== null);
+    const negZero = (): AutoMovieVector3Tuple => [-0, -0, -0];
+    const directSignedTarget: IAutoMovieLoftSurfaceJet = {
+      p: negZero(),
+      s: negZero(),
+      t: negZero(),
+      ss: negZero(),
+      st: negZero(),
+      tt: negZero(),
+    };
+    const jet1SignedTarget: {
+      p: AutoMovieVector3Tuple;
+      s: AutoMovieVector3Tuple;
+      t: AutoMovieVector3Tuple;
+    } = { p: negZero(), s: negZero(), t: negZero() };
+    const directSigned: IAutoMovieResult<null, IAutoMovieGeometryError> = jet(
+      directSignedTarget,
+      [validChecker],
+      1,
+      1,
+    );
+    const jet1Signed: IAutoMovieResult<null, IAutoMovieGeometryError> =
+      applyValid(jet1SignedTarget, 1);
+    assert.equal(directSigned.success, true);
+    assert.equal(jet1Signed.success, true);
+    assert.ok(Math.abs(directSignedTarget.st[0] - 1) <= 1e-12);
+    for (const key of ["p", "s", "t"] as const)
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(
+          Object.is(jet1SignedTarget[key][k], directSignedTarget[key][k]),
+          `signed-zero ${key}[${k}]`,
+        );
+  });
 });

@@ -21,6 +21,7 @@ import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTra
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
 import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
+import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import type { ISolidJoinCreateWidthsResult } from "./ISolidJoinCreateWidthsResult";
 import { SOLID_JOIN_FOLD_SHARES } from "./SOLID_JOIN_FOLD_SHARES";
 import { solidJoinRibbons } from "./solidJoinRibbons";
@@ -33,6 +34,7 @@ export function solidJoinCompose(
   profiler?: IRealizationProfiler,
   family?: string,
   op: "merge" | "diff" = keep === "outside" ? "merge" : "diff",
+  scope?: ISolidJoinComposeScope,
 ): IAutoMovieSolidJoin.IResult {
   const hostName: string =
     "type" in input.host
@@ -111,16 +113,74 @@ export function solidJoinCompose(
   }
 
   // The join, columns and clip can ask for the same parameter.
+  const ownedScope: ISolidJoinComposeScope | undefined =
+    scope === undefined
+      ? { active: true, curvePoints: new Map(), columns: new Map() }
+      : undefined;
+  const activeScope: ISolidJoinComposeScope =
+    ownedScope !== undefined ? ownedScope : scope!;
   const explanations: Map<number, IAutoMovieSolidRail.IExplanation | null> =
     new Map();
-  const railJets: Map<number, ISolidRailExplainJets> = new Map();
-  const cachedColumns: Map<
-    number,
-    ReturnType<IAutoMovieSolidJoin.IJoin["column"]>
-  > = new Map();
-  const solve: IAutoMovieSolidJoin.IJoin["explain"] = (
+
+  /** Clone one solved rail's mutable tuple fields before returning it publicly. */
+  function cloneRail(
+    value: IAutoMovieSolidRail.IRail,
+  ): IAutoMovieSolidRail.IRail {
+    return {
+      ...value,
+      partAcross: [value.partAcross[0], value.partAcross[1]],
+      partPoint: [value.partPoint[0], value.partPoint[1], value.partPoint[2]],
+      host: [value.host[0], value.host[1]],
+      across: [value.across[0], value.across[1]],
+      hostPoint: [value.hostPoint[0], value.hostPoint[1], value.hostPoint[2]],
+    };
+  }
+
+  /** Clone one column result so caller mutations cannot corrupt cached columns. */
+  function cloneColumnResult(
+    entry: ReturnType<IAutoMovieSolidJoin.IJoin["column"]>,
+  ): ReturnType<IAutoMovieSolidJoin.IJoin["column"]> {
+    const warnings =
+      entry.warnings === undefined ? undefined : [...entry.warnings];
+    if (!entry.success || entry.value === null)
+      return warnings === undefined ? { ...entry } : { ...entry, warnings };
+    const c: IAutoMovieSolidJoin.IColumn = entry.value;
+    const cloned: IAutoMovieSolidJoin.IColumn = {
+      rail: cloneRail(c.rail),
+      start: {
+        point: [c.start.point[0], c.start.point[1], c.start.point[2]],
+        first: [c.start.first[0], c.start.first[1], c.start.first[2]],
+        second: [c.start.second[0], c.start.second[1], c.start.second[2]],
+      },
+      end: {
+        point: [c.end.point[0], c.end.point[1], c.end.point[2]],
+        first: [c.end.first[0], c.end.first[1], c.end.first[2]],
+        second: [c.end.second[0], c.end.second[1], c.end.second[2]],
+      },
+      outward: [c.outward[0], c.outward[1], c.outward[2]],
+    };
+    return warnings === undefined
+      ? { success: true, value: cloned }
+      : { success: true, value: cloned, warnings };
+  }
+
+  /** Read `curve.at(t)`, sharing transient lookups only while construction is active. */
+  function curveAt(t: number): IAutoMovieSolidIntersection.IPoint | null {
+    if (activeScope.active) {
+      const known: IAutoMovieSolidIntersection.IPoint | null | undefined =
+        activeScope.curvePoints.get(t);
+      if (known !== undefined) return known;
+      const point: IAutoMovieSolidIntersection.IPoint | null = curve.at(t);
+      activeScope.curvePoints.set(t, point);
+      return point;
+    }
+    return curve.at(t);
+  }
+
+  function solve(
     t: number,
-  ) => {
+    outJets?: ISolidRailExplainJets,
+  ): IAutoMovieSolidRail.IExplanation | null {
     const known = explanations.get(t);
     if (known !== undefined) {
       if (profiler !== undefined) {
@@ -129,14 +189,13 @@ export function solidJoinCompose(
       }
       return known;
     }
-    const p: IAutoMovieSolidIntersection.IPoint | null = curve.at(t);
+    const p: IAutoMovieSolidIntersection.IPoint | null = curveAt(t);
     if (p === null) {
       explanations.set(t, null);
       return null;
     }
     const sides = input.toward?.(p);
     let result: IAutoMovieSolidRail.IExplanation;
-    const jets: ISolidRailExplainJets = { part: null, host: null };
     if (sides !== undefined && !sides.success) {
       result = {
         rail: null,
@@ -158,7 +217,7 @@ export function solidJoinCompose(
         sides?.value,
         input.width.lean?.(t),
         projectLeanAtRail,
-        jets,
+        outJets,
       );
     } else {
       const inNormal: boolean = profiler.inNormalCheck;
@@ -186,7 +245,7 @@ export function solidJoinCompose(
             toward,
             input.width.lean?.(t),
             projectLeanAtRail,
-            jets,
+            outJets,
           ),
       );
     }
@@ -194,10 +253,8 @@ export function solidJoinCompose(
     if (warnings !== undefined && warnings.length !== 0)
       result.warnings = [...warnings, ...(result.warnings ?? [])];
     explanations.set(t, result);
-    if (result.rail !== null && jets.part !== null && jets.host !== null)
-      railJets.set(t, jets);
     return result;
-  };
+  }
   const explain: IAutoMovieSolidJoin.IJoin["explain"] = (t: number) => {
     const result = solve(t);
     if (result === null) return null;
@@ -217,14 +274,25 @@ export function solidJoinCompose(
           },
     };
   };
-  const rail: IAutoMovieSolidJoin.IJoin["rail"] = (t: number) => {
-    const solved = solve(t);
+  /** Read the rail result, optionally capturing freshly evaluated rail jets. */
+  function readRail(
+    t: number,
+    outJets?: ISolidRailExplainJets,
+  ): ReturnType<IAutoMovieSolidJoin.IJoin["rail"]> {
+    const solved = solve(t, outJets);
     const warnings = solved?.warnings === undefined
       ? {}
-      : { warnings: solved.warnings };
+      : { warnings: [...solved.warnings] };
     return solved?.errors === undefined
       ? { success: true, value: solved?.rail ?? null, ...warnings }
       : { success: false, value: null, errors: solved.errors, ...warnings };
+  }
+  const rail: IAutoMovieSolidJoin.IJoin["rail"] = (t: number) => {
+    const res: ReturnType<IAutoMovieSolidJoin.IJoin["rail"]> = readRail(t);
+    if (!res.success || res.value === null) return res;
+    return res.warnings === undefined
+      ? { success: true, value: cloneRail(res.value) }
+      : { success: true, value: cloneRail(res.value), warnings: res.warnings };
   };
 
   /**
@@ -247,17 +315,24 @@ export function solidJoinCompose(
       : `${read.refusal} (${numbers})`;
   }
 
-  /** Build and cache both ribbons at the cached rail, reusing its resolved jets. */
+  /**
+   * Build both ribbons at the cached rail, reusing transient construction
+   * caches only while construction is active and always returning unaliased
+   * ribbon and rail copies to callers.
+   */
   const column: IAutoMovieSolidJoin.IJoin["column"] = (
     t: number,
   ) => {
-    const cached: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> | undefined =
-      cachedColumns.get(t);
-    if (cached !== undefined) return cached;
-    const sampled = rail(t);
+    if (activeScope.active) {
+      const cached: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> | undefined =
+        activeScope.columns.get(t);
+      if (cached !== undefined) return cloneColumnResult(cached);
+    }
+    const jets: ISolidRailExplainJets = { part: null, host: null };
+    const sampled = readRail(t, jets);
     if (!sampled.success) {
-      cachedColumns.set(t, sampled);
-      return sampled;
+      if (activeScope.active) activeScope.columns.set(t, sampled);
+      return cloneColumnResult(sampled);
     }
     const r = sampled.value;
     if (r === null) {
@@ -265,10 +340,9 @@ export function solidJoinCompose(
         ...sampled,
         value: null,
       };
-      cachedColumns.set(t, empty);
-      return empty;
+      if (activeScope.active) activeScope.columns.set(t, empty);
+      return cloneColumnResult(empty);
     }
-    const jets: ISolidRailExplainJets | undefined = railJets.get(t);
     const ribbons =
       profiler === undefined
         ? solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets)
@@ -296,9 +370,11 @@ export function solidJoinCompose(
             ...ribbons,
             warnings: [...sampled.warnings, ...(ribbons.warnings ?? [])],
           };
-    cachedColumns.set(t, out);
-    railJets.delete(t);
-    return out;
+    if (activeScope.active) {
+      activeScope.columns.set(t, out);
+      return cloneColumnResult(out);
+    }
+    return cloneColumnResult(out);
   };
 
   /** Read the host rail loop at uniform curve parameters from the seed. */
@@ -319,6 +395,7 @@ export function solidJoinCompose(
       : { success: true, value: out, warnings };
   };
 
+  try {
   // Every traced point carries both rails.
   const columns: IAutoMovieSolidJoin.IColumn[] = [];
   for (const [index, p] of curve.points.entries()) {
@@ -528,4 +605,11 @@ export function solidJoinCompose(
     },
     diagnostics,
   };
+  } finally {
+    if (ownedScope !== undefined) {
+      ownedScope.active = false;
+      ownedScope.curvePoints.clear();
+      ownedScope.columns.clear();
+    }
+  }
 }

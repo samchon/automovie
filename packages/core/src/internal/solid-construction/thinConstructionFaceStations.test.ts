@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidSurface } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionRealization,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+} from "@automovie/interface";
 
 import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
 
@@ -141,5 +147,79 @@ describe("thinConstructionFaceStations", (): void => {
     assert.equal(result.success, true);
     if (!result.success) return;
     assert.deepEqual(result.value, [0, 25, 50, 75, 100]);
+  });
+
+  test("reuses exact matching bisect ring probes without calling surface.point while matching fresh sampling bit-identically", (): void => {
+    const radius = (u: number): number =>
+      40 + 6 * Math.sin((Math.PI * u) / 100);
+    const baseSurface: IAutoMovieSolidSurface = syntheticTube(
+      "reused",
+      radius,
+      [0, 100],
+    );
+    let pointCalls: number = 0;
+    const countedSurface: IAutoMovieSolidSurface = {
+      ...baseSurface,
+      point: (
+        u: number,
+        v: number,
+      ): IAutoMovieResult<
+        AutoMovieVector3Tuple,
+        IAutoMovieGeometryError,
+        null
+      > => {
+        pointCalls += 1;
+        return baseSurface.point!(u, v);
+      },
+    };
+    const dense: number[] = Array.from(
+      { length: 51 },
+      (_: unknown, i: number): number => i * 2,
+    );
+    // 48 uniform phases (exact bisect probe grid) -> every selected probe matches bitwise.
+    const uniform48: number[] = Array.from(
+      { length: 48 },
+      (_: unknown, k: number): number => (2 * Math.PI * k) / 48,
+    );
+    const cachedRings: Map<number, AutoMovieVector3Tuple[]> = new Map();
+    for (const u of dense) {
+      const ring: AutoMovieVector3Tuple[] = uniform48.map(
+        (v: number): AutoMovieVector3Tuple => {
+          const read: IAutoMovieResult<
+            AutoMovieVector3Tuple,
+            IAutoMovieGeometryError,
+            null
+          > = baseSurface.point!(u, v);
+          assert.equal(read.success, true);
+          return read.success ? read.value : [0, 0, 0];
+        },
+      );
+      cachedRings.set(u, ring);
+    }
+    const spec: IAutoMovieConstructionRealization.IFaceGrid = {
+      stationChord: 0.001,
+      minStationStep: 0.004,
+      maxStationStep: 0.02,
+    };
+    const fresh: ReturnType<typeof thinConstructionFaceStations> =
+      thinConstructionFaceStations(
+        baseSurface,
+        dense,
+        uniform48,
+        spec,
+      );
+    const reused: ReturnType<typeof thinConstructionFaceStations> =
+      thinConstructionFaceStations(
+        countedSurface,
+        dense,
+        uniform48,
+        spec,
+        cachedRings,
+      );
+    assert.equal(fresh.success, true);
+    assert.equal(reused.success, true);
+    if (!fresh.success || !reused.success) return;
+    assert.deepEqual(reused.value, fresh.value);
+    assert.equal(pointCalls, 0);
   });
 });

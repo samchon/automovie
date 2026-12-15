@@ -7,6 +7,7 @@ import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVe
 import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
 import type { ILift } from "./ILift";
 import type { SectionJetRow } from "./SectionJetRow";
+import { applyLiftFirstOrder } from "./applyLiftFirstOrder";
 
 /**
  * Add the lift `h(s, t) w(s)`, `w = v x u`, and its derivatives to a jet.
@@ -29,13 +30,7 @@ export function lift(
     AutoMovieVector3Tuple,
     AutoMovieVector3Tuple,
   ];
-  jet.p = AutoMovieCoreSolidVector.sum(jet.p, AutoMovieCoreSolidVector.scale(w0, h[0]![0]));
-  jet.s = AutoMovieCoreSolidVector.sum(
-    jet.s,
-    AutoMovieCoreSolidVector.scale(w0, h[1]![0]),
-    AutoMovieCoreSolidVector.scale(w1, h[0]![0]),
-  );
-  jet.t = AutoMovieCoreSolidVector.sum(jet.t, AutoMovieCoreSolidVector.scale(w0, h[0]![2]));
+  applyLiftFirstOrder(jet, w0, w1, h[0]![0], h[1]![0], h[0]![2]);
   jet.ss = AutoMovieCoreSolidVector.sum(
     jet.ss,
     AutoMovieCoreSolidVector.scale(w0, h[2]![0]),

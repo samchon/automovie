@@ -4,6 +4,7 @@ import type {
   IAutoMovieLoftWorldJetWorld,
 } from "@automovie/interface";
 
+import { loftWorldJet1 } from "./loftWorldJet1";
 import { worldTotalProduct } from "./worldTotalProduct";
 import { worldTotalSum } from "./worldTotalSum";
 
@@ -14,6 +15,11 @@ export function loftWorldJet(
   const f0: number[] = f[0]!;
   const f1: number[] = f[1]!;
   const f2: number[] = f[2]!;
+  const first: {
+    p: AutoMovieVector3Tuple;
+    s: AutoMovieVector3Tuple;
+    t: AutoMovieVector3Tuple;
+  } = loftWorldJet1(local.p, local.s, local.t, f0, f1);
   const lp0: number = local.p[0];
   const lp1: number = local.p[1];
   const ls0: number = local.s[0];
@@ -26,9 +32,6 @@ export function loftWorldJet(
   const lst1: number = local.st[1];
   const ltt0: number = local.tt[0];
   const ltt1: number = local.tt[1];
-  const p: AutoMovieVector3Tuple = [0, 0, 0];
-  const ds: AutoMovieVector3Tuple = [0, 0, 0];
-  const dt: AutoMovieVector3Tuple = [0, 0, 0];
   const dss: AutoMovieVector3Tuple = [0, 0, 0];
   const dst: AutoMovieVector3Tuple = [0, 0, 0];
   const dtt: AutoMovieVector3Tuple = [0, 0, 0];
@@ -39,22 +42,6 @@ export function loftWorldJet(
     const w0: number = f0[6 + k]!;
     const w1: number = f1[6 + k]!;
     const w2: number = f2[6 + k]!;
-    p[k] = worldTotalSum(
-      f0[k]!,
-      worldTotalProduct(u0, lp0),
-      worldTotalProduct(w0, lp1),
-    );
-    ds[k] = worldTotalSum(
-      f1[k]!,
-      worldTotalProduct(u0, ls0),
-      worldTotalProduct(u1, lp0),
-      worldTotalProduct(w0, ls1),
-      worldTotalProduct(w1, lp1),
-    );
-    dt[k] = worldTotalSum(
-      worldTotalProduct(u0, lt0),
-      worldTotalProduct(w0, lt1),
-    );
     dss[k] = worldTotalSum(
       f2[k]!,
       worldTotalProduct(u0, lss0),
@@ -76,9 +63,9 @@ export function loftWorldJet(
     );
   }
   const out: IAutoMovieLoftWorldJetWorld = {
-    p,
-    s: ds,
-    t: dt,
+    p: first.p,
+    s: first.s,
+    t: first.t,
     ss: dss,
     st: dst,
     tt: dtt,

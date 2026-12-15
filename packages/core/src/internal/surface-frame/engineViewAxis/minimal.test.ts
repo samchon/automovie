@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxis } from "@automovie/interface";
+import type {
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+} from "@automovie/interface";
 
 
 import { minimal } from "./minimal";
@@ -122,5 +126,26 @@ void test("reads a station's frame alike whatever stations were read before, con
     const after: IAutoMovieLoftSectionFrame = axis.at(station + h);
     for (const key of ["u", "v"] as const)
       before[key].forEach((value: number, i: number): void => assert.ok(Math.abs(value - after[key][i]!) < 1e-7, `${key} at ${station}`));
+  }
+});
+
+void test("minimal jet matches at() value bitwise and handles exterior, knot, on-step, and interior stations", (): void => {
+  const knots: IAutoMovieViewAxis.IAxisKnot[] = [
+    { station: 0, point: [0, 0, 0] },
+    { station: 1.2, point: [1.5, 0.8, 0.4] },
+    { station: 2.7, point: [0.4, 2.1, 1.7] },
+    { station: 4.5, point: [-1.1, 2.9, 2.6] },
+  ];
+  const axis: IAutoMovieViewAxis.IAxis = minimal(knots, [1, 0, 0], 0.125);
+  for (const station of [-0.5, 0, 0.125 * 3, 0.83, 1.2, 2.7, 3.91, 4.5, 5.25]) {
+    const frame: IAutoMovieLoftSectionFrame = axis.at(station);
+    const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet!(station);
+    assert.ok(jet !== null, `jet missing at ${station}`);
+    for (const key of ["origin", "u", "v"] as const)
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(
+          Object.is(jet.value[key][k], frame[key][k]),
+          `jet.value.${key}[${k}] mismatch at ${station}`,
+        );
   }
 });

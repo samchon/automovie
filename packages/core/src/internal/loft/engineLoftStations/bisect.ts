@@ -19,6 +19,7 @@ export function bisect(
   to: number,
   tolerance: number,
   depth: number = 8,
+  rings?: Map<number, Ring>,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const probes: number[] = Array.from(
     { length: PROBES },
@@ -40,6 +41,7 @@ export function bisect(
       probes,
     );
     if (ring.warnings !== undefined) warnings.push(...ring.warnings);
+    if (ring.success && rings !== undefined) rings.set(s, ring.value);
     return ring.success || warnings.length === 0 ? ring : { ...ring, warnings };
   }
   function split(

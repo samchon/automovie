@@ -16,6 +16,7 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
 import { raiseSolidBlendGuide } from "../solid-blending/raiseSolidBlendGuide";
 import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
+import type { ISolidJoinComposeScope } from "../solid-join/ISolidJoinComposeScope";
 import { solidBlendChainOf } from "../solid-join/solidBlendChainOf";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { solidDiffCreate } from "../solid-join/solidDiffCreate";
@@ -158,155 +159,170 @@ export function solidBodyMergeMerge(
     part: partSurface,
     host: { type: "atlas", atlas: host },
   };
-  const created: IAutoMovieSolidJoin.IResult =
-    input.kind === "merge"
-      ? solidMergeCreate(joinInput, profiler, owner)
-      : solidDiffCreate(joinInput, profiler, owner);
-  diagnostics.push(...created.diagnostics);
-  if (created.join === null) {
-    const finding = refuseGeometry(
-      "construction",
-      "The part and host have no admitted join.",
-      {
-        path: `body.${body.name}.${input.name}.join`,
-        value: created.diagnostics,
-      },
-    );
-    return { ...finding, value: { blend: null, join: null, diagnostics } };
-  }
+  const joinScope: ISolidJoinComposeScope = {
+    active: true,
+    curvePoints: new Map(),
+    columns: new Map(),
+  };
+  let join: IAutoMovieSolidJoin.IJoin;
+  let band: IPreparedSolidBodyBand;
+  try {
+    const created: IAutoMovieSolidJoin.IResult =
+      input.kind === "merge"
+        ? solidMergeCreate(joinInput, profiler, owner, joinScope)
+        : solidDiffCreate(joinInput, profiler, owner, joinScope);
+    diagnostics.push(...created.diagnostics);
+    if (created.join === null) {
+      const finding = refuseGeometry(
+        "construction",
+        "The part and host have no admitted join.",
+        {
+          path: `body.${body.name}.${input.name}.join`,
+          value: created.diagnostics,
+        },
+      );
+      return { ...finding, value: { blend: null, join: null, diagnostics } };
+    }
 
-  /*
-   * Accepted join whose original callbacks supply the rails.
-   */
-  let join: IAutoMovieSolidJoin.IJoin = created.join;
-  function prepareBand(join: IAutoMovieSolidJoin.IJoin): IAutoMovieResult<IPreparedSolidBodyBand, IAutoMovieGeometryError, null> {
-    const blend = solidBlendChainOf(input.name, join, input.count);
-    if (blend === null)
-      return refuseGeometry("construction", "a column of the blend has no rail", {
-        path: "blend.rails", value: input.name,
-      });
-    const preparedSurface = solidChainSurface(blend.chain);
-    if (!preparedSurface.success) return preparedSurface;
-    const blendSurface = preparedSurface.value;
-    const carriedResult =
-      input.kind === "merge" && blend.parameter === "arc"
-        ? carrySolidBlendRail(blendSurface, blend, host.faces, partSurface)
-        : null;
-    if (carriedResult !== null && !carriedResult.success) return carriedResult;
-    const carried: IPreparedSolidBodyBand["carried"] = carriedResult?.value ?? null;
-    const registered = carried?.surface ?? blendSurface;
-    const guide =
-      input.interiorGuide === undefined
-        ? null
-        : raiseSolidBlendGuide(registered, blend, input.interiorGuide);
-    if (guide !== null && !guide.success) return guide;
-    if (guide?.value === null)
-      return refuseGeometry("construction", "the interior guide has no regular rail chord", {
-        path: "interiorGuide", value: input.interiorGuide,
-      });
-    const guidedSurface: IAutoMovieSolidSurface = guide?.value ?? registered;
-    const rows: number = Math.max(input.rows, carried?.minimumRows ?? 0);
-    return {
-      success: true,
-      value: { blend, blendSurface, carried, guidedSurface, rows },
-      ...(guide?.warnings === undefined ? {} : { warnings: guide.warnings }),
-    };
-  }
-  const prepared =
-    profiler === undefined
-      ? prepareBand(join)
-      : profiler.measure(
-          `${op}.blend`,
-          owner,
-          op,
-          (): ReturnType<typeof prepareBand> => prepareBand(join),
-        );
-  if (!prepared.success) return fail("blend surface", readGeometryFailureReason(prepared), prepared);
-  let band: IPreparedSolidBodyBand = prepared.value;
-  // The co-normal repair can fold after the original column check. Try the
-  // same contact with the lean in its receiving chart. The sampled normals
-  // select an improvement while the original join keeps its own admission.
-  if (
-    input.kind === "merge" &&
-    joinInput.parameter?.kind === "arc" &&
-    joinInput.parameter.lean === true &&
-    band.carried?.minimumRows !== undefined
-  ) {
-    if (profiler !== undefined) profiler.record.counters.mergeReverseChecks += 1;
-    const reversed =
+    /*
+     * Accepted join whose original callbacks supply the rails.
+     */
+    join = created.join;
+    function prepareBand(join: IAutoMovieSolidJoin.IJoin): IAutoMovieResult<IPreparedSolidBodyBand, IAutoMovieGeometryError, null> {
+      const blend = solidBlendChainOf(input.name, join, input.count);
+      if (blend === null)
+        return refuseGeometry("construction", "a column of the blend has no rail", {
+          path: "blend.rails", value: input.name,
+        });
+      const preparedSurface = solidChainSurface(blend.chain);
+      if (!preparedSurface.success) return preparedSurface;
+      const blendSurface = preparedSurface.value;
+      const carriedResult =
+        input.kind === "merge" && blend.parameter === "arc"
+          ? carrySolidBlendRail(blendSurface, blend, host.faces, partSurface)
+          : null;
+      if (carriedResult !== null && !carriedResult.success) return carriedResult;
+      const carried: IPreparedSolidBodyBand["carried"] = carriedResult?.value ?? null;
+      const registered = carried?.surface ?? blendSurface;
+      const guide =
+        input.interiorGuide === undefined
+          ? null
+          : raiseSolidBlendGuide(registered, blend, input.interiorGuide);
+      if (guide !== null && !guide.success) return guide;
+      if (guide?.value === null)
+        return refuseGeometry("construction", "the interior guide has no regular rail chord", {
+          path: "interiorGuide", value: input.interiorGuide,
+        });
+      const guidedSurface: IAutoMovieSolidSurface = guide?.value ?? registered;
+      const rows: number = Math.max(input.rows, carried?.minimumRows ?? 0);
+      return {
+        success: true,
+        value: { blend, blendSurface, carried, guidedSurface, rows },
+        ...(guide?.warnings === undefined ? {} : { warnings: guide.warnings }),
+      };
+    }
+    const prepared =
       profiler === undefined
-        ? solidBodyMergeReverses(
-            band.guidedSurface,
-            band.blend.length,
-            band.rows,
-            input.count,
-          )
+        ? prepareBand(join)
         : profiler.measure(
-            `${op}.normals`,
+            `${op}.blend`,
             owner,
             op,
-            (): ReturnType<typeof solidBodyMergeReverses> =>
-              solidBodyMergeReverses(
-                band.guidedSurface,
-                band.blend.length,
-                band.rows,
-                input.count,
-              ),
+            (): ReturnType<typeof prepareBand> => prepareBand(join),
           );
-    if (!reversed.success) return fail("blend surface", readGeometryFailureReason(reversed), reversed);
-    if (reversed.value) {
-      if (profiler !== undefined)
-        profiler.record.counters.mergeReverseRetries += 1;
-      const projected: IAutoMovieSolidJoin.IResult = solidJoinCreate(
-        { ...joinInput, curve: join.curve },
-        "outside",
-        true,
-        profiler,
-        owner,
-        op,
-      );
-      if (projected.join !== null) {
-        const next =
-          profiler === undefined
-            ? prepareBand(projected.join)
-            : profiler.measure(
-                `${op}.blend`,
-                owner,
-                op,
-                (): ReturnType<typeof prepareBand> =>
-                  prepareBand(projected.join!),
-              );
-        if (next.success) {
-          const alternative = next.value;
-          if (profiler !== undefined)
-            profiler.record.counters.mergeReverseChecks += 1;
-          const folded =
-            profiler === undefined
-              ? solidBodyMergeReverses(
-                  alternative.guidedSurface,
-                  alternative.blend.length,
-                  alternative.rows,
+    if (!prepared.success) return fail("blend surface", readGeometryFailureReason(prepared), prepared);
+    band = prepared.value;
+    // The co-normal repair can fold after the original column check. Try the
+    // same contact with the lean in its receiving chart. The sampled normals
+    // select an improvement while the original join keeps its own admission.
+    if (
+      input.kind === "merge" &&
+      joinInput.parameter?.kind === "arc" &&
+      joinInput.parameter.lean === true &&
+      band.carried?.minimumRows !== undefined
+    ) {
+      if (profiler !== undefined) profiler.record.counters.mergeReverseChecks += 1;
+      const reversed =
+        profiler === undefined
+          ? solidBodyMergeReverses(
+              band.guidedSurface,
+              band.blend.length,
+              band.rows,
+              input.count,
+            )
+          : profiler.measure(
+              `${op}.normals`,
+              owner,
+              op,
+              (): ReturnType<typeof solidBodyMergeReverses> =>
+                solidBodyMergeReverses(
+                  band.guidedSurface,
+                  band.blend.length,
+                  band.rows,
                   input.count,
-                )
+                ),
+            );
+      if (!reversed.success) return fail("blend surface", readGeometryFailureReason(reversed), reversed);
+      if (reversed.value) {
+        if (profiler !== undefined)
+          profiler.record.counters.mergeReverseRetries += 1;
+        joinScope.columns.clear();
+        const projected: IAutoMovieSolidJoin.IResult = solidJoinCreate(
+          { ...joinInput, curve: join.curve },
+          "outside",
+          true,
+          profiler,
+          owner,
+          op,
+          joinScope,
+        );
+        if (projected.join !== null) {
+          const next =
+            profiler === undefined
+              ? prepareBand(projected.join)
               : profiler.measure(
-                  `${op}.normals`,
+                  `${op}.blend`,
                   owner,
                   op,
-                  (): ReturnType<typeof solidBodyMergeReverses> =>
-                    solidBodyMergeReverses(
-                      alternative.guidedSurface,
-                      alternative.blend.length,
-                      alternative.rows,
-                      input.count,
-                    ),
+                  (): ReturnType<typeof prepareBand> =>
+                    prepareBand(projected.join!),
                 );
-          if (folded.success && !folded.value) {
-            join = projected.join;
-            band = alternative;
+          if (next.success) {
+            const alternative = next.value;
+            if (profiler !== undefined)
+              profiler.record.counters.mergeReverseChecks += 1;
+            const folded =
+              profiler === undefined
+                ? solidBodyMergeReverses(
+                    alternative.guidedSurface,
+                    alternative.blend.length,
+                    alternative.rows,
+                    input.count,
+                  )
+                : profiler.measure(
+                    `${op}.normals`,
+                    owner,
+                    op,
+                    (): ReturnType<typeof solidBodyMergeReverses> =>
+                      solidBodyMergeReverses(
+                        alternative.guidedSurface,
+                        alternative.blend.length,
+                        alternative.rows,
+                        input.count,
+                      ),
+                  );
+            if (folded.success && !folded.value) {
+              join = projected.join;
+              band = alternative;
+            }
           }
         }
       }
     }
+  } finally {
+    joinScope.active = false;
+    joinScope.curvePoints.clear();
+    joinScope.columns.clear();
   }
   const { blend, blendSurface, carried, guidedSurface, rows } = band;
   // The faces: the part's (new or known) and the blend's.

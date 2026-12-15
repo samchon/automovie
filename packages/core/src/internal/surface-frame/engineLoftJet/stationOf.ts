@@ -20,10 +20,11 @@ import { actual as readActualFrame } from "../engineLoftFrameSource/actual";
 import type { IStation } from "./IStation";
 import { liftFits } from "./liftFits";
 
-/** Prepare a station's part of a jet: section, plane and lift controls. */
+/** Prepare a station's part of a jet up to `maxOrder`: section, plane and lift controls. */
 export function stationOf(
   chain: IAutoMovieLoftChain,
   s: number,
+  maxOrder: 1 | 2 = 2,
 ): IAutoMovieResult<IStation, IAutoMovieGeometryError, null> {
   const cap: ReturnType<typeof readCapJet> = readCapJet(chain, s);
   if (!cap.success) return cap;
@@ -48,11 +49,12 @@ export function stationOf(
   );
   if (!prepared.success) return prepared;
   const native: IStation["native"] = prepared.value;
-  const w: number[][] = [0, 1, 2].map((order: number): number[] =>
-    AutoMovieCoreStationHermite.weights(u, H, order as 0 | 1 | 2, true),
+  const orders: readonly (0 | 1 | 2)[] = maxOrder === 1 ? [0, 1] : [0, 1, 2];
+  const w: number[][] = orders.map((order: 0 | 1 | 2): number[] =>
+    AutoMovieCoreStationHermite.weights(u, H, order, true),
   );
 
-  // Section coefficients and plane, each with its two station derivatives.
+  // Section coefficients and plane up to the requested station derivative order.
   const source: IAutoMovieLoftCoefficientSource.IControls | null =
     native === null ? controls(chain, s) : null;
   const coefficientWeights: number[][] =
@@ -60,8 +62,8 @@ export function stationOf(
       ? []
       : source === null
         ? w
-        : [0, 1, 2].map((order: number): number[] =>
-            readCoefficientWeights(source, order as 0 | 1 | 2),
+        : orders.map((order: 0 | 1 | 2): number[] =>
+            readCoefficientWeights(source, order),
           );
   const ca: IAutoMovieStationHermite.IEnd = source?.a ?? {
     value: a.coefficients,
@@ -94,15 +96,19 @@ export function stationOf(
     };
   const actual: typeof frame.value = frame.value;
   let f: number[][];
-  if (actual !== null)
-    f = [actual.value, actual.first, actual.second].map(
+  if (actual !== null) {
+    const actualRows: readonly IAutoMovieViewAxisJet.IJet["value"][] =
+      maxOrder === 1
+        ? [actual.value, actual.first]
+        : [actual.value, actual.first, actual.second];
+    f = actualRows.map(
       (value: IAutoMovieViewAxisJet.IJet["value"]): number[] => [
         ...value.origin,
         ...value.u,
         ...value.v,
       ],
     );
-  else {
+  } else {
     const fa: IAutoMovieStationHermite.IEnd =
       AutoMovieCoreStationHermite.frameEnd(a);
     const fb: IAutoMovieStationHermite.IEnd =
@@ -134,8 +140,8 @@ export function stationOf(
       slope: b.liftSlopes ?? zero,
       ...(quintic ? { curvature: b.liftCurvatures! } : {}),
     };
-    const weights: number[][] = [0, 1, 2].map((order: number): number[] =>
-      AutoMovieCoreStationHermite.weights(u, H, order as 0 | 1 | 2, quintic),
+    const weights: number[][] = orders.map((order: 0 | 1 | 2): number[] =>
+      AutoMovieCoreStationHermite.weights(u, H, order, quintic),
     );
     const rows: number[][] = weights.map((x: number[]): number[] => {
       if (lazy) return new Array<number>(2 * n);
@@ -148,23 +154,30 @@ export function stationOf(
     const W: AutoMovieVector3Tuple[] = f.map(
       (x: number[]): AutoMovieVector3Tuple => [x[6]!, x[7]!, x[8]!],
     );
+    const directions: AutoMovieVector3Tuple[] = [
+      AutoMovieCoreSolidVector.cross(W[0]!, U[0]!),
+      AutoMovieCoreSolidVector.sum(
+        AutoMovieCoreSolidVector.cross(W[1]!, U[0]!),
+        AutoMovieCoreSolidVector.cross(W[0]!, U[1]!),
+      ),
+    ];
+    if (maxOrder === 2)
+      directions.push(
+        AutoMovieCoreSolidVector.sum(
+          AutoMovieCoreSolidVector.cross(W[2]!, U[0]!),
+          AutoMovieCoreSolidVector.scale(
+            AutoMovieCoreSolidVector.cross(W[1]!, U[1]!),
+            2,
+          ),
+          AutoMovieCoreSolidVector.cross(W[0]!, U[2]!),
+        ),
+      );
     station.lift = {
       a: ea,
       b: eb,
       weights,
       c: rows,
-      directions: [
-        AutoMovieCoreSolidVector.cross(W[0]!, U[0]!),
-        AutoMovieCoreSolidVector.sum(
-          AutoMovieCoreSolidVector.cross(W[1]!, U[0]!),
-          AutoMovieCoreSolidVector.cross(W[0]!, U[1]!),
-        ),
-        AutoMovieCoreSolidVector.sum(
-          AutoMovieCoreSolidVector.cross(W[2]!, U[0]!),
-          AutoMovieCoreSolidVector.scale(AutoMovieCoreSolidVector.cross(W[1]!, U[1]!), 2),
-          AutoMovieCoreSolidVector.cross(W[0]!, U[2]!),
-        ),
-      ],
+      directions,
     };
   }
   return frame.warnings === undefined
