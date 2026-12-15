@@ -1,28 +1,28 @@
 # Refusals
 
-The vocabulary refuses an unsupported composition when it builds the performance. Read the installed package's JSDoc for the specific cause.
-
 ## Read the result
 
 <!-- @reference `AutoMovieMotionHumanPerformance.prepare` in `@automovie/motions`; `IAutoMovieResult` and `IAutoMovieMotionError` in `@automovie/interface`. -->
 
-Prepare the performance with `AutoMovieMotionHumanPerformance.prepare`. Read `value` on either branch and inspect every `errors` entry when `success` is false. Read `warnings` on either branch. The performance in `value` plays the prepared portion of the scene for inspection. Use a [draft preview overlay](../../video/rendering/preview.md#preview-the-cut) to locate red error witnesses and amber warning witnesses beside the movement.
+Call `AutoMovieMotionHumanPerformance.prepare`. Fix structural exceptions such as duplicate IDs at their source. On either result branch, read `value` and any `warnings`. On failure, inspect every `errors` entry. Use partial playback only for diagnosis. It can omit actions or events.
+
+Locate red error and amber warning markers with the [draft overlay](../../video/rendering/preview.md#preview-the-cut).
 
 ## Motion preflight
 
 <!-- @reference AutoMovieMotionHumanPerformance.prepare and automovie doctor. -->
 
-Check the [registered subjects](../../development/modules.md#shots-and-films). Run `pnpm automovie doctor` from the production root before capturing review sheets. Require a successful check and `performance.errors.length === 0` for each prepared performance. A playable partial result can omit an action or its events. Use it only to diagnose the failure.
+Before review captures, check the [registered subjects](../../development/modules.md#shots-and-films) with `pnpm exec automovie doctor` from the production root. Require a successful frame-zero check and `performance.errors.length === 0` for every prepared performance.
 
 Follow `causedBy` to the first dropped action. Repair the root and independent refusals together, then prepare the whole passage again. Verify that every intended action and event plays.
 
 ## Repairing the named axis
 
-Change the axis the refusal names and rebuild. When the refusal gives a `feasible` range or a `fix` value, choose the repair within it. Adjust the preceding action when its exit pose, support or custody causes the refusal. For an infeasible force, use a studied force or return the outcome to the screenplay.
+Trace the named axis to the input or preceding exit pose, support or custody. Choose a repair that preserves the beat within any reported `feasible` range or `fix` value. For infeasible force, use a studied force or return the outcome to the screenplay.
 
-Of the feasible repairs, choose the one that realizes the beat. Never widen spacing between performers or stiffen genuine contact solely to silence an error or warning diagnostic, because those workarounds break the beat's geography and acting. Fix the cause in entry posture, timing, carrier choice or a custom command. Keep an unrepairable refusal visible.
+Adjust entry posture, timing, carrier or command. Never widen spacing or stiffen contact solely to silence a diagnostic. Keep unresolved refusals visible.
 
-Judge warnings on rendered delivery frames and the draft preview overlay. Repair every visible defect and broken join. Record any accepted warning and its inspected frames in the [acceptance record](../../review/delivery-review.md#acceptance-record). An error always blocks acceptance.
+Errors always block acceptance. Judge warnings on the draft overlay and delivery frames under [motion judgment](../judgment.md#findings).
 
 ## When no repair holds
 

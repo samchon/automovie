@@ -1,20 +1,20 @@
 # Programming a performance
 
-For a film, start with the director's first programming assignment and [stage the decisive passage](#the-decisive-passage). For a standalone case, start from its subject facts and promised behavior.
+For a direct render, prepare every visible action. For a generation hint, start with the positions, timing and cues the inputs must preserve. Add control when the result loses required motion or contact. Leave only delegated detail to the model.
 
-For a generated film, prepare the motion the chosen hint inputs must carry. When the model can supply delegated detail, start with the positions, timing and cues its inputs must preserve. Increase control only where the observed result loses a required action or contact. For a direct render, prepare every action the film itself must show.
+For a film, take the director's first assignment through [the first beat](#first-beat), then widen to [the decisive passage](#the-decisive-passage).
 
 ## Standalone case
 
-Prepare the [coarse entities](../development/entities.md#coarse-first) and [choose actions](compose/composition.md#selecting-an-implementation) for the promised behavior. Follow [catalog case review](catalog-cases.md) to verify it.
+From the subject record, prepare the [coarse entities](../development/entities.md#coarse-first) and [choose actions](compose/composition.md#selecting-an-implementation) for the promised behavior. Follow [catalog case review](catalog-cases.md) to verify it.
 
 ## First beat
 
 <!-- @reference AutoMovieMotionHumanPerformance.prepare and AutoMovieRenderFilm.subjects. -->
 
-Register one actor and one beat with the required props, supports and camera. Choose a beat the actor can perform alone. For a shared contact, check the approach first and add the partner before judging contact.
+In the registered film, choose one beat an actor can perform alone. Mount the actor, props, supports, camera and entry state. For shared contact, check the approach first. Add the partner before judging contact.
 
-Run the [motion preflight](compose/refusals.md#motion-preflight) and [inspect the beat](segment-review.md#review-windows) before adding other actions or performers. Repeat both checks on the expanded passage.
+Complete [segment review](segment-review.md#review-windows) before adding other actions or performers.
 
 ## The decisive passage
 
@@ -22,11 +22,9 @@ Run the [motion preflight](compose/refusals.md#motion-preflight) and [inspect th
 
 Start from the [scene's beats](staging.md#reading-the-scene) and use a [performance study](../story/planning/research.md#what-needs-a-study) for skilled practice. Block the passage, its lead-in and consequence with coarse entities. [Choose actions](compose/composition.md#selecting-an-implementation) from the blocked positions, supports, contacts and cues.
 
-Play the passage in the [intended frame and light](cameras-and-lights.md). Use [segment review](segment-review.md) to judge what it shows before widening.
+Keep the same source, camera and participant identities. Repeat [segment review](segment-review.md#review-windows) on the passage in its [intended frame and light](cameras-and-lights.md) before preparing unrelated performances. Recheck new conditions, especially participants or props that change or hide the event.
 
-Use the registered film's source, camera and participant identities. Mount the passage's participants, props and entry state before preparing unrelated performances. Preserve the realized support, direction, speed and custody at each join. Recheck a new participant or prop when it can change the event or hide it.
-
-If the preview drops frames, use a timed export. Keep the pace judgment open until someone watches the passage at speed. Measure evaluation and capture cost before planning the whole-film render. Check new conditions as they enter the film.
+Measure evaluation and capture cost before planning the whole-film render.
 
 ## Film handoff
 

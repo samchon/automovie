@@ -6,9 +6,11 @@ Choose this recipe to pass a carton via a counter. A deliberate hold precedes th
 
 ## Set up the source
 
+Use this multi-export example as a self-contained exercise. For production reuse, split it by [responsibility](../../development/source-layout.md#files).
+
 Copy [the sample](ordinary-prop-exchange.ts) to `src/composition/films/ordinary-prop-exchange.ts`. In a workspace, copy it from the workspace root into the production. Record the resolved SDK versions from the lockfile used for this run.
 
-Prepare a stock polygon body using the production's Human measurements. Export `{ params, mass }` as `person` from `src/composition/films/exchange-person.ts`. Use the same body for both performers on this first pass. Recheck reach and support if the body, counter or facing changes.
+Export the production's `IAutoMovieHumanParameters` as `person.params` and mass in kilograms as `person.mass` from `src/composition/films/exchange-person.ts`. Use the same body for both performers on this first pass. Recheck reach and support if the body, counter or facing changes.
 
 Save this adapter as `src/composition/films/ordinary-prop-exchange-case.ts`.
 
@@ -53,30 +55,35 @@ export const film = exchangeFilm(prepare, async (performance) => {
   counter.position.set(counterMark.x, counterMark.y - 0.03, counterMark.z);
   scene.add(counter);
   const display = AutoMovieHumanCanonicalBody.prepareDisplay(canonical);
+  const neutral = AutoMovieHumanCanonicalBody.display(canonical);
+  const paths: Record<string, string> = {};
   const actors = performance.performers.map(({ subject }) => {
     const pose = performance.pose(subject);
-    const drawing = AutoMovieRenderHumanPolygon.build(
-      { bones: display.bones, posed: display.posed(pose(0)) },
-      { profile: canonical.profile },
-    );
+    const figure = AutoMovieRenderHumanPolygon.createFigure({
+      evaluate: () => neutral,
+      profile: canonical.profile,
+    });
     const root = new THREE.Group();
-    root.name = subject;
+    root.name = `actor.${subject}`;
     root.matrixAutoUpdate = false;
     root.matrix.fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]);
-    root.add(drawing.object);
+    root.add(figure.object);
+    paths[subject] = root.name;
     scene.add(root);
-    return { pose, drawing };
+    return { pose, figure };
   });
   const model = AutoMovieRenderSceneLayout.buildModel(cartonModel);
+  model.object.name = "prop.carton";
   scene.add(model.object);
   const cartonAt = performance.prop("carton");
   return {
     scene,
     camera,
+    humanPerformance: () => ({ performance, paths }),
     seek(seconds: number): void {
-      for (const { drawing, pose } of actors) {
+      for (const { figure, pose } of actors) {
         const current = pose(seconds);
-        drawing.setPose({ posed: display.posed(current), compression: current.compression });
+        figure.place({ posed: display.posed(current), compression: current.compression });
       }
       const { position, rotation } = cartonAt(seconds);
       model.object.position.set(position.x, position.y, position.z);
@@ -84,7 +91,7 @@ export const film = exchangeFilm(prepare, async (performance) => {
       scene.updateMatrixWorld(true);
     },
     dispose(): void {
-      for (const { drawing } of actors) drawing.dispose();
+      for (const { figure } of actors) figure.dispose();
       model.object.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
         object.geometry.dispose();
@@ -102,7 +109,7 @@ Add `film` under `"ordinary-prop-exchange"` in the existing film registry. Keep 
 
 ## Check the first witness
 
-Save the following in `src/executable/check.ts`. In a workspace production use `../../../pnpm-lock.yaml`. Include any other measured input file outside the loaded graph.
+Add the exchange target to `src/executable/check.ts`. For a new file, use the following definition. In a workspace production use `../../../pnpm-lock.yaml`. Include any other measured input file outside the loaded graph.
 
 ```ts
 import { prepare } from "../composition/films/ordinary-prop-exchange-case";
@@ -122,7 +129,7 @@ For a binding refusal, point `source` to an existing module outside the loaded g
 
 ## Inspect the delivery camera
 
-Set `<end>` beyond the played lift and before the following stand ends. Then widen the second capture across the join using the same module and subject. Use the capture records for the actual native frames and camera.
+Run [motion preflight](refusals.md#motion-preflight). Capture through the lift with `widen: false` in `prepareExchange`. Restore `widen: true` and capture again across `join` into the following stand. Set `<end>` in film seconds for each window. Refresh the check after source changes. Use the capture records for the actual native frames and camera.
 
 ```powershell
 pnpm exec automovie capture --module src/subjects.ts --subject ordinary-prop-exchange --from 0 --to <end> --rate 30 --views film
@@ -130,7 +137,7 @@ pnpm exec automovie capture --module src/subjects.ts --subject ordinary-prop-exc
 
 Keep the camera and participant and prop identities across both windows. Check the carton's counter rest, the receiving grip and its entry into the next stand. Review the quiet lead-in at speed before deciding if the pause reads as deliberate.
 
-Try `passage: "withdraw"` to retain the carton with the giver during the hold. Try `passage: "receiver-unavailable"` to play the giver's lead-in and set-down with no decisive receiving witness. Record the usable interval and keep transfer pending. Run `prepareIndependentSetup(body)` separately and read the invalid `hold` parameter in its failed result's `errors`. The exchange remains available for review.
+After capturing the transfer, try `passage: "withdraw"` to retain the carton with the giver during the hold. Try `passage: "receiver-unavailable"` to play the giver's lead-in and set-down with no decisive receiving witness. Record the usable interval and keep transfer pending. Run `prepareIndependentSetup(body)` separately and read the invalid `hold` parameter in its failed result's `errors`. Restore the transfer and rerun its checks before review.
 
 Label people who only show layout. Include a new participant if they change reach, custody or visibility and recheck the affected window. For a camera comparison, frame the lift while letting the counter or an actor hide the set-down. The lift check can still pass. Ask the viewer what caused the transfer before disclosing the intended reading.
 
@@ -138,7 +145,7 @@ Label people who only show layout. Include a new participant if they change reac
 
 Use the existing [acceptance record](../../review/delivery-review.md#acceptance-record) for the planned interval, exact source, film view, participants, observed frames and open findings. A partial capture can support the recorded frames of the passage. Give the independent reviewer the complete candidate and record their first 1× reading of the action, intent and consequence.
 
-Render with the same registry. Record the independent verdict after actual viewing. Take the reviewer, first reading and decision from the viewer's record. Use accepted or needs-repair for the decision.
+Render with the same registry. After viewing, set `$reviewer`, `$reading` and `$decision` from the viewer's record. Use `accepted` or `needs-repair`.
 
 ~~~powershell
 pnpm exec automovie render --module src/subjects.ts --subject ordinary-prop-exchange --out media/automovie/ordinary-prop-exchange
@@ -148,4 +155,4 @@ pnpm exec automovie check --subject ordinary-prop-exchange --require delivery
 
 Keep delivery pending while viewing or a material repair is open.
 
-Validate the installed build in both layouts before citing the example as played. Record the installed versions, executed commands and resulting media. [Capture cadence](../../visual-debugging/capture.md#times)
+Record installed versions, commands and media. Verify both standalone and workspace installations before claiming playback in both. [Capture cadence](../../visual-debugging/capture.md#times)

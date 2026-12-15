@@ -4,7 +4,7 @@ Judge the performed action in its catalog case, scene or finished film.
 
 ## Questions
 
-Use [diagnostic stills](../visual-debugging/capture.md#times) for spatial questions.
+Use [diagnostic stills](../visual-debugging/capture.md#times) for spatial detail and continuous playback at intended speed for pace.
 
 ### Form
 
@@ -18,7 +18,7 @@ Do posture, preparation, support and recovery read as this person's behavior and
 
 ### Pace
 
-Do each participant's speed, effort, spacing and timing perform what the beat shows? For skilled practice, do the cues, spacing, simultaneous responses and elapsed times match the study? Measure intervals and spacing at times sampled under [frame evaluation](frame-evaluation.md).
+Does each participant move at the speed, effort and spacing the beat requires? For skilled practice, do the cues, spacing, simultaneous responses and elapsed times match the study? Measure intervals and spacing at times sampled under [frame evaluation](frame-evaluation.md).
 
 ### Staging
 
@@ -30,6 +30,6 @@ What in the picture delivers the intended outcome?
 
 ## Findings
 
-Distinguish visible staging or physical defects from sub-perceptual numerical noise. When a motion holds its required contacts, silhouette, continuity and timing in the delivery camera, proceed rather than stalling over minor residual diagnostics that are invisible on screen, and record accepted diagnostics in the [acceptance record](../review/delivery-review.md#acceptance-record). Fix every error that visibly breaks contact, support, clearance, continuity or intent.
+Repair every visible defect, broken join and violated requirement. Accept a residual warning only when it reflects imperceptible numerical noise and support, contact, clearance, silhouette, timing, continuity and intent all hold. Record the warning and inspected frames in the [acceptance record](../review/delivery-review.md#acceptance-record).
 
 Record the time or frames, the failed requirement and the repair owner. Trace the cause under [correction rounds](../visual-debugging/correction-rounds.md#causes).

@@ -1,6 +1,6 @@
 # Retargeting
 
-Check a supplied clip against the prepared [rig](../3d-modeling/rigging.md) and its intended use. Retarget it when rest pose, proportions or target channels differ. Read the installed import and kinematics APIs.
+Check a supplied clip against the prepared [rig](../3d-modeling/rigging.md) and its intended use. Retarget it when rest pose, proportions or target channels differ. Check the [installed import and kinematics APIs](../development/sdk.md).
 
 ## Source and target meanings
 
@@ -18,9 +18,9 @@ Set root scale from meaningful dimensions, then confirm facing, root path, reach
 
 Bind supports and grasps to their actual ground or object frame. Check sliding, penetration, floating, reach, support transfer and release through the motion, using [physical feedback](physical-feedback.md) for supported correction.
 
-Inspect the actual body–object contacts at the act's critical stages and key body parts, rather than weighting every frame and part alike. Footskate cleanup that holds each plant by stretching the leg ([Kovar, Schreiner and Gleicher 2002](https://research.cs.wisc.edu/graphics/Gallery/kovar.vol/Cleanup)) does not suit a rigid rig, whose limbs cannot stretch.
+Inspect the body parts that meet the object at each critical stage. On a rigid rig, avoid [footplant corrections](https://research.cs.wisc.edu/graphics/Gallery/kovar.vol/Cleanup) that stretch the leg.
 
-Follow [frame evaluation](frame-evaluation.md) to check interpolation, root path and contacts at output times, extrema and cuts. Preserve interpolation, quaternions, scale and morph weights. Compare baked or simplified clips at output times and between-key extrema. See [glTF animation](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc#animations) for interchange.
+Preserve interpolation, quaternions, scale and morph weights. Compare root path, interpolation and contacts before and after baking or simplification at [output times](frame-evaluation.md), between-key extrema and cuts. For interchange, follow [glTF animation](https://github.com/KhronosGroup/glTF/blob/main/specification/2.0/Specification.adoc#animations).
 
 ## Acceptance
 

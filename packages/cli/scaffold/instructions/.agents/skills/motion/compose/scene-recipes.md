@@ -2,9 +2,11 @@
 
 Use the [carton exchange](ordinary-prop-exchange.md) to stage and verify a handoff across a counter.
 
-Compile and play a recipe with the project's installed package versions. Check their public JSDoc for argument names, available roles and defaults. Keep the choices that serve the beat and qualify changes in the delivery view.
+Play each recipe with the [installed SDK](../../development/sdk.md). Check changes to roles and parameters in the delivery view.
 
 ## Move a bottle
+
+<!-- @reference `AutoMovieMotionHumanHandling.pickUp` and `putDownPlaying` in `@automovie/motions`. -->
 
 Place a bottle with a named grip on a support within the performer's reach. Give the same prop subject to the pickup and placement.
 
@@ -24,6 +26,8 @@ Play both joins. Check that the entering support holds through contact and relea
 
 ## Layer a head tilt
 
+<!-- @reference `AutoMovieMotionHumanGait.walk`, `AutoMovieMotionHumanEveryday.headTilt` and `AutoMovieMotionHumanChainCore.over` in `@automovie/motions`. -->
+
 Play `AutoMovieMotionHumanGait.walk`. Use `over` to play `AutoMovieMotionHumanEveryday.headTilt` on its yielded head channel. Inspect the gait and head movement together and check that the head movement reads in the delivery camera. If the beat depends on a visible eyeline, use a supported gaze action or layer.
 
 For a seated or kneeling reaction, play the head tilt over the settled hold of `AutoMovieMotionHumanEveryday.sit` or `AutoMovieMotionHumanEveryday.kneel`. Check that the seat or knee support and any authored hand contact persist through the gesture.
@@ -32,7 +36,7 @@ For a seated or kneeling reaction, play the head tilt over the settled hold of `
 
 <!-- @reference `AutoMovieRenderHumanCartoon.prepareDriver` and `AutoMovieRenderHumanPolygon.createFigure` in `@automovie/render`. -->
 
-For a Polygon Man close-up, call `AutoMovieRenderHumanCartoon.prepareDriver` once per actor. Choose `blink` for the performed activity and give `gazeAt` the world position of the focus at each film second. Use `cues` to time expression changes. Sample the driver with the film second and the posed head's world transform, then pass its `head` and `expression` to the figure's `place` call. Inspect whether the target is readable in the delivery camera.
+For a polygon man close-up, call `AutoMovieRenderHumanCartoon.prepareDriver` once per actor. Choose `blink` for the performed activity and give `gazeAt` the world position of the focus at each film second. Use `cues` to time expression changes. Sample the driver with the film second and the posed head's world transform, then pass its `head` and `expression` to the figure's `place` call. Inspect whether the target is readable in the delivery camera.
 
 ## Cue a group response
 
@@ -44,8 +48,8 @@ Play `AutoMovieMotionHumanGroup.reactToCue` for each person who should keep watc
 
 For one performer approaching a person or a mark, use `AutoMovieMotionHumanGait.approach` with `avoid` subject IDs for already placed people along the route. Use `track: "pace"` to match a moving person's pace before closing to the final stop. Review the clearance and pace in the delivery camera.
 
-## Guard a moving opponent
+## Defend a point on court
 
 <!-- @reference `AutoMovieMotionHumanCourt.guard` in `@automovie/motions`. -->
 
-Compose the attacker first and play `AutoMovieMotionHumanCourt.guard` for the defender. Set `opponent`, `protect` and the required `gap` along the line toward the defended point. Use `contest` when the beat requires a free hand raised. Check the defender's spacing, steps and gaze through the played interval and both joins in the delivery camera.
+Compose the opposing player's movement first and play `AutoMovieMotionHumanCourt.guard` for the defender. Set `opponent`, `protect` and the required `gap` along the line toward the defended point. Use `contest` when the beat requires a free hand raised. Check the defender's spacing, steps and gaze through the played interval and both joins in the delivery camera.

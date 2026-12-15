@@ -1,10 +1,8 @@
 # Shots and cuts
 
-Choose views and cuts for the screenplay's action, pace and reveal order.
-
 ## Defaults
 
-Choose the view for what the audience needs to follow. A wide shot can show one person's movement opening space for another. A closer view can reveal a choice the wide conceals. Re-establish the layout when the audience needs its bearings.
+Choose shot size for the action, pace and reveal order. A wide shot can show one person opening space for another. Move closer to reveal a choice the wide conceals. Re-establish geography when needed.
 
 Choose camera height, point of view and movement for the action and delivery aspect ratio. Check which participant, cue or response the frame reveals or withholds.
 
@@ -24,7 +22,7 @@ Keep eyelines and screen direction across cuts. Cross the axis on screen through
 
 On a cut within an action, match positions, gaze and held objects. Break spatial continuity only for an intended audience effect.
 
-Cut when a new view changes what the audience can follow or feel. A held wide can sustain pressure as the relationships within it change. For a seamless cut, make the change of view legible. Default to a cut between scenes.
+Cut between scenes by default. Within a scene, hold the view until a change serves attention or emotion. Make the change legible even when the action continues.
 
 For a match cut, compare the last and first frames. Check whether position, shape or motion carries attention to the intended subject.
 

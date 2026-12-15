@@ -2,19 +2,13 @@
 
 Give each module explicit inputs and outputs, and any state outside motion an explicit owner.
 
-Use the installed packages' documented units, frames, ranges and defaults. Handle refusals at the input or decision that caused them.
-
 ## How the parts work together
 
-Compose an entity's fragments into capabilities named for what it does and to whom.
-
-Compose each person's performance from their prepared body, recorded proficiency and scene targets.
+Name each entity capability for what it does and to whom. For people, combine the prepared body, recorded proficiency and scene targets.
 
 Scenes, films and catalog cases compose capabilities and consequences. Keep calculations, constants, geometry, law imports and runtime selection with their owners. When a catalog case verifies a scene's capability, use the same capability and parameter kinds in both.
 
 Use [time sampling](../motion/frame-evaluation.md#sampling) for scheduled motion. Derive every random stream from the film's seed. Start a continuation from the prior film's final state snapshots.
-
-## One module
 
 Use one definition per subject or action, and vary it through parameters or a seed. Extend the definition when it lacks a parameter a use needs.
 
@@ -28,13 +22,13 @@ Actors who use overlapping floors or cross between supports cite the walkable su
 
 <!-- @reference `src/subjects.ts` registers both human motion readers. `AutoMovieCoreShot.defineShot` and `AutoMovieCoreShotContract.compileDefinedShot` in `@automovie/core`, `IAutoMovieCoreShotRuntime`'s `frameFormat` in `@automovie/interface`, and `AutoMovieRenderFlame.prepare`, `AutoMovieRenderSurfaceGraphic.prepare` and `IAutoMovieRenderFilmProduction` in `@automovie/render`. -->
 
-When customizing `src/subjects.ts`, pass both `AutoMovieMotionHumanVerdictInspection.read` and `readPreparedMotion` to `AutoMovieRenderFilm.subjects`. Check that the inspector shows prepared findings and verdicts for a registered shot with human motion.
+For human motion, expose the prepared performance and each performer's scene path through the mounted film's `humanPerformance` reader. Keep both `AutoMovieMotionHumanVerdictInspection.read` and `readPreparedMotion` in `src/subjects.ts`. Check prepared findings in the inspector and verdicts in capture.
 
 Define each shot with `AutoMovieCoreShot.defineShot` from the place's prepared stage, and compile it with `AutoMovieCoreShotContract.compileDefinedShot`. Give the runtime's `frameFormat` the film's `fps`, `width` and `height`.
 
 Mount a shot's flames with `AutoMovieRenderFlame.prepare` and its surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`. Call the graphics' `renderFeeds` with the film's `optics` from the film's `beforeDraw`, or its feed layers stay empty.
 
-Give a film whose `playback` has a transition a `seekShot` member.
+Implement `seekShot` for transitions in `playback`.
 
 ## Shared modules
 
@@ -44,7 +38,7 @@ Pass facts that vary by production as constructor inputs or parameters. Each con
 
 ## Documenting source
 
-Write doc comments under the [writing rules](../prompting/documentation.md).
+Apply the [writing rules](../prompting/documentation.md) to doc comments.
 
 Beside each authored value and relied-on default, name the fact or decision it realizes. Explain a staging choice that changes how a beat reads at the source that owns it. Cite the beat anchor and any governing study. For fixed text without an anchor, cite the scene file and identify the passage. Refer to that decision from dependent values.
 

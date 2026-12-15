@@ -5,7 +5,7 @@ description: Stages action, composes installed motions and checks the performed 
 
 # Programmed motion
 
-Compose the staged performance from installed action templates. Use the special cases below when the commission needs them.
+Start with [installed templates](compose/composition.md#selecting-an-implementation).
 
 ## Programming a scene
 
@@ -14,6 +14,7 @@ Compose the staged performance from installed action templates. Use the special 
 | [Programming a performance](performance.md) | Order work on a scene, film or standalone case |
 | [Staging](staging.md) | Read a scene's beats and block its movement |
 | [Composition](compose/composition.md) | Choose templates or commands and join actions |
+| [Shots and cuts](shots.md) | Choose views, transitions and continuity |
 | [Scene recipes](compose/scene-recipes.md) | Start from a staged example of installed roles |
 | [Refusals](compose/refusals.md) | Repair a refused composition |
 | [Cameras and lights](cameras-and-lights.md) | Frame the action and light the set |

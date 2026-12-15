@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanVerdicts,
   IAutoMovieProductionCheck,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -181,8 +182,8 @@ export function exchangeFilm(
   prepare: () => AutoMovieMotionHumanPerformance,
   mount: (
     performance: AutoMovieMotionHumanPerformance,
-  ) => ReturnType<IAutoMovieRenderFilm["create"]>,
-): IAutoMovieRenderFilm {
+  ) => ReturnType<IAutoMovieRenderFilm<IAutoMovieMotionHumanVerdicts.ISource>["create"]>,
+): IAutoMovieRenderFilm<IAutoMovieMotionHumanVerdicts.ISource> {
   return { durationSeconds: duration, fps, create: () => mount(prepare()) };
 }
 

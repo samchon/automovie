@@ -1,6 +1,6 @@
 # Authoring an action
 
-Compose a production template when public commands can express a needed interval that installed templates leave open. Keep a scene-specific playing in its composition. Put reusable templates under [source layout](../../development/source-layout.md#laws-interactions-and-consequences).
+Use [public commands](../../development/sdk.md) only for intervals no installed template covers. Place scene-specific and reusable actions under [source layout](../../development/source-layout.md#laws-interactions-and-consequences).
 
 ## Preparing with commands
 
@@ -10,7 +10,7 @@ For people, prepare the phases, base and parts through their public owners in `@
 
 When a command must fit over prepared parts, give it the context from `AutoMovieMotionHumanAuthoring.over`. Pass each prepared part to `prepareResult` once, as the base or in the parts list. For a whole action that can play over a carrier, set `overlay`. Declare the channels a carrier `yields`.
 
-For an animal, vehicle or fixture, use the corresponding public planning API in `@automovie/motions`, such as `AutoMovieMotionQuadruped`, `AutoMovieMotionBird`, `AutoMovieMotionFlock`, `AutoMovieMotionFish`, `AutoMovieMotionSnake`, `AutoMovieMotionVehicle`, `AutoMovieMotionAircraft` or `AutoMovieMotionRotorcraft`. A coarse form without an archetype takes the law of its kind. Report a missing primitive to its package owner. In the template, use public commands and kernels for fits, searches and other motion computation.
+For animals, vehicles and fixtures, use the planner for that kind in `@automovie/motions`, such as `AutoMovieMotionQuadruped` or `AutoMovieMotionVehicle`. Use public kernels for fitting and search.
 
 ## Entry and transitions
 
@@ -28,8 +28,8 @@ Use a command whose documented reach, clearance and refusal behavior serves the 
 
 ## Parameters and variation
 
-Use the documented defaults where they fit. Cite the production decision or observed value for an override. Vary through supported parameters and the film seed. Check that varied takes retain the required cues, contacts and outcome.
+[Document](../../development/modules.md#documenting-source) the decision or observation behind each override. Vary through supported parameters and the film seed. Check that varied takes retain the required cues, contacts and outcome.
 
 ## Checking the action
 
-Test the production's choices under [motion checks](../../development/testing.md#motion-checks). Play the action with its lead-in and consequence under [segment review](../segment-review.md#review-windows).
+Test the production's choices under [motion checks](../../development/testing.md#motion-checks). Include the lead-in and consequence in the action's segment review.

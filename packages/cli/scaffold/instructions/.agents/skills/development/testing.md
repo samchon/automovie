@@ -4,20 +4,20 @@ Test the production logic the change adds or affects using small typed inputs. D
 
 - Check scripted outcomes across seeds, and state hashes across repeated runs.
 - Test a rule or table on its own input domain.
-- Test geometry operators on made inputs under [construction](../3d-modeling/crafting/construction.md#tests).
+- Test geometry operators on synthetic inputs under [construction](../3d-modeling/crafting/construction.md#tests).
 - Check authored data with the installed validators.
 
 ## Motion checks
 
-Use fast tests for deterministic invariants: refusal and timing legality, custody and contact continuity, reach, clearance and camera coverage. Give unit tests of a custom action or row a stored or synthetic prepared body. Assert its timing, contacts and outcome. Test the production's choices with the installed vocabulary.
+Test refusals, timing, custody, contact continuity, reach, clearance and camera coverage. For a custom action or row, assert timing, contacts and outcome on a stored or synthetic prepared body. For an installed action, test how the production uses it.
 
-Passing tests never prove visual quality, practiced realism or readable staging, because numeric assertions do not show silhouette, framing or natural timing. Inspect those firsthand on captured frames, and continuous playback where available, in the commissioned scene or its catalog case.
+Inspect silhouette, framing, skilled technique and natural timing in the scene or catalog case. Use frames for spatial detail and continuous playback for pace. Keep unobserved judgments pending.
 
 ## Real code
 
 Exercise real code at the boundary named in the test. Keep internals intact. Use recordings as inputs only where the boundary accepts them.
 
-Judge visible results from the played case. Record media inspection and user observations in the acceptance record.
+Record inspections and user observations in the acceptance record.
 
 ## Files and runs
 
@@ -27,10 +27,10 @@ Run `pnpm test`, or select files by name with `pnpm test --include <term>` or `-
 
 ## Type checking
 
-Run at most one `ttsc --watch` (`pnpm run watch`) per repository or workspace, and start it only when none is running. Inside a workspace, run `pnpm run watch` from the workspace root rather than starting separate watches inside member productions.
+Reuse the repository's `ttsc --watch`. If none is running, start `pnpm run watch` once at the workspace root or standalone production root.
 
 ## Finishing a change
 
-Finish source work with the production's lint and test commands.
+Finish with `pnpm run lint` and `pnpm test` in the production.
 
 Verify preserved and changed behavior in its actual consumer. Inspect the affected stills when a change alters a picture.

@@ -1,7 +1,5 @@
 # Staging
 
-Stage screenplay beats in scene compositions. Recheck a scene after any change to its blocking, cameras or continuity.
-
 ## Reading the scene
 
 Read the scene's opening state, action and dialogue. Follow props, supports, entrances, exits, silence and off-screen action through the beats.
@@ -18,16 +16,16 @@ Read a supplied storyboard, sketch or reference image into numbers before author
 
 Route a walk through a built set with `AutoMovieCoreBuiltRoute.plan` from `@automovie/core`. Pass each walker's radius and height, the shot second it walks at and any staged obstacles. Then pass its waypoints to the path walk or the crowd goal, and choose the gait from each leg. Fix a refusal at the set record or the blocking it names, never by hand-placing points around it.
 
-Use [composition](compose/composition.md#choosing-movement) for each person's actions and reactions. In a silent 3D motion-hint pass, back spoken beats with physical and facial acting instead of holding a bare stand, because silent frames carry cause and reaction through visible movement alone. Preserve authored pauses and anticipation.
+## Acting
 
-Open and sustain every active scene in a posture that fits the ongoing activity, reserving an upright arms-at-sides stand or an unlayered look for beats where the screenplay calls for attention or formal stillness. When a beat calls for active engagement, enter through a pre-roll cut-in, a ready or guarded stance or a living idle, and inspect every visible performer including secondary and background cast.
+Choose [movement](compose/composition.md#choosing-movement) for each performer, including off-screen behavior. In silent hints, make the causes and reactions in spoken beats visible through gesture and facial acting. Preserve pauses and anticipation.
 
-Give each person purposeful behavior, including off camera, while preserving authored stillness. In multi-actor scenes, carry every visible background actor or group across the scene's beats with spacing, focus, reaction and resolution rather than placing them once at scene opening, because background actors left at their opening mark stay frozen through active beats.
+Enter active beats in motion, a ready stance or a purposeful idle. Reserve a bare stand or isolated look for intended attention or stillness. Inspect every visible performer. Carry background groups through each beat with spacing, focus, reaction and resolution.
 
 When the screenplay leaves an approach open, compare who closes the distance and who holds position. Choose the blocking that makes the intended initiative readable.
 
-When the screenplay calls for stylized, exaggerated or imaginative movement beyond literal everyday biomechanics, realize the beat through camera framing, timing, expressive poses and custom commands, and verify in the delivery camera that the silhouette and rhythm read as intended.
+For stylized movement beyond everyday biomechanics, use framing, timing, expressive poses and custom commands where installed actions fall short. Check silhouette and rhythm in the delivery view.
 
 Give each entity one transform owner. Fix reach and scale at their owners while preserving the authored outcome.
 
-Frame and light the blocked scene under [cameras and lights](cameras-and-lights.md).
+[Frame and light](cameras-and-lights.md) the action. Recheck the scene after changes to blocking, camera or continuity.

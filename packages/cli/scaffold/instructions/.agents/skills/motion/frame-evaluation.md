@@ -1,10 +1,8 @@
 # Frame evaluation
 
-Use the installed engine and renderer to map film time to frame schedules, trims, transitions and shot-local time.
-
 ## Output time and performance
 
-Keep output frame, output time, shot-local time and simulation time distinct. Convert once through the output frame rate and the shot's placement. Give each shot in a transition its own local time and evaluated state.
+Keep output frame, output time, shot-local time and simulation time distinct. Use the installed engine and renderer to convert once through frame rate, placement and trims. Give each shot in a transition its own local time and evaluated state.
 
 Schedule participants, camera and sound from the same resolved events. Give fixed times a source in the commission, screenplay or composed edit. Keep other placements relative to resolved events. A contact or interruption can fall between output frames. Keep the event's time and sample on either side when verifying the join.
 
@@ -14,7 +12,7 @@ Verify the first and last frames and both sides of cuts and trims against the pl
 
 ## Sampling
 
-Prepare the film's schedule once from its fixed inputs. Sample it by output time. Give picture and control channels the same schedule and evaluated state.
+Prepare one schedule from fixed inputs. Sample it by output time and share the evaluated state across picture and control channels.
 
 Before seeking, retrying or splitting a render, locate state carried between frames. Prepare that response from its initial state or read a supported playback archive.
 

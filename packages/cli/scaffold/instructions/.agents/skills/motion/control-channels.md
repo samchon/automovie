@@ -1,20 +1,18 @@
 # Control channels
 
-Render control channels from the performance. Use the chosen model's documentation to identify the channels it accepts.
+Match the [installed SDK](../development/sdk.md) outputs to the receiver's documented input formats. Report missing essential channels to the user.
 
 ## Channels to render
 
 <!-- @reference [DiffusionRenderer](https://arxiv.org/abs/2501.18590) uses geometry and material buffers as rendering inputs. [ControlNet](https://github.com/lllyasviel/ControlNet) shows that each conditioning mechanism has a concrete input contract. -->
 
-Render only the receiver's required channels. Use outlines for edge inputs and scene-projected points for exact tracks.
+Render only commissioned channels the receiver needs. Use outlines for edge inputs and scene-projected points for exact tracks.
 
 The `albedo` pass shows each drawn material's unlit base color on black. Check whether the coarse or detailed material carries the color the receiver needs. The pass omits roughness, metalness and emission.
 
-Read the installed packages' documentation for what each channel outputs. A mode name or a plausible image does not establish the representation another tool expects. When no installed path produces an essential channel, tell the user.
+In coarse beauty guides, light [solid colors](../development/entities.md#coarse-first) for volume. Omit overlays, textures and lettering. Authored surface graphics, flat lettering included, draw only in the beauty, mask and `graphics` passes. The mask gives flames, screens and lettering their own ids, and depth carries open flames. A lantern's globe hides its flame from every pass but beauty.
 
-Light coarse forms to show volume. Use [entity colors](../development/entities.md#coarse-first) and omit overlays, textures and lettering. Authored surface graphics, flat lettering included, draw only in the beauty, mask and `graphics` passes. The mask gives flames, screens and lettering their own ids, and depth carries open flames. A lantern's globe hides its flame from every pass but beauty.
-
-Render from the scene any control mask a video request asks for, never estimate it from pictures.
+Render requested masks from the scene. Never estimate them from pictures.
 
 ## Dense channels
 
