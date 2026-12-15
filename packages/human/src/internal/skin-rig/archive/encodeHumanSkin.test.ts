@@ -368,11 +368,9 @@ describe("prepared skin archive", (): void => {
   });
 
   test("changes the archive version with prepared output", (): void => {
-    // Version 53 verified in CI run 49408271926 (job 152076252136); version 54
-    // repins during batch verification after pre-compact tongue baking.
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [53, "1fe510c1902fbd2becb8efff4c43eda7d9517402262532efb0fe8388078bb43a"],
+      [54, "666da89b96f445f05a402e051d729277336174755c9b701c76555fa8f5a89c44"],
     );
   });
 });
