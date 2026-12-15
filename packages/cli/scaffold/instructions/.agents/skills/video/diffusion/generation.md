@@ -1,6 +1,6 @@
 # Generation
 
-Submit [requests](requests.md) only after the screenplay and hint meet the generation prerequisites.
+Before short screenplay acceptance, limit [requests](requests.md) to the shortest trial needed to test each uncertain essential cue in a commissioned performance. Respect the authorized budget, media rights and submission permissions.
 
 ## Requests
 
@@ -8,7 +8,7 @@ Submit [requests](requests.md) only after the screenplay and hint meet the gener
 
 For an unproven cue, try the planned inputs on one representative request within the authorized budget. Decode the take and compare cue, identity and action. For native sound, [listen](../../audio/listening.md#listening-and-acceptance) with picture.
 
-Correct source, input or model failures before preparing further requests. Reuse a take that passes adoption checks.
+Correct source, input or model failures before preparing further requests. Reuse a trial take only after checking it against the accepted screenplay and reviewed hint and passing [adoption checks](#inspection-and-choice).
 
 ### Submission
 

@@ -8,7 +8,7 @@ Choose the [endpoint](models.md#choose-an-endpoint) before programming controls 
 
 ## Prerequisites
 
-Work from the accepted screenplay revision required by its [route](../../story/workflow/routes.md#completion). Clear [segment review](../../motion/segment-review.md) for the submitted hint interval.
+Clear [segment review](../../motion/segment-review.md) for every submitted hint interval. Production requests and take adoption require the screenplay revision accepted under its [route](../../story/workflow/routes.md#completion).
 
 ## Steps
 
@@ -25,6 +25,6 @@ Write the [shared description](prompts.md#shared-description). Prepare the [cano
 
 ### Generate and finish
 
-For an unproven cue, [try a representative shot](generation.md#first-path) before preparing the rest. Use the result to set the detail subsequent hints need.
+For commissioned performance, [test uncertain essential cues](generation.md#first-path) before accepting a short screenplay. For any remaining unproven cue, try a representative shot before preparing the rest. Use the result to set the detail subsequent hints need.
 
 [Submit](generation.md#submission) requests and [inspect](generation.md#inspection-and-choice) takes before [finishing](finishing.md).
