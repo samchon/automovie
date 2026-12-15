@@ -124,4 +124,100 @@ describe("prepareHumanRestMeshQuery", (): void => {
     assert.equal(query.isInside([0, 0, 0]), false);
     assert.equal(query.cast([0, 0, 0], [1, 0, 0]), Infinity);
   });
+
+  test("work-count guard: BVH prunes distant unrelated geometry and scales sublinearly with triangle count", (): void => {
+    function measureQueryPositionReads(
+      subdiv: number,
+      withDistantBox: boolean,
+    ): {
+      castReads: number;
+      insideReads: number;
+      distantReads: number;
+      triCount: number;
+    } {
+      const base: { positions: number[]; indices: number[] } = subdividedBox(
+        0.35,
+        0.8,
+        0.25,
+        subdiv,
+      );
+      const positions: number[] = base.positions.slice();
+      const indices: number[] = base.indices.slice();
+      const distantStart: number = positions.length;
+      if (withDistantBox) {
+        const extra: { positions: number[]; indices: number[] } = subdividedBox(
+          0.35,
+          0.8,
+          0.25,
+          4,
+        );
+        const vertexOffset: number = positions.length / 3;
+        for (let i: number = 0; i < extra.positions.length; i += 3) {
+          positions.push(
+            extra.positions[i]! + 10,
+            extra.positions[i + 1]!,
+            extra.positions[i + 2]!,
+          );
+        }
+        for (let i: number = 0; i < extra.indices.length; ++i)
+          indices.push(extra.indices[i]! + vertexOffset);
+      }
+
+      let counting: boolean = false;
+      let totalReads: number = 0;
+      let distantReads: number = 0;
+      const trackedPositions: ArrayLike<number> = new Proxy(positions, {
+        get(target: number[], prop: string | symbol): unknown {
+          if (counting && typeof prop === "string") {
+            const idx: number = Number(prop);
+            if (Number.isInteger(idx)) {
+              ++totalReads;
+              if (idx >= distantStart) ++distantReads;
+            }
+          }
+          return Reflect.get(target, prop);
+        },
+      });
+      const query: IHumanRestMeshQuery = prepareHumanRestMeshQuery(
+        trackedPositions,
+        indices,
+      );
+      counting = true;
+      const hit: number = query.cast([0, 0, 0], [1, 0, 0]);
+      const castReads: number = totalReads;
+      totalReads = 0;
+      const inside: boolean = query.isInside([0, 0, 0]);
+      const insideReads: number = totalReads;
+      counting = false;
+      assert.ok(Math.abs(hit - 0.35) <= 1e-12);
+      assert.equal(inside, true);
+      return {
+        castReads,
+        insideReads,
+        distantReads,
+        triCount: indices.length / 3,
+      };
+    }
+
+    const base4: ReturnType<typeof measureQueryPositionReads> =
+      measureQueryPositionReads(4, false);
+    const base4WithDistant: ReturnType<typeof measureQueryPositionReads> =
+      measureQueryPositionReads(4, true);
+    const fine8: ReturnType<typeof measureQueryPositionReads> =
+      measureQueryPositionReads(8, false);
+
+    // Adding an unrelated distant box must incur zero query reads on its vertices.
+    assert.equal(base4WithDistant.distantReads, 0);
+    assert.equal(base4WithDistant.castReads, base4.castReads);
+    assert.equal(base4WithDistant.insideReads, base4.insideReads);
+    // Quadrupling triangle count (192 -> 768) must keep ray and parity reads strictly sublinear.
+    assert.ok(
+      fine8.castReads < base4.castReads * 2.5,
+      `expected sublinear BVH cast reads: n4=${base4.castReads}, n8=${fine8.castReads}`,
+    );
+    assert.ok(
+      fine8.insideReads < base4.insideReads * 2.5,
+      `expected sublinear BVH inside reads: n4=${base4.insideReads}, n8=${fine8.insideReads}`,
+    );
+  });
 });
