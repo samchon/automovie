@@ -9,7 +9,7 @@ Choose a representation for each part by the dimensions, motion and silhouette i
 | Code CAD | Made of dimensions, such as furniture or a building |
 | Lofted sections | Section changes along an axis, as in a limb or bottle |
 | Procedural grammar or scattering | Repeats such as fences or foliage |
-| Implicit surfaces | Blended masses that never deform |
+| Implicit surfaces such as [metaballs](#metaballs) | Rounded masses that blend into one rigid part |
 | Formula fields, such as displacement | Fine detail over any of these |
 
 Combine methods at shared connections. For a car door, dimension the opening, hinge axis and latch from the body frame. Loft the outer panel to the door rim and attach the trim in the door frame.
@@ -19,6 +19,20 @@ Identify which geometry supplies mass, collision and contact sites. Count each p
 Compare placement bounds and support surfaces with detail off and on. Even a decorative mesh without mass can extend a desk's bounds. Check that objects still rest on the intended tabletop and that the desk fits its space.
 
 Build code CAD from dimensioned primitives with extrusion, revolution, sweeps and Boolean operations. Use installed operations or an established kernel for Booleans and offsets. Generate vertices and faces from dimensioned formulas, and draw the construction beside the result to trace defects to their inputs.
+
+## Metaballs
+
+<!-- @reference AutoMovieCoreMetaball.prepare and AutoMovieCoreMetaball.test.ts define the extraction checks. [Blender's compact cubic kernel](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L401) gives the radial falloff. -->
+
+Choose metaballs when moving a rounded mass should reshape its neighbours. Loft the part when a section or guide must keep its profile. Keep a fixed mesh when deformation needs stable vertex identities.
+
+Group only masses that may fuse in one field. Give a removable cap its own field. Use metres for local centres, support radii and grid spacing. For an isolated ball of strength 8, set the support radius to `Math.SQRT2 * surfaceRadius`.
+
+Call `AutoMovieCoreMetaball.prepare({ version: 1, balls })` after each edit. Overlapping supports add density. Check the intended boundary points with `sample(point)` on the prepared field. The surface lies where density equals one.
+
+Call `extract({ spacing })` on the same prepared field for each resolution. Check `success` before using the indexed mesh. On failure, report `errors` and keep any returned mesh for diagnosis only. For an unresolved gap or branch, try finer spacing within the work budget. If the budget cannot resolve it, report the feature as unresolved.
+
+Check for missing branches and unintended bridges at each delivery resolution. Compare the mesh with the field at the narrowest gaps. Apply [form inspection](../inspection.md#measures) to the assembled parts.
 
 ## Definition and dimensions
 

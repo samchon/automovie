@@ -11,6 +11,7 @@ Craft the form in code when controlled dimensions, functional parts or a designe
 | --- | --- |
 | [Construction](construction.md) | Choose a form, then build, size, test or refine it |
 | [Lofting](lofting.md) | Loft a form through related sections and guides |
-| [Mesh recovery](recovery.md) | Rebuild a fixed mesh as parametric curves or surfaces |
+| [Metaballs](construction.md#metaballs) | Blend rounded volumes from authored centres and radii |
+| [Mesh recovery](recovery.md) | Fit curves, surfaces or metaballs to a fixed mesh |
 
 Organize parts and groups by [Modularization](../modularization.md).

@@ -21,9 +21,13 @@ Extract observations algorithmically and fit compact coefficients that preserve 
 
 ## Rounded volumes
 
-Use `AutoMovieRecoveryObservation.observeMetaballs` for editable local volume on a closed prop. Supply one consistently oriented shell per component ID in the same registered millimetre frame. Give a removable cap its own field so its density cannot fuse with the body. An isolated strength-eight element has visible radius equal to its support radius divided by the square root of two.
+<!-- @reference AutoMovieRecoveryObservation.observeMetaballs and metaballComponent, AutoMovieRecoveryReconstruction.reconstructMetaballs and compareMetaballs. -->
 
-Save the returned artifact as JSON. Regenerate with `AutoMovieRecoveryReconstruction.reconstructMetaballs` at the requested metre spacing. After changing a centre or radius, regenerate and call `compareMetaballs` against the retained source. Inspect fit termination, extraction findings, component topology and uncovered area in both directions. Check narrow gaps and branches directly. A sampled maximum cannot certify continuous clearance.
+Fit [metaballs](construction.md#metaballs) with `AutoMovieRecoveryObservation.observeMetaballs` when a closed prop needs local volume edits. Supply one consistently oriented shell per component ID in the same registered millimetre frame. Treat the fitted balls as one possible decomposition. Their IDs do not identify functional controls.
+
+Inspect fit termination and unresolved IDs before saving the artifact as JSON. Replay it with `AutoMovieRecoveryReconstruction.reconstructMetaballs` at the requested spacing in metres. After editing a centre or radius, replay the updated JSON. Report errors on refusal. Inspect each part's extraction diagnostics and name any missing parts in a partial replay.
+
+Call `AutoMovieRecoveryReconstruction.compareMetaballs` against the retained source for each replay. Check component topology and uncovered area in both directions. Source samples can reveal a lost branch and replay samples a bridge across a gap. A sampled maximum cannot certify continuous clearance.
 
 For a separate curve deliverable, pass each regenerated surface through `AutoMovieRecoveryObservation.metaballComponent` to obtain registered millimetre triples, then `prepareInput` and `observeMesh`. Recompute loop correspondence from the new cuts after every edit. Preserve concavity and report missing domains, holes and unresolved splits. Keep the editable field separately from the curve bundle.
 
