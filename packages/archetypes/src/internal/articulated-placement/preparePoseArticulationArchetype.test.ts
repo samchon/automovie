@@ -56,3 +56,44 @@ test("poses at rest without travel, and projects the same frames as the full pos
   const state = new Map([["hinge", 45]]);
   assert.deepEqual(requireArchetypeFixture(POSE.project(state)).frame("hinge"), requireArchetypeFixture(POSE(state)).affordances[0]?.frame);
 });
+
+// Work-count guard on the part index: a fresh model builds it once at
+// construction, a reposed model on its first moved pose or projection, and
+// neither again. Only a rest pose, which returns the rest parts, reads them.
+test("indexes the rest parts once, eagerly when fresh and on first motion when reposed, across interleaved poses", (): void => {
+  for (const reposed of [false, true]) {
+    let partReads: number = 0;
+    const pose = preparePoseArticulationArchetype(
+      "door",
+      {
+        get parts(): IAutoMovieModelPart[] {
+          ++partReads;
+          return [LEAF, FRAME];
+        },
+        affordances: [HINGE],
+      },
+      reposed ? new Map([["hinge", 0]]) : undefined,
+    );
+    assert.equal(partReads, reposed ? 0 : 1);
+    // The index read once, plus one read per rest pose of a reposed model.
+    let restPoses: number = 0;
+    const states: readonly number[] = [90, 0, 45, 120, 30, 90];
+    for (const [k, degrees] of [...states, ...[...states].reverse()].entries()) {
+      const state: ReadonlyMap<string, number> = degrees === 0 ? new Map() : new Map([["hinge", degrees]]);
+      // The leaf 1 m along +X of the hinge turns about +Y.
+      const radians: number = (degrees * Math.PI) / 180;
+      if (k % 2 === 0) {
+        if (reposed && degrees === 0) ++restPoses;
+        const leaf = requireArchetypeFixture(pose(state)).parts[0]?.transform?.translation;
+        assert.ok(leaf !== undefined);
+        assert.ok(Math.hypot(leaf.x - 1 - Math.cos(radians), leaf.y, leaf.z + Math.sin(radians)) <= ROUNDING, `${degrees}`);
+      } else {
+        // A hinge turns about its own origin, which stays put.
+        const hinge = requireArchetypeFixture(pose.project(state)).frame("hinge");
+        assert.ok(hinge !== undefined && Math.hypot(hinge.translation.x - 1, hinge.translation.y, hinge.translation.z) <= ROUNDING);
+      }
+      assert.equal(partReads, 1 + restPoses, `${reposed} ${degrees}`);
+    }
+    assert.equal(restPoses, reposed ? 1 : 0);
+  }
+});

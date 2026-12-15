@@ -80,6 +80,46 @@ describe("prepareCrossingsQuadrupedPoleSwing", (): void => {
     assert.ok(apex !== undefined && apex > 0.17, String(apex));
   });
 
+  // Work-count guard: no stage reads the trajectory before its apex is asked
+  // for, and the apex reads the shown trajectory and the aim once per fixed
+  // knot, however many poles the footing adds.
+  test("defers every trajectory read to the apex and reads each knot once regardless of irrelevant poles", (): void => {
+    const shares: number = 48;
+    function measure(poles: readonly AutoMovieArchetypeQuadrupedFooting.IPole[]): { apex: number; shown: number[]; aims: number } {
+      const shown: number[] = [];
+      let aims: number = 0;
+      const counted = (seconds: number): AutoMovieArchetypeTrajectory.IState => {
+        shown.push(seconds);
+        return PLAN.at(seconds);
+      };
+      const crossings = prepareCrossingsQuadrupedPoleSwing(footing(poles), [PASTERN], counted);
+      assert.ok(crossings !== undefined);
+      const swing = crossings("leftFore", CHAIN)(() => {
+        ++aims;
+        return aim();
+      }, 1.5, 2);
+      assert.deepEqual([shown.length, aims], [0, 0]);
+      return { apex: swing(), shown, aims };
+    }
+    const far: AutoMovieArchetypeQuadrupedFooting.IPole[] = [40, 60, 80, 100].flatMap((x: number) => [rail(6, x), rail(6, -x)]);
+    const single = measure([rail(6)]);
+    const crowded = measure([rail(6), ...far]);
+    const missed = measure(far);
+    // One read per lifted knot strictly inside the swing, never repeated.
+    for (const { shown, aims } of [single, crowded, missed]) {
+      assert.ok(shown.length > 0 && shown.length < shares, String(shown.length));
+      assert.equal(aims, shown.length);
+      assert.equal(new Set(shown).size, shown.length);
+      for (const seconds of shown) assert.ok(seconds > 1.5 && seconds < 2, String(seconds));
+    }
+    assert.deepEqual(crowded.shown, single.shown);
+    assert.deepEqual(missed.shown, single.shown);
+    // Far poles change neither the work nor the apex; alone they need none.
+    assert.equal(crowded.apex, single.apex);
+    assert.ok(single.apex > 0.17, String(single.apex));
+    assert.equal(missed.apex, 0);
+  });
+
   test("refuses a limb whose terminal is not a rigid bar", (): void => {
     const crossings = prepareCrossingsQuadrupedPoleSwing(footing([rail(6)]), [PASTERN], PLAN.at);
     assert.throws(() => crossings?.("rightFore", CHAIN), RangeError);

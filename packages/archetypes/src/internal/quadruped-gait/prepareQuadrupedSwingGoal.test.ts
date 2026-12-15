@@ -142,6 +142,65 @@ describe("prepareQuadrupedSwingGoal", (): void => {
     near(goal.z, 1.25, "z");
     assert.equal(goal.lift, 0);
   });
+
+  // Work-count guard for a fixed displayed trajectory: each swing's pole
+  // clearance is prepared and evaluated once while preparing, and sampling
+  // repeated, reversed and interleaved phases reads neither it nor the
+  // trajectory again. A raised clearance must still reach the lift.
+  test("evaluates each swing's clearance once at preparation and never while sampling", (): void => {
+    const counts = { shown: 0, prepared: 0, evaluated: 0 };
+    const windows: [number, number][] = [];
+    function prepare(apex: number): ReturnType<typeof prepareQuadrupedSwingGoal> {
+      return prepareQuadrupedSwingGoal(
+        {
+          ...TRACK,
+          shown: (seconds: number): AutoMovieArchetypeTrajectory.IState => {
+            ++counts.shown;
+            return PLAN.at(seconds);
+          },
+        },
+        {
+          limb: "leftFore",
+          rest: REST,
+          clear: (point: IAutoMovieVector3): IAutoMovieVector3 => point,
+          crossings: (_aim, off: number, on: number): (() => number) => {
+            ++counts.prepared;
+            windows.push([off, on]);
+            return (): number => {
+              ++counts.evaluated;
+              return apex;
+            };
+          },
+          goal: (_t, value) => ({ success: true, value }),
+          tuck: (goal: IQuadrupedRidePoseGoal): IQuadrupedRidePoseGoal => goal,
+        },
+      );
+    }
+    const low = prepare(0);
+    const swings: number = counts.prepared;
+    // Every swing that leaves the floor inside the four strides, each once.
+    assert.ok(swings > 0);
+    assert.equal(counts.evaluated, swings);
+    assert.equal(new Set(windows.map(([off, on]) => `${off}:${on}`)).size, swings);
+    const high = prepare(0.5);
+    assert.deepEqual(counts, { shown: 0, prepared: 2 * swings, evaluated: 2 * swings });
+    const settled = { ...counts };
+
+    const phases: readonly number[] = [1.75, 1.2, 2.75, 0.5, 3.75, 1.5, 2, 0.875];
+    for (const phase of [...phases, ...[...phases].reverse(), 1.75, 2.75]) {
+      const notice = (finding: { reason: string }): void => assert.fail(finding.reason);
+      const lifted = high(PLAN.at(phase), phase, phase, notice);
+      const plain = low(PLAN.at(phase), phase, phase, notice);
+      assert.ok(lifted !== null && plain !== null);
+      near(lifted.z, plain.z, `z at ${phase}`);
+      // Mid-swing at whole rise: the gait lifts 0.2 m, the clearance 0.5 m.
+      if (phase % 1 === 0.75) {
+        near(plain.lift, 0.2, `lift at ${phase}`);
+        near(lifted.lift, 0.5, `cleared lift at ${phase}`);
+      }
+    }
+    assert.deepEqual(counts, settled);
+  });
 });
 
 describe("prepareQuadrupedSwingGoal from a standing start", (): void => {
