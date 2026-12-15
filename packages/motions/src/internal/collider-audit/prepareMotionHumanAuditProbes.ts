@@ -57,6 +57,7 @@ export function prepareMotionHumanAuditProbes(
         AutoMovieCoreVector3.subtract(a.pose.position, pose.position),
       );
       const minimum: number = typeof output === "number" ? output : 0;
+      const values: Float64Array | undefined = typeof output === "number" ? undefined : output;
       let peak: number = 0;
       const rx: number = rotation.x;
       const ry: number = rotation.y;
@@ -87,7 +88,8 @@ export function prepareMotionHumanAuditProbes(
       // A single solid's inset box applies to every probe. Test each
       // coordinate as it becomes available, before rotating the next one.
       // Full readings must still write every depth and requested room.
-      const single: boolean = typeof output === "number" && shapeCount === 1 && !wantRoom;
+      const single: boolean = values === undefined && shapeCount === 1 && !wantRoom;
+      const perShape: boolean = !wantRoom && !single;
       const minX: number = single ? bounds[0]! + minimum : -Infinity;
       const minY: number = single ? bounds[1]! + minimum : -Infinity;
       const minZ: number = single ? bounds[2]! + minimum : -Infinity;
@@ -97,17 +99,18 @@ export function prepareMotionHumanAuditProbes(
       if (minX > maxX || minY > maxY || minZ > maxZ) return 0;
       for (let k: number = 0; k < probes.length; k++) {
         const probe: IAutoMovieVector3 = probes[k]!;
-        const lx: number = posX + m00 * probe.x + m01 * probe.y + m02 * probe.z;
-        if (lx < minX || lx > maxX) continue;
-        const ly: number = posY + m10 * probe.x + m11 * probe.y + m12 * probe.z;
-        if (ly < minY || ly > maxY) continue;
-        const lz: number = posZ + m20 * probe.x + m21 * probe.y + m22 * probe.z;
-        if (lz < minZ || lz > maxZ) continue;
+        const { x, y, z }: IAutoMovieVector3 = probe;
+        const lx: number = posX + m00 * x + m01 * y + m02 * z;
+        if (single && (lx < minX || lx > maxX)) continue;
+        const ly: number = posY + m10 * x + m11 * y + m12 * z;
+        if (single && (ly < minY || ly > maxY)) continue;
+        const lz: number = posZ + m20 * x + m21 * y + m22 * z;
+        if (single && (lz < minZ || lz > maxZ)) continue;
         let local: IAutoMovieVector3 | undefined;
         let deepest: number = peak;
         let roomy: number = -Infinity;
         for (let s: number = 0; s < shapeCount; s++) {
-          if (!wantRoom && !single) {
+          if (perShape) {
             const b: number = s * 6;
             if (
               lx < bounds[b]! + minimum ||
@@ -155,9 +158,9 @@ export function prepareMotionHumanAuditProbes(
           }
           if (inside !== Infinity && inside > deepest) deepest = inside;
         }
-        if (typeof output === "number") {
+        if (values === undefined) {
           if (deepest >= minimum) peak = deepest;
-        } else output[k] = deepest;
+        } else values[k] = deepest;
         if (wantRoom) room![k] = roomy;
       }
       return peak;

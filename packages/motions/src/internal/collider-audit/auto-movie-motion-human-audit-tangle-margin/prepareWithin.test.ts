@@ -136,7 +136,9 @@ describe("prepareWithin", () => {
     assert.equal(peak([counted], cube, 0.1), 0);
     assert.equal(reads, 0);
     assert.ok(Math.abs(peak([counted], cube, HALF) - HALF) <= ROUNDING);
-    assert.ok(reads > 0);
+    assert.equal(reads, 1);
+    depths([counted], cube, new Float64Array(1));
+    assert.equal(reads, 2);
     const room: Float64Array = new Float64Array(probes.length);
     const values: Float64Array = depths(probes, cube, room);
     for (const [index, expected] of [0.03, 0.01, 0].entries()) {
