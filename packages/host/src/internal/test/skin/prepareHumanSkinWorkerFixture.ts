@@ -21,7 +21,10 @@ import type { IHumanSkinContactWorkerDispatch } from "../../page/IHumanSkinConta
  */
 export function prepareHumanSkinArchive(
   spec: unknown,
-  host?: { readonly runContact?: IHumanSkinContactRunner },
+  host: {
+    readonly runContact?: IHumanSkinContactRunner;
+    readonly digest: (payload: Uint8Array) => Uint8Array;
+  },
 ): { identity: string; archive: Uint8Array } {
   const count: number =
     typeof spec === "object" &&
@@ -134,9 +137,12 @@ export function prepareHumanSkinArchive(
   const identity: string = `sha256:${createHash("sha256")
     .update(JSON.stringify(spec ?? null))
     .digest("hex")}`;
+  const payload: Buffer = Buffer.from(bodyBytes);
+  if (!createHash("sha256").update(payload).digest().equals(host.digest(payload)))
+    throw new Error("Incorrect archive trailer digest.");
   const archive: Uint8Array = Buffer.concat([
     Buffer.from(identity, "utf8"),
-    Buffer.from(bodyBytes),
+    payload,
   ]);
   return { identity, archive };
 }

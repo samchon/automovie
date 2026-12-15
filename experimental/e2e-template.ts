@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -24,6 +25,7 @@ function main(): void {
       path.join(temporary, "tarballs"),
     );
     const overrides: string = workspaceOverrides(archives);
+    checkStandaloneLauncher(path.join(temporary, "launcher"), archives);
     const production: string = path.join(temporary, "production");
     pnpm(workspace, ["run", "automovie", "create", production]);
 
@@ -41,6 +43,56 @@ function main(): void {
   } finally {
     fs.rmSync(temporary, { recursive: true });
   }
+}
+
+/** Check the launcher tarball outside every SDK dependency tree. */
+function checkStandaloneLauncher(
+  directory: string,
+  archives: ReadonlyMap<string, string>,
+): void {
+  const launcher: string | undefined = archives.get("automovie");
+  const template: string | undefined = archives.get("@automovie/template");
+  assert.ok(launcher && template);
+  fs.mkdirSync(directory);
+  fs.writeFileSync(
+    path.join(directory, "package.json"),
+    JSON.stringify({ private: true, dependencies: { automovie: launcher } }),
+  );
+  fs.writeFileSync(
+    path.join(directory, "pnpm-workspace.yaml"),
+    workspaceOverrides(new Map([["@automovie/template", template]])),
+  );
+  pnpm(directory, ["install", "--ignore-scripts", "--no-frozen-lockfile"]);
+  // Isolate module lookup from the checkout's pnpm shim and global packages.
+  const result: ReturnType<typeof spawnSync> = spawnSync(
+    process.execPath,
+    [
+      "--no-global-search-paths",
+      "--input-type=module",
+      "--eval",
+      `import assert from "node:assert/strict";
+       import { createRequire } from "node:module";
+       import { AutoMovieCliCommand, AutoMovieCliScaffold } from "automovie";
+       const load = createRequire(import.meta.resolve("automovie"));
+       for (const name of ["@automovie/host", "@automovie/core", "@automovie/interface"])
+         assert.throws(() => load.resolve(name), { code: "MODULE_NOT_FOUND" });
+       assert.equal(AutoMovieCliScaffold.deriveProjectName("film"), "film");
+       assert.deepEqual(AutoMovieCliCommand.readArguments(["--help"]), { command: "help" });
+       assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "create", "studio", "--workspace"]), 0);
+       process.chdir("studio");
+       assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "add", "shorts/film"]), 0);`,
+    ],
+    { cwd: directory, stdio: "inherit" },
+  );
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0);
+  const production: { devDependencies: Record<string, string> } = JSON.parse(
+    fs.readFileSync(
+      path.join(directory, "studio", "movies", "shorts", "film", "package.json"),
+      "utf8",
+    ),
+  );
+  assert.equal(production.devDependencies["@automovie/host"], "catalog:automovie");
 }
 
 /*

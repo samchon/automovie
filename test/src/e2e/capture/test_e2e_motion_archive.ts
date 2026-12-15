@@ -1,4 +1,4 @@
-import { AutoMovieCliInspect, type AutoMovieCliInspectTypes } from "automovie";
+import { AutoMovieCliInspect, type AutoMovieCliInspectTypes } from "@automovie/host";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -11,7 +11,7 @@ import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 export async function test_e2e_motion_archive(): Promise<void> {
   const repo: string = repositoryRoot();
   const root: string = path.join(repo, "test");
-  const load: NodeJS.Require = createRequire(path.join(repo, "packages", "cli", "package.json"));
+  const load: NodeJS.Require = createRequire(path.join(repo, "packages", "host", "package.json"));
   const vite: { createServer(config: object): Promise<unknown> } = load("vite");
   const module: string = path.join(__dirname, "motion-tracks", "track.ts");
   const script: string = (await build({

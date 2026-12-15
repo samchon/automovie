@@ -39,6 +39,7 @@
   },
   "devDependencies": {
     "automovie": "catalog:automovie",
+    "@automovie/host": "catalog:automovie",
     "@nestia/e2e": "catalog:",
     "@ttsc/lint": "catalog:",
     "@types/node": "catalog:",

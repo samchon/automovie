@@ -14,7 +14,7 @@ import {
   AutoMovieCliProduction,
   AutoMovieCliRender,
   type IAutoMovieCliCaptureSessionInput,
-} from "automovie";
+} from "@automovie/host";
 import path from "node:path";
 
 import { listMotionCaptureCases } from "./cases/listMotionCaptureCases";

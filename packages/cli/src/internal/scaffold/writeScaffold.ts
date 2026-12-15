@@ -5,7 +5,6 @@ import {
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { formatCount } from "../text/formatCount";
 import { completeScaffoldCatalogs } from "./completeScaffoldCatalogs";
 import { removeUnshippedInstructions } from "./removeUnshippedInstructions";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
@@ -60,15 +59,15 @@ export function writeScaffold(
     written.push(relative);
   }
   return (
-    `Scaffolded ${formatCount(written.length, "file")} into ${directory}\n\n` +
+    `Scaffolded ${countFiles(written.length, "file")} into ${directory}\n\n` +
     listReportedFiles(written) +
     (kept.length === 0
       ? ""
-      : `\n\nKept ${formatCount(kept.length, "existing project file")}\n\n` +
+      : `\n\nKept ${countFiles(kept.length, "existing project file")}\n\n` +
         listReportedFiles(kept)) +
     (removed.length === 0
       ? ""
-      : `\n\nRemoved ${formatCount(removed.length, "instruction file")} this version no longer ships\n\n` +
+      : `\n\nRemoved ${countFiles(removed.length, "instruction file")} this version no longer ships\n\n` +
         listReportedFiles(removed)) +
     renderScaffoldNextSteps(directory, props.kind, kept.length !== 0)
   );
@@ -83,4 +82,9 @@ function listReportedFiles(files: readonly string[]): string {
     .sort((a: string, b: string): number => Number(a > b) - Number(a < b))
     .map((relative: string): string => `  ${relative}`)
     .join("\n");
+}
+
+/** Format installer file counts independently of the production host. */
+function countFiles(count: number, label: string): string {
+  return `${count} ${label}${count === 1 ? "" : "s"}`;
 }

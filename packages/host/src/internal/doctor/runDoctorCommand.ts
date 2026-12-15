@@ -7,7 +7,6 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 
-import { describeCliError } from "../command/describeCliError";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { importProductionModule } from "../production/imports/importProductionModule";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
@@ -17,7 +16,11 @@ import { inspectDoctorScene } from "./inspectDoctorScene";
 import { observeDoctorPreparation } from "./observeDoctorPreparation";
 
 /** Load Node-compatible subjects and report all selected mounts, including refusals. */
-export async function runDoctorCommand(root: string, args: readonly string[]): Promise<number> {
+export async function runDoctorCommand(
+  root: string,
+  args: readonly string[],
+  describeCliError: (error: unknown) => string,
+): Promise<number> {
   const options: IDoctorOptions = parseArgs({
     args: [...args],
     options: {

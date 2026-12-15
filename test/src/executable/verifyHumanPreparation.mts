@@ -623,11 +623,11 @@ async function loadWorkspaceBridge(
   );
   const testEsbuild: IEsbuildModule = testRequire("esbuild") as IEsbuildModule;
   const bridgeSource: string = [
-    `export { createHumanSkinCachePlugin } from "./packages/cli/src/internal/page/createHumanSkinCachePlugin";`,
-    `export { createHumanSkinMemoryStore } from "./packages/cli/src/internal/page/createHumanSkinMemoryStore";`,
-    `export { loadProductionEsbuild } from "./packages/cli/src/internal/page/loadProductionEsbuild";`,
-    `export { resolveContactWorkerCount } from "./packages/cli/src/internal/page/resolveContactWorkerCount";`,
-    `export { runHumanSkinPreparation } from "./packages/cli/src/internal/page/runHumanSkinPreparation";`,
+    `export { createHumanSkinCachePlugin } from "./packages/host/src/internal/page/createHumanSkinCachePlugin";`,
+    `export { createHumanSkinMemoryStore } from "./packages/host/src/internal/page/createHumanSkinMemoryStore";`,
+    `export { loadProductionEsbuild } from "./packages/host/src/internal/page/loadProductionEsbuild";`,
+    `export { resolveContactWorkerCount } from "./packages/host/src/internal/page/resolveContactWorkerCount";`,
+    `export { runHumanSkinPreparation } from "./packages/host/src/internal/page/runHumanSkinPreparation";`,
     `export { humanCaptureSkinOptions } from "./packages/human/src/capture/humanCaptureSkinOptions";`,
     `export { f1SpecimenDigest } from "./packages/human/src/executable/f1SpecimenDigest";`,
     `export { serializeHumanMasterLodProfile } from "./packages/human/src/executable/serializeHumanMasterLodProfile";`,

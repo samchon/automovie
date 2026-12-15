@@ -47,6 +47,7 @@
     }
   },
   "devDependencies": {
+    "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/recovery": "workspace:^",
     "@napi-rs/canvas": "1.0.1",

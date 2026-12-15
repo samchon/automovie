@@ -1,16 +1,17 @@
-export * from "./build";
-export * from "./candidate";
-export * from "./capture";
 export * from "./command";
-export * from "./delivery";
-export * from "./ffmpeg";
-export * from "./file";
-export * from "./inspect";
-export * from "./motionTake";
-export * from "./page";
-export * from "./physics";
-export * from "./production";
-export * from "./render";
-export * from "./review";
 export * from "./scaffold";
-export * from "./testing";
+
+// The CommonJS package exposes the former Node API only in a production.
+// Resolve the optional peer separately so an error inside it is never swallowed.
+if (typeof module !== "undefined" && hasHost())
+  module.exports = require("./compatibility");
+
+function hasHost(): boolean {
+  try {
+    require.resolve("@automovie/host");
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "MODULE_NOT_FOUND") return false;
+    throw error;
+  }
+}

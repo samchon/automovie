@@ -29,6 +29,7 @@
     "three": "catalog:three"
   },
   "devDependencies": {
+    "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",
     "@ttsc/evidence": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",

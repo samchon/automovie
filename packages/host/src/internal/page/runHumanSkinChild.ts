@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import {
   isMainThread,
@@ -106,17 +107,18 @@ export async function runHumanSkinChild(
       : undefined;
   let prepared: { identity: string; archive: Uint8Array };
   try {
-    prepared = await entry(
-      input.spec,
-      pool === undefined
-        ? undefined
+    prepared = await entry(input.spec, {
+      digest: (payload: Uint8Array): Uint8Array =>
+        createHash("sha256").update(payload).digest(),
+      ...(pool === undefined
+        ? {}
         : {
             runContact: pool.runContact,
             onPhase: (name: string): void => {
               if (name === "pieces") pool.prepare?.();
             },
-          },
-    );
+          }),
+    });
   } finally {
     try {
       if (pool !== undefined) await pool.close();
@@ -163,6 +165,7 @@ interface IPrepareHumanSkinArchiveEntry {
   (
     spec: unknown,
     host?: {
+      readonly digest: (payload: Uint8Array) => Uint8Array;
       readonly runContact?: IHumanSkinContactRunner;
       readonly onPhase?: (name: string) => void;
     },

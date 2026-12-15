@@ -4,6 +4,7 @@ import * as evidence from "@automovie/evidence";
 import * as gallery from "@automovie/gallery";
 import * as galleryChecks from "@automovie/gallery/checks";
 import * as galleryCompute from "@automovie/gallery/compute";
+import * as host from "@automovie/host";
 import * as human from "@automovie/human";
 import * as ingest from "@automovie/ingest";
 import * as interfaces from "@automovie/interface";
@@ -28,6 +29,7 @@ export const typeCoverage = {
   gallery,
   galleryChecks,
   galleryCompute,
+  host,
   human,
   ingest,
   interfaces,

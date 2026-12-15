@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionTake,
 } from "@automovie/interface";
-import { AutoMovieCliMotionTake } from "automovie";
+import { AutoMovieCliMotionTake } from "@automovie/host";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";

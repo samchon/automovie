@@ -1,6 +1,9 @@
 /** The `automovie --help` text: commands, usage lines and options. */
 export const CLI_USAGE: string = `automovie: scaffold an AutoMovie project, and capture, render and review it
 
+Production commands load @automovie/host from the production directory.
+For older projects, install the matching SDK release with pnpm add -D @automovie/host.
+
 Usage:
   npx automovie create <directory> [--workspace] [--name <name>] [--force]
   pnpm automovie add <shorts|series>/<name> [--name <name>] [--force]

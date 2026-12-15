@@ -15,7 +15,10 @@ import { createHash } from "node:crypto";
  * - `{ mode: "fail" }`: fail the preparation;
  * - `{ mode: "stall" }`: never settle, exercising the child's budget.
  */
-export function prepareHumanSkinArchive(spec: unknown):
+export function prepareHumanSkinArchive(
+  spec: unknown,
+  host: { readonly digest: (payload: Uint8Array) => Uint8Array },
+):
   | { identity: string; archive: Uint8Array }
   | Promise<{ identity: string; archive: Uint8Array }> {
   const mode: unknown =
@@ -35,7 +38,7 @@ export function prepareHumanSkinArchive(spec: unknown):
     .digest("hex")}`;
   const archive: Uint8Array = Buffer.concat([
     Buffer.from(identity, "utf8"),
-    createHash("sha256").update(identity, "utf8").digest(),
+    host.digest(Buffer.from(identity, "utf8")),
   ]);
   console.log("fixture prepare stdout noise");
   console.error("human.skin.stage fixture prepare");

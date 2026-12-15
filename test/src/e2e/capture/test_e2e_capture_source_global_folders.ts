@@ -91,5 +91,5 @@ export function test_e2e_capture_source_global_folders(): void {
 
 const SOURCE: string = path.resolve(
   __dirname,
-  "../../../../packages/cli/src/internal/capture/digestCaptureSource.ts",
+  "../../../../packages/host/src/internal/capture/digestCaptureSource.ts",
 );

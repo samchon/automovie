@@ -1,21 +1,19 @@
+import { AutoMovieHostCommand } from "@automovie/host";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { CAPTURE_OPTIONS } from "../capture/CAPTURE_OPTIONS";
-import { INSPECT_HOST_OPTIONS } from "../inspect/INSPECT_HOST_OPTIONS";
-import { MOTION_TAKE_FORMS } from "../motionTake/MOTION_TAKE_FORMS";
-import { CHECK_OPTIONS } from "../production/check/CHECK_OPTIONS";
-import { RENDER_DRAFT_OPTIONS } from "../render/RENDER_DRAFT_OPTIONS";
-import { RENDER_DRAFT_SWITCHES } from "../render/RENDER_DRAFT_SWITCHES";
-import { RENDER_OPTIONS } from "../render/RENDER_OPTIONS";
-import { REVIEW_OPTIONS } from "../review/REVIEW_OPTIONS";
 import { CLI_USAGE } from "./CLI_USAGE";
+
+const {
+  CAPTURE_OPTIONS, INSPECT_HOST_OPTIONS, MOTION_TAKE_FORMS, CHECK_OPTIONS,
+  RENDER_DRAFT_OPTIONS, RENDER_DRAFT_SWITCHES, RENDER_OPTIONS, REVIEW_OPTIONS,
+}: typeof AutoMovieHostCommand.options = AutoMovieHostCommand.options;
 
 test("names every option the capture, inspect, check, render and review commands admit", (): void => {
   const missing: string[] = [
     ...CAPTURE_OPTIONS,
     ...INSPECT_HOST_OPTIONS,
-    ...Object.keys(CHECK_OPTIONS),
+    ...CHECK_OPTIONS,
     ...RENDER_OPTIONS,
     ...RENDER_DRAFT_OPTIONS,
     ...RENDER_DRAFT_SWITCHES,
@@ -48,7 +46,7 @@ test("writes every option each command admits into that command's usage lines", 
     // Capture reads its --resume switch beside the options that take a value.
     ["capture", [...CAPTURE_OPTIONS, "resume"]],
     ["inspect", INSPECT_HOST_OPTIONS],
-    ["check", Object.keys(CHECK_OPTIONS)],
+    ["check", CHECK_OPTIONS],
     ["render", [...RENDER_OPTIONS, ...RENDER_DRAFT_OPTIONS, ...RENDER_DRAFT_SWITCHES]],
     ["review", REVIEW_OPTIONS],
   ];
@@ -74,7 +72,7 @@ test("describes every option each command admits in its own entry naming the com
   const tables: readonly (readonly [string, readonly string[]])[] = [
     ["capture", CAPTURE_OPTIONS],
     ["inspect", INSPECT_HOST_OPTIONS],
-    ["check", Object.keys(CHECK_OPTIONS)],
+    ["check", CHECK_OPTIONS],
     ["render", [...RENDER_OPTIONS, ...RENDER_DRAFT_OPTIONS, ...RENDER_DRAFT_SWITCHES]],
     ["review", REVIEW_OPTIONS],
   ];

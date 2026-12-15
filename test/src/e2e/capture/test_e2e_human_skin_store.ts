@@ -1,4 +1,4 @@
-import { AutoMovieCliInspect, type AutoMovieCliInspectTypes } from "automovie";
+import { AutoMovieCliInspect, type AutoMovieCliInspectTypes } from "@automovie/host";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -190,16 +190,16 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     } finally {
       await rm(bareRoot, { recursive: true, force: true });
     }
-    // End to end through a host whose production installs esbuild, the CLI
+    // End to end through a host whose production installs esbuild, the host
     // package stands in as the production and its synthetic fixture as the
     // preparation entry: a spawned node child bundles and executes the entry
     // outside Chromium, the host verifies and publishes the archive, and
     // independent preparations of one input are bit-identical.
-    const cliRoot: string = path.join(repositoryRoot(), "packages", "cli");
+    const hostRoot: string = path.join(repositoryRoot(), "packages", "host");
     const childVersions: readonly string[] = ["v999999998", "v999999999"];
     const childStore = (version: string): string =>
       path.join(
-        cliRoot,
+        hostRoot,
         "node_modules",
         ".cache",
         "automovie",
@@ -209,7 +209,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       );
     const childPage: AutoMovieCliInspectTypes.ServedPage =
       await AutoMovieCliInspect.servePage({
-        root: cliRoot,
+        root: hostRoot,
         module: "src/index.ts",
         port: null,
         props: null,
@@ -227,9 +227,9 @@ export async function test_e2e_human_skin_store(): Promise<void> {
         Origin: new URL(childPage.url).origin,
       };
       const entry: string = path.relative(
-        cliRoot,
+        hostRoot,
         path.join(
-          cliRoot,
+          hostRoot,
           "src",
           "internal",
           "test",
@@ -238,9 +238,9 @@ export async function test_e2e_human_skin_store(): Promise<void> {
         ),
       );
       const omit: string = path.relative(
-        cliRoot,
+        hostRoot,
         path.join(
-          cliRoot,
+          hostRoot,
           "src",
           "internal",
           "test",

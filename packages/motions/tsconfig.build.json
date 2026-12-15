@@ -2,7 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "automovie": ["../cli/lib/index.d.ts"],
+      "@automovie/host": ["../host/lib/index.d.ts"],
       "@automovie/archetypes": ["../archetypes/lib/index.d.ts"],
       "@automovie/core": ["../core/lib/index.d.ts"],
       "@automovie/human": ["../human/lib/index.d.ts"],

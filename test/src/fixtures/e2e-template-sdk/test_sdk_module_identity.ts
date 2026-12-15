@@ -11,6 +11,11 @@ import path from "node:path";
 export function test_sdk_module_identity(): void {
   const load: NodeJS.Require = createRequire(path.resolve("package.json"));
   const engine: typeof import("@automovie/core") = load("@automovie/core");
+  const launcher: typeof import("automovie") = load("automovie");
+  const host: typeof import("@automovie/host") = load("@automovie/host");
+  assert.equal(launcher.AutoMovieCliCaptureHost, host.AutoMovieCliCaptureHost);
+  assert.equal(launcher.AutoMovieCliProduction, host.AutoMovieCliProduction);
+  assert.equal(load("@automovie/host/command").AutoMovieHostCommand, host.AutoMovieHostCommand);
   assert.equal(engine.AutoMovieCoreVector3, AutoMovieCoreVector3);
   assert.equal(load("@automovie/interface"), contract);
   assert.equal(
