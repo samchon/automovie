@@ -10,7 +10,7 @@ Use camelCase for methods and utility functions, and PascalCase for React compon
 
 ## Layout
 
-- Put public declarations in `packages/*/src/<topic>/<name>.ts`.
+- Group public declarations by topic under `src/`. Topics may contain subfolders.
 - Put package-private code and types in `packages/*/src/internal/`.
 - Route re-exports between folders through their `index.ts` files.
 
