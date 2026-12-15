@@ -13,6 +13,7 @@ import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFoll
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
+import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
@@ -1040,10 +1041,14 @@ describe("prepareHumanJawTargets", (): void => {
     );
     const redistributeBase: (vertex: number, share: number) => number =
       prepareHumanJawRedistribution(0, 1, boneIndices, weights, 4);
+    let writes: number = 0;
+    let writesAtDispatch: number = 0;
+    let completed: boolean = false;
     const redistributeJaw: (vertex: number, share: number) => number = (
       vertex: number,
       share: number,
     ): number => {
+      ++writes;
       redistributeBase(vertex, share);
       quantizeSkinWeightRowU16(weights, weights, 4 * vertex, 4);
       return readJawWeight(vertex);
@@ -1058,7 +1063,7 @@ describe("prepareHumanJawTargets", (): void => {
       residual: [0, 0, 0],
       incisorShift: [0, -0.003, 0],
     };
-    const result: ReturnType<typeof prepareHumanJawTargets> =
+    const result: IHumanJawTargets =
       prepareHumanJawTargets({
         jaw: { ...JAW, channels: [JAW.channels[0]!, ppChannel] },
         method: "linear",
@@ -1081,7 +1086,18 @@ describe("prepareHumanJawTargets", (): void => {
         rimSides: Int8Array.of(1, -1, 1, -1, 0, 0),
         followers: NO_FOLLOWERS,
         shape,
+        onSubStage(entry: IHumanSkinSubStageProfile): void {
+          if (entry.subStage === "jawArticulation") completed = true;
+        },
+      }, (finish: () => IHumanJawTargets): IHumanJawTargets => {
+        assert.equal(completed, false);
+        writesAtDispatch = writes;
+        const remaining: IHumanJawTargets = finish();
+        assert.equal(completed, true);
+        return remaining;
       });
+    assert.ok(writesAtDispatch > 0);
+    assert.equal(writes, writesAtDispatch);
     const openTarget: IAutoMovieMeshMorphTarget | undefined =
       result.articulation.find(
         (t: IAutoMovieMeshMorphTarget): boolean =>

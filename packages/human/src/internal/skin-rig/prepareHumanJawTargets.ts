@@ -83,6 +83,7 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  */
 export function prepareHumanJawTargets(
   input: IHumanJawTargetInput,
+  withBoundWeights?: (finish: () => IHumanJawTargets) => IHumanJawTargets,
 ): IHumanJawTargets {
   /** Read vertex `v` of `positions` into `out`. */
   function read(positions: ArrayLike<number>, v: number, out: number[]): void {
@@ -611,7 +612,7 @@ export function prepareHumanJawTargets(
           open,
           ...jaw.channels.filter((c: IHumanJawRig.IMotion): boolean => c !== open),
         ];
-  for (const channel of channels) {
+  function articulate(channel: IHumanJawRig.IMotion): void {
     const turn: IHumanRigidMotion = about(channel.rotation, pivot);
     const placeTurn: IBlendTable = prepareBlend(turn, input.method, boundSlotCount);
     const [x, y, z]: AutoMovieVector3Tuple = turn.translation;
@@ -812,7 +813,7 @@ export function prepareHumanJawTargets(
       ? 0
       : Math.max(0, Math.min(channel.flexion, Math.max(open.flexion, jaw.flexionLimit))) /
         open.flexion;
-    if (moved.length === 0 && weight === 0) continue;
+    if (moved.length === 0 && weight === 0) return;
     moved.sort((a: number, b: number): number => a - b);
     // The target's surface is the posed one, and its normals turn back by the
     // skinning's inverse (`prepareHumanSkinTargetShape`).
@@ -839,7 +840,7 @@ export function prepareHumanJawTargets(
         ? stored
         : subtractHumanJawCorrective(stored, opening!, weight);
       targets.push({ name: channel.channel, ...residual });
-      continue;
+      return;
     }
     opening = stored;
     const full: number = open!.flexion;
@@ -865,128 +866,138 @@ export function prepareHumanJawTargets(
       },
     });
   }
-  if (onSubStage !== undefined) {
-    onSubStage({
-      stage: "faceUnits",
-      subStage: "jawArticulation",
-      milliseconds: performance.now() - tArticulation,
-      counts: {
-        articulationChannels: channels.length,
-        articulationTargets: targets.length,
-        oralTransferApplies,
-        harmonicSolves: (harmonicProfile?.solves ?? 0) - artBaseSolves,
-        harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - artBaseIters,
-        shapeCalls,
-      },
-    });
-  }
-  const tDirect: number = track ? performance.now() : 0;
-  const directBaseSolves: number = harmonicProfile?.solves ?? 0;
-  const directBaseIters: number = harmonicProfile?.iterations ?? 0;
-  let directOralTransferApplies: number = 0;
-  let directShapeCalls: number = 0;
-  // Direct facial channels have no jaw turn. Use the same wall and
-  // displacement field, computing the normal fan only on the final shape.
-  const face: IAutoMovieMeshMorphTarget[] = [];
-  if (transfer && input.face?.length) {
-    for (const v of weighed) support[v] = 0;
-    for (const v of transfer.vertices) support[v] = 1;
-  }
-  for (const source of input.face ?? []) {
-    // The HM08 carrier always returns a sparse list.
-    const indices: readonly number[] | Uint32Array = source.indices!;
-    const sPos: readonly number[] | Float32Array = source.positions;
-    let field: IHumanOralTransfer | null = null;
-    if (transfer !== null) {
-      for (let row: number = 0; row < indices.length; ++row) {
-        const v: number = indices[row]!;
-        if (support[v] === 1 && lining[v] === 0) {
-          const rOff: number = 3 * row;
-          if (sPos[rOff] !== 0 || sPos[rOff + 1] !== 0 || sPos[rOff + 2] !== 0) {
-            field = transfer;
-            break;
+  // Only jawOpen can redistribute and re-quantize skin weights. After that
+  // row the contact field solver can run alongside the remaining targets.
+  if (open !== undefined) articulate(open);
+  const boundAt: number = track ? performance.now() : 0;
+  function finish(): IHumanJawTargets {
+    const resumeAt: number = track ? performance.now() : 0;
+    for (let i: number = open === undefined ? 0 : 1; i < channels.length; ++i)
+      articulate(channels[i]!);
+    if (onSubStage !== undefined) {
+      onSubStage({
+        stage: "faceUnits",
+        subStage: "jawArticulation",
+        milliseconds: boundAt - tArticulation + (performance.now() - resumeAt),
+        counts: {
+          articulationChannels: channels.length,
+          articulationTargets: targets.length,
+          oralTransferApplies,
+          harmonicSolves: (harmonicProfile?.solves ?? 0) - artBaseSolves,
+          harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - artBaseIters,
+          shapeCalls,
+        },
+      });
+    }
+    const tDirect: number = track ? performance.now() : 0;
+    const directBaseSolves: number = harmonicProfile?.solves ?? 0;
+    const directBaseIters: number = harmonicProfile?.iterations ?? 0;
+    let directOralTransferApplies: number = 0;
+    let directShapeCalls: number = 0;
+    // Direct facial channels have no jaw turn. Use the same wall and
+    // displacement field, computing the normal fan only on the final shape.
+    const face: IAutoMovieMeshMorphTarget[] = [];
+    if (transfer && input.face?.length) {
+      for (const v of weighed) support[v] = 0;
+      for (const v of transfer.vertices) support[v] = 1;
+    }
+    for (const source of input.face ?? []) {
+      // The HM08 carrier always returns a sparse list.
+      const indices: readonly number[] | Uint32Array = source.indices!;
+      const sPos: readonly number[] | Float32Array = source.positions;
+      let field: IHumanOralTransfer | null = null;
+      if (transfer !== null) {
+        for (let row: number = 0; row < indices.length; ++row) {
+          const v: number = indices[row]!;
+          if (support[v] === 1 && lining[v] === 0) {
+            const rOff: number = 3 * row;
+            if (sPos[rOff] !== 0 || sPos[rOff + 1] !== 0 || sPos[rOff + 2] !== 0) {
+              field = transfer;
+              break;
+            }
           }
         }
       }
-    }
-    if (!field && source.normals !== null) {
-      face.push(source);
-      continue;
-    }
-    const vertices: number[] = field ? [...field.vertices] : [];
-    if (field) prepareWalls();
-    for (let row: number = 0; row < indices.length; ++row) {
-      const v: number = indices[row]!;
-      if (field && lining[v]) continue;
-      const i: number = 3 * v;
-      const rOff: number = 3 * row;
-      soft[i] = sPos[rOff]!;
-      soft[i + 1] = sPos[rOff + 1]!;
-      soft[i + 2] = sPos[rOff + 2]!;
-      if (!field || !support[v]) vertices.push(v);
-      else if (clearance) {
-        read(positions, v, point);
-        clearance(v, point, point, soft);
+      if (!field && source.normals !== null) {
+        face.push(source);
+        continue;
       }
-    }
-    if (field) {
-      extendLining();
-      const fVerts: readonly number[] = field.vertices;
-      for (let k: number = 0; k < fVerts.length; ++k) {
-        const v: number = fVerts[k]!;
+      const vertices: number[] = field ? [...field.vertices] : [];
+      if (field) prepareWalls();
+      for (let row: number = 0; row < indices.length; ++row) {
+        const v: number = indices[row]!;
+        if (field && lining[v]) continue;
         const i: number = 3 * v;
-        const sx: number = soft[i]!;
-        const sy: number = soft[i + 1]!;
-        const sz: number = soft[i + 2]!;
-        if (sx === 0 && sy === 0 && sz === 0) continue;
-        soft[i] =
-          sx +
-          compression!(
-            v,
-            positions[i]! + sx,
-            positions[i + 1]! + sy,
-            positions[i + 2]! + sz,
-          );
+        const rOff: number = 3 * row;
+        soft[i] = sPos[rOff]!;
+        soft[i + 1] = sPos[rOff + 1]!;
+        soft[i + 2] = sPos[rOff + 2]!;
+        if (!field || !support[v]) vertices.push(v);
+        else if (clearance) {
+          read(positions, v, point);
+          clearance(v, point, point, soft);
+        }
       }
-      if (track) ++directOralTransferApplies;
-      field.apply(soft);
-    }
-    let moved: number[];
-    if (field) {
-      moved = [];
+      if (field) {
+        extendLining();
+        const fVerts: readonly number[] = field.vertices;
+        for (let k: number = 0; k < fVerts.length; ++k) {
+          const v: number = fVerts[k]!;
+          const i: number = 3 * v;
+          const sx: number = soft[i]!;
+          const sy: number = soft[i + 1]!;
+          const sz: number = soft[i + 2]!;
+          if (sx === 0 && sy === 0 && sz === 0) continue;
+          soft[i] =
+            sx +
+            compression!(
+              v,
+              positions[i]! + sx,
+              positions[i + 1]! + sy,
+              positions[i + 2]! + sz,
+            );
+        }
+        if (track) ++directOralTransferApplies;
+        field.apply(soft);
+      }
+      let moved: number[];
+      if (field) {
+        moved = [];
+        for (let k: number = 0; k < vertices.length; ++k) {
+          const v: number = vertices[k]!;
+          const i: number = 3 * v;
+          if (Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >= SIGNIFICANT_SHIFT)
+            moved.push(v);
+        }
+      } else {
+        moved = vertices;
+      }
+      if (track) ++directShapeCalls;
+      face.push({ name: source.name, ...input.shape(soft, moved) });
       for (let k: number = 0; k < vertices.length; ++k) {
-        const v: number = vertices[k]!;
-        const i: number = 3 * v;
-        if (Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >= SIGNIFICANT_SHIFT)
-          moved.push(v);
+        const vOff: number = 3 * vertices[k]!;
+        soft[vOff] = 0;
+        soft[vOff + 1] = 0;
+        soft[vOff + 2] = 0;
       }
-    } else {
-      moved = vertices;
     }
-    if (track) ++directShapeCalls;
-    face.push({ name: source.name, ...input.shape(soft, moved) });
-    for (let k: number = 0; k < vertices.length; ++k) {
-      const vOff: number = 3 * vertices[k]!;
-      soft[vOff] = 0;
-      soft[vOff + 1] = 0;
-      soft[vOff + 2] = 0;
+    if (onSubStage !== undefined) {
+      onSubStage({
+        stage: "faceUnits",
+        subStage: "jawDirectFace",
+        milliseconds: performance.now() - tDirect,
+        counts: {
+          directFaceChannels: input.face?.length ?? 0,
+          directFaceTargets: face.length,
+          oralTransferApplies: directOralTransferApplies,
+          harmonicSolves: (harmonicProfile?.solves ?? 0) - directBaseSolves,
+          harmonicCgIterations:
+            (harmonicProfile?.iterations ?? 0) - directBaseIters,
+          shapeCalls: directShapeCalls,
+        },
+      });
     }
+    return { face, articulation: targets };
   }
-  if (onSubStage !== undefined) {
-    onSubStage({
-      stage: "faceUnits",
-      subStage: "jawDirectFace",
-      milliseconds: performance.now() - tDirect,
-      counts: {
-        directFaceChannels: input.face?.length ?? 0,
-        directFaceTargets: face.length,
-        oralTransferApplies: directOralTransferApplies,
-        harmonicSolves: (harmonicProfile?.solves ?? 0) - directBaseSolves,
-        harmonicCgIterations:
-          (harmonicProfile?.iterations ?? 0) - directBaseIters,
-        shapeCalls: directShapeCalls,
-      },
-    });
-  }
-  return { face, articulation: targets };
+  return withBoundWeights === undefined ? finish() : withBoundWeights(finish);
 }

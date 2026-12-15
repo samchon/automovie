@@ -355,7 +355,30 @@ describe("createHumanSkinContactWorkerPool", (): void => {
       try {
         assert.equal(pool.workerCount, workerCount);
         return pool.runContact((executor) => {
-          const fields = executor.fitRegions({ positions, normals, tasks });
+          const input: IHumanSkinContactFitInput = { positions, normals, tasks };
+          // Failure in caller work must leave no queued replies for the next
+          // field batch. Cover both the single-worker and work-stealing paths.
+          assert.throws(
+            (): void => {
+              executor.fitRegions(input, (): void => {
+                throw new Error("jaw preparation failed");
+              });
+            },
+            /jaw preparation failed/u,
+          );
+          let finishes: number = 0;
+          const fields: (IAutoMovieImplicitRegion | null)[] = executor.fitRegions(
+            input,
+            (): void => {
+              ++finishes;
+              if (workerCount > 0)
+                assert.throws(
+                  (): void => { executor.fitRegions(input); },
+                  /already in use/u,
+                );
+            },
+          );
+          assert.equal(finishes, 1);
           const samples = executor.withBakeContext(context, (sampleWave) =>
             sampleWave(requests),
           );

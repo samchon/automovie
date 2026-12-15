@@ -18,6 +18,8 @@ import type { IHumanSkinContactSampleResult } from "./IHumanSkinContactSampleRes
 export interface IHumanSkinContactExecutor {
   fitRegions(
     input: IHumanSkinContactFitInput,
+    /** Independent caller work after dispatch and before joining the fields. */
+    duringFit?: () => void,
   ): (IAutoMovieImplicitRegion | null)[];
   withBakeContext<T>(
     context: IHumanSkinContactBakeContext,

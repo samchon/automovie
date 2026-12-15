@@ -78,8 +78,10 @@ export async function createHumanSkinContactWorkerPool(
     const executor: IHumanSkinContactExecutor = {
       fitRegions(
         input: IHumanSkinContactFitInput,
+        duringFit?: () => void,
       ): (IAutoMovieImplicitRegion | null)[] {
         assertOpen();
+        duringFit?.();
         if (profile === undefined) return dispatch.fitRegions(input);
         const start: number = performance.now();
         try {
@@ -310,7 +312,10 @@ export async function createHumanSkinContactWorkerPool(
     );
   }
 
+  let fittingOnCaller: boolean = false;
   function assertUsable(): void {
+    if (fittingOnCaller)
+      throw new Error("Contact field workers are already in use.");
     if (terminalError !== undefined)
       throw new Error(
         `Contact worker pool is unusable after prior failure: ${terminalError.message}`,
@@ -719,11 +724,13 @@ export async function createHumanSkinContactWorkerPool(
   const executor: IHumanSkinContactExecutor = {
     fitRegions(
       input: IHumanSkinContactFitInput,
+      duringFit?: () => void,
     ): (IAutoMovieImplicitRegion | null)[] {
       assertUsable();
       waitReady();
       const count: number = input.tasks.length;
       if (count === 0) {
+        duringFit?.();
         if (profile !== undefined) profile.fitRegions.calls += 1;
         return [];
       }
@@ -732,6 +739,21 @@ export async function createHumanSkinContactWorkerPool(
       const sharedNormals: Float64Array<SharedArrayBuffer> = sharedNormalsFor(
         input.normals,
       );
+      // Drain the dispatched batch even if independent caller work fails.
+      // Reusing the control word before that would lose a pending reply.
+      function overlap(batch: number, active: number): void {
+        if (duringFit === undefined) return;
+        fittingOnCaller = true;
+        try {
+          duringFit();
+        } catch (error) {
+          waitBatch(active);
+          drainReplies<IWorkerReply>(active, batch);
+          throw error;
+        } finally {
+          fittingOnCaller = false;
+        }
+      }
       const fitStart: number = profile === undefined ? 0 : performance.now();
       let packExcludedMs: number = 0;
       if (profile !== undefined) {
@@ -809,6 +831,7 @@ export async function createHumanSkinContactWorkerPool(
           };
           for (let w: number = 0; w < workerCount; ++w)
             postOrPoison(w, message);
+          overlap(batchId, workerCount);
           const waitStart: number =
             profile === undefined ? 0 : performance.now();
           try {
@@ -885,6 +908,7 @@ export async function createHumanSkinContactWorkerPool(
             tasks: input.tasks.slice(range.start, range.end),
           });
         }
+        overlap(batchId, ranges.length);
         const waitStart: number = profile === undefined ? 0 : performance.now();
         try {
           waitBatch(ranges.length);

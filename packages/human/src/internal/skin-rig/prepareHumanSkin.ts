@@ -53,11 +53,13 @@ import { followHumanMouthRims } from "../face-units/followHumanMouthRims";
 import { prepareHumanFaceUnitRegion } from "../face-units/prepareHumanFaceUnitRegion";
 import { prepareHumanFaceUnitTargets } from "../face-units/prepareHumanFaceUnitTargets";
 import { splitHumanFaceUnitJaw } from "../face-units/splitHumanFaceUnitJaw";
+import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";
 import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplicitContact";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
 import type { IHumanSkinSlotTables } from "./IHumanSkinSlotTables";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
@@ -954,7 +956,67 @@ export function prepareHumanSkin(
         jawWeight += weights[base + k]!;
     return jawWeight;
   };
-  const { face, articulation }: ReturnType<typeof prepareHumanJawTargets> =
+  const boundMesh: IAutoMovieMesh = {
+    positions,
+    normals,
+    uvs: null,
+    indices,
+    ...(physicalVertices === undefined ? {} : { physicalVertices }),
+    skin: {
+      joints: palette,
+      rollHelpers: body === undefined ? rig.rollHelpers : [],
+      boneIndices,
+      weights,
+      method,
+      ...(stride === 8 ? { influences: 8 as const } : {}),
+    },
+  };
+
+  // The projector bakes pure flexion without morph weights. It needs the
+  // final jaw binding, but neither the expression targets nor mouth meshes.
+  let earlyContact: IHumanImplicitContact | undefined;
+  let contactExclusive: number = 0;
+  function prepareContact(duringFit?: () => void): IHumanImplicitContact {
+    const observe: ((part: string) => void) | undefined =
+      options.onContactProgress;
+    return prepareHumanImplicitContact({
+      mesh: boundMesh,
+      duringFit,
+      onProgress:
+        observe === undefined
+          ? undefined
+          : (part: string): void => {
+              const start: number = performance.now();
+              observe(part);
+              clock += performance.now() - start;
+            },
+      skeleton,
+      restBones,
+      jointAxes: rig.jointAxes,
+      restFrames: rig.restFrames,
+      coordinates: mesh.coordinates,
+      owners: mesh.owners,
+      lining: HUMAN_MOUTH_LINING_OWNERS,
+      ...(options.runContact === undefined ? {} : { runContact: options.runContact }),
+    });
+  }
+  function alongsideContact(finish: () => IHumanJawTargets): IHumanJawTargets {
+    let result: IHumanJawTargets | undefined;
+    let shared: number = 0;
+    const start: number = performance.now() - clock;
+    earlyContact = prepareContact((): void => {
+      const begin: number = performance.now() - clock;
+      result = finish();
+      shared = performance.now() - clock - begin;
+    });
+    // The face stage owns the overlap. Charge only the non-overlapping
+    // dispatch, wait and bake to contact, excluding observer time.
+    contactExclusive = performance.now() - clock - start - shared;
+    clock += contactExclusive;
+    // A synchronous or third-party executor can ignore the optional callback.
+    return result ?? finish();
+  }
+  const { face, articulation }: IHumanJawTargets =
     prepareHumanJawTargets({
       face: carried.filter(
         (t: IAutoMovieMeshMorphTarget): boolean =>
@@ -982,7 +1044,9 @@ export function prepareHumanSkin(
       shape,
       onSubStage: emitSubStage,
       harmonicProfile: mouthHarmonicProfile,
-    });
+    }, options.runContact !== undefined && options.contact !== false
+      ? alongsideContact
+      : undefined);
   targets.push(...face, ...lidTargets, ...articulation);
   const expressionJoints: IAutoMovieExpressionJoint[] = jaw.channels.map(
     (channel: IHumanJawRig.IChannel): IAutoMovieExpressionJoint => ({
@@ -1115,41 +1179,13 @@ export function prepareHumanSkin(
     ...(colors === null ? {} : { colors }),
     indices,
     ...(physicalVertices === undefined ? {} : { physicalVertices }),
-    skin: {
-      joints: palette,
-      rollHelpers: body === undefined ? rig.rollHelpers : [],
-      boneIndices,
-      weights,
-      method,
-      ...(stride === 8 ? { influences: 8 as const } : {}),
-    },
+    skin: boundMesh.skin,
     ...(targets.length === 0 ? {} : { targets }),
   };
 
-  // Implicit skinning's contact: the single-joint contacts baked as driven
-  // targets, the multi-joint ones resolved per pose.
   if (options.contact !== false) {
-    const observe: ((part: string) => void) | undefined =
-      options.onContactProgress;
-    const implicit: ReturnType<typeof prepareHumanImplicitContact> = prepareHumanImplicitContact({
-      mesh: bodyMesh,
-      onProgress:
-        observe === undefined
-          ? undefined
-          : (part: string): void => {
-              const start: number = performance.now();
-              observe(part);
-              clock += performance.now() - start;
-            },
-      skeleton,
-      restBones,
-      jointAxes: rig.jointAxes,
-      restFrames: rig.restFrames,
-      coordinates: mesh.coordinates,
-      owners: mesh.owners,
-      lining: HUMAN_MOUTH_LINING_OWNERS,
-      ...(options.runContact === undefined ? {} : { runContact: options.runContact }),
-    });
+    const implicit: IHumanImplicitContact = earlyContact ?? prepareContact();
+    clock -= contactExclusive;
     if (implicit.targets.length > 0)
       bodyMesh.targets = [...(bodyMesh.targets ?? []), ...implicit.targets];
     if (implicit.contact !== null) bodyMesh.contact = implicit.contact;

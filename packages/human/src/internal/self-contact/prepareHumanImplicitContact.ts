@@ -25,6 +25,7 @@ import type { IHumanContactMirror } from "./IHumanContactMirror";
 import type { IHumanContactRunner } from "./IHumanContactRunner";
 import type { IHumanContactSampleRequest } from "./IHumanContactSampleRequest";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
+import type { IHumanImplicitContact } from "./IHumanImplicitContact";
 import { createHumanContactBakeEvaluator } from "./createHumanContactBakeEvaluator";
 import { evaluateHumanContactFieldTask } from "./evaluateHumanContactFieldTask";
 import { prepareHumanContactMirror } from "./prepareHumanContactMirror";
@@ -81,11 +82,9 @@ export function prepareHumanImplicitContact(input: {
    * N-worker and synchronous fallback outputs bit-identical.
    */
   runContact?: IHumanContactRunner;
+  duringFit?: () => void;
   onProgress?: (part: string) => void;
-}): {
-  contact: IAutoMovieMeshContact | null;
-  targets: IAutoMovieMeshMorphTarget[];
-} {
+}): IHumanImplicitContact {
   const { mesh, skeleton, restBones } = input;
   const skin: IAutoMovieMeshSkin | null = mesh.skin;
   if (skin === null || mesh.normals === null)
@@ -213,10 +212,7 @@ export function prepareHumanImplicitContact(input: {
 
   const runSession = (
     executor?: IHumanContactExecutor,
-  ): {
-    contact: IAutoMovieMeshContact | null;
-    targets: IAutoMovieMeshMorphTarget[];
-  } => {
+  ): IHumanImplicitContact => {
     const fields: (IAutoMovieImplicitRegion | null)[] =
       executor === undefined
         ? fieldTasks.map(
@@ -227,7 +223,7 @@ export function prepareHumanImplicitContact(input: {
             positions: p,
             normals,
             tasks: fieldTasks,
-          });
+          }, input.duringFit);
     const fitted = (
       pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
     ): boolean =>

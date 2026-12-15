@@ -14,6 +14,8 @@ export interface IHumanContactExecutor {
   /** Fit each independent region field and return results in task order. */
   fitRegions(
     input: IHumanContactFitInput,
+    /** Independent caller work after dispatch and before joining the fields. */
+    duringFit?: () => void,
   ): (IAutoMovieImplicitRegion | null)[];
 
   /**
