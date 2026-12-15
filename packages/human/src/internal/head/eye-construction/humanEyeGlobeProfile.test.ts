@@ -326,6 +326,9 @@ describe("humanEyeGlobeProfile", () => {
       return reads;
     }
 
+    // Derived miss lower bound: 1 key read + 2 reads per anterior meridian
+    // across >= 13 uniform anterior angles [0, pi/2] + 1 apexDepthMm read = 28.
+    const minMissReads: number = 1 + 2 * 13 + 1;
     const freshMissParams: IHumanEyeConstructionParams = syntheticEyeParams(
       26.375,
       {
@@ -334,8 +337,8 @@ describe("humanEyeGlobeProfile", () => {
     );
     const missReads: number = countApexRecessionReads(freshMissParams);
     assert.ok(
-      missReads >= 15,
-      `expected cache miss to compute full meridian loop (>= 15 reads), got ${missReads}`,
+      missReads >= minMissReads,
+      `expected cache miss to compute full anterior meridian loop (>= ${minMissReads} reads), got ${missReads}`,
     );
 
     const hitReads: number = countApexRecessionReads({
@@ -353,8 +356,28 @@ describe("humanEyeGlobeProfile", () => {
       apexRecessionMm: 0.225,
     });
     assert.ok(
-      changedReads >= 15,
-      `expected changed apexRecessionMm to miss cache (>= 15 reads), got ${changedReads}`,
+      changedReads >= minMissReads,
+      `expected changed apexRecessionMm to miss cache (>= ${minMissReads} reads), got ${changedReads}`,
+    );
+
+    // In-place mutation of the exact same params object must still invalidate
+    // the value-keyed cache cleanly (zero stale WeakMap-style identity hit).
+    const mutableParams: {
+      -readonly [K in keyof IHumanEyeConstructionParams]: IHumanEyeConstructionParams[K];
+    } = { ...freshMissParams };
+    const beforeInPlace: ReturnType<typeof humanEyeGlobeProfile> =
+      humanEyeGlobeProfile(mutableParams);
+    mutableParams.apexRecessionMm = 0.275;
+    const inPlaceReads: number = countApexRecessionReads(mutableParams);
+    assert.ok(
+      inPlaceReads >= minMissReads,
+      `in-place mutation of apexRecessionMm must miss cache (>= ${minMissReads} reads), got ${inPlaceReads}`,
+    );
+    const afterInPlace: ReturnType<typeof humanEyeGlobeProfile> =
+      humanEyeGlobeProfile(mutableParams);
+    assert.notStrictEqual(
+      afterInPlace.cornealApexMm,
+      beforeInPlace.cornealApexMm,
     );
   });
 

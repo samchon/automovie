@@ -312,9 +312,17 @@ describe("sampleHumanConicRing", (): void => {
       "retained slice length must remain O(1) as unused lower prefix grows 4x",
     );
 
-    // 6. Open top (`top === null`) non-uniform sequence certifies linear bound.
+    // 6. Open top (`top === null`) non-uniform sequence certifies linear bound
+    //    and isolates caller mutations on the returned slice from input.
     const openTail: number[] = sliceHumanDomedStations(nonUniform, 200, null);
     assert.ok(openTail.length < nonUniform.length);
     assert.ok(openTail[0]! < 200);
+    const savedInputStation: number = nonUniform[nonUniform.length - openTail.length]!;
+    openTail[0] = -999;
+    assert.strictEqual(
+      nonUniform[nonUniform.length - openTail.length],
+      savedInputStation,
+      "mutating the returned sliced array must not mutate the input stations",
+    );
   });
 });

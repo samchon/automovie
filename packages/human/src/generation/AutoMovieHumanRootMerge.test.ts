@@ -439,11 +439,17 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
     );
 
     // Extending the unrelated lower base from -80 mm to -360 mm must not grow
-    // resolver reads past the 130 mm distal registration window.
+    // resolver reads past the 130 mm distal registration window (<= 131 wall
+    // stations at 1 mm spacing plus hit-ring re-reads).
     assert.strictEqual(
       extendedResolver.reads,
       shortResolver.reads,
       `expected identical distal resolver reads across -80 (${shortResolver.reads}) vs -360 (${extendedResolver.reads})`,
+    );
+    const maxDistalReads: number = 131 * 2;
+    assert.ok(
+      shortResolver.reads <= maxDistalReads,
+      `expected <= ${maxDistalReads} distal resolver reads (131 wall stations + hit rings), got ${shortResolver.reads}`,
     );
 
     // Adding unrelated `turn` on the parent must add zero extra resolver reads.
@@ -461,19 +467,28 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
       "parent turn must not trigger extra resolver reads during registration",
     );
 
-    // Repeated registration on the warmed resolver must achieve 100% cache hits.
+    // Repeated registration on the warmed resolver must achieve 100% cache hits
+    // and isolate output mutations from the caller's input child family.
     const readsBefore: number = extendedResolver.reads;
     const hitsBefore: number = extendedResolver.hits;
-    AutoMovieHumanRootMerge.register(
-      child,
-      extendedParent,
-      places,
-      extendedResolver,
-    );
+    const registered: IAutoMovieHumanConicLoft.IFamily =
+      AutoMovieHumanRootMerge.register(
+        child,
+        extendedParent,
+        places,
+        extendedResolver,
+      );
     assert.strictEqual(
       extendedResolver.hits - hitsBefore,
       extendedResolver.reads - readsBefore,
       "second registration on the same warmed resolver must hit 100%",
+    );
+    const originalChildValue: number = child.values[0]![0]!;
+    registered.values[0]![0] = 999999;
+    assert.strictEqual(
+      child.values[0]![0],
+      originalChildValue,
+      "mutating registered child values must not mutate the input child family",
     );
   });
 });

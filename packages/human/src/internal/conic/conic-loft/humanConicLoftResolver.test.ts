@@ -222,15 +222,17 @@ describe("humanConicLoftResolver", () => {
       humanConicLoftResolver(trackedFamily);
     const readsAfterSetup: number = row0Reads;
 
-    // 100 repeated reads of one station must incur 99 cache hits and read the
-    // spline value row only once (for the initial miss).
+    // 100 repeated reads of one interior station (125 sits strictly inside span
+    // [100, 150]) must incur 99 cache hits and read the spline value row
+    // exactly twice (`ys[k]` and `ys[k + 1]` on the single initial miss).
     for (let i: number = 0; i < 100; ++i) resolver.resolve(125);
     assert.strictEqual(resolver.reads, 100);
     assert.strictEqual(resolver.hits, 99);
     const readsAfterFirstStation: number = row0Reads - readsAfterSetup;
-    assert.ok(
-      readsAfterFirstStation <= 4,
-      `expected <= 4 row0 reads for 100 repeated calls at one station, got ${readsAfterFirstStation}`,
+    assert.strictEqual(
+      readsAfterFirstStation,
+      2,
+      `expected exact 2 row0 reads (ys[k], ys[k+1]) for 100 repeated calls at station 125, got ${readsAfterFirstStation}`,
     );
 
     // 20 distinct stations scale linearly with zero spurious misses on revisit.
@@ -246,5 +248,21 @@ describe("humanConicLoftResolver", () => {
       readsBeforeRevisit,
       "revisiting cached distinct stations must perform zero underlying spline reads",
     );
+
+    // Changed input isolation: a family with modified field values produces a
+    // distinct resolved section with zero cross-resolver cache leakage.
+    const modifiedFamily: IAutoMovieHumanConicLoft.IFamily = {
+      ...family,
+      values: [
+        family.values[0]!.map((v: number): number => v + 5),
+        ...family.values.slice(1),
+      ],
+    };
+    const modifiedResolver: IHumanConicLoftResolver =
+      humanConicLoftResolver(modifiedFamily);
+    const basePoint0: number = resolver.resolve(125).input.points[0]![0];
+    const modifiedPoint0: number =
+      modifiedResolver.resolve(125).input.points[0]![0];
+    assert.notStrictEqual(modifiedPoint0, basePoint0);
   });
 });

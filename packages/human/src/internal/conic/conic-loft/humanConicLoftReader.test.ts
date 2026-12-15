@@ -148,26 +148,53 @@ describe("humanConicLoftReader", (): void => {
       fewFields.evalReads,
       "per-evaluation knot reads must not grow with field count",
     );
-    assert.ok(
-      manyFields.setupReads <= 2 * 64,
-      `expected O(N) setup knot reads <= 128 for N=64, got ${manyFields.setupReads}`,
+    // Exact derivation: single setup pass computes steps[i] = knots[i+1] - knots[i]
+    // for i = 0 .. N-2 (2 * (N - 1) reads total, independent of M).
+    assert.strictEqual(
+      manyFields.setupReads,
+      2 * (64 - 1),
+      `expected exact 2*(N-1) = 126 setup knot reads for N=64, got ${manyFields.setupReads}`,
     );
+    // Exact derivation: one binary search over (N - 1) spans reads at most
+    // ceil(log2(N - 1)) midpoints plus 1 read of knots[k] for `t = s - knots[k]`.
+    const maxEvalReads64: number = Math.ceil(Math.log2(64 - 1)) + 1;
     assert.ok(
-      manyFields.evalReads <= Math.ceil(Math.log2(64)) + 3,
-      `expected O(log N) eval knot reads <= 9 for N=64, got ${manyFields.evalReads}`,
+      manyFields.evalReads <= maxEvalReads64,
+      `expected <= ceil(log2(63)) + 1 = ${maxEvalReads64} eval knot reads for N=64, got ${manyFields.evalReads}`,
     );
 
     const smallerN: {
       readonly setupReads: number;
       readonly evalReads: number;
     } = measureKnotReads(16, 28);
-    assert.ok(
-      manyFields.setupReads <= 4.2 * smallerN.setupReads,
-      `setup knot reads must scale linearly from N=16 (${smallerN.setupReads}) to N=64 (${manyFields.setupReads})`,
+    assert.strictEqual(
+      smallerN.setupReads,
+      2 * (16 - 1),
+      `expected exact 2*(16-1) = 30 setup knot reads for N=16, got ${smallerN.setupReads}`,
     );
     assert.ok(
-      manyFields.evalReads <= smallerN.evalReads + 3,
-      `eval knot reads must scale logarithmically from N=16 (${smallerN.evalReads}) to N=64 (${manyFields.evalReads})`,
+      manyFields.evalReads <= smallerN.evalReads + 2,
+      `4x knot count (16 -> 64) must add at most log2(4) = 2 binary-search reads (${smallerN.evalReads} -> ${manyFields.evalReads})`,
+    );
+
+    // Output mutation isolation: mutating a returned field vector must not
+    // corrupt subsequent reads at the same station.
+    const isoKnots: number[] = [0, 10, 20, 30];
+    const isoValues: number[][] = [
+      [1, 3, 2, 5],
+      [4, 2, 6, 1],
+    ];
+    const isoReader: (s: number) => number[] = humanConicLoftReader({
+      knots: isoKnots,
+      values: isoValues,
+    });
+    const firstOut: number[] = isoReader(15);
+    const saved0: number = firstOut[0]!;
+    firstOut[0] = 999999;
+    const secondOut: number[] = isoReader(15);
+    assert.ok(
+      Object.is(secondOut[0], saved0),
+      "mutating the returned array must not poison subsequent reader calls",
     );
   });
 });

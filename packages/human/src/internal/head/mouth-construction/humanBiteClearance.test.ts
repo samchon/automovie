@@ -166,6 +166,27 @@ describe("humanBiteClearance", (): void => {
       singlePairReads,
       "adding 8 opposing crowns must not re-read the upper crown hull (O(1) per crown)",
     );
+
+    // In-place mutation of a previously disjoint lower crown into deeper
+    // overlap must immediately increase the computed clearance drop.
+    const mutableLower: IAutoMovieHumanToothPlacement = {
+      ...farLower,
+      neck: [-40, -8, 30],
+    };
+    const beforeShift: number = humanBiteClearance([
+      incisor("upper", 10),
+      mutableLower,
+    ]);
+    assert.strictEqual(beforeShift, 0);
+    mutableLower.neck = [0, -7, 5];
+    const afterShift: number = humanBiteClearance([
+      incisor("upper", 10),
+      mutableLower,
+    ]);
+    assert.ok(
+      afterShift > drop,
+      `in-place neck mutation into 3 mm overlap must exceed 1.5 mm drop (${drop}), got ${afterShift}`,
+    );
   });
 
   test("humanMouthArchEnvelope matches direct Minkowski 32-gon expansion across positive and zero clearance", (): void => {

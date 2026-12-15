@@ -94,7 +94,10 @@ function makeCountingSacSurface(
   return { surface, counts };
 }
 
-/** Independent 60-iteration pure bisection reference for rail parity. */
+/**
+ * Independent pure-bisection reference matching the original `1e-9 mm`
+ * stopping rule (`Math.ceil(log2((front - back) / 1e-9))` calls per rail).
+ */
 function referenceBisectRails(
   surface: IAutoMovieSolidSurface,
   mouth: IAutoMovieHumanOralAnatomy,
@@ -107,7 +110,7 @@ function referenceBisectRails(
     const phase: number = (2 * Math.PI * k) / count;
     let low: number = back;
     let high: number = front - 1e-6;
-    for (let iter: number = 0; iter < 60; ++iter) {
+    while (high - low > 1e-9) {
       const mid: number = (low + high) / 2;
       const sample: IAutoMovieResult<
         AutoMovieVector3Tuple,
@@ -125,10 +128,15 @@ function referenceBisectRails(
 }
 
 describe("humanOralSacRails", (): void => {
-  test("matches pure bisection to <= 1e-11 m while bounding surface.point evaluations and scaling linearly", (): void => {
+  test("matches pure bisection to <= 1e-11 m with derived Brent call bounds, >= 3x reduction over bisection, and no stale state across mutations", (): void => {
     const mouth: IAutoMovieHumanOralAnatomy = makeSyntheticMouth();
     const back: number = 10;
     const front: number = 58;
+    // Exact pure-bisection evaluation count per rail over span 48 mm at 1e-9 mm:
+    // ceil(log2(48 / 1e-9)) = 36 evaluations per rail.
+    const expectedBisectPerRail: number = Math.ceil(
+      Math.log2((front - 1e-6 - back) / 1e-9),
+    );
 
     const coarse: ReturnType<typeof makeCountingSacSurface> =
       makeCountingSacSurface(back, front);
@@ -144,9 +152,12 @@ describe("humanOralSacRails", (): void => {
       0,
       "must never invoke 2nd-order surface.jet when surface.point is present",
     );
+    // Derived upper bound: cold rail 0 uses <= 2 bracket + 12 Brent evals (14);
+    // each warm-started rail uses <= 2 local bracket + 8 Brent evals (10).
+    const coarseUpperBound: number = 14 + 10 * (16 - 1);
     assert.ok(
-      coarse.counts.pointCalls <= 12 * 16,
-      `expected <= 192 pointCalls for 16 rails (pure bisection uses ~576), got ${coarse.counts.pointCalls}`,
+      coarse.counts.pointCalls <= coarseUpperBound,
+      `expected <= ${coarseUpperBound} pointCalls for 16 rails, got ${coarse.counts.pointCalls}`,
     );
 
     const fine: ReturnType<typeof makeCountingSacSurface> =
@@ -167,6 +178,11 @@ describe("humanOralSacRails", (): void => {
       front,
       64,
     );
+    assert.strictEqual(
+      refSurface.counts.pointCalls,
+      expectedBisectPerRail * 64,
+      "reference pure bisection must perform exact log2(span / 1e-9) steps per rail",
+    );
 
     assert.strictEqual(fine.counts.jetCalls, 0);
     assert.strictEqual(fineRails.length, 64);
@@ -176,18 +192,28 @@ describe("humanOralSacRails", (): void => {
         `rail ${k}: ${fineRails[k]} vs ${expected[k]}`,
       );
     }
+    const fineUpperBound: number = 14 + 10 * (64 - 1);
     assert.ok(
-      fine.counts.pointCalls <= 12 * 64,
-      `expected <= 768 pointCalls for 64 rails (pure bisection uses ~2304), got ${fine.counts.pointCalls}`,
+      fine.counts.pointCalls <= fineUpperBound,
+      `expected <= ${fineUpperBound} pointCalls for 64 rails, got ${fine.counts.pointCalls}`,
     );
-    // Scaling check: 4x rail count must scale at most linearly (warm starts
-    // tighten local brackets so per-rail cost stays bounded).
+    // Direct baseline comparison (SciPy test_zeros pattern): warm-started Brent
+    // must evaluate less than one third as many surface points as exact 1e-9
+    // pure bisection on the identical surface.
     assert.ok(
-      fine.counts.pointCalls <= 4.2 * coarse.counts.pointCalls,
-      `expected linear scaling across 16 -> 64 rails, got ${coarse.counts.pointCalls} -> ${fine.counts.pointCalls}`,
+      fine.counts.pointCalls * 3 < refSurface.counts.pointCalls,
+      `expected > 3x reduction vs pure bisection (${refSurface.counts.pointCalls}), got ${fine.counts.pointCalls}`,
+    );
+    // Linear scaling across 4x rail count (per-rail average stays bounded as
+    // warm brackets tighten).
+    assert.ok(
+      fine.counts.pointCalls <= 4 * coarse.counts.pointCalls,
+      `expected sublinear-to-linear scaling across 16 -> 64 rails, got ${coarse.counts.pointCalls} -> ${fine.counts.pointCalls}`,
     );
 
-    // Changed input check: shifting the surface forward updates every rail cleanly.
+    // Changed input & in-place mutation checks: shifting the surface or mutating
+    // `mouth.vestibule.x` in place must immediately reflect in the next call
+    // with zero stale cross-call root state.
     const shifted: ReturnType<typeof makeCountingSacSurface> =
       makeCountingSacSurface(back, front, 4);
     const shiftedRails: number[] = humanOralSacRails(
@@ -203,12 +229,32 @@ describe("humanOralSacRails", (): void => {
         `forward-shifted surface must place rail ${k} farther back from front`,
       );
     }
+    const mutatedMouth: IAutoMovieHumanOralAnatomy = makeSyntheticMouth();
+    mutatedMouth.vestibule.x -= 3;
+    const afterMutationSurface: ReturnType<typeof makeCountingSacSurface> =
+      makeCountingSacSurface(back, front);
+    const mutatedRails: number[] = humanOralSacRails(
+      afterMutationSurface.surface,
+      mutatedMouth,
+      back,
+      front,
+      16,
+    );
+    for (let k: number = 0; k < 16; ++k) {
+      assert.ok(
+        mutatedRails[k]! > coarseRails[k]!,
+        `mutated vestibule.x must shift rail ${k} farther back from front`,
+      );
+    }
   });
 
-  test("handles clamped all-positive and all-negative brackets in O(1) evaluations per rail", (): void => {
+  test("handles clamped all-positive and all-negative brackets in <= 3 evaluations per rail", (): void => {
     const mouth: IAutoMovieHumanOralAnatomy = makeSyntheticMouth();
     const back: number = 10;
     const front: number = 58;
+    // Exact bound for clamped brackets: rail 0 checks `back` and `limit` (2),
+    // and each warm rail checks at most 2 local bracket ends + 1 outer bound (3).
+    const clampedUpperBound: number = 2 + 3 * (16 - 1);
 
     const farAhead: ReturnType<typeof makeCountingSacSurface> =
       makeCountingSacSurface(back, front, 100);
@@ -220,8 +266,8 @@ describe("humanOralSacRails", (): void => {
       16,
     );
     assert.ok(
-      farAhead.counts.pointCalls <= 4 * 16,
-      `clamped ahead bracket should stop immediately, got ${farAhead.counts.pointCalls} calls`,
+      farAhead.counts.pointCalls <= clampedUpperBound,
+      `clamped ahead bracket should use <= ${clampedUpperBound} calls, got ${farAhead.counts.pointCalls}`,
     );
     for (const r of aheadRails) {
       assert.ok(Math.abs(r - (front - back) / 1000) <= 1e-12);
@@ -237,8 +283,8 @@ describe("humanOralSacRails", (): void => {
       16,
     );
     assert.ok(
-      farBehind.counts.pointCalls <= 4 * 16,
-      `clamped behind bracket should stop immediately, got ${farBehind.counts.pointCalls} calls`,
+      farBehind.counts.pointCalls <= clampedUpperBound,
+      `clamped behind bracket should use <= ${clampedUpperBound} calls, got ${farBehind.counts.pointCalls}`,
     );
     for (const r of behindRails) {
       assert.ok(Math.abs(r - 1e-6 / 1000) <= 1e-12);

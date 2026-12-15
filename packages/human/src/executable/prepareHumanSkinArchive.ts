@@ -14,6 +14,7 @@ import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSki
 import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
+import { createHumanSkinArchiveHostBindings } from "./createHumanSkinArchiveHostBindings";
 
 /**
  * Prepare one realistic skin archive from its pre-realization spec, for the
@@ -32,13 +33,6 @@ export async function prepareHumanSkinArchive(
   host?: IHumanSkinArchiveHost,
 ): Promise<{ identity: string; archive: Uint8Array }> {
   const start: number = performance.now();
-  function phase(name: string): void {
-    console.error(
-      "human.skin.stage " +
-        JSON.stringify({ phase: name, elapsedMs: performance.now() - start }),
-    );
-    host?.onPhase?.(name);
-  }
   function onStage(stage: IAutoMovieHumanSkinPreparationStage): void {
     console.error("human.skin.stage " + JSON.stringify(stage));
   }
@@ -76,6 +70,9 @@ export async function prepareHumanSkinArchive(
       : (entry: AutoMovieHumanPreparedSkin.ISubStageProfile): void => {
           skinSubStages.push(entry);
         };
+  const hostBindings: ReturnType<typeof createHumanSkinArchiveHostBindings> =
+    createHumanSkinArchiveHostBindings(spec, host, onSubStage, start);
+  const phase: (name: string) => void = hostBindings.phase;
   const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
     spec,
     {
@@ -113,23 +110,11 @@ export async function prepareHumanSkinArchive(
       inputs.options,
     );
   phase("encode");
-  const encodeOptions: AutoMovieHumanPreparedSkin.IEncodeOptions | undefined =
-    spec.includeCoordinates === undefined &&
-    onSubStage === undefined &&
-    host?.digest === undefined
-      ? undefined
-      : {
-          ...(spec.includeCoordinates === undefined
-            ? {}
-            : { includeCoordinates: spec.includeCoordinates }),
-          ...(host?.digest === undefined ? {} : { digest: host.digest }),
-          ...(onSubStage === undefined ? {} : { onSubStage }),
-        };
   const archive: Uint8Array = AutoMovieHumanPreparedSkin.encode(
     prepared,
     identity,
     AutoMovieCoreMath.pow(1024, 3),
-    encodeOptions,
+    hostBindings.encodeOptions,
   );
   if (skinSubStages !== undefined)
     console.error(
