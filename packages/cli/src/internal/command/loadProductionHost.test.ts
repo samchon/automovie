@@ -24,10 +24,17 @@ test("loads only the production command entry once per dispatch", (): void => {
 });
 
 test("reports missing host once and preserves failures inside an installed host", (): void => {
-  const fault: Error = new Error("failed inside production host");
-  const fail: () => never = (): never => { throw fault; };
+  const fault: NodeJS.ErrnoException = Object.assign(
+    new Error("missing internal dependency"),
+    { code: "MODULE_NOT_FOUND" },
+  );
+  const fail: () => never = (): never => {
+    throw fault;
+  };
   assert.throws(
-    (): void => { loadProductionHost("film", Object.assign(fail, { resolve: fail })); },
+    (): void => {
+      loadProductionHost("film", Object.assign(fail, { resolve: fail }));
+    },
     /pnpm add -D @automovie\/host/u,
   );
   assert.throws(
