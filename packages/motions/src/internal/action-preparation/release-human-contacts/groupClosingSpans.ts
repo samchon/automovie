@@ -26,7 +26,7 @@ export function groupClosingSpans(
         start: track.start / motionEnd,
         end: track.end / motionEnd,
       };
-      return track.type === "limb"
+      return track.type === "limb" && !track.retainsSupport
         ? [{ channel: track.limb, span }]
         : track.type === "posture" && track.over
           ? HUMAN_POSTURE_LIMBS.flatMap(

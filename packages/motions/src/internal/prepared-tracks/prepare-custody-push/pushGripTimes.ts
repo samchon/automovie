@@ -11,6 +11,7 @@ export function pushGripTimes(
   const start: number = course[0]!;
   const end: number = course[course.length - 1]!;
   const times: Set<number> = new Set(course);
+  const position: Set<number> = new Set();
   function add(time: number): void {
     if (start < time && time < end) times.add(time);
   }
@@ -29,27 +30,30 @@ export function pushGripTimes(
           add(contact.start * duration);
           add(contact.end * duration);
         }
-    // The walking root turns at mid-swing and landing. Its vertical position
-    // also has numerical knots for ankle clearance, unrelated to hand events.
+    // Root clearance keys can move the shoulders independently of foot events.
     for (const track of tracks)
       if (track.type === "root" && track.start < end && track.end > start) {
         add(track.start);
         add(track.end);
         for (const time of track.rotation.times)
           if (track.start <= time && time <= track.end) add(time);
-        if (!timed)
-          for (const time of track.position.times)
-            if (track.start <= time && time <= track.end) add(time);
+        for (const time of track.position.times)
+          if (track.start <= time && time <= track.end && start < time && time < end)
+            position.add(time);
       }
   }
-  const ordered: number[] = [...times].sort((a, b): number => a - b);
-  const checks: number[] = [start];
-  for (let i: number = 1; i < ordered.length; ++i) {
-    const a: number = ordered[i - 1]!;
-    const b: number = ordered[i]!;
-    const middle: number = (a + b) / 2;
-    if (a < middle && middle < b) checks.push(middle);
-    checks.push(b);
+  const checks: Set<number> = new Set(times);
+  function observe(): void {
+    const ordered: number[] = [...times].sort((a, b): number => a - b);
+    for (let i: number = 1; i < ordered.length; ++i)
+      checks.add((ordered[i - 1]! + ordered[i]!) / 2);
   }
-  return checks;
+  observe();
+  const count: number = times.size;
+  for (const time of position) {
+    times.add(time);
+    checks.add(time);
+  }
+  if (times.size !== count) observe();
+  return [...checks].sort((a, b): number => a - b);
 }

@@ -21,6 +21,7 @@ import { humanCarriedGoal } from "../../assisted-transitions/humanCarriedGoal";
 import { prepareRefitHumanPosture } from "../../body-kinematics/prepareRefitHumanPosture";
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
 import { prepareBearingFootPlants } from "../../group-contact/prepareBearingFootPlants";
+import { prepareGripPlants } from "../../group-contact/prepareGripPlants";
 import type { IPreparedPostureClosed } from "../../prepared-track-sampling/IPreparedPostureClosed";
 import { preparePlantPreparedPosture } from "../../prepared-track-sampling/preparePlantPreparedPosture";
 import { SIDES } from "../../reference-frames/SIDES";
@@ -110,6 +111,7 @@ export function prepareDisplay(
   const unoverlaid: boolean = person.overlays.length === 0;
   const { stops }: ISegment = segment;
   let bearing: ReturnType<typeof prepareBearingFootPlants> | undefined;
+  let gripping: ReturnType<typeof prepareGripPlants>;
   let bearingPrepared: boolean = false;
 
   return (base, motion, tracks) => {
@@ -159,6 +161,7 @@ export function prepareDisplay(
         transition?.kind === "redirect" ? undefined : transition?.offset;
       if (offset !== undefined && !bearingPrepared) {
         bearing = prepareBearingFootPlants(body, segment.motion, segment.offset);
+        gripping = prepareGripPlants(body, segment.motion, segment.offset);
         bearingPrepared = true;
       }
       const readFootPlant: ReturnType<typeof prepareBearingFootPlants> =
@@ -377,6 +380,21 @@ export function prepareDisplay(
                   : plantedOf(own);
           if (moved) {
             const before: IAutoMoviePose = posed(posture);
+            if (gripping !== undefined)
+              for (const side of SIDES) {
+                const limb: AutoMovieHumanLimb = ARM[side];
+                if (
+                  plants[limb] !== undefined ||
+                  overlays.some(({ drives, runs }: IDisplayOverlay): boolean =>
+                    drives[side] && runs(t, entering),
+                  )
+                ) continue;
+                const goal: IAutoMovieHumanLimbGoal | undefined = gripping(side, t, before);
+                if (goal === undefined) continue;
+                extra[limb] = goal;
+                plants[limb] = goal;
+                added = true;
+              }
             if (readFootPlant !== undefined)
               for (const side of SIDES) {
                 const limb = `${side}Leg` as const;

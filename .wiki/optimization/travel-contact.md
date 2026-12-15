@@ -32,6 +32,18 @@ rest once and copy its coordinates for the independent endpoint. Collect
 point limits in one array. Diagnostics identify the limited point and both
 positions, and distinguish concurrent clearance from a proven obstruction.
 
+## Contact at action boundaries
+
+On `38fb3d1e28`, the farewell scene showed a 629 mm pelvis displacement on take 0 and foot displacements of 764 mm and 549 mm on takes 1 and 3. The contact on take 2 failed earlier in arm preparation. The old logs do not identify the first broken stage.
+
+Keep the placed clock of a travel-dependent sequence through settlement, including silent openings. A nearer partner changes the fit inside the existing interval. Extending every track would retain deliberately released contacts. Reuse requires one sequence spanning the action and matching phase names. A pacing retry still measures its own clock.
+
+[ozz-animation at 744eb9d99f60](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/blending_job.cc#L227-L245) combines partial layers per joint. Only a base that owns the root can supply an open entry posture. Otherwise use the composed posture. A hip hinge that refits a leg on the same ankle goal keeps the original support window. A change to the ankle releases it.
+
+The car entry missed its initial steering attitude by 5.98 to 6.12 degrees against a 5 degree limit. [Drake at a09e1934c7ef](https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/multibody/inverse_kinematics/inverse_kinematics.cc) admits position and orientation separately. If the representative swivels fail, apply both bounds and clearance to seeded replay before reducing the sampled arcs. If the single-axis spine adjustments fail, combine flexion and twist at the same range fractions. Each trial checks the opening, first support and seated handoff. The extra work is confined to unsuccessful fits.
+
+Compare the root track window, leaf, displayed pelvis and both feet immediately before, at and after each join and at transition end. Check the wheel socket and wrist attitude at first support, through seat landing and at the endpoint in both time orders. Recovery and cost on these takes remain unverified.
+
 ## Verification left for the batch
 
 Exercise the new pivot, footwear, overlay boundary, steering entry and

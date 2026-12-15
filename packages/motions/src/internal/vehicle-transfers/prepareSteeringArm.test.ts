@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { nclose } from "@automovie/config";
 import { test } from "vitest";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -92,6 +97,13 @@ test("a new steering swivel checks intermediate grip and clearance on the unchan
   }
   const clear: ReturnType<typeof fit> = fit("clear");
   assert.ok(clear.success, clear.success ? undefined : clear.errors[0]!.reason);
+  for (const time of [1, 0.25, 0.75, 0.5, 0.25]) {
+    const shown = bones(resolve(clear.value.posture(time)).pose)[AutoMovieCoreBoneIndex.rightHand]!;
+    assert.ok(AutoMovieCoreVector3.distance(shown.worldPosition, goal.point) <=
+      AutoMovieCoreFilmTolerance.SITE);
+    assert.ok(AutoMovieCoreQuaternion.angle(shown.worldRotation, goal.rotation) * 180 / Math.PI <=
+      AutoMovieCoreFilmTolerance.SITE_ATTITUDE);
+  }
   const slip: ReturnType<typeof fit> = fit("slip");
   assert.equal(slip.success, false);
   assert.equal(slip.errors[0]!.axis, "rightArm");

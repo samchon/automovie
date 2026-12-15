@@ -10,6 +10,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanLegChange } from "./prepareHumanLegChange";
+import { releaseHumanContacts } from "./releaseHumanContacts";
 
 let context: IAutoMovieMotionHumanActionContext;
 let rest: IAutoMovieMotionHumanPosture;
@@ -42,6 +43,28 @@ function keys(changed: IAutoMovieMotionHumanPosture): IHumanChangeKey[] {
 test("adds no track when no key sets the side's leg goal", () => {
   assert.deepEqual(prepareHumanLegChange(context, keys({ ...rest, limbs: {} }), "left", 0, 1), []);
   assert.deepEqual(prepareHumanLegChange(context, keys(goaled()), "right", 0, 1), []);
+});
+
+test("an unchanged ankle keeps its plant through a hinge but a step releases it", () => {
+  const beneath = goaled();
+  const held = { ...beneath, pitch: beneath.pitch + 5 };
+  const ankle = beneath.limbs.leftLeg!;
+  const step = {
+    ...held,
+    limbs: { leftLeg: { ...ankle, point: { ...ankle.point, z: ankle.point.z + 0.1 } } },
+  };
+  function retained(changed: IAutoMovieMotionHumanPosture): number {
+    const tracks = prepareHumanLegChange(context, [
+      { type: "stop", time: 0, beneath, changed: held },
+      { type: "stop", time: 1, beneath, changed },
+    ], "left", 0, 1);
+    assert.equal(tracks.length, 1);
+    return releaseHumanContacts([{
+      part: "leftFoot", kind: "plant", start: 0, end: 1, support: { kind: "ground" },
+    }], tracks, 1).length;
+  }
+  assert.equal(retained(held), 1);
+  assert.equal(retained(step), 0);
 });
 
 test("adds the side's leg track over the keys' span", () => {

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionError } from "@automovie/interface";
+import type {
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { verifyHumanDrivenGripKeys } from "../../object-articulation/verifyHumanDrivenGripKeys";
 import { prepareReadPreparedLimbFrame } from "../../prepared-track-sampling/prepareReadPreparedLimbFrame";
@@ -21,6 +25,7 @@ export function refinePushGrip(
   grip: IPushGrip,
   offset: number,
   reach: (key: IContactKey) => IHumanLimbKey,
+  sample?: (time: number) => IAutoMovieResult<IContactKey, IAutoMovieMotionError, null>,
 ): ReturnType<typeof prepareHumanLimbTrackResult> {
   const warnings: IAutoMovieMotionError[] = [];
   return fit(props.keys);
@@ -38,8 +43,34 @@ export function refinePushGrip(
         errors: misses === undefined ? fitted.errors : [...misses, ...fitted.errors],
         warnings,
       };
+    // MoveIt 2, cartesian_interpolator.cpp at 5399d2990c18. Check both
+    // halves after inserting a key. The budget remains one refit, so a
+    // remaining deviation is a refusal, never an unchecked interpolation.
+    let checks: IPushGrip = grip;
+    if (misses !== undefined && sample !== undefined) {
+      const inserted: Set<number> = new Set(misses.map((error) => error.location!.filmTime!));
+      const observed: IContactKey[] = [];
+      const freedoms: (IAutoMovieMotionContactFreedom | undefined)[] = [];
+      for (const [i, key] of grip.keys.entries()) {
+        const prior: IContactKey | undefined = grip.keys[i - 1];
+        if (prior !== undefined &&
+          (inserted.has(offset + prior.time) || inserted.has(offset + key.time))) {
+          const middle: number = (prior.time + key.time) / 2;
+          if (prior.time < middle && middle < key.time) {
+            const result: ReturnType<typeof sample> = sample(middle);
+            warnings.push(...(result.warnings ?? []));
+            if (!result.success) return { ...result, warnings };
+            observed.push(result.value);
+            freedoms.push(grip.freedoms?.[i - 1]);
+          }
+        }
+        observed.push(key);
+        freedoms.push(grip.freedoms?.[i]);
+      }
+      checks = { ...grip, keys: observed, freedoms };
+    }
     const contact: ReturnType<typeof verifyHumanDrivenGripKeys> =
-      verifyHumanDrivenGripKeys({ ...grip, body: props.body, track: fitted.value }, offset);
+      verifyHumanDrivenGripKeys({ ...checks, body: props.body, track: fitted.value }, offset);
     warnings.push(...(contact.warnings ?? []));
     if (contact.success) return { ...fitted, warnings };
     if (misses !== undefined) return { ...contact, warnings };

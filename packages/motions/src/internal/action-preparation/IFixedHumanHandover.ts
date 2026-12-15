@@ -6,6 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IPhaseTiming } from "../phase-clock/IPhaseTiming";
 import type { IFixedHumanPlan } from "./IFixedHumanPlan";
 
 /** A final placement may pass its independent subplans to the same action. */
@@ -14,7 +15,11 @@ export interface IFixedHumanHandover extends IAutoMovieMotionHumanActionContext.
   placing?: boolean;
   /** Set when placement deferred work to settlement (e.g. `plan.prepare` or `plan.stop`). */
   dependent?: boolean;
+  /** The unique sequence spanning the placed action, for settlement only. */
+  placedSequence?: IPhaseTiming;
   fixed?: {
+    /** Travel-dependent phase clocks in this placement, including silent boundaries. */
+    sequences?: IPhaseTiming[];
     walk: IFixedHumanPlan<IAutoMovieResult<
       IAutoMovieMotionHumanStep.IPreparedWalk,
       IAutoMovieMotionError,

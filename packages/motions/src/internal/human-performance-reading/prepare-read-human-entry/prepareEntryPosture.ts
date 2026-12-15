@@ -28,7 +28,8 @@ export function prepareEntryPosture(
       (
         each: IAutoMovieMotionHumanPreparedTrack,
       ): each is IAutoMovieMotionHumanPreparedPosture =>
-        each.type === "posture",
+        each.type === "posture" && !each.over && each.channels.includes("root") &&
+        each.channels.includes("leftLeg") && each.channels.includes("rightLeg"),
     );
   if (track === undefined) return (): undefined => undefined;
   const readPosture: ReturnType<typeof prepareReadHumanEntryPosture> =

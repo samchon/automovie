@@ -591,7 +591,7 @@ export const humanTravelCarGetIn =
           },
         );
       type Read = IAutoMovieMotionHumanActionPlan.Read;
-      type Shift = readonly [axis: 0 | 2, degrees: number, early: boolean];
+      type Shift = readonly [flexion: number, twist: number, early: boolean];
       const seatedAt: number = entered.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === "seated",
       )?.time ?? end;
@@ -614,16 +614,16 @@ export const humanTravelCarGetIn =
       function fit(shift?: Shift): ReturnType<typeof planSupport> {
         function adjusted(read: Read): Read {
           if (shift === undefined || handWindow === undefined) return read;
-          const [axis, degrees, early]: Shift = shift;
+          const [flexion, twist, early]: Shift = shift;
           const start: number = early ? handWindow.reachStart : Math.max(seatedAt, handWindow.start);
           const length: number = early ? handWindow.reachLength : end - start;
           return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
             const base: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
             if (t <= start) return base;
             const [x, y, z] = base.joints.spine ?? [0, 0, 0];
-            const delta: number = degrees * share(Math.min(1, (t - start) / length));
+            const weight: number = share(Math.min(1, (t - start) / length));
             const joint: IAutoMovieJointPose = body.projection.values(
-              "spine", x + (axis === 0 ? delta : 0), y, z + (axis === 2 ? delta : 0),
+              "spine", x + flexion * weight, y, z + twist * weight,
             );
             return {
               ...base,
@@ -701,12 +701,12 @@ export const humanTravelCarGetIn =
           seatedAt >= end || handWindow.start >= end || handWindow.end !== end ||
           original.errors.some((error: IAutoMovieMotionError): boolean => error.axis === "aperture"))
         return original;
-      // Search each free axis alone, nearest range fractions first. The
-      // endpoint projection may collapse several bounds to the same pose.
+      // Keep the one-axis trials first. A rim can require both pitch for
+      // clearance and twist for wrist alignment at the same support.
       const limit: ReturnType<typeof prepareHumanRangeLimit> = prepareHumanRangeLimit("spine");
-      const [x, y, z] = supportAt(end).joints.spine ?? [0, 0, 0];
+      const [x, , z] = supportAt(end).joints.spine ?? [0, 0, 0];
       const errors: IAutoMovieMotionError[] = [...original.errors];
-      const tried: Set<string> = new Set([x + "/" + z]);
+      const tried: Set<string> = new Set();
       // A blocked final key can mask an earlier obstruction. Once a trial
       // exposes one, later-only shifts cannot change that part of the path.
       const canStartEarly: boolean = handWindow.reachLength > 0 && handWindow.start < seatedAt;
@@ -714,31 +714,39 @@ export const humanTravelCarGetIn =
         return canStartEarly && error.axis !== "aperture" && (error.location?.filmTime ?? end) <= seatedAt;
       }
       let early: boolean = original.errors.some(beforeSeat);
-      for (const ratio of [0.25, 0.5, 1]) {
-        for (const movement of ["extension", "internal", "flexion", "external"] as const) {
-          const bound: number | null = limit(movement);
-          if (bound === null) continue;
-          const axis: 0 | 2 = movement === "extension" || movement === "flexion" ? 0 : 2;
-          const delta: number = ratio * (bound - (axis === 0 ? x : z));
-          const trial: IAutoMovieJointPose = body.projection.values(
-            "spine", x + (axis === 0 ? delta : 0), y, z + (axis === 2 ? delta : 0),
-          );
-          const key: string = (trial.flexion ?? 0) + "/" + (trial.twist ?? 0);
-          if (tried.has(key)) continue;
-          tried.add(key);
-          for (;;) {
-            const candidate: ReturnType<typeof planSupport> = fit([axis, delta, early]);
-            if (candidate.success) return candidate;
-            for (const error of candidate.errors)
-              errors.push({
-                ...error,
-                reason: `Steering with spine ${movement} at ${ratio} of the remaining range from ${early ? "reach" : "seat landing"}. ${error.reason}`,
-              });
-            if (early || !candidate.errors.some(beforeSeat)) break;
-            early = true;
+      const extension: number = (limit("extension") ?? x) - x;
+      const flexion: number = (limit("flexion") ?? x) - x;
+      const internal: number = (limit("internal") ?? z) - z;
+      const external: number = (limit("external") ?? z) - z;
+      const axes: readonly (readonly [number, number])[] = [
+        [extension, 0], [0, internal], [flexion, 0], [0, external],
+      ];
+      const coupled: readonly (readonly [number, number])[] = [
+        [extension, internal], [extension, external],
+        [flexion, internal], [flexion, external],
+      ];
+      for (const directions of [axes, coupled])
+        for (const ratio of [0.25, 0.5, 1]) {
+          for (const [pitch, turn] of directions) {
+            const dx: number = ratio * pitch;
+            const dz: number = ratio * turn;
+            if (dx === 0 && dz === 0) continue;
+            for (;;) {
+              const key: string = dx + "/" + dz + "/" + early;
+              if (tried.has(key)) break;
+              tried.add(key);
+              const candidate: ReturnType<typeof planSupport> = fit([dx, dz, early]);
+              if (candidate.success) return candidate;
+              for (const error of candidate.errors)
+                errors.push({
+                  ...error,
+                  reason: `Steering with spine flexion ${dx} degrees and twist ${dz} degrees from ${early ? "reach" : "seat landing"}. ${error.reason}`,
+                });
+              if (early || !candidate.errors.some(beforeSeat)) break;
+              early = true;
+            }
           }
         }
-      }
       return { ...original, errors };
     },
   };

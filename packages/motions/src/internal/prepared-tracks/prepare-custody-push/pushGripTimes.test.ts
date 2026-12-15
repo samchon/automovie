@@ -26,7 +26,7 @@ test("observe support transfers and root turns once within the held interval", (
     ],
   });
   assert.deepEqual(pushGripTimes([1, 2, 5], [gait], 6), [
-    1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5,
+    1, 1.0625, 1.125, 1.5, 1.5625, 2, 2.5, 3, 3.5, 4, 4.5, 5,
   ]);
   assert.deepEqual(pushGripTimes([1, 5], [], 6), [1, 3, 5]);
 });

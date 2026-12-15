@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import {
   AutoMovieMotionHumanChain,
@@ -31,6 +32,44 @@ import { preparedMotion } from "../test/motions/preparedMotion";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { handover } from "./prepare-pace-human-motion/handover";
 import { results } from "./prepare-pace-human-motion/results";
+
+test("settlement keeps silent travel boundaries when the partner moves closer", async () => {
+  const body = await humanFixtureBody("m-average");
+  const placed: number[][] = [];
+  const settled: number[][] = [];
+  const reach: IAutoMovieMotionHumanTemplate = (context) => {
+    const distance: number = context.settled ? 0.1 : 0.6;
+    const phases = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [
+        { name: "approach", length: { type: "transport", reach: distance }, event: false },
+        { name: "lower", length: 0.1, event: false },
+        { name: "touch", length: 0.25, still: true },
+        { name: "return", length: { type: "transport", reach: distance } },
+      ],
+    }));
+    (context.settled ? settled : placed).push([
+      phases.time("lower"), phases.time("touch"), phases.time("return"), phases.end,
+    ]);
+    return { success: true, value: {
+      ...preparedMotion.of([]), end: phases.end, events: phases.events(),
+    } };
+  };
+  new HumanPerformanceState({
+    seed: "settle-placed-approach",
+    performers: [{
+      subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+      proficiency: { type: "level", level: "trained" },
+    }],
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({ name: "stand", template: reach, params: {} }).node,
+  });
+  assert.ok(placed.length > 0 && settled.length > 0);
+  const expected: number[] = placed.at(-1)!;
+  assert.ok(expected[0]! > 0);
+  for (const instants of settled)
+    for (const [i, time] of instants.entries())
+      assert.ok(nclose(time, expected[i]!, 1e-12));
+});
 
 test("settlement keeps the placed walk's schedule and rebuilds a different destination", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

@@ -203,35 +203,40 @@ export function prepareCustodyPush<Instant extends string>(
     : stops;
   const keys: IContactKey[] = [];
   const observations: IContactKey[] = [];
-  for (const time of times) {
-    if (time > end) {
-      const held: ReturnType<typeof key> = key(time, keys[keys.length - 1]!.frame);
-      if (!held.success) return decline(held);
-      warnings.push(...(held.warnings ?? []));
-      observations.push(held.value);
-      if (time === release) keys.push(held.value);
-      continue;
-    }
+  function observe(time: number): ReturnType<typeof key> {
+    if (time > end) return key(time, keys[course.times.length - 1]!.frame);
     const posed: ReturnType<typeof under> = lean === 0 && time === start && course.opening !== undefined
       ? { success: true, value: course.opening }
       : under(time);
-    if (!posed.success) return decline(posed);
+    if (!posed.success) return posed;
     warnings.push(...(posed.warnings ?? []));
     const posture: IAutoMovieMotionHumanPosture = posed.value;
     const frame: ReturnType<typeof course.at> = course.at(
       time,
       lean === 0 ? posture : time === start ? course.opening : undefined,
     );
-    if (!frame.success) return decline(frame);
+    if (!frame.success) return frame;
     warnings.push(...(frame.warnings ?? []));
-    const observed: IContactKey = {
-      time,
-      frame: frame.value,
-      posture,
-      pose: assemble(posture).pose,
+    return {
+      success: true,
+      value: { time, frame: frame.value, posture, pose: assemble(posture).pose },
     };
-    observations.push(observed);
-    if (time === course.times[keys.length]) keys.push(observed);
+  }
+  for (const time of times) {
+    const observed: ReturnType<typeof key> = observe(time);
+    if (!observed.success) return decline(observed);
+    warnings.push(...(observed.warnings ?? []));
+    observations.push(observed.value);
+    if (time === stops[keys.length]) keys.push(observed.value);
+  }
+  // Reuse additional observations across both hands and the fixed-roll retry.
+  const interior: Map<number, IContactKey> = new Map();
+  function sample(time: number): ReturnType<typeof key> {
+    const prior: IContactKey | undefined = interior.get(time);
+    if (prior !== undefined) return { success: true, value: prior };
+    const result: ReturnType<typeof key> = observe(time);
+    if (result.success) interior.set(time, result.value);
+    return result;
   }
   const setting: ReturnType<typeof key> | undefined = set < start
     ? key(set, measured.entry)
@@ -446,7 +451,7 @@ export function prepareCustodyPush<Instant extends string>(
         point: handle.frame.translation,
         contact: contactLocal,
         rotation: wrist.rotation,
-      }, context.offset, reach);
+      }, context.offset, reach, sample);
     }
     // A point-only correction can turn the wrist off the bar. Retain the
     // closure's rigid frame at every key when the free roll fails admission.

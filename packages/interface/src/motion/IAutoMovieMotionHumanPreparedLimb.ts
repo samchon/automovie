@@ -17,6 +17,9 @@ export interface IAutoMovieMotionHumanPreparedLimb
   /** The limb. */
   limb: AutoMovieHumanLimb;
 
+  /** Refit the same support under a trunk change without releasing it. */
+  retainsSupport?: true;
+
   /** The input's name. Omission means world space. See also `inputFollow`. */
   input?: string;
 

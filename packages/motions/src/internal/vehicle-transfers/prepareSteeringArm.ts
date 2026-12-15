@@ -128,15 +128,16 @@ export function prepareSteeringArm(
     let failure: IAutoMovieMotionError | undefined;
     let best: Sample | undefined;
     let least: number = Infinity;
-    function admit(pose: IAutoMoviePose, distance: number): void {
+    function admit(pose: IAutoMoviePose, distance: number): boolean {
       const seed: IAutoMovieSwivelSeed | null = seedOf(pose);
-      if (seed === null) return;
+      if (seed === null) return false;
       const replay: Sample = resolve(held(posture, seed));
       failure = inspect(replay, time, true);
       if (failure === undefined) {
         best = replay;
         least = distance;
       }
+      return failure === undefined;
     }
     admit(sample.pose, 0);
     if (best === undefined) {
@@ -144,19 +145,29 @@ export function prepareSteeringArm(
       const reference: number[] = model.rest[0]!;
       const decode: ReturnType<typeof prepareDecodeHumanArm> = prepareDecodeHumanArm(model.setups[0]!);
       const original: IAutoMovieMotionError | undefined = failure;
-      for (const candidate of prepareHumanArmTrajectoryContactCircle(model, 0, 0)(reference)) {
+      // Apply the displayed wrist and clearance constraints before the
+      // circle reduces each feasible arc to one representative. A clamped
+      // midpoint can otherwise discard an admissible swivel on the same arc.
+      function replay(candidate: readonly number[]): boolean {
         let distance: number = 0;
         for (let i: number = 0; i < candidate.length; ++i)
           distance += (candidate[i]! - reference[i]!) ** 2;
-        if (distance >= least) continue;
+        if (distance >= least) return false;
         const arm: ReturnType<typeof decode> = decode(candidate);
         const placed: Sample = resolve(writeHumanArms(posture, left ? arm : undefined, left ? undefined : arm));
         if (placed.admission?.success === false) {
           failure = placed.admission.errors[0];
-          continue;
+          return false;
         }
-        admit(placed.pose, distance);
+        return admit(placed.pose, distance);
       }
+      // Keep the original continuation if a representative already works.
+      // Only a rejected arc justifies checking its other samples.
+      const centers: number[][] =
+        prepareHumanArmTrajectoryContactCircle(model, 0, 0)(reference);
+      for (const candidate of centers) replay(candidate);
+      if (best === undefined && centers.length !== 0)
+        prepareHumanArmTrajectoryContactCircle(model, 0, 0, undefined, replay)(reference);
       if (best === undefined) {
         const issue: IAutoMovieMotionError = failure ?? original ?? toHumanMotionError({
           kind: "reach", axis: limb, value: time,

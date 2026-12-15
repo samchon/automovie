@@ -10,6 +10,7 @@ import type {
 
 import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
 import { release as stationarySeatAdmissionRelease } from "../locomotion/stationary-seat-admission/release";
+import type { IPhaseTiming } from "../phase-clock/IPhaseTiming";
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
 import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
 import { handover as preparePaceHumanMotionHandover } from "./prepare-pace-human-motion/handover";
@@ -37,6 +38,11 @@ export function prepareAgain(
   originalWarnings?: readonly IAutoMovieMotionError[],
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   const { end, events, decisive, launches } = original;
+  // Only the occurrence's own clock can govern the placed tracks. Auxiliary
+  // clocks can change independently when their targets settle.
+  const whole: readonly IPhaseTiming[] | undefined =
+    fixed?.sequences?.filter(({ clock }): boolean => clock.end === end);
+  const placed: IPhaseTiming | undefined = whole?.length === 1 ? whole[0] : undefined;
   function filterWarnings(
     list: readonly IAutoMovieMotionError[] | undefined,
   ): Pick<IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError>, "warnings"> {
@@ -69,6 +75,7 @@ export function prepareAgain(
     }
     const handover: IPreparePaceHumanMotionHandover =
       preparePaceHumanMotionHandover({ arms, seats, mount, fixed });
+    if (placed !== undefined) handover.placedSequence = placed;
     const { notice: _notice, ...settled } = settle(context);
     const prepared = readAuthoredHumanMotion(
       {
