@@ -1,3 +1,11 @@
+import type { AutoMovieRenderCapture } from "@automovie/render";
+import type {
+  IAutoMovieVideoEncodingError,
+  IAutoMovieInspectionViewError,
+  IAutoMovieConstraintError,
+  IAutoMovieCaptureAdmissionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import type { ICaptureCommandOptions } from "./ICaptureCommandOptions";
 import type * as Render from "@automovie/render";
 import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
@@ -70,17 +78,23 @@ export async function runCaptureCommand(
           worldRoot: options.worldRoot ?? undefined,
           resume: options.resume,
         };
-  const result: AutoMovieHostCapture.IResult =
-    await AutoMovieHostCapture.capture({
-      root,
-      env: props.env,
-      source,
-      out: options.out ?? undefined,
-      observe,
-      expectedRecord: props.expectedRecord,
-      recorded: props.recorded,
-      request: render.AutoMovieRenderCapture.parsePlanRequest(options.request),
-    });
+  const result: IAutoMovieResult<
+    AutoMovieHostCapture.IOutput,
+    | IAutoMovieCaptureAdmissionError
+    | IAutoMovieConstraintError
+    | IAutoMovieInspectionViewError
+    | IAutoMovieVideoEncodingError,
+    AutoMovieHostCapture.IOutput | null
+  > = await AutoMovieHostCapture.capture({
+    root,
+    env: props.env,
+    source,
+    out: options.out ?? undefined,
+    observe,
+    expectedRecord: props.expectedRecord,
+    recorded: props.recorded,
+    request: render.AutoMovieRenderCapture.parsePlanRequest(options.request),
+  });
   for (const warning of result.warnings ?? [])
     process.stderr.write(describeCliFinding(warning) + "\n");
   if (!result.success)

@@ -1,5 +1,7 @@
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -78,14 +80,12 @@ const ANCHOR = {
   side: "after",
 };
 
-type Prepared = IPreparedMotionTake;
-
 async function prepare(
   input: AutoMovieHostMotionTake.IOpenInput,
-): Promise<Prepared> {
+): Promise<IPreparedMotionTake> {
   const prepared: IAutoMovieResult<
     IPreparedMotionTake,
-    AutoMovieHostMotionTake.IOpenError,
+    IAutoMovieConstraintError | IAutoMovieMotionError,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(input);
   assert(prepared.success);
@@ -98,7 +98,7 @@ async function refuses(
 ): Promise<void> {
   const result: IAutoMovieResult<
     IPreparedMotionTake,
-    AutoMovieHostMotionTake.IOpenError,
+    IAutoMovieConstraintError | IAutoMovieMotionError,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(input);
   assert.equal(result.success, false);
@@ -114,7 +114,7 @@ describe("prepareMotionTake", () => {
         source: "src/take.mjs",
         artifact: "takes/take.json",
       };
-      const saved: Prepared = await prepare({
+      const saved: IPreparedMotionTake = await prepare({
         ...props,
         create: { mode: "save", outputSeconds: 3 },
       });
@@ -132,7 +132,7 @@ describe("prepareMotionTake", () => {
       assert.equal(saved.parent, undefined);
       await publish(root, "takes/take.json", saved.take);
 
-      const reopened: Prepared = await prepare(props);
+      const reopened: IPreparedMotionTake = await prepare(props);
       assert.deepEqual(reopened.take, saved.take);
     });
   });
@@ -151,7 +151,7 @@ describe("prepareMotionTake", () => {
 
   test("branches a saved original at its anchor and records the original as parent", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const original: Prepared = await prepare({
+      const original: IPreparedMotionTake = await prepare({
         root,
         source: "src/take.mjs",
         artifact: "takes/take.json",
@@ -162,7 +162,7 @@ describe("prepareMotionTake", () => {
         path.join(root, "takes", "take.json"),
         "utf8",
       );
-      const branched: Prepared = await prepare({
+      const branched: IPreparedMotionTake = await prepare({
         root,
         source: "src/branch.mjs",
         artifact: "takes/branch.json",
@@ -177,7 +177,7 @@ describe("prepareMotionTake", () => {
       assert.deepEqual(branched.parentCut?.anchor, ANCHOR);
       await publish(root, "takes/branch.json", branched.take);
 
-      const reopened: Prepared = await prepare({
+      const reopened: IPreparedMotionTake = await prepare({
         root,
         source: "src/branch.mjs",
         artifact: "takes/branch.json",
@@ -218,7 +218,7 @@ describe("prepareMotionTake", () => {
 
   test("refuses a branch that keeps the original take's name", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const original: Prepared = await prepare({
+      const original: IPreparedMotionTake = await prepare({
         root,
         source: "src/take.mjs",
         artifact: "takes/take.json",

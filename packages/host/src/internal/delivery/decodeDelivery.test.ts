@@ -12,10 +12,9 @@ import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
 import type { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { decodeDelivery } from "./decodeDelivery";
 import { runDeliveryReferenceDecode } from "./runDeliveryReferenceDecode";
-import type { Thresholds } from "./Thresholds";
 
 describe("decodeDelivery", () => {
-  const thresholds: Thresholds = {
+  const thresholds: IAutoMovieDeliveryContentAudit.IThresholds = {
     black: { minimumDuration: { ticks: 1, timeBase: [1, 10] }, minimumPictureRatio: 0.98, maximumPixelThreshold: 0.1 },
     frozen: { minimumDuration: { ticks: 1, timeBase: [1, 10] }, maximumMeanDifference: 0.001 },
     silence: { minimumDuration: { ticks: 2, timeBase: [1, 8000] }, maximumAmplitude: 0.05 },
@@ -220,7 +219,7 @@ describe("decodeDelivery", () => {
 describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
   // Twelve frames at 10 fps; MP4 frames are 1024 ticks of 1/10240.
   const expected = { frameCount: 12, frameRate: [10, 1] as const };
-  const thresholds: Thresholds = {
+  const thresholds: IAutoMovieDeliveryContentAudit.IThresholds = {
     black: { minimumDuration: { ticks: 1, timeBase: [1, 5] }, minimumPictureRatio: 0.98, maximumPixelThreshold: 0.1 },
     frozen: { minimumDuration: { ticks: 3, timeBase: [1, 10] }, maximumMeanDifference: 0.001 },
     silence: { minimumDuration: { ticks: 1, timeBase: [1, 5] }, maximumAmplitude: 0.001 },
@@ -250,7 +249,7 @@ describe("decodeDelivery of recorded FFmpeg logs, audited by Render", () => {
   async function deliver(
     file: string,
     source: string,
-    policy: Partial<IAutoMovieDeliveryContentAudit.IProps["expected"]> = {},
+    policy: Partial<IAutoMovieDeliveryContentAudit.IPropsExpected> = {},
     reference: typeof runFfmpeg = replay,
   ): Promise<IAutoMovieDeliveryContentAudit.IResult> {
     return AutoMovieRenderDelivery.auditContent({

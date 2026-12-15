@@ -44,7 +44,7 @@ describe("readCaptureHostOptions", () => {
   test("assigns distinct view defaults to drawn and decoded retained frames", () => {
     const cases: readonly [
       ReadonlyArray<readonly [string, string]>,
-      AutoMovieHostCapture.IRetainedQuery,
+      Omit<AutoMovieHostCapture.IReadRetainedFramesProps, "root" | "render">,
     ][] = [
       [
         [
@@ -103,7 +103,7 @@ describe("readCaptureHostOptions", () => {
         ["decisive", "143:145,200:201"],
       ]),
     );
-    const expected: AutoMovieHostCapture.IReviewQuery = {
+    const expected: AutoMovieRenderCapture.INativeReviewFramePlanProps = {
       frameRate: [30000, 1001],
       frames: [0, 299],
       decisive: [

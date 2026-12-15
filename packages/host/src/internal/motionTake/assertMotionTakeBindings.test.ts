@@ -4,15 +4,12 @@ import { describe, test } from "vitest";
 
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 
-type Source = IMotionTakeBindings;
-type Binding = Source["bindings"][number];
-
 /** A source holding only what the check reads: bindings, human inputs and a branch suffix. */
 function source(props: {
-  bindings?: Binding[];
-  human?: Source["human"];
+  bindings?: IMotionTakeBindings["bindings"][number][];
+  human?: IMotionTakeBindings["human"];
   suffix?: unknown;
-}): Source {
+}): IMotionTakeBindings {
   return {
     bindings: props.bindings ?? [],
     human: props.human ?? {},
@@ -20,12 +17,15 @@ function source(props: {
   };
 }
 
-function bind(id: string, value: (...args: never[]) => unknown): Binding {
+function bind(
+  id: string,
+  value: (...args: never[]) => unknown,
+): IMotionTakeBindings["bindings"][number] {
   return { id, value };
 }
 
 /** Human inputs whose one performer-free input `hero` also carries the given author data. */
-function hero(data: object): Source["human"] {
+function hero(data: object): IMotionTakeBindings["human"] {
   return { hero: Object.assign({ performers: [] }, data) };
 }
 
@@ -52,7 +52,7 @@ describe("assertMotionTakeBindings", () => {
   test("refuses an unbound callable and names its field", () => {
     const sway = (): number => 1;
     const opaque = (): number => 1;
-    const cases: [Source["human"], unknown, string][] = [
+    const cases: [IMotionTakeBindings["human"], unknown, string][] = [
       [hero({ cue: { play: opaque } }), undefined, "human.hero.cue.play"],
       [hero({ cues: [sway, opaque] }), undefined, "human.hero.cues.1"],
       // A map yields its entries as [key, value] pairs.

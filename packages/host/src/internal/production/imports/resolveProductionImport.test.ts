@@ -7,13 +7,12 @@ import { describe, test } from "vitest";
 
 import { resolveProductionImport } from "./resolveProductionImport";
 
-type Context = ResolveHookContext;
 type Next = (
   specifier: string,
   context?: Partial<ResolveHookContext>,
 ) => ResolveFnOutput;
 
-const CONTEXT: Context = {
+const CONTEXT: ResolveHookContext = {
   conditions: ["node", "import"],
   importAttributes: {},
   parentURL: undefined,

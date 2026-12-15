@@ -5,8 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
-import type { Expected } from "./Expected";
-import type { Thresholds } from "./Thresholds";
 import { planDeliveryDecode } from "./planDeliveryDecode";
 import { readDeliveryDecode } from "./readDeliveryDecode";
 import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
@@ -15,8 +13,11 @@ import { runDeliveryAudioDecode } from "./runDeliveryAudioDecode";
 export async function decodeDelivery(
   binary: string,
   artifact: string,
-  expected: Expected,
-  thresholds: Thresholds,
+  expected: Pick<
+    IAutoMovieDeliveryContentAudit.IPropsExpected,
+    "frameCount" | "frameRate"
+  >,
+  thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
   run: typeof runFfmpeg = runFfmpeg,
   meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
 ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
@@ -25,8 +26,7 @@ export async function decodeDelivery(
       binary,
       planDeliveryDecode(artifact, expected.frameRate, thresholds),
     );
-    const decoded: IDeliveryDecode =
-      await readDeliveryDecode(log, expected);
+    const decoded: IDeliveryDecode = await readDeliveryDecode(log, expected);
     const audio: IAutoMovieDeliveryContentAudit.IStream =
       decoded.audioIndex === undefined
         ? decoded.audio

@@ -87,15 +87,18 @@ export namespace AutoMovieHostCandidate {
     readonly operation: IOperation;
   }
 
-  export type IResult =
-    | IAutoMovieHostCandidateRate[]
-    | {
-        record: string;
-        outcome: IAutoMovieHostCandidateRecord.Outcome;
-      };
+  /** Stored record and its resulting status. */
+  export interface IChangeReceipt {
+    /** Path of the updated candidate record. */
+    record: string;
+    /** Outcome after recording the change. */
+    outcome: IAutoMovieHostCandidateRecord.Outcome;
+  }
 
   /** Apply a dated operation or compute rates for stored records. */
-  export async function run(props: IRunProps): Promise<IResult> {
+  export async function run(
+    props: IRunProps,
+  ): Promise<IAutoMovieHostCandidateRate[] | IChangeReceipt> {
     return applyCandidate(props);
   }
 

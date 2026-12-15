@@ -85,9 +85,6 @@ export namespace AutoMovieHostMotionTake {
     replay?: IReplay;
   }
 
-  /** Findings from editorial admission and authored motion compilation. */
-  export type IOpenError = IAutoMovieConstraintError | IAutoMovieMotionError;
-
   /**
    * Verify provenance and prepare replay of the authored edit.
    *
@@ -100,7 +97,13 @@ export namespace AutoMovieHostMotionTake {
    */
   export async function open(
     props: AutoMovieHostMotionTake.IOpenInput,
-  ): Promise<IAutoMovieResult<IOpenResult, IOpenError, IOpenFallback | null>> {
+  ): Promise<
+    IAutoMovieResult<
+      IOpenResult,
+      IAutoMovieConstraintError | IAutoMovieMotionError,
+      IOpenFallback | null
+    >
+  > {
     return openMotionTake(props);
   }
 }

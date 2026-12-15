@@ -1,4 +1,9 @@
+import type { AutoMovieRenderCapture } from "@automovie/render";
 import type {
+  IAutoMovieVideoEncodingError,
+  IAutoMovieInspectionViewError,
+  IAutoMovieConstraintError,
+  IAutoMovieCaptureAdmissionError,
   IAutoMovieResult,
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureStorage,
@@ -10,7 +15,6 @@ import * as path from "node:path";
 
 import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
-import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
@@ -31,7 +35,16 @@ import { sealWorldRoot } from "./sealWorldRoot";
 /** Dispatch a capture request using the production host. */
 export async function captureProduction(
   props: AutoMovieHostCapture.IInput,
-): Promise<AutoMovieHostCapture.IResult> {
+): Promise<
+  IAutoMovieResult<
+    AutoMovieHostCapture.IOutput,
+    | IAutoMovieCaptureAdmissionError
+    | IAutoMovieConstraintError
+    | IAutoMovieInspectionViewError
+    | IAutoMovieVideoEncodingError,
+    AutoMovieHostCapture.IOutput | null
+  >
+> {
   const { root }: AutoMovieHostCapture.IInput = props;
   const { source, observe, request }: AutoMovieHostCapture.IInput = props;
   const options =
@@ -86,7 +99,10 @@ export async function captureProduction(
   let origin: AutoMovieHostCapture.IOutput["source"];
   let result: IAutoMovieResult<
     IAutoMovieCaptureCompleteRecord,
-    AutoMovieHostCapture.IError,
+    | IAutoMovieCaptureAdmissionError
+    | IAutoMovieConstraintError
+    | IAutoMovieInspectionViewError
+    | IAutoMovieVideoEncodingError,
     IAutoMovieCaptureCompleteRecord | null
   >;
   let folder: string;
@@ -105,8 +121,8 @@ export async function captureProduction(
     if (options.out === null) admitFolder(folder);
     const ffmpeg: string = resolveFfmpeg({
       env: props.env,
-      load: (id: "ffmpeg-static"): FfmpegStaticPath =>
-        loadProductionDependency<FfmpegStaticPath>(root, id),
+      load: (id: "ffmpeg-static"): string | null =>
+        loadProductionDependency<string | null>(root, id),
     });
     const fileSha256: string = await hashFile(file);
     const probe: AutoMovieHostCapture.IVideoProbe = readCaptureVideoProbe(

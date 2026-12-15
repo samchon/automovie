@@ -7,7 +7,10 @@ import { readMp4OnlyChild } from "./readMp4OnlyChild";
 /**
  * Read the decode times from `stts` and the composition offsets from `ctts`.
  */
-export function readMp4SampleTiming(movie: Buffer, table: IMp4Box): ISampleTiming {
+export function readMp4SampleTiming(
+  movie: Buffer,
+  table: IMp4Box,
+): Omit<IAutoMovieProductionVideoProbe["samples"], "timescale"> {
   const decode: IMp4Box = readMp4OnlyChild(movie, table, "stts");
   const runs: number = movie.readUInt32BE(readMp4Field(decode, 4, 4));
   const deltas: number[] = [];
@@ -70,14 +73,6 @@ export function readMp4SampleTiming(movie: Buffer, table: IMp4Box): ISampleTimin
     lastCts,
   };
 }
-
-/**
- * A video track's sample count, constant duration and timestamp bounds.
- */
-type ISampleTiming = Omit<
-  IAutoMovieProductionVideoProbe["samples"],
-  "timescale"
->;
 
 /**
  * Every sample's decode time, from the `stts` runs.

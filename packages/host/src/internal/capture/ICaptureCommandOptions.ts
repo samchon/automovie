@@ -1,3 +1,4 @@
+import type { AutoMovieRenderCapture } from "@automovie/render";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
 
@@ -31,10 +32,13 @@ export interface ICaptureCommandOptions {
   resume: boolean;
 
   /** Read recorded native stills instead of capturing when supplied. */
-  retained: AutoMovieHostCapture.IRetainedQuery | null;
+  retained: Omit<
+    AutoMovieHostCapture.IReadRetainedFramesProps,
+    "root" | "render"
+  > | null;
 
   /** A native review cadence to plan and print instead of capturing, or null. */
-  review: AutoMovieHostCapture.IReviewQuery | null;
+  review: AutoMovieRenderCapture.INativeReviewFramePlanProps | null;
 
   /**
    * The remaining options, keyed by the capture request grammar; in the read

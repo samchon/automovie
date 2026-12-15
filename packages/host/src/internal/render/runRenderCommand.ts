@@ -1,6 +1,15 @@
-import type { IAutoMovieRenderDrawActivity } from "@automovie/render";
+import type {
+  AutoMovieRenderCapture,
+  IAutoMovieRenderDrawActivity,
+} from "@automovie/render";
 import { assertRenderRequestKeys } from "./assertRenderRequestKeys";
-import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryDecodeError,
+  IAutoMovieVideoEncodingError,
+  IAutoMovieInspectionViewError,
+  IAutoMovieResult,
+  IAutoMovieCapturePlanRequest,
+} from "@automovie/interface";
 import type { IRenderCommandOptions } from "./IRenderCommandOptions";
 import type * as Render from "@automovie/render";
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
@@ -60,7 +69,11 @@ export async function runRenderCommand(
       observe,
     });
   if (outcome.type === "draft") {
-    const draft: AutoMovieHostRender.IDraftOutcome = outcome.result;
+    const draft: IAutoMovieResult<
+      AutoMovieHostRender.IDraftOutput,
+      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+      null
+    > = outcome.result;
     for (const warning of draft.warnings ?? [])
       process.stderr.write(`${describeCliFinding(warning)}\n`);
     if (!draft.success) {
@@ -74,7 +87,11 @@ export async function runRenderCommand(
     return 0;
   }
 
-  const written: AutoMovieHostRender.IVideoOutcome = outcome.result;
+  const written: IAutoMovieResult<
+    AutoMovieHostRender.IRenderVideoResult,
+    IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+    AutoMovieHostRender.IRenderFailureOutput | null
+  > = outcome.result;
   for (const warning of written.warnings ?? [])
     process.stderr.write(`${describeCliFinding(warning)}\n`);
   if (!written.success) {

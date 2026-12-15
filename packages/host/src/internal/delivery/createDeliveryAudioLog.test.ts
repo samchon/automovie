@@ -5,9 +5,7 @@ import { describe, test } from "vitest";
 
 import { createDeliveryAudioLog } from "./createDeliveryAudioLog";
 
-type PcmEvidence = IDeliveryAudioScan.IMeasurement;
-
-const PCM: PcmEvidence = {
+const PCM: IDeliveryAudioScan.IMeasurement = {
   sampleFrames: 8,
   valid: true,
   silent: [{ start: 3, end: null }],

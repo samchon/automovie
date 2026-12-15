@@ -1,5 +1,9 @@
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
-import type { IAutoMovieResult, IAutoMovieConstraintError } from "@automovie/interface";
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+  IAutoMovieConstraintError,
+} from "@automovie/interface";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { prepareMotionTake } from "./prepareMotionTake";
@@ -17,44 +21,59 @@ import { writeMotionTakeArtifact } from "./writeMotionTakeArtifact";
  */
 export async function openMotionTake(
   props: AutoMovieHostMotionTake.IOpenInput,
-): Promise<IAutoMovieResult<AutoMovieHostMotionTake.IOpenResult, AutoMovieHostMotionTake.IOpenError, AutoMovieHostMotionTake.IOpenFallback | null>> {
-  const prepared: IAutoMovieResult<IPreparedMotionTake, AutoMovieHostMotionTake.IOpenError, AutoMovieHostMotionTake.IOpenFallback | null> =
-    await prepareMotionTake(props);
+): Promise<
+  IAutoMovieResult<
+    AutoMovieHostMotionTake.IOpenResult,
+    IAutoMovieConstraintError | IAutoMovieMotionError,
+    AutoMovieHostMotionTake.IOpenFallback | null
+  >
+> {
+  const prepared: IAutoMovieResult<
+    IPreparedMotionTake,
+    IAutoMovieConstraintError | IAutoMovieMotionError,
+    AutoMovieHostMotionTake.IOpenFallback | null
+  > = await prepareMotionTake(props);
   if (!prepared.success) return prepared;
-  const {
-    root,
-    take,
-    recipe,
-    cut,
-    parent,
-    parentCut,
-  }: IPreparedMotionTake = prepared.value;
-  const compiled: IAutoMovieResult<AutoMovieHostMotionTake.IReplay, AutoMovieHostMotionTake.IOpenError, AutoMovieHostMotionTake.IReplay | null> = replayMotionTake(
-    root,
-    recipe,
-    cut.anchor,
-    parent,
-  );
-  const warnings: AutoMovieHostMotionTake.IOpenError[] = [
+  const { root, take, recipe, cut, parent, parentCut }: IPreparedMotionTake =
+    prepared.value;
+  const compiled: IAutoMovieResult<
+    AutoMovieHostMotionTake.IReplay,
+    IAutoMovieConstraintError | IAutoMovieMotionError,
+    AutoMovieHostMotionTake.IReplay | null
+  > = replayMotionTake(root, recipe, cut.anchor, parent);
+  const warnings: (IAutoMovieConstraintError | IAutoMovieMotionError)[] = [
     ...(prepared.warnings ?? []),
     ...(compiled.warnings ?? []),
   ];
   if (!compiled.success)
-    return { ...compiled, value: { cut, ...(compiled.value === null ? {} : { replay: compiled.value }) }, ...(warnings.length !== 0 ? { warnings } : {}) };
+    return {
+      ...compiled,
+      value: {
+        cut,
+        ...(compiled.value === null ? {} : { replay: compiled.value }),
+      },
+      ...(warnings.length !== 0 ? { warnings } : {}),
+    };
   const replay: AutoMovieHostMotionTake.IReplay = compiled.value;
   if (parentCut && replay.branchStart !== undefined) {
-    const aligned: IAutoMovieResult<null, IAutoMovieConstraintError> = verifyMotionTakeEditPrefix(
-      parentCut,
-      cut,
-      cut.anchor.entry,
-      replay.branchStart,
-    );
+    const aligned: IAutoMovieResult<null, IAutoMovieConstraintError> =
+      verifyMotionTakeEditPrefix(
+        parentCut,
+        cut,
+        cut.anchor.entry,
+        replay.branchStart,
+      );
     if (!aligned.success)
       return {
         ...aligned,
         value: {
           cut,
-          replay: { source: replay.source, branchStart: replay.branchStart, performanceAt: (): AutoMovieHostMotionTake.IPerformance => replay.source },
+          replay: {
+            source: replay.source,
+            branchStart: replay.branchStart,
+            performanceAt: (): AutoMovieHostMotionTake.IPerformance =>
+              replay.source,
+          },
         },
         ...(warnings.length !== 0 ? { warnings } : {}),
       };

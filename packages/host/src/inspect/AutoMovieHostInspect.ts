@@ -3,9 +3,6 @@ import { serveInspectorPage } from "../internal/inspect/serveInspectorPage";
 
 /** Public operations for the `automovie inspect` command and inspector page. */
 export namespace AutoMovieHostInspect {
-  /** One named request value serialized into the inspector URL. */
-  export type IQueryPair = readonly [key: string, value: string];
-
   /** Inputs to start a Vite inspector page. */
   export interface IServePageProps {
     /** Production directory used to resolve the subject module. */
@@ -39,7 +36,7 @@ export namespace AutoMovieHostInspect {
   /** Format request values as the inspector URL's query in their given order. */
   export function formatUrl(
     base: string,
-    values: readonly AutoMovieHostInspect.IQueryPair[],
+    values: readonly (readonly [key: string, value: string][]),
   ): string {
     return formatInspectorUrl(base, values);
   }

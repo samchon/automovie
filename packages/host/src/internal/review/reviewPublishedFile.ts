@@ -1,3 +1,4 @@
+import type { AutoMovieRenderCapture } from "@automovie/render";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionPick,
@@ -10,7 +11,6 @@ import * as path from "node:path";
 
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
-import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
@@ -547,8 +547,8 @@ async function replay(props: IReplayProps): Promise<void> {
   );
   const ffmpeg: string = resolveFfmpeg({
     env: props.env,
-    load: (id: "ffmpeg-static"): FfmpegStaticPath =>
-      loadProductionDependency<FfmpegStaticPath>(root, id),
+    load: (id: "ffmpeg-static"): string | null =>
+      loadProductionDependency<string | null>(root, id),
   });
   await fs.mkdir(out, { recursive: true });
   const directory: string = await fs.mkdtemp(path.join(out, "frames-"));

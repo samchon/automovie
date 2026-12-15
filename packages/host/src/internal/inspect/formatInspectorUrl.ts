@@ -1,9 +1,7 @@
-import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
-
 /** Encode inspector request pairs in their existing order. */
 export function formatInspectorUrl(
   base: string,
-  values: readonly AutoMovieHostInspect.IQueryPair[],
+  values: readonly (readonly [key: string, value: string][]),
 ): string {
   const query: string = new URLSearchParams(
     values.map(([key, value]: readonly [string, string]): [string, string] => [

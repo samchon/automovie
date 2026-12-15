@@ -13,9 +13,6 @@ import { describe, test } from "vitest";
 
 import { verifyMotionTakeEditPrefix } from "./verifyMotionTakeEditPrefix";
 
-type Cut = AutoMovieHostMotionTake.ICutTimeline;
-type Entry = IAutoMovieEditPlan["entries"][number];
-
 const EVENT: IAutoMovieInteractionEvent = {
   id: "grip",
   kind: "attach",
@@ -44,12 +41,19 @@ function shot(id: string, edit: Partial<IAutoMovieShot> = {}): IAutoMovieShot {
   };
 }
 
-function entry(id: string, edit: Partial<Entry> = {}): Entry {
+function entry(
+  id: string,
+  edit: Partial<IAutoMovieEditPlan["entries"][number]> = {},
+): IAutoMovieEditPlan["entries"][number] {
   return { shot: id, trim: null, playbackRate: 1, transition: null, ...edit };
 }
 
-/** Cut an edit with the engine and prepare its playback, as the take reader does. */
-function cut(entries: Entry[], shots: IAutoMovieShot[], fps: number = 24): Cut {
+/** AutoMovieHostMotionTake.ICutTimeline an edit with the engine and prepare its playback, as the take reader does. */
+function cut(
+  entries: IAutoMovieEditPlan["entries"][number][],
+  shots: IAutoMovieShot[],
+  fps: number = 24,
+): AutoMovieHostMotionTake.ICutTimeline {
   const result: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(
     {
       sequence: { id: "film", name: "Film" },
@@ -79,13 +83,19 @@ function cut(entries: Entry[], shots: IAutoMovieShot[], fps: number = 24): Cut {
  */
 const A: IAutoMovieShot = shot("A");
 const B: IAutoMovieShot = shot("B");
-const ORIGINAL: Cut = cut([entry("A"), entry("B")], [A, B]);
+const ORIGINAL: AutoMovieHostMotionTake.ICutTimeline = cut(
+  [entry("A"), entry("B")],
+  [A, B],
+);
 
-function verify(branch: Cut): void {
+function verify(branch: AutoMovieHostMotionTake.ICutTimeline): void {
   assert(verifyMotionTakeEditPrefix(ORIGINAL, branch, 1, 1).success);
 }
 
-function refuses(branch: Cut, reason: string): void {
+function refuses(
+  branch: AutoMovieHostMotionTake.ICutTimeline,
+  reason: string,
+): void {
   const compared: IAutoMovieResult<null, IAutoMovieConstraintError> =
     verifyMotionTakeEditPrefix(ORIGINAL, branch, 1, 1);
   assert.equal(compared.success, false);

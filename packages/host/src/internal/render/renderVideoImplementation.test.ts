@@ -1,7 +1,10 @@
+import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IRenderDeliveryHost as Host } from "../test/cli/IRenderDeliveryHost";
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
 import { AutoMovieCoreSound } from "@automovie/core";
 import type {
+  IAutoMovieDeliveryDecodeError,
+  IAutoMovieResult,
   AutoMovieInspectionShade,
   IAutoMovieControlRecord,
   IAutoMovieDeliveredCutEntry,
@@ -37,46 +40,48 @@ describe("render progress", () => {
       const published: Buffer = await fs.readFile(host.video);
       host.state.sceneError = true;
       const passes: [string, number | undefined, number | undefined][] = [];
-      const result: AutoMovieHostRender.IVideoOutcome =
-        await renderVideoImplementation(
-          {
-            ...host.input,
-            observe(activity) {
-              if (activity.stage === "draw-pass")
-                passes.push([activity.type, activity.frame, activity.seconds]);
-            },
-            host: {
-              ...host.input.host,
-              async session(props) {
-                const session = await host.input.host.session(props);
-                return {
-                  ...session,
-                  // Each frame draws one pass, which names only its film second.
-                  async frame(seconds, ...rest) {
-                    props.observe?.({
-                      type: "requested",
-                      stage: "draw-pass",
-                      seconds,
-                      pass: "beauty",
-                    });
-                    if (seconds === 0.5)
-                      throw new Error("Fixture draw stopped");
-                    const pictures = await session.frame(seconds, ...rest);
-                    props.observe?.({
-                      type: "acknowledged",
-                      stage: "draw-pass",
-                      seconds,
-                      pass: "beauty",
-                      elapsedMilliseconds: 0,
-                    });
-                    return pictures;
-                  },
-                };
-              },
+      const result: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await renderVideoImplementation(
+        {
+          ...host.input,
+          observe(activity) {
+            if (activity.stage === "draw-pass")
+              passes.push([activity.type, activity.frame, activity.seconds]);
+          },
+          host: {
+            ...host.input.host,
+            async session(props) {
+              const session = await host.input.host.session(props);
+              return {
+                ...session,
+                // Each frame draws one pass, which names only its film second.
+                async frame(seconds, ...rest) {
+                  props.observe?.({
+                    type: "requested",
+                    stage: "draw-pass",
+                    seconds,
+                    pass: "beauty",
+                  });
+                  if (seconds === 0.5) throw new Error("Fixture draw stopped");
+                  const pictures = await session.frame(seconds, ...rest);
+                  props.observe?.({
+                    type: "acknowledged",
+                    stage: "draw-pass",
+                    seconds,
+                    pass: "beauty",
+                    elapsedMilliseconds: 0,
+                  });
+                  return pictures;
+                },
+              };
             },
           },
-          host.run,
-        );
+        },
+        host.run,
+      );
       assert.equal(result.success, false);
       assert.equal(result.value?.report, host.report);
       assert.equal(result.errors[0]?.kind, "draw");
@@ -126,19 +131,22 @@ describe("render progress", () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
-      const result: AutoMovieHostRender.IVideoOutcome =
-        await renderVideoImplementation(
-          {
-            ...host.input,
-            host: {
-              ...host.input.host,
-              async session() {
-                throw new Error("Fixture mount stopped");
-              },
+      const result: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await renderVideoImplementation(
+        {
+          ...host.input,
+          host: {
+            ...host.input.host,
+            async session() {
+              throw new Error("Fixture mount stopped");
             },
           },
-          host.run,
-        );
+        },
+        host.run,
+      );
       assert.equal(result.success, false);
       assert.equal(result.value?.report, host.report);
       assert.equal(result.errors[0]?.path, "delivery.mount");
@@ -160,7 +168,11 @@ describe("render progress", () => {
       await host.render();
       const published: Buffer = await fs.readFile(host.video);
       host.state.refuseEncode = true;
-      const result: AutoMovieHostRender.IVideoOutcome = await host.render();
+      const result: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await host.render();
       assert.equal(result.success, false);
       assert.equal(result.value?.report, host.report);
       assert.equal(result.errors[0]?.kind, "encode");
@@ -209,8 +221,11 @@ describe("render progress", () => {
           },
         },
       };
-      const published: AutoMovieHostRender.IVideoOutcome =
-        await renderVideoImplementation(input, host.run);
+      const published: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await renderVideoImplementation(input, host.run);
       assert.equal(published.success, true);
       assert.equal(published.value.video, host.video);
       assert.equal(published.warnings?.[0]?.kind, "cleanup");
@@ -218,8 +233,11 @@ describe("render progress", () => {
       assert.equal(published.warnings?.[0]?.value, cleanup);
 
       host.state.refuseEncode = true;
-      const failed: AutoMovieHostRender.IVideoOutcome =
-        await renderVideoImplementation(input, host.run);
+      const failed: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await renderVideoImplementation(input, host.run);
       assert.equal(failed.success, false);
       assert.equal(failed.value?.report, host.report);
       assert.match(
@@ -329,8 +347,11 @@ describe("render checkpoint resume", () => {
           },
         },
       };
-      const interrupted: AutoMovieHostRender.IVideoOutcome =
-        await renderVideoImplementation(input, host.run);
+      const interrupted: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await renderVideoImplementation(input, host.run);
       assert.equal(interrupted.success, false);
       assert.equal(interrupted.value?.report, host.report);
       assert.match(interrupted.errors[0]?.reason ?? "", /Fixture stopped/u);
@@ -447,8 +468,11 @@ describe("lip-sync release gate", () => {
     host: Host,
     lipSync: IAutoMovieDialogueLipSync[],
   ): Promise<string> {
-    const result: AutoMovieHostRender.IVideoOutcome =
-      await renderVideoImplementation(withLipSync(host, lipSync), host.run);
+    const result: IAutoMovieResult<
+      AutoMovieHostRender.IRenderVideoResult,
+      IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+      AutoMovieHostRender.IRenderFailureOutput | null
+    > = await renderVideoImplementation(withLipSync(host, lipSync), host.run);
     assert.equal(result.success, false, "the late line published");
     assert.equal(result.value?.report, host.report);
     return result.errors.map(({ reason }) => reason).join("\n");
@@ -892,7 +916,15 @@ describe("control channels", () => {
           AutoMovieInspectionShade | undefined,
         ][];
       };
-      render: (out?: string) => Promise<AutoMovieHostRender.IVideoOutcome>;
+      render: (
+        out?: string,
+      ) => Promise<
+        IAutoMovieResult<
+          AutoMovieHostRender.IRenderVideoResult,
+          IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+          AutoMovieHostRender.IRenderFailureOutput | null
+        >
+      >;
     }) => Promise<void>,
   ): Promise<void> {
     const root: string = await fs.mkdtemp(
@@ -952,7 +984,7 @@ describe("control channels", () => {
         close: async (): Promise<void> => {},
       }),
     };
-    const encode: AutoMovieHostRender.RunFfmpeg = async (_binary, args) => {
+    const encode: AutoMovieHostFfmpeg.IRun = async (_binary, args) => {
       if (!args.includes("-xerror")) {
         await fs.writeFile(args.at(-1)!, state.encoded);
         return "";
@@ -1012,7 +1044,11 @@ describe("control channels", () => {
   test("publishes every guide's frames under out/controls with a record bound to the published film", async () => {
     await withChannels(async ({ root, state, render }) => {
       const out: string = path.join(root, "out");
-      const result: AutoMovieHostRender.IVideoOutcome = await render("out");
+      const result: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await render("out");
       assert.equal(result.success, true);
       const written: AutoMovieHostRender.IRenderVideoResult = result.value;
       assert.deepEqual(state.requests, Array(4).fill(["delivery", "beauty"]));
@@ -1087,7 +1123,11 @@ describe("control channels", () => {
         path.join(out, "controls"),
       );
       state.encoded = header(false);
-      const result: AutoMovieHostRender.IVideoOutcome = await render("out");
+      const result: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await render("out");
       assert.equal(result.success, false);
       assert.equal(result.value?.candidate, path.join(out, "film.blocked.mp4"));
       assert.match(
@@ -1175,7 +1215,13 @@ describe("transparent layer", () => {
         corrupt: boolean;
         backgrounds: (IAutoMovieDrawCall["background"] | undefined)[];
       };
-      render: () => Promise<AutoMovieHostRender.IVideoOutcome>;
+      render: () => Promise<
+        IAutoMovieResult<
+          AutoMovieHostRender.IRenderVideoResult,
+          IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+          AutoMovieHostRender.IRenderFailureOutput | null
+        >
+      >;
     }) => Promise<void>,
   ): Promise<void> {
     const root: string = await fs.mkdtemp(
@@ -1250,7 +1296,7 @@ describe("transparent layer", () => {
       ffmpeg: "fixture-ffmpeg",
       background: "transparent",
     };
-    const wrap: AutoMovieHostRender.RunFfmpeg = async (_binary, args) => {
+    const wrap: AutoMovieHostFfmpeg.IRun = async (_binary, args) => {
       // The decoders read the video log; the layer has no audio stream to decode.
       if (args.includes("-xerror"))
         return args.includes("0:v:0")
@@ -1294,7 +1340,11 @@ describe("transparent layer", () => {
   test("publishes a straight-alpha film.mov of the copied frames in its own folder without audio", async () => {
     await withLayer(async ({ folder, state, render }) => {
       const layer: string = path.join(folder, "transparent");
-      const result: AutoMovieHostRender.IVideoOutcome = await render();
+      const result: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await render();
       assert.equal(result.success, true);
       const written: AutoMovieHostRender.IRenderVideoResult = result.value;
       const report = JSON.parse(
@@ -1347,7 +1397,11 @@ describe("transparent layer", () => {
       await render();
       const film: Buffer = await fs.readFile(path.join(layer, "film.mov"));
       state.corrupt = true;
-      const result: AutoMovieHostRender.IVideoOutcome = await render();
+      const result: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await render();
       assert.equal(result.success, false);
       assert.equal(
         result.value?.candidate,

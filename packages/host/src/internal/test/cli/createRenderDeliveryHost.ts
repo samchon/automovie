@@ -1,6 +1,12 @@
+import type { AutoMovieHostFfmpeg } from "../../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IRenderDeliveryHost } from "./IRenderDeliveryHost";
 import { AutoMovieCoreSound } from "@automovie/core";
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryDecodeError,
+  IAutoMovieVideoEncodingError,
+  IAutoMovieResult,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
 import {
   AutoMovieRenderDelivery,
   AutoMovieRenderMp4SrgbColour,
@@ -84,7 +90,7 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
     props: null,
     ffmpeg: "fixture-ffmpeg",
   };
-  const run: AutoMovieHostRender.RunFfmpeg = async (
+  const run: AutoMovieHostFfmpeg.IRun = async (
     _binary,
     args,
     _accept,
@@ -118,15 +124,23 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
     video,
     report,
     reservation: path.join(root, "out", ".render-publish"),
-    render: (): Promise<AutoMovieHostRender.IVideoOutcome> =>
-      renderVideoImplementation(input, run),
+    render: (): Promise<
+      IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      >
+    > => renderVideoImplementation(input, run),
     readReport: async (): Promise<any> =>
       JSON.parse(await fs.readFile(report, "utf8")),
     /** Render once and return the refusal's message; publishing fails the caller. */
     rejected: async (): Promise<string> => {
       try {
-        const result: AutoMovieHostRender.IVideoOutcome =
-          await renderVideoImplementation(input, run);
+        const result: IAutoMovieResult<
+          AutoMovieHostRender.IRenderVideoResult,
+          IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+          AutoMovieHostRender.IRenderFailureOutput | null
+        > = await renderVideoImplementation(input, run);
         if (!result.success)
           return [
             ...result.errors.map(({ reason }) => reason),

@@ -1,3 +1,7 @@
+import type {
+  IAutoMovieRetainedFrameError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import {
   AutoMovieRenderCapture,
   AutoMovieRenderInspectionRequest,
@@ -322,7 +326,10 @@ describe("readCaptureRetainedFrames", () => {
       }
       const expected = (
         inspection: string,
-      ): AutoMovieHostCapture.IRetainedFrame => ({
+      ): IAutoMovieResult<
+        AutoMovieHostCapture.IRetainedFrameValue,
+        IAutoMovieRetainedFrameError
+      > => ({
         success: true,
         value: {
           frame: 3,
@@ -346,7 +353,10 @@ describe("readCaptureRetainedFrames", () => {
 function unavailable(
   frame: number,
   reason: string,
-): AutoMovieHostCapture.IUnavailableFrame {
+): IAutoMovieResult.IFailure<
+  AutoMovieHostCapture.IRetainedFrameValue,
+  IAutoMovieRetainedFrameError
+> {
   return {
     success: false,
     value: { frame, picture: null },

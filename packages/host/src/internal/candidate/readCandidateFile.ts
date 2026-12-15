@@ -1,3 +1,4 @@
+import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -5,7 +6,6 @@ import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHo
 import { hashFile } from "../file/hashFile";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
-import type { ICandidateSource } from "./ICandidateSource";
 
 /**
  * Identify the presented file. A render report binds the file it published
@@ -15,7 +15,7 @@ import type { ICandidateSource } from "./ICandidateSource";
 export async function readCandidateFile(
   root: string,
   output: string,
-  source: ICandidateSource,
+  source: AutoMovieHostCandidate.ISource,
 ): Promise<
   Pick<
     IAutoMovieHostCandidateRecord.ICandidate,

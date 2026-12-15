@@ -11,13 +11,12 @@ import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromiu
 import { openCaptureSession } from "./openCaptureSession";
 
 type Page = IAutoMovieRenderDrawPage & IAutoMovieHostChromium.IPageDiagnostics;
-type OpenProps = AutoMovieRenderDrawSession.IOpenProps;
 
 describe("openCaptureSession", () => {
   test("exposes progress before mounting and forwards native beauty sampling", async (): Promise<void> => {
     const events: string[] = [];
     const fixture: IFixture = createFixture(
-      async (props: OpenProps): Promise<never> => {
+      async (props: AutoMovieRenderDrawSession.IOpenProps): Promise<never> => {
         events.push("open");
         assert.equal(props.props.supersample, 1);
         throw new Error("finished");
@@ -45,7 +44,7 @@ describe("openCaptureSession", () => {
       /refused/u,
     );
     assert.equal(fixture.opened.length, 1);
-    const opened: OpenProps = fixture.opened[0]!;
+    const opened: AutoMovieRenderDrawSession.IOpenProps = fixture.opened[0]!;
     assert.equal(opened.page, fixture.page);
     assert.equal(opened.url, "http://127.0.0.1:5173/index.html");
     assert.deepEqual(opened.props, { subject: "s01", props: { take: 2 } });
@@ -154,17 +153,17 @@ interface IFixture {
     render: Pick<IOpenedCaptureHost["render"], "AutoMovieRenderDrawSession">;
   };
   page: Page;
-  opened: OpenProps[];
+  opened: AutoMovieRenderDrawSession.IOpenProps[];
   closed(): number;
   emitPageError(error: Error): void;
   emitCrash(): void;
 }
 
 function createFixture(
-  open: (props: OpenProps) => Promise<never>,
+  open: (props: AutoMovieRenderDrawSession.IOpenProps) => Promise<never>,
   observe?: AutoMovieHostCaptureSession.Observer,
 ): IFixture {
-  const opened: OpenProps[] = [];
+  const opened: AutoMovieRenderDrawSession.IOpenProps[] = [];
   let closes: number = 0;
   let pageError: ((error: Error) => void) | undefined;
   let crash: (() => void) | undefined;
@@ -197,7 +196,9 @@ function createFixture(
       },
       render: {
         AutoMovieRenderDrawSession: {
-          open: (props: OpenProps): Promise<never> => {
+          open: (
+            props: AutoMovieRenderDrawSession.IOpenProps,
+          ): Promise<never> => {
             opened.push(props);
             return open(props);
           },

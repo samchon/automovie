@@ -4,8 +4,6 @@ import { describe, test } from "vitest";
 
 import { settleProductionPageDependencies } from "./settleProductionPageDependencies";
 
-type Environment = IViteClientEnvironment;
-
 /** A promise and the function that settles it. */
 function deferred(): { promise: Promise<void>; resolve: () => void } {
   let resolve: () => void = (): void => {};
@@ -24,17 +22,22 @@ function drain(): Promise<void> {
 
 /** A module graph whose transforms are recorded; a module's imports are known once it is transformed. */
 function graph(imports: Record<string, string[]>): {
-  environment: Environment;
+  environment: IViteClientEnvironment;
   transformed: string[];
 } {
   const transformed: string[] = [];
-  type Node = IViteClientEnvironment.IViteModuleNode | undefined;
-  const node = (url: string): NonNullable<Node> => ({
+  const node = (
+    url: string,
+  ): NonNullable<IViteClientEnvironment.IViteModuleNode | undefined> => ({
     url,
     importedModules: new Set(
       transformed.includes(url)
         ? (imports[url] ?? []).map(
-            (imported: string): NonNullable<Node> => ({
+            (
+              imported: string,
+            ): NonNullable<
+              IViteClientEnvironment.IViteModuleNode | undefined
+            > => ({
               url: imported,
               importedModules: new Set(),
             }),
@@ -49,7 +52,10 @@ function graph(imports: Record<string, string[]>): {
         transformed.push(url);
       },
       moduleGraph: {
-        getModuleByUrl: async (url: string): Promise<Node> => node(url),
+        getModuleByUrl: async (
+          url: string,
+        ): Promise<IViteClientEnvironment.IViteModuleNode | undefined> =>
+          node(url),
       },
     },
   };
@@ -76,7 +82,7 @@ describe("settleProductionPageDependencies", () => {
     const scan = deferred();
     const first = deferred();
     const second = deferred();
-    const optimizer: NonNullable<Environment["depsOptimizer"]> = {
+    const optimizer: NonNullable<IViteClientEnvironment["depsOptimizer"]> = {
       isOptimizedDepUrl: (): boolean => false,
       scanProcessing: scan.promise,
       metadata: { discovered: {} },

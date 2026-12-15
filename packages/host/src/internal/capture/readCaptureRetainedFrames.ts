@@ -1,5 +1,8 @@
+import type { AutoMovieRenderCapture } from "@automovie/render";
 import type { AutoMovieCoreCaptureRecord } from "@automovie/core";
 import type {
+  IAutoMovieRetainedFrameError,
+  IAutoMovieResult,
   IAutoMovieCapturePlanRequest,
   IAutoMovieDeliveryContentAudit,
 } from "@automovie/interface";
@@ -96,7 +99,10 @@ export async function readCaptureRetainedFrames(
     rows.push(row);
     byFrame.set(index, rows);
   }
-  const frames: AutoMovieHostCapture.IRetainedFrame[] = [];
+  const frames: IAutoMovieResult<
+    AutoMovieHostCapture.IRetainedFrameValue,
+    IAutoMovieRetainedFrameError
+  >[] = [];
   const directory: string = path.dirname(recordFile);
   for (let frame: number = fromFrame; frame < stop; ++frame)
     frames.push(
@@ -182,8 +188,18 @@ async function readPicture(
   rows: readonly AutoMovieCoreCaptureRecord.IRetainedStill[],
   clock: ReadonlyMap<number, IAutoMovieDeliveryContentAudit.ITimestamp> | null,
   inspection: string,
-): Promise<AutoMovieHostCapture.IRetainedFrame> {
-  function unavailable(reason: string): AutoMovieHostCapture.IUnavailableFrame {
+): Promise<
+  IAutoMovieResult<
+    AutoMovieHostCapture.IRetainedFrameValue,
+    IAutoMovieRetainedFrameError
+  >
+> {
+  function unavailable(
+    reason: string,
+  ): IAutoMovieResult.IFailure<
+    AutoMovieHostCapture.IRetainedFrameValue,
+    IAutoMovieRetainedFrameError
+  > {
     return {
       success: false,
       value: { frame, picture: null },

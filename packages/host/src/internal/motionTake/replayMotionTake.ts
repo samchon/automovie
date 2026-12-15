@@ -23,10 +23,17 @@ export function replayMotionTake(
   source: IAutoMovieHostMotionTakeSource,
   anchor: IAutoMovieMotionTakeAnchor,
   parent?: IAutoMovieHostMotionTakeSource,
-): IAutoMovieResult<AutoMovieHostMotionTake.IReplay, AutoMovieHostMotionTake.IOpenError, AutoMovieHostMotionTake.IReplay | null> {
+): IAutoMovieResult<
+  AutoMovieHostMotionTake.IReplay,
+  IAutoMovieConstraintError | IAutoMovieMotionError,
+  AutoMovieHostMotionTake.IReplay | null
+> {
   const owner: IAutoMovieHostMotionTakeSource = parent ?? source;
-  const registered: IAutoMovieResult<IAutoMovieMotionHumanPerformance.IInput, IAutoMovieConstraintError, null> =
-    readMotionTakeHumanInput(owner.human, anchor.shot);
+  const registered: IAutoMovieResult<
+    IAutoMovieMotionHumanPerformance.IInput,
+    IAutoMovieConstraintError,
+    null
+  > = readMotionTakeHumanInput(owner.human, anchor.shot);
   if (!registered.success) return registered;
   const input: IAutoMovieMotionHumanPerformance.IInput = registered.value;
   const motions: IMotionTakeRuntime = loadProductionDependency(
@@ -36,19 +43,34 @@ export function replayMotionTake(
   if (source.branch === undefined) {
     const performance: AutoMovieHostMotionTake.IPerformance =
       new motions.AutoMovieMotionHumanPerformance(input);
-    const refused: IAutoMovieConstraintError | undefined = readMotionTakeDurationFinding(
-      anchor.shot,
-      performance.end,
-      owner.shots,
-      "$input.source.shots",
-    );
-    if (refused !== undefined) return { success: false, value: original(performance), errors: [refused] };
+    const refused: IAutoMovieConstraintError | undefined =
+      readMotionTakeDurationFinding(
+        anchor.shot,
+        performance.end,
+        owner.shots,
+        "$input.source.shots",
+      );
+    if (refused !== undefined)
+      return {
+        success: false,
+        value: original(performance),
+        errors: [refused],
+      };
     return { success: true, value: original(performance) };
   }
   if (!parent)
     throw new Error("take-provenance: branch requires its original source");
 
-  const continuation: IContinuation = motions.AutoMovieMotionHumanContinuation.compile(
+  const continuation: IAutoMovieResult<
+    Required<
+      Pick<AutoMovieHostMotionTake.IReplay, "source" | "branch" | "branchStart">
+    >,
+    IAutoMovieMotionError,
+    | (Pick<AutoMovieHostMotionTake.IReplay, "source" | "branchStart"> & {
+        branch: null;
+      })
+    | null
+  > = motions.AutoMovieMotionHumanContinuation.compile(
     input,
     anchor.sourceSeconds,
     source.branch.retainedParts,
@@ -62,11 +84,31 @@ export function replayMotionTake(
     };
   }
   const durations: IAutoMovieConstraintError[] = [
-    readMotionTakeDurationFinding(anchor.shot, continuation.value.source.end, owner.shots, "$input.parent.shots"),
-    readMotionTakeDurationFinding(anchor.shot, continuation.value.branch.end, source.shots, "$input.source.shots"),
-  ].filter((finding): finding is IAutoMovieConstraintError => finding !== undefined);
+    readMotionTakeDurationFinding(
+      anchor.shot,
+      continuation.value.source.end,
+      owner.shots,
+      "$input.parent.shots",
+    ),
+    readMotionTakeDurationFinding(
+      anchor.shot,
+      continuation.value.branch.end,
+      source.shots,
+      "$input.source.shots",
+    ),
+  ].filter(
+    (finding): finding is IAutoMovieConstraintError => finding !== undefined,
+  );
   if (durations.length !== 0)
-    return { ...continuation, success: false, value: original(continuation.value.source, continuation.value.branchStart), errors: durations };
+    return {
+      ...continuation,
+      success: false,
+      value: original(
+        continuation.value.source,
+        continuation.value.branchStart,
+      ),
+      errors: durations,
+    };
   return {
     ...continuation,
     value: {
@@ -78,7 +120,10 @@ export function replayMotionTake(
     },
   };
 
-  function original(performance: AutoMovieHostMotionTake.IPerformance, branchStart?: number): AutoMovieHostMotionTake.IReplay {
+  function original(
+    performance: AutoMovieHostMotionTake.IPerformance,
+    branchStart?: number,
+  ): AutoMovieHostMotionTake.IReplay {
     return {
       source: performance,
       ...(branchStart === undefined ? {} : { branchStart }),
@@ -98,12 +143,18 @@ interface IMotionTakeRuntime {
       sourceSeconds: number,
       retainedParts: number,
       suffix: IAutoMovieComposition,
-    ): IContinuation;
+    ): IAutoMovieResult<
+      Required<
+        Pick<
+          AutoMovieHostMotionTake.IReplay,
+          "source" | "branch" | "branchStart"
+        >
+      >,
+      IAutoMovieMotionError,
+      | (Pick<AutoMovieHostMotionTake.IReplay, "source" | "branchStart"> & {
+          branch: null;
+        })
+      | null
+    >;
   };
 }
-
-type IContinuation = IAutoMovieResult<
-      Required<Pick<AutoMovieHostMotionTake.IReplay, "source" | "branch" | "branchStart">>,
-      IAutoMovieMotionError,
-      (Pick<AutoMovieHostMotionTake.IReplay, "source" | "branchStart"> & { branch: null }) | null
-    >;

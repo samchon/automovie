@@ -1,3 +1,4 @@
+import type { AutoMovieRenderCapture } from "@automovie/render";
 import type { IPageHostOptions } from "../page/IPageHostOptions";
 import type { ICaptureCommandOptions } from "./ICaptureCommandOptions";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
@@ -30,20 +31,27 @@ export function readCaptureHostOptions(
     throw new Error("Capture --resume is a switch and takes no value");
   const rest: Map<string, string> = new Map(values);
   rest.delete("resume");
-  const { taken, request }: IPageHostOptions =
-    splitPageHostOptions(rest, CAPTURE_OPTIONS, "Capture");
+  const { taken, request }: IPageHostOptions = splitPageHostOptions(
+    rest,
+    CAPTURE_OPTIONS,
+    "Capture",
+  );
   const module: string | null = taken.get("module") ?? null;
   const file: string | null = taken.get("file") ?? null;
   const out: string | null = taken.get("out") ?? null;
-  const retained: AutoMovieHostCapture.IRetainedQuery | null =
-    readRetained(taken, request);
-  const review: AutoMovieHostCapture.IReviewQuery | null =
+  const retained: Omit<
+    AutoMovieHostCapture.IReadRetainedFramesProps,
+    "root" | "render"
+  > | null = readRetained(taken, request);
+  const review: AutoMovieRenderCapture.INativeReviewFramePlanProps | null =
     readReview(taken);
   if (retained !== null && review !== null)
     throw new Error("Capture takes --retained or --review-rate, not both");
   if (retained !== null || review !== null) {
     const unread: string | undefined =
-      ["module", "file", "out", "supersample"].find((key: string): boolean => taken.has(key)) ??
+      ["module", "file", "out", "supersample"].find((key: string): boolean =>
+        taken.has(key),
+      ) ??
       [...request.keys()].find(
         (key: string): boolean => retained === null || key !== "subject",
       );
@@ -71,8 +79,9 @@ export function readCaptureHostOptions(
         `Capture --${drawn} applies only to a drawn subject's --module`,
       );
   }
-  const worldRoot: AutoMovieHostCapture.IWorldRootQuery | null =
-    readWorldRoot(taken.get("world-root"));
+  const worldRoot: AutoMovieHostCapture.IWorldRootQuery | null = readWorldRoot(
+    taken.get("world-root"),
+  );
   return {
     module,
     file,
@@ -93,7 +102,10 @@ export function readCaptureHostOptions(
 function readRetained(
   taken: ReadonlyMap<string, string>,
   request: ReadonlyMap<string, string>,
-): AutoMovieHostCapture.IRetainedQuery | null {
+): Omit<
+  AutoMovieHostCapture.IReadRetainedFramesProps,
+  "root" | "render"
+> | null {
   const record: string | undefined = taken.get("retained");
   const dependent: readonly string[] = [
     "record-sha256",
@@ -156,7 +168,7 @@ function readRetained(
 /** The review planning options, decoded from argv text. */
 function readReview(
   taken: ReadonlyMap<string, string>,
-): AutoMovieHostCapture.IReviewQuery | null {
+): AutoMovieRenderCapture.INativeReviewFramePlanProps | null {
   const rate: string | undefined = taken.get("review-rate");
   if (rate === undefined) {
     for (const key of ["review-frames", "decisive"])

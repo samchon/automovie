@@ -11,7 +11,7 @@ describe("formatInspectorUrl", () => {
   test("keeps a bare URL and encodes query pairs in order", () => {
     const base: string = "http://127.0.0.1:8080/";
     const cases: readonly [
-      readonly AutoMovieHostInspect.IQueryPair[],
+      readonly (readonly [key: string, value: string][]),
       string,
     ][] = [
       [[], base],

@@ -1,7 +1,6 @@
+import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { parseArgs } from "node:util";
-
-import type { ICandidateCommand } from "./ICandidateCommand";
 
 /**
  * Parse `pnpm run candidate` arguments.
@@ -18,7 +17,7 @@ import type { ICandidateCommand } from "./ICandidateCommand";
 export function readCandidateCommand(
   args: readonly string[],
   now: string,
-): ICandidateCommand {
+): AutoMovieHostCandidate.IOperation {
   const [name, ...rest]: readonly string[] = args;
   if (name === "rate") {
     const records: string[] = parseArgs({

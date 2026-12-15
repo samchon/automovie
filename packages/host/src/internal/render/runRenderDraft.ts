@@ -63,7 +63,11 @@ export async function runRenderDraft(
     });
   let stage: string | undefined;
   const retired: IAutoMovieVideoEncodingError[] = [];
-  let outcome: AutoMovieHostRender.IDraftOutcome;
+  let outcome: IAutoMovieResult<
+    AutoMovieHostRender.IDraftOutput,
+    IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+    null
+  >;
   try {
     outcome = await draft(sampling);
   } catch (primary: unknown) {

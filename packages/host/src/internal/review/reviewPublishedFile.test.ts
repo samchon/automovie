@@ -92,7 +92,7 @@ describe("reviewPublishedFile", () => {
           played: 2 * frame,
           liveFrames: [4, 6],
         },
-      ] as unknown[],
+      ],
     };
   }
   const before: [string, string][] = [

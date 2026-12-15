@@ -27,8 +27,8 @@ import { runDeliverySourceAudioDecode } from "./runDeliverySourceAudioDecode";
 export async function runDeliveryReferenceDecode(
   binary: string,
   encoder: readonly string[],
-  expected: Pick<IAutoMovieDeliveryContentAudit.IProps["expected"], "frameCount" | "frameRate">,
-  thresholds: IAutoMovieDeliveryContentAudit.IProps["thresholds"],
+  expected: Pick<IAutoMovieDeliveryContentAudit.IPropsExpected, "frameCount" | "frameRate">,
+  thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
   run: typeof runFfmpeg = runFfmpeg,
 ): Promise<IRunDeliveryReferenceDecodeResult> {
   const inputs: IReadEncoderInputsResult | null = readEncoderInputs(encoder);

@@ -1,3 +1,4 @@
+import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -6,7 +7,6 @@ import type { IAutoMovieHostCandidateChange } from "../../candidate/IAutoMovieHo
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { readErrorCode } from "../file/readErrorCode";
-import type { ICandidateCommand } from "./ICandidateCommand";
 import { rateCandidates } from "./rateCandidates";
 import { readCandidateFile } from "./readCandidateFile";
 import { readCandidateOutcome } from "./readCandidateOutcome";
@@ -14,9 +14,11 @@ import { updateCandidateRecord } from "./updateCandidateRecord";
 
 export async function applyCandidate(
   props: AutoMovieHostCandidate.IRunProps,
-): Promise<AutoMovieHostCandidate.IResult> {
+): Promise<
+  IAutoMovieHostCandidateRate[] | AutoMovieHostCandidate.IChangeReceipt
+> {
   const root: string = path.resolve(props.root);
-  const command: ICandidateCommand = props.operation;
+  const command: AutoMovieHostCandidate.IOperation = props.operation;
   if (command.type === "rate") {
     const records: IAutoMovieHostCandidateRecord[] = await Promise.all(
       command.records.map(

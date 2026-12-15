@@ -10,15 +10,6 @@ import { runProductionPhysics } from "../internal/physics/runProductionPhysics";
 
 /** Node host for precomputing physical playback for a production. */
 export namespace AutoMovieHostPhysics {
-  /** Manifest on success or the available simulation prefix on failure. */
-  export type IResult = IAutoMovieResult<
-    string,
-    | IAutoMoviePhysicalCoupledTargetError
-    | IAutoMoviePhysicalPlaybackError
-    | IAutoMoviePhysicalSimulationError,
-    IAutoMoviePhysicalSimulation.IPrefix | null
-  >;
-
   /** Paths relative to the production and optional archive size limit. */
   export interface IInput {
     file: string;
@@ -38,7 +29,18 @@ export namespace AutoMovieHostPhysics {
    * @returns The written JSON manifest, or available completed frames and findings.
    * @throws If the arguments, module loading or file writes fail.
    */
-  export async function run(root: string, options: IInput): Promise<IResult> {
+  export async function run(
+    root: string,
+    options: IInput,
+  ): Promise<
+    IAutoMovieResult<
+      string,
+      | IAutoMoviePhysicalCoupledTargetError
+      | IAutoMoviePhysicalPlaybackError
+      | IAutoMoviePhysicalSimulationError,
+      IAutoMoviePhysicalSimulation.IPrefix | null
+    >
+  > {
     return runProductionPhysics(root, options);
   }
 }

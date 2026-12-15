@@ -100,7 +100,10 @@ export async function runProductionCheck(
       const chosen: boolean = only.size === 0 || only.has(check.id);
       if (!chosen && !required) continue;
       const execute: boolean = options.run && chosen;
-      let result: IOutcome;
+      let result: Pick<
+        IAutoMovieProductionCheck.IResult,
+        "state" | "message" | "evidence" | "validation"
+      >;
       try {
         result =
           check.enabled === false
@@ -168,26 +171,24 @@ const VALIDATION_RECEIPT_FORMAT: NonNullable<IReceipt["validationFormat"]> =
 /**
  * Failed criterion admission: a blank unit, no bound or reversed bounds.
  */
-const INVALID_MEASUREMENT_OUTCOME: IOutcome = {
+const INVALID_MEASUREMENT_OUTCOME: Pick<
+  IAutoMovieProductionCheck.IResult,
+  "state" | "message" | "evidence" | "validation"
+> = {
   state: "failed",
   message:
     "Provide a unit and at least one bound, with the minimum not above the maximum.",
 };
 
 /**
- * A scoped result before its identity and stage membership are attached.
- */
-type IOutcome = Pick<
-  IAutoMovieProductionCheck.IResult,
-  "state" | "message" | "evidence" | "validation"
->;
-
-/**
  * A retained local run and its input identity.
  */
 interface IReceipt {
   readonly signature: string;
-  readonly outcome: IOutcome;
+  readonly outcome: Pick<
+    IAutoMovieProductionCheck.IResult,
+    "state" | "message" | "evidence" | "validation"
+  >;
   readonly validationFormat?: "result-value";
   readonly measurement?: number;
   readonly recordSha256?: string;
@@ -200,7 +201,14 @@ interface IReceipt {
 /**
  * Read a check's owning evidence or produce an explicit local or capture run.
  */
-async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
+async function evaluate(
+  props: IEvaluateProps,
+): Promise<
+  Pick<
+    IAutoMovieProductionCheck.IResult,
+    "state" | "message" | "evidence" | "validation"
+  >
+> {
   const { root, check }: typeof props = props;
   if (check.kind === "delivery")
     return inspectProductionCheckDelivery(check, root, props.hashMedia);
@@ -268,7 +276,10 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
         evidence: path.relative(root, file),
       };
     }
-    let outcome: IOutcome = INVALID_MEASUREMENT_OUTCOME;
+    let outcome: Pick<
+      IAutoMovieProductionCheck.IResult,
+      "state" | "message" | "evidence" | "validation"
+    > = INVALID_MEASUREMENT_OUTCOME;
     let measurement: number | undefined;
     try {
       if (check.kind === "validate") {
@@ -344,7 +355,10 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
         evidence: check.record,
       };
     const recordSha256: string = hashText(serializedRecord);
-    const outcome: IOutcome = await inspectProductionCheckCapture(
+    const outcome: Pick<
+      IAutoMovieProductionCheck.IResult,
+      "state" | "message" | "evidence" | "validation"
+    > = await inspectProductionCheckCapture(
       check,
       JSON.parse(serializedRecord) as unknown,
       root,
@@ -424,7 +438,10 @@ function validMeasurementCriterion(
 function measured(
   check: IAutoMovieProductionCheckMeasurement,
   value: number,
-): IOutcome {
+): Pick<
+  IAutoMovieProductionCheck.IResult,
+  "state" | "message" | "evidence" | "validation"
+> {
   if (!validMeasurementCriterion(check)) return INVALID_MEASUREMENT_OUTCOME;
   const { minimum, maximum }: IAutoMovieProductionCheckMeasurement = check;
   return {
@@ -467,7 +484,13 @@ function parseJson(contents: string): unknown {
   }
 }
 
-function damaged(evidence: string, recovery: string): IOutcome {
+function damaged(
+  evidence: string,
+  recovery: string,
+): Pick<
+  IAutoMovieProductionCheck.IResult,
+  "state" | "message" | "evidence" | "validation"
+> {
   return {
     state: "unobserved",
     message: `The JSON record is damaged. ${recovery}`,

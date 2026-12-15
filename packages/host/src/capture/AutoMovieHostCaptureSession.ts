@@ -6,13 +6,13 @@ import type {
   IAutoMovieCapturePlanProps,
   IAutoMovieConstraintError,
   IAutoMovieInspectionViewError,
-  IAutoMovieMixFilmSound,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieRunCaptureProps,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type {
+  AutoMovieRenderCapture,
   AutoMovieRenderAudio,
   AutoMovieRenderCaptureFolder,
   AutoMovieRenderDrawSession,
@@ -184,7 +184,10 @@ export namespace AutoMovieHostCaptureSession {
   /** The render package's operations a capture reads from its host. */
   export interface IRender {
     /** Dialogue admission and mouth planning (`AutoMovieRenderAudio`). */
-    readonly AutoMovieRenderAudio: IAudio;
+    readonly AutoMovieRenderAudio: Pick<
+      typeof AutoMovieRenderAudio,
+      "admitDialogue" | "planDialogueMouths"
+    >;
 
     /** Capture planning and drawing (`AutoMovieRenderCapture`). */
     readonly AutoMovieRenderCapture: ICapture;
@@ -198,22 +201,6 @@ export namespace AutoMovieHostCaptureSession {
     /** The presentation rate (`AutoMovieRenderVideo`). */
     readonly AutoMovieRenderVideo: IVideo;
   }
-
-  /** The dialogue operations of `AutoMovieRenderAudio`. */
-  export type IAudio = Pick<
-    typeof AutoMovieRenderAudio,
-    "admitDialogue" | "planDialogueMouths"
-  >;
-
-  /** What dialogue admission reads: the film sound, clock, frames and reader. */
-  export type IAdmitDialogueInput = Pick<
-    IAutoMovieMixFilmSound.IProps,
-    "sound" | "frameRate" | "totalFrames" | "read"
-  >;
-
-  /** What mouth planning reads. */
-  export type IPlanDialogueMouthsInput =
-    AutoMovieRenderAudio.IPlanDialogueMouthsProps;
 
   /** The capture operations of `AutoMovieRenderCapture`. */
   export interface ICapture {

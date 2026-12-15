@@ -20,7 +20,7 @@ export async function openRenderCheckpoint(
   props: AutoMovieHostRender.IRenderVideoInput,
   input: AutoMovieHostRender.ICheckpoint,
   profile: Omit<IAutoMovieRenderSpec, "frameFormat">,
-  open: () => Promise<ISession>,
+  open: () => Promise<AutoMovieHostRender.IRenderVideoSession>,
 ): Promise<IOpenRenderCheckpointResult> {
   if (
     !/^[a-f0-9]{64}$/u.test(input.identity) ||
@@ -50,15 +50,14 @@ export async function openRenderCheckpoint(
   const lock: string = path.join(directory, ".render-checkpoint");
   let ticket: string | undefined;
   // The draw session's open, once begun.
-  let opening: Promise<ISession> | undefined;
+  let opening: Promise<AutoMovieHostRender.IRenderVideoSession> | undefined;
   let pendingSpeech: IAutoMovieDialogueMouthTrack | undefined;
   async function close(): Promise<void> {
     try {
       // A session that failed to open has nothing to close; its failure
       // reached the call that opened it.
-      const session: ISession | undefined = await opening?.catch(
-        (): undefined => undefined,
-      );
+      const session: AutoMovieHostRender.IRenderVideoSession | undefined =
+        await opening?.catch((): undefined => undefined);
       await session?.close();
     } finally {
       try {
@@ -85,7 +84,7 @@ export async function openRenderCheckpoint(
     let manifest: IManifest;
     if (stored === undefined) {
       opening = open();
-      const session: ISession = await opening;
+      const session: AutoMovieHostRender.IRenderVideoSession = await opening;
       manifest = {
         version: 1,
         signature,
@@ -127,29 +126,33 @@ export async function openRenderCheckpoint(
     };
     // A new checkpoint took its manifest from the session it opened; a kept
     // one opens the session on the first frame it lacks.
-    let checked: Promise<ISession> | undefined = opening;
+    let checked: Promise<AutoMovieHostRender.IRenderVideoSession> | undefined =
+      opening;
     /**
      * Open the draw session once and check it against the manifest. Frames the
      * checkpoint lacks, asked for together, share that one open and reach the
      * session in the order asked.
      */
-    const live: () => Promise<ISession> = (): Promise<ISession> =>
-      (checked ??= (async (): Promise<ISession> => {
-        opening = open();
-        const session: ISession = await opening;
-        if (
-          session.backend !== backend ||
-          JSON.stringify(session.subject) !== JSON.stringify(subject)
-        )
-          throw new Error(
-            `Render checkpoint subject or backend changed in ${directory}`,
-          );
-        if (pendingSpeech !== undefined) {
-          await session.speak(pendingSpeech);
-          pendingSpeech = undefined;
-        }
-        return session;
-      })());
+    const live: () => Promise<AutoMovieHostRender.IRenderVideoSession> =
+      (): Promise<AutoMovieHostRender.IRenderVideoSession> =>
+        (checked ??=
+          (async (): Promise<AutoMovieHostRender.IRenderVideoSession> => {
+            opening = open();
+            const session: AutoMovieHostRender.IRenderVideoSession =
+              await opening;
+            if (
+              session.backend !== backend ||
+              JSON.stringify(session.subject) !== JSON.stringify(subject)
+            )
+              throw new Error(
+                `Render checkpoint subject or backend changed in ${directory}`,
+              );
+            if (pendingSpeech !== undefined) {
+              await session.speak(pendingSpeech);
+              pendingSpeech = undefined;
+            }
+            return session;
+          })());
     return {
       receipt,
       session: {
@@ -186,7 +189,7 @@ export async function openRenderCheckpoint(
             record(receipt.retainedFrames, index);
             return pictures;
           }
-          const session: ISession = await live();
+          const session: AutoMovieHostRender.IRenderVideoSession = await live();
           const pictures: IAutoMovieDrawnPass[] = await session.frame(
             seconds,
             passes,
@@ -245,8 +248,6 @@ export async function openRenderCheckpoint(
     throw cause;
   }
 }
-
-type ISession = AutoMovieHostRender.IRenderVideoSession;
 
 interface IManifest {
   version: 1;

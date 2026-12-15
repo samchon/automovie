@@ -1,4 +1,3 @@
-import type { FfmpegStaticPath } from "./FfmpegStaticPath";
 import type { IFfmpegSources } from "./IFfmpegSources";
 
 /**
@@ -18,7 +17,7 @@ import type { IFfmpegSources } from "./IFfmpegSources";
 export function resolveFfmpeg(props: IFfmpegSources): string {
   const given: string | undefined = props.env.FFMPEG_PATH?.trim();
   if (given !== undefined && given !== "") return given;
-  const binary: FfmpegStaticPath = props.load("ffmpeg-static");
+  const binary: string | null = props.load("ffmpeg-static");
   if (binary !== null) return binary;
   throw new Error(
     "A video capture needs FFmpeg: set FFMPEG_PATH to an ffmpeg executable, or install ffmpeg-static in the production",

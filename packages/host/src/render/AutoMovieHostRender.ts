@@ -32,18 +32,6 @@ import { renderProduction } from "../internal/render/renderProduction";
 
 /** Public operations for the `automovie render` command. */
 export namespace AutoMovieHostRender {
-  /** Encoded video or a partial delivery. */
-  export type IVideoOutcome = IAutoMovieResult<
-    IRenderVideoResult,
-    IRenderError,
-    IRenderFailureOutput | null
-  >;
-  /** Rendered preview or its findings. */
-  export type IDraftOutcome = IAutoMovieResult<
-    IDraftOutput,
-    IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
-    null
-  >;
   /** Parsed render options and the remaining capture request. */
   export interface IOptions {
     /** Subject module path, relative to the production or absolute. */
@@ -156,7 +144,7 @@ export namespace AutoMovieHostRender {
   }
 
   /** The host object of {@link IRenderVideoInput}. */
-  export type IRenderVideoInputHost = {
+  export interface IRenderVideoInputHost {
     /** The render package's operations the render reads. */
     render: IRenderVideoRenderer;
 
@@ -164,7 +152,7 @@ export namespace AutoMovieHostRender {
     session(
       props: IAutoMovieHostCaptureSessionInput,
     ): Promise<IRenderVideoSession>;
-  };
+  }
 
   /**
    * An opened draw page for one subject, as `AutoMovieRenderDrawSession` serves
@@ -337,19 +325,6 @@ export namespace AutoMovieHostRender {
     ): boolean;
   }
 
-  /**
-   * Run FFmpeg once with the given arguments, resolving with its error output,
-   * where FFmpeg writes its log, when it exits as `accept` allows (status 0 by
-   * default) and rejecting otherwise. `output` receives the child's output
-   * chunks as it writes them.
-   */
-  export type RunFfmpeg = (
-    binary: string,
-    args: readonly string[],
-    accept?: (code: number | null) => boolean,
-    output?: AutoMovieHostFfmpeg.IOutput,
-  ) => Promise<string>;
-
   /** Result paths and frame count for one rendered subject. */
   export interface IRenderVideoResult {
     /** Path of the published video file. */
@@ -375,11 +350,6 @@ export namespace AutoMovieHostRender {
     readonly candidate: string | null;
   }
 
-  /** Findings from drawing, encoding and delivery verification. */
-  export type IRenderError =
-    | IAutoMovieVideoEncodingError
-    | IAutoMovieDeliveryDecodeError;
-
   /**
    * Publish one subject's video after delivery checks pass.
    *
@@ -393,8 +363,14 @@ export namespace AutoMovieHostRender {
    */
   export function renderVideo(
     props: AutoMovieHostRender.IRenderVideoInput,
-    run: RunFfmpeg | undefined = undefined,
-  ): Promise<IVideoOutcome> {
+    run: AutoMovieHostFfmpeg.IRun | undefined = undefined,
+  ): Promise<
+    IAutoMovieResult<
+      IRenderVideoResult,
+      IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+      IRenderFailureOutput | null
+    >
+  > {
     return renderVideoImplementation(props, run);
   }
 
@@ -406,9 +382,33 @@ export namespace AutoMovieHostRender {
   }
 
   /** Result of the selected publication or preview operation. */
-  export type IRenderResult =
-    | { type: "draft"; result: IDraftOutcome }
-    | { type: "video"; result: IVideoOutcome; passes: readonly string[] };
+  export type IRenderResult = IDraftReceipt | IVideoReceipt;
+
+  /** Preview result without a published video. */
+  export interface IDraftReceipt {
+    /** The requested operation. */
+    type: "draft";
+    /** Preview output or diagnostic findings. */
+    result: IAutoMovieResult<
+      IDraftOutput,
+      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+      null
+    >;
+  }
+
+  /** Published video attempt with its requested passes. */
+  export interface IVideoReceipt {
+    /** The requested operation. */
+    type: "video";
+    /** Published video or the available partial result. */
+    result: IAutoMovieResult<
+      IRenderVideoResult,
+      IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+      IRenderFailureOutput | null
+    >;
+    /** Requested guide pass names. */
+    passes: readonly string[];
+  }
 
   /** Render an admitted video or preview request. */
   export async function render(

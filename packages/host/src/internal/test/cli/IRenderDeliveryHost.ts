@@ -1,4 +1,8 @@
+import type { AutoMovieHostFfmpeg } from "../../../ffmpeg/AutoMovieHostFfmpeg";
 import type {
+  IAutoMovieDeliveryDecodeError,
+  IAutoMovieVideoEncodingError,
+  IAutoMovieResult,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlaybackTimeline,
@@ -9,11 +13,17 @@ import type { AutoMovieHostRender } from "../../../render/AutoMovieHostRender";
 export interface IRenderDeliveryHost {
   state: IRenderDeliveryHostState;
   input: AutoMovieHostRender.IRenderVideoInput;
-  run: AutoMovieHostRender.RunFfmpeg;
+  run: AutoMovieHostFfmpeg.IRun;
   video: string;
   report: string;
   reservation: string;
-  render(): Promise<AutoMovieHostRender.IVideoOutcome>;
+  render(): Promise<
+    IAutoMovieResult<
+      AutoMovieHostRender.IRenderVideoResult,
+      IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+      AutoMovieHostRender.IRenderFailureOutput | null
+    >
+  >;
   readReport(): Promise<any>;
   rejected(): Promise<string>;
   silent(fullRange?: boolean, aspect?: readonly [number, number]): Buffer;

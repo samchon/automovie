@@ -15,8 +15,6 @@ import { describe, test } from "vitest";
 
 import { loadProductionCheckModule } from "./loadProductionCheckModule";
 
-type Loaded = AutoMovieHostProduction.IChecks;
-
 describe("loadProductionCheckModule", () => {
   test("binds each local source the entry loaded to the bytes Node read, apart from installed packages", async () => {
     await withProduction(async (root: string): Promise<void> => {
@@ -43,10 +41,8 @@ describe("loadProductionCheckModule", () => {
         'export const tag = "-1";\n',
       );
 
-      const loaded: Loaded = await loadProductionCheckModule(
-        root,
-        "src/check.ts",
-      );
+      const loaded: AutoMovieHostProduction.IChecks =
+        await loadProductionCheckModule(root, "src/check.ts");
       assert.deepEqual(loaded.targets, [{ id: "chair-1", checks: [] }]);
       const digest = (file: keyof typeof files): [string, string] => [
         path.join(...file.split("/")),
@@ -102,10 +98,8 @@ describe("loadProductionCheckModule", () => {
             : next(url, context),
       });
       try {
-        const loaded: Loaded = await loadProductionCheckModule(
-          root,
-          "src/check.ts",
-        );
+        const loaded: AutoMovieHostProduction.IChecks =
+          await loadProductionCheckModule(root, "src/check.ts");
         assert.deepEqual(loaded.targets, [{ id: "desk", checks: [] }]);
         assert.deepEqual(
           [...loaded.sources(undefined)],
@@ -126,10 +120,8 @@ describe("loadProductionCheckModule", () => {
     await withProduction(async (root: string): Promise<void> => {
       await write(root, "src/check.mjs", "export default [];\n");
       await write(root, "src/other.mjs", "export {};\n");
-      const loaded: Loaded = await loadProductionCheckModule(
-        root,
-        "src/check.mjs",
-      );
+      const loaded: AutoMovieHostProduction.IChecks =
+        await loadProductionCheckModule(root, "src/check.mjs");
       assert.throws(() => loaded.sources(path.join(root, "src", "other.mjs")), {
         message: `Verification source was not loaded by src/check.mjs: ${path.join("src", "other.mjs")}.`,
       });
@@ -144,10 +136,8 @@ describe("loadProductionCheckModule", () => {
         'exports.default = [{ id: require("./id.cjs").id, checks: [] }];\n',
       );
       await write(root, "src/id.cjs", 'exports.id = "lamp";\n');
-      const loaded: Loaded = await loadProductionCheckModule(
-        root,
-        "src/check.cjs",
-      );
+      const loaded: AutoMovieHostProduction.IChecks =
+        await loadProductionCheckModule(root, "src/check.cjs");
       assert.deepEqual(loaded.targets, [{ id: "lamp", checks: [] }]);
       assert.deepEqual(
         [...loaded.sources(undefined).keys()],

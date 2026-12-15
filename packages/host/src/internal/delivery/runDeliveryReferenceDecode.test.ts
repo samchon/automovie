@@ -9,7 +9,7 @@ import { runDeliveryReferenceDecode } from "./runDeliveryReferenceDecode";
 describe("runDeliveryReferenceDecode", () => {
   // Twelve drawn frames at 10 fps; the recording filter used a 0.2 s black and a 0.3 s freeze minimum.
   const expected = { frameCount: 12, frameRate: [10, 1] as const };
-  const thresholds: IAutoMovieDeliveryContentAudit.IProps["thresholds"] = {
+  const thresholds: IAutoMovieDeliveryContentAudit.IThresholds = {
     black: { minimumDuration: { ticks: 1, timeBase: [1, 5] }, minimumPictureRatio: 0.98, maximumPixelThreshold: 0.1 },
     frozen: { minimumDuration: { ticks: 3, timeBase: [1, 10] }, maximumMeanDifference: 0.001 },
     silence: { minimumDuration: { ticks: 1, timeBase: [1, 5] }, maximumAmplitude: 0.001 },

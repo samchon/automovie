@@ -10,11 +10,16 @@ import { describe, test } from "vitest";
 
 import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
 
-type Source = Pick<IAutoMovieHostMotionTakeSource, "edit" | "shots">;
-
 /** An edit of two two-second shots, A then B, at 24 fps. */
-function source(entries: readonly string[] = ["A", "B"]): Source {
-  const shot = (id: string): Source["shots"][number] => ({
+function source(
+  entries: readonly string[] = ["A", "B"],
+): Pick<IAutoMovieHostMotionTakeSource, "edit" | "shots"> {
+  const shot = (
+    id: string,
+  ): Pick<
+    IAutoMovieHostMotionTakeSource,
+    "edit" | "shots"
+  >["shots"][number] => ({
     id,
     name: null,
     scene: "kitchen",
@@ -45,9 +50,10 @@ function source(entries: readonly string[] = ["A", "B"]): Source {
 
 describe("resolveMotionTakeCut", () => {
   test("retains the preceding side at a unit-rate seam and forwards retiming refusals", (): void => {
-    const original: Source = source();
+    const original: Pick<IAutoMovieHostMotionTakeSource, "edit" | "shots"> =
+      source();
     for (const playbackRate of [1, 2, Number.MAX_VALUE, Number.MIN_VALUE]) {
-      const input: Source = {
+      const input: Pick<IAutoMovieHostMotionTakeSource, "edit" | "shots"> = {
         edit: {
           ...original.edit,
           entries: [

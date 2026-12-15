@@ -11,8 +11,6 @@ import { describe, test } from "vitest";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
 
-type Session = AutoMovieHostRender.IRenderVideoSession;
-
 describe("openRenderCheckpoint", () => {
   // The profile only enters the checkpoint signature, so any fixed record serves.
   const profile = { target: "film" } as Omit<
@@ -145,7 +143,7 @@ describe("openRenderCheckpoint", () => {
         subject: null,
         props: null,
       } as AutoMovieHostRender.IRenderVideoInput;
-      const unopened = (): Promise<Session> =>
+      const unopened = (): Promise<AutoMovieHostRender.IRenderVideoSession> =>
         assert.fail("the session must not open");
       await assert.rejects(
         openRenderCheckpoint(
@@ -177,7 +175,11 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
-  function open(root: string, digit: string, session: () => Promise<Session>) {
+  function open(
+    root: string,
+    digit: string,
+    session: () => Promise<AutoMovieHostRender.IRenderVideoSession>,
+  ) {
     return openRenderCheckpoint(
       {
         root,
@@ -197,7 +199,7 @@ describe("openRenderCheckpoint", () => {
 
 /** A 2 by 2, 4 fps draw session that records its opens, draws and closes. */
 function drawSession(): {
-  open: () => Promise<Session>;
+  open: () => Promise<AutoMovieHostRender.IRenderVideoSession>;
   opens: number;
   draws: number[];
   closed: number;
@@ -206,7 +208,7 @@ function drawSession(): {
     opens: 0,
     draws: [] as number[],
     closed: 0,
-    open: async (): Promise<Session> => {
+    open: async (): Promise<AutoMovieHostRender.IRenderVideoSession> => {
       record.opens++;
       return {
         backend: "fixture",
@@ -237,7 +239,7 @@ function drawSession(): {
         close: async (): Promise<void> => {
           record.closed++;
         },
-      } as Session;
+      } as AutoMovieHostRender.IRenderVideoSession;
     },
   };
   return record;

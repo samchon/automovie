@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieDeliveryDecodeError,
+  IAutoMovieVideoEncodingError,
+  IAutoMovieInspectionViewError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import type { AutoMovieRenderVideo } from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -5,7 +11,6 @@ import * as path from "node:path";
 import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
-import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { hashText } from "../file/hashText";
 import { parseJsonFile } from "../file/parseJsonFile";
@@ -37,11 +42,15 @@ export async function renderProduction(
         );
   const ffmpeg: string = resolveFfmpeg({
     env: props.env,
-    load: (id: "ffmpeg-static"): FfmpegStaticPath =>
-      loadProductionDependency<FfmpegStaticPath>(root, id),
+    load: (id: "ffmpeg-static"): string | null =>
+      loadProductionDependency<string | null>(root, id),
   });
   if (options.draft !== undefined) {
-    const draft: AutoMovieHostRender.IDraftOutcome = await runRenderDraft({
+    const draft: IAutoMovieResult<
+      AutoMovieHostRender.IDraftOutput,
+      IAutoMovieInspectionViewError | IAutoMovieVideoEncodingError,
+      null
+    > = await runRenderDraft({
       root,
       env: props.env,
       options: { ...options, draft: options.draft },
@@ -72,47 +81,50 @@ export async function renderProduction(
   // report when the output folder is known.
   const owner: IProductionRenderOwner = {};
   try {
-    const written: AutoMovieHostRender.IVideoOutcome =
-      await renderVideoImplementation({
-        host: {
-          render,
-          async session(
-            sessionProps: IAutoMovieHostCaptureSessionInput,
-          ): Promise<AutoMovieHostRender.IRenderVideoSession> {
-            owner.opening ??= AutoMovieHostCaptureSession.open({
-              root,
-              module: options.module,
-              backend: options.backend,
-              timeout: options.timeout,
-              ...(options.supersample === undefined
-                ? {}
-                : { supersample: options.supersample }),
-              env: props.env,
-              // One host serves every session of the render; reuse its
-              // prepared skins instead of re-reading them per session.
-              reuseSkinArchives: true,
-            }).then(
-              (
-                host: AutoMovieHostCaptureSession,
-              ): AutoMovieHostCaptureSession => {
-                owner.host = host;
-                return host;
-              },
-            );
-            const host: AutoMovieHostCaptureSession = await owner.opening;
-            return host.session(sessionProps);
-          },
+    const written: IAutoMovieResult<
+      AutoMovieHostRender.IRenderVideoResult,
+      IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+      AutoMovieHostRender.IRenderFailureOutput | null
+    > = await renderVideoImplementation({
+      host: {
+        render,
+        async session(
+          sessionProps: IAutoMovieHostCaptureSessionInput,
+        ): Promise<AutoMovieHostRender.IRenderVideoSession> {
+          owner.opening ??= AutoMovieHostCaptureSession.open({
+            root,
+            module: options.module,
+            backend: options.backend,
+            timeout: options.timeout,
+            ...(options.supersample === undefined
+              ? {}
+              : { supersample: options.supersample }),
+            env: props.env,
+            // One host serves every session of the render; reuse its
+            // prepared skins instead of re-reading them per session.
+            reuseSkinArchives: true,
+          }).then(
+            (
+              host: AutoMovieHostCaptureSession,
+            ): AutoMovieHostCaptureSession => {
+              owner.host = host;
+              return host;
+            },
+          );
+          const host: AutoMovieHostCaptureSession = await owner.opening;
+          return host.session(sessionProps);
         },
-        root,
-        subject: request.subject,
-        props: data,
-        ...(options.out === null ? {} : { out: options.out }),
-        ffmpeg,
-        passes,
-        background: options.background,
-        ...(checkpoint === undefined ? {} : { checkpoint }),
-        ...(props.observe === undefined ? {} : { observe: props.observe }),
-      });
+      },
+      root,
+      subject: request.subject,
+      props: data,
+      ...(options.out === null ? {} : { out: options.out }),
+      ffmpeg,
+      passes,
+      background: options.background,
+      ...(checkpoint === undefined ? {} : { checkpoint }),
+      ...(props.observe === undefined ? {} : { observe: props.observe }),
+    });
     return { type: "video", result: written, passes };
   } finally {
     await owner.host?.close();

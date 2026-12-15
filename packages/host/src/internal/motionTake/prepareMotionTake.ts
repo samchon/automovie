@@ -3,6 +3,7 @@ import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
 import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import { AutoMovieCoreMotionTake } from "@automovie/core";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
@@ -34,7 +35,7 @@ export async function prepareMotionTake(
 ): Promise<
   IAutoMovieResult<
     IPreparedMotionTake,
-    AutoMovieHostMotionTake.IOpenError,
+    IAutoMovieConstraintError | IAutoMovieMotionError,
     AutoMovieHostMotionTake.IOpenFallback | null
   >
 > {

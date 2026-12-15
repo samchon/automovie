@@ -25,13 +25,6 @@ import type { AutoMovieHostCaptureBackend } from "./AutoMovieHostCaptureBackend"
 
 /** Capture production subjects and read captured output. */
 export namespace AutoMovieHostCapture {
-  /** Findings from planning, drawing, decoding and comparing a capture. */
-  export type IError =
-    | IAutoMovieCaptureAdmissionError
-    | IAutoMovieConstraintError
-    | IAutoMovieInspectionViewError
-    | IAutoMovieVideoEncodingError;
-
   /** Published stills and the operation that produced them. */
   export interface IOutput {
     record: IAutoMovieCaptureCompleteRecord;
@@ -46,9 +39,6 @@ export namespace AutoMovieHostCapture {
     file: string;
     sha256: string;
   }
-
-  /** A refusal can retain a record when only the comparison failed. */
-  export type IResult = IAutoMovieResult<IOutput, IError, IOutput | null>;
 
   /** Input for a drawn subject or an encoded video. */
   export interface IInput {
@@ -83,18 +73,6 @@ export namespace AutoMovieHostCapture {
     /** Inspection path of the sampled root node; its first name is the entity. */
     path: string;
   }
-
-  /** The command-line part of a retained-frame lookup. */
-  export type IRetainedQuery = Omit<
-    IReadRetainedFramesProps,
-    "root" | "render"
-  >;
-
-  /**
-   * The command-line review plan: an exact frame rate, a frame range and
-   * decisive intervals.
-   */
-  export type IReviewQuery = AutoMovieRenderCapture.INativeReviewFramePlanProps;
 
   /** Inputs for launching the production's Chromium instance. */
   export interface ILaunchChromiumProps {
@@ -255,12 +233,6 @@ export namespace AutoMovieHostCapture {
     readonly streamIndex: number;
   }
 
-  /** Verified evidence or the reason a requested frame could not be opened. */
-  export type IRetainedFrame = IAutoMovieResult<
-    IRetainedFrameValue,
-    IAutoMovieRetainedFrameError
-  >;
-
   /** The requested address and its verified picture, when available. */
   export interface IRetainedFrameValue {
     /** Native frame index within the requested source. */
@@ -286,12 +258,6 @@ export namespace AutoMovieHostCapture {
     readonly presentation?: IAutoMovieDeliveryContentAudit.ITimestamp;
   }
 
-  /** Missing, ambiguous, or unverifiable picture at a requested address. */
-  export type IUnavailableFrame = IAutoMovieResult.IFailure<
-    IRetainedFrameValue,
-    IAutoMovieRetainedFrameError
-  >;
-
   /** The admitted record and bounded native frame lookup results. */
   export interface IRetainedFrames {
     /** Number of native indices requested before the limit. */
@@ -299,11 +265,25 @@ export namespace AutoMovieHostCapture {
     /** Whether the response limit omitted later indices. */
     readonly truncated: boolean;
     /** Every considered native index in ascending order. */
-    readonly frames: readonly IRetainedFrame[];
+    readonly frames: readonly IAutoMovieResult<
+      IRetainedFrameValue,
+      IAutoMovieRetainedFrameError
+    >[];
   }
 
   /** Capture a production subject or the frames of an encoded video file. */
-  export async function capture(props: IInput): Promise<IResult> {
+  export async function capture(
+    props: IInput,
+  ): Promise<
+    IAutoMovieResult<
+      IOutput,
+      | IAutoMovieCaptureAdmissionError
+      | IAutoMovieConstraintError
+      | IAutoMovieInspectionViewError
+      | IAutoMovieVideoEncodingError,
+      IOutput | null
+    >
+  > {
     return captureProduction(props);
   }
 

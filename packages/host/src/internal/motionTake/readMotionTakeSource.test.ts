@@ -37,13 +37,13 @@ declare global {
   var automovieTakeImports: number | undefined;
 }
 
-type Read = IMotionTakeSourceRecord;
-type Saved = Pick<IAutoMovieMotionTake, "source" | "provenance">;
-
 describe("readMotionTakeSource", () => {
   test("measures the source graph, installed identities and assets, then imports the fixed export", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const read: Read = await readMotionTakeSource(root, "src/take.mjs");
+      const read: IMotionTakeSourceRecord = await readMotionTakeSource(
+        root,
+        "src/take.mjs",
+      );
       assert.equal(globalThis.automovieTakeImports, 1);
       assert.deepEqual(read.provenance, {
         files: [
@@ -78,7 +78,10 @@ describe("readMotionTakeSource", () => {
         path.join(root, "pnpm-lock.yaml"),
         "lockfileVersion: '9.0'\n",
       );
-      const read: Read = await readMotionTakeSource(root, "src/take.mjs");
+      const read: IMotionTakeSourceRecord = await readMotionTakeSource(
+        root,
+        "src/take.mjs",
+      );
       assert.deepEqual(
         read.provenance.providers.filter(({ id }) => id.startsWith("install:")),
         [
@@ -93,8 +96,14 @@ describe("readMotionTakeSource", () => {
 
   test("admits its own saved provenance and refuses a changed file before importing it", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const first: Read = await readMotionTakeSource(root, "src/take.mjs");
-      const saved: Saved = save("src/take.mjs", first);
+      const first: IMotionTakeSourceRecord = await readMotionTakeSource(
+        root,
+        "src/take.mjs",
+      );
+      const saved: Pick<IAutoMovieMotionTake, "source" | "provenance"> = save(
+        "src/take.mjs",
+        first,
+      );
       await readMotionTakeSource(root, "src/take.mjs", saved);
 
       await fs.writeFile(
@@ -112,7 +121,10 @@ describe("readMotionTakeSource", () => {
 
   test("refuses a saved take whose source, export or installed versions differ", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const first: Read = await readMotionTakeSource(root, "src/take.mjs");
+      const first: IMotionTakeSourceRecord = await readMotionTakeSource(
+        root,
+        "src/take.mjs",
+      );
       await assert.rejects(
         readMotionTakeSource(
           root,
@@ -124,13 +136,16 @@ describe("readMotionTakeSource", () => {
             "take-provenance: independently selected source differs from the saved source",
         },
       );
-      const saved: Saved = save("src/take.mjs", first);
+      const saved: Pick<IAutoMovieMotionTake, "source" | "provenance"> = save(
+        "src/take.mjs",
+        first,
+      );
       saved.source.export = "createOther";
       await assert.rejects(readMotionTakeSource(root, "src/take.mjs", saved), {
         message:
           "take-provenance: independently selected source differs from the saved source",
       });
-      const older: Read = {
+      const older: IMotionTakeSourceRecord = {
         ...first,
         provenance: {
           ...first.provenance,
@@ -177,7 +192,10 @@ describe("readMotionTakeSource", () => {
 });
 
 /** The part of a saved take the read verifies: its selected source and provenance. */
-function save(module: string, read: Read): Saved {
+function save(
+  module: string,
+  read: IMotionTakeSourceRecord,
+): Pick<IAutoMovieMotionTake, "source" | "provenance"> {
   return {
     source: { module, export: "createMotionTakeSource" },
     provenance: read.provenance,

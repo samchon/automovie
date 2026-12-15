@@ -442,11 +442,9 @@ describe("createHumanSkinCachePlugin", () => {
             body: "[]",
           });
           assert.equal(array.status, 400);
-          const failure = JSON.parse(garbage.body.toString("utf8")) as Record<
-            string,
-            unknown
-          >;
-          assert.equal(typeof failure.error, "string");
+          assert.deepEqual(JSON.parse(garbage.body.toString("utf8")), {
+            error: "the preparation request is not JSON",
+          });
         } finally {
           await server.close();
         }

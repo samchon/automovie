@@ -23,7 +23,9 @@ export async function inspectProductionCheckDelivery(
   check: IAutoMovieProductionCheckDelivery,
   root: string,
   hashFile: (file: string) => Promise<string>,
-): Promise<AutoMovieDeliveryOutcome> {
+): Promise<
+  Pick<IAutoMovieProductionCheck.IResult, "state" | "message" | "evidence">
+> {
   const evidence: string = check.report;
   const reportPath: string = path.resolve(root, evidence);
   let report: IRenderReport;
@@ -108,14 +110,30 @@ export async function inspectProductionCheckDelivery(
   const match: string = `Published bytes match ${path.relative(root, file)}.`;
   if (check.controls === undefined || check.controls.length === 0)
     return { state: "passed", message: match, evidence };
-  const frames: readonly AutoMovieReportedFrame[] | undefined = report.frames;
-  const expected: AutoMovieAuditedClock | undefined = report.delivery?.expected;
+  const frames:
+    | readonly Pick<
+        IAutoMovieDrawnVideoResult["frames"][number],
+        "index" | "seconds"
+      >[]
+    | undefined = report.frames;
+  const expected:
+    | Pick<
+        IAutoMovieDeliveryContentAudit.IPropsExpected,
+        "frameRate" | "frameCount"
+      >
+    | undefined = report.delivery?.expected;
   if (
     !Array.isArray(frames) ||
     frames.length === 0 ||
     frames.length !== expected?.frameCount ||
     frames.some(
-      (frame: AutoMovieReportedFrame, index: number): boolean =>
+      (
+        frame: Pick<
+          IAutoMovieDrawnVideoResult["frames"][number],
+          "index" | "seconds"
+        >,
+        index: number,
+      ): boolean =>
         frame?.index !== index ||
         typeof frame.seconds !== "number" ||
         frame.seconds < 0,
@@ -128,7 +146,10 @@ export async function inspectProductionCheckDelivery(
     };
   const recordPath: string = path.join(directory, "controls", "record.json");
   const controlEvidence: string = path.relative(root, recordPath);
-  const controls: AutoMovieDeliveryOutcome = await inspectControlRecord({
+  const controls: Pick<
+    IAutoMovieProductionCheck.IResult,
+    "state" | "message" | "evidence"
+  > = await inspectControlRecord({
     recordPath,
     evidence: controlEvidence,
     subject: check.subject,
@@ -142,21 +163,6 @@ export async function inspectProductionCheckDelivery(
     : controls;
 }
 
-type AutoMovieAuditedClock = Pick<
-  IAutoMovieDeliveryContentAudit.IResult["expected"],
-  "frameRate" | "frameCount"
->;
-
-type AutoMovieReportedFrame = Pick<
-  IAutoMovieDrawnVideoResult["frames"][number],
-  "index" | "seconds"
->;
-
-type AutoMovieDeliveryOutcome = Pick<
-  IAutoMovieProductionCheck.IResult,
-  "state" | "message" | "evidence"
->;
-
 /**
  * Fields the existing render report publishes for its file and attempt.
  */
@@ -165,13 +171,19 @@ interface IRenderReport {
   readonly status: "published" | "blocked" | "failed";
   readonly video: string | null;
   readonly source: IRenderReportSource | null;
-  readonly frames?: readonly AutoMovieReportedFrame[];
+  readonly frames?: readonly Pick<
+    IAutoMovieDrawnVideoResult["frames"][number],
+    "index" | "seconds"
+  >[];
   readonly delivery?: IRenderReportDelivery | null;
   readonly failure?: IRenderReportFailure;
 }
 
 interface IRenderReportDelivery {
-  readonly expected?: AutoMovieAuditedClock;
+  readonly expected?: Pick<
+    IAutoMovieDeliveryContentAudit.IPropsExpected,
+    "frameRate" | "frameCount"
+  >;
 }
 
 interface IRenderReportSource {
@@ -185,7 +197,9 @@ interface IRenderReportFailure {
 
 async function inspectControlRecord(
   props: IInspectControlRecordProps,
-): Promise<AutoMovieDeliveryOutcome> {
+): Promise<
+  Pick<IAutoMovieProductionCheck.IResult, "state" | "message" | "evidence">
+> {
   const {
     recordPath,
     evidence,
@@ -196,7 +210,9 @@ async function inspectControlRecord(
   }: IInspectControlRecordProps = props;
   const required: string[] = [...new Set(props.required)];
   const passes: string = required.join(", ");
-  function unobserved(message: string): AutoMovieDeliveryOutcome {
+  function unobserved(
+    message: string,
+  ): Pick<IAutoMovieProductionCheck.IResult, "state" | "message" | "evidence"> {
     return {
       state: "unobserved",
       message,
@@ -261,11 +277,21 @@ async function inspectControlRecord(
 
 function matchesClock(
   clock: IAutoMovieControlRecord.IClock | null | undefined,
-  expected: AutoMovieAuditedClock | null | undefined,
+  expected:
+    | Pick<
+        IAutoMovieDeliveryContentAudit.IPropsExpected,
+        "frameRate" | "frameCount"
+      >
+    | null
+    | undefined,
 ): boolean {
   const count: number | undefined = expected?.frameCount;
-  const rate: AutoMovieAuditedClock["frameRate"] | undefined =
-    expected?.frameRate;
+  const rate:
+    | Pick<
+        IAutoMovieDeliveryContentAudit.IPropsExpected,
+        "frameRate" | "frameCount"
+      >["frameRate"]
+    | undefined = expected?.frameRate;
   const controlRate: IAutoMovieControlRecord.IClock["frameRate"] | undefined =
     clock?.frameRate;
   return (
@@ -286,7 +312,10 @@ function matchesClock(
 
 function completeSequence(
   channel: IAutoMovieControlRecord.IChannel,
-  reported: readonly AutoMovieReportedFrame[],
+  reported: readonly Pick<
+    IAutoMovieDrawnVideoResult["frames"][number],
+    "index" | "seconds"
+  >[],
 ): boolean {
   if (
     channel.frameCount !== reported.length ||
@@ -324,7 +353,15 @@ interface IInspectControlRecordProps {
   evidence: string;
   subject: string;
   hash: string;
-  expected: AutoMovieAuditedClock | undefined;
-  frames: readonly AutoMovieReportedFrame[];
+  expected:
+    | Pick<
+        IAutoMovieDeliveryContentAudit.IPropsExpected,
+        "frameRate" | "frameCount"
+      >
+    | undefined;
+  frames: readonly Pick<
+    IAutoMovieDrawnVideoResult["frames"][number],
+    "index" | "seconds"
+  >[];
   required: readonly string[];
 }

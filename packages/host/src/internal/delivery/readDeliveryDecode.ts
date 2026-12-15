@@ -13,7 +13,10 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
  */
 export async function readDeliveryDecode(
   log: string,
-  expected: Pick<IAutoMovieDeliveryContentAudit.IProps["expected"], "frameRate" | "frameCount">,
+  expected: Pick<
+    IAutoMovieDeliveryContentAudit.IPropsExpected,
+    "frameRate" | "frameCount"
+  >,
 ): Promise<IDeliveryDecode> {
   let videoIndex: number | undefined;
   let audioIndex: number | undefined;
@@ -114,9 +117,7 @@ export async function readDeliveryDecode(
   if (inputListed && videoIndex === undefined)
     return { video: { success: false, type: "missing" }, ...inventory };
 
-  const {
-    AutoMovieCoreFrameClock,
-  } = await import("@automovie/core");
+  const { AutoMovieCoreFrameClock } = await import("@automovie/core");
   const first: IFrame | undefined = frames[0];
   const last: IFrame | undefined = frames.at(-1);
   if (
@@ -149,8 +150,9 @@ export async function readDeliveryDecode(
         frame.pts === AutoMovieCoreFrameClock.boundary(index, step) &&
         frame.duration === step,
     );
-  const observations: IAutoMovieDeliveryContentAudit.IObservation[] | undefined =
-    continuous ? readMarkers(markers, frames, timeBase) : [];
+  const observations:
+    | IAutoMovieDeliveryContentAudit.IObservation[]
+    | undefined = continuous ? readMarkers(markers, frames, timeBase) : [];
   if (observations === undefined)
     return {
       video: {
@@ -173,10 +175,6 @@ export async function readDeliveryDecode(
     ...inventory,
   };
 }
-type Detector = Extract<
-  IAutoMovieDeliveryContentAudit.Detector,
-  "black" | "frozen"
->;
 
 interface IFrame {
   index: number;
@@ -186,7 +184,10 @@ interface IFrame {
 }
 
 interface IMarker {
-  detector: Detector;
+  detector: Extract<
+    IAutoMovieDeliveryContentAudit.Detector,
+    "black" | "frozen"
+  >;
   edge: "start" | "end";
   carrier: number;
   ptsTime: string;
@@ -195,7 +196,6 @@ interface IMarker {
 /**
  * Decoded streams and the listed primary audio stream when present.
  */
-
 
 /**
  * Resolves paired transitions to exact decoded frame starts, allowing an open
@@ -216,7 +216,12 @@ function readMarkers(
       byPrintedTime.has(frame.ptsTime) ? null : frame,
     );
   }
-  const open: Partial<Record<Detector, IFrame>> = {};
+  const open: Partial<
+    Record<
+      Extract<IAutoMovieDeliveryContentAudit.Detector, "black" | "frozen">,
+      IFrame
+    >
+  > = {};
   const observations: IAutoMovieDeliveryContentAudit.IObservation[] = [];
   for (const marker of markers) {
     const carrier: IFrame | undefined = byTick.get(marker.carrier);

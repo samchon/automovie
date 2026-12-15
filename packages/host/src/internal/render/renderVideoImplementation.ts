@@ -1,3 +1,4 @@
+import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { AutoMovieCoreSound } from "@automovie/core";
 import type {
@@ -83,11 +84,11 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
  */
 export async function renderVideoImplementation(
   props: AutoMovieHostRender.IRenderVideoInput,
-  run: AutoMovieHostRender.RunFfmpeg = runFfmpeg,
+  run: AutoMovieHostFfmpeg.IRun = runFfmpeg,
 ): Promise<
   IAutoMovieResult<
     AutoMovieHostRender.IRenderVideoResult,
-    AutoMovieHostRender.IRenderError,
+    IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
     AutoMovieHostRender.IRenderFailureOutput | null
   >
 > {
@@ -237,9 +238,20 @@ export async function renderVideoImplementation(
   let staging: string | undefined;
   let scratch: string | undefined;
   let phase: string = "reserve";
-  let priorFindings: readonly AutoMovieHostRender.IRenderError[] = [];
-  let drawWarnings: readonly AutoMovieHostRender.IRenderError[] | undefined;
-  async function renderAttempt(): Promise<AutoMovieHostRender.IVideoOutcome> {
+  let priorFindings: readonly (
+    | IAutoMovieVideoEncodingError
+    | IAutoMovieDeliveryDecodeError
+  )[] = [];
+  let drawWarnings:
+    | readonly (IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError)[]
+    | undefined;
+  async function renderAttempt(): Promise<
+    IAutoMovieResult<
+      AutoMovieHostRender.IRenderVideoResult,
+      IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+      AutoMovieHostRender.IRenderFailureOutput | null
+    >
+  > {
     await fs.mkdir(out, { recursive: true });
     staging = await fs.mkdtemp(path.join(out, ".render-"));
     reservationTicket = await reserveRenderOutput(staging, reservation, out);
@@ -291,8 +303,12 @@ export async function renderVideoImplementation(
           : {
               findings: failure.findings.map(
                 (
-                  finding: AutoMovieHostRender.IRenderError,
-                ): AutoMovieHostRender.IRenderError =>
+                  finding:
+                    | IAutoMovieVideoEncodingError
+                    | IAutoMovieDeliveryDecodeError,
+                ):
+                  | IAutoMovieVideoEncodingError
+                  | IAutoMovieDeliveryDecodeError =>
                   (finding.kind === "audio" &&
                     finding.path !== "$input.audio") ||
                   finding.kind === "draw" ||
@@ -357,7 +373,9 @@ export async function renderVideoImplementation(
       const thresholds: IAutoMovieDeliveryContentAudit.IThresholds =
         intent?.thresholds ?? THRESHOLDS;
       const useStreamPipe: boolean = run === runFfmpeg;
-      let streamedReferenceVideo: IStreamedReferenceVideo | undefined;
+      let streamedReferenceVideo:
+        | IAutoMovieResult<string, IAutoMovieDeliveryDecodeError, null>
+        | undefined;
       let streamedAlphaDigests: string[] | undefined;
 
       function recordDrawnBeforeEncode(
@@ -417,7 +435,9 @@ export async function renderVideoImplementation(
               const alphaDigests: string[] | undefined = format.transparent
                 ? []
                 : undefined;
-              let referenceFailure: IStreamedReferenceVideo | undefined;
+              let referenceFailure:
+                | IAutoMovieResult<string, IAutoMovieDeliveryDecodeError, null>
+                | undefined;
 
               return {
                 writeFrame: async (
@@ -456,13 +476,25 @@ export async function renderVideoImplementation(
                   recordDrawnBeforeEncode(args, drawn);
                   phase = "encode";
                   request("encode");
-                  const referenceOutcome: Promise<IStreamedReferenceVideo> =
+                  const referenceOutcome: Promise<
+                    IAutoMovieResult<
+                      string,
+                      IAutoMovieDeliveryDecodeError,
+                      null
+                    >
+                  > =
                     referenceFailure !== undefined
                       ? Promise.resolve(referenceFailure)
                       : referencePipe
                           .finish()
                           .then(
-                            (log: string): IStreamedReferenceVideo => ({
+                            (
+                              log: string,
+                            ): IAutoMovieResult<
+                              string,
+                              IAutoMovieDeliveryDecodeError,
+                              null
+                            > => ({
                               success: true,
                               value: log,
                             }),
@@ -727,7 +759,10 @@ export async function renderVideoImplementation(
       acknowledge("audit");
       if (failures.length > 0) {
         attempt.status = "blocked";
-        const errors: AutoMovieHostRender.IRenderError[] = [
+        const errors: (
+          | IAutoMovieVideoEncodingError
+          | IAutoMovieDeliveryDecodeError
+        )[] = [
           ...(streamedReferenceVideo?.success === false
             ? streamedReferenceVideo.errors
             : []),
@@ -809,7 +844,11 @@ export async function renderVideoImplementation(
       };
     }
   }
-  let rendered: AutoMovieHostRender.IVideoOutcome;
+  let rendered: IAutoMovieResult<
+    AutoMovieHostRender.IRenderVideoResult,
+    IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+    AutoMovieHostRender.IRenderFailureOutput | null
+  >;
   try {
     rendered = await renderAttempt();
   } catch (cause: unknown) {
@@ -890,15 +929,10 @@ function renderDeliveryFailure(
   };
 }
 
-/** Result of the parallel streaming reference video decode pass. */
-type IStreamedReferenceVideo = IAutoMovieResult<
-  string,
-  IAutoMovieDeliveryDecodeError,
-  null
->;
-
 /** Report the reference stream that could not be decoded during encoding. */
-function refusedReferenceVideo(cause: unknown): IStreamedReferenceVideo {
+function refusedReferenceVideo(
+  cause: unknown,
+): IAutoMovieResult<string, IAutoMovieDeliveryDecodeError, null> {
   return {
     success: false,
     value: null,
@@ -1049,7 +1083,10 @@ interface IDeliveryReportLayer {
 interface IDeliveryReportFailure {
   phase: string;
   message: string;
-  findings?: readonly AutoMovieHostRender.IRenderError[];
+  findings?: readonly (
+    | IAutoMovieVideoEncodingError
+    | IAutoMovieDeliveryDecodeError
+  )[];
 }
 
 interface IRenderProgress {

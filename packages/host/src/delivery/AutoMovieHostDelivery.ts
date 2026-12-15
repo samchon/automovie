@@ -14,15 +14,6 @@ import type { IAutoMovieHostDeliveryReferenceDecode } from "./IAutoMovieHostDeli
 
 /** Read delivery files and decode media with FFmpeg. */
 export namespace AutoMovieHostDelivery {
-  /** Expected picture count and cadence. */
-  export type IExpected = Pick<
-    IAutoMovieDeliveryContentAudit.IProps["expected"],
-    "frameCount" | "frameRate"
-  >;
-
-  /** Picture and audio limits supplied by the delivery profile. */
-  export type IThresholds = IAutoMovieDeliveryContentAudit.IProps["thresholds"];
-
   /** Reads MP4 track and timing facts from the file headers. */
   export async function readProbe(
     path: string,
@@ -40,8 +31,11 @@ export namespace AutoMovieHostDelivery {
   export async function decode(
     binary: string,
     artifact: string,
-    expected: IExpected,
-    thresholds: IThresholds,
+    expected: Pick<
+      IAutoMovieDeliveryContentAudit.IPropsExpected,
+      "frameCount" | "frameRate"
+    >,
+    thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
     run: AutoMovieHostFfmpeg.IRun | undefined = undefined,
     meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
   ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
@@ -52,8 +46,11 @@ export namespace AutoMovieHostDelivery {
   export function referenceDecode(
     binary: string,
     encoder: readonly string[],
-    expected: IExpected,
-    thresholds: IThresholds,
+    expected: Pick<
+      IAutoMovieDeliveryContentAudit.IPropsExpected,
+      "frameCount" | "frameRate"
+    >,
+    thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
     run: AutoMovieHostFfmpeg.IRun | undefined = undefined,
   ): Promise<IAutoMovieHostDeliveryReferenceDecode> {
     return runDeliveryReferenceDecode(

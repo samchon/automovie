@@ -1,3 +1,11 @@
+import type { AutoMovieRenderCapture } from "@automovie/render";
+import type {
+  IAutoMovieVideoEncodingError,
+  IAutoMovieInspectionViewError,
+  IAutoMovieConstraintError,
+  IAutoMovieCaptureAdmissionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type * as Render from "@automovie/render";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
@@ -32,7 +40,14 @@ export function captureReviewPick(
       ]),
     );
     let written: AutoMovieHostReview.IPickCaptureRecord | undefined;
-    const result: AutoMovieHostCapture.IResult = await captureProduction({
+    const result: IAutoMovieResult<
+      AutoMovieHostCapture.IOutput,
+      | IAutoMovieCaptureAdmissionError
+      | IAutoMovieConstraintError
+      | IAutoMovieInspectionViewError
+      | IAutoMovieVideoEncodingError,
+      AutoMovieHostCapture.IOutput | null
+    > = await captureProduction({
       root,
       env,
       source: {
