@@ -4,19 +4,28 @@ import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanNail,
   IAutoMovieHumanNailPlate,
+  IAutoMovieHumanSegmentFrame,
+  IAutoMovieViewLoft,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
+import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
+import { humanConicLoftResolver } from "../../conic/conic-loft/humanConicLoftResolver";
+import { humanConicSectionBilateral } from "../../conic/conic-section/humanConicSectionBilateral";
 import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanNailOwns } from "../../digit/nail/humanNailOwns";
 import { humanNailSink } from "../../digit/nail/humanNailSink";
 import { humanNailStep } from "../../digit/nail/humanNailStep";
+import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
+import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
 import type { IHumanNailFoldParams } from "./IHumanNailFoldParams";
 import type { IHumanNailPlateParams } from "./IHumanNailPlateParams";
 import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import type { IHumanNailSolverParams } from "./IHumanNailSolverParams";
 import { applyHumanNailBed } from "./applyHumanNailBed";
+import { buildHumanDigitNail } from "./buildHumanDigitNail";
 import { buildHumanNail } from "./buildHumanNail";
 import { humanNailFoldHeightWithParams } from "./humanNailFoldHeightWithParams";
 import { humanNailNames } from "./humanNailNames";
@@ -891,5 +900,149 @@ describe("buildHumanNail and applyHumanNailBed", () => {
         "skinFitRmsMm",
       ),
     );
+  });
+
+  test("buildHumanDigitNail reuses optional resolver or compatible pre-nail skinLoft bit-identically and falls back on incompatible lofts", (): void => {
+    const shoulder: number = Math.SQRT2 - 1;
+    const family: IAutoMovieHumanConicLoft.IFamily = {
+      name: "synthetic.ray",
+      centres: [
+        [0, 0, 0],
+        [18, 0, 0],
+      ],
+      halves: [],
+      up: [0, 1, 0],
+      layout: humanConicSectionBilateral(0),
+      knots: [0, 9, 18],
+      values: [
+        [6, 6, 6],
+        [0, 0, 0],
+        [8, 8, 8],
+        [-6, -6, -6],
+        [shoulder, shoulder, shoulder],
+        [shoulder, shoulder, shoulder],
+      ],
+      tips: [null, { from: 18, tip: 26, rings: 12 }],
+    };
+    const frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame> = new Map([
+      [
+        "synthetic.distal",
+        {
+          origin: [0, 0, 0],
+          axes: [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+          ],
+        },
+      ],
+    ]);
+    const digitParams: IHumanDigitNailsParams = {
+      rows: [
+        {
+          digit: family.name,
+          segment: "synthetic.distal",
+          hand: false,
+          proportions: SYNTHETIC_PROPORTIONS,
+        },
+      ],
+      chordMm: 0.25,
+      rollPriorSpreadRad: 0.2,
+      skinSampling: {
+        stationStepMm: 0.5,
+        phaseSamples: 72,
+        beforeJointMm: 0,
+      },
+      solver: {
+        ...SYNTHETIC_SOLVER,
+        ringSamples: 72,
+      },
+    };
+
+    const canonical: IHumanDigitNailResult = buildHumanDigitNail(
+      family,
+      frames,
+      digitParams,
+    );
+
+    // 1. Optional memoized resolver produces bit-identical nail while recording resolver hits.
+    const resolver: IHumanConicLoftResolver = humanConicLoftResolver(family);
+    const withResolver: IHumanDigitNailResult = buildHumanDigitNail(
+      family,
+      frames,
+      digitParams,
+      resolver,
+    );
+    assert.ok(resolver.reads > 0);
+    assert.strictEqual(withResolver.nail.readings.roll, canonical.nail.readings.roll);
+    assert.strictEqual(withResolver.nail.readings.pitch, canonical.nail.readings.pitch);
+    assert.deepStrictEqual(withResolver.nail.bed.heights, canonical.nail.bed.heights);
+
+    // 2. Compatible pre-nail identical skinLoft reuses the chain bit-identically without resolver reads.
+    const count: number = Math.ceil(18 - 0) + 1;
+    const requestedStations: number[] = Array.from(
+      { length: count },
+      (_: unknown, i: number): number => (18 * i) / (count - 1),
+    );
+    const compatibleLoft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
+      family,
+      requestedStations,
+      resolver,
+    );
+    const readsBeforeLoftReuse: number = resolver.reads;
+    const withCompatibleLoft: IHumanDigitNailResult = buildHumanDigitNail(
+      family,
+      frames,
+      digitParams,
+      resolver,
+      compatibleLoft,
+    );
+    assert.strictEqual(resolver.reads, readsBeforeLoftReuse);
+    assert.strictEqual(
+      withCompatibleLoft.nail.readings.roll,
+      canonical.nail.readings.roll,
+    );
+    assert.strictEqual(
+      withCompatibleLoft.nail.readings.pitch,
+      canonical.nail.readings.pitch,
+    );
+    assert.deepStrictEqual(
+      withCompatibleLoft.nail.bed.heights,
+      canonical.nail.bed.heights,
+    );
+
+    // 3. Incompatible lofts (wrong name, attached nail-bed relief, mismatched stations, or diagnostics)
+    // must fall back cleanly to canonical humanConicLoftCreate.
+    const wrongNameLoft: IAutoMovieViewLoft.IResult = {
+      ...compatibleLoft,
+      chain:
+        compatibleLoft.chain === null
+          ? null
+          : { ...compatibleLoft.chain, name: "other.ray" },
+    };
+    const relievedLoft: IAutoMovieViewLoft.IResult = {
+      ...compatibleLoft,
+      chain:
+        compatibleLoft.chain === null
+          ? null
+          : { ...compatibleLoft.chain, reliefs: [canonical.nail.bed] },
+    };
+    const differentStationsLoft: IAutoMovieViewLoft.IResult =
+      humanConicLoftCreate(family, [2, 10, 18]);
+    for (const badLoft of [wrongNameLoft, relievedLoft, differentStationsLoft]) {
+      const readsBeforeFallback: number = resolver.reads;
+      const fallbackResult: IHumanDigitNailResult = buildHumanDigitNail(
+        family,
+        frames,
+        digitParams,
+        resolver,
+        badLoft,
+      );
+      assert.ok(resolver.reads > readsBeforeFallback);
+      assert.deepStrictEqual(
+        fallbackResult.nail.bed.heights,
+        canonical.nail.bed.heights,
+      );
+    }
   });
 });

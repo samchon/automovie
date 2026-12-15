@@ -4,9 +4,12 @@ import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanNail,
   IAutoMovieHumanSegmentFrame,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftRelief,
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 
+import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
@@ -36,6 +39,8 @@ export function buildHumanDigitNail(
   family: IAutoMovieHumanConicLoft.IFamily,
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   params: IHumanDigitNailsParams,
+  resolver?: IHumanConicLoftResolver,
+  skinLoft?: IAutoMovieViewLoft.IResult,
 ): IHumanDigitNailResult {
   if (params.chordMm <= 0)
     throw new Error("digit nail builder requires positive chordMm");
@@ -96,14 +101,19 @@ export function buildHumanDigitNail(
     joint - params.skinSampling.beforeJointMm,
   );
   const count: number = Math.ceil(to - first) + 1;
-  const loft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
-    family,
-    Array.from(
-      { length: count },
-      (_: unknown, i: number): number =>
-        first + ((to - first) * i) / (count - 1),
-    ),
+  const requestedStations: number[] = Array.from(
+    { length: count },
+    (_: unknown, i: number): number =>
+      first + ((to - first) * i) / (count - 1),
   );
+  const loft: IAutoMovieViewLoft.IResult = isCompatiblePreNailSkinLoft(
+    skinLoft,
+    family,
+    requestedStations,
+    end,
+  )
+    ? skinLoft
+    : humanConicLoftCreate(family, requestedStations, resolver);
   if (loft.chain === null)
     throw new Error("digit " + family.name + " does not loft for its nail");
   const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
@@ -157,4 +167,62 @@ export function buildHumanDigitNail(
       skinGrid,
     ),
   };
+}
+
+/**
+ * Verify that a caller-supplied pre-nail loft result matches the exact
+ * canonical pre-nail skin loft built for `(family, requestedStations)` with
+ * zero diagnostics, identical reliefs, identical shaft domain, and matching
+ * distal cap ownership; otherwise fall back to `humanConicLoftCreate`.
+ */
+function isCompatiblePreNailSkinLoft(
+  loft: IAutoMovieViewLoft.IResult | undefined,
+  family: IAutoMovieHumanConicLoft.IFamily,
+  requestedStations: readonly number[],
+  end: number,
+): loft is IAutoMovieViewLoft.IResult & {
+  readonly chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]>;
+} {
+  if (loft === undefined || loft.chain === null) return false;
+  if (loft.diagnostics.length !== 0) return false;
+  const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
+  if (chain.name !== family.name) return false;
+  const expectedReliefs: readonly IAutoMovieLoftRelief[] = family.reliefs ?? [];
+  const actualReliefs: readonly IAutoMovieLoftRelief[] = chain.reliefs ?? [];
+  if (actualReliefs.length !== expectedReliefs.length) return false;
+  for (let i: number = 0; i < expectedReliefs.length; ++i) {
+    if (actualReliefs[i] !== expectedReliefs[i]) return false;
+  }
+  const layers: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
+  if (layers.length < requestedStations.length) return false;
+  const hasBottomTip: boolean =
+    family.tips?.[0] !== null && family.tips?.[0] !== undefined;
+  if (!hasBottomTip && layers[0]!.y !== requestedStations[0]) return false;
+  let reqIdx: number = 0;
+  for (
+    let i: number = 0;
+    i < layers.length && reqIdx < requestedStations.length;
+    ++i
+  ) {
+    if (layers[i]!.y === requestedStations[reqIdx]) reqIdx += 1;
+  }
+  if (reqIdx !== requestedStations.length) return false;
+  const topTip: IAutoMovieHumanConicLoft.ITip | null | undefined =
+    family.tips?.[1];
+  if (topTip !== null && topTip !== undefined) {
+    const topPole:
+      | IAutoMovieLoftChain.IPole
+      | IAutoMovieLoftChain.IOpposite
+      | undefined =
+      chain.pole?.end === "top"
+        ? chain.pole
+        : chain.opposite?.end === "top"
+          ? chain.opposite
+          : undefined;
+    if (topPole === undefined || topPole.source === undefined) return false;
+    if (!(Math.abs(topPole.source.station - end) <= 1e-12)) return false;
+  } else if (layers[layers.length - 1]!.y !== end) {
+    return false;
+  }
+  return true;
 }
