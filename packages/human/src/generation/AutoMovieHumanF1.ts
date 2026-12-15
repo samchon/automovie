@@ -36,8 +36,7 @@ import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicL
 import { humanF1NailsCreate } from "../internal/digit/f1-nails/humanF1NailsCreate";
 import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
 import { HUMAN_F1_MOUTH_PARAMS } from "../internal/head/HUMAN_F1_MOUTH_PARAMS";
-import { buildHumanEyeGlobes } from "../internal/head/eye-construction/buildHumanEyeGlobes";
-import { reflectHumanMeshPiece } from "../internal/head/eye-construction/reflectHumanMeshPiece";
+import { realizeHumanEyePieces } from "../internal/head/eye-construction/realizeHumanEyePieces";
 import type { IHumanMouthPreparationOptions } from "../internal/head/mouth-construction/IHumanMouthPreparationOptions";
 import { prepareHumanMouthParts } from "../internal/head/mouth-construction/prepareHumanMouthParts";
 import { applyHumanDigitTipDome } from "../internal/limbs/tip-dome/applyHumanDigitTipDome";
@@ -2741,90 +2740,15 @@ export namespace AutoMovieHumanF1 {
     profile?: IHumanConstructionProfile,
     grid?: ReadonlyMap<string, IAutoMovieConstructionRealization.IFaceGrid>,
   ): IAutoMovieHumanF1.IPiece[] {
-    const published: Set<string> = new Set<string>(
-      faces.map(({ name }: { name: string }): string => name),
-    );
-    const admitted: string[] = ["eye.pocket", "eye.pocket.mirror"].filter(
-      (pocket: string): boolean =>
-        published.has(AutoMovieHumanF1EyelidPort.band(pocket)) ||
-        published.has("cut." + pocket),
-    );
-    if (admitted.length === 0) return [];
-    const start: number = profile === undefined ? 0 : performance.now();
-    // The mirrored globe shares the positive one's gaze and profile, seated
-    // across the median plane: it is the exact mirror, so construct and realize
-    // only the positive globe once and reflect the mesh rather than building or
-    // realizing the mirror side. Bitwise the reflection departs from an
-    // independent mirrored realization by about one ULP on roughly half the
-    // vertices — libm's sine and cosine do not commute exactly with the axis
-    // negation — which is geometrically nil; the reflection is perfectly
-    // symmetric where the independent build is not.
-    const positive: IAutoMovieViewPart | undefined = buildHumanEyeGlobes(
+    return realizeHumanEyePieces(
       placed,
       HUMAN_F1_EYE_PARAMS,
-      1,
-    )[0];
-    if (positive === undefined)
-      throw new Error("eye construction published no positive globe");
-    const eyeRealization:
-      | AutoMovieCoreConstruction.IRealizationProfile
-      | undefined =
-      profile === undefined
-        ? undefined
-        : AutoMovieCoreConstruction.createRealizationProfile();
-    const eye: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieCoreConstruction.realize(
-        {
-          name: positive.name,
-          root: { type: "source", name: positive.name, source: positive.name },
-        },
-        {
-          chord,
-          ...(grid === undefined ? {} : { grid }),
-          sources: new Map<string, IAutoMovieViewPart>([
-            [positive.name, positive],
-          ]),
-          ...(eyeRealization === undefined
-            ? {}
-            : { profile: eyeRealization }),
-        },
-      );
-    const piece: IAutoMovieHumanF1.IPiece = {
-      name: positive.name,
-      positions: Array.from(eye.mesh.positions),
-      indices: Array.from(eye.mesh.indices),
-      diagnostics: eye.diagnostics.map(
-        ({
-          node,
-          contract,
-          detail,
-        }: {
-          node: string;
-          contract: string;
-          detail: string;
-        }): string => `${node} (${contract}): ${detail}`,
-      ),
-    };
-    const pieces: IAutoMovieHumanF1.IPiece[] = [];
-    if (admitted.includes("eye.pocket")) pieces.push(piece);
-    if (admitted.includes("eye.pocket.mirror"))
-      pieces.push(reflectHumanMeshPiece(piece, "eye.globe.mirror"));
-    if (profile !== undefined) {
-      if (eyeRealization !== undefined)
-        profile.eyeRealization = eyeRealization;
-      for (const emitted of pieces)
-        profile.pieces.push({
-          owner: emitted.name,
-          vertices: emitted.positions.length / 3,
-          triangles: emitted.indices.length / 3,
-        });
-      if (admitted.includes("eye.pocket.mirror")) profile.eyeGlobesReflected += 1;
-      profile.stages.push({
-        stage: "eyePieces",
-        milliseconds: performance.now() - start,
-      });
-    }
-    return pieces;
+      faces,
+      AutoMovieHumanF1EyelidPort.band,
+      chord,
+      profile,
+      grid,
+    );
   }
 
   /**

@@ -1,9 +1,7 @@
 import { nclose, throwsError, vclose } from "@automovie/config";
-import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionRealization,
   IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewPart,
@@ -11,6 +9,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanConstructionProfile } from "../../../generation/IHumanConstructionProfile";
+import { createHumanConstructionProfile } from "../../../generation/createHumanConstructionProfile";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
 import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
@@ -19,7 +19,7 @@ import type { IHumanEyePlacement } from "./IHumanEyePlacement";
 import { buildHumanEyeGlobes } from "./buildHumanEyeGlobes";
 import { humanEyeGlobeProfile } from "./humanEyeGlobeProfile";
 import { readHumanEyeChamberLandmarks } from "./readHumanEyeChamberLandmarks";
-import { reflectHumanMeshPiece } from "./reflectHumanMeshPiece";
+import { realizeHumanEyePieces } from "./realizeHumanEyePieces";
 
 const IDENTITY: AutoMovieMatrix3Tuple = [
   [1, 0, 0],
@@ -395,58 +395,79 @@ describe("humanEyeGlobeProfile", () => {
     assert.strictEqual(countApexRecessionReads(interleavedB), 1);
   });
 
-  test("single-side globe realization plus reflection builds one loft and mirrors geometry exactly across z = 0", (): void => {
+  test("realizeHumanEyePieces does zero work on unrelated faces, realizes one globe once, and reflects bilateral eyes", (): void => {
     const placed: Pick<IHumanEyePlacement, "frames"> = syntheticPlacement([
       78, 1510, 31,
     ]);
     const params: IHumanEyeConstructionParams = syntheticEyeParams(24);
-    const positiveOnly: IAutoMovieViewPart[] = buildHumanEyeGlobes(
-      placed,
-      params,
-      1,
-    );
-    assert.strictEqual(positiveOnly.length, 1);
-    const positive: IAutoMovieViewPart = positiveOnly[0]!;
-    assert.strictEqual(positive.name, "eye.globe");
+    function bandName(pocket: string): string {
+      return `eyelid.${pocket}`;
+    }
 
-    const realizationProfile: AutoMovieCoreConstruction.IRealizationProfile =
-      AutoMovieCoreConstruction.createRealizationProfile();
-    const realized: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieCoreConstruction.realize(
-        {
-          name: positive.name,
-          root: { type: "source", name: positive.name, source: positive.name },
-        },
-        {
-          chord: 0.002,
-          sources: new Map<string, IAutoMovieViewPart>([
-            [positive.name, positive],
-          ]),
-          profile: realizationProfile,
-        },
+    // 1. Unrelated faces bypass: zero param reads, zero realizations, zero pieces.
+    let unrelatedParamReads: number = 0;
+    const proxiedParams: IHumanEyeConstructionParams = new Proxy(params, {
+      get(
+        target: IHumanEyeConstructionParams,
+        prop: string | symbol,
+      ): unknown {
+        ++unrelatedParamReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const skippedProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const skipped: ReturnType<typeof realizeHumanEyePieces> =
+      realizeHumanEyePieces(
+        placed,
+        proxiedParams,
+        [{ name: "trunk" }, { name: "mouth.sac" }],
+        bandName,
+        0.002,
+        skippedProfile,
       );
-    assert.deepStrictEqual(realized.diagnostics, []);
-    assert.strictEqual(
-      realizationProfile.counters.loftsCreated,
-      1,
-      "single-side globe realization must create exactly one loft",
-    );
-    assert.strictEqual(realizationProfile.counters.merges, 0);
+    assert.strictEqual(skipped.length, 0);
+    assert.strictEqual(unrelatedParamReads, 0);
+    assert.strictEqual(skippedProfile.eyeRealization, undefined);
+    assert.strictEqual(skippedProfile.eyeGlobesReflected, 0);
+    assert.strictEqual(skippedProfile.pieces.length, 0);
+    assert.strictEqual(skippedProfile.stages.length, 0);
 
-    const positivePiece: {
-      readonly name: string;
-      readonly positions: number[];
-      readonly indices: number[];
-      readonly diagnostics: string[];
-    } = {
-      name: positive.name,
-      positions: Array.from(realized.mesh.positions),
-      indices: Array.from(realized.mesh.indices),
-      diagnostics: [],
-    };
-    const mirroredPiece: ReturnType<typeof reflectHumanMeshPiece> =
-      reflectHumanMeshPiece(positivePiece, "eye.globe.mirror");
-    assert.strictEqual(mirroredPiece.name, "eye.globe.mirror");
+    // 2. Bilateral admission: realizes exactly 1 positive globe loft and
+    //    reflects its mesh across z = 0 for eye.globe.mirror.
+    const bilateralProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const bilateral: ReturnType<typeof realizeHumanEyePieces> =
+      realizeHumanEyePieces(
+        placed,
+        params,
+        [{ name: "cut.eye.pocket" }, { name: "cut.eye.pocket.mirror" }],
+        bandName,
+        0.002,
+        bilateralProfile,
+      );
+    assert.deepStrictEqual(
+      bilateral.map((p: { readonly name: string }): string => p.name),
+      ["eye.globe", "eye.globe.mirror"],
+    );
+    assert.ok(bilateralProfile.eyeRealization !== undefined);
+    assert.strictEqual(
+      bilateralProfile.eyeRealization.counters.loftsCreated,
+      1,
+      "bilateral realizeHumanEyePieces must realize only the single positive globe loft",
+    );
+    assert.strictEqual(bilateralProfile.eyeRealization.counters.merges, 0);
+    assert.strictEqual(bilateralProfile.eyeGlobesReflected, 1);
+    assert.strictEqual(bilateralProfile.pieces.length, 2);
+    assert.strictEqual(bilateralProfile.stages.length, 1);
+    assert.strictEqual(bilateralProfile.stages[0]!.stage, "eyePieces");
+
+    const positivePiece: ReturnType<typeof realizeHumanEyePieces>[number] =
+      bilateral[0]!;
+    const mirroredPiece: ReturnType<typeof realizeHumanEyePieces>[number] =
+      bilateral[1]!;
+    assert.deepStrictEqual(positivePiece.diagnostics, []);
+    assert.deepStrictEqual(mirroredPiece.diagnostics, []);
     assert.strictEqual(
       mirroredPiece.positions.length,
       positivePiece.positions.length,
@@ -469,5 +490,48 @@ describe("humanEyeGlobeProfile", () => {
         -positivePiece.positions[i + 2]!,
       );
     }
+
+    // 3. Positive-only and mirror-only (via bandName) admission contracts.
+    const positiveOnlyProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const positiveOnly: ReturnType<typeof realizeHumanEyePieces> =
+      realizeHumanEyePieces(
+        placed,
+        params,
+        [{ name: "cut.eye.pocket" }],
+        bandName,
+        0.002,
+        positiveOnlyProfile,
+      );
+    assert.deepStrictEqual(
+      positiveOnly.map((p: { readonly name: string }): string => p.name),
+      ["eye.globe"],
+    );
+    assert.strictEqual(positiveOnlyProfile.eyeGlobesReflected, 0);
+    assert.strictEqual(
+      positiveOnlyProfile.eyeRealization!.counters.loftsCreated,
+      1,
+    );
+
+    const mirrorOnlyProfile: IHumanConstructionProfile =
+      createHumanConstructionProfile();
+    const mirrorOnly: ReturnType<typeof realizeHumanEyePieces> =
+      realizeHumanEyePieces(
+        placed,
+        params,
+        [{ name: bandName("eye.pocket.mirror") }],
+        bandName,
+        0.002,
+        mirrorOnlyProfile,
+      );
+    assert.deepStrictEqual(
+      mirrorOnly.map((p: { readonly name: string }): string => p.name),
+      ["eye.globe.mirror"],
+    );
+    assert.strictEqual(mirrorOnlyProfile.eyeGlobesReflected, 1);
+    assert.strictEqual(
+      mirrorOnlyProfile.eyeRealization!.counters.loftsCreated,
+      1,
+    );
   });
 });
