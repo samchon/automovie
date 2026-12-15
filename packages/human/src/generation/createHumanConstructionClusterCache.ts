@@ -376,7 +376,9 @@ export function createHumanConstructionClusterCache(
     if (seen.has(obj)) return `@cycle:${opaqueTokenOf(obj)}`;
     seen.add(obj);
     const record: Record<string, unknown> = obj as Record<string, unknown>;
-    const keys: string[] = Object.keys(record).sort();
+    const keys: string[] = Object.keys(record).sort(
+      (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0),
+    );
     const entries: string[] = [];
     for (let i: number = 0; i < keys.length; ++i) {
       const k: string = keys[i]!;
