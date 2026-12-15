@@ -163,6 +163,44 @@ describe("prepareHumanThinPlateSpline", (): void => {
     }
   });
 
+  test("reads a mapped point once per call however many landmarks, even in place", (): void => {
+    for (const n of [8, 16]) {
+      const source: number[][] = Array.from({ length: n }, (_: unknown, i: number): number[] => [
+        Math.sin(1.7 * i + 0.3),
+        Math.cos(2.3 * i + 0.1),
+        Math.sin(0.9 * i * i + 1.1),
+      ]);
+      const target: number[][] = source.map((p: number[], i: number): number[] => [
+        p[0]! - 0.2,
+        p[1]! + 0.03 * i,
+        1.5 * p[2]!,
+      ]);
+      const spline = prepareHumanThinPlateSpline(source, target);
+      for (const coords of [
+        [0.1, 0.2, 0.3],
+        [-0.7, 0.4, 0.05],
+      ]) {
+        let reads: number = 0;
+        const point: number[] = [0, 0, 0];
+        for (let c: number = 0; c < 3; ++c)
+          Object.defineProperty(point, c, {
+            get: (): number => {
+              ++reads;
+              return coords[c]!;
+            },
+          });
+        // Every landmark kernel shares one read of each coordinate.
+        const expected: number[] = spline.map(point, [0, 0, 0]);
+        assert.equal(reads, 3, `${n} landmarks`);
+        assert.ok(near(expected, spline.map([...coords], [0, 0, 0]), 0));
+        // Writing the image over its own point gives the same image.
+        const inPlace: number[] = [...coords];
+        assert.equal(spline.map(inPlace, inPlace), inPlace);
+        assert.ok(near(inPlace, expected, 0));
+      }
+    }
+  });
+
   test("refuses fewer than four landmark pairs", (): void => {
     assert.throws(() =>
       prepareHumanThinPlateSpline(SOURCE.slice(0, 3), SOURCE.slice(0, 3)),
