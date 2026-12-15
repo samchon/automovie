@@ -311,17 +311,18 @@ export function plan(
       ...(grasp.warnings ?? []),
     ];
     const grip: typeof grasp.value = grasp.value;
-    const carried: ReturnType<typeof readMotionHumanHeld> | undefined = p.prop === undefined
+    const holding: ReturnType<typeof readMotionHumanHeld> | undefined = p.prop === undefined
       ? undefined
       : readMotionHumanHeld(context, first, p.prop);
-    if (carried?.success === false) return withContactWarnings(carried, { warnings });
-    warnings.push(...(carried?.warnings ?? []));
+    if (holding?.success === false) return withContactWarnings(holding, { warnings });
+    warnings.push(...(holding?.warnings ?? []));
+    const propInHand: IAutoMovieMotionHumanHeld.IHeld | undefined = holding?.value;
     let kept: IAutoMovieMotionHumanGrasp.IKey | null = grip;
     let limits: IAutoMovieMotionHumanTouch.ITouch["limits"];
     if (p.aim !== undefined) {
       if (
         grip === null ||
-        carried === undefined ||
+        propInHand === undefined ||
         point === undefined ||
         p.aim.target === undefined ||
         row.upright === true
@@ -335,7 +336,7 @@ export function plan(
         }, context.entry.time), { warnings });
       const aimed: ReturnType<typeof prepareAimedFaceGrip> = prepareAimedFaceGrip(
         context,
-        carried.value,
+        propInHand,
         { site: point, place: firstPlace(atFace, 0) },
         p.aim,
         grip,
@@ -435,9 +436,9 @@ export function plan(
 
     // Each hand's tool, and the transport's length: the farther hand's
     // distance to its place.
-    const held: ReturnType<typeof grasped> | undefined = carried === undefined
+    const held: ReturnType<typeof grasped> | undefined = propInHand === undefined
       ? undefined
-      : grasped(carried.value);
+      : grasped(propInHand);
     warnings.push(...(held?.warnings ?? []));
     if (held?.success === false)
       return warnings.length === 0 ? held : { ...held, warnings };
@@ -636,7 +637,7 @@ export function plan(
         if (touch.warnings !== undefined) warnings.push(...touch.warnings);
         primitives.push(...touch.value);
       }
-      if (support && carried !== undefined && p.other !== undefined) {
+      if (support && propInHand !== undefined && p.other !== undefined) {
         // The support fits against this roll's exact lead. Only a single
         // full-span playback can keep that fit when the other arm is added.
         const arms = primitives.flatMap(({ armPlan }) =>
@@ -671,7 +672,7 @@ export function plan(
           {
             context,
             clock,
-            held: carried.value,
+            held: propInHand,
             handle: p.other,
             lead,
             span: {
@@ -747,9 +748,9 @@ export function plan(
         );
 
         // With a prop, the hand grips it through the whole task and keeps it after.
-        const value: IAutoMovieMotionHumanActionPlan = carried === undefined
+        const value: IAutoMovieMotionHumanActionPlan = propInHand === undefined
           ? verified
-          : keepHumanHeldContact(context, verified, carried.value);
+          : keepHumanHeldContact(context, verified, propInHand);
         const candidate = {
           ...composed,
           value,
