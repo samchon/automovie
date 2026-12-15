@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISchedulePlacementWalk";
+import { PLACED_SCHEDULE_ANCHORS } from "../internal/schedule-placement/PLACED_SCHEDULE_ANCHORS";
 import { findPlacedIntent } from "../internal/schedule-placement/findPlacedIntent";
 import { firstOpenSchedulePart } from "../internal/schedule-placement/firstOpenSchedulePart";
 import { AutoMovieCoreSchedulePlace } from "./AutoMovieCoreSchedulePlace";
@@ -362,7 +363,7 @@ export namespace AutoMovieCoreSchedule {
       reserveIndex: (): number => nextIndex++,
       bySubject: new Map(),
       byAnchor: new Map(),
-      placedByAnchor: new Map(),
+      [PLACED_SCHEDULE_ANCHORS]: new Map(),
       placing: [],
       demanding: 0,
     };

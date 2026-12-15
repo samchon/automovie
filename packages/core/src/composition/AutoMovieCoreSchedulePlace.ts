@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISchedulePlacementWalk";
+import { PLACED_SCHEDULE_ANCHORS } from "../internal/schedule-placement/PLACED_SCHEDULE_ANCHORS";
 import { findPlacedIntent } from "../internal/schedule-placement/findPlacedIntent";
 import { prepareScheduleCut } from "../internal/schedule-placement/prepareScheduleCut";
 import { refuseSchedulePlacement } from "../internal/schedule-placement/refuseSchedulePlacement";
@@ -187,7 +188,7 @@ export namespace AutoMovieCoreSchedulePlace {
       const anchor: string | undefined = intent.anchor;
       if (anchor !== undefined) {
         walk.anchored.push(draft);
-        walk.placedByAnchor?.set(anchor, draft);
+        walk[PLACED_SCHEDULE_ANCHORS]?.set(anchor, draft);
       }
       return { success: true, value: draft.end };
     };

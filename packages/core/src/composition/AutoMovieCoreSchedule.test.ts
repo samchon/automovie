@@ -310,8 +310,12 @@ describe("AutoMovieCoreSchedule played cues", (): void => {
         ],
       },
     };
-    const walk: ReturnType<typeof AutoMovieCoreScheduleWalk.create> =
-      AutoMovieCoreScheduleWalk.create(laws);
+    const walk: ReturnType<typeof AutoMovieCoreScheduleWalk.create> & {
+      placedByAnchor: Map<string, IAutoMovieScheduleEntry>;
+    } = {
+      ...AutoMovieCoreScheduleWalk.create(laws),
+      placedByAnchor: new Map(),
+    };
     const intent: IAutoMovieIntent = { subject: "reader", capability: "read", anchor: "old" };
     const entry: IAutoMovieScheduleEntry = {
       subject: intent.subject, index: 0, start: 0, end: 1, intent,

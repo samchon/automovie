@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISchedulePlacementWalk";
+import { PLACED_SCHEDULE_ANCHORS } from "../internal/schedule-placement/PLACED_SCHEDULE_ANCHORS";
 import { refuseSchedulePlacement } from "../internal/schedule-placement/refuseSchedulePlacement";
 
 /**
@@ -142,10 +143,12 @@ export namespace AutoMovieCoreScheduleWalk {
    * @returns The entry, or undefined while none is placed.
    */
   export function anchored(
-    walk: IAutoMovieScheduleWalk.IWalk & Pick<ISchedulePlacementWalk, "placedByAnchor">,
+    walk: IAutoMovieScheduleWalk.IWalk,
     anchor: string,
   ): IAutoMovieScheduleEntry | undefined {
-    if (walk.placedByAnchor !== undefined) return walk.placedByAnchor.get(anchor);
+    const indexed: Pick<ISchedulePlacementWalk, "anchored" | typeof PLACED_SCHEDULE_ANCHORS> = walk;
+    const admitted: Map<string, IAutoMovieScheduleEntry> | undefined = indexed[PLACED_SCHEDULE_ANCHORS];
+    if (admitted !== undefined) return admitted.get(anchor);
     return walk.anchored.find(
       (entry: IAutoMovieScheduleEntry): boolean =>
         entry.intent.anchor === anchor,
