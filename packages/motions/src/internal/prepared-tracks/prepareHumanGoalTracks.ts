@@ -4,6 +4,7 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
@@ -13,6 +14,7 @@ import type {
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanGoalJoint } from "../action-preparation/prepareHumanGoalJoint";
 import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
+import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import type { IHumanGoalKey } from "./IHumanGoalKey";
 import type { IHumanShownGoalKey } from "./IHumanShownGoalKey";
 import { prepareDisplayHumanGoalKey } from "./prepareDisplayHumanGoalKey";
@@ -44,15 +46,23 @@ export function prepareHumanGoalTracks(
       )
       .filter((bone: AutoMovieHumanoidBone): boolean => channels.includes(motionHumanChannel(bone)));
   if (limbs.length === 0 && bones.length === 0) return [];
+  const requested: Set<AutoMovieHumanoidBone> = new Set(bones);
+  for (const limb of limbs) {
+    requested.add(context.body.chains[limb]!.chain.effector);
+    const on: AutoMovieHumanoidBone | undefined = first.limbs[limb]!.on;
+    if (on !== undefined) requested.add(on);
+  }
+  // Digits are fitted between the initial limb solve and the planted refit.
+  // Any plant in that second pass can carry a requested frame indirectly.
+  for (const { posture } of keys) {
+    if (posture.digits === undefined) continue;
+    for (const limb of HUMAN_POSTURE_LIMBS) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
+      if (goal?.planted && goal.on !== undefined) requested.add(goal.on);
+    }
+  }
   const display: (key: IHumanGoalKey) => IAutoMoviePose =
-    prepareDisplayHumanGoalKey(context, [
-      ...bones,
-      ...limbs.flatMap((limb: AutoMovieHumanLimb): AutoMovieHumanoidBone[] => {
-        const on: AutoMovieHumanoidBone | undefined = first.limbs[limb]!.on;
-        const effector: AutoMovieHumanoidBone = context.body.chains[limb]!.chain.effector;
-        return on === undefined ? [effector] : [effector, on];
-      }),
-    ]);
+    prepareDisplayHumanGoalKey(context, [...requested]);
   const shown: readonly IHumanShownGoalKey[] = keys.map(
     (key: IHumanGoalKey): IHumanShownGoalKey => ({
       ...key,

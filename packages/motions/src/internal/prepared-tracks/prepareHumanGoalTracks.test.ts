@@ -1,5 +1,8 @@
 import { nclose, qclose, vclose } from "@automovie/config";
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -9,6 +12,50 @@ import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareRea
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanGoalTracks } from "./prepareHumanGoalTracks";
+
+test("a planted carrier reads its own fingertip target before refitting the requested hand", async () => {
+  const body = await humanFixtureBody("m-average");
+  const context = motionActionContext(body, {});
+  let index: number = 0;
+  let middle: number = 0;
+  const posture: IAutoMovieMotionHumanPosture = {
+    ...context.entry.posture,
+    limbs: {
+      leftArm: {
+        on: "rightFoot", planted: true, seed: { swivel: 0, branch: 0 },
+        point: { x: 0.3, y: 1, z: 0.1 }, bend: { x: 0, y: 0, z: -1 },
+      },
+      rightLeg: {
+        on: "rightIndexDistal", planted: true, seed: { swivel: 0, branch: 0 },
+        point: { x: 0, y: -0.7, z: 0 }, bend: { x: 0, y: 0, z: 1 },
+      },
+    },
+    digits: {
+      rightIndex: {
+        surface: "tip",
+        get point(): IAutoMovieVector3 {
+          ++index;
+          return { x: -0.2, y: 0.8, z: 0.1 };
+        },
+      },
+      rightMiddle: {
+        surface: "tip",
+        get point(): IAutoMovieVector3 {
+          ++middle;
+          return { x: -0.2, y: 0.8, z: 0.15 };
+        },
+      },
+    },
+  };
+  const tracks = prepareHumanGoalTracks(context, [
+    { type: "stop", time: 0, posture },
+    { type: "stop", time: 1, posture },
+  ], 0, 1, ["leftArm"]);
+  assert.equal(tracks.length, 1);
+  assert.ok(tracks[0]?.type === "limb" && tracks[0].limb === "leftArm");
+  assert.equal(index, 2);
+  assert.equal(middle, 0);
+});
 
 test("a prescribed hand skips the opposite plant in both fits", async () => {
   const body = await humanFixtureBody("m-average");

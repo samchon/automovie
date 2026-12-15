@@ -37,6 +37,33 @@ test("short repairs depend on displayed shoulder and elbow travel in both direct
   }
 });
 
+test("sub-frame corrections respect interior peaks on both flanks and preserve faster originals", () => {
+  const curves = { position: still, rotation: still, swivel: still, twist: still };
+  const duration: number = 0.03;
+  function move(distance: number): (time: number) => number[] {
+    return (time: number): number[] => {
+      const u: number = 1 - Math.abs(time - duration) / duration;
+      return [distance * u * u * u * (10 - 15 * u + 6 * u * u), 0, 0, 0, 0, 0];
+    };
+  }
+  // Four units peak at 250/s, though the middle third averages only 232.1/s.
+  const rise = preparePickUpRates(0, duration, duration, move(0), curves);
+  assert.ok(!rise(move(4)));
+  assert.ok(rise(move(3.7)));
+  const fall = preparePickUpRates(0, duration, 2 * duration, move(0), curves);
+  const returning = move(-4);
+  assert.ok(!fall((time: number) => time <= duration ? [-4, 0, 0, 0, 0, 0] : returning(time)));
+  const faster = preparePickUpRates(0, duration, duration, move(4), curves);
+  assert.ok(faster(move(4)));
+  assert.ok(!faster(move(4.01)));
+  // The derivative 60u²(1-u)³ peaks at u = 2/5 between sample nodes.
+  // With 3.4 units of travel its peak is 235.008/s.
+  assert.ok(!rise((time: number) => {
+    const u: number = time / duration;
+    return [3.4 * u * u * u * (20 + u * (-45 + u * (36 - 10 * u))), 0, 0, 0, 0, 0];
+  }));
+});
+
 test("a reversal at an authored key cannot hide inside a frame", () => {
   const key: number = 0.01;
   function moving(t: number): number[] {

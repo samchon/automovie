@@ -2,10 +2,12 @@ import type { IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
 
 import { readHumanArmFrameGrid } from "../arm-trajectory/readHumanArmFrameGrid";
 import { HUMAN_ARM_COORDINATE_RATES } from "../arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
+import { derivative } from "../trace-timing/human-trace-keyed/derivative";
+import { peak as absolutePeak } from "../trace-timing/human-trace-keyed/peak";
 
 type Read = (time: number) => readonly number[] | undefined;
 
-/** Compare shoulder and elbow travel on each displayed interval. */
+/** Check displayed travel and the interior velocity peaks of local fits. */
 export function preparePickUpRates(
   start: number,
   peak: number,
@@ -13,33 +15,110 @@ export function preparePickUpRates(
   original: Read,
   track: Pick<IAutoMovieMotionHumanPreparedLimb, "position" | "rotation" | "swivel" | "twist" | "wrist">,
 ): (candidate: Read) => boolean {
-  // Three equal pieces put the fastest part of the quintic inside the
-  // middle secant even on a sub-frame flank. Include original reversals.
-  const knots: Set<number> = new Set([
-    start, start + (peak - start) / 3, peak - (peak - start) / 3,
-    peak, peak + (end - peak) / 3, end - (end - peak) / 3, end,
-  ]);
+  const knots: Set<number> = new Set([start, peak, end]);
   for (const curve of [track.position, track.rotation, track.swivel, track.twist, track.wrist])
     for (const key of curve?.times ?? [])
       if (start < key && key < end) knots.add(key);
-  const times: number[] = readHumanArmFrameGrid(...[...knots].sort((a: number, b: number): number => a - b));
-  const prior: (readonly number[] | undefined)[] = [];
+  const ordered: number[] = [...knots].sort((a: number, b: number): number => a - b);
+  // Keep the original secant rejection, including both sub-frame flanks.
+  const times: number[] = readHumanArmFrameGrid(...[
+    ...ordered, start + (peak - start) / 3, peak - (peak - start) / 3,
+    peak + (end - peak) / 3, end - (end - peak) / 3,
+  ].sort((a: number, b: number): number => a - b));
+  // The prepared curves have degree at most six. Fit seven displayed poses
+  // at most one frame apart, never across a key or the excursion summit.
+  const windows: number[][] = [];
+  for (let i: number = 1; i < ordered.length; ++i) {
+    const grid: number[] = readHumanArmFrameGrid(ordered[i - 1]!, ordered[i]!);
+    for (let j: number = 0; j + 1 < grid.length; j += 6) {
+      const last: number = Math.min(j + 6, grid.length - 1);
+      if (last === j + 6) windows.push(grid.slice(j, last + 1));
+      else {
+        const a: number = grid[j]!;
+        const b: number = grid[last]!;
+        windows.push([a, ...[1, 2, 3, 4, 5].map((k: number): number => a + (b - a) * k / 6), b]);
+      }
+    }
+  }
+  const prior: Read = memoize(original);
+  const reference: number[][] = windows.map((): number[] => []);
   return (candidate: Read): boolean => {
-    let previous: ReturnType<Read> = candidate(start);
+    const read: Read = memoize(candidate);
+    let previous: ReturnType<Read> = read(start);
     if (previous === undefined) return false;
     for (let i: number = 1; i < times.length; ++i) {
-      const next: ReturnType<Read> = candidate(times[i]!);
+      const next: ReturnType<Read> = read(times[i]!);
       if (next === undefined) return false;
       const duration: number = times[i]! - times[i - 1]!;
       for (let axis: number = 0; axis < 6; ++axis) {
         const travel: number = Math.abs(next[axis]! - previous[axis]!);
         if (travel <= HUMAN_ARM_COORDINATE_RATES[axis]! * duration) continue;
-        const a: ReturnType<Read> = prior[i - 1] ??= original(times[i - 1]!);
-        const b: ReturnType<Read> = prior[i] ??= original(times[i]!);
+        const a: ReturnType<Read> = prior(times[i - 1]!);
+        const b: ReturnType<Read> = prior(times[i]!);
         if (!a || !b || travel > Math.abs(b[axis]! - a[axis]!)) return false;
       }
       previous = next;
     }
+    for (const [i, window] of windows.entries()) {
+      const values: ReturnType<typeof samples> = samples(window, read);
+      if (!values) return false;
+      const duration: number = window[6]! - window[0]!;
+      let baseline: ReturnType<typeof samples>;
+      for (let axis: number = 0; axis < 6; ++axis) {
+        if (HUMAN_ARM_COORDINATE_RATES[axis] === Infinity) continue;
+        const travel: number = peakDerivative(values, axis);
+        if (travel <= HUMAN_ARM_COORDINATE_RATES[axis]! * duration) continue;
+        const limits: number[] = reference[i]!;
+        if (limits[axis] === undefined) {
+          baseline ??= samples(window, prior);
+          if (!baseline) return false;
+          limits[axis] = peakDerivative(baseline, axis);
+        }
+        if (travel > limits[axis]!) return false;
+      }
+    }
     return true;
   };
+}
+
+function memoize(read: Read): Read {
+  const cache: Map<number, readonly number[]> = new Map();
+  return (time: number): ReturnType<Read> => {
+    const previous: ReturnType<Read> = cache.get(time);
+    if (previous !== undefined) return previous;
+    const value: ReturnType<Read> = read(time);
+    if (value !== undefined) cache.set(time, value);
+    return value;
+  };
+}
+
+function samples(times: readonly number[], read: Read): (readonly number[])[] | undefined {
+  const values: (readonly number[])[] = [];
+  for (const time of times) {
+    const value: ReturnType<Read> = read(time);
+    if (!value) return undefined;
+    values.push(value);
+  }
+  return values;
+}
+
+/**
+ * Newton interpolation on the unit interval, as in SciPy e29dcb6
+ * KroghInterpolator with distinct nodes. Differentiate the nested products
+ * in the power basis. A nonlinear IK path is approximated only locally.
+ */
+function peakDerivative(values: readonly (readonly number[])[], axis: number): number {
+  const differences: number[] = values.map((q: readonly number[]): number => q[axis]!);
+  for (let order: number = 1; order <= 6; ++order)
+    for (let j: number = 6; j >= order; --j)
+      differences[j] = (differences[j]! - differences[j - 1]!) * 6 / order;
+  const coefficients: number[] = [differences[6]!];
+  for (let j: number = 5; j >= 0; --j) {
+    // P_j(u) = difference[j] + (u - j/6) P_{j+1}(u).
+    coefficients.push(coefficients.at(-1)!);
+    for (let k: number = coefficients.length - 2; k > 0; --k)
+      coefficients[k] = coefficients[k - 1]! - j / 6 * coefficients[k]!;
+    coefficients[0] = differences[j]! - j / 6 * coefficients[0]!;
+  }
+  return absolutePeak(derivative(coefficients));
 }

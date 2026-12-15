@@ -4,6 +4,8 @@
 
 Pass the selected effectors, attachment frames and digit bones into posture resolution. Use the fitted seed entries, including null entries, to refit the same plants after projection. A refusal returns only a prefix, so retry every plant in that case. A prescribed world hand can skip an independent opposite arm. Keep joint collision searches, attachments and earlier fits that can refuse before the hand. In [ozz-animation at 744eb9d](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d/samples/foot_ik/sample_foot_ik.cc), the foot IK sample bounds the local-to-model update between hip and ankle before updating descendants. Here the dependency set includes the goal carrier as well. The regression compares the selected track with an isolated hand and counts opposite target reads. Runtime parity and cost remain unverified.
 
+The planted refit runs after the digit fit. A hand riding a planted foot can therefore depend on the index finger carrying the foot. Collect every planted carrier across keyed postures with digit goals before selecting digits. This keeps the parent frames used in [ozz-animation LocalToModelJob at 744eb9d](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d/src/animation/runtime/local_to_model_job.cc#L95-L98) and the extra attachment frames needed here. The union can include a carrier used at only one key. The regression counts target reads for both the required index and an independent middle finger.
+
 ## Preparation profile
 
 Start with preparation. It accounted for 92.8% of the three timed stages across 865 completed cases in the [motion profile](https://github.com/samchon/automovie/actions/runs/49431912258/artifacts/16828994555). The PR head was `70e51b568f`. The artifact records merge revision `e4559efd5d`.
