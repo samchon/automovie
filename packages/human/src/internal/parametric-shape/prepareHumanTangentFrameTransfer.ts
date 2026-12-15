@@ -208,7 +208,16 @@ export function prepareHumanTangentFrameTransfer(
   for (let slot: number = 0; slot < activeCount; ++slot) {
     const start: number = rawStarts[slot]!;
     const end: number = rawStarts[slot + 1]!;
-    if (end - start > 1) rawNeighbors.subarray(start, end).sort();
+    // Inline insertion sort avoids allocating one TypedArray subarray per active vertex.
+    for (let i: number = start + 1; i < end; ++i) {
+      const key: number = rawNeighbors[i]!;
+      let j: number = i - 1;
+      while (j >= start && rawNeighbors[j]! > key) {
+        rawNeighbors[j + 1] = rawNeighbors[j]!;
+        j -= 1;
+      }
+      rawNeighbors[j + 1] = key;
+    }
     let prev: number = -1;
     for (let k: number = start; k < end; ++k) {
       const u: number = rawNeighbors[k]!;

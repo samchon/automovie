@@ -46,11 +46,10 @@ export function buildSparseMorphLayout(
     if (normals === null) {
       for (let k: number = 0; k < count; ++k) {
         const o: number = 3 * k;
-        if (
-          positions[o]! !== 0 ||
-          positions[o + 1]! !== 0 ||
-          positions[o + 2]! !== 0
-        ) {
+        const dx: number = positions[o]!;
+        const dy: number = positions[o + 1]!;
+        const dz: number = positions[o + 2]!;
+        if (dx !== 0 || dy !== 0 || dz !== 0) {
           const v: number = indices === null ? k : indices[k]!;
           posCounts[v] = posCounts[v]! + 1;
           anyPos = true;
@@ -59,14 +58,14 @@ export function buildSparseMorphLayout(
     } else {
       for (let k: number = 0; k < count; ++k) {
         const o: number = 3 * k;
-        const posNz: boolean =
-          positions[o]! !== 0 ||
-          positions[o + 1]! !== 0 ||
-          positions[o + 2]! !== 0;
-        const normNz: boolean =
-          normals[o]! !== 0 ||
-          normals[o + 1]! !== 0 ||
-          normals[o + 2]! !== 0;
+        const dx: number = positions[o]!;
+        const dy: number = positions[o + 1]!;
+        const dz: number = positions[o + 2]!;
+        const dnx: number = normals[o]!;
+        const dny: number = normals[o + 1]!;
+        const dnz: number = normals[o + 2]!;
+        const posNz: boolean = dx !== 0 || dy !== 0 || dz !== 0;
+        const normNz: boolean = dnx !== 0 || dny !== 0 || dnz !== 0;
         if (posNz || normNz) {
           const v: number = indices === null ? k : indices[k]!;
           if (posNz) {

@@ -289,6 +289,9 @@ export function prepareHumanNativeModeAAdapter(
     });
   }
   const neutralModeA: IHumanModeAUpdate = { owners: neutralOwnersMap };
+  const zeroPhalangeKeys: readonly string[] = Object.keys(
+    zero.lengths.phalanges,
+  );
   const neutralSkeleton: IHumanNativeSkeletonRest = extractSkeletonFn(zero);
   const neutralResult: IHumanNativeModeAAdaptResult = {
     modeA: neutralModeA,
@@ -303,17 +306,21 @@ export function prepareHumanNativeModeAAdapter(
   ): IHumanNativeModeAAdaptResult {
     validatePositiveNativeFields(fields);
 
-    const skeletonSame: boolean = sameSkeletonFields(fields, zero);
-    const wallSame: boolean = sameSizeGroup(fields.wall, zero.wall);
+    const skeletonSame: boolean = sameSkeletonFields(
+      fields,
+      zero,
+      zeroPhalangeKeys,
+    );
+    const wallSame: boolean = sameWallFields(fields.wall, zero.wall);
     const armSame: boolean =
       sameSizePair(fields.roots.arm, zero.roots.arm) &&
-      sameSizeGroup(fields.arm, zero.arm);
+      sameArmFields(fields.arm, zero.arm);
     const handSame: boolean =
       sameSizePair(fields.arm.wrist, zero.arm.wrist) &&
       sameSizePair(fields.extremities.hand, zero.extremities.hand);
     const legSame: boolean =
       sameSizePair(fields.roots.leg, zero.roots.leg) &&
-      sameSizeGroup(fields.leg, zero.leg) &&
+      sameLegFields(fields.leg, zero.leg) &&
       sameSizePair(fields.extremities.foot, zero.extremities.foot);
     const fingerSame: boolean = sameSizePair(
       fields.extremities.finger,
@@ -674,8 +681,9 @@ export function prepareHumanNativeModeAAdapter(
           placedDigit.knots.length > 1
             ? placedDigit.knots[1]!
             : placedDigit.knots[0]!;
-        const section: IAutoMovieLoftSectionFrame =
-          humanConicLoftAxis(placedDigit).at(station);
+        const section: IAutoMovieLoftSectionFrame = (
+          skeletonSame ? spec.refAxis : humanConicLoftAxis(placedDigit)
+        ).at(station);
         const carried = (direction: AutoMovieVector3Tuple): number =>
           stretchHumanFootDirection(
             fields.lengths,
@@ -742,26 +750,38 @@ function familySearchDomain(
   };
 }
 
+function checkPositiveSize(
+  value: IAutoMovieHumanF1NativeLaw.ISize,
+  label: string,
+): void {
+  if (!(value.depth > 0 && value.breadth > 0))
+    throw new Error("positive native calipers required at " + label);
+}
+
 function validatePositiveNativeFields(
   fields: IAutoMovieHumanF1NativeLaw.IFields,
 ): void {
-  const groups: Readonly<
-    Record<string, Readonly<Record<string, IAutoMovieHumanF1NativeLaw.ISize>>>
-  > = {
-    wall: fields.wall,
-    roots: fields.roots,
-    arm: fields.arm,
-    leg: fields.leg,
-    extremities: fields.extremities,
-  };
-  for (const [group, entries] of Object.entries(groups)) {
-    for (const [name, value] of Object.entries(entries)) {
-      if (!(value.depth > 0 && value.breadth > 0))
-        throw new Error(
-          "positive native calipers required at " + group + "." + name,
-        );
-    }
-  }
+  checkPositiveSize(fields.wall.hipSkin, "wall.hipSkin");
+  checkPositiveSize(fields.wall.omphalionWall, "wall.omphalionWall");
+  checkPositiveSize(fields.wall.underbustWall, "wall.underbustWall");
+  checkPositiveSize(fields.wall.bustWall, "wall.bustWall");
+  checkPositiveSize(fields.wall.neckSkin, "wall.neckSkin");
+  checkPositiveSize(fields.wall.headSkin, "wall.headSkin");
+  checkPositiveSize(fields.roots.arm, "roots.arm");
+  checkPositiveSize(fields.roots.leg, "roots.leg");
+  checkPositiveSize(fields.roots.breast, "roots.breast");
+  checkPositiveSize(fields.roots.nose, "roots.nose");
+  checkPositiveSize(fields.arm.upperArm, "arm.upperArm");
+  checkPositiveSize(fields.arm.elbow, "arm.elbow");
+  checkPositiveSize(fields.arm.forearm, "arm.forearm");
+  checkPositiveSize(fields.arm.wrist, "arm.wrist");
+  checkPositiveSize(fields.leg.knee, "leg.knee");
+  checkPositiveSize(fields.leg.calf, "leg.calf");
+  checkPositiveSize(fields.leg.ankle, "leg.ankle");
+  checkPositiveSize(fields.extremities.hand, "extremities.hand");
+  checkPositiveSize(fields.extremities.foot, "extremities.foot");
+  checkPositiveSize(fields.extremities.finger, "extremities.finger");
+  checkPositiveSize(fields.extremities.toe, "extremities.toe");
   if (!(fields.breastProjection > 0))
     throw new Error("breastProjection must be positive");
   if (!(fields.hipJointCentreBreadth > 0))
@@ -775,19 +795,47 @@ function sameSizePair(
   return a.depth === b.depth && a.breadth === b.breadth;
 }
 
-function sameSizeGroup<K extends string>(
-  a: Readonly<Record<K, IAutoMovieHumanF1NativeLaw.ISize>>,
-  b: Readonly<Record<K, IAutoMovieHumanF1NativeLaw.ISize>>,
+function sameWallFields(
+  a: IAutoMovieHumanF1NativeLaw.IFields["wall"],
+  b: IAutoMovieHumanF1NativeLaw.IFields["wall"],
 ): boolean {
-  for (const key of Object.keys(a) as K[]) {
-    if (!sameSizePair(a[key], b[key])) return false;
-  }
-  return true;
+  return (
+    sameSizePair(a.hipSkin, b.hipSkin) &&
+    sameSizePair(a.omphalionWall, b.omphalionWall) &&
+    sameSizePair(a.underbustWall, b.underbustWall) &&
+    sameSizePair(a.bustWall, b.bustWall) &&
+    sameSizePair(a.neckSkin, b.neckSkin) &&
+    sameSizePair(a.headSkin, b.headSkin)
+  );
+}
+
+function sameArmFields(
+  a: IAutoMovieHumanF1NativeLaw.IFields["arm"],
+  b: IAutoMovieHumanF1NativeLaw.IFields["arm"],
+): boolean {
+  return (
+    sameSizePair(a.upperArm, b.upperArm) &&
+    sameSizePair(a.elbow, b.elbow) &&
+    sameSizePair(a.forearm, b.forearm) &&
+    sameSizePair(a.wrist, b.wrist)
+  );
+}
+
+function sameLegFields(
+  a: IAutoMovieHumanF1NativeLaw.IFields["leg"],
+  b: IAutoMovieHumanF1NativeLaw.IFields["leg"],
+): boolean {
+  return (
+    sameSizePair(a.knee, b.knee) &&
+    sameSizePair(a.calf, b.calf) &&
+    sameSizePair(a.ankle, b.ankle)
+  );
 }
 
 function sameSkeletonFields(
   a: IAutoMovieHumanF1NativeLaw.IFields,
   b: IAutoMovieHumanF1NativeLaw.IFields,
+  zeroPhalangeKeys: readonly string[],
 ): boolean {
   if (a.hipJointCentreBreadth !== b.hipJointCentreBreadth) return false;
   const la: IAutoMovieHumanF1SegmentLengths.IFields = a.lengths;
@@ -807,10 +855,14 @@ function sameSkeletonFields(
   ) {
     return false;
   }
-  const keysA: string[] = Object.keys(la.phalanges);
-  const keysB: string[] = Object.keys(lb.phalanges);
-  if (keysA.length !== keysB.length) return false;
-  for (const key of keysA) {
+  if (la.phalanges === lb.phalanges) return true;
+  let countA: number = 0;
+  for (const key in la.phalanges) {
+    if (Object.prototype.hasOwnProperty.call(la.phalanges, key)) countA += 1;
+  }
+  if (countA !== zeroPhalangeKeys.length) return false;
+  for (let i: number = 0; i < zeroPhalangeKeys.length; ++i) {
+    const key: string = zeroPhalangeKeys[i]!;
     const ba: IAutoMovieHumanF1SegmentLengths.IBones | undefined =
       la.phalanges[key];
     const bb: IAutoMovieHumanF1SegmentLengths.IBones | undefined =

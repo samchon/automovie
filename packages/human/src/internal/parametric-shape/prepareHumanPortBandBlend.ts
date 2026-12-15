@@ -70,7 +70,8 @@ export function prepareHumanPortBandBlend(
     adjCursor[c] = adjCursor[c]! + 1;
   }
 
-  // Two-anchor label propagation (primary owner anchor + distinct secondary owner anchor).
+  // Two-anchor label propagation (primary owner anchor + distinct secondary owner anchor)
+  // via boundary-only seeding and binary min-heap Dijkstra over uncovered vertices.
   const anchorA: Int32Array = new Int32Array(vertexCount).fill(-1);
   const ownerA: Int32Array = new Int32Array(vertexCount).fill(-1);
   const distA: Float64Array = new Float64Array(vertexCount).fill(Infinity);
@@ -78,27 +79,121 @@ export function prepareHumanPortBandBlend(
   const ownerB: Int32Array = new Int32Array(vertexCount).fill(-1);
   const distB: Float64Array = new Float64Array(vertexCount).fill(Infinity);
 
-  // Queue entries pack (vertex, slot) where slot 0 = primary, 1 = secondary.
-  const queueVertex: number[] = [];
-  const queueSlot: number[] = [];
-  for (let i: number = 0; i < coveredVertices.length; ++i) {
-    const v: number = coveredVertices[i]!;
-    const oi: number = coordinates[3 * v]!;
-    anchorA[v] = v;
-    ownerA[v] = oi;
-    distA[v] = 0;
-    queueVertex.push(v);
-    queueSlot.push(0);
+  // Flat binary min-heap keyed by Euclidean graph distance over uncovered states.
+  const heapDist: number[] = [];
+  const heapVertex: number[] = [];
+  const heapSlot: number[] = [];
+
+  function heapPush(dist: number, vertex: number, slot: number): void {
+    let idx: number = heapDist.length;
+    heapDist.push(dist);
+    heapVertex.push(vertex);
+    heapSlot.push(slot);
+    while (idx > 0) {
+      const parent: number = (idx - 1) >> 1;
+      if (heapDist[parent]! <= dist) break;
+      heapDist[idx] = heapDist[parent]!;
+      heapVertex[idx] = heapVertex[parent]!;
+      heapSlot[idx] = heapSlot[parent]!;
+      idx = parent;
+    }
+    heapDist[idx] = dist;
+    heapVertex[idx] = vertex;
+    heapSlot[idx] = slot;
   }
 
-  let head: number = 0;
-  while (head < queueVertex.length) {
-    const u: number = queueVertex[head]!;
-    const slot: number = queueSlot[head]!;
-    head += 1;
+  function relaxNeighbor(
+    v: number,
+    srcAnchor: number,
+    srcOwner: number,
+    nextDist: number,
+  ): void {
+    if (ownerA[v] === -1 || ownerA[v] === srcOwner) {
+      if (nextDist + 1e-12 < distA[v]!) {
+        anchorA[v] = srcAnchor;
+        ownerA[v] = srcOwner;
+        distA[v] = nextDist;
+        heapPush(nextDist, v, 0);
+      }
+    } else if (nextDist + 1e-12 < distA[v]!) {
+      // Demote current primary into secondary, install closer primary.
+      anchorB[v] = anchorA[v]!;
+      ownerB[v] = ownerA[v]!;
+      distB[v] = distA[v]!;
+      anchorA[v] = srcAnchor;
+      ownerA[v] = srcOwner;
+      distA[v] = nextDist;
+      heapPush(nextDist, v, 0);
+      heapPush(distB[v]!, v, 1);
+    } else if (ownerB[v] === -1 || ownerB[v] === srcOwner) {
+      if (nextDist + 1e-12 < distB[v]!) {
+        anchorB[v] = srcAnchor;
+        ownerB[v] = srcOwner;
+        distB[v] = nextDist;
+        heapPush(nextDist, v, 1);
+      }
+    } else if (nextDist + 1e-12 < distB[v]!) {
+      anchorB[v] = srcAnchor;
+      ownerB[v] = srcOwner;
+      distB[v] = nextDist;
+      heapPush(nextDist, v, 1);
+    }
+  }
+
+  // Seed only uncovered vertices directly adjacent to covered boundary anchors,
+  // skipping all interior covered vertices completely.
+  for (let v: number = 0; v < vertexCount; ++v) {
+    if (covered[v] !== 0) continue;
+    const vx: number = positions[3 * v]!;
+    const vy: number = positions[3 * v + 1]!;
+    const vz: number = positions[3 * v + 2]!;
+    const start: number = adjStarts[v]!;
+    const end: number = adjStarts[v + 1]!;
+    for (let e: number = start; e < end; ++e) {
+      const u: number = adjNeighbors[e]!;
+      if (covered[u] === 0) continue;
+      const edgeLen: number = Math.hypot(
+        positions[3 * u]! - vx,
+        positions[3 * u + 1]! - vy,
+        positions[3 * u + 2]! - vz,
+      );
+      const nextDist: number = edgeLen > 1e-12 ? edgeLen : 1e-6;
+      relaxNeighbor(v, u, coordinates[3 * u]!, nextDist);
+    }
+  }
+
+  while (heapDist.length > 0) {
+    const poppedDist: number = heapDist[0]!;
+    const u: number = heapVertex[0]!;
+    const slot: number = heapSlot[0]!;
+    const lastIdx: number = heapDist.length - 1;
+    const lastDist: number = heapDist.pop()!;
+    const lastVertex: number = heapVertex.pop()!;
+    const lastSlot: number = heapSlot.pop()!;
+    if (lastIdx > 0) {
+      let idx: number = 0;
+      const half: number = lastIdx >> 1;
+      while (idx < half) {
+        let child: number = (idx << 1) + 1;
+        const right: number = child + 1;
+        if (right < lastIdx && heapDist[right]! < heapDist[child]!)
+          child = right;
+        if (lastDist <= heapDist[child]!) break;
+        heapDist[idx] = heapDist[child]!;
+        heapVertex[idx] = heapVertex[child]!;
+        heapSlot[idx] = heapSlot[child]!;
+        idx = child;
+      }
+      heapDist[idx] = lastDist;
+      heapVertex[idx] = lastVertex;
+      heapSlot[idx] = lastSlot;
+    }
+
+    const currentDist: number = slot === 0 ? distA[u]! : distB[u]!;
+    if (poppedDist > currentDist + 1e-12) continue;
+
     const srcAnchor: number = slot === 0 ? anchorA[u]! : anchorB[u]!;
     const srcOwner: number = slot === 0 ? ownerA[u]! : ownerB[u]!;
-    const srcDist: number = slot === 0 ? distA[u]! : distB[u]!;
     const ux: number = positions[3 * u]!;
     const uy: number = positions[3 * u + 1]!;
     const uz: number = positions[3 * u + 2]!;
@@ -112,42 +207,8 @@ export function prepareHumanPortBandBlend(
         positions[3 * v + 1]! - uy,
         positions[3 * v + 2]! - uz,
       );
-      const nextDist: number = srcDist + (edgeLen > 1e-12 ? edgeLen : 1e-6);
-      if (ownerA[v] === -1 || ownerA[v] === srcOwner) {
-        if (nextDist + 1e-12 < distA[v]!) {
-          anchorA[v] = srcAnchor;
-          ownerA[v] = srcOwner;
-          distA[v] = nextDist;
-          queueVertex.push(v);
-          queueSlot.push(0);
-        }
-      } else if (nextDist + 1e-12 < distA[v]!) {
-        // Demote current primary into secondary, install closer primary.
-        anchorB[v] = anchorA[v]!;
-        ownerB[v] = ownerA[v]!;
-        distB[v] = distA[v]!;
-        anchorA[v] = srcAnchor;
-        ownerA[v] = srcOwner;
-        distA[v] = nextDist;
-        queueVertex.push(v);
-        queueSlot.push(0);
-        queueVertex.push(v);
-        queueSlot.push(1);
-      } else if (ownerB[v] === -1 || ownerB[v] === srcOwner) {
-        if (nextDist + 1e-12 < distB[v]!) {
-          anchorB[v] = srcAnchor;
-          ownerB[v] = srcOwner;
-          distB[v] = nextDist;
-          queueVertex.push(v);
-          queueSlot.push(1);
-        }
-      } else if (nextDist + 1e-12 < distB[v]!) {
-        anchorB[v] = srcAnchor;
-        ownerB[v] = srcOwner;
-        distB[v] = nextDist;
-        queueVertex.push(v);
-        queueSlot.push(1);
-      }
+      const nextDist: number = currentDist + (edgeLen > 1e-12 ? edgeLen : 1e-6);
+      relaxNeighbor(v, srcAnchor, srcOwner, nextDist);
     }
   }
 
