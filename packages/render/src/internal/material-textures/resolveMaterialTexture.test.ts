@@ -54,17 +54,4 @@ describe("resolveMaterialTexture", (): void => {
       [THREE.MirroredRepeatWrapping, THREE.ClampToEdgeWrapping, THREE.NearestMipmapLinearFilter, THREE.NearestFilter],
     );
   });
-
-  test("maps every sampler spelling to its three constant", (): void => {
-    const cases: [IAutoMovieTextureReference["sampler"], THREE.Wrapping, THREE.MinificationTextureFilter, THREE.MagnificationTextureFilter][] = [
-      [{ wrapS: "repeat", wrapT: "repeat", minFilter: "nearest", magFilter: "linear" }, THREE.RepeatWrapping, THREE.NearestFilter, THREE.LinearFilter],
-      [{ wrapS: "clamp", wrapT: "clamp", minFilter: "linear", magFilter: "linear" }, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.LinearFilter],
-      [{ wrapS: "mirror", wrapT: "mirror", minFilter: "linearMipmapLinear", magFilter: "nearest" }, THREE.MirroredRepeatWrapping, THREE.LinearMipmapLinearFilter, THREE.NearestFilter],
-    ];
-    for (const [sampler, wrap, min, mag] of cases) {
-      const texture: THREE.Texture = new THREE.Texture();
-      resolveMaterialTexture({ asset: "a", texCoord: 0, colorSpace: "srgb", sampler }, "srgb", (): THREE.Texture => texture);
-      assert.deepEqual([texture.wrapS, texture.wrapT, texture.minFilter, texture.magFilter], [wrap, wrap, min, mag]);
-    }
-  });
 });

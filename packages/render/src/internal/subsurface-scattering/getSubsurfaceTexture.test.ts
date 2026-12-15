@@ -6,16 +6,13 @@ import { getSubsurfaceTexture } from "./getSubsurfaceTexture";
 import { subsurfaceTable } from "./subsurfaceTable";
 
 describe("getSubsurfaceTexture", (): void => {
-  test("hands every caller the one texture prepared when the module loaded", (): void => {
-    assert.equal(getSubsurfaceTexture(), getSubsurfaceTexture());
-  });
-
   test("stores the table as a 64 by 32 red half-float image, row j at offset 64 j, sampled linearly and clamped", (): void => {
     const texture: THREE.DataTexture = getSubsurfaceTexture();
     assert.deepEqual([texture.image.width, texture.image.height], [64, 32]);
     assert.deepEqual([texture.format, texture.type], [THREE.RedFormat, THREE.HalfFloatType]);
     assert.deepEqual([texture.minFilter, texture.magFilter], [THREE.LinearFilter, THREE.LinearFilter]);
     assert.deepEqual([texture.wrapS, texture.wrapT], [THREE.ClampToEdgeWrapping, THREE.ClampToEdgeWrapping]);
+    assert.equal(getSubsurfaceTexture(), texture);
     const data: THREE.TypedArray | null = texture.image.data;
     assert.ok(data instanceof Uint16Array);
     const table: number[][] = subsurfaceTable();

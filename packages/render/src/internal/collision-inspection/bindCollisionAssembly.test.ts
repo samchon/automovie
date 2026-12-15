@@ -6,7 +6,8 @@ import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
 import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
 import type { IAssemblyPart } from "./IAssemblyPart";
-import { TOPOLOGY } from "./TOPOLOGY";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import { readCollisionTopology } from "./readCollisionTopology";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
 
 describe("bindCollisionAssembly", (): void => {
@@ -49,7 +50,9 @@ describe("bindCollisionAssembly", (): void => {
       binding.members.map((member) => member.inverseBuilt.toArray()),
       [new THREE.Matrix4().makeTranslation(0, -2, 0).toArray(), new THREE.Matrix4().toArray()],
     );
-    assert.equal(typeof Reflect.get(mesh.geometry, TOPOLOGY), "function");
+    const topology: ICollisionTopology | null = readCollisionTopology(mesh.geometry);
+    assert.equal(topology?.triangles.length, 36);
+    assert.equal(readCollisionTopology(mesh.geometry), topology);
   });
 
   test("keeps an empty contact set for one part, out of the record's enumerable data", (): void => {

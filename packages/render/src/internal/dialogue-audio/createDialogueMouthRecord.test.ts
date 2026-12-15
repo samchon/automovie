@@ -23,12 +23,9 @@ describe("createDialogueMouthRecord", (): void => {
     ],
   };
 
-  test("opens with nothing read", (): void => {
-    assert.equal(createDialogueMouthRecord(track).read.size, 0);
-  });
-
   test("records each actor's last jaw read in first-read order", (): void => {
     const record: IDialogueMouthRecord = createDialogueMouthRecord(track);
+    assert.equal(record.read.size, 0);
     assert.equal(record.mouths.jaw("ann", 11 / 24), 6);
     record.mouths.jaw("bob", 11 / 24);
     assert.equal(record.mouths.jaw("ann", 12 / 24), 12);

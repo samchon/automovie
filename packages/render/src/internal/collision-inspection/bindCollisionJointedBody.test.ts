@@ -5,7 +5,8 @@ import * as THREE from "three";
 import type { IJointedRecord } from "./IJointedRecord";
 import { JOINTED } from "./JOINTED";
 import { RECORDED_PART } from "./RECORDED_PART";
-import { TOPOLOGY } from "./TOPOLOGY";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import { readCollisionTopology } from "./readCollisionTopology";
 import { bindCollisionJointedBody } from "./bindCollisionJointedBody";
 
 describe("bindCollisionJointedBody", (): void => {
@@ -28,8 +29,11 @@ describe("bindCollisionJointedBody", (): void => {
       [thigh, shin, foot].map((part: THREE.Object3D): unknown => part.userData[RECORDED_PART]),
       [thigh.uuid, shin.uuid, foot.uuid],
     );
-    assert.equal(typeof Reflect.get(thigh.geometry, TOPOLOGY), "function");
-    assert.equal(typeof Reflect.get(shin.geometry, TOPOLOGY), "function");
+    for (const part of [thigh, shin]) {
+      const topology: ICollisionTopology | null = readCollisionTopology(part.geometry);
+      assert.equal(topology?.triangles.length, 36);
+      assert.equal(readCollisionTopology(part.geometry), topology);
+    }
   });
 
   test("refuses an excluded pair naming a part the body does not list, and records nothing", (): void => {

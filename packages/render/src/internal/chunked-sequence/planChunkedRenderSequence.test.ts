@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRenderSpec, IAutoMovieSequenceRenderFrame, IAutoMovieSequenceRenderPlan } from "@automovie/interface";
+import type { IAutoMovieRenderChunk, IAutoMovieRenderChunkPlan, IAutoMovieRenderSpec, IAutoMovieSequenceRenderFrame, IAutoMovieSequenceRenderPlan } from "@automovie/interface";
 
 import { planChunkedRenderSequence } from "./planChunkedRenderSequence";
 
@@ -84,13 +84,21 @@ describe("planChunkedRenderSequence", (): void => {
     ]);
   });
 
+  test("keeps extensionless Windows chunks beside their concat list under a dotted directory", (): void => {
+    const { reassembly }: IAutoMovieRenderChunkPlan = planChunkedRenderSequence({ plan: plan("C:\\out.v2\\film"), spec: SPEC, chunkFrames: 10 });
+    assert.deepEqual(reassembly.concatListLines, ["file 'film.chunk_0'"]);
+  });
+
   test("plans per-chunk pass outputs and one manifest per pass", (): void => {
     const chunked = planChunkedRenderSequence({ plan: plan(), spec: SPEC, chunkFrames: 4, passes: ["depth"] });
     assert.deepEqual(
       chunked.passManifests?.map((manifest) => [manifest.pass, manifest.chunkFrameDirs, manifest.frameCount]),
       [["depth", ["plan/chunk_0", "plan/chunk_1", "plan/chunk_2"], 10]],
     );
-    assert.ok(chunked.chunks.every((chunk) => chunk.passOutputs !== undefined));
+    assert.deepEqual(
+      chunked.chunks.map((chunk: IAutoMovieRenderChunk): string | undefined => chunk.passOutputs?.[0]?.lastFrame),
+      ["plan/chunk_0/frame_00003.depth.png", "plan/chunk_1/frame_00003.depth.png", "plan/chunk_2/frame_00001.depth.png"],
+    );
   });
 
   test("refuses a chunk size that is not positive", (): void => {
