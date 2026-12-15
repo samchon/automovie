@@ -20,11 +20,11 @@ import type {
 import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
 import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
 import type { IHumanTravel } from "../prepared-motion-travel/IHumanTravel";
-import { prepareTravelHumanBone } from "../prepared-motion-travel/prepareTravelHumanBone";
 import type { IHumanGloveMaterialKey } from "./IHumanGloveMaterialKey";
 import type { IHumanGloveProbe } from "./IHumanGloveProbe";
 import { capGloveStallEntrance } from "./capGloveStallEntrance";
 import { prepareGloveStallSurfaces } from "./prepareGloveStallSurfaces";
+import { prepareGloveTravel } from "./prepareGloveTravel";
 import { DIGITS } from "./prepare-human-glove-stalls/DIGITS";
 import type { IProps } from "./prepare-human-glove-stalls/IProps";
 import type { IStall } from "./prepare-human-glove-stalls/IStall";
@@ -183,13 +183,13 @@ export function prepareHumanGloveStalls({
       }
       return near <= far ? near + (far - near) / 2 : undefined;
     },
-    admitClear(final, time): readonly IAutoMovieMotionError[] | undefined {
+    admitClear(final, time, displayed): readonly IAutoMovieMotionError[] | undefined {
       // Only the original clear shape owns prepared cavities. A changed
       // buffer supplies fresh positions for this attempt alone.
       const current: number[] | undefined = matchesClear(clearance) ? undefined : clearance.flatMap(vector.toTuple);
       const budget: IAutoMovieMeshQueryBudget = { remaining: Number.MAX_SAFE_INTEGER };
       // Every probe's bone frame comes from one placement of the final posture.
-      const frames: IAutoMovieRigidTransform[] = place(final);
+      const frames: readonly IAutoMovieRigidTransform[] = displayed ?? place(final);
       for (const [index, stall] of pockets.entries()) {
         const cavity: Cavity = current === undefined
           ? (cavities[index] ??= prepareCavity(original, stall))
@@ -213,17 +213,14 @@ export function prepareHumanGloveStalls({
       return undefined;
     },
     certifyPassage(tracks, read, clear): readonly IAutoMovieMotionError[] | undefined {
-      const ranges: ReturnType<typeof prepareHumanGloveJointBounds> =
-        prepareHumanGloveJointBounds(body, tracks);
-      const travellers = new Map<AutoMovieHumanoidBone, ReturnType<typeof prepareTravelHumanBone>>();
-      for (const { bone } of probes)
-        if (!travellers.has(bone))
-          travellers.set(bone, prepareTravelHumanBone(body, tracks, [], bone));
-      const budget: IAutoMovieMeshQueryBudget = { remaining: Number.MAX_SAFE_INTEGER };
       if (!surfacesFor.success) {
         const time: number = samples[0]?.time ?? clear;
         return locate(surfacesFor.errors, time, time);
       }
+      const ranges: ReturnType<typeof prepareHumanGloveJointBounds> =
+        prepareHumanGloveJointBounds(body, tracks);
+      const travel: ReturnType<typeof prepareGloveTravel> = prepareGloveTravel(body, tracks);
+      const budget: IAutoMovieMeshQueryBudget = { remaining: Number.MAX_SAFE_INTEGER };
       const prepareSurfaces: typeof surfacesFor.value = surfacesFor.value;
       let stationary: ReturnType<typeof prepareSurfaces> | undefined;
       for (let index: number = 1; index < samples.length; ++index) {
@@ -275,14 +272,9 @@ export function prepareHumanGloveStalls({
             );
             if (withinRange) {
               const drift: number = cloth * ((end - start) / (last.time - first.time));
-              const travel = new Map<AutoMovieHumanoidBone, IHumanTravel>();
               let clears: boolean = true;
               for (const [i, probe] of probes.entries()) {
-                let move: IHumanTravel | undefined = travel.get(probe.bone);
-                if (move === undefined) {
-                  move = travellers.get(probe.bone)!({ posture, start, end });
-                  travel.set(probe.bone, move);
-                }
+                const move: IHumanTravel = travel(probe.bone, start, end);
                 const clearance: number | undefined = AutoMovieCoreMotionBound.chainSpeed(
                   gap, [1, 1, move.turn], [drift, move.place, probe.lever],
                 );

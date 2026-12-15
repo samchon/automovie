@@ -402,6 +402,24 @@ the assigned passage must read zero more cloth indices, while still
 placing the hand eight times. A changed apex invalidates both the clear
 cavity and the stationary passage. These new checks await batch verification.
 
+The same eight insertion attempts share prepared finger writers. Bind
+the three fitted arm joints for each angle, apply them before the fingers
+and give each read its own joint table. At the clear cue the cuff and
+stall checks consume the same displayed bone frames.
+
+Only joint tracks enter a named stall and the root stays still. The
+travel bound can therefore share the wrist and upper chain across all
+fingertips, following the parent-first reuse in
+[ozz-animation](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/local_to_model_job.cc).
+Each bone keeps its last interval within one angle. Its origin travels
+by the parent's translation bound plus the parent's turn bound times
+the rest lever. The local joint adds its turn only after that product.
+The [FCL advancement rule](https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/narrowphase/detail/traversal/distance/shape_conservative_advancement_traversal_node-inl.h#L75-L95)
+still includes the relative cloth motion. A linear 30-degree wrist
+fixture checks a full turn bound of `sqrt(3) * pi / 6`, half the
+translation bound on the middle half interval and one wrist setup
+across two fingers. These checks await the same verification round.
+
 ## Verification scope
 
 The fixed-target tests count wrist construction, reach classifications,

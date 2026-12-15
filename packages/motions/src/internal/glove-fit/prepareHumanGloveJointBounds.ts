@@ -48,7 +48,6 @@ export function prepareHumanGloveJointBounds(
       own.constraint,
     );
     const read = prepareReadPreparedVector(angles);
-    const travel = prepareTravelHumanCurve(angles);
     function keeps({ x, y, z }: IAutoMovieVector3): boolean {
       const joint: IAutoMovieJointPose = body.projection.values(bone, x, y, z);
       return (joint.flexion ?? 0) === x &&
@@ -77,6 +76,7 @@ export function prepareHumanGloveJointBounds(
       body.poseResolution.jointAxes[bone],
     );
     if (axes === undefined) return (): boolean => false;
+    const travel: ReturnType<typeof prepareTravelHumanCurve> = prepareTravelHumanCurve(angles);
     const frame = AutoMovieCoreSwingTwistRange.prepare(bone, axes, constraint);
     const swing = AutoMovieCoreSwingTwistRange.prepareRead(frame);
     const radius = prepareRadiusAround(frame);

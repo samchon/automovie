@@ -71,6 +71,13 @@ test("insertion retries share topology but follow the displayed hand and deforme
   points[4]!.z = 1;
   assert.equal(assigned.admitClear(pose, 0), undefined);
   assert.equal(placements, 4);
+  const displayed: IAutoMovieRigidTransform[] = bones.map(
+    (_: AutoMovieHumanoidBone, slot: number): IAutoMovieRigidTransform => ({
+      position: { x: 3 * slot, y: 0, z: 0.25 }, rotation: local.rotation,
+    }),
+  );
+  assert.equal(assigned.admitClear(pose, 0, displayed), undefined);
+  assert.equal(placements, 4);
   for (let angle: number = 0; angle < 8; ++angle)
     assert.equal(assigned.certifyPassage([], (): IAutoMovieMotionHumanPosture => pose, 0), undefined);
   assert.equal(placements, 12);

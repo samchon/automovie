@@ -36,7 +36,6 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
-import { prepareWritePreparedJoint } from "../prepared-track-sampling/prepareWritePreparedJoint";
 import { frameHumanSurface } from "../reference-frames/frameHumanSurface";
 import { readSoftClothCuff } from "../soft-prop-boundary/readSoftClothCuff";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
@@ -199,16 +198,9 @@ export function prepareHumanMaterialGlove<Instant extends string>(
         });
       },
     );
-  const writeDigits = digitTracks.map((track) =>
-    prepareWritePreparedJoint(body, track),
-  );
-  function withDigits(time: number): IAutoMovieMotionHumanPosture {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {
-      ...entry.posture.joints,
-    };
-    for (const write of writeDigits) write(time, joints);
-    return { ...entry.posture, joints };
-  }
+  const bindGlove: ReturnType<typeof prepareGloveJoints> =
+    prepareGloveJoints(body, entry.posture, digitTracks);
+  const withDigits: ReturnType<typeof bindGlove> = bindGlove([]);
   const flat: IAutoMovieMotionHumanPosture = withDigits(ready);
   const stalls = material.glove.stalls;
   const { probes, place: placeBones }: IGloveProbes = prepareGloveProbes(
@@ -387,7 +379,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
           ...direct,
           ...digitTracks,
         ];
-        const read = prepareGloveJoints(body, entry.posture, tracks);
+        const read: ReturnType<typeof bindGlove> = bindGlove(direct);
         const point = AutoMovieCoreRigidTransform.preparePoint(wrist(read(opening)))(
           palm,
         );
@@ -413,7 +405,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
             continue insertion;
           }
         }
-        const fit = assigned.admitClear(inside, clear);
+        const fit = assigned.admitClear(inside, clear, insideFrames);
         if (fit !== undefined) {
           blockedStall ??= fit;
           continue;

@@ -6,16 +6,24 @@ import type {
 
 import { prepareWritePreparedJoint } from "../../prepared-track-sampling/prepareWritePreparedJoint";
 
-/** The direct writer used for the same prepared joint tracks during evaluation. */
+/** Bind the common fingers once, preserving arm-before-fingers display order. */
 export function prepareGloveJoints(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanPosture,
-  tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
-): (time: number) => IAutoMovieMotionHumanPosture {
-  const writers = tracks.map((track) => prepareWritePreparedJoint(body, track));
-  return (time): IAutoMovieMotionHumanPosture => {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...entry.joints };
-    for (const write of writers) write(time, joints);
-    return { ...entry, joints };
+  fingers: readonly IAutoMovieMotionHumanPreparedJoint[],
+): (arm: readonly IAutoMovieMotionHumanPreparedJoint[]) => (time: number) => IAutoMovieMotionHumanPosture {
+  type Writer = ReturnType<typeof prepareWritePreparedJoint>;
+  function bind(track: IAutoMovieMotionHumanPreparedJoint): Writer {
+    return prepareWritePreparedJoint(body, track);
+  }
+  const digits: Writer[] = fingers.map(bind);
+  return (arm: readonly IAutoMovieMotionHumanPreparedJoint[]): (time: number) => IAutoMovieMotionHumanPosture => {
+    const writers: Writer[] = arm.map(bind);
+    return (time: number): IAutoMovieMotionHumanPosture => {
+      const joints: IAutoMovieMotionHumanPosture["joints"] = { ...entry.joints };
+      for (const write of writers) write(time, joints);
+      for (const write of digits) write(time, joints);
+      return { ...entry, joints };
+    };
   };
 }
