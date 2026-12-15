@@ -7,8 +7,6 @@ import type { IPreparedMeshBuffers } from "./archive/IPreparedMeshBuffers";
 import { attachPreparedMeshBuffers } from "./archive/attachPreparedMeshBuffers";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
-import { skinOctahedralNormalDecode } from "./archive/skinOctahedralNormalDecode";
-import { skinOctahedralNormalEncode } from "./archive/skinOctahedralNormalEncode";
 import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 
 /**
@@ -103,18 +101,40 @@ function compactMeshNormals(normals: ArrayLike<number>): Float32Array {
   const out: Float32Array =
     normals instanceof Float32Array ? normals : new Float32Array(normals.length);
   for (let i: number = 0; i < normals.length; i += 3) {
-    const [qx, qy]: [number, number] = skinOctahedralNormalEncode(
-      normals[i]!,
-      normals[i + 1]!,
-      normals[i + 2]!,
-    );
-    const [nx, ny, nz]: [number, number, number] = skinOctahedralNormalDecode(
-      qx,
-      qy,
-    );
-    out[i] = nx;
-    out[i + 1] = ny;
-    out[i + 2] = nz;
+    const x: number = normals[i]!;
+    const y: number = normals[i + 1]!;
+    const z: number = normals[i + 2]!;
+    const sum: number = Math.abs(x) + Math.abs(y) + Math.abs(z);
+    let qx: number = 0;
+    let qy: number = 0;
+    if (sum !== 0) {
+      let ox: number = x / sum;
+      let oy: number = y / sum;
+      if (z < 0) {
+        const foldedX: number = (1 - Math.abs(oy)) * (ox >= 0 ? 1 : -1);
+        const foldedY: number = (1 - Math.abs(ox)) * (oy >= 0 ? 1 : -1);
+        ox = foldedX;
+        oy = foldedY;
+      }
+      qx = Math.max(-32767, Math.min(32767, Math.round(ox * 32767)));
+      qy = Math.max(-32767, Math.min(32767, Math.round(oy * 32767)));
+      if (Math.abs(qx) === 32767 && qy < 0) qy = -qy;
+      if (Math.abs(qy) === 32767 && qx < 0) qx = -qx;
+      if (qx === 0) qx = 0;
+      if (qy === 0) qy = 0;
+    }
+    // Exact integer-unit inverse octahedral map matching decodeOctahedralNormals.
+    const iz: number = 32767 - Math.abs(qx) - Math.abs(qy);
+    const t: number = iz < 0 ? -iz : 0;
+    const rx: number = qx + (qx >= 0 ? -t : t);
+    const ry: number = qy + (qy >= 0 ? -t : t);
+    const dx: number = rx === 0 ? 0 : rx;
+    const dy: number = ry === 0 ? 0 : ry;
+    const dz: number = iz === 0 ? 0 : iz;
+    const length: number = Math.hypot(dx, dy, dz) || 1;
+    out[i] = dx / length;
+    out[i + 1] = dy / length;
+    out[i + 2] = dz / length;
   }
   return out;
 }
@@ -149,8 +169,7 @@ function compactColors(colors: ArrayLike<number>): Float32Array {
 function compactIndices(
   indices: ArrayLike<number>,
 ): Uint16Array | Uint32Array {
-  if (indices instanceof Uint16Array || indices instanceof Uint32Array)
-    return indices;
+  if (indices instanceof Uint16Array) return indices;
   let fitsU16: boolean = true;
   for (let i: number = 0; i < indices.length; ++i) {
     const value: number = indices[i]!;

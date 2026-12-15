@@ -58,6 +58,8 @@ import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
+import type { IHumanSkinSlotTables } from "./IHumanSkinSlotTables";
+import type { IHumanSkinWeightKernel } from "./IHumanSkinWeightKernel";
 import type { IHumanTongueBinding } from "./IHumanTongueBinding";
 import type { IHumanTongueRest } from "./IHumanTongueRest";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
@@ -77,12 +79,14 @@ import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanVisemeJoints } from "./humanVisemeJoints";
+import { packHumanSkinTop4Weights } from "./packHumanSkinTop4Weights";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
+import { prepareHumanSkinSlotTables } from "./prepareHumanSkinSlotTables";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
-import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
+import { prepareHumanSkinWeightKernel } from "./prepareHumanSkinWeightKernel";
 import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { restoreHumanSkin } from "./restoreHumanSkin";
@@ -247,31 +251,59 @@ export function prepareHumanSkin(
   const ownerSumDiscard: Float64Array = new Float64Array(ownerCount);
   const ownerVertCount: Int32Array = new Int32Array(ownerCount);
 
-  // Evaluate shape-invariant weights directly into packed arrays.
-  const evaluateAtPoint: ReturnType<typeof prepareHumanSkinWeightEvaluator> =
-    prepareHumanSkinWeightEvaluator(rig, mouth);
+  // Evaluate shape-invariant weights directly into packed arrays with zero
+  // per-vertex maps, tuples or owner string scans.
+  const weightKernel: IHumanSkinWeightKernel = prepareHumanSkinWeightKernel(
+    rig,
+    mouth,
+  );
+  const slotTables: IHumanSkinSlotTables = prepareHumanSkinSlotTables(
+    palette,
+    paletteIndex,
+    "hips",
+  );
+  const ownerCodes: Int32Array = new Int32Array(ownerCount);
+  for (let oi: number = 0; oi < ownerCount; ++oi)
+    ownerCodes[oi] = weightKernel.classifyOwner(mesh.owners[oi]!);
+  const canonicalCount: number = weightKernel.canonicalJoints.length;
+  const directSlot: Int32Array = new Int32Array(canonicalCount);
+  const reflectedSlot: Int32Array = new Int32Array(canonicalCount);
+  for (let i: number = 0; i < canonicalCount; ++i) {
+    const joint: AutoMovieSkinJoint = weightKernel.canonicalJoints[i]!;
+    directSlot[i] = paletteIndex.get(joint)!;
+    reflectedSlot[i] = paletteIndex.get(swapSkinJointSide(joint))!;
+  }
+  const accumulated: Float64Array = new Float64Array(palette.length);
+  const touched: Int32Array = new Int32Array(palette.length);
+  const entrySlots: Int32Array = new Int32Array(palette.length);
+  const entryWeights: Float64Array = new Float64Array(palette.length);
   for (let v: number = 0; v < vertexCount; ++v) {
-    const oi: number = mesh.coordinates[3 * v]!;
-    const b: IAutoMovieHumanSkinWeightBinding = evaluateAtPoint(
-      mesh.owners[oi]!,
-      [
-        mesh.positions[3 * v]!,
-        mesh.positions[3 * v + 1]!,
-        mesh.positions[3 * v + 2]!,
-      ],
+    const pOff: number = 3 * v;
+    const oi: number = mesh.coordinates[pOff]!;
+    const usedCount: number = weightKernel.evaluateIntoSlots(
+      ownerCodes[oi]!,
+      mesh.positions[pOff]!,
+      mesh.positions[pOff + 1]!,
+      mesh.positions[pOff + 2]!,
+      directSlot,
+      reflectedSlot,
+      accumulated,
+      touched,
     );
-    const off: number = v * 4;
-    boneIndices[off] = paletteIndex.get(b.joints[0])!;
-    boneIndices[off + 1] = paletteIndex.get(b.joints[1])!;
-    boneIndices[off + 2] = paletteIndex.get(b.joints[2])!;
-    boneIndices[off + 3] = paletteIndex.get(b.joints[3])!;
-    weights[off] = b.weights[0];
-    weights[off + 1] = b.weights[1];
-    weights[off + 2] = b.weights[2];
-    weights[off + 3] = b.weights[3];
-    if (b.discardedMass > ownerMaxDiscard[oi]!)
-      ownerMaxDiscard[oi] = b.discardedMass;
-    ownerSumDiscard[oi] = ownerSumDiscard[oi]! + b.discardedMass;
+    const discardedMass: number = packHumanSkinTop4Weights(
+      accumulated,
+      touched,
+      usedCount,
+      slotTables,
+      entrySlots,
+      entryWeights,
+      boneIndices,
+      weights,
+      v * 4,
+    );
+    if (discardedMass > ownerMaxDiscard[oi]!)
+      ownerMaxDiscard[oi] = discardedMass;
+    ownerSumDiscard[oi] = ownerSumDiscard[oi]! + discardedMass;
     ownerVertCount[oi] = ownerVertCount[oi]! + 1;
   }
   lap("weights");
@@ -290,43 +322,50 @@ export function prepareHumanSkin(
   );
   // Sum each group's weights per palette joint, in vertex then slot order, into
   // one reused accumulator; `touched` keeps first-touch order.
-  const accumulated: Float64Array = new Float64Array(palette.length);
-  const touched: number[] = [];
+  const weldedBones: number[] = [0, 0, 0, 0];
+  const weldedWeights: number[] = [0, 0, 0, 0];
   for (const group of chainCoincidentHumanSkinVertices(micro)) {
+    let touchedCount: number = 0;
     for (const vi of group) {
       const off: number = vi * 4;
       for (let k: number = 0; k < 4; ++k) {
         const w: number = weights[off + k]!;
         if (w > 0) {
           const j: number = boneIndices[off + k]!;
-          if (accumulated[j] === 0) touched.push(j);
+          if (accumulated[j] === 0) touched[touchedCount++] = j;
           accumulated[j] = accumulated[j]! + w;
         }
       }
     }
-    const shared: IAutoMovieHumanSkinWeightBinding =
-      truncateAndNormalizeWeights(
-        touched.map((j: number): [AutoMovieSkinJoint, number] => [
-          palette[j]!,
-          accumulated[j]!,
-        ]),
-      );
-    for (const j of touched) accumulated[j] = 0;
-    touched.length = 0;
-    const j0: number = paletteIndex.get(shared.joints[0])!;
-    const j1: number = paletteIndex.get(shared.joints[1])!;
-    const j2: number = paletteIndex.get(shared.joints[2])!;
-    const j3: number = paletteIndex.get(shared.joints[3])!;
+    packHumanSkinTop4Weights(
+      accumulated,
+      touched,
+      touchedCount,
+      slotTables,
+      entrySlots,
+      entryWeights,
+      weldedBones,
+      weldedWeights,
+      0,
+    );
+    const j0: number = weldedBones[0]!;
+    const j1: number = weldedBones[1]!;
+    const j2: number = weldedBones[2]!;
+    const j3: number = weldedBones[3]!;
+    const w0: number = weldedWeights[0]!;
+    const w1: number = weldedWeights[1]!;
+    const w2: number = weldedWeights[2]!;
+    const w3: number = weldedWeights[3]!;
     for (const vi of group) {
       const off: number = vi * 4;
       boneIndices[off] = j0;
       boneIndices[off + 1] = j1;
       boneIndices[off + 2] = j2;
       boneIndices[off + 3] = j3;
-      weights[off] = shared.weights[0];
-      weights[off + 1] = shared.weights[1];
-      weights[off + 2] = shared.weights[2];
-      weights[off + 3] = shared.weights[3];
+      weights[off] = w0;
+      weights[off + 1] = w1;
+      weights[off + 2] = w2;
+      weights[off + 3] = w3;
     }
   }
   lap("weld");
@@ -1108,22 +1147,32 @@ function skinnedMesh(
   const indices: number[] = Array.from(piece.indices);
   const count: number = positions.length / 3;
   const joints: AutoMovieSkinJoint[] = [bone];
+  const jointIndex: Map<AutoMovieSkinJoint, number> = new Map([[bone, 0]]);
   const boneIndices: number[] = new Array<number>(4 * count).fill(0);
   const weights: number[] = new Array<number>(4 * count).fill(0);
+  const point: AutoMovieVector3Tuple = [0, 0, 0];
   for (let v: number = 0; v < count; ++v) {
     if (tongue === null) {
       weights[4 * v] = 1;
       continue;
     }
+    point[0] = positions[3 * v]!;
+    point[1] = positions[3 * v + 1]!;
+    point[2] = positions[3 * v + 2]!;
     const binding: IAutoMovieHumanSkinWeightBinding =
       truncateAndNormalizeWeights(
-        tongue.weigh(positions.slice(3 * v, 3 * v + 3)),
+        tongue.weigh(point),
         bone,
         swapSkinJointSide,
       );
     for (let k: number = 0; k < 4; ++k) {
-      let index: number = joints.indexOf(binding.joints[k]);
-      if (index === -1) index = joints.push(binding.joints[k]) - 1;
+      const joint: AutoMovieSkinJoint = binding.joints[k];
+      let index: number | undefined = jointIndex.get(joint);
+      if (index === undefined) {
+        index = joints.length;
+        joints.push(joint);
+        jointIndex.set(joint, index);
+      }
       boneIndices[4 * v + k] = index;
       weights[4 * v + k] = binding.weights[k];
     }

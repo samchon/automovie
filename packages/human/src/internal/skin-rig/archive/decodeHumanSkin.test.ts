@@ -14,12 +14,14 @@ import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/AutoMovieH
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
+import { compactHumanSkin } from "../compactHumanSkin";
 import { humanSpeechLining } from "../humanSpeechLining";
 import { pickHumanMouthLining } from "../pickHumanMouthLining";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_MESH_BUFFERS } from "./PREPARED_MESH_BUFFERS";
 import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
 import { decodeOctahedralNormals } from "./decodeOctahedralNormals";
+import { encodeOctahedralNormalsInto } from "./encodeOctahedralNormalsInto";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { skinOctahedralNormalDecode } from "./skinOctahedralNormalDecode";
 import { skinOctahedralNormalEncode } from "./skinOctahedralNormalEncode";
@@ -414,6 +416,78 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
     assert.strictEqual(attached.indices, indices);
     assert.deepEqual(meshObject.indices, [0, 1, 2]);
     assert.equal(attached.indices, undefined);
+  });
+
+  test("narrows fitting Uint32Array indices to Uint16Array on compaction and matches encodeOctahedralNormalsInto bit for bit", (): void => {
+    const narrowMesh: IAutoMovieMesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uvs: null,
+      indices: null,
+      skin: null,
+    };
+    attachPreparedMeshBuffers(narrowMesh, {
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      indices: new Uint32Array([0, 1, 2]),
+    });
+    compactHumanSkin({
+      ...prepared,
+      bodyMesh: narrowMesh,
+      eyeMeshes: [],
+      mouthMeshes: [],
+    });
+    const compacted: IPreparedMeshBuffers = readPreparedMeshBuffers(narrowMesh)!;
+    assert.ok(compacted.indices instanceof Uint16Array);
+    assert.deepEqual(Array.from(compacted.indices), [0, 1, 2]);
+
+    const wideMesh: IAutoMovieMesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uvs: null,
+      indices: null,
+      skin: null,
+    };
+    attachPreparedMeshBuffers(wideMesh, {
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      indices: new Uint32Array([0, 1, 70000]),
+    });
+    compactHumanSkin({
+      ...prepared,
+      bodyMesh: wideMesh,
+      eyeMeshes: [],
+      mouthMeshes: [],
+    });
+    const wideBuffers: IPreparedMeshBuffers = readPreparedMeshBuffers(wideMesh)!;
+    assert.ok(wideBuffers.indices instanceof Uint32Array);
+    assert.deepEqual(Array.from(wideBuffers.indices), [0, 1, 70000]);
+
+    const unitSamples: Float32Array = new Float32Array([
+      0, 0, 0,
+      1, 0, 0,
+      -1, 0, 0,
+      0, 1, 0,
+      0, -1, 0,
+      0, 0, 1,
+      0, 0, -1,
+      1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3),
+      -0.6, 0.4, -Math.sqrt(1 - 0.36 - 0.16),
+      0.25, -0.75, -Math.sqrt(1 - 0.0625 - 0.5625),
+    ]);
+    const outBuffer: ArrayBuffer = new ArrayBuffer((unitSamples.length / 3) * 4 + 8);
+    const outView: DataView = new DataView(outBuffer);
+    const endOffset: number = encodeOctahedralNormalsInto(unitSamples, outView, 4);
+    assert.equal(endOffset, 4 + (unitSamples.length / 3) * 4);
+    for (let v: number = 0; v < unitSamples.length / 3; ++v) {
+      const [qx, qy]: [number, number] = skinOctahedralNormalEncode(
+        unitSamples[3 * v]!,
+        unitSamples[3 * v + 1]!,
+        unitSamples[3 * v + 2]!,
+      );
+      assert.equal(outView.getInt16(4 + 4 * v, true), qx);
+      assert.equal(outView.getInt16(4 + 4 * v + 2, true), qy);
+    }
   });
 
   test("keeps private typed buffers unboxed across CPU body, mouth, lining and tongue evaluation", (): void => {

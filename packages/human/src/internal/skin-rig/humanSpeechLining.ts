@@ -23,16 +23,15 @@ export function humanSpeechLining(
   const body: IAutoMovieMesh = prepared.bodyMesh;
   const bodyPositions: ArrayLike<number> =
     readPreparedMeshBuffers(body)?.positions ?? body.positions;
-  const local: Map<number, number> = new Map();
-  vertices.forEach((v: number, i: number): void => {
-    local.set(v, i);
-  });
+  const local: Int32Array = new Int32Array(bodyPositions.length / 3).fill(-1);
+  for (let i: number = 0; i < vertices.length; ++i) local[vertices[i]!] = i;
   function gather(values: ArrayLike<number>, stride: number): number[] {
     const result: number[] = new Array(vertices.length * stride);
-    vertices.forEach((v: number, i: number): void => {
-      for (let k: number = 0; k < stride; ++k)
-        result[stride * i + k] = values[stride * v + k]!;
-    });
+    for (let i: number = 0; i < vertices.length; ++i) {
+      const src: number = stride * vertices[i]!;
+      const dst: number = stride * i;
+      for (let k: number = 0; k < stride; ++k) result[dst + k] = values[src + k]!;
+    }
     return result;
   }
   const targets: IAutoMovieMeshMorphTarget[] = [];
@@ -43,12 +42,17 @@ export function humanSpeechLining(
     if (sparse === undefined) positions = gather(target.positions, 3);
     else {
       positions = new Array(3 * vertices.length).fill(0);
-      sparse.forEach((v: number, j: number): void => {
-        const i: number | undefined = local.get(v);
-        if (i !== undefined)
-          for (let k: number = 0; k < 3; ++k)
-            positions[3 * i + k] = target.positions[3 * j + k]!;
-      });
+      const tPos: readonly number[] | Float32Array = target.positions;
+      for (let j: number = 0; j < sparse.length; ++j) {
+        const i: number = local[sparse[j]!]!;
+        if (i >= 0) {
+          const dst: number = 3 * i;
+          const src: number = 3 * j;
+          positions[dst] = tPos[src]!;
+          positions[dst + 1] = tPos[src + 1]!;
+          positions[dst + 2] = tPos[src + 2]!;
+        }
+      }
     }
     targets.push({
       name: target.name,

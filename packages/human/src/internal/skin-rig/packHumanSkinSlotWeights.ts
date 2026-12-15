@@ -84,7 +84,7 @@ export function packHumanSkinSlotWeights(
     return;
   }
 
-  // Insertion sort by weight descending, then precomputed localeCompare rank ascending.
+  // Insertion sort by weight descending, then precomputed code-unit rank ascending.
   for (let i: number = 1; i < entryCount; ++i) {
     const s: number = entrySlots[i]!;
     const w: number = entryWeights[i]!;

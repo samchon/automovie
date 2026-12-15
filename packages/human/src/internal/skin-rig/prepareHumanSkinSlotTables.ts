@@ -1,12 +1,13 @@
+import { AutoMovieCoreText } from "@automovie/core";
 import type { AutoMovieSkinJoint } from "@automovie/interface";
 
 import type { IHumanSkinSlotTables } from "./IHumanSkinSlotTables";
 import { swapSkinJointSide } from "./swapSkinJointSide";
 
 /**
- * Precompute palette-indexed mirror slots and deterministic lexical name ranks
- * once per skin palette so hot vertex loops avoid string manipulation and
- * `localeCompare` calls.
+ * Precompute palette-indexed mirror slots and deterministic UTF-16 code-unit
+ * name ranks once per skin palette so hot vertex loops avoid string
+ * manipulation and per-vertex comparisons.
  */
 export function prepareHumanSkinSlotTables(
   palette: readonly AutoMovieSkinJoint[],
@@ -24,7 +25,7 @@ export function prepareHumanSkinSlotTables(
     order[i] = i;
   }
   order.sort((a: number, b: number): number =>
-    palette[a]!.localeCompare(palette[b]!),
+    AutoMovieCoreText.compareCodeUnits(palette[a]!, palette[b]!),
   );
   const nameRank: Int32Array = new Int32Array(count);
   for (let rank: number = 0; rank < count; ++rank) nameRank[order[rank]!] = rank;

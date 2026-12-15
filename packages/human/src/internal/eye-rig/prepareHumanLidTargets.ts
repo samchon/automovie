@@ -210,8 +210,12 @@ export function prepareHumanLidTargets(
         conjugate(eyePosed.worldRotation),
       );
       const local: number[] = [0, 0, 0];
+      const radiusQuery: [number, number, number] = [0, 0, 0];
       function radius(x: number, y: number, z: number): number {
-        rotate(inverse, [x, y, z], local);
+        radiusQuery[0] = x;
+        radiusQuery[1] = y;
+        radiusQuery[2] = z;
+        rotate(inverse, radiusQuery, local);
         return side.radius(local[0]!, local[1]!, local[2]!);
       }
       const posedLocals: ReturnType<typeof locals> = locals(placed);
@@ -268,9 +272,11 @@ export function prepareHumanLidTargets(
         ];
         const [gap, c, radial]: [number, number, boolean] = near.get(v) ?? [Infinity, 0, false];
         if (radial) {
-          const r: number = Math.hypot(...point);
-          const scale: number = 1 + c * (radius(...point) + gap - r) / r;
-          for (let a: number = 0; a < 3; ++a) point[a]! *= scale;
+          const r: number = Math.hypot(point[0], point[1], point[2]);
+          const scale: number = 1 + c * (radius(point[0], point[1], point[2]) + gap - r) / r;
+          point[0] *= scale;
+          point[1] *= scale;
+          point[2] *= scale;
         }
         const delta: AutoMovieVector3Tuple | undefined = faceShift?.get(v);
         if (delta !== undefined)
@@ -295,10 +301,14 @@ export function prepareHumanLidTargets(
 
       const moved: number[] = [];
       const back: number[] = [0, 0, 0];
+      const deltaIn: [number, number, number] = [0, 0, 0];
       for (const [v, sample] of samples) {
         const [x, y, z] = sample.point;
         const [px, py, pz] = sample.posed;
-        blendAt(v).solve([cx + x - px, cy + y - py, cz + z - pz], back);
+        deltaIn[0] = cx + x - px;
+        deltaIn[1] = cy + y - py;
+        deltaIn[2] = cz + z - pz;
+        blendAt(v).solve(deltaIn, back);
         const raised: AutoMovieVector3Tuple | undefined = prior.get(
           v,
         )?.position;
@@ -314,7 +324,7 @@ export function prepareHumanLidTargets(
           for (let a: number = 0; a < 3; ++a) back[a]! -= directShift[a]!;
         // Keep the projected contact of the lining to a nanometre. The
         // carried face outside the band uses MPFB2's sparse cutoff.
-        if (Math.hypot(...back) <= (sample.conform === 1 ? 1e-9 : SIGNIFICANT_SHIFT)) continue;
+        if (Math.hypot(back[0]!, back[1]!, back[2]!) <= (sample.conform === 1 ? 1e-9 : SIGNIFICANT_SHIFT)) continue;
         for (let a: number = 0; a < 3; ++a) shift[3 * v + a] = back[a]!;
         moved.push(v);
       }
@@ -354,7 +364,7 @@ export function prepareHumanLidTargets(
       const field: Map<number, AutoMovieVector3Tuple> = carried(name);
       if (surface !== undefined && field.size !== 0) {
         for (const [v, delta] of surface.extend(field)) {
-          if (Math.hypot(...delta) > SIGNIFICANT_SHIFT) field.set(v, delta);
+          if (Math.hypot(delta[0], delta[1], delta[2]) > SIGNIFICANT_SHIFT) field.set(v, delta);
         }
       }
       const moved: number[] = [];

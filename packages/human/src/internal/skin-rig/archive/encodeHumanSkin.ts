@@ -14,8 +14,8 @@ import type { IHumanStoredSkin } from "./IHumanStoredSkin";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
+import { encodeOctahedralNormalsInto } from "./encodeOctahedralNormalsInto";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
-import { skinOctahedralNormalEncode } from "./skinOctahedralNormalEncode";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
 
@@ -180,15 +180,7 @@ export function encodeHumanSkin(
       continue;
     }
     if (planned.encoding === "oct16") {
-      for (let i: number = 0; i < field.length; i += 3, offset += 4) {
-        const [qx, qy]: [number, number] = skinOctahedralNormalEncode(
-          field[i] as number,
-          field[i + 1] as number,
-          field[i + 2] as number,
-        );
-        view.setInt16(offset, qx, true);
-        view.setInt16(offset + 2, qy, true);
-      }
+      offset = encodeOctahedralNormalsInto(field, view, offset);
       continue;
     }
     if (planned.encoding === "snorm16-2") {

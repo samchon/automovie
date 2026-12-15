@@ -50,19 +50,34 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
     for (let i: number = 0; i < input.teeth.length; i += 3)
       if (input.teeth[i]! > carried[nearest]! && Math.abs(input.teeth[i + 2]!) < advance)
         crest = Math.max(crest, input.teeth[i + 1]! + clearance);
+  const c0: AutoMovieVector3Tuple = [0, 0, 0];
+  const c1: AutoMovieVector3Tuple = [0, 0, 0];
+  const c2: AutoMovieVector3Tuple = [0, 0, 0];
+  const rhs: AutoMovieVector3Tuple = [0, 0, 0];
   function back(v: number, delta: readonly number[], out: number[]): void {
     const m: number = 9 * v;
-    const solved: AutoMovieVector3Tuple | null = Vector.solve3(
-      [matrices[m]!, matrices[m + 3]!, matrices[m + 6]!],
-      [matrices[m + 1]!, matrices[m + 4]!, matrices[m + 7]!],
-      [matrices[m + 2]!, matrices[m + 5]!, matrices[m + 8]!],
-      [delta[0]!, delta[1]!, delta[2]!],
-    );
+    c0[0] = matrices[m]!;
+    c0[1] = matrices[m + 3]!;
+    c0[2] = matrices[m + 6]!;
+    c1[0] = matrices[m + 1]!;
+    c1[1] = matrices[m + 4]!;
+    c1[2] = matrices[m + 7]!;
+    c2[0] = matrices[m + 2]!;
+    c2[1] = matrices[m + 5]!;
+    c2[2] = matrices[m + 8]!;
+    rhs[0] = delta[0]!;
+    rhs[1] = delta[1]!;
+    rhs[2] = delta[2]!;
+    const solved: AutoMovieVector3Tuple | null = Vector.solve3(c0, c1, c2, rhs);
     if (solved === null) throw new Error(`Singular tongue skin at vertex ${v}`);
-    for (let k: number = 0; k < 3; ++k) out[k] = solved[k]!;
+    out[0] = solved[0];
+    out[1] = solved[1];
+    out[2] = solved[2];
   }
   const shift: Float64Array = new Float64Array(posed.length);
-  const solved: number[] = [];
+  const solved: number[] = [0, 0, 0];
+  const p: AutoMovieVector3Tuple = [0, 0, 0];
+  const deltaScratch: AutoMovieVector3Tuple = [0, 0, 0];
   function admissible(p: readonly number[]): boolean {
     const hit: IAutoMovieSignedMeshQueryHit = input.query(p);
     return hit.boundary || hit.signedDistance >= clearance;
@@ -80,11 +95,9 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
       : advance > 0
         ? 1 - Math.hypot(Math.min(0, along), rest[i + 2]!) / advance
         : (rest[i]! - root) / (rest[nearest]! - root);
-    const p: AutoMovieVector3Tuple = [
-      carried[i]! + smoothstep5(reach) * advance,
-      carried[i + 1]! + smoothstep5(1 - radial / radius) * lift,
-      carried[i + 2]!,
-    ];
+    p[0] = carried[i]! + smoothstep5(reach) * advance;
+    p[1] = carried[i + 1]! + smoothstep5(1 - radial / radius) * lift;
+    p[2] = carried[i + 2]!;
     // A strictly increasing smooth maximum leaves the underside below the
     // dorsum as both pass over the lower incisor.
     if (crest > -Infinity && p[0] > carried[nearest]! - advance) {
@@ -117,22 +130,25 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
       p[0] = x + dx;
       p[1] = end;
     }
-    shift.set(p, i);
+    shift[i] = p[0];
+    shift[i + 1] = p[1];
+    shift[i + 2] = p[2];
   }
   const heightFraction: number = Math.min(fraction, elevation);
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
-    const p: AutoMovieVector3Tuple = [shift[i]!, shift[i + 1]!, shift[i + 2]!];
+    p[0] = shift[i]!;
+    p[1] = shift[i + 1]!;
+    p[2] = shift[i + 2]!;
     if (fraction < 1) p[0] = carried[i]! + fraction * (p[0] - carried[i]!);
     if (heightFraction < 1) {
       p[1] = carried[i + 1]! + heightFraction * (p[1] - carried[i + 1]!);
       if (!admissible(p)) throw new Error(`Obstructed tongue gesture for ${input.name} at vertex ${v}`);
     }
-    back(
-      v,
-      [p[0] - posed[i]!, p[1] - posed[i + 1]!, p[2] - posed[i + 2]!],
-      solved,
-    );
+    deltaScratch[0] = p[0] - posed[i]!;
+    deltaScratch[1] = p[1] - posed[i + 1]!;
+    deltaScratch[2] = p[2] - posed[i + 2]!;
+    back(v, deltaScratch, solved);
     for (let k: number = 0; k < 3; ++k) {
       shift[i + k] = solved[k]! + (input.original?.positions[i + k] ?? 0);
       posed[i + k] = p[k]!;
