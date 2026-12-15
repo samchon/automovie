@@ -1,7 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -24,6 +24,7 @@ import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
+import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
@@ -109,6 +110,31 @@ test("an already placed sequence builds its curves without opening the rig again
   assert.equal(openings, 0);
   assert.ok(nclose(prepareReadPreparedScalar(track.swivel)(1), Math.PI / 18, 1e-12));
   assert.ok(nclose(prepareReadPreparedScalar(track.twist)(0.5), Math.PI / 36, 1e-12));
+});
+
+test("a rolling wrist keeps the material socket fixed after approach", () => {
+  const { keys, pose, goal }: IScene = scene();
+  const pivot = { x: 0.1, y: 0, z: 0 };
+  const track = requireMotionValue(prepareHumanLimbTrackResult(keys({
+    pivot,
+    keys: [-0.2, -0.1, 0.1].map((x, i): IHumanLimbKey => ({
+      type: "stop",
+      time: i / 2,
+      pose,
+      fitted: { swivel: 0, twist: 0 },
+      goal: {
+        ...goal(0, 0),
+        point: { x, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: i === 2 ? 1 : 0, w: i === 2 ? 0 : 1 },
+      },
+    })),
+  })));
+  const read = prepareReadPreparedLimbFrame(track);
+  assert.ok(nclose(read(0).position.x, -0.2, 1e-12));
+  for (const t of [0.5, 0.75, 1, 0.75, 0.5]) {
+    const point = AutoMovieCoreRigidTransform.preparePoint(read(t))(pivot);
+    assert.ok(nclose(Math.hypot(point.x, point.y, point.z), 0, 1e-12));
+  }
 });
 
 test("only identical projections share a hold and a return to the entry", () => {

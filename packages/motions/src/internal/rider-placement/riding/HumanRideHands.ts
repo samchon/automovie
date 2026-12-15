@@ -271,18 +271,16 @@ export function HumanRideHands(
           AutoMovieCoreVector3.subtract(grip.point, frame.position),
         ),
       );
-      points[side] =
-        fixedSeat || grip.reinPalm !== undefined
-          ? wrist(riding, {
-              ...grip,
-              point,
-              normal: AutoMovieCoreQuaternion.rotateVector(back, grip.normal),
-              axis:
-                grip.axis === undefined
-                  ? undefined
-                  : AutoMovieCoreQuaternion.rotateVector(back, grip.axis),
-            }).point
-          : point;
+      // The two-link reach ends at the wrist even on a non-working seat.
+      points[side] = wrist(riding, {
+        ...grip,
+        point,
+        normal: AutoMovieCoreQuaternion.rotateVector(back, grip.normal),
+        axis:
+          grip.axis === undefined
+            ? undefined
+            : AutoMovieCoreQuaternion.rotateVector(back, grip.axis),
+      }).point;
     }
     return points;
   }

@@ -17,6 +17,7 @@ import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../huma
 import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
+import { describeHumanArmTaskPoint } from "./describeHumanArmTaskPoint";
 import {
   prepareHumanArmCoordinateExcess,
 } from "./prepareHumanArmCoordinateExcess";
@@ -139,7 +140,7 @@ export function prepareHumanArmTrajectoryInvalid(
               worst,
               limit.distance - limit.allowance,
               () =>
-                `a task point lies ${limit.distance.toFixed(1)} mm from its goal`,
+                describeHumanArmTaskPoint(limit, c.times[k]!),
             );
         const shapes: IPlacedHumanArmColliders = placeColliders[a]!(placed[a]!);
         colliders.push(shapes);

@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
@@ -26,6 +27,7 @@ export function prepareWardrobeFootHandEnvelope(
   body: IAutoMovieMotionHumanBody,
   hand: AutoMovieHumanSide,
   pose: IAutoMoviePose,
+  shoe?: IAutoMovieMotionHumanColliders.IFramed,
 ): IWardrobeFootHandEnvelope {
   const wristBone: AutoMovieHumanoidBone = `${hand}Hand`;
   const segments = body.colliders.segments.filter(
@@ -71,7 +73,17 @@ export function prepareWardrobeFootHandEnvelope(
     }
     return top;
   }
-  function lowest(rotation: IAutoMovieQuaternion, axis?: IAutoMovieVector3): number {
+  const surfaces = shoe === undefined || shoe.shapes.length === 0
+    ? parts
+    : [...parts, {
+        local: shoe.pose,
+        bounds: shoe.shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
+      }];
+  function lowest(
+    rotation: IAutoMovieQuaternion,
+    axis?: IAutoMovieVector3,
+    carrying: boolean = false,
+  ): number {
     const carry = AutoMovieCoreRigidTransform.prepareCompose({
       position: { x: 0, y: 0, z: 0 },
       rotation: axis === undefined
@@ -84,7 +96,7 @@ export function prepareWardrobeFootHandEnvelope(
           ),
     });
     let bottom: number = 0;
-    for (const part of parts) {
+    for (const part of carrying ? surfaces : parts) {
       const frame: IAutoMovieRigidTransform = carry(part.local);
       for (const bounds of part.bounds) {
         const { min } = bounds(frame);

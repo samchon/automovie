@@ -246,6 +246,7 @@ export const humanTravelCarGetIn =
       const hold: IAutoMovieMotionHumanSeated.IHandhold | undefined =
         seat.handholds?.[lead];
       const held: IAutoMovieMotionHumanSupport.IContact[] = [];
+      let steeringGrip: Parameters<typeof prepareSteeringArm>[4] | undefined;
       const resolve: ReturnType<typeof prepareResolveHumanPosture> =
         prepareResolveHumanPosture(body);
       if (hold !== undefined) {
@@ -267,6 +268,8 @@ export const humanTravelCarGetIn =
           ...(hold.aperture === undefined ? {} : { radius: hold.aperture / 2 }),
         });
         const rotation: IAutoMovieQuaternion = wrist.rotation!;
+        const contact: IAutoMovieVector3 = humanHandPrepareOffset(body, lead, "grip")().point;
+        steeringGrip = { ...wrist, contact, rotation, reach: "exact" };
         // The two stances have different headings. Keep the neutral arm
         // preference when locating their roots and fit the steering elbow
         // on the displayed trunk after the opening has set its flexion.
@@ -282,7 +285,7 @@ export const humanTravelCarGetIn =
               wrist.point,
               AutoMovieCoreQuaternion.rotateVector(
                 rotation,
-                humanHandPrepareOffset(body, lead, "grip")().point,
+                contact,
               ),
             ),
           },
@@ -629,10 +632,10 @@ export const humanTravelCarGetIn =
         ...(support.warnings ?? []),
         ...(duck.warnings ?? []),
       ];
-      if (handWindow === undefined || handWindow.end !== end)
+      if (handWindow === undefined || handWindow.end !== end || steeringGrip === undefined)
         return { ...support, value: plan, warnings };
       const steering: ReturnType<typeof prepareSteeringArm> =
-        prepareSteeringArm(body, lead, plan, handWindow.start, resolve, readArm);
+        prepareSteeringArm(body, lead, plan, handWindow.start, steeringGrip, resolve, readArm);
       return { ...steering, warnings: [...warnings, ...(steering.warnings ?? [])] };
     },
   };

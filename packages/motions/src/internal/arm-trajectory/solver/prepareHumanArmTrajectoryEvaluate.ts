@@ -51,6 +51,7 @@ import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
 import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
 import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
+import { describeHumanArmTaskPoint } from "./describeHumanArmTaskPoint";
 import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
 import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajectoryRangeExcess";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
@@ -658,8 +659,7 @@ export function prepareHumanArmTrajectoryEvaluate(
                 k,
                 -1,
                 0,
-                (): string =>
-                  `a task point ${limit.distance.toFixed(1)} mm off its asked place at ${times[k]!.toFixed(3)} s`,
+                (): string => describeHumanArmTaskPoint(limit, times[k]!),
               );
           }
           if (site.rotation !== undefined) {
@@ -816,7 +816,7 @@ export function prepareHumanArmTrajectoryEvaluate(
         w.term === "site" || w.term === "limit" ? bearing[w.at] : undefined;
       return by === undefined
         ? w
-        : { ...w, what: `${w.what}, held off by ${by.what()}` };
+        : { ...w, what: `${w.what}, concurrent clearance finding: ${by.what()}` };
     }
     return {
       placed,

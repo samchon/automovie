@@ -1,5 +1,7 @@
 import {
   AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
   type AutoMovieCoreMotionKeyCurve,
 } from "@automovie/core";
 import type {
@@ -131,10 +133,19 @@ export function prepareHumanLimbTrackResult(
   if (position === undefined) {
     const path: ReturnType<typeof curve> = curve({
       type: "vector",
-      keys: fitted.map(
-        ({ key }: IFitted): ReturnType<typeof keyHumanLimbPoint> =>
-          keyHumanLimbPoint(key),
-      ),
+      keys: fitted.map(({ key, rotation }: IFitted): ReturnType<typeof keyHumanLimbPoint> => {
+        const point: ReturnType<typeof keyHumanLimbPoint> = keyHumanLimbPoint(key);
+        if (props.pivot === undefined) return point;
+        // Use the displayed key's turn, including any free roll around a bar.
+        // Playback subtracts this same rotated offset at the requested time.
+        return {
+          ...point,
+          value: AutoMovieCoreVector3.add(
+            point.value,
+            AutoMovieCoreQuaternion.rotateVector(rotation, props.pivot),
+          ),
+        };
+      }),
     });
     if (!path.success) return path;
     position = path.value;
@@ -174,6 +185,7 @@ export function prepareHumanLimbTrackResult(
     type: "limb",
     ...prepareHumanTrackBase(props),
     limb: props.limb,
+    ...(props.pivot === undefined ? {} : { pivot: props.pivot }),
     ...(props.input === undefined ? {} : { input: props.input }),
     position,
     rotation: rotation.value,

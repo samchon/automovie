@@ -281,6 +281,9 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     assert.ok(unproved.what.includes("fixture:external") &&
         nclose(unproved.value, forwardShort, MERIT_ROUNDING_MM), "validity without a certificate reads the forward pair");
     assert.ok(proved.what.includes("task point") &&
+        proved.what.includes("limits[0]") &&
+        proved.what.includes("0.250 s") &&
+        proved.what.includes("shown") && proved.what.includes("asked") &&
         nclose(proved.value, limitShort, MERIT_ROUNDING_MM), "a forward certificate leaves the tighter hold task");
     assert.ok(approach.what.includes("fixture:external") &&
         approach.what.includes("leftHand") &&

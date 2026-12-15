@@ -46,31 +46,35 @@ export function trajectoryHumanElbowPathLaid<Knot>(
     return result.success ? { ...result, value: knot } : result;
   }
   for (let i: number = 0; i < times.length; ++i) {
-    const fit: ReturnType<typeof admit> = admit(
-      i === 0 ? trajectory.first() : trajectory.next(i, out[i - 1]!),
-      out[i - 1],
-    );
-    if (fit.warnings !== undefined) warnings.push(...fit.warnings);
+    const knot: Knot = i === 0 ? trajectory.first() : trajectory.next(i, out[i - 1]!);
+    const fit: ReturnType<typeof admit> = admit(knot, out[i - 1]);
     if (fit.success) {
+      if (fit.warnings !== undefined) warnings.push(...fit.warnings);
       out.push(fit.value);
     } else {
+      const refusal = (): IAutoMovieResult<Knot[], IAutoMovieMotionError> => ({
+        success: false,
+        value: out,
+        errors: fit.errors,
+        warnings: fit.warnings === undefined ? warnings : [...warnings, ...fit.warnings],
+      });
       const error: IAutoMovieMotionError | undefined = fit.errors[0];
       if (i === 0 || fit.errors.length !== 1 || error?.kind !== "reach" ||
           error.axis !== "rotation" || (error.value !== "leftArm" && error.value !== "rightArm"))
-        return { success: false, value: out, errors: fit.errors, warnings };
+        return refusal();
       const limb: TrajectoryHumanElbowPathLimb = error.value;
-      const { from, to }: ITrajectoryHumanElbowPathStretch = prepareTrajectoryHumanElbowPathStretch(
-        stops,
-        (k: number): boolean => {
-          const { limbs }: IAutoMovieMotionHumanPosture = trajectory.posture(
-            times[k]!,
-          );
-          return (
-            (limb === "leftArm" ? limbs.leftArm : limbs.rightArm) !== undefined
-          );
-        },
-      )(i);
-      const hold: IAutoMovieSwivelSeed | undefined = trajectory.seed(
+      const path: ReturnType<NonNullable<typeof trajectory.recovery>> =
+        trajectory.recovery === undefined ? trajectory : trajectory.recovery(knot, limb);
+      if (path === undefined) return refusal();
+      const held = (k: number): boolean =>
+        path.posture(times[k]!).limbs[limb] !== undefined;
+      // A fade can introduce its own contact on the refusing knot. There
+      // is no continuous task to replan across that stage boundary.
+      if (trajectory.recovery !== undefined && (!held(i) || !held(i - 1)))
+        return refusal();
+      const { from, to }: ITrajectoryHumanElbowPathStretch =
+        prepareTrajectoryHumanElbowPathStretch(stops, held)(i);
+      const hold: IAutoMovieSwivelSeed | undefined = path.seed(
         out[from]!,
         limb,
       );
@@ -83,16 +87,25 @@ export function trajectoryHumanElbowPathLaid<Knot>(
             .slice(from, to + 1)
             .filter((_: number, k: number): boolean => stops[from + k]!),
           posture: (t: number): IAutoMovieMotionHumanPosture =>
-            trajectory.posture(t),
-          rest: trajectory.arm(out[from]!, from, limb),
+            path.posture(t),
+          rest: path.arm(out[from]!, from, limb),
           ...(hold === undefined ? {} : { hold }),
         });
       if (played.warnings !== undefined) warnings.push(...played.warnings);
-      if (!played.success) return { ...played, value: out, warnings };
+      if (!played.success)
+        return {
+          ...played,
+          value: out,
+          warnings,
+          errors: played.errors.map((issue: IAutoMovieMotionError) => ({
+            ...issue,
+            reason: `${limb} replan from ${times[from]!.toFixed(3)} to ${times[to]!.toFixed(3)} s, ${issue.reason}`,
+          })),
+        };
       out.length = from + 1;
       for (let k: number = from + 1; k <= to; ++k) {
         const replacement: ReturnType<typeof admit> = admit(
-          trajectory.planned(k, out[k - 1]!, limb, played.value(times[k]!)),
+          path.planned(k, out[k - 1]!, limb, played.value(times[k]!)),
           out[k - 1],
         );
         if (replacement.warnings !== undefined) warnings.push(...replacement.warnings);

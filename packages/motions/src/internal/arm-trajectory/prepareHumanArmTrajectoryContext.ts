@@ -141,7 +141,9 @@ export function prepareHumanArmTrajectoryContext(
       (
         arm: IHumanArmTrajectoryContextProblem["arms"][number],
         a: number,
-      ): number[] => encoders[a]!(arm.end ?? arm.back ?? arm.rest),
+      ): number[] => arm.end === undefined && arm.back === undefined
+        ? rest[a]!.slice()
+        : encoders[a]!((arm.end ?? arm.back)!),
     );
 
     // A hold that lasts to the end leaves the last waypoint to be solved,

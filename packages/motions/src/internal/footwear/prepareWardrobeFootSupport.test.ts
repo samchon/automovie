@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { qclose, vclose } from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import {
@@ -75,6 +75,28 @@ function socketPoint(
  *    the toe passage and the seated heel in reverse order.
  */
 describe("prepareWardrobeFootSupport", () => {
+  test("the shoe turns with the wrist until release", async () => {
+    const body = await humanFixtureBody("m-average");
+    const rotation = { x: 0, y: 0, z: 0, w: 1 };
+    const envelope = prepareWardrobeFootHandEnvelope(
+      body,
+      "left",
+      motionActionContext(body, {}).entry.pose,
+      {
+        pose: { position: { x: 0, y: -0.4, z: 0 }, rotation },
+        shapes: [{
+          id: "sole", kind: "sphere", material: "rubber", radius: 0.05,
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation },
+        }],
+      },
+    );
+    assert.ok(nclose(envelope.lowest(rotation, undefined, true), -0.45, 1e-12));
+    const turn = { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 };
+    const axis = { x: 1, y: 0, z: 0 };
+    assert.ok(nclose(envelope.lowest(turn, axis, true), -0.45, 1e-12));
+    assert.ok(envelope.lowest(turn, axis) > -0.4);
+  });
+
   test("reproduces the placed footwear support apart from its hand trajectory", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const standing = motionActionContext(body, {});

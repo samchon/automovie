@@ -3,7 +3,6 @@ import {
   AutoMovieCoreKeyframeSearch,
 } from "@automovie/core";
 import type {
-  AutoMovieHumanLimb,
   IAutoMovieMotionError,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanArmAngles,
@@ -27,7 +26,6 @@ import { prepareHumanTransition } from "../action-placement/prepareHumanTransiti
 import { previewHumanMotion } from "../action-placement/previewHumanMotion";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_PLANNED_LEAST } from "../arm-pose-planning/HUMAN_ARM_PLANNED_LEAST";
-import { humanCarriedGoal } from "../assisted-transitions/humanCarriedGoal";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
@@ -42,9 +40,12 @@ import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenPr
 import { CARRIED_BAKED } from "../part-composition/compose-human-segment/CARRIED_BAKED";
 import type { IBakedCarry } from "../part-composition/compose-human-segment/IBakedCarry";
 import type { IBakedCarryArm } from "../part-composition/compose-human-segment/IBakedCarryArm";
+import type { ICarryStage } from "../part-composition/compose-human-segment/ICarryStage";
+import type { IContactAnchors } from "../part-composition/compose-human-segment/IContactAnchors";
 import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { TrajectoryHumanElbowPathLimb } from "../walk-tempo/TrajectoryHumanElbowPathLimb";
+import type { ITrajectoryHumanElbowPathTrajectory } from "../walk-tempo/ITrajectoryHumanElbowPathTrajectory";
 import { prepareTrajectoryHumanElbowPathSeed } from "../walk-tempo/prepareTrajectoryHumanElbowPathSeed";
 import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbowPathLaid";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
@@ -496,78 +497,89 @@ function anchored(
       right: prepareTrajectoryHumanElbowPathSeed(body, "rightArm"),
     };
 
-  // The goals a change of elbow path is planned on, read without a
-  // continuation.
-  function goals(t: number): IAutoMovieMotionHumanPosture {
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const { side, carry } of borne(t))
-      if (carry !== undefined)
-        limbs[side === "left" ? "leftArm" : "rightArm"] =
-          humanCarriedGoal(carry);
-    return { ...leaf(t).posture, limbs };
+  type Shown = IAutoMovieMotionHumanComposed.IShown;
+  type Branch = "over" | "without";
+  type Recovery = NonNullable<ITrajectoryHumanElbowPathTrajectory<Shown>["recovery"]>;
+  type Path = NonNullable<ReturnType<Recovery>>;
+
+  function read(t: number, fits?: ICarryStage): Shown {
+    return leaf(t, fits === undefined ? undefined : {
+      fits, tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
+    });
   }
-  function read(
-    t: number,
-    fits: IAutoMovieMotionHumanComposed.IFits | undefined,
-    placed?: AutoMovieHumanLimb,
-  ): IAutoMovieMotionHumanComposed.IShown {
-    return leaf(
-      t,
-      fits === undefined
-        ? undefined
-        : {
-            fits,
-            tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
-            ...(placed === undefined ? {} : { placed }),
-          },
-    );
+  // A fade has independent arms above and below it. Replan only the layer
+  // that failed. A final contact refit acts on the blended pose instead.
+  function path(branches: readonly Branch[], contact: boolean): Path {
+    const poses = new Map<number, IAutoMovieMotionHumanPosture>();
+    function stage(knot: Shown): ICarryStage | undefined {
+      let layer: ICarryStage | undefined = knot.fits;
+      for (const branch of branches) layer = layer?.[branch];
+      return layer;
+    }
+    function goals(t: number): IAutoMovieMotionHumanPosture {
+      const previous: IAutoMovieMotionHumanPosture | undefined = poses.get(t);
+      if (previous !== undefined) return previous;
+      const knot: Shown = read(t);
+      const layer: ICarryStage | undefined = stage(knot);
+      const posture: IAutoMovieMotionHumanPosture =
+        (contact ? layer?.contactPose : layer?.carryPose) ??
+        { ...knot.posture, limbs: {} };
+      poses.set(t, posture);
+      return posture;
+    }
+    function placed(
+      layer: ICarryStage,
+      depth: number,
+      limb: TrajectoryHumanElbowPathLimb,
+      seed: IAutoMovieSwivelSeed | null,
+    ): ICarryStage {
+      const branch: Branch | undefined = branches[depth];
+      if (branch !== undefined) {
+        const inner: ICarryStage | undefined = layer[branch];
+        return inner === undefined ? layer : {
+          ...layer, [branch]: placed(inner, depth + 1, limb, seed),
+        };
+      }
+      return contact
+        ? { ...layer, prescribeContact: limb, contact: { ...layer.contact, [limb]: seed } }
+        : { ...layer, prescribeCarry: limb, carried: { ...layer.carried, [limb]: seed } };
+    }
+    return {
+      posture: goals,
+      arm(knot: Shown, _k: number, limb: TrajectoryHumanElbowPathLimb): IAutoMovieMotionHumanArmAngles.IAngles {
+        const base: IAutoMovieMotionHumanPosture = contact
+          ? knot.posture
+          : stage(knot)?.carryPose ?? knot.posture;
+        return (limb === "leftArm" ? angles.left : angles.right)(posed(base));
+      },
+      seed(knot: Shown, limb: TrajectoryHumanElbowPathLimb): IAutoMovieSwivelSeed | undefined {
+        const layer: ICarryStage | undefined = stage(knot);
+        return (contact ? layer?.contact : layer?.carried)?.[limb] ?? undefined;
+      },
+      planned(k: number, before: Shown, limb: TrajectoryHumanElbowPathLimb, arm: IAutoMovieMotionHumanArmTrajectory.IPlayed): Shown {
+        const t: number = times[k]!;
+        const seed: IAutoMovieSwivelSeed | null =
+          (limb === "leftArm" ? planned.left : planned.right)(goals(t), arm);
+        return read(t, placed(before.fits, 0, limb, seed));
+      },
+    };
   }
-  const laid: ReturnType<typeof trajectoryHumanElbowPathLaid<IAutoMovieMotionHumanComposed.IShown>> =
-    trajectoryHumanElbowPathLaid<IAutoMovieMotionHumanComposed.IShown>({
+  function failed(layer: ICarryStage, branches: readonly Branch[]): Path | undefined {
+    if (layer.admission?.success === false)
+      return path(branches, layer.contactPose !== undefined);
+    return (layer.over === undefined ? undefined : failed(layer.over, [...branches, "over"])) ??
+      (layer.without === undefined ? undefined : failed(layer.without, [...branches, "without"]));
+  }
+  const laid: ReturnType<typeof trajectoryHumanElbowPathLaid<Shown>> =
+    trajectoryHumanElbowPathLaid<Shown>({
+      ...path([], false),
       body,
       times,
-      instants: events.map(
-        (event: IAutoMovieMotionEvent): number =>
-          start + event.time,
-      ),
-      posture: goals,
-      first: (): IAutoMovieMotionHumanComposed.IShown =>
-        read(times[0]!, undefined),
-      next: (
-        k: number,
-        before: IAutoMovieMotionHumanComposed.IShown,
-      ): IAutoMovieMotionHumanComposed.IShown => read(times[k]!, before.fits),
-      arm: (
-        knot: IAutoMovieMotionHumanComposed.IShown,
-        _k: number,
-        limb: TrajectoryHumanElbowPathLimb,
-      ): IAutoMovieMotionHumanArmAngles.IAngles =>
-        (limb === "leftArm" ? angles.left : angles.right)(posed(knot.posture)),
-      seed: (
-        knot: IAutoMovieMotionHumanComposed.IShown,
-        limb: TrajectoryHumanElbowPathLimb,
-      ): IAutoMovieSwivelSeed | undefined => seedOf(knot.fits, limb),
-      planned: (
-        k: number,
-        before: IAutoMovieMotionHumanComposed.IShown,
-        limb: TrajectoryHumanElbowPathLimb,
-        arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
-      ): IAutoMovieMotionHumanComposed.IShown => {
-        const t: number = times[k]!;
-        const seed: IAutoMovieSwivelSeed | null = (
-          limb === "leftArm" ? planned.left : planned.right
-        )(goals(t), arm);
-
-        // The anchor is the same read as every anchor, the planned arm placed
-        // at the plan's seed in closed form, and the other arm continuing its
-        // own fit from the anchor before.
-        const shown: IAutoMovieMotionHumanComposed.IShown = read(
-          t,
-          seeded(before.fits, limb, seed),
-          limb,
-        );
-        return { ...shown, fits: seeded(shown.fits, limb, seed) };
-      },
+      instants: events.map((event: IAutoMovieMotionEvent): number => start + event.time),
+      first: (): Shown => read(times[0]!),
+      next: (k: number, before: Shown): Shown => read(times[k]!, before.fits),
+      admission: (knot: Shown): ICarryStage["admission"] => carryAdmission(knot.fits),
+      recovery: (knot: Shown): Path | undefined => failed(knot.fits, []),
     });
   const knots: readonly IAutoMovieMotionHumanComposed.IShown[] = laid.value;
   // Only the selected knots count. A trial path the solver replaced may
@@ -610,37 +622,20 @@ function anchored(
     : { success: false, value, errors, ...notes };
 }
 
-/**
- * A carried arm's seed among a read's fits, the stage that shows it first.
- */
-function seedOf(
-  fits: IAutoMovieMotionHumanComposed.IFits | undefined,
-  limb: TrajectoryHumanElbowPathLimb,
-): IAutoMovieSwivelSeed | undefined {
-  return fits === undefined
-    ? undefined
-    : (fits.carried[limb] ??
-        seedOf(fits.over, limb) ??
-        seedOf(fits.without, limb));
-}
-
-/**
- * A read's fits with a carried arm's seed set wherever it is fitted.
- */
-function seeded(
-  fits: IAutoMovieMotionHumanComposed.IFits,
-  limb: TrajectoryHumanElbowPathLimb,
-  seed: IAutoMovieSwivelSeed | null,
-): IAutoMovieMotionHumanComposed.IFits {
-  const { carried, over, without }: IAutoMovieMotionHumanComposed.IFits = fits;
-  return {
-    ...fits,
-    ...(carried[limb] === undefined
-      ? {}
-      : { carried: { ...carried, [limb]: seed } }),
-    ...(over === undefined ? {} : { over: seeded(over, limb, seed) }),
-    ...(without === undefined ? {} : { without: seeded(without, limb, seed) }),
-  };
+/** Pass failures to replanning. Only retained knots contribute warnings. */
+function carryAdmission(layer: ICarryStage): ICarryStage["admission"] {
+  let failure: ICarryStage["admission"] = layer.admission?.success === false
+    ? layer.admission
+    : undefined;
+  for (const child of [layer.over, layer.without]) {
+    if (child === undefined) continue;
+    const inner: ICarryStage["admission"] = carryAdmission(child);
+    if (inner?.success !== false) continue;
+    failure = failure?.success === false
+      ? { success: false, value: null, errors: [...failure.errors, ...inner.errors] }
+      : inner;
+  }
+  return failure;
 }
 
 /**
@@ -675,8 +670,13 @@ function prepareAnchors(
       ): IAutoMovieMotionHumanComposed.IFits | undefined => one?.without,
     ),
   );
-  return (t: number): IAutoMovieMotionHumanComposed.IAnchors => ({
+  const contact: ReturnType<typeof prepareCarried> | undefined =
+    fits.some((fit): boolean => fit?.contact !== undefined)
+      ? prepareCarried(times, fits, "contact")
+      : undefined;
+  return (t: number): IContactAnchors => ({
     carried: carried(t),
+    ...(contact === undefined ? {} : { contact: contact(t) }),
     ...(over === undefined ? {} : { over: over(t) }),
     ...(without === undefined ? {} : { without: without(t) }),
     ...(baked === undefined ? {} : { [CARRIED_BAKED]: baked }),
@@ -704,16 +704,19 @@ function prepareInner(
 function prepareCarried(
   times: readonly number[],
   fits: readonly (IAutoMovieMotionHumanComposed.IFits | undefined)[],
+  source: "carried" | "contact" = "carried",
 ): (t: number) => IAutoMovieMotionHumanResolveHumanPosture.INear {
   const left: ReturnType<typeof prepareArm> = prepareArm(
     times,
     fits,
     "leftArm",
+    source,
   );
   const right: ReturnType<typeof prepareArm> = prepareArm(
     times,
     fits,
     "rightArm",
+    source,
   );
   return (t: number): IAutoMovieMotionHumanResolveHumanPosture.INear => {
     const leftArm: IAutoMovieSwivelNear | undefined = left(t);
@@ -733,11 +736,12 @@ function prepareArm(
   times: readonly number[],
   fits: readonly (IAutoMovieMotionHumanComposed.IFits | undefined)[],
   limb: TrajectoryHumanElbowPathLimb,
+  source: "carried" | "contact",
 ): (t: number) => IAutoMovieSwivelNear | undefined {
   const seeds: readonly (IAutoMovieSwivelSeed | undefined)[] = fits.map(
     (
       one: IAutoMovieMotionHumanComposed.IFits | undefined,
-    ): IAutoMovieSwivelSeed | undefined => one?.carried[limb] ?? undefined,
+    ): IAutoMovieSwivelSeed | undefined => one?.[source]?.[limb] ?? undefined,
   );
   if (
     seeds.every(

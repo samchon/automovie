@@ -57,6 +57,41 @@ describe("trajectoryHumanElbowPathLaid", async () => {
     );
   });
 
+  test("keeps a rotation refusal when the overlay has no preceding goal", () => {
+    const error = toHumanMotionError({
+      kind: "reach",
+      axis: "rotation",
+      value: "rightArm",
+      reason: "the entering overlay cannot fit its arm",
+      fix: "move the contact toward its shoulder",
+    });
+    const path = counted(body, (i: number) => i === 2 ? error : undefined);
+    const result = trajectoryHumanElbowPathLaid({
+      ...path,
+      recovery(knot, limb) {
+        assert.equal(knot, 12);
+        assert.equal(limb, "rightArm");
+        return {
+          ...path,
+          posture: (time: number) => ({
+            root: { x: 0, y: 1, z: 0 },
+            yaw: 0, pitch: 0, roll: 0, joints: {},
+            limbs: time < 1 ? {} : {
+              rightArm: {
+                point: { x: 0, y: 1, z: 0 },
+                bend: { x: 1, y: 1, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+          }),
+        };
+      },
+    });
+    assert.equal(result.success, false);
+    assert.deepEqual(result.value, [10, 11]);
+    assert.deepEqual(result.errors, [error]);
+  });
+
   for (const failed of [0, 2])
     test(`retains the prefix before a refusal at knot ${failed}`, () => {
       const refusal: IAutoMovieMotionError = toHumanMotionError({

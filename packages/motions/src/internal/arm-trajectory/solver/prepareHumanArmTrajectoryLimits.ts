@@ -73,25 +73,26 @@ export function prepareHumanArmTrajectoryLimits(
     const rotation: IAutoMovieQuaternion | undefined = held(at, own.hand);
     if (rotation === undefined)
       throw new Error("Task point limits require an asked effector rotation");
-    return material.concat(
-      limits.map((limit: ILimit): IHumanArmTrajectoryLimitsRead => {
-        const contact: IAutoMovieVector3 = limit.pad(own);
-        const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-          at.point,
-          AutoMovieCoreQuaternion.rotateVector(rotation, limit.offset),
-        );
-        return {
-          contact,
-          point,
-          distance:
-            1000 *
-            AutoMovieCoreVector3.length(
-              AutoMovieCoreVector3.subtract(contact, point),
-            ),
-          allowance: limit.allowance,
-        };
-      }),
-    );
+    for (let index: number = 0; index < limits.length; ++index) {
+      const limit: ILimit = limits[index]!;
+      const contact: IAutoMovieVector3 = limit.pad(own);
+      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        at.point,
+        AutoMovieCoreQuaternion.rotateVector(rotation, limit.offset),
+      );
+      material.push({
+        index,
+        contact,
+        point,
+        distance:
+          1000 *
+          AutoMovieCoreVector3.length(
+            AutoMovieCoreVector3.subtract(contact, point),
+          ),
+        allowance: limit.allowance,
+      });
+    }
+    return material;
   };
 }
 

@@ -19,6 +19,7 @@ import type { Evaluate } from "./Evaluate";
 import type { IBakedCarry } from "./IBakedCarry";
 import type { IBakedCarryArm } from "./IBakedCarryArm";
 import type { IBuilt } from "./IBuilt";
+import type { ICarryStage } from "./ICarryStage";
 import type { IDisplay } from "./IDisplay";
 import type { IDisplayOverlay } from "./IDisplayOverlay";
 import type { IOverlayPath } from "./IOverlayPath";
@@ -132,6 +133,8 @@ export function prepareLeaf(
       Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
     > = {};
     const settledPlayback: boolean = near === undefined && anchors !== undefined;
+    const carriedGoals: IAutoMovieMotionHumanPosture["limbs"] | undefined =
+      settledPlayback ? undefined : {};
     const baked: IBakedCarry | undefined = settledPlayback
       ? (anchors as IAnchorsWithBaked)[CARRIED_BAKED]
       : undefined;
@@ -158,14 +161,16 @@ export function prepareLeaf(
         seeds[limb] = bakedArm.seed;
         continue;
       }
+      const goal = humanCarriedGoal(carry);
+      if (carriedGoals !== undefined) carriedGoals[limb] = goal;
       const fitted: ReturnType<typeof single[typeof limb]> = single[limb](
         posed(posture),
-        humanCarriedGoal(carry),
+        goal,
         SIDES,
         undefined,
         near === undefined
           ? anchors?.carried[limb]
-          : near.placed === limb
+          : near.placed === limb || (near.fits as ICarryStage).prescribeCarry === limb
             ? placedAt(near.fits.carried, limb)
             : continued(near.fits.carried, near.tolerance)[limb],
         undefined,
@@ -208,6 +213,9 @@ export function prepareLeaf(
       fits: {
         leaf,
         carried: seeds,
+        ...(carriedGoals === undefined
+          ? {}
+          : { carryPose: { ...posture, limbs: carriedGoals } }),
         ...(admission === undefined ? {} : { admission }),
       },
     };

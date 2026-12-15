@@ -268,12 +268,20 @@ export function prepareWardrobeFoot(
     },
     elbow: entryBones[AutoMovieCoreBoneIndex[elbowBone]]!.worldPosition,
   };
-  const handEnvelope = prepareWardrobeFootHandEnvelope(body, hand, entry.pose);
   const heldEntryShoe: IAutoMovieRigidTransform | undefined =
     picked === undefined
       ? undefined
       : AutoMovieCoreRigidTransform.prepareCompose(resting.grip)(picked.frame);
   const entryShoe: IAutoMovieRigidTransform = heldEntryShoe ?? reader.frame(context.entry.time);
+  const entryAttachment: IAutoMovieMotionHumanColliders.IFramed | undefined = remove
+    ? undefined
+    : {
+        pose: AutoMovieCoreRigidTransform.prepareRelative(
+          AutoMovieCoreRigidTransform.bone(entryBones[AutoMovieCoreBoneIndex[handBone]]!),
+        )(entryShoe),
+        shapes: reader.prop.shapes ?? [],
+      };
+  const handEnvelope = prepareWardrobeFootHandEnvelope(body, hand, entry.pose, entryAttachment);
   const seat: ReturnType<typeof prepareWardrobeFootSeat> = prepareWardrobeFootSeat(
     context,
   );
@@ -963,7 +971,7 @@ export function prepareWardrobeFoot(
       const clearance = crossingBounds!(support(t));
       const room: number = Math.max(
         body.measure.forearmRadius,
-        -handEnvelope.lowest(rotation),
+        -handEnvelope.lowest(rotation, undefined, t <= gripTime),
       );
       const rise: number = Math.max(0, clearance.top + room - wrist.point.y);
       const upright: IAutoMovieVector3 = {
@@ -975,7 +983,7 @@ export function prepareWardrobeFoot(
         : (() => {
             const outwardRoom: number = Math.max(
               body.measure.forearmRadius,
-              -handEnvelope.lowest(rotation, clearance.axis),
+              -handEnvelope.lowest(rotation, clearance.axis, t <= gripTime),
             );
             const outward: number = Math.max(
               0,
@@ -1126,7 +1134,7 @@ export function prepareWardrobeFoot(
         : Math.max(first, bodyFront!(support(end), axis));
       const room: number = Math.max(
         body.measure.forearmRadius,
-        -handEnvelope.lowest(grip.rotation, axis),
+        -handEnvelope.lowest(grip.rotation, axis, end <= gripTime),
       );
       const advance: number = Math.max(
         0,
@@ -1619,24 +1627,21 @@ export function prepareWardrobeFoot(
       : round !== undefined && !passage.raised
         ? passTime
         : firstLocked;
-    const closing: IAutoMovieResolvedBones = readBones(
-      posedKeys.find(({ time }) => time === gripTime)!.pose,
-    );
-    const carriedShoeAtGrip: IAutoMovieRigidTransform = remove
-      ? AutoMovieCoreRigidTransform.prepareCompose(
-          AutoMovieCoreRigidTransform.bone(
-            closing[AutoMovieCoreBoneIndex[foot]]!,
-          ),
-        )(wornOffset!)
-      : entryShoe;
-    const heldShoe: IAutoMovieMotionHumanColliders.IFramed = {
-      pose: AutoMovieCoreRigidTransform.prepareRelative(
-        AutoMovieCoreRigidTransform.bone(
-          (remove ? closing : entryBones)[AutoMovieCoreBoneIndex[handBone]]!,
-        ),
-      )(carriedShoeAtGrip),
-      shapes: reader.prop.shapes ?? [],
-    };
+    function removedShoe(): IAutoMovieMotionHumanColliders.IFramed {
+      const closing: IAutoMovieResolvedBones = readBones(
+        posedKeys.find(({ time }) => time === gripTime)!.pose,
+      );
+      const atFoot: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(
+        AutoMovieCoreRigidTransform.bone(closing[AutoMovieCoreBoneIndex[foot]]!),
+      )(wornOffset!);
+      return {
+        pose: AutoMovieCoreRigidTransform.prepareRelative(
+          AutoMovieCoreRigidTransform.bone(closing[AutoMovieCoreBoneIndex[handBone]]!),
+        )(atFoot),
+        shapes: reader.prop.shapes ?? [],
+      };
+    }
+    const heldShoe: IAutoMovieMotionHumanColliders.IFramed = entryAttachment ?? removedShoe();
     // Each transport is admitted with the displayed supports and its own
     // swept path. The held grip keeps its branch through the slide and passage.
     const lay = (

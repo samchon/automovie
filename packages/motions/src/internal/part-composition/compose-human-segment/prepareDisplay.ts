@@ -30,6 +30,8 @@ import type { Build } from "./Build";
 import type { CarryAdmission } from "./CarryAdmission";
 import type { Evaluate } from "./Evaluate";
 import type { IBuilt } from "./IBuilt";
+import type { ICarryStage } from "./ICarryStage";
+import type { IContactAnchors } from "./IContactAnchors";
 import type { IDisplay } from "./IDisplay";
 import type { IDisplayOverlay } from "./IDisplayOverlay";
 import type { IDisplaySource } from "./IDisplaySource";
@@ -176,24 +178,33 @@ export function prepareDisplay(
         const carried: readonly IAutoMovieMotionHumanSegment.IHeld[] = holding
           ? borne(t)
           : EMPTY_HELD;
+        const anchor: IContactAnchors | undefined = near === undefined ? anchors?.(t) : undefined;
         const built: IBuilt = build(
           t,
           carried,
           near,
           entering,
-          near === undefined ? anchors?.(t) : undefined,
+          anchor,
         );
         if (none(built.contacts))
           return { ...built, carried, contact: undefined };
+        const stage: ICarryStage | undefined = near?.fits;
+        const seeds: IAutoMovieMotionHumanResolveHumanPosture.INear =
+          near === undefined ? anchor?.contact ?? {} : continued(near.fits.contact, near.tolerance);
+        const arm: AutoMovieHumanLimb | undefined = stage?.prescribeContact;
         const fitted: ReturnType<typeof refit.result> = refit.result(
           posed(built.posture),
           built.contacts,
-          near === undefined ? {} : continued(near.fits.contact, near.tolerance),
+          arm === undefined ? seeds : { ...seeds, [arm]: placedAt(stage!.contact!, arm) },
         );
+        const result = admitted(built.fits, fitted);
+        const fits: ICarryStage = anchor === undefined
+          ? { ...result, contactPose: { ...built.posture, limbs: built.contacts } }
+          : result;
         return {
           ...built,
           carried,
-          fits: admitted(built.fits, fitted),
+          fits,
           posture: fitted.value === null ? built.posture : written(built.posture, fitted.value.pose),
           contacts: fitted.success ? built.contacts : Object.fromEntries(
             Object.entries(built.contacts).filter(([limb]: [string, IAutoMovieHumanLimbGoal]): boolean =>

@@ -36,6 +36,7 @@ import {
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { verifyHumanDrivenGripKeys } from "../object-articulation/verifyHumanDrivenGripKeys";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
@@ -377,7 +378,10 @@ export function prepareCustodyPush<Instant extends string>(
       position: chosen.wrist.point,
       rotation: chosen.wrist.rotation,
     });
-    const contactLocal = AutoMovieCoreQuaternion.rotateVector(
+    const pivot: IAutoMovieVector3 | undefined = handle.length === undefined
+      ? undefined
+      : prepareOffset(context.body, side, "grip", "flat")().point;
+    const contactLocal: IAutoMovieVector3 = pivot ?? AutoMovieCoreQuaternion.rotateVector(
       AutoMovieCoreQuaternion.inverse(wrist.rotation),
       AutoMovieCoreVector3.subtract(handle.frame.translation, wrist.position),
     );
@@ -387,7 +391,10 @@ export function prepareCustodyPush<Instant extends string>(
     const fixed: boolean = freedom.type === "fixed";
     const goal: IHumanLimbKey["goal"] = {
       reach: "exact",
-      point: wrist.position,
+      point: pivot === undefined ? wrist.position : AutoMovieCoreVector3.subtract(
+        handle.frame.translation,
+        AutoMovieCoreQuaternion.rotateVector(wrist.rotation, pivot),
+      ),
       rotation: wrist.rotation,
       bend,
       elbow: "strain",
@@ -407,13 +414,14 @@ export function prepareCustodyPush<Instant extends string>(
         body: context.body,
         limb: `${side}Arm`,
         input: input.name,
+        pivot,
         keys: [
           ...approach,
           ...keys.map(
             (key: IContactKey): IHumanLimbKey => ({
               ...key,
               type: "stop",
-              ...(fixed ? {} : { retainFittedWrist: true }),
+              ...(fixed ? {} : { retainFittedWrist: true, refineContact: true }),
               goal,
             }),
           ),
