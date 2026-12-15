@@ -2,6 +2,22 @@
 
 This document records the upstream references, architecture, tradeoffs, and verification gaps for closing the `@automovie/render`, `@automovie/core` render-inventory, and WebGL2 GPU readback integration gaps across sparse GPU morph packing (`#5149`), zero-boxing typed consumers (`#5148`), live 60 fps `applyShape` editing (`#5154`), and skin readback (`#5151 B7`).
 
+## Fixed digit construction, December 15, 2026
+
+Use `nails.bedded.build` for all ten placed digits. Count fallback lofts through the private builder hook (`9cf5efffb5`, connected in `31f40cc739`). Counting every nail as a loft overstates the work after `e37edbfd0c`. In the fixed assembly, ten direct grids used zero fallback lofts. The separate construction profile at 20:05 KST counted eight lofts across the whole figure and 693.61 ms for the ten nails.
+
+| Change | Design and check |
+| --- | --- |
+| `89bab2d4f4`, `c5ab4eee46`, `e37edbfd0c` | Compile sections on demand and sample an unrelieved digit directly. A relieved part still needs the fitted loft. Check both grids against the scalar surface reader through the cap. |
+| `1f15178184`, `8f6492e853` | Store arc and derivative coefficients together. Check the current and next arc before binary search, following the local seek in Three.js `src/math/Interpolant.js` at `7817146e973c`. Copy each coupled endpoint once. The edited-input regression observed 45 source reads after preparation before the fix and zero afterward. |
+| `c03a391824` | The roll penalty at the nearest angle to zero absolute roll bounds the entire bracket from below. Skip a bracket only when this penalty exceeds the best fitted cost. Preserve ascending tie order. The fixed assembly needed 21,473 turn evaluations, down from 29,200. |
+| `e7dfe56198` | Share `AutoMovieCoreViewChain.ringPoints` between both sampling paths. Prepare sine, cosine and a reusable output buffer per grid. Discard a partial ring on failure. |
+| `aca39bb047` | Project each edge block's two supporting box corners as in Three.js `src/math/Box3.js`, `intersectsPlane`, at `7817146e973c`. Include the final endpoint and wrap edge. Keep the first support point on ties. Fixed digit crest tests visited 12,883,140 edges, down from 34,977,420. |
+
+To reproduce the last comparison, assemble the fixed figure once per in-memory bundle. For each placed digit call `humanF1NailsCreate` with its family, placed frames, default parameters and a fresh section resolver. Compare all returned values with `e7dfe56198` before interpreting time. Three alternating pairs on the shared machine gave 965/660, 742/544 and 610/495 ms for the ten digits, previous/current. All ten outputs matched in each pair. These measurements exclude the rest of construction and rigging. They do not establish real-time generation.
+
+The focused runs passed 74 chain and loft cases at `e7dfe56198` and 15 nail cases at `aca39bb047`. The following historical GPU plans describe a separate scope. No parameter edits or GPU captures were run for these measurements.
+
 ## Upstream References (`D:/github/contributions`)
 
 | Source | Revision | Path | Verified mechanism |
