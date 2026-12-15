@@ -37,6 +37,7 @@ import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../../authoring/AutoMovieMotionHumanRepeat";
+import { span as paceSpan } from "../../action-placement/span";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
@@ -741,54 +742,78 @@ export function act(
     const arm: Plan = plan(nominal);
     if (!arm.success && partnerContact && (pointing || backhand || normalApproach)) {
       const failures: IAutoMovieMotionError[] = [];
-      function remember(trial: string, failed: Extract<Plan, { success: false }>): void {
-        for (const error of failed.errors)
+      // A pace refusal belongs to one arm group. Return it before another
+      // solve overwrites the group's handover or diagnostics copy the error.
+      function needsTime(failed: Extract<Plan, { success: false }>): boolean {
+        if (failed.errors.length !== 1) return false;
+        const timing: ReturnType<typeof paceSpan> = paceSpan(failed.errors[0]);
+        return timing !== undefined && timing.needs > timing.had;
+      }
+      // A direct caller has no pacing pass. It can still take a shorter
+      // path on this clock, keeping the original refusal if none fits.
+      let timingFailure: Plan | undefined = needsTime(arm) ? arm : undefined;
+      if (timingFailure !== undefined && base.handover !== undefined) return timingFailure;
+      function retry(trial: string, request: typeof nominal): Plan | undefined {
+        const result: Plan = plan(request);
+        if (result.success) return result;
+        if (needsTime(result)) {
+          if (base.handover !== undefined) return result;
+          timingFailure ??= result;
+          return undefined;
+        }
+        for (const error of result.errors)
           failures.push({ ...error, reason: `${trial}: ${error.reason}` });
+        return undefined;
       }
       // A free palm can swivel the fingers into the neck before the stroke.
       // Constrain the spin to zero while keeping the opposing normal.
       if (still && firstGoal.freedom?.type === "slab") {
-        const aligned: Plan = plan(armOf(first, {
+        const aligned: Plan | undefined = retry("fixed palm", armOf(first, {
           ...firstGoal,
           freedom: { type: "fixed" },
         }));
-        if (aligned.success) return aligned;
-        remember("fixed palm", aligned);
+        if (aligned !== undefined) return aligned;
       }
       // Keep both motion clocks and the contact fixed. A tap can withdraw
       // through its own lift when the half-hand path crosses the torso.
-      const compact: typeof nominal | undefined = lift > 0 && lift < approachHeight
-        ? armOf(first, firstGoal, lift)
-        : undefined;
-      if (compact !== undefined) {
-        const closer: Plan = plan(compact);
-        if (closer.success) return closer;
-        remember("short approach", closer);
-      }
-      if (p.elbow === undefined) {
-        const elbow: IAutoMovieMotionHumanReach.IElbow =
+      const elbow: IAutoMovieMotionHumanReach.IElbow | undefined =
+        p.elbow !== undefined ? undefined :
           backhand ? { type: "preset", preset: "raised" } : { type: "level" };
-        const alternate: Plan = plan({ ...nominal, elbow });
-        if (alternate.success) return alternate;
-        remember("alternate elbow", alternate);
+      function alternatives(
+        goal: IAutoMovieMotionHumanEffectorGoal,
+        full: typeof nominal,
+        label: string,
+      ): Plan | undefined {
+        const compact: typeof nominal | undefined = lift > 0 && lift < approachHeight
+          ? armOf(first, goal, lift)
+          : undefined;
         if (compact !== undefined) {
-          const closer: Plan = plan({ ...compact, elbow });
-          if (closer.success) return closer;
-          remember("short approach with alternate elbow", closer);
+          const closer: Plan | undefined = retry(label + "short approach", compact);
+          if (closer !== undefined) return closer;
         }
+        if (elbow === undefined) return undefined;
+        const alternate: Plan | undefined = retry(label + "alternate elbow", { ...full, elbow });
+        if (alternate !== undefined || compact === undefined) return alternate;
+        return retry(label + "short approach with alternate elbow", { ...compact, elbow });
       }
+      const alternative: Plan | undefined = alternatives(firstGoal, nominal, "");
+      if (alternative !== undefined) return alternative;
       // A folded thumb can cross the torso when the fingertip approaches
       // squarely. Keep the same touch and clocks, but use the outer half
       // of the legal cone throughout the approach, taps and withdrawal.
       const cone: IAutoMovieMotionHumanEffectorGoal["freedom"] = firstGoal.freedom;
       if (pointing && cone?.type === "cone" && cone.from < cone.to) {
-        const tilted: Plan = plan(armOf(first, {
+        const inclined: IAutoMovieMotionHumanEffectorGoal = {
           ...firstGoal,
           freedom: { ...cone, from: (cone.from + cone.to) / 2 },
-        }, compact === undefined ? approachHeight : lift));
-        if (tilted.success) return tilted;
-        remember("inclined fingertip", tilted);
+        };
+        const full: typeof nominal = armOf(first, inclined);
+        const tilted: Plan | undefined =
+          retry("inclined fingertip", full) ??
+          alternatives(inclined, full, "inclined fingertip with ");
+        if (tilted !== undefined) return tilted;
       }
+      if (timingFailure !== undefined) return timingFailure;
       if (failures.length > 0) {
         const times: string = (["lower", "strokeStart", "strokeEnd", "relax", "end"] as const)
           .filter((key) => key !== "lower" || raised !== undefined)

@@ -62,13 +62,17 @@ export function prepareHumanKeptReachAdmission(
       const theirs: ReturnType<typeof enteringPartner> = enteringPartner(
         placePartner(partnerBones(time)),
       );
-      const depth: number = Math.max(
-        0,
-        ...forward(mine, theirs, ownArm).map((pair) => pair.depth),
-        ...reverse(theirs, mine, intoArm).map((pair) => pair.depth),
-      );
-      if (depth > AutoMovieCoreFilmTolerance.SELF)
-        failures.push({ time, depth });
+      let worst: IPartnerOverlap | undefined;
+      for (const from of ["performer", "partner"] as const) {
+        const readings: ReturnType<typeof forward> = from === "performer"
+          ? forward(mine, theirs, ownArm)
+          : reverse(theirs, mine, intoArm);
+        for (const { depth, pair } of readings)
+          if (depth > (worst?.depth ?? AutoMovieCoreFilmTolerance.SELF))
+            // Every reading beyond the skin allowance has a witness.
+            worst = { time, depth, from, pair: pair! };
+      }
+      if (worst !== undefined) failures.push(worst);
     }
     // Inspect the actual curve inside each solver interval as well as at its
     // ends. The regular swept pass still checks the whole path between poses.

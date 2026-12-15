@@ -2,11 +2,12 @@ import { AutoMovieCoreBoneIndex, AutoMovieCorePhysics } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import type { IHumanArmObstacle } from "../arm-trajectory/kinematics/IHumanArmObstacle";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { prepareTouchRest } from "./prepareTouchRest";
 
@@ -20,29 +21,47 @@ export function prepareTouchPartnerRest(
   region: AutoMovieHumanoidRegion | readonly AutoMovieHumanoidRegion[],
   hand: number,
 ): (bones: IAutoMovieResolvedBones) => () => {
-  clear: IAutoMovieMotionHumanColliders.IPlaced[];
-  rests: IAutoMovieMotionHumanColliders.IPlaced[];
+  clear: IHumanArmObstacle[];
+  rests: IHumanArmObstacle[];
 } {
   const regions = typeof region === "string" ? [region] : region;
   const readers = regions.map((region) =>
     prepareTouchRest(partner, region, hand),
   );
+  // The audit and placement use profile order, including repeated bones.
+  // Bind probes before a partial pose can omit a placed segment. Shape
+  // corners are read separately because clearance can grow the shapes.
+  const parts: readonly IAutoMovieMotionHumanAuditTangleModel.IPart[] =
+    partner.tangle.parts.filter((part) => segments.includes(part.bone));
+  let next: number = 0;
   const place = prepareHumanCollidersPlaced(partner, segments, (segment) => {
     const index = AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone];
-    return readers.some(({ neighbors }) => neighbors[index])
+    const part: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
+      partner.rest[index] === undefined ? undefined : parts[next++];
+    const distances = readers.some(({ neighbors }) => neighbors[index])
       ? segment.shapes.map((shape) =>
           AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
         )
       : undefined;
+    return {
+      distances,
+      boneProbes: part === undefined || part.surface === part.probes.length
+        ? undefined
+        : part.probes.slice(part.surface),
+    };
   });
   return (bones) => {
     const placed = place(bones);
     const lies = readers.map((read) => read.at(bones));
     return () => {
-      const clear: IAutoMovieMotionHumanColliders.IPlaced[] = [];
-      const rests: IAutoMovieMotionHumanColliders.IPlaced[] = [];
-      for (const { prepared, ...segment } of placed)
-        (lies.some((read) => read(segment, prepared)) ? rests : clear).push(segment);
+      const clear: IHumanArmObstacle[] = [];
+      const rests: IHumanArmObstacle[] = [];
+      for (const { prepared, ...segment } of placed) {
+        const obstacle: IHumanArmObstacle = segment;
+        if (prepared.boneProbes !== undefined)
+          obstacle.boneProbes = prepared.boneProbes;
+        (lies.some((read) => read(obstacle, prepared.distances)) ? rests : clear).push(obstacle);
+      }
       return { clear, rests };
     };
   };

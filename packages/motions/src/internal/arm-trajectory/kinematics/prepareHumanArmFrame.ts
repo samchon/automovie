@@ -35,6 +35,7 @@ import { prepareHumanShapeFramingSphere } from "../../pose-clearance/prepareHuma
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import type { IHumanArmHeld } from "./IHumanArmHeld";
+import type { IHumanArmObstacle } from "./IHumanArmObstacle";
 
 /**
  * The frame of a base: what an arm is read against at one instant
@@ -210,7 +211,7 @@ export function prepareHumanArmFrame(
     // segment is one part however many goals of the group name it: two arms
     // laid on one partner each read the partner's colliders, equal records
     // that would otherwise be two parts and count each contact twice.
-    const others: IAutoMovieMotionHumanColliders.IPlaced[] = [];
+    const others: IHumanArmObstacle[] = [];
     // Keep the first occurrence of each source record for rest membership.
     const recordParts = new Map<IAutoMovieMotionHumanColliders.IPlaced, number>();
     for (const segment of base.others) {
@@ -219,6 +220,8 @@ export function prepareHumanArmFrame(
           sameSegment(kept, segment),
       );
       if (known < 0) others.push(segment);
+      else if (segment.boneProbes !== undefined && others[known]!.boneProbes === undefined)
+        others[known] = segment;
       if (!recordParts.has(segment))
         recordParts.set(
           segment,
@@ -458,28 +461,28 @@ export function prepareHumanArmFrame(
       });
     }
     others.forEach(
-      (segment: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
+      (segment: IHumanArmObstacle, i: number): void => {
         let corner: number = 0;
+        function include(probe: IAutoMovieVector3): void {
+          corners.push({
+            point: AutoMovieCoreVector3.add(
+              segment.pose.position,
+              AutoMovieCoreQuaternion.rotateVector(segment.pose.rotation, probe),
+            ),
+            part: model.parts.length + i,
+            corner: corner++,
+            bone: segment.bone,
+          });
+        }
         for (const shape of segment.shapes)
           for (const probe of HumanColliderCorners(shape))
-            corners.push({
-              point: AutoMovieCoreVector3.add(
-                segment.pose.position,
-                AutoMovieCoreQuaternion.rotateVector(
-                  segment.pose.rotation,
-                  AutoMovieCoreVector3.add(
-                    shape.transform.position,
-                    AutoMovieCoreQuaternion.rotateVector(
-                      shape.transform.rotation,
-                      probe,
-                    ),
-                  ),
-                ),
+            include(
+              AutoMovieCoreVector3.add(
+                shape.transform.position,
+                AutoMovieCoreQuaternion.rotateVector(shape.transform.rotation, probe),
               ),
-              part: model.parts.length + i,
-              corner: corner++,
-              bone: segment.bone,
-            });
+            );
+        for (const probe of segment.boneProbes ?? []) include(probe);
       },
     );
     const near: IAutoMovieMotionHumanArmGeometry.IFrame["body"] =

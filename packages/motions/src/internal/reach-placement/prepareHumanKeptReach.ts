@@ -204,7 +204,7 @@ export function prepareHumanKeptReach(
             maximum: AutoMovieCoreFilmTolerance.SELF,
             unit: "m",
           },
-          reason: `the displayed arm overlaps the partner by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s`,
+          reason: `the displayed arm overlaps the partner by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s (${worst.from} ${worst.pair.a} into ${worst.from === "partner" ? "performer" : "partner"} ${worst.pair.b})`,
           fix: "stage the body nearer the touched side or allow more room for the arm",
         }, context.offset + worst.time);
         return warnings.length === 0 ? failed : { ...failed, warnings };

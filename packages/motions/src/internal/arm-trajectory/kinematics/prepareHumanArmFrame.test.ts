@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreRigidTransform } from "@automovie/core";
+import { vclose } from "@automovie/config";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreRigidTransform } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShapeBox,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareTouchPartnerRest } from "../../partner-contact/prepareTouchPartnerRest";
+import { mirroredOthers } from "../human-arm-mirror/mirroredOthers";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import type { IHumanArmHeld } from "./IHumanArmHeld";
@@ -61,6 +66,35 @@ describe("prepareHumanArmFrame", async () => {
   const plain: IAutoMovieMotionHumanArmGeometry.IFrame = frame(base);
   const carried: IAutoMovieMotionHumanArmGeometry.IFrame = frame(base, undefined, held);
   const part: number = body.tangle.parts.length + 2;
+
+  test("a partner's upper arm contributes interior probes in either handedness", () => {
+    const placed = prepareTouchPartnerRest(
+      body, ["rightUpperArm"], "chestLeft", body.measure.hand,
+    )(preparePoseBones(body)(base.pose))();
+    const partner: IHumanArmBase = {
+      pose: base.pose,
+      others: [...placed.clear, ...placed.rests],
+    };
+    const shoulder: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.rightUpperArm]!;
+    const elbow: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex.rightLowerArm]!;
+    for (const mirror of [false, true]) {
+      const input: IHumanArmBase = mirror
+        ? { ...partner, ...mirroredOthers(partner) }
+        : partner;
+      const probes = frame(input).body.filter((probe) =>
+        probe.part >= body.tangle.parts.length &&
+        probe.bone === (mirror ? "leftUpperArm" : "rightUpperArm"),
+      );
+      for (const ratio of [0.25, 0.5, 0.75]) {
+        const expected: IAutoMovieVector3 = {
+          x: (mirror ? -1 : 1) * (shoulder.x + ratio * (elbow.x - shoulder.x)),
+          y: shoulder.y + ratio * (elbow.y - shoulder.y),
+          z: shoulder.z + ratio * (elbow.z - shoulder.z),
+        };
+        assert.ok(probes.some(({ point }) => vclose(point, expected, 1e-12)));
+      }
+    }
+  });
 
   test("nothing held reads the frame it always read", () => {
     assert.deepStrictEqual(frame(base, undefined, undefined), plain);
