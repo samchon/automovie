@@ -57,6 +57,10 @@ export function prepareStrikePosition(
       1 / shin.share - 1,
     );
   }
+  // Adjacent spans share their exact boundary. Keep only the previous
+  // endpoint of the same law and never carry it between preparations.
+  let chamberEnd: IAutoMovieVector3 | undefined;
+  let driveEnd: number | undefined;
   for (let i: number = 0; i < keys.length - 1; ++i) {
     const first: IHumanLimbKey = keys[i]!;
     const last: IHumanLimbKey = keys[i + 1]!;
@@ -75,13 +79,16 @@ export function prepareStrikePosition(
     // keys refined between them keep its rate and line at each join.
     const shaped: readonly IAutoMovieVector3[] | undefined =
       chamber !== undefined && first.time >= windup && last.time <= time
-        ? Array.from({ length: degree + 1 }, (_, j) =>
-            chamber(j === degree ? last.time : first.time + (span * j) / degree),
+        ? Array.from({ length: degree + 1 }, (_: unknown, j: number): IAutoMovieVector3 =>
+            j === 0 && chamberEnd !== undefined ? chamberEnd :
+              chamber(j === degree ? last.time : first.time + (span * j) / degree),
           )
         : undefined;
     const runs: boolean = shaped === undefined && first.time >= windup && last.time <= through;
-    const initial: number = runs ? profile.along(start) : 0;
-    const travel: number = runs ? profile.along(last.time - time) - initial : 0;
+    chamberEnd = shaped?.[degree];
+    const initial: number = runs ? driveEnd ?? profile.along(start) : 0;
+    driveEnd = runs ? profile.along(last.time - time) : undefined;
+    const travel: number = driveEnd === undefined ? 0 : driveEnd - initial;
     const drive: readonly number[] = runs
       ? polynomialThroughReads(
           Array.from({ length: degree + 1 }, (_: unknown, j: number): number =>

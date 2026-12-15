@@ -18,6 +18,7 @@ import { mirrorHumanLimbGoal } from "../bone-symmetry/mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "../bone-symmetry/mirrorHumanPose";
 import { mirrorHumanSide } from "../bone-symmetry/mirrorHumanSide";
 import { HumanLimbFitFrame } from "./HumanLimbFitFrame";
+import type { IHumanLimbTrials } from "./IHumanLimbTrials";
 import type { IHumanLimbView } from "./IHumanLimbView";
 import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
 import { frameHumanLimbGoal } from "./frameHumanLimbGoal";
@@ -28,7 +29,8 @@ import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
 import { prepareSolveHumanLimbChain } from "./prepareSolveHumanLimbChain";
 
 /**
- * Solve one limb fit directly, every time, with no memory of earlier fits.
+ * Solve one limb fit directly. A world-space retry can reuse its original
+ * pose geometry within the request. Each candidate gets a fresh solve.
  *
  * The fit runs on the records it reads and no others (`prepareHumanLimbView`): its
  * chain's, its attachment's and its colliders' bones with their ancestors,
@@ -89,19 +91,33 @@ export function prepareSolveHumanLimbFit({
     near,
     admitted = false,
     incumbent,
+    trials,
   }: Omit<ISolveHumanLimbFitProps, Fixed>): IAutoMovieSeededChainFit => {
-    if (!admitted) admit(pose);
-    const view: IHumanLimbView = read(pose, goal, placed);
+    // A roll or swivel retry changes the target, never its source FK.
+    // A root frame can depend on the goal, so keep those reads independent.
+    let source: IHumanLimbTrials["source"] = frame === "world" ? trials?.source : undefined;
+    if (source !== undefined && (source.body !== body || source.limb !== limb ||
+        source.pose !== pose || source.placed !== placed || source.rival !== rival ||
+        source.goal.on !== goal.on || source.goal.bend !== goal.bend ||
+        source.goal.clear !== goal.clear || source.goal.clearExternal !== goal.clearExternal ||
+        source.goal.clearance !== goal.clearance || source.goal.clearanceOn !== goal.clearanceOn ||
+        source.goal.rests !== goal.rests))
+      source = undefined;
+    if (!admitted && source === undefined) admit(pose);
+    const view: IHumanLimbView = source?.view ?? read(pose, goal, placed);
 
     // The image is read through a fresh reader of its own, so neither the
     // pose's rows nor its image's are recomputed for the other's sake.
-    const image: IAutoMoviePose = left ? mirrorHumanPose(view.pose) : view.pose;
+    const image: IAutoMoviePose = source?.image ?? (left ? mirrorHumanPose(view.pose) : view.pose);
     const asked: IAutoMovieHumanLimbGoal = left
       ? mirrorHumanLimbGoal(goal)
       : goal;
-    const others: readonly AutoMovieHumanSide[] = left
-      ? placed.map(mirrorHumanSide)
-      : placed;
+    const others: readonly AutoMovieHumanSide[] = source?.others ??
+      (left ? placed.map(mirrorHumanSide) : placed);
+    if (trials !== undefined && frame === "world" && source === undefined) {
+      source = { body, limb, pose, placed, goal, rival, view, image, others };
+      trials.source = source;
+    }
     const coming: IAutoMovieVector3 | undefined =
       left && rival !== undefined ? humanArmMirrorFlip(rival) : rival;
 
@@ -125,6 +141,7 @@ export function prepareSolveHumanLimbFit({
       // A held seed starts a swept fit's bounded search; a continued fit has
       // its own seed.
       near === undefined ? incumbent : undefined,
+      source,
     );
     const merged: IAutoMoviePose = merge(
       pose,

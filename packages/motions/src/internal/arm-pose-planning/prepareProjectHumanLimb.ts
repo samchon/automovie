@@ -23,11 +23,13 @@ import type {
 import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { HUMAN_CONTACT_TURN_STEP } from "../contact-freedom/HUMAN_CONTACT_TURN_STEP";
 import { humanContactFreedomAxis } from "../contact-freedom/humanContactFreedomAxis";
 import { prepareCylinderWrist } from "../contact-freedom/prepareCylinderWrist";
 import type { HumanLimbFitPolicy } from "../limb-chain-placement/HumanLimbFitPolicy";
+import type { IHumanLimbTrials } from "../limb-chain-placement/IHumanLimbTrials";
 import { prepareSolveHumanLimbFit } from "../limb-chain-placement/prepareSolveHumanLimbFit";
 
 /** Project a finite model goal. The caller admits authored inputs and checks continuation. */
@@ -41,10 +43,12 @@ export function prepareProjectHumanLimb(
   placed: readonly AutoMovieHumanSide[],
   rival?: IAutoMovieVector3,
   near?: IAutoMovieSwivelNear,
+  trials?: IHumanLimbTrials,
 ) => IAutoMovieSeededChainFit {
   const solve: ReturnType<typeof prepareSolveHumanLimbFit> =
     prepareSolveHumanLimbFit({ body, limb, policy, frame: "world" });
   let readSeed: ReturnType<typeof prepareReadHumanLimbSeed> | undefined;
+  let readReplay: ReturnType<typeof preparePoseBones> | undefined;
   let overshoot: ReturnType<typeof prepareHumanArmOvershoot> | undefined;
   return (
     pose: IAutoMoviePose,
@@ -52,11 +56,15 @@ export function prepareProjectHumanLimb(
     placed: readonly AutoMovieHumanSide[],
     rival?: IAutoMovieVector3,
     near?: IAutoMovieSwivelNear,
+    trials?: IHumanLimbTrials,
   ): IAutoMovieSeededChainFit => {
+    const shared: IHumanLimbTrials | undefined = trials ??
+      (attached.freedom !== undefined && attached.freedom.type !== "fixed" &&
+        attached.rotation !== undefined ? {} : undefined);
     const fitted: IAutoMovieSeededChainFit = rolled(
       attached,
       (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
-        solve({ pose, goal, placed, rival, near }),
+        solve({ pose, goal, placed, rival, near, trials: shared }),
     );
     if (policy !== "key" || near !== undefined || fitted.unseeded !== "alternative" ||
         attached.seed !== undefined || attached.reference !== undefined ||
@@ -75,15 +83,18 @@ export function prepareProjectHumanLimb(
     const seed: IAutoMovieSwivelSeed | null = readSeed(fitted.pose);
     if (seed === null) return fitted;
     const continued: IAutoMovieSeededChainFit = solve({
-      pose, goal: attached, placed, rival,
+      pose, goal: attached, placed, rival, trials: shared,
       near: { ...seed, tolerance: AutoMovieCoreRomTolerance },
     });
     if (continued.seed === null || continued.seed.branch !== seed.branch ||
         continued.seed.vanished || continued.seed.unreached ||
         (continued.value?.overshoot ?? 0) > 0)
       return fitted;
-    const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(continued.pose);
-    const { lower, effector } = body.chains[limb]!.chain;
+    // The replay needs the lower joint, effector and placed obstacles.
+    // Include the fitted arm itself if the caller explicitly listed it.
+    const { upper, lower, effector } = body.chains[limb]!.chain;
+    readReplay ??= preparePoseBones(body, [...body.reads[limb][1].requested, upper, lower]);
+    const shown: IAutoMovieResolvedBones = readReplay(continued.pose);
     const end: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex[effector]]!;
     if (AutoMovieCoreVector3.distance(end.worldPosition, attached.point) >
         AutoMovieCoreFilmTolerance.REFINEMENT ||
@@ -168,6 +179,8 @@ export function prepareProjectHumanLimb(
       });
     }
     function at(turn: number): IAutoMovieSeededChainFit | undefined {
+      // The preferred turn was already rejected by unavailable above.
+      if (turn === free?.start) return undefined;
       const fitted: IAutoMovieSeededChainFit = run(roll(turn));
       return unavailable(fitted) ||
         ((limb === "leftArm" || limb === "rightArm") && fitted.seed?.vanished === true)

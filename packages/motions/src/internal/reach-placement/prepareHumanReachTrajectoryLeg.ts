@@ -133,23 +133,34 @@ export function prepareHumanReachTrajectoryLeg(
     context,
     props,
   );
+  // Invert the sole offset once for a world frame. A moving sole uses
+  // the same closed form at its current observation, before trace and IK.
+  function ankle(at: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
+    const rotation: IAutoMovieQuaternion = align({
+      normal: AutoMovieCoreQuaternion.rotateVector(at.rotation, UP),
+      forward: AutoMovieCoreQuaternion.rotateVector(at.rotation, FORWARD),
+    });
+    return {
+      position: AutoMovieCoreVector3.subtract(
+        at.position,
+        AutoMovieCoreQuaternion.rotateVector(rotation, contact),
+      ),
+      rotation,
+    };
+  }
+  const fixed: IAutoMovieRigidTransform | undefined =
+    frame.fixed === undefined ? undefined : ankle(frame.fixed);
   const read: HumanReachTrajectoryRead = prepareHumanReachGoalSample(frame, knee, props.trace, (
     _posture: IAutoMovieMotionHumanPosture,
     t: number,
     at: IAutoMovieRigidTransform,
     bend: IAutoMovieVector3,
   ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => {
-    const rotation: IAutoMovieQuaternion = align({
-      normal: AutoMovieCoreQuaternion.rotateVector(at.rotation, UP),
-      forward: AutoMovieCoreQuaternion.rotateVector(at.rotation, FORWARD),
-    });
+    const { position: point, rotation }: IAutoMovieRigidTransform = fixed ?? ankle(at);
     const freedom: ReturnType<typeof free> = free(t, at.position, rotation);
     if (!freedom.success) return freedom;
     const value: IAutoMovieHumanLimbGoal = {
-      point: AutoMovieCoreVector3.subtract(
-        at.position,
-        AutoMovieCoreQuaternion.rotateVector(rotation, contact),
-      ),
+      point,
       rotation,
       bend,
       contact,

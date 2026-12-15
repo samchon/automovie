@@ -21,6 +21,7 @@ import type {
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
+import type { IHumanLimbTrials } from "../limb-chain-placement/IHumanLimbTrials";
 import { prepareHumanLimbGoalWorld } from "../limb-chain-placement/prepareHumanLimbGoalWorld";
 import type { IFixedWrist } from "./IFixedWrist";
 
@@ -66,6 +67,7 @@ export function prepareFitHumanFixedWrist(
       pose,
       goal,
     );
+    const trials: IHumanLimbTrials = {};
     const result: ReturnType<typeof fit> = fit(
       pose,
       wristGoal,
@@ -73,6 +75,7 @@ export function prepareFitHumanFixedWrist(
       undefined,
       undefined,
       filmTime,
+      trials,
     );
     if (!result.success) return result;
     function measure(fitted: IAutoMovieSeededChainFit): IFixedWrist {
@@ -120,6 +123,7 @@ export function prepareFitHumanFixedWrist(
             tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
           },
           filmTime,
+          trials,
         );
         if (!trial.success || trial.value.seed?.branch !== seed.branch ||
             trial.value.seed.vanished || trial.value.seed.unreached) continue;
@@ -131,7 +135,7 @@ export function prepareFitHumanFixedWrist(
     // existing strain solver for the legal pose with least turn error.
     if (wristGoal.elbow === undefined) {
       const ranked: ReturnType<typeof fit> = fit(
-        pose, { ...wristGoal, elbow: "strain" }, placed, undefined, undefined, filmTime,
+        pose, { ...wristGoal, elbow: "strain" }, placed, undefined, undefined, filmTime, trials,
       );
       if (ranked.success) {
         const checked: IFixedWrist = measure(ranked.value);

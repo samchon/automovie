@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanLimbFitPolicy } from "../limb-chain-placement/HumanLimbFitPolicy";
+import type { IHumanLimbTrials } from "../limb-chain-placement/IHumanLimbTrials";
 import { prepareAdmitHumanLimbGoal } from "../limb-chain-placement/prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "../limb-chain-placement/prepareAdmitHumanLimbReach";
 import { readHumanLimbFit } from "../limb-chain-placement/readHumanLimbFit";
@@ -55,7 +56,7 @@ import { prepareProjectHumanLimb } from "./prepareProjectHumanLimb";
  * wrist will be, while it is still to be fitted, and a nearby fit of the same
  * limb to continue (omitted, the fit is solved cold), of the pose with the limb
  * fitted, and the seed that continues it.
- * The optional final argument locates findings at the supplied film second.
+ * Film time locates findings. A fixed wrist can share its source across trials.
  * Refuses when a continued arm's arc of swivels admitting the
  * hand's asked turn vanished (`IAutoMovieSwivelSeed.vanished`); a `parameter`
  * refusal on `<limb>.<field>` for a goal with a coordinate that is not
@@ -78,6 +79,7 @@ export function prepareFitHumanLimb(
   rival?: IAutoMovieVector3,
   near?: IAutoMovieSwivelNear,
   filmTime?: number,
+  trials?: IHumanLimbTrials,
 ) => IAutoMovieResult<IAutoMovieSeededChainFit, IAutoMovieMotionError, null> {
   const admitGoal: ReturnType<typeof prepareAdmitHumanLimbGoal> =
     prepareAdmitHumanLimbGoal(limb);
@@ -90,6 +92,7 @@ export function prepareFitHumanLimb(
     rival?: IAutoMovieVector3,
     near?: IAutoMovieSwivelNear,
     filmTime?: number,
+    trials?: IHumanLimbTrials,
   ): IAutoMovieResult<IAutoMovieSeededChainFit, IAutoMovieMotionError, null> => {
     const valid: ReturnType<typeof admitGoal> = admitGoal(attached, filmTime);
     if (!valid.success) return valid;
@@ -105,6 +108,7 @@ export function prepareFitHumanLimb(
       placed,
       rival,
       near,
+      trials,
     );
     return withContactWarnings(
       readHumanLimbFit(limb, fit, filmTime),
