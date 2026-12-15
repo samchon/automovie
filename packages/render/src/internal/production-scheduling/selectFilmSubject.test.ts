@@ -24,6 +24,7 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
+import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
 import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
 import { filmEffectWorld } from "../test/engine/filmEffectWorld";
 import { selectFilmSubject } from "./selectFilmSubject";
@@ -64,6 +65,26 @@ function film(
 }
 
 describe("selectFilmSubject", (): void => {
+  test("releases collision state when a retained production is unmounted", async (): Promise<void> => {
+    const source: ReturnType<typeof film> = film();
+    const production: IAutoMovieRenderFilmProduction = await source.film.create();
+    const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", {
+      ...source.film,
+      create: async (): Promise<IAutoMovieRenderFilmProduction> => production,
+    }).create();
+    try {
+      mounted.inspectPlaced?.({
+        scene: mounted.scene, camera: mounted.camera, width: 320, height: 320,
+        time: { filmTime: 0 }, mode: "delivery",
+      });
+      assert.ok(FILM_COLLISION_CACHES.has(production));
+    } finally {
+      mounted.dispose();
+    }
+    assert.equal(source.record.disposed, 1);
+    assert.equal(FILM_COLLISION_CACHES.has(production), false);
+  });
+
   test("clamps every film-time reader into the film's closed interval and keeps the shot-local second", async (): Promise<void> => {
     const { film: source, record } = film();
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", source).create();

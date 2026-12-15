@@ -19,6 +19,7 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
+import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
 import { detectHumanAttentionPose } from "../production-admission/detectHumanAttentionPose";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
@@ -299,7 +300,10 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): Promise<void> => seekShot(shot, time, clamp(seconds)),
             }),
-        dispose: (): void => production.dispose(),
+        dispose: (): void => {
+          FILM_COLLISION_CACHES.delete(production);
+          return production.dispose();
+        },
       };
       const softPropsAt: IAutoMovieRenderFilmProduction<VerdictSource>["softPropsAt"] =
         production.softPropsAt?.bind(production);

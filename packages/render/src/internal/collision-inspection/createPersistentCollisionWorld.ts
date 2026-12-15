@@ -161,6 +161,8 @@ export function createPersistentCollisionWorld(
         isInstancedMesh(object)
       ) {
         unsupportedForPersistent = true;
+        // Only the path to this blocker needs validation on the next draw.
+        break;
       } else {
         meshEntries.push({
           mesh: object,

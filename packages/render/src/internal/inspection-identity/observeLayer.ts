@@ -36,6 +36,7 @@ export function observeLayer(
   collect: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts,
   onSettled?: (settled: IObserveLayerSettled) => void,
   pairCache?: Map<string, IRigidPairCacheEntry>,
+  stalePairs?: Set<string>,
 ): void {
   const required: boolean = layer.required ?? false;
   const shotPath: string | undefined =
@@ -222,9 +223,10 @@ export function observeLayer(
       cached.separation === hit.separation &&
       sameMatrix16(cached.worldA, snapA!.world.elements) &&
       sameMatrix16(cached.worldB, snapB!.world.elements)
-    )
+    ) {
       outcome = cached.outcome;
-    else {
+      stalePairs?.delete(cacheKey!);
+    } else {
       outcome = resolveCollisionHit({
         hit,
         surfaces: collected.surfaces,
@@ -239,7 +241,8 @@ export function observeLayer(
         snapA !== undefined &&
         snapB !== undefined &&
         (outcome.success || outcome.type !== "budget")
-      )
+      ) {
+        stalePairs?.delete(cacheKey);
         pairCache!.set(cacheKey, {
           topologyA: snapA.topology,
           topologyB: snapB.topology,
@@ -251,6 +254,7 @@ export function observeLayer(
           separation: hit.separation,
           outcome,
         });
+      }
     }
     if (outcome.success && outcome.type === "permitted") {
       report(

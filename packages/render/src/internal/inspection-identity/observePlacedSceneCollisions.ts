@@ -38,6 +38,8 @@ export function observePlacedSceneCollisions(
   if (!Object.values(budget).every((n: number): boolean => n >= 0))
     throw new Error("Invalid placed collision clock or work limit");
   const layers: Set<string> = new Set();
+  const stalePairs: Set<string> | undefined =
+    pairCache?.size ? new Set(pairCache.keys()) : undefined;
   for (const layer of props.layers) {
     if (!layer.id.trim() || layers.has(layer.id))
       throw new Error(
@@ -59,8 +61,8 @@ export function observePlacedSceneCollisions(
         if (world === undefined || world.root !== layer.root ||
             !syncPersistentCollisionWorld(world, layer.opaque))
           world = createPersistentCollisionWorld(layer.root, layer.id, cache.readings, layer.opaque);
+        cache.worlds.set(layer.id, world);
         if (!world.unsupportedForPersistent) {
-          cache.worlds.set(layer.id, world);
           const observed: ReturnType<typeof observePersistentLayerCollisions> =
             observePersistentLayerCollisions(world, props, layer);
           for (const finding of observed.result.findings) findings.push(finding);
@@ -68,8 +70,7 @@ export function observePlacedSceneCollisions(
           onSettled?.(observed.settled);
           continue;
         }
-      }
-      cache.worlds.delete(layer.id);
+      } else cache.worlds.delete(layer.id);
     }
     observeLayer(
       props,
@@ -80,8 +81,11 @@ export function observePlacedSceneCollisions(
       collect,
       onSettled,
       pairCache,
+      stalePairs,
     );
   }
+  if (stalePairs !== undefined && pairCache !== undefined)
+    for (const key of stalePairs) pairCache.delete(key);
   if (cache !== undefined)
     for (const id of cache.worlds.keys())
       if (!layers.has(id)) cache.worlds.delete(id);

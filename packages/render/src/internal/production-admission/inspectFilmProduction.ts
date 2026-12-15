@@ -227,10 +227,11 @@ export function inspectFilmProduction(
               }
             : {}),
         });
+  // A separately placed transition shot cannot seed the main timeline.
   if (
     canReuseSettled &&
+    sweep !== undefined &&
     endInstant === undefined &&
-    props.fps !== undefined &&
     settledEnd !== undefined &&
     settledEnd.size === layers.length
   )
@@ -247,6 +248,7 @@ export function inspectFilmProduction(
     );
   cache.previous =
     canReuseSettled &&
+    sweep !== undefined &&
     props.fps !== undefined &&
     endInstant !== undefined &&
     isSnapshottedInstant(endInstant)

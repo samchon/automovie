@@ -9,8 +9,12 @@ import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspe
 import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import { stockOpaqueDepthMaterial } from "../camera-inspection/stockOpaqueDepthMaterial";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
+import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
+import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import { SETTLED_COLLISION_LIMITS } from "../production-admission/SETTLED_COLLISION_LIMITS";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
+import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
+import type { IRigidPairCacheEntry } from "./IRigidPairCacheEntry";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
 import { bindCollisionIntangible } from "./bindCollisionIntangible";
 import { createPersistentCollisionWorld } from "./createPersistentCollisionWorld";
@@ -19,6 +23,72 @@ import { observePersistentLayerCollisions } from "./observePersistentLayerCollis
 import { syncPersistentCollisionWorld } from "./syncPersistentCollisionWorld";
 
 describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
+  test("a cached batch blocker keeps live collection and retains only current rigid hits", async (): Promise<void> => {
+    const geometry: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
+      await AutoMovieCorePhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const batch: THREE.InstancedMesh = new THREE.InstancedMesh(box, material, 1);
+    const first: THREE.Mesh = new THREE.Mesh(box, material);
+    const second: THREE.Mesh = new THREE.Mesh(box, material);
+    batch.name = "batch";
+    first.name = "first";
+    second.name = "second";
+    second.position.x = 0.8;
+    batch.setMatrixAt(0, new THREE.Matrix4().makeTranslation(8, 0, 0));
+    scene.add(batch, first, second);
+    const production: IAutoMovieRenderFilmProduction<unknown> = {
+      scene, camera, seek: (): void => {}, dispose: (): void => {},
+    };
+    function read(name: string): IFilmProductionCollisionCache {
+      scene.updateMatrixWorld(true);
+      function inspect(source: IAutoMovieRenderFilmProduction<unknown>): IAutoMovieInspectionDiagnostics {
+        return inspectFilmProduction({
+          name, production: source, geometry,
+          sample: { scene, camera, time: { filmTime: 0 }, width: 320, height: 320, mode: "delivery" },
+        });
+      }
+      assert.deepEqual(inspect(production), inspect({ ...production }));
+      return FILM_COLLISION_CACHES.get(production)!;
+    }
+    try {
+      const cache: IFilmProductionCollisionCache = read("set");
+      const blocked: IPersistentCollisionWorld = cache.worlds.get("set")!;
+      assert.ok(blocked.unsupportedForPersistent);
+      assert.equal(cache.pairCache.size, 1);
+      const pair: IRigidPairCacheEntry = [...cache.pairCache.values()][0]!;
+      batch.setMatrixAt(0, new THREE.Matrix4().makeTranslation(-0.8, 0, 0));
+      read("set");
+      assert.equal(cache.worlds.get("set"), blocked);
+      assert.equal([...cache.pairCache.values()][0], pair);
+      second.position.x = 4;
+      read("set");
+      assert.equal(cache.pairCache.size, 0);
+      second.position.x = 0.8;
+      read("set");
+      assert.equal(cache.pairCache.size, 1);
+      read("other");
+      assert.equal(cache.worlds.has("set"), false);
+      assert.equal(cache.pairCache.size, 1);
+      batch.visible = false;
+      read("other");
+      assert.equal(cache.worlds.get("other")?.unsupportedForPersistent, false);
+      assert.equal(cache.pairCache.size, 0);
+      batch.visible = true;
+      read("other");
+      assert.ok(cache.worlds.get("other")?.unsupportedForPersistent);
+      scene.remove(batch);
+      read("other");
+      assert.equal(cache.worlds.get("other")?.unsupportedForPersistent, false);
+    } finally {
+      batch.dispose();
+      box.dispose();
+      material.dispose();
+    }
+  });
+
   test("reuses a fixed contact across authored layers and regrades film-clock windows on seeks", async (): Promise<void> => {
     const native: Awaited<ReturnType<typeof AutoMovieCorePhysicalGeometry.prepare>> =
       await AutoMovieCorePhysicalGeometry.prepare();
