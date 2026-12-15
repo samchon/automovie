@@ -71,13 +71,23 @@ describe("prepareHumanMouthLiningQuery", (): void => {
     // Returned closure must never re-read triangle indices or rebuild topology per pose.
     assert.equal(indexReads, readsAfterPrepare);
 
-    // Simultaneously held pose closures must stay independent and match exact signed queries.
+    // Snapshot isolation: mutating caller-owned indices and posed arrays after
+    // closure creation must not corrupt already-prepared pose queries or future poses.
+    const refPositionsA: number[] = Array.from(posedA.subarray(3));
+    const refPositionsB: number[] = Array.from(posedB.subarray(3));
+    const refPositionsC: number[] = Array.from(posedC.subarray(3));
+    const refRawIndices: number[] = rawIndices.slice();
+    posedA.fill(99);
+    rawIndices.fill(0);
+
+    // Interleaved and reversed evaluations across simultaneously held closures
+    // must match independent createSignedMeshQuery references to <= 1e-12.
     const probe: readonly [number, number, number] = [0.5, 0.5, 0.8];
     const refA: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
       AutoMovieCoreGeometry.createSignedMeshQuery(
         {
-          positions: Array.from(posedA.subarray(3)),
-          indices: rawIndices,
+          positions: refPositionsA,
+          indices: refRawIndices,
           normals: null,
           uvs: null,
           skin: null,
@@ -87,8 +97,8 @@ describe("prepareHumanMouthLiningQuery", (): void => {
     const refB: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
       AutoMovieCoreGeometry.createSignedMeshQuery(
         {
-          positions: Array.from(posedB.subarray(3)),
-          indices: rawIndices,
+          positions: refPositionsB,
+          indices: refRawIndices,
           normals: null,
           uvs: null,
           skin: null,
@@ -98,8 +108,8 @@ describe("prepareHumanMouthLiningQuery", (): void => {
     const refC: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
       AutoMovieCoreGeometry.createSignedMeshQuery(
         {
-          positions: Array.from(posedC.subarray(3)),
-          indices: rawIndices,
+          positions: refPositionsC,
+          indices: refRawIndices,
           normals: null,
           uvs: null,
           skin: null,
@@ -107,9 +117,14 @@ describe("prepareHumanMouthLiningQuery", (): void => {
         { boundary: "open" },
       );
 
+    assert.ok(Math.abs(qC(probe).signedDistance - refC(probe).signedDistance) <= 1e-12);
     assert.ok(Math.abs(qA(probe).signedDistance - refA(probe).signedDistance) <= 1e-12);
     assert.ok(Math.abs(qB(probe).signedDistance - refB(probe).signedDistance) <= 1e-12);
-    assert.ok(Math.abs(qC(probe).signedDistance - refC(probe).signedDistance) <= 1e-12);
+    assert.ok(Math.abs(qA(probe).signedDistance - refA(probe).signedDistance) <= 1e-12);
+    // Calling queryAtPose again after rawIndices was mutated must still use frozen topology.
+    const qD: (point: readonly number[]) => IAutoMovieSignedMeshQueryHit =
+      queryAtPose(makePosed(0.2));
+    assert.ok(Math.abs(qD(probe).signedDistance - refA(probe).signedDistance) <= 1e-12);
     assert.equal(indexReads, readsAfterPrepare);
   });
 });

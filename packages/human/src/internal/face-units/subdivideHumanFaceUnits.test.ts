@@ -182,6 +182,19 @@ describe("subdivideHumanFaceUnits", (): void => {
     assert.equal(polygonReads, readsAfterCold);
     assert.ok(Math.abs(subB.positions[0]! - (subA.positions[0]! + 0.1)) <= 1e-12);
 
+    // Interleaved level switch (0 then back to LEVELS) caches each level independently
+    // and reverts exact positions when warpedA is supplied again.
+    subdivideHumanFaceUnits(firstUnits, warpedA, 0);
+    const readsAfterLevel0: number = polygonReads;
+    const subARepeat: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      firstUnits,
+      warpedA,
+      LEVELS,
+    );
+    assert.equal(polygonReads, readsAfterLevel0);
+    for (let i: number = 0; i < subA.positions.length; ++i)
+      assert.ok(Math.abs(subARepeat.positions[i]! - subA.positions[i]!) <= 1e-12);
+
     // A distinct units instance must rebuild its own stencil without stale reuse.
     const secondUnits: IHumanFaceUnits = trackedUnits(grid(4, H));
     subdivideHumanFaceUnits(
@@ -189,6 +202,6 @@ describe("subdivideHumanFaceUnits", (): void => {
       Float64Array.from(secondUnits.positions),
       LEVELS,
     );
-    assert.ok(polygonReads > readsAfterCold);
+    assert.ok(polygonReads > readsAfterLevel0);
   });
 });

@@ -32,7 +32,14 @@ export function prepareHumanTongueLiningQuery(
     topologyCache === undefined
       ? undefined
       : openSheetTopologyCache.get(topologyCache.key);
-  if (topology === undefined) {
+  if (
+    topology === undefined ||
+    (topologyCache !== undefined &&
+      (topology.restPositionsRef !== topologyCache.restPositions ||
+        topology.restPositionsLength !== topologyCache.restPositions.length ||
+        topology.indicesRef !== indices ||
+        topology.indicesLength !== indices.length))
+  ) {
     topology = buildOpenSheetTopology(
       topologyCache === undefined ? restPositions : topologyCache.restPositions,
       indices,
@@ -41,6 +48,7 @@ export function prepareHumanTongueLiningQuery(
       openSheetTopologyCache.set(topologyCache.key, topology);
   }
   const {
+    vertexCount,
     triCount,
     weldedCount,
     edgeTotal,
@@ -85,6 +93,10 @@ export function prepareHumanTongueLiningQuery(
   }
 
   function refit(positions: ArrayLike<number>): void {
+    if (Math.floor(positions.length / 3) < vertexCount)
+      throw new Error(
+        `Signed mesh refit requires at least ${vertexCount} vertices, received ${Math.floor(positions.length / 3)}.`,
+      );
     vertexNormalRaw.fill(0);
     edgeNormalRaw.fill(0);
     recentTri = -1;
@@ -818,6 +830,11 @@ export function prepareHumanTongueLiningQuery(
  * smoothly warped realization of the same source mesh.
  */
 interface IOpenSheetTopology {
+  readonly vertexCount: number;
+  readonly restPositionsRef: ArrayLike<number>;
+  readonly restPositionsLength: number;
+  readonly indicesRef: ArrayLike<number>;
+  readonly indicesLength: number;
   readonly triCount: number;
   readonly weldedCount: number;
   readonly edgeTotal: number;
@@ -1226,6 +1243,11 @@ function buildOpenSheetTopology(
   }
 
   return {
+    vertexCount,
+    restPositionsRef: restPositions,
+    restPositionsLength: restPositions.length,
+    indicesRef: indices,
+    indicesLength: indices.length,
     triCount,
     weldedCount,
     edgeTotal,

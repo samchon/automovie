@@ -39,6 +39,7 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
 import { deriveHumanLidMargins } from "./deriveHumanLidMargins";
 import { deriveHumanLidRig } from "./deriveHumanLidRig";
 import { extendHumanLidShares } from "./extendHumanLidShares";
+import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
 import { prepareHumanLidChords } from "./prepareHumanLidChords";
 import { prepareHumanLidSurface } from "./prepareHumanLidSurface";
 import { prepareHumanLidTargets } from "./prepareHumanLidTargets";
@@ -1410,6 +1411,52 @@ describe("blendHumanSkinMotions", (): void => {
     assert.equal(rig.sides[0]!.vertices.length, 4);
     // Out-of-reach Z vertices must be rejected by `Math.abs(dz) > reach` before reading X/Y.
     assert.equal(distantXReads, 0);
+  });
+
+  test("closure-prepare guard: prepareHumanGlobeRadius reads zero globe positions after preparation and isolates caller mutations", (): void => {
+    // Three meridian rings tracing a non-spherical profile (bulging anterior cornea
+    // at +X = 0.013, equator radius 0.012, posterior pole at -X = -0.012).
+    const rawGlobe: number[] = [
+      0.013, 0, 0,
+      0, 0.012, 0,
+      0, 0, 0.012,
+      -0.012, 0, 0,
+    ];
+    let reads: number = 0;
+    const trackedGlobe: ArrayLike<number> = new Proxy(rawGlobe, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && Number.isInteger(Number(prop))) ++reads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const radiusFn: (x: number, y: number, z: number) => number =
+      prepareHumanGlobeRadius(trackedGlobe);
+    const readsAfterPrepare: number = reads;
+    assert.ok(readsAfterPrepare > 0);
+
+    // Mutate caller positions after preparation to verify snapshot isolation.
+    rawGlobe.fill(0);
+
+    // Shuffled/reversed queries across anterior pole, equator, posterior pole and oblique rays.
+    const probes: readonly { dir: readonly [number, number, number]; expected: number }[] = [
+      { dir: [-1, 0, 0], expected: 0.012 },
+      { dir: [1, 0, 0], expected: 0.013 },
+      { dir: [0, 1, 0], expected: 0.012 },
+      { dir: [0, 0, -1], expected: 0.012 },
+      // 45-degree anterior ray meets the segment from (0.013, 0) to (0, 0.012):
+      // t/sqrt(2) * (1/0.013 + 1/0.012) = 1 -> t = sqrt(2) / (1/0.013 + 1/0.012).
+      { dir: [1, 1, 0], expected: Math.SQRT2 / (1 / 0.013 + 1 / 0.012) },
+      { dir: [-1, 0, 1], expected: Math.SQRT2 * 0.006 },
+      { dir: [1, 0, 0], expected: 0.013 },
+    ];
+    for (const p of probes) {
+      const actual: number = radiusFn(p.dir[0], p.dir[1], p.dir[2]);
+      assert.ok(
+        Math.abs(actual - p.expected) <= 1e-12,
+        `dir=${p.dir.join(",")} expected ${p.expected}, got ${actual}`,
+      );
+    }
+    assert.equal(reads, readsAfterPrepare);
   });
 });
 

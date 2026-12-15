@@ -289,11 +289,50 @@ describe("prepareHumanTongueLiningQuery", (): void => {
         restPositions: basePositions,
       });
     assert.equal(indexReads, readsAfterCold);
-    assert.ok(Math.abs(q2.query([0.5, 0.5, 0.5]).signedDistance - 0.25) <= 1e-12);
+    const hit2a: ReturnType<typeof q2.query> = q2.query([0.5, 0.5, 0.5]);
+    assert.ok(Math.abs(hit2a.signedDistance - 0.25) <= 1e-12);
+
+    // Result ownership & snapshot isolation: mutating caller positions or running
+    // another query must not mutate previously returned hits or q2's refitted surface.
+    shiftedPositions.fill(99);
+    const hit2b: ReturnType<typeof q2.query> = q2.query([0.5, 0.5, 0.75]);
+    assert.ok(Math.abs(hit2a.signedDistance - 0.25) <= 1e-12);
+    assert.ok(Math.abs(hit2a.point[2]! - 0.25) <= 1e-12);
+    assert.ok(Math.abs(hit2b.signedDistance - 0.5) <= 1e-12);
+    assert.notEqual(hit2a.point, hit2b.point);
+    assert.notEqual(hit2a.normal, hit2b.normal);
+
+    // Stale-input invalidation: reusing keyA with a different indices array
+    // (reversed winding flips normal sign) must rebuild topology instead of serving stale cache.
+    const reversedIndices: readonly number[] = [0, 2, 1, 0, 3, 2];
+    let reversedReads: number = 0;
+    const trackedReversed: ArrayLike<number> = new Proxy(reversedIndices, {
+      get(target: readonly number[], prop: string | symbol): unknown {
+        if (prop === "0") ++reversedReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const qReversed: ReturnType<typeof prepareHumanTongueLiningQuery> =
+      prepareHumanTongueLiningQuery(basePositions, trackedReversed, {
+        key: keyA,
+        restPositions: basePositions,
+      });
+    assert.ok(reversedReads > 0);
+    assert.ok(Math.abs(qReversed.query([0.5, 0.5, 0.5]).signedDistance + 0.5) <= 1e-12);
+
+    // Stale-input invalidation: reusing keyA with a different restPositions buffer
+    // must also invalidate and rebuild cleanly.
+    const altRest: Float64Array = Float64Array.from(basePositions);
+    const readsBeforeAlt: number = reversedReads;
+    prepareHumanTongueLiningQuery(altRest, trackedReversed, {
+      key: keyA,
+      restPositions: altRest,
+    });
+    assert.ok(reversedReads > readsBeforeAlt);
 
     // Distinct key must build its own topology cleanly.
     const keyB: object = {};
-    prepareHumanTongueLiningQuery(shiftedPositions, trackedIndices, {
+    prepareHumanTongueLiningQuery(basePositions, trackedIndices, {
       key: keyB,
       restPositions: basePositions,
     });

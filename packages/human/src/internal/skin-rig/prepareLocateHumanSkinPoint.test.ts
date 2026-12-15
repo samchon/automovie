@@ -108,18 +108,34 @@ describe("prepareLocateHumanSkinPoint", (): void => {
     const coordAfterFirst: number = coordReads;
     assert.ok(idxAfterFirst > 0 && coordAfterFirst > 0);
 
-    // Subsequent exact-vertex and off-vertex queries must never touch raw mesh arrays again.
-    for (let k: number = 0; k < 20; ++k) {
-      const s: number = k % 2 === 0 ? 0 : 0.1 + k * 0.03;
-      const ph: number = k % 2 === 0 ? 0 : 0.15 + k * 0.02;
+    // Snapshot isolation: mutating raw caller arrays after the lazy chart build
+    // must not alter cached lookup tables.
+    rawCoordinates.fill(99);
+    rawIndices.fill(0);
+
+    // Shuffled and reversed exact-corner and off-vertex queries must match
+    // exact analytic barycentric weights with zero additional index or coordinate reads.
+    const checks: readonly {
+      station: number;
+      phase: number;
+      expectedVerts: readonly [number, number, number];
+      expectedWeights: readonly [number, number, number];
+    }[] = [
+      { station: 5.25, phase: 0.25, expectedVerts: [4, 5, 6], expectedWeights: [0.5, 0.25, 0.25] },
+      { station: 0.75, phase: 0.75, expectedVerts: [1, 3, 2], expectedWeights: [0.25, 0.5, 0.25] },
+      { station: 0, phase: 0, expectedVerts: [0, 1, 2], expectedWeights: [1, 0, 0] },
+      { station: 5, phase: 1, expectedVerts: [4, 5, 6], expectedWeights: [0, 0, 1] },
+      { station: 0.25, phase: 0.25, expectedVerts: [0, 1, 2], expectedWeights: [0.5, 0.25, 0.25] },
+    ];
+    for (const c of checks) {
       const pt: IAutoMovieHumanSkinPoint = locate({
         owner: "skin",
-        station: s,
-        phase: ph,
+        station: c.station,
+        phase: c.phase,
       });
-      assert.ok(
-        nclose(pt.weights[0] + pt.weights[1] + pt.weights[2], 1, 1e-12),
-      );
+      assert.deepEqual(pt.vertices, c.expectedVerts);
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(nclose(pt.weights[k]!, c.expectedWeights[k]!, 1e-12));
     }
     assert.equal(indexReads, idxAfterFirst);
     assert.equal(coordReads, coordAfterFirst);

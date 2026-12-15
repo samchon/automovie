@@ -20,6 +20,9 @@ export function prepareHumanMouthLiningQuery(
 ): (posed: Float64Array) => (point: readonly number[]) => IAutoMovieSignedMeshQueryHit {
   const { indices, vertices }: IHumanMouthLining = lining;
   const vertexIds: Int32Array = Int32Array.from(vertices);
+  // Snapshot indices once during preparation so later caller mutation of
+  // `lining.indices` cannot invalidate or stale-alias cached open-sheet topology.
+  const frozenIndices: Int32Array = Int32Array.from(indices);
   const count: number = vertexIds.length;
   const restBody: ArrayLike<number> =
     readPreparedMeshBuffers(prepared.bodyMesh)?.positions ??
@@ -34,10 +37,10 @@ export function prepareHumanMouthLiningQuery(
   }
   // Warm the immutable open-sheet topology (exact weld, manifold check, static
   // preorder BVH) once at prepare time under a private key; each posed call
-  // refits a fresh coordinate buffer in O(F) without re-reading `indices` or
-  // aliasing previously returned query closures.
+  // refits a fresh coordinate buffer in O(F) without re-reading `lining.indices`
+  // or aliasing previously returned query closures.
   const topologyKey: object = {};
-  prepareHumanTongueLiningQuery(restPositions, indices, {
+  prepareHumanTongueLiningQuery(restPositions, frozenIndices, {
     key: topologyKey,
     restPositions,
   });
@@ -50,7 +53,7 @@ export function prepareHumanMouthLiningQuery(
       positions[dstOff + 1] = posed[srcOff + 1]!;
       positions[dstOff + 2] = posed[srcOff + 2]!;
     }
-    return prepareHumanTongueLiningQuery(positions, indices, {
+    return prepareHumanTongueLiningQuery(positions, frozenIndices, {
       key: topologyKey,
       restPositions,
     }).query;

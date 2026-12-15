@@ -424,6 +424,14 @@ test("work-count guard: repeated positions() queries at constant poseRevision re
     for (let i: number = 0; i < p4.length; ++i)
       maxDiff = Math.max(maxDiff, Math.abs(p4[i]! - snap1[i]!));
     assert.ok(maxDiff > 1e-5, `expected jawOpen update, maxDiff=${maxDiff}`);
+
+    // Reverting jawOpen back to 0.4 must restore snap1 to <= 1e-12 and re-cache.
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.4 } }).success);
+    const p6: Float64Array = instance.positions();
+    const p7: Float64Array = instance.positions();
+    assert.equal(p7, p6);
+    for (let i: number = 0; i < p6.length; ++i)
+      assert.ok(Math.abs(p6[i]! - snap1[i]!) <= 1e-12);
   } finally {
     instance.dispose();
   }
