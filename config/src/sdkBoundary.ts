@@ -7,13 +7,9 @@ import {
   type Symbol as ExportedSymbol,
 } from "typescript/unstable/sync";
 
-export interface ISdkInventory {
-  errors: string[];
-  privateDeclarations: string[];
-  internalAliases: string[];
-  publicFiles: number;
-  rootExports: number;
-}
+import type { ISdkInventory } from "./ISdkInventory.ts";
+import { sdkRelativePath as relativePath } from "./sdkRelativePath.ts";
+import { sdkSourceLocation as location } from "./sdkSourceLocation.ts";
 
 /** Compare declaration identities, including merged namespaces and renamed exports. */
 export function inspectSdk(
@@ -179,37 +175,10 @@ function collectBinding(name: ts.BindingName, names: ts.Node[]): void {
   if (ts.isIdentifier(name)) names.push(name);
   else
     for (const element of name.elements)
-      if (ts.isBindingElement(element)) collectBinding(element.name, names);
-}
-
-/** Inspect actual module references, including dynamic imports and import types in tests. */
-export function crossPackageImports(root: string, source: ts.SourceFile): string[] {
-  const errors: string[] = [];
-  const owner: string | undefined = packageName(root, source.fileName);
-  for (const node of source.imports) {
-    if (!ts.isStringLiteralLikeNode(node) || !node.text.startsWith(".")) continue;
-    const target: string = path.resolve(path.dirname(source.fileName), node.text);
-    const other: string | undefined = packageName(root, target);
-    if (other && other !== owner)
-      errors.push(`${location(root, node)} imports ${node.text}`);
-  }
-  return errors;
-}
-
-function packageName(root: string, file: string): string | undefined {
-  return /^packages\/([^/]+)\/src(?:\/|$)/u.exec(relativePath(root, file))?.[1];
+      if (ts.isBindingElement(element) && element.name)
+        collectBinding(element.name, names);
 }
 
 function isTest(file: string): boolean {
   return file.startsWith("internal/test/") || /\.test\.(?:d\.)?[cm]?tsx?$/u.test(file);
-}
-
-function relativePath(directory: string, file: string): string {
-  return path.relative(directory, file).split(path.sep).join("/");
-}
-
-function location(directory: string, node: ts.Node): string {
-  const file: ts.SourceFile = node.getSourceFile();
-  const line: number = file.getLineAndCharacterOfPosition(node.getStart()).line + 1;
-  return `${relativePath(directory, file.fileName)}:${line}`;
 }

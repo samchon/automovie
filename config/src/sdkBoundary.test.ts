@@ -3,7 +3,10 @@ import path from "node:path";
 import { createVirtualFileSystem } from "typescript/unstable/fs";
 import { API, type Project, type Snapshot } from "typescript/unstable/sync";
 import { describe, it } from "vitest";
-import { crossPackageImports, inspectSdk, type ISdkInventory } from "./sdkBoundary";
+
+import type { ISdkInventory } from "./ISdkInventory";
+import { crossPackageImports } from "./crossPackageImports";
+import { inspectSdk } from "./sdkBoundary";
 
 /** Exercise TypeScript binding and module resolution without writing a workspace. */
 function fixture(
@@ -48,7 +51,7 @@ describe("SDK boundaries", () => {
         "export namespace Item { export type T = number; }",
       ].join("\n"),
       "src/contract.ts": "export interface Contract {}",
-      "src/value.ts": "const helper = 1; export const original = helper;",
+      "src/value.ts": "const [, helper] = [0, 1]; export const original = helper;",
       "src/omitted.ts": "export interface Contract {}",
       "src/internal/helper.ts": "export const hidden = 1;",
       "src/example.test.ts": "export const test = 1;",
