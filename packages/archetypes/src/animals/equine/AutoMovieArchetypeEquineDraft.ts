@@ -8,6 +8,7 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieResult,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -308,7 +309,14 @@ function equineDraft(
     : events.connect + towed.duration;
   // Each trace's fixed length is its taut chord, measured once while the horse
   // pulls; a slack trace keeps that length on its catenary.
-  type Lay = ReturnType<typeof prepareSlackEquineHarness>;
+  type Lay = (
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ) => IAutoMovieResult<
+    IAutoMovieVector3[],
+    AutoMovieArchetypeEquineDraftPlan.ITraceError,
+    null
+  >;
   const lays = new Map<string, Lay>();
   for (const line of (events.pull <= duration ? (towed.readTow(hold(events.pull - events.connect)).trailer
     .lines ?? []) : []))
@@ -342,7 +350,15 @@ function equineDraft(
    */
   function at(
     requested: number,
-  ): ReturnType<Take["at"]> {
+  ): IAutoMovieResult<
+    AutoMovieArchetypeEquineDraftPlan.ISample<
+      AutoMovieArchetypeEquine.Affordance,
+      AutoMovieArchetypeEquine.Dimension,
+      AutoMovieArchetypeCart.Affordance,
+      AutoMovieArchetypeCart.Dimension
+    >,
+    AutoMovieArchetypeEquineDraftPlan.ITraceError
+  > {
     const seconds = Math.min(requested, duration);
     const stage: AutoMovieArchetypeEquineDraftPlan.Stage =
       seconds < events.connect
@@ -398,7 +414,12 @@ function equineDraft(
         };
       }
       }
-    const value: ReturnType<Take["at"]>["value"] = {
+    const value: AutoMovieArchetypeEquineDraftPlan.ISample<
+      AutoMovieArchetypeEquine.Affordance,
+      AutoMovieArchetypeEquine.Dimension,
+      AutoMovieArchetypeCart.Affordance,
+      AutoMovieArchetypeCart.Dimension
+    > = {
       stage,
       tension,
       breeching: stage === "brake",

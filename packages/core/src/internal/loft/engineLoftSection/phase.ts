@@ -30,9 +30,10 @@ import { weight } from "./types/weight";
 export function phase(
   chain: IAutoMovieLoftChain,
   station: number,
+  bracket?: readonly [number, number],
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> | null, IAutoMovieGeometryError, null> {
   if (!present(chain)) return { success: true, value: null };
-  const admitted = owner(chain, station);
+  const admitted = owner(chain, station, bracket);
   if (!admitted.success) return admitted;
   const selected: Owner | null = admitted.value;
   if (selected === null) return { success: true, value: null };

@@ -40,15 +40,45 @@ export namespace AutoMovieArchetypeScenicContainer {
   /** The current named factory signatures associated with saved selectors. */
   export interface IProducers {
     /** The basket producer used with `kind: "coilBasket"`. */
-    coilBasket: typeof AutoMovieArchetypeScenicBasket.create;
+    coilBasket: (
+      params: AutoMovieArchetypeScenicBasket.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeScenicBasket.Affordance,
+      AutoMovieArchetypeScenicBasket.Dimension
+    >;
     /** The basket producer used with `kind: "woodenFishBasket"`. */
-    woodenFishBasket: typeof AutoMovieArchetypeScenicBasket.create;
+    woodenFishBasket: (
+      params: AutoMovieArchetypeScenicBasket.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeScenicBasket.Affordance,
+      AutoMovieArchetypeScenicBasket.Dimension
+    >;
     /** The closed plank coffer producer with an upward lid footprint. */
-    plankCoffer: typeof AutoMovieArchetypePlankCoffer.create;
+    plankCoffer: (
+      params?: AutoMovieArchetypePlankCoffer.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypePlankCoffer.Affordance,
+      AutoMovieArchetypePlankCoffer.Dimension
+    >;
     /** The open ribbed crate producer with a supported inner floor. */
-    moldedCrate: typeof AutoMovieArchetypeMoldedCrate.create;
+    moldedCrate: (
+      params?: AutoMovieArchetypeMoldedCrate.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeMoldedCrate.Affordance,
+      AutoMovieArchetypeMoldedCrate.Dimension
+    >;
     /** The named cargo pod producer that includes the lower mount. */
-    cargoPod: typeof AutoMovieArchetypeCargoPod.create;
+    cargoPod: (
+      params?: AutoMovieArchetypeCargoPod.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCargoPod.Affordance,
+      AutoMovieArchetypeCargoPod.Dimension
+    >;
   }
 
   /**

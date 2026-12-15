@@ -1,4 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { ISmokingPropDrawKindModels } from "../../internal/handheld-accessories/ISmokingPropDrawKindModels";
 import type { ISmokingPropDrawParams } from "../../internal/handheld-accessories/ISmokingPropDrawParams";
 import { SMOKING_PROP_DRAW_BANDS } from "../../internal/handheld-accessories/SMOKING_PROP_DRAW_BANDS";
 import { SMOKING_PROP_DRAW_KINDS } from "../../internal/handheld-accessories/SMOKING_PROP_DRAW_KINDS";
@@ -42,7 +45,7 @@ export namespace AutoMovieArchetypeSmoking {
   export type Kind = SmokingPropDrawKind;
 
   /** The original kinds for the saved smoking prop recipe. */
-  export const KINDS: typeof SMOKING_PROP_DRAW_KINDS = SMOKING_PROP_DRAW_KINDS;
+  export const KINDS: readonly Kind[] = SMOKING_PROP_DRAW_KINDS;
 
   /**
    * The affordance ids across both kinds; see
@@ -63,7 +66,9 @@ export namespace AutoMovieArchetypeSmoking {
   export type Dimension = SmokingPropDrawDimension;
 
   /** The original units for the saved smoking prop recipe. */
-  export const UNITS: typeof SMOKING_PROP_DRAW_UNITS = SMOKING_PROP_DRAW_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = SMOKING_PROP_DRAW_UNITS;
 
   /** The original iparams for the saved smoking prop recipe. */
   export type IParams = ISmokingPropDrawParams;
@@ -75,10 +80,14 @@ export namespace AutoMovieArchetypeSmoking {
   export type Model = SmokingPropDrawModel;
 
   /** The original models for the saved smoking prop recipe. */
-  export const MODELS: typeof SMOKING_PROP_DRAW_MODELS = SMOKING_PROP_DRAW_MODELS;
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<ISmokingPropDrawKindModels[K], Figures>>;
+  }> = SMOKING_PROP_DRAW_MODELS;
 
   /** The original bands for the saved smoking prop recipe. */
-  export const BANDS: typeof SMOKING_PROP_DRAW_BANDS = SMOKING_PROP_DRAW_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = SMOKING_PROP_DRAW_BANDS;
 
   /** The named producer selected by each saved kind. */
   export const PRODUCERS = {

@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { fixtureDrawStreetFixture } from "../../internal/mounted-fixtures/fixtureDrawStreetFixture";
 import { createStreetFixtureArchetype } from "../../internal/seeded-parameters/createStreetFixtureArchetype";
@@ -105,8 +106,9 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "headHeight"
     | "mass";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof fixtureDrawStreetFixture =
-    fixtureDrawStreetFixture;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = fixtureDrawStreetFixture;
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
    * without read models.

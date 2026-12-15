@@ -6,6 +6,7 @@ import { applyRenderMode } from "../../internal/render-modes/applyRenderMode";
 import { guardRenderModeRetirement } from "../../internal/render-modes/guardRenderModeRetirement";
 import { restoreRenderModeState } from "../../internal/render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../../internal/render-modes/restoreSceneRenderModeOnce";
+import type { AutoMovieRenderSceneResource } from "../assembly/AutoMovieRenderSceneResource";
 import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
 
 /** Public operations for Auto Movie Scene Render Mode. */
@@ -36,8 +37,18 @@ export namespace AutoMovieRenderSceneRenderMode {
     return applyRenderMode(scene, mode, options);
   }
   /** Attempt every restoration and throw any collected failures. */
-  export const restoreState: typeof restoreRenderModeState =
-    restoreRenderModeState;
+  export function restoreState(
+    operations: readonly (() => void)[],
+    primary: AutoMovieRenderSceneResource.IPrimaryFailure,
+  ): never;
+  export function restoreState(operations: readonly (() => void)[]): void;
+  export function restoreState(
+    operations: readonly (() => void)[],
+    primary?: AutoMovieRenderSceneResource.IPrimaryFailure,
+  ): void {
+    if (primary === undefined) restoreRenderModeState(operations);
+    else restoreRenderModeState(operations, primary);
+  }
 
   /** Guard new mode work while a scene mode restoration is active or failed. */
   export function guardRetirement(

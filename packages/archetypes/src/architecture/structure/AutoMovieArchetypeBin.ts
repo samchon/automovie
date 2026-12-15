@@ -95,8 +95,14 @@ export namespace AutoMovieArchetypeBin {
   > = BIN_UNITS;
 
   /** Each kind's models with their figures, its default first. */
-  export const MODELS: typeof BIN_MODELS =
-    BIN_MODELS;
+  export const MODELS: Readonly<
+    Record<
+      Kind,
+      Readonly<
+        Partial<Record<Model, Readonly<Partial<Record<Dimension, number>>>>>
+      >
+    >
+  > = BIN_MODELS;
 
   /** The parameters: the kind, and the model if fixed. */
   export type IParams = IWheelieBinParams | IDumpsterParams;

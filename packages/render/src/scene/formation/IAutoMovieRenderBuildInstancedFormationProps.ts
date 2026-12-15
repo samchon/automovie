@@ -11,7 +11,7 @@ import type * as THREE from "three";
  * scene-object maps stay caller-owned; construction binds compact membership
  * and motion inputs before creating persistent tier batches.
  */
-export interface IBuildInstancedFormationProps {
+export interface IAutoMovieRenderBuildInstancedFormationProps {
   /**
    * Compiled compact identity, layout, anchor and available tiers.
    */

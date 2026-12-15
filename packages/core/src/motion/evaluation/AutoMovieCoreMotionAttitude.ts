@@ -74,7 +74,7 @@ export namespace AutoMovieCoreMotionAttitude {
    *   lies along the force (give another direction).
    */
   export function prepareCoordinated(
-    source: IAutoMovieVector3 = AutoMovieCoreGravity.DOWN,
+    source: IAutoMovieVector3 = AutoMovieCoreGravity.down(),
   ): (
     props: ICoordinated,
   ) =>

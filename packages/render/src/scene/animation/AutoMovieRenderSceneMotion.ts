@@ -6,6 +6,7 @@ import type {
   IAutoMovieLight,
   IAutoMovieRigLocalTransform,
   IAutoMovieRigidTransform,
+  IAutoMovieShotLightingInput,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -141,7 +142,14 @@ export namespace AutoMovieRenderSceneMotion {
    *   metres; 0.01 when absent.
    * @returns One flag per point, in order: true when it is hidden.
    */
-  export const occluded: typeof occludedInternal = occludedInternal;
+  export function occluded(
+    scene: THREE.Object3D,
+    camera: THREE.Camera,
+    points: readonly IAutoMovieVector3[],
+    tolerance?: number,
+  ): boolean[] {
+    return occludedInternal(scene, camera, points, tolerance);
+  }
 
   /**
    * Prepare writes for an object's transform and morph channels.
@@ -186,7 +194,7 @@ export namespace AutoMovieRenderSceneMotion {
     clips: readonly IAutoMovieClip[],
     seconds: number,
     resolve: (light: string) => THREE.Light | undefined,
-  ): ReturnType<typeof applySceneLightMotion> {
+  ): IAutoMovieShotLightingInput.IResult {
     return applySceneLightMotion(lights, clips, seconds, resolve);
   }
 }

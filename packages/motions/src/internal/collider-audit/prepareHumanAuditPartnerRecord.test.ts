@@ -48,7 +48,7 @@ describe("prepareHumanAuditPartnerRecord", async () => {
   const record: IHumanAuditPartnerRecord = prepareHumanAuditPartnerRecord(
     { from, to },
     1 * parts + 2,
-    times.length,
+    times.map((_, k) => k),
   );
 
   test("starts due at the first sample with the nanometre a first depth must pass", () => {
@@ -63,6 +63,24 @@ describe("prepareHumanAuditPartnerRecord", async () => {
     assert.deepEqual(record.advance(1, 0.5), { success: true, value: 3 });
     // 1.2 m to the last sample stays under a 2 m margin: past the grid's end.
     assert.deepEqual(record.advance(0, 2), { success: true, value: times.length });
+  });
+
+  test("skips gaps using the original grid and compares whole travel sums", () => {
+    const kept: number[] = [0, 3, 4];
+    const shared = (a: number, b: number): IHumanAuditPartnerRecord =>
+      prepareHumanAuditPartnerRecord({
+        from,
+        to,
+        relative: {
+          from: travel(() => a).slice(0, kept.length),
+          to: travel(() => b).slice(0, kept.length),
+        },
+      }, parts + 2, kept);
+    // At the second retained instant the world bound is 0.9 m and
+    // the translating bound is 0.8 m. Mixing minima would give 0.3 m.
+    assert.deepEqual(shared(0.8, 0).advance(0, 0.7), { success: true, value: 1 });
+    assert.deepEqual(shared(0.8, 0).advance(0, 0.85), { success: true, value: 2 });
+    assert.deepEqual(shared(0, 0).advance(0, 0.1), { success: true, value: 3 });
   });
 
   test("reads the next sample where the margin certifies nothing or the grid ends", () => {

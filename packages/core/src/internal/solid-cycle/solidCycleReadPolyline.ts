@@ -43,9 +43,24 @@ export function solidCycleReadPolyline(
       }
     return cycle.kind === "island" ? inside : !inside;
   }
+  // Grid rows revisit the same phases at different stations. Only the
+  // crossing is invariant, never the result of the station comparison.
+  const single: Map<number, number> | undefined =
+    prepared === undefined ? undefined : (prepared.singleCrossings ??= new Map());
+  const stored: number | undefined = single?.get(v);
+  if (stored !== undefined)
+    return cycle.kind === "start" ? stored <= u : stored >= u;
   let count: number = 0;
-  for (const crossing of solidCycleWindingCrossings(cycle, v, period, prepared))
+  let crossings: number = 0;
+  let station: number = 0;
+  for (const crossing of solidCycleWindingCrossings(cycle, v, period, prepared)) {
+    ++crossings;
+    station = crossing.chordStation;
     if (cycle.kind === "start" ? crossing.chordStation <= u : crossing.chordStation >= u)
       count++;
+  }
+  // Keep memory linear in the prepared chart even for arbitrary queries.
+  if (crossings === 1 && single !== undefined && single.size < cycle.chart.length)
+    single.set(v, station);
   return count % 2 === 1;
 }

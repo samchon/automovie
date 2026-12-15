@@ -10,10 +10,13 @@ import type { IReading } from "./auto-movie-motion-human-audit-tangle-margin/IRe
 export interface IHumanAuditPartnerDirection {
   from: IHumanAuditPartnerPlaced;
   to: IHumanAuditPartnerPlaced;
+  /** Both travel tables in one common frame, indexed by retained sample. */
+  relative?: { from: Float64Array[]; to: Float64Array[] };
   read: (
     from: IEnteringFrame,
     to: IEnteringFrame,
     due?: (index: number) => boolean,
   ) => IReading[];
   records: (IHumanAuditPartnerRecord | undefined)[];
+  isDue: (index: number) => boolean;
 }

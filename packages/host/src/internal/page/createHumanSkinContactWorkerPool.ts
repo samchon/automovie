@@ -312,9 +312,9 @@ export async function createHumanSkinContactWorkerPool(
     );
   }
 
-  let fittingOnCaller: boolean = false;
+  let workingOnCaller: boolean = false;
   function assertUsable(): void {
-    if (fittingOnCaller)
+    if (workingOnCaller)
       throw new Error("Contact field workers are already in use.");
     if (terminalError !== undefined)
       throw new Error(
@@ -564,6 +564,32 @@ export async function createHumanSkinContactWorkerPool(
     return drainWorkerReplies<R>(ids, expectedBatchId);
   }
 
+  function pending(): boolean {
+    return Atomics.load(control, CTRL_PENDING) > 0;
+  }
+
+  // Give the caller independent work until the last reply is ready. Even
+  // when it fails, drain this batch before reusing its control word.
+  function overlap(
+    work: ((pending: () => boolean) => void) | undefined,
+    batch: number,
+    active: number,
+    ids?: readonly number[],
+  ): void {
+    if (work === undefined) return;
+    workingOnCaller = true;
+    try {
+      work(pending);
+    } catch (error) {
+      waitBatch(active);
+      if (ids === undefined) drainReplies<IWorkerReply>(active, batch);
+      else drainWorkerReplies<IWorkerReply>(ids, batch);
+      throw error;
+    } finally {
+      workingOnCaller = false;
+    }
+  }
+
   function postOrPoison(workerIndex: number, message: unknown): void {
     try {
       requestPorts[workerIndex]!.postMessage(message);
@@ -724,7 +750,7 @@ export async function createHumanSkinContactWorkerPool(
   const executor: IHumanSkinContactExecutor = {
     fitRegions(
       input: IHumanSkinContactFitInput,
-      duringFit?: () => void,
+      duringFit?: (pending?: () => boolean) => void,
     ): (IAutoMovieImplicitRegion | null)[] {
       assertUsable();
       waitReady();
@@ -739,21 +765,6 @@ export async function createHumanSkinContactWorkerPool(
       const sharedNormals: Float64Array<SharedArrayBuffer> = sharedNormalsFor(
         input.normals,
       );
-      // Drain the dispatched batch even if independent caller work fails.
-      // Reusing the control word before that would lose a pending reply.
-      function overlap(batch: number, active: number): void {
-        if (duringFit === undefined) return;
-        fittingOnCaller = true;
-        try {
-          duringFit();
-        } catch (error) {
-          waitBatch(active);
-          drainReplies<IWorkerReply>(active, batch);
-          throw error;
-        } finally {
-          fittingOnCaller = false;
-        }
-      }
       const fitStart: number = profile === undefined ? 0 : performance.now();
       let packExcludedMs: number = 0;
       if (profile !== undefined) {
@@ -831,7 +842,7 @@ export async function createHumanSkinContactWorkerPool(
           };
           for (let w: number = 0; w < workerCount; ++w)
             postOrPoison(w, message);
-          overlap(batchId, workerCount);
+          overlap(duringFit, batchId, workerCount);
           const waitStart: number =
             profile === undefined ? 0 : performance.now();
           try {
@@ -908,7 +919,7 @@ export async function createHumanSkinContactWorkerPool(
             tasks: input.tasks.slice(range.start, range.end),
           });
         }
-        overlap(batchId, ranges.length);
+        overlap(duringFit, batchId, ranges.length);
         const waitStart: number = profile === undefined ? 0 : performance.now();
         try {
           waitBatch(ranges.length);
@@ -961,6 +972,7 @@ export async function createHumanSkinContactWorkerPool(
           requests: readonly IHumanSkinContactSampleRequest[],
         ) => IHumanSkinContactSampleResult[],
       ) => T,
+      duringWave?: (pending: () => boolean) => void,
     ): T {
       assertUsable();
       waitReady();
@@ -1069,6 +1081,7 @@ export async function createHumanSkinContactWorkerPool(
                         },
                   );
                 }
+                overlap(duringWave, batchId, activeWorkers.length, activeWorkers);
                 const waitStart: number =
                   profile === undefined ? 0 : performance.now();
                 try {
@@ -1164,6 +1177,7 @@ export async function createHumanSkinContactWorkerPool(
                       },
                 );
               }
+              overlap(duringWave, batchId, ranges.length);
               const waitStart: number =
                 profile === undefined ? 0 : performance.now();
               try {

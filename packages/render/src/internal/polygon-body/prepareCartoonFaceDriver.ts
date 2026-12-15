@@ -9,7 +9,8 @@ import type {
 } from "@automovie/interface";
 import { MathUtils, Quaternion, Vector3 } from "three";
 
-import { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/skeletal/AutoMovieRenderHumanCartoon";
+import { CARTOON_ACTION_UNITS } from "./CARTOON_ACTION_UNITS";
 import type { ICartoonFaceChannels } from "./ICartoonFaceChannels";
 import { cartoonCueFinding } from "./cartoonCueFinding";
 import { prepareCartoonFaceChannels } from "./prepareCartoonFaceChannels";
@@ -124,7 +125,7 @@ export function prepareCartoonFaceDriver(
         : 1 - MathUtils.smoothstep(elapsed, 0.08, 0.24);
     }
     const units: AutoMovieRenderHumanCartoon.IUnitIntensity[] = [];
-    for (const unit of AutoMovieRenderHumanCartoon.SUPPORTED_UNITS) {
+    for (const unit of CARTOON_ACTION_UNITS) {
       const previous: AutoMovieRenderHumanCartoon.IBilateralMouthIntensity | undefined = before.units.get(
         unit,
       );

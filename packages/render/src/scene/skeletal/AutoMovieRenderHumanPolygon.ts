@@ -255,7 +255,12 @@ export namespace AutoMovieRenderHumanPolygon {
    *   facial sites for the optional cartoon marks.
    * @throws {Error} When required bones, placements or dimensions are invalid.
    */
-  export const build: typeof buildRenderHumanPolygon = buildRenderHumanPolygon;
+  export function build(
+    output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">,
+    options?: IBuildOptions,
+  ): IDrawing {
+    return buildRenderHumanPolygon(output, options);
+  }
 
   /**
    * Build a drawing and prepare its authored body cues.

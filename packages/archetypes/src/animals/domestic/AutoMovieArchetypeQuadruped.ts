@@ -11,7 +11,6 @@ import { createQuadrupedArchetype } from "../../internal/quadruped-anatomy/creat
 import { speciesQuadrupedArchetype } from "../../internal/quadruped-anatomy/speciesQuadrupedArchetype";
 import type { IQuadrupedTimedCuesCue } from "../../internal/quadruped-gait/IQuadrupedTimedCuesCue";
 import type { IQuadrupedTimedCuesCued } from "../../internal/quadruped-gait/IQuadrupedTimedCuesCued";
-import type { CreateCohortQuadrupedAffordance as createCohortQuadrupedAffordance } from "../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import { QuadrupedRecord } from "../../internal/quadruped-placement/QuadrupedRecord";
 import { rideQuadruped } from "../../internal/quadruped-placement/rideQuadruped";
 import { prepareArchetypeOperation } from "../../internal/seeded-parameters/prepareArchetypeOperation";
@@ -26,6 +25,7 @@ import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
 import { AutoMovieArchetypePony } from "../equine/AutoMovieArchetypePony";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedLameness } from "./AutoMovieArchetypeQuadrupedLameness";
@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypeQuadruped {
    */
   export type Affordance =
     | AutoMovieArchetypeEquine.Affordance
-    | createCohortQuadrupedAffordance;
+    | AutoMovieArchetypeQuadrupedEquipment.Affordance;
 
   /**
    * The free dimensions of every kind: each kind's own, as its producer lists
@@ -522,31 +522,85 @@ export namespace AutoMovieArchetypeQuadruped {
   /** Each kind's `create` function, the shape of `PRODUCERS`. */
   export interface IProducers {
     /** The horse's producer. */
-    horse: typeof AutoMovieArchetypeHorse.create;
+    horse: (
+      params?: AutoMovieArchetypeHorse.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeEquine.Affordance,
+      AutoMovieArchetypeEquine.Dimension
+    >;
 
     /** The pony's producer. */
-    pony: typeof AutoMovieArchetypePony.create;
+    pony: (
+      params?: AutoMovieArchetypePony.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeEquine.Affordance,
+      AutoMovieArchetypeEquine.Dimension
+    >;
 
     /** The donkey's producer. */
-    donkey: typeof AutoMovieArchetypeDonkey.create;
+    donkey: (
+      params?: AutoMovieArchetypeEquine.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeEquine.Affordance,
+      AutoMovieArchetypeEquine.Dimension
+    >;
 
     /** The mule's producer. */
-    mule: typeof AutoMovieArchetypeMule.create;
+    mule: (
+      params?: AutoMovieArchetypeMule.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeEquine.Affordance,
+      AutoMovieArchetypeEquine.Dimension
+    >;
 
     /** The dog's producer. */
-    dog: typeof AutoMovieArchetypeDog.create;
+    dog: (
+      params: AutoMovieArchetypeDog.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeDog.Affordance,
+      AutoMovieArchetypeQuadrupedBody.Dimension
+    >;
 
     /** The cat's producer. */
-    cat: typeof AutoMovieArchetypeCat.create;
+    cat: (
+      params?: AutoMovieArchetypeCat.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeQuadrupedEquipment.Affordance,
+      AutoMovieArchetypeQuadrupedBody.Dimension
+    >;
 
     /** The ox's producer. */
-    ox: typeof AutoMovieArchetypeOx.create;
+    ox: (
+      params: AutoMovieArchetypeOx.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeQuadrupedEquipment.Affordance,
+      AutoMovieArchetypeQuadrupedBody.Dimension
+    >;
 
     /** The camel's producer. */
-    camel: typeof AutoMovieArchetypeCamel.create;
+    camel: (
+      params: AutoMovieArchetypeCamel.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeQuadrupedEquipment.Affordance,
+      AutoMovieArchetypeQuadrupedBody.Dimension
+    >;
 
     /** The deer's producer. */
-    deer: typeof AutoMovieArchetypeDeer.create;
+    deer: (
+      params?: AutoMovieArchetypeDeer.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeQuadrupedEquipment.Affordance,
+      AutoMovieArchetypeQuadrupedBody.Dimension
+    >;
   }
 
   /** The `animal` argument of `record` and `species`. */

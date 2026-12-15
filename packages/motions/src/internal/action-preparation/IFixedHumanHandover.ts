@@ -2,10 +2,13 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanStep,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IFitted } from "../body-kinematics/prepare-human-grasp-search/IFitted";
+import type { IGraspDemandScore } from "../grasp/IGraspDemandScore";
 import type { IPhaseTiming } from "../phase-clock/IPhaseTiming";
 import type { IFixedHumanPlan } from "./IFixedHumanPlan";
 
@@ -20,6 +23,12 @@ export interface IFixedHumanHandover extends IAutoMovieMotionHumanActionContext.
   fixed?: {
     /** Travel-dependent phase clocks in this placement, including silent boundaries. */
     sequences?: IPhaseTiming[];
+    /** Fixed hand demands in stroke order, without the fitted poses. */
+    grasp?: IFixedHumanPlan<IGraspDemandScore>[];
+    /** Initial candidate poses at one shared entry stance. */
+    placements?: IFixedHumanPlan<IAutoMovieResult.ISuccess<IFitted>>[];
+    /** Accepted handle curves in fit order, before displayed contact checks. */
+    push?: IFixedHumanPlan<IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null>>[];
     walk: IFixedHumanPlan<IAutoMovieResult<
       IAutoMovieMotionHumanStep.IPreparedWalk,
       IAutoMovieMotionError,

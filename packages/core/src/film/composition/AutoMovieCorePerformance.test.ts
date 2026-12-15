@@ -359,9 +359,9 @@ describe("AutoMovieCorePerformance.compileLaunch", (): void => {
       ), "launch speed matches the request");
     assert.ok(hit.hitTime > 0, "a positive flight time");
     const landing: IAutoMovieVector3 = {
-      x: hit.velocity.x + AutoMovieCoreGravity.DOWN.x * hit.hitTime,
-      y: hit.velocity.y + AutoMovieCoreGravity.DOWN.y * hit.hitTime,
-      z: hit.velocity.z + AutoMovieCoreGravity.DOWN.z * hit.hitTime,
+      x: hit.velocity.x + AutoMovieCoreGravity.down().x * hit.hitTime,
+      y: hit.velocity.y + AutoMovieCoreGravity.down().y * hit.hitTime,
+      z: hit.velocity.z + AutoMovieCoreGravity.down().z * hit.hitTime,
     };
     assert.ok(hit.events[0]!.velocity !== undefined &&
         vclose(hit.events[0]!.velocity, landing, 1e-9) &&
@@ -455,7 +455,7 @@ describe("AutoMovieCorePerformance.compileLaunch", (): void => {
     const vHit: IAutoMovieVector3 = AutoMovieCoreAir.prepareProjectile({
       origin,
       velocity: hit.velocity,
-      gravity: AutoMovieCoreGravity.DOWN,
+      gravity: AutoMovieCoreGravity.down(),
     })(hit.hitTime).velocity;
     const vLen: number = Math.hypot(vHit.x, vHit.y, vHit.z);
     assert.ok(vclose(

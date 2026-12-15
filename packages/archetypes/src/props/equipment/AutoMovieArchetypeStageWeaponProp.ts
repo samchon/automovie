@@ -34,34 +34,94 @@ export namespace AutoMovieArchetypeStageWeaponProp {
   /* Authoring controls and affordance ids for the stage silhouettes. */
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
-    get mace(): typeof AutoMovieArchetypeStageMaceProp.create {
+    get mace(): (
+      params?: AutoMovieArchetypeStageMaceProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageMaceProp.Affordance,
+      AutoMovieArchetypeStageMaceProp.Dimension
+    > {
       return AutoMovieArchetypeStageMaceProp.create;
     },
-    get pike(): typeof AutoMovieArchetypeStageShaftProp.create {
+    get pike(): (
+      params: AutoMovieArchetypeStageShaftProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageShaftProp.Affordance,
+      AutoMovieArchetypeStageShaftProp.Dimension
+    > {
       return AutoMovieArchetypeStageShaftProp.create;
     },
-    get shuo(): typeof AutoMovieArchetypeStageShaftProp.create {
+    get shuo(): (
+      params: AutoMovieArchetypeStageShaftProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageShaftProp.Affordance,
+      AutoMovieArchetypeStageShaftProp.Dimension
+    > {
       return AutoMovieArchetypeStageShaftProp.create;
     },
-    get halberd(): typeof AutoMovieArchetypeStageShaftProp.create {
+    get halberd(): (
+      params: AutoMovieArchetypeStageShaftProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageShaftProp.Affordance,
+      AutoMovieArchetypeStageShaftProp.Dimension
+    > {
       return AutoMovieArchetypeStageShaftProp.create;
     },
-    get longBlade(): typeof AutoMovieArchetypeStagePoleBladeProp.create {
+    get longBlade(): (
+      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStagePoleBladeProp.Affordance,
+      AutoMovieArchetypeStagePoleBladeProp.Dimension
+    > {
       return AutoMovieArchetypeStagePoleBladeProp.create;
     },
-    get crescentBlade(): typeof AutoMovieArchetypeStagePoleBladeProp.create {
+    get crescentBlade(): (
+      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStagePoleBladeProp.Affordance,
+      AutoMovieArchetypeStagePoleBladeProp.Dimension
+    > {
       return AutoMovieArchetypeStagePoleBladeProp.create;
     },
-    get sideBlade(): typeof AutoMovieArchetypeStagePoleBladeProp.create {
+    get sideBlade(): (
+      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStagePoleBladeProp.Affordance,
+      AutoMovieArchetypeStagePoleBladeProp.Dimension
+    > {
       return AutoMovieArchetypeStagePoleBladeProp.create;
     },
-    get serpentBlade(): typeof AutoMovieArchetypeStagePoleBladeProp.create {
+    get serpentBlade(): (
+      params: AutoMovieArchetypeStagePoleBladeProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStagePoleBladeProp.Affordance,
+      AutoMovieArchetypeStagePoleBladeProp.Dimension
+    > {
       return AutoMovieArchetypeStagePoleBladeProp.create;
     },
-    get offsetHammer(): typeof AutoMovieArchetypeStageHammerProp.create {
+    get offsetHammer(): (
+      params?: AutoMovieArchetypeStageHammerProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageHammerProp.Affordance,
+      AutoMovieArchetypeStageHammerProp.Dimension
+    > {
       return AutoMovieArchetypeStageHammerProp.create;
     },
-    get linked(): typeof AutoMovieArchetypeStageLinkedProp.create {
+    get linked(): (
+      params?: AutoMovieArchetypeStageLinkedProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageLinkedProp.Affordance,
+      AutoMovieArchetypeStageLinkedProp.Dimension
+    > {
       return AutoMovieArchetypeStageLinkedProp.create;
     },
   } satisfies Readonly<Record<Kind, unknown>>;

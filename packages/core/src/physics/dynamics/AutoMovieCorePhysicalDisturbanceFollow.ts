@@ -198,7 +198,7 @@ export namespace AutoMovieCorePhysicalDisturbanceFollow {
     reference: AutoMovieCorePhysicalDisturbanceForm.IReference;
 
     /**
-     * The support polygon in `WORLD`'s frame.
+     * The support polygon in the frame of `world()`.
      *
      * Fewer than three points never hold the pivot.
      */

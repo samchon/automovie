@@ -518,42 +518,16 @@ export function bindHumanFaceUnits(
     return Math.floor(d * 1e9) * sampleSpan + s;
   }
 
-  function heapWorse(
-    da: number,
-    sa: number,
-    ka: number,
-    db: number,
-    sb: number,
-    kb: number,
-    cx: number,
-    cy: number,
-    cz: number,
-  ): boolean {
-    if (da !== db) return da > db;
-    const keyA: number = ka >= 0 ? ka : cellTieKey(sa, cx, cy, cz);
-    const keyB: number = kb >= 0 ? kb : cellTieKey(sb, cx, cy, cz);
-    return keyA > keyB;
-  }
-
   // Consulted only for static-neighbourhood vertices whose 33 nearest samples
   // all have `movers[s] === 0`, matching the exact 4.5 mm cell-pool `moves`
   // support boundary with an early-exit BVH check (`nodeMovers` pruning).
   function cellHasMover(
     grid: IHumanFaceUnitsGrid,
-    ix: number,
-    iy: number,
-    iz: number,
+    key: number | undefined,
     cx: number,
     cy: number,
     cz: number,
   ): boolean {
-    const key: number =
-      ((ix + 4096) * 8192 + (iy + 4096)) * 8192 + (iz + 4096);
-    const cached: boolean | undefined = grid.moverCells.get(key);
-    if (cached !== undefined) {
-      if (track) ++poolHits;
-      return cached;
-    }
     if (track) ++poolBuilds;
     const accept: number = grid.accept;
     // Pass 1: exact 33rd distance from cell centre.
@@ -648,13 +622,14 @@ export function bindHumanFaceUnits(
       }
     }
     if (size <= NEIGHBOURS) {
-      grid.moverCells.set(key, false);
+      if (key !== undefined) grid.moverCells.set(key, false);
       return false;
     }
     // Pass 2: early-exit search for any moving sample within `r_33 + 2h` of centre.
     const limit: number = Math.sqrt(worstSq) + 2 * halfDiagonal;
     const limitGuardSq: number = (limit + 1e-12) * (limit + 1e-12);
     let foundMover: boolean = false;
+    let onBoundary: boolean = false;
     if ((nodeMovers[0]! & accept) !== 0) {
       top = 1;
       stackNode[0] = 0;
@@ -676,9 +651,12 @@ export function bindHumanFaceUnits(
             const dy: number = places[pOff + 1]! - cy;
             const dz: number = places[pOff + 2]! - cz;
             const dSq: number = dx * dx + dy * dy + dz * dz;
-            if (dSq <= limitGuardSq && Math.sqrt(dSq) <= limit) {
-              foundMover = true;
-              break;
+            if (dSq <= limitGuardSq) {
+              if (Math.sqrt(dSq) <= limit) {
+                foundMover = true;
+                break;
+              }
+              onBoundary = true;
             }
           }
           if (foundMover) break;
@@ -713,7 +691,9 @@ export function bindHumanFaceUnits(
         }
       }
     }
-    grid.moverCells.set(key, foundMover);
+    // Repeat the exact test for cells with a mover in the rounding margin.
+    if (key !== undefined && (foundMover || !onBoundary))
+      grid.moverCells.set(key, foundMover);
     return foundMover;
   }
 
@@ -768,7 +748,7 @@ export function bindHumanFaceUnits(
                 }
                 if (sk < 0) sk = cellTieKey(s, cx, cy, cz);
               }
-              if (!heapWorse(dSq, s, sk, pd, ps, pk, cx, cy, cz)) break;
+              if (dSq === pd ? sk <= pk : dSq < pd) break;
               heapDist[at] = pd;
               heapSample[at] = ps;
               heapKey[at] = pk;
@@ -814,7 +794,7 @@ export function bindHumanFaceUnits(
                     heapKey[r] = rk;
                   }
                 }
-                if (heapWorse(rd, rs, rk, md, ms, mk, cx, cy, cz)) {
+                if (rd === md ? rk > mk : rd > md) {
                   most = r;
                   md = rd;
                   ms = rs;
@@ -828,7 +808,7 @@ export function bindHumanFaceUnits(
                 }
                 if (sk < 0) sk = cellTieKey(s, cx, cy, cz);
               }
-              if (!heapWorse(md, ms, mk, dSq, s, sk, cx, cy, cz)) break;
+              if (md === dSq ? mk <= sk : md < dSq) break;
               heapDist[at] = md;
               heapSample[at] = ms;
               heapKey[at] = mk;
@@ -961,6 +941,23 @@ export function bindHumanFaceUnits(
     const ix: number = Math.floor((px - grid.lo[0]!) / cell);
     const iy: number = Math.floor((py - grid.lo[1]!) / cell);
     const iz: number = Math.floor((pz - grid.lo[2]!) / cell);
+    // The 33rd distance changes by at most the distance to the cell centre.
+    // Every neighbour is therefore within r_33 + two half-diagonals of that
+    // centre. A static result applies to the whole cell under this admission.
+    // Only pack signed 13-bit coordinates. An out-of-range axis could
+    // otherwise carry into its neighbour and hide a different cell.
+    const key: number | undefined =
+      ix >= -4096 && ix < 4096 &&
+      iy >= -4096 && iy < 4096 &&
+      iz >= -4096 && iz < 4096
+        ? ((ix + 4096) * 8192 + (iy + 4096)) * 8192 + (iz + 4096)
+        : undefined;
+    const cached: boolean | undefined =
+      key === undefined ? undefined : grid.moverCells.get(key);
+    if (cached === false) {
+      if (track) ++poolHits;
+      continue;
+    }
     const cellCx: number = grid.lo[0]! + (ix + 0.5) * cell;
     const cellCy: number = grid.lo[1]! + (iy + 0.5) * cell;
     const cellCz: number = grid.lo[2]! + (iz + 0.5) * cell;
@@ -981,13 +978,18 @@ export function bindHumanFaceUnits(
         break;
       }
     }
-    if (!anyMoving && !cellHasMover(grid, ix, iy, iz, cellCx, cellCy, cellCz))
-      continue;
-    // Sort the 33 selected samples ascending by `(dSq, sample)` to match
-    // exact v54 accumulation order.
+    if (!anyMoving) {
+      if (cached === undefined) {
+        if (!cellHasMover(grid, key, cellCx, cellCy, cellCz)) continue;
+      } else if (track) ++poolHits;
+    }
+    // Visit the max-heap from leaves to root so parents usually append
+    // after their descendants. The total order by (distance, sample)
+    // preserves the exact accumulation order even across distance ties.
     for (let i: number = 0; i < found; ++i) {
-      const d: number = heapDist[i]!;
-      const s: number = heapSample[i]!;
+      const slot: number = found - 1 - i;
+      const d: number = heapDist[slot]!;
+      const s: number = heapSample[slot]!;
       let at: number = i;
       while (
         at > 0 &&

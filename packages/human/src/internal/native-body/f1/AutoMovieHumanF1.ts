@@ -2553,6 +2553,8 @@ export namespace AutoMovieHumanF1 {
           } else {
             if (cacheCounters !== undefined)
               cacheCounters.rootRegisterMisses += 1;
+            const loftsBefore: number =
+              profile?.phases["rootMerge.register.loftCreate"]?.calls ?? 0;
             own = {
               ...phaseTimer.measure(
                 "rootMerge.register",
@@ -2586,7 +2588,9 @@ export namespace AutoMovieHumanF1 {
             }
             if (profile !== undefined) {
               profile.rootRegisterCalls += 1;
-              if ((places ?? []).length > 0) profile.viewLoftsBuilt += 1;
+              profile.viewLoftsBuilt +=
+                (profile.phases["rootMerge.register.loftCreate"]?.calls ?? 0) -
+                loftsBefore;
             }
           }
           registered.set(digit, own);

@@ -64,7 +64,7 @@ export async function bakeDeck(
       duration: input.duration,
       rate: RATE,
       substeps: 4,
-      gravity: AutoMovieCoreGravity.DOWN,
+      gravity: AutoMovieCoreGravity.down(),
       floor: input.floor,
       floorBounds: input.floorBounds,
       bodies,

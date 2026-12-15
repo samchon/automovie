@@ -255,7 +255,9 @@ export function prepareKeyedHumanArmTransports(
               );
             const outSweep: ReturnType<
               ReturnType<typeof humanArmTrajectorySweepPrepareLinks>
-            > = humanArmTrajectorySweepPrepareLinks(c, a, [m, m + 1])(m, [m + 1]);
+            > = humanArmTrajectorySweepPrepareLinks(
+              c, a, [m, m + 1], HUMAN_ARM_TRAJECTORY_TOLERANCE,
+            )(m, [m + 1]);
             const placedSlice: IAutoMovieMotionHumanArmGeometry.IPlaced[] =
               new Array(c.n);
             placedSlice[m + 1] = nextPlaced;
@@ -269,16 +271,7 @@ export function prepareKeyedHumanArmTransports(
                 if (AutoMovieCoreVector3.length(travel(
                   here.probes[probe]![0], nextPlaced.probes[probe]![0],
                 )) > limit) return false;
-              const sweptOut: ReturnType<typeof outSweep> = outSweep(placedSlice);
-              for (let sIdx: number = 0; sIdx < sweptOut.length; ++sIdx) {
-                const sw = sweptOut[sIdx]!;
-                if (
-                  1000 * (sw.lower - sw.clear) >
-                  HUMAN_ARM_TRAJECTORY_TOLERANCE
-                )
-                  return false;
-              }
-              return true;
+              return outSweep(placedSlice).length === 0;
             };
           }
           const clearAt = (

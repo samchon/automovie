@@ -16,7 +16,7 @@ export function valued(
   function lift(v: number): IAutoMovieViewSectionField.IStationJet {
     return [v, 0, 0];
   }
-  const quarters: IAutoMovieResult<(readonly number[][])[] | undefined, IAutoMovieGeometryError, null> = lists(
+  const quarters: IAutoMovieResult<readonly (readonly number[][])[] | undefined, IAutoMovieGeometryError, null> = lists(
     inputs.splits,
     inputs.pieces,
   );

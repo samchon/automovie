@@ -29,7 +29,7 @@ export namespace AutoMovieHumanMouthArch {
    * and a quarter of its depth outside the curve, stand the adult intermolar
    * width apart. Two conditions fix width and depth. For a fixed depth/width
    * ratio every sampled chord scales with width, so its unit-width length fixes
-   * width directly. Bisection retains the original ratio interval, 60
+   * width directly. Bisection retains the original ratio interval, up to 60
    * iterations and 2000-chord cusp walk.
    *
    * @param teeth One quadrant's crowns from the central incisor back.

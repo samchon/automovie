@@ -64,8 +64,12 @@ export namespace AutoMovieCoreMotionChain {
   /**
    * The default aim budget for a moving target: one weighted pass, skipped
    * when the chain already points within the film's angular refinement.
+   *
+   * @returns A new solver budget on each call.
    */
-  export const AIM_READ: IAutoMovieMotionChain.ISolver = INTERNAL_AIM_READ;
+  export function aimRead(): IAutoMovieMotionChain.ISolver {
+    return { ...INTERNAL_AIM_READ };
+  }
 
   /**
    * The residual of a two-link or one-link reach, metres, at or below which an
@@ -84,7 +88,7 @@ export namespace AutoMovieCoreMotionChain {
    * Prepares the turning of a chain so an axis fixed in its tip points at a
    * world target.
    *
-   * The default `AIM_READ` budget makes one weighted pass from root to tip.
+   * The default `aimRead()` budget makes one weighted pass from root to tip.
    * Each link turns by its share of the remaining angular correction about
    * its own pivot, then projects onto its limit. The next link sees that
    * projected turn. When weights are omitted, a link takes its fraction of

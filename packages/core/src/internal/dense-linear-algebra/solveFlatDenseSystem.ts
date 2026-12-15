@@ -17,49 +17,95 @@ export function solveFlatDenseSystem(
   for (let i: number = 0; i < size; ++i) rowOffsets[i] = i * stride;
   const gate: number = 1e-14 * largest;
 
-  for (let column: number = 0; column < size; ++column) {
-    let pivot: number = column;
-    let pivotAbs: number = Math.abs(matrix[rowOffsets[column]! + column]!);
-    for (let row: number = column + 1; row < size; ++row) {
-      const candidateAbs: number = Math.abs(matrix[rowOffsets[row]! + column]!);
-      if (candidateAbs > pivotAbs) {
-        pivot = row;
-        pivotAbs = candidateAbs;
+  // Factor a four-column panel, then update its trailing block once.
+  // See BLASFEO 1fe2654d7a1c, blasfeo_hp_cm/dgetrf.c, blasfeo_hp_dgetrf_rp.
+  // Keep scalar divisions and ordered subtractions for archive reproducibility.
+  for (let base: number = 0; base < size; base += 4) {
+    const end: number = Math.min(base + 4, size);
+    for (let column: number = base; column < end; ++column) {
+      let pivot: number = column;
+      let pivotAbs: number = Math.abs(matrix[rowOffsets[column]! + column]!);
+      for (let row: number = column + 1; row < size; ++row) {
+        const candidateAbs: number = Math.abs(matrix[rowOffsets[row]! + column]!);
+        if (candidateAbs > pivotAbs) {
+          pivot = row;
+          pivotAbs = candidateAbs;
+        }
+      }
+      if (pivotAbs <= gate) return null;
+      if (pivot !== column) {
+        const tmp: number = rowOffsets[column]!;
+        rowOffsets[column] = rowOffsets[pivot]!;
+        rowOffsets[pivot] = tmp;
+      }
+      const pivotBase: number = rowOffsets[column]!;
+      const pivotValue: number = matrix[pivotBase + column]!;
+
+      // Only the chosen pivot needs its trailing entries before the block
+      // update. Earlier factors move with the row through the offset table.
+      for (let j: number = base; j < column; ++j) {
+        const factor: number = matrix[pivotBase + j]!;
+        const prior: number = rowOffsets[j]!;
+        for (let k: number = end; k < stride; ++k)
+          matrix[pivotBase + k] = matrix[pivotBase + k]! - factor * matrix[prior + k]!;
+      }
+      for (let row: number = column + 1; row < size; ++row) {
+        const r: number = rowOffsets[row]!;
+        const factor: number = matrix[r + column]! / pivotValue;
+        matrix[r + column] = factor;
+        for (let k: number = column + 1; k < end; ++k)
+          matrix[r + k] = matrix[r + k]! - factor * matrix[pivotBase + k]!;
       }
     }
-    if (pivotAbs <= gate) return null;
-    if (pivot !== column) {
-      const tmp: number = rowOffsets[column]!;
-      rowOffsets[column] = rowOffsets[pivot]!;
-      rowOffsets[pivot] = tmp;
-    }
-    const pivotBase: number = rowOffsets[column]!;
-    const pivotValue: number = matrix[pivotBase + column]!;
-    const firstEntry: number = column + 1;
-    let row: number = column + 1;
+    if (end === size) break;
+
+    // Four rows share the same four pivot entries, including the right side.
+    const p0: number = rowOffsets[base]!;
+    const p1: number = rowOffsets[base + 1]!;
+    const p2: number = rowOffsets[base + 2]!;
+    const p3: number = rowOffsets[base + 3]!;
+    let row: number = end;
     for (; row + 3 < size; row += 4) {
       const r0: number = rowOffsets[row]!;
+      const f00: number = matrix[r0 + base]!;
+      const f01: number = matrix[r0 + base + 1]!;
+      const f02: number = matrix[r0 + base + 2]!;
+      const f03: number = matrix[r0 + base + 3]!;
       const r1: number = rowOffsets[row + 1]!;
+      const f10: number = matrix[r1 + base]!;
+      const f11: number = matrix[r1 + base + 1]!;
+      const f12: number = matrix[r1 + base + 2]!;
+      const f13: number = matrix[r1 + base + 3]!;
       const r2: number = rowOffsets[row + 2]!;
+      const f20: number = matrix[r2 + base]!;
+      const f21: number = matrix[r2 + base + 1]!;
+      const f22: number = matrix[r2 + base + 2]!;
+      const f23: number = matrix[r2 + base + 3]!;
       const r3: number = rowOffsets[row + 3]!;
-      const f0: number = matrix[r0 + column]! / pivotValue;
-      const f1: number = matrix[r1 + column]! / pivotValue;
-      const f2: number = matrix[r2 + column]! / pivotValue;
-      const f3: number = matrix[r3 + column]! / pivotValue;
-      for (let entry: number = firstEntry; entry < stride; ++entry) {
-        const pv: number = matrix[pivotBase + entry]!;
-        matrix[r0 + entry] = matrix[r0 + entry]! - f0 * pv;
-        matrix[r1 + entry] = matrix[r1 + entry]! - f1 * pv;
-        matrix[r2 + entry] = matrix[r2 + entry]! - f2 * pv;
-        matrix[r3 + entry] = matrix[r3 + entry]! - f3 * pv;
+      const f30: number = matrix[r3 + base]!;
+      const f31: number = matrix[r3 + base + 1]!;
+      const f32: number = matrix[r3 + base + 2]!;
+      const f33: number = matrix[r3 + base + 3]!;
+      for (let k: number = end; k < stride; ++k) {
+        const a: number = matrix[p0 + k]!;
+        const b: number = matrix[p1 + k]!;
+        const c: number = matrix[p2 + k]!;
+        const d: number = matrix[p3 + k]!;
+        matrix[r0 + k] = matrix[r0 + k]! - f00 * a - f01 * b - f02 * c - f03 * d;
+        matrix[r1 + k] = matrix[r1 + k]! - f10 * a - f11 * b - f12 * c - f13 * d;
+        matrix[r2 + k] = matrix[r2 + k]! - f20 * a - f21 * b - f22 * c - f23 * d;
+        matrix[r3 + k] = matrix[r3 + k]! - f30 * a - f31 * b - f32 * c - f33 * d;
       }
     }
     for (; row < size; ++row) {
-      const rowBase: number = rowOffsets[row]!;
-      const factor: number = matrix[rowBase + column]! / pivotValue;
-      for (let entry: number = firstEntry; entry < stride; ++entry)
-        matrix[rowBase + entry] =
-          matrix[rowBase + entry]! - factor * matrix[pivotBase + entry]!;
+      const r: number = rowOffsets[row]!;
+      const a: number = matrix[r + base]!;
+      const b: number = matrix[r + base + 1]!;
+      const c: number = matrix[r + base + 2]!;
+      const d: number = matrix[r + base + 3]!;
+      for (let k: number = end; k < stride; ++k)
+        matrix[r + k] = matrix[r + k]! - a * matrix[p0 + k]! - b * matrix[p1 + k]!
+          - c * matrix[p2 + k]! - d * matrix[p3 + k]!;
     }
   }
 

@@ -279,6 +279,12 @@ export function prepareEmbedded(
       const r0: number = bounds[0]!.radius;
       const r1: number = bounds[1]!.radius;
       const r2: number = bounds[2]!.radius;
+      // Candidate indices are shared only by the corners of the current
+      // cluster. Keep the original order for equal-depth witnesses.
+      const candidates: number[] = [];
+      // One bit per segment in OWNERS order. A margin reader needs all
+      // three distances even if a segment has no candidate shape.
+      let active: number = (1 << OWNERS.length) - 1;
       function visit(
         corner: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number],
         i: number,
@@ -290,11 +296,17 @@ export function prepareEmbedded(
         const cpy: number = cp.y;
         const cpz: number = cp.z;
         const g0: number =
-          distance3(cpx - c0.x, cpy - c0.y, cpz - c0.z) - r0;
+          (active & 1) === 0
+            ? Infinity
+            : distance3(cpx - c0.x, cpy - c0.y, cpz - c0.z) - r0;
         const g1: number =
-          distance3(cpx - c1.x, cpy - c1.y, cpz - c1.z) - r1;
+          (active & 2) === 0
+            ? Infinity
+            : distance3(cpx - c1.x, cpy - c1.y, cpz - c1.z) - r1;
         const g2: number =
-          distance3(cpx - c2.x, cpy - c2.y, cpz - c2.z) - r2;
+          (active & 4) === 0
+            ? Infinity
+            : distance3(cpx - c2.x, cpy - c2.y, cpz - c2.z) - r2;
         const cl0: boolean = g0 < HUMAN_ARM_TRAJECTORY_REACH;
         const cl1: boolean = g1 < HUMAN_ARM_TRAJECTORY_REACH;
         const cl2: boolean = g2 < HUMAN_ARM_TRAJECTORY_REACH;
@@ -308,7 +320,9 @@ export function prepareEmbedded(
         }
         if (!cl0 && !cl1 && !cl2) return false;
         const row: number = part.part * width;
-        for (let j: number = 0; j < width; ++j) {
+        const count: number = excess === undefined ? candidates.length : width;
+        for (let slot: number = 0; slot < count; ++slot) {
+          const j: number = excess === undefined ? candidates[slot]! : slot;
           const seg: number = segments[j]!;
           if (seg === 0 ? !cl0 : seg === 1 ? !cl1 : !cl2) continue;
           const shape: IAutoMovieMotionHumanArmGeometry.IShape = mine[j]!;
@@ -319,7 +333,7 @@ export function prepareEmbedded(
             if (excess !== undefined) note(excess, held[j]!, -1000 * apart);
             continue;
           }
-          if (part.related[j]) continue;
+          if (excess !== undefined && part.related[j]) continue;
           const rested: boolean = c.lying(a, k, own[j]!, corner.bone);
 
           if (certifies && !rested && apart > floor) {
@@ -508,11 +522,10 @@ export function prepareEmbedded(
           fixed.clusters[index]!;
         const reaches: ReturnType<typeof prepareReachesHumanArmCluster> =
           fixed.reaches[index]!;
-        if (
-          !reaches(c0, r0) &&
-          !reaches(c1, r1) &&
-          !reaches(c2, r2)
-        ) {
+        const upperNear: boolean = reaches(c0, r0);
+        const lowerNear: boolean = reaches(c1, r1);
+        const handNear: boolean = reaches(c2, r2);
+        if (!upperNear && !lowerNear && !handNear) {
           // Every corner of the cluster stands at least its sphere's gap
           // from each segment's sphere, less the segment's shapes'
           // overhang.
@@ -560,28 +573,47 @@ export function prepareEmbedded(
           continue;
         }
         const part: IClusterPart = parts[index]!;
+        // As for the segment spheres above, one separating sphere rules
+        // out every corner. An excess reader still needs the individual
+        // distance bounds for the skipped shapes.
+        if (excess === undefined) {
+          candidates.length = 0;
+          active = 0;
+          for (let j: number = 0; j < width; ++j) {
+            const segment: number = segments[j]!;
+            if (segment === 0 ? !upperNear : segment === 1 ? !lowerNear : !handNear) continue;
+            if (part.related[j]) continue;
+            const shape: IAutoMovieMotionHumanArmGeometry.IShape = mine[j]!;
+            if (reaches(shape.centre, shape.radius)) {
+              candidates.push(j);
+              active |= 1 << segment;
+            }
+          }
+          if (candidates.length === 0) continue;
+        }
         // A solid certificate is shared by the cluster's corners, but
         // only corners admitted by the screens and outside a declared
         // rest can consume it.
-        let body: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] | undefined;
         const certificates: number[] = [];
         function certificate(j: number): number {
           if (part.shapes.length === 0) return -Infinity;
           const cached: number | undefined = certificates[j];
           if (cached !== undefined) return cached;
           const shape: IAutoMovieMotionHumanArmGeometry.IShape = mine[j]!;
-          if (!reaches(shape.centre, shape.radius))
+          if (excess !== undefined && !reaches(shape.centre, shape.radius))
             return (certificates[j] = -Infinity);
           const gap: number = humanArmTrajectoryBoxGap(
             part.bounds,
             shapeBounds(j),
           );
           if (gap > maxZeroFloor) return (certificates[j] = gap);
-          body ??= part.shapes.map((solid) => solid());
-          const arm: AutoMovieCorePhysicsGjkTypes.ISolid = colliding.solid(j);
+          const arm: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] = [colliding.solid(j)];
           let least: number = Infinity;
-          for (let bIdx: number = 0; bIdx < body.length; ++bIdx) {
-            const v: number = part.certify([arm], body[bIdx]!, floor);
+          for (const solid of part.shapes) {
+            const v: number = part.certify(arm, solid(), floor);
+            // A single failed certificate sends this pair back to its
+            // corners. Only a successful one needs the minimum gap.
+            if (v <= floor) return (certificates[j] = v);
             if (v < least) least = v;
           }
           return (certificates[j] = least);

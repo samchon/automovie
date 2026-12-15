@@ -1,7 +1,6 @@
 import type { IAutoMovieCamera } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IEvaluateViewerCameraDepthPrecisionProps } from "../../internal/camera-inspection/IEvaluateViewerCameraDepthPrecisionProps";
 import { assertViewerCameraDepthPrecision } from "../../internal/camera-inspection/assertViewerCameraDepthPrecision";
 import { evaluateViewerCameraDepthPrecision } from "../../internal/camera-inspection/evaluateViewerCameraDepthPrecision";
 import type { IAutoMovieRenderDepthPrecisionRenderer } from "./IAutoMovieRenderDepthPrecisionRenderer";
@@ -26,7 +25,7 @@ export namespace AutoMovieRenderViewerCameraDepthPrecision {
    * bits; it does not inspect matrix contents, shader writes or rendered error.
    */
   export function evaluate(
-    props: IEvaluateViewerCameraDepthPrecisionProps,
+    props: IProps,
   ): IAutoMovieRenderViewerCameraDepthPrecisionReport {
     return evaluateViewerCameraDepthPrecision(props);
   }
@@ -36,7 +35,7 @@ export namespace AutoMovieRenderViewerCameraDepthPrecision {
    * report or throwing with the observed status, clips, projection and bit count.
    */
   export function assert(
-    props: Parameters<typeof AutoMovieRenderViewerCameraDepthPrecision.evaluate>[0],
+    props: IProps,
   ): IAutoMovieRenderViewerCameraDepthPrecisionReport {
     return assertViewerCameraDepthPrecision(props);
   }

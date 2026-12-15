@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -6,6 +8,7 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { admitEquineScrambleArchetype } from "../../internal/equine-body-placement/admitEquineScrambleArchetype";
+import type { IQuadrupedRidePoseGoal } from "../../internal/quadruped-placement/IQuadrupedRidePoseGoal";
 import { prepareGoalEquineScrambleArchetype } from "../../internal/quadruped-placement/prepareGoalEquineScrambleArchetype";
 import type { AutoMovieArchetypeQuadruped } from "../domestic/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../domestic/AutoMovieArchetypeQuadrupedFooting";
@@ -161,7 +164,11 @@ export namespace AutoMovieArchetypeEquineScramble {
     attachment: IAutoMovieVector3,
     footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
     fixedFooting: boolean | undefined = undefined,
-  ): ReturnType<typeof prepareGoalEquineScrambleArchetype> {
+  ): (
+    t: number,
+    goal: IQuadrupedRidePoseGoal,
+    placement: IAutoMovieTransform,
+  ) => IAutoMovieResult<IQuadrupedRidePoseGoal, IAutoMovieArchetypeError> {
     return prepareGoalEquineScrambleArchetype(
       windows,
       fore,

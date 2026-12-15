@@ -11,11 +11,13 @@ import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
 import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanOralTransfer } from "./IHumanOralTransfer";
+import type { IHumanTargetSteps } from "./IHumanTargetSteps";
 import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 import { prepareHumanLipCompression } from "./prepareHumanLipCompression";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 import { prepareHumanMandibularClearance } from "./prepareHumanMandibularClearance";
 import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
+import { prepareHumanTargetSteps } from "./prepareHumanTargetSteps";
 import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
 
 /**
@@ -79,11 +81,17 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  *   carried targets, HM08's jaw motions by channel, the lining's vertices and
  *   its followers of the rims, and the target storer
  *   (`prepareHumanSkinTargetShape`).
+ * @param withBoundWeights Optionally resume remaining targets between
+ *   contact dispatches once jaw weights are final. Calling `finish` drains
+ *   any remaining channels and returns the completed targets.
  * @returns Direct face shapes in donor order and separate articulation targets.
  */
 export function prepareHumanJawTargets(
   input: IHumanJawTargetInput,
-  withBoundWeights?: (finish: () => IHumanJawTargets) => IHumanJawTargets,
+  withBoundWeights?: (
+    finish: () => IHumanJawTargets,
+    advance: (pending?: () => boolean) => void,
+  ) => IHumanJawTargets,
 ): IHumanJawTargets {
   /** Read vertex `v` of `positions` into `out`. */
   function read(positions: ArrayLike<number>, v: number, out: number[]): void {
@@ -868,17 +876,19 @@ export function prepareHumanJawTargets(
   }
   // Only jawOpen can redistribute and re-quantize skin weights. After that
   // row the contact field solver can run alongside the remaining targets.
-  if (open !== undefined) articulate(open);
-  const boundAt: number = track ? performance.now() : 0;
-  function finish(): IHumanJawTargets {
-    const resumeAt: number = track ? performance.now() : 0;
-    for (let i: number = open === undefined ? 0 : 1; i < channels.length; ++i)
+  const setup: number = track ? performance.now() - tArticulation : 0;
+  function* build(elapsed: () => number): Generator<undefined, IHumanJawTargets> {
+    if (open !== undefined) articulate(open);
+    yield;
+    for (let i: number = open === undefined ? 0 : 1; i < channels.length; ++i) {
       articulate(channels[i]!);
+      yield;
+    }
     if (onSubStage !== undefined) {
       onSubStage({
         stage: "faceUnits",
         subStage: "jawArticulation",
-        milliseconds: boundAt - tArticulation + (performance.now() - resumeAt),
+        milliseconds: setup + elapsed(),
         counts: {
           articulationChannels: channels.length,
           articulationTargets: targets.length,
@@ -889,7 +899,7 @@ export function prepareHumanJawTargets(
         },
       });
     }
-    const tDirect: number = track ? performance.now() : 0;
+    const tDirect: number = track ? elapsed() : 0;
     const directBaseSolves: number = harmonicProfile?.solves ?? 0;
     const directBaseIters: number = harmonicProfile?.iterations ?? 0;
     let directOralTransferApplies: number = 0;
@@ -902,6 +912,7 @@ export function prepareHumanJawTargets(
       for (const v of transfer.vertices) support[v] = 1;
     }
     for (const source of input.face ?? []) {
+      yield;
       // The HM08 carrier always returns a sparse list.
       const indices: readonly number[] | Uint32Array = source.indices!;
       const sPos: readonly number[] | Float32Array = source.positions;
@@ -985,7 +996,7 @@ export function prepareHumanJawTargets(
       onSubStage({
         stage: "faceUnits",
         subStage: "jawDirectFace",
-        milliseconds: performance.now() - tDirect,
+        milliseconds: elapsed() - tDirect,
         counts: {
           directFaceChannels: input.face?.length ?? 0,
           directFaceTargets: face.length,
@@ -999,5 +1010,9 @@ export function prepareHumanJawTargets(
     }
     return { face, articulation: targets };
   }
-  return withBoundWeights === undefined ? finish() : withBoundWeights(finish);
+  const { finish, advance }: IHumanTargetSteps<IHumanJawTargets> =
+    prepareHumanTargetSteps(build, track);
+  return withBoundWeights === undefined
+    ? finish()
+    : withBoundWeights(finish, advance);
 }

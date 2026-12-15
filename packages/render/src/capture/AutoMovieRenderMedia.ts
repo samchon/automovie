@@ -12,8 +12,17 @@ export namespace AutoMovieRenderMedia {
   }
 
   /** Name a frame for a guide pass, keeping beauty untagged. */
-  export const guidePassFrameName: typeof guidePassFrameNameInternal = guidePassFrameNameInternal;
+  export function guidePassFrameName(
+    index: number,
+    pass: AutoMovieGuidePass,
+    ext?: string,
+    pad?: number,
+  ): string {
+    return guidePassFrameNameInternal(index, pass, ext, pad);
+  }
 
   /** Name one frame in an FFmpeg image sequence. */
-  export const frameName: typeof frameNameInternal = frameNameInternal;
+  export function frameName(index: number, ext?: string, pad?: number): string {
+    return frameNameInternal(index, ext, pad);
+  }
 }

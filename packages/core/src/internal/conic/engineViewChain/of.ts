@@ -1,17 +1,30 @@
 import type {
   AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import { powBinary64 } from "../../binary64/binary64Operations";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import type { ICompiledChainSection } from "./ICompiledChainSection";
+import { chainEndpointCurvature } from "./chainEndpointCurvature";
 import { cross } from "./cross";
+
+type PackedResult = IAutoMovieResult<ICompiledChainSection, IAutoMovieGeometryError, null>;
 
 /** Prepare a chain's arcs, or return its fault naming the arc and premise. */
 export function of(
   input: IAutoMovieViewChain.IInput,
-): IAutoMovieViewChain.ISection {
+): IAutoMovieViewChain.ISection;
+/** Pack a private station directly for phase reads without materializing joins. */
+export function of(input: IAutoMovieViewChain.IInput, packed: true): PackedResult;
+export function of(
+  input: IAutoMovieViewChain.IInput,
+  packed: boolean = false,
+): IAutoMovieViewChain.ISection | PackedResult {
   const K: number = input.points.length;
-  function fail(fault: string): IAutoMovieViewChain.ISection {
+  function fail(fault: string): IAutoMovieViewChain.ISection | PackedResult {
+    if (packed) return refuseGeometry("surface", fault);
     return {
       input,
       arcs: [],
@@ -25,23 +38,23 @@ export function of(
     );
   for (let j: number = 0; j < K; ++j) {
     const pt: AutoMovieVector2Tuple = input.points[j]!;
-    if (Math.hypot(pt[0], pt[1]) <= 0)
+    if (pt[0] === 0 && pt[1] === 0)
       return fail(`point ${j} stands on the path point`);
     const tg: AutoMovieVector2Tuple = input.tangents[j]!;
-    if (Math.hypot(tg[0], tg[1]) <= 0)
+    if (tg[0] === 0 && tg[1] === 0)
       return fail(`point ${j}: its tangent is zero`);
     if (input.shoulders[j]! <= 0 || input.shoulders[j]! >= 1)
       return fail(`arc ${j}: shoulder ${input.shoulders[j]} outside (0, 1)`);
   }
 
   // Phases unwrapped from the first point; each must advance and the whole stay within one turn.
-  const phases: number[] = [
-    Math.atan2(input.points[0]![1], input.points[0]![0]),
-  ];
+  const data: Float64Array | undefined = packed ? new Float64Array(9 * K) : undefined;
+  const phases: Float64Array = data === undefined ? new Float64Array(K) : data.subarray(-K);
+  phases[0] = Math.atan2(input.points[0]![1], input.points[0]![0]);
   for (let j: number = 1; j < K; ++j) {
     let phi: number = Math.atan2(input.points[j]![1], input.points[j]![0]);
     while (phi <= phases[j - 1]!) phi += 2 * Math.PI;
-    phases.push(phi);
+    phases[j] = phi;
   }
   if (phases[K - 1]! - phases[0]! >= 2 * Math.PI)
     return fail("the points' phases do not advance within one turn");
@@ -66,7 +79,6 @@ export function of(
       );
     const axVal: number = P0[0] + a * T0[0];
     const ayVal: number = P0[1] + a * T0[1];
-    const A: AutoMovieVector2Tuple = [axVal, ayVal];
     const w: number = input.shoulders[j]! / (1 - input.shoulders[j]!);
 
     // Exact phase advance: f(t) = w c0 (1-t)^2 + c1 t (1-t) + w c2 t^2 > 0 on [0, 1].
@@ -90,26 +102,49 @@ export function of(
         `arc ${j}: its phase does not advance over the whole arc (N x N' reaches ${least.toExponential(3)}); the section is not star-shaped about the path point there`,
       );
 
+    const end: number = k === 0 ? phases[0]! + 2 * Math.PI : phases[k]!;
+    if (data !== undefined) {
+      const base: number = 8 * j;
+      data[base] = end;
+      data[base + 1] = P0[0];
+      data[base + 2] = P0[1];
+      data[base + 3] = axVal;
+      data[base + 4] = ayVal;
+      data[base + 5] = P2[0];
+      data[base + 6] = P2[1];
+      data[base + 7] = w;
+      continue;
+    }
     // Signed end curvatures of the rational quadratic with weights 1, w, 1.
     const e0x: number = axVal - P0[0];
     const e0y: number = ayVal - P0[1];
     const e1x: number = P2[0] - axVal;
     const e1y: number = P2[1] - ayVal;
     const turn: number = e0x * e1y - e0y * e1x;
-    const end: number = k === 0 ? phases[0]! + 2 * Math.PI : phases[k]!;
     const twoWW: number = 2 * w * w;
     arcs.push({
       start: P0,
-      control: A,
+      control: [axVal, ayVal],
       end: P2,
       weight: w,
       span: [phases[j]!, end],
       curvature: [
-        turn / (twoWW * powBinary64(Math.hypot(e0x, e0y), 3)),
-        turn / (twoWW * powBinary64(Math.hypot(e1x, e1y), 3)),
+        chainEndpointCurvature(turn, twoWW, e0x, e0y),
+        chainEndpointCurvature(turn, twoWW, e1x, e1y),
       ],
     });
   }
+  if (data !== undefined)
+    return {
+      success: true,
+      value: {
+        count: K,
+        first: phases[0]!,
+        spanStart: phases,
+        arcs: data,
+        sidedJoin: undefined,
+      },
+    };
   const joins: IAutoMovieViewChain.IJoin[] = new Array<IAutoMovieViewChain.IJoin>(
     K,
   );

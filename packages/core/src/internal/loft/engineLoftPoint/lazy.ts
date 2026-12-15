@@ -17,7 +17,7 @@ import { weights as coefficientWeights } from "../engineLoftCoefficientSource/we
 import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
 import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
-import { readLoftChainLayerBracket } from "../loftChainSampling/readLoftChainLayerBracket";
+import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
 import type { Entry } from "./Entry";
 import type { Pick } from "./Pick";
 
@@ -31,11 +31,12 @@ import type { Pick } from "./Pick";
 export function lazy(
   chain: IAutoMovieLoftChain,
   s: number,
+  phaseWeights?: Map<number, number[]>,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
   const admitted = admitLayerStation(chain, s);
   if (!admitted.success) return admitted;
   const layers: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
-  const bracket = readLoftChainLayerBracket(chain, s);
+  const bracket = locateLayerBracket(layers, s);
   const [lo, hi] = bracket;
   const a: IAutoMovieLoftChain.ILayer = layers[lo]!;
   const b: IAutoMovieLoftChain.ILayer = layers[hi]!;
@@ -66,16 +67,18 @@ export function lazy(
         w[4]! * bm(k) +
         w[5]! * bv(k);
     }
-    const h00: number = 2 * powBinary64(u, 3) - 3 * u ** 2 + 1;
-    const h10: number = powBinary64(u, 3) - 2 * u ** 2 + u;
-    const h01: number = -2 * powBinary64(u, 3) + 3 * u ** 2;
-    const h11: number = powBinary64(u, 3) - u ** 2;
+    const cube: number = powBinary64(u, 3);
+    const h00: number = 2 * cube - 3 * u ** 2 + 1;
+    const h10: number = cube - 2 * u ** 2 + u;
+    const h01: number = -2 * cube + 3 * u ** 2;
+    const h11: number = cube - u ** 2;
     return (k: number): number =>
       h00 * av(k) + h10 * H * am(k) + h01 * bv(k) + h11 * H * bm(k);
   };
   const source: IAutoMovieLoftCoefficientSource.IControls | null = controls(
     chain,
     s,
+    bracket,
   );
   const weights: readonly number[] | undefined =
     source === null ? undefined : coefficientWeights(source, 0);
@@ -126,7 +129,7 @@ export function lazy(
     filled[j] = 1;
   }
   const applyRelief: ReturnType<typeof prepareReliefPointStation> =
-    prepareReliefPointStation(chain.reliefs ?? [], s);
+    prepareReliefPointStation(chain.reliefs ?? [], s, false, phaseWeights);
   const value = (t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> => {
     // The four controls `evaluatePeriodicBSpline` reads at t.
     const i: number = Math.min(

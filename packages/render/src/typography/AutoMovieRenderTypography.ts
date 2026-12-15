@@ -1,3 +1,9 @@
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieFont,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { decodeFontSources as decodeFontSourcesInternal } from "../internal/font-decoding/decodeFontSources";
 import type { IAutoMovieRenderTypographyDecodeFontSourcesProps } from "./IAutoMovieRenderTypographyDecodeFontSourcesProps";
 
@@ -17,7 +23,13 @@ export namespace AutoMovieRenderTypography {
    */
   export function decodeFontSources(
     props: IAutoMovieRenderTypographyDecodeFontSourcesProps,
-  ): ReturnType<typeof decodeFontSourcesInternal> {
+  ): Promise<
+    IAutoMovieResult<
+      Map<string, IAutoMovieFont>,
+      IAutoMovieConstraintError,
+      Map<string, IAutoMovieFont> | null
+    >
+  > {
     return decodeFontSourcesInternal(props);
   }
 }

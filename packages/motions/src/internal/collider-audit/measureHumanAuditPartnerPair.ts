@@ -2,12 +2,15 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionHumanAuditPartner,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanAuditPartnerDirection } from "./IHumanAuditPartnerDirection";
 import type { IHumanAuditPartnerPlaced } from "./IHumanAuditPartnerPlaced";
 import type { IHumanAuditPartnerRecord } from "./IHumanAuditPartnerRecord";
 import { prepareEnteringReadings } from "./auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
+import { prepareTravel } from "./auto-movie-motion-human-audit-tangle-margin/prepareTravel";
+import { prepareHumanAuditPartnerGrid } from "./prepareHumanAuditPartnerGrid";
 import { prepareHumanAuditPartnerRecord } from "./prepareHumanAuditPartnerRecord";
 
 /**
@@ -34,30 +37,56 @@ export function measureHumanAuditPartnerPair(
   const errors: IAutoMovieConstraintError[] = [];
   const pairIndex: Map<string, number> = new Map();
   let sampleIndex: number = 0;
-  const directions: readonly (IHumanAuditPartnerDirection & {
-    readonly isDue: (index: number) => boolean;
-  })[] = [
-    [one, other],
-    [other, one],
-  ].map(([from, to]: IHumanAuditPartnerPlaced[]) => {
+  const { samples, forward, backward, moving }: ReturnType<typeof prepareHumanAuditPartnerGrid> =
+    prepareHumanAuditPartnerGrid(one, other, meets);
+  if (!forward.includes(1)) return {
+    success: true,
+    value: { worst: { value: 0, time: 0, where: "none" }, pairs },
+  };
+  const origins: IAutoMovieVector3[] | undefined = moving
+    ? samples.map((k: number) => one.frames[k]!.placed[0]!.pose.position)
+    : undefined;
+  function travel(person: IHumanAuditPartnerPlaced): Float64Array[] {
+    return prepareTravel(person.model, origins)(
+      samples.map((k: number) => person.frames[k]!.placed),
+    );
+  }
+  const local: IHumanAuditPartnerDirection["relative"] = moving
+    ? { from: travel(one), to: travel(other) }
+    : undefined;
+  function prepareDirection(
+    from: IHumanAuditPartnerPlaced,
+    to: IHumanAuditPartnerPlaced,
+    mask: Uint8Array,
+    relative: IHumanAuditPartnerDirection["relative"],
+  ): IHumanAuditPartnerDirection {
     const records: (IHumanAuditPartnerRecord | undefined)[] = new Array(
-      from!.model.parts.length * to!.model.parts.length,
+      mask.length,
     );
     return {
-      from: from!,
-      to: to!,
-      read: prepareEnteringReadings(from!.model, to!.model),
+      from,
+      to,
+      relative,
+      read: prepareEnteringReadings(
+        from.model,
+        to.model,
+        (index: number): boolean => mask[index] === 1,
+        (index: number): number => records[index]?.recorded ?? 0,
+      ),
       records,
       isDue: (index: number): boolean =>
         sampleIndex >= (records[index]?.due ?? 0),
     };
-  });
-  for (let k: number = 0; k < times.length; k++) {
-    if (meets[k] === 0) continue;
-    sampleIndex = k;
+  }
+  const directions: IHumanAuditPartnerDirection[] = [
+    prepareDirection(one, other, forward, local),
+    prepareDirection(other, one, backward, local && { from: local.to, to: local.from }),
+  ];
+  for (sampleIndex = 0; sampleIndex < samples.length; ++sampleIndex) {
+    const k: number = samples[sampleIndex]!;
     for (const direction of directions) {
       const { from, to, read, records, isDue } = direction;
-      const readings = read(from.frames[k]!, to.frames[k]!, isDue);
+      const readings: ReturnType<typeof read> = read(from.frames[k]!, to.frames[k]!, isDue);
       for (let r: number = 0; r < readings.length; ++r) {
         const { index, base, apart, depth, pair } = readings[r]!;
         // A pair read here cannot add to its record while both segments
@@ -65,18 +94,20 @@ export function measureHumanAuditPartnerPair(
         // nanometre a depth must pass to be recorded at all, before any); a
         // pair whose bounding spheres were apart is not read before the two
         // travel the gap between them.
-        const record: IHumanAuditPartnerRecord = (records[index] ??=
-          prepareHumanAuditPartnerRecord(direction, index, times.length));
-        record.recorded = Math.max(record.recorded, depth);
-        const advance: ReturnType<IHumanAuditPartnerRecord["advance"]> =
-          record.advance(k, apart ? base : base + record.recorded);
-        record.due = advance.value;
-        if (!advance.success)
-          for (const error of advance.errors)
-            errors.push({
-              ...error,
-              location: { ...error.location, subject: from.person.subject, filmTime: times[k]! },
-            });
+        if (sampleIndex + 1 < samples.length) {
+          const record: IHumanAuditPartnerRecord = (records[index] ??=
+            prepareHumanAuditPartnerRecord(direction, index, samples));
+          record.recorded = Math.max(record.recorded, depth);
+          const advance: ReturnType<IHumanAuditPartnerRecord["advance"]> =
+            record.advance(sampleIndex, apart ? base : base + record.recorded);
+          record.due = advance.value;
+          if (!advance.success)
+            for (const error of advance.errors)
+              errors.push({
+                ...error,
+                location: { ...error.location, subject: from.person.subject, filmTime: times[k]! },
+              });
+        }
         if (pair === undefined) continue;
         const subject: string = from.person.subject;
         const found: IAutoMovieMotionHumanAuditPartner.IPair = {

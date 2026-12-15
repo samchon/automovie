@@ -16,7 +16,7 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  * and a quarter of its depth outside the curve, stand the adult intermolar
  * width apart. Two conditions fix width and depth. For a fixed depth/width
  * ratio every sampled chord scales with width, so its unit-width length fixes
- * width directly. Bisection retains the original ratio interval, 60
+ * width directly. Bisection retains the original ratio interval, up to 60
  * iterations and 2000-chord cusp walk.
  *
  * @param teeth One quadrant's crowns from the central incisor back.
@@ -59,9 +59,11 @@ export function humanMouthArch(
   let hi: number = 2;
   for (let k: number = 0; k < 60; k++) {
     const r: number = (lo + hi) / 2;
+    // Adjacent floating-point bounds have no further midpoint to test.
+    if (r === lo || r === hi) return sized(r);
 
     // A deeper arch for the same length is narrower at the molars.
-    const step: IHumanMouthArchStep = humanMouthArchWalk(sized(r), [cusp])[0]!;
+    const step: IHumanMouthArchStep = humanMouthArchWalk(sized(r), [cusp], 0, shape)[0]!;
     if ((step.lateral + buccal * step.out[0]) * 2 > HUMAN_MOUTH_PRIOR_INTERMOLAR) lo = r;
     else hi = r;
   }

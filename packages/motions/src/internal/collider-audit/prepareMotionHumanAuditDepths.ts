@@ -21,7 +21,8 @@ import { prepareMotionHumanAuditProbes } from "./prepareMotionHumanAuditProbes";
  * frame.
  * @returns The reader, at the segment's placement, of how deep each probe of
  * another placed segment lies in it: the probes in that segment's frame, the
- * segment and the optional room array, giving metres per probe, zero outside.
+ * segment and optional room and depth buffers, giving metres per probe,
+ * zero outside. A matching depth buffer is overwritten and returned.
  */
 export function prepareMotionHumanAuditDepths(
   shapes: readonly IAutoMoviePhysicalShape[],
@@ -29,6 +30,7 @@ export function prepareMotionHumanAuditDepths(
   probes: readonly IAutoMovieVector3[],
   a: IAutoMovieMotionHumanColliders.IPlaced,
   room?: Float64Array,
+  into?: Float64Array,
 ) => Float64Array {
   const prepare: ReturnType<typeof prepareMotionHumanAuditProbes> =
     prepareMotionHumanAuditProbes(shapes);
@@ -38,8 +40,11 @@ export function prepareMotionHumanAuditDepths(
       probes: readonly IAutoMovieVector3[],
       a: IAutoMovieMotionHumanColliders.IPlaced,
       room?: Float64Array,
+      into?: Float64Array,
     ): Float64Array => {
-      const depths: Float64Array = new Float64Array(probes.length);
+      const depths: Float64Array = into?.length === probes.length
+        ? into
+        : new Float64Array(probes.length);
       read(probes, a, depths, room);
       return depths;
     };

@@ -8,6 +8,7 @@ import { AutoMovieCoreStationHermite } from "../../../geometry/curve/AutoMovieCo
 import { at } from "../../curve/engineViewParameter/at";
 import { sameParameter } from "../../curve/engineViewParameter/sameParameter";
 import { closed } from "../engineLoftChain/closed";
+import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
 import { endpoint } from "./endpoint";
 import { forward } from "./forward";
 import { poleStation } from "./poleStation";
@@ -22,15 +23,10 @@ import { validate } from "./validate";
 export function controls(
   chain: IAutoMovieLoftChain,
   station: number,
+  bracket: readonly [number, number] = locateLayerBracket(chain.layers, station),
 ): IAutoMovieLoftCoefficientSource.IControls | null {
   const rows: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
-  let lo: number = 0;
-  let hi: number = rows.length - 1;
-  while (hi - lo > 1) {
-    const middle: number = (lo + hi) >> 1;
-    if (rows[middle]!.y <= station) lo = middle;
-    else hi = middle;
-  }
+  const [lo, hi] = bracket;
   const a: IAutoMovieLoftChain.ILayer = rows[lo]!;
   const b: IAutoMovieLoftChain.ILayer = rows[hi]!;
   validate(a);

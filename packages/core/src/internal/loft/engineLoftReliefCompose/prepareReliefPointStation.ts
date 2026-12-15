@@ -45,6 +45,7 @@ export function prepareReliefPointStation(
   reliefs: readonly IAutoMovieLoftRelief[],
   s: number,
   collapsed: boolean = false,
+  phaseWeights?: Map<number, number[]>,
 ):
   | ((
       p: AutoMovieVector3Tuple,
@@ -70,6 +71,7 @@ export function prepareReliefPointStation(
     const [iu, wu, du] = basis(
       ((s - s0) / stationSpan) * (relief.rows - 3),
       relief.rows,
+      collapsed,
     );
     let bearingCross: AutoMovieVector3Tuple | undefined;
     const declared: IAutoMovieLoftRelief.IBearing | undefined = relief.bearing;
@@ -127,6 +129,8 @@ export function prepareReliefPointStation(
         const [iv, wv, dv] = basis(
           (offset / entry.span) * (relief.columns - 3),
           relief.columns,
+          collapsed,
+          phaseWeights,
         );
         ivPrepared = iv;
         wvPrepared = wv;
@@ -136,7 +140,7 @@ export function prepareReliefPointStation(
         const wu: readonly number[] = entry.wu;
         d = 0;
         if (collapsed) {
-          const du: readonly number[] = entry.du;
+          const du: readonly number[] = entry.du!;
           for (let a: number = 0; a < 4; ++a) {
             const rowOffset: number = (iu + a) * columns + iv;
             const wua: number = wu[a]!;
@@ -145,7 +149,7 @@ export function prepareReliefPointStation(
               const h: number = heights[rowOffset + b]!;
               d += wua * wv[b]! * h;
               ds += dua * wv[b]! * h;
-              dt += wua * dv[b]! * h;
+              dt += wua * dv![b]! * h;
             }
           }
           ds = (ds * (relief.rows - 3)) / entry.stationSpan;
@@ -253,6 +257,6 @@ interface IPreparedPointRelief {
   readonly stationSpan: number;
   readonly iu: number;
   readonly wu: readonly number[];
-  readonly du: readonly number[];
+  readonly du: readonly number[] | null;
   readonly bearingCross: AutoMovieVector3Tuple | undefined;
 }

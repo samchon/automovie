@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IBuildPlantingObjectProps } from "../../internal/formation-instancing/IBuildPlantingObjectProps";
 import { buildMaterialLibrary as buildMaterialLibraryInternal } from "../../internal/scene-assembly/buildMaterialLibrary";
 import { buildRenderScene } from "../../internal/scene-assembly/buildRenderScene";
 import { buildSceneConstruction } from "../../internal/scene-assembly/buildSceneConstruction";
@@ -20,10 +19,14 @@ import { buildSceneSoftProps } from "../../internal/soft-surface/buildSceneSoftP
 import type { AutoMovieRenderTextureResolver } from "../material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderBuildPropArticulationProps } from "../animation/IAutoMovieRenderBuildPropArticulationProps";
 import type { IAutoMovieRenderBuiltPropArticulation } from "../animation/IAutoMovieRenderBuiltPropArticulation";
+import type { IAutoMovieRenderBuildPlantingObjectProps } from "../geometry/IAutoMovieRenderBuildPlantingObjectProps";
+import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../material/IAutoMovieRenderBuildMaterialLibraryProps";
+import type { IAutoMovieRenderMaterialLibrary } from "../material/IAutoMovieRenderMaterialLibrary";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPixelPoint } from "../viewer/IAutoMovieRenderPixelPoint";
 import type { IAutoMovieRenderPlantingObject } from "../geometry/IAutoMovieRenderPlantingObject";
 import type { IAutoMovieRenderSceneObject } from "./IAutoMovieRenderSceneObject";
+import type { IAutoMovieRenderSceneSoftProps } from "./IAutoMovieRenderSceneSoftProps";
 
 /** Public operations for Auto Movie Render Scene Layout. */
 export namespace AutoMovieRenderSceneLayout {
@@ -145,14 +148,22 @@ export namespace AutoMovieRenderSceneLayout {
    * materials independently. Disposal attempts every material once, retains
    * failed ownership and preserves the same failure for repeated callers.
    */
-  export const buildMaterialLibrary: typeof buildMaterialLibraryInternal = buildMaterialLibraryInternal;
+  export function buildMaterialLibrary(
+    props: IAutoMovieRenderBuildMaterialLibraryProps,
+  ): Promise<IAutoMovieRenderMaterialLibrary> {
+    return buildMaterialLibraryInternal(props);
+  }
 
   /**
    * Mount evaluated world-space cloth and cord frames in an existing scene.
    * A subject keeps its mesh when it appears in consecutive updates. Dispose
    * the projection when the scene stops using it.
    */
-  export const buildSoftProps: typeof buildSceneSoftProps = buildSceneSoftProps;
+  export function buildSoftProps(
+    scene: THREE.Scene,
+  ): IAutoMovieRenderSceneSoftProps {
+    return buildSceneSoftProps(scene);
+  }
 
   /**
    * Project one derived plant and its arrangement into GPU-instanced batches.
@@ -183,7 +194,7 @@ export namespace AutoMovieRenderSceneLayout {
    * emitted.
    */
   export function buildPlantingObject(
-    props: IBuildPlantingObjectProps,
+    props: IAutoMovieRenderBuildPlantingObjectProps,
   ): IAutoMovieRenderPlantingObject {
     return buildScenePlantingObject(props);
   }
@@ -352,7 +363,11 @@ export namespace AutoMovieRenderSceneLayout {
    * requested tessellation. The returned geometry is caller-owned and should be
    * disposed when its consumers retire.
    */
-  export const createClosedSphereGeometry: typeof createRenderSphereGeometry = createRenderSphereGeometry;
+  export function createClosedSphereGeometry(
+    props?: AutoMovieRenderSceneLayout.ICreateClosedSphereGeometryProps,
+  ): THREE.SphereGeometry {
+    return createRenderSphereGeometry(props);
+  }
 
   /**
    * Build a renderable `three.js` object from an {@link IAutoMovieModel}.

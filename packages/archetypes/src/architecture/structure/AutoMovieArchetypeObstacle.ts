@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { createObstacleArchetype } from "../../internal/mounted-fixtures/createObstacleArchetype";
 import { fixtureDrawObstacle } from "../../internal/mounted-fixtures/fixtureDrawObstacle";
@@ -109,7 +110,9 @@ export namespace AutoMovieArchetypeObstacle {
     | "mass"
     | "massPerMetre";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof fixtureDrawObstacle = fixtureDrawObstacle;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = fixtureDrawObstacle;
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.

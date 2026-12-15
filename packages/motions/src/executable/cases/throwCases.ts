@@ -139,7 +139,7 @@ function build(
     AutoMovieCoreAir.prepareProjectile({
       origin: point,
       velocity,
-      gravity: AutoMovieCoreGravity.DOWN,
+      gravity: AutoMovieCoreGravity.down(),
     });
   const planned: number = AutoMovieCoreVector3.length(
     flight.published.velocity,

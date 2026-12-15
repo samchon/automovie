@@ -32,7 +32,7 @@ export function solveArcheryAim(
     arc = "direct",
     carrierVelocity,
   }: IArcheryFlightAimInput = input;
-  const gravity: IAutoMovieVector3 = input.gravity ?? AutoMovieCoreGravity.DOWN;
+  const gravity: IAutoMovieVector3 = input.gravity ?? AutoMovieCoreGravity.down();
 
   if (speed <= 0)
     return {

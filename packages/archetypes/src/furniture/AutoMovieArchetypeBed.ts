@@ -36,25 +36,67 @@ export namespace AutoMovieArchetypeBed {
   /** Resolves each saved bed kind to the named factory that builds it. */
   export interface IProducers {
     /** Platform bed factory accepting the `single` settings. */
-    single: typeof AutoMovieArchetypePlatformBed.create;
+    single: (
+      params: AutoMovieArchetypePlatformBed.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypePlatformBed.Affordance,
+      AutoMovieArchetypePlatformBed.Dimension
+    >;
 
     /** Platform bed factory accepting the `double` settings. */
-    double: typeof AutoMovieArchetypePlatformBed.create;
+    double: (
+      params: AutoMovieArchetypePlatformBed.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypePlatformBed.Affordance,
+      AutoMovieArchetypePlatformBed.Dimension
+    >;
 
     /** Floor mattress factory with an optional catalogue size. */
-    mattress: typeof AutoMovieArchetypeMattress.create;
+    mattress: (
+      params?: AutoMovieArchetypeMattress.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeMattress.Affordance,
+      AutoMovieArchetypeMattress.Dimension
+    >;
 
     /** Hospital bed factory with a patient surface and side bars. */
-    hospital: typeof AutoMovieArchetypeHospitalBed.create;
+    hospital: (
+      params?: AutoMovieArchetypeHospitalBed.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeHospitalBed.Affordance,
+      AutoMovieArchetypeHospitalBed.Dimension
+    >;
 
     /** Caster stretcher factory with a patient surface and side seats. */
-    gurney: typeof AutoMovieArchetypeGurney.create;
+    gurney: (
+      params?: AutoMovieArchetypeGurney.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeGurney.Affordance,
+      AutoMovieArchetypeGurney.Dimension
+    >;
 
     /** Crib factory with an enclosed mattress and side grasp bars. */
-    crib: typeof AutoMovieArchetypeCrib.create;
+    crib: (
+      params?: AutoMovieArchetypeCrib.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCrib.Affordance,
+      AutoMovieArchetypeCrib.Dimension
+    >;
 
     /** Bunk bed factory with two mattress levels and a guard bar. */
-    bunk: typeof AutoMovieArchetypeBunkBed.create;
+    bunk: (
+      params?: AutoMovieArchetypeBunkBed.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeBunkBed.Affordance,
+      AutoMovieArchetypeBunkBed.Dimension
+    >;
   }
 
   /**
@@ -62,25 +104,25 @@ export namespace AutoMovieArchetypeBed {
    * own options.
    */
   export const PRODUCERS: Readonly<IProducers> = {
-    get single(): typeof AutoMovieArchetypePlatformBed.create {
+    get single(): IProducers["single"] {
       return AutoMovieArchetypePlatformBed.create;
     },
-    get double(): typeof AutoMovieArchetypePlatformBed.create {
+    get double(): IProducers["double"] {
       return AutoMovieArchetypePlatformBed.create;
     },
-    get mattress(): typeof AutoMovieArchetypeMattress.create {
+    get mattress(): IProducers["mattress"] {
       return AutoMovieArchetypeMattress.create;
     },
-    get hospital(): typeof AutoMovieArchetypeHospitalBed.create {
+    get hospital(): IProducers["hospital"] {
       return AutoMovieArchetypeHospitalBed.create;
     },
-    get gurney(): typeof AutoMovieArchetypeGurney.create {
+    get gurney(): IProducers["gurney"] {
       return AutoMovieArchetypeGurney.create;
     },
-    get crib(): typeof AutoMovieArchetypeCrib.create {
+    get crib(): IProducers["crib"] {
       return AutoMovieArchetypeCrib.create;
     },
-    get bunk(): typeof AutoMovieArchetypeBunkBed.create {
+    get bunk(): IProducers["bunk"] {
       return AutoMovieArchetypeBunkBed.create;
     },
   };

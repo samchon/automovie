@@ -152,7 +152,10 @@ function equineFord<Id extends string, D extends string>(
   );
   if (!terrain.success) return terrain;
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan = terrain.value!;
-  const clearance: ReturnType<typeof prepareQuadrupedFootingClearance> =
+  const clearance: (
+    model: AutoMovieArchetype<Id, Dimension>,
+    placement: IAutoMovieTransform,
+  ) => number =
     prepareQuadrupedFootingClearance(params.footing, animal);
 
   // The grounded wading, ending at the swim's speed.
@@ -213,9 +216,16 @@ function equineFord<Id extends string, D extends string>(
     animal,
     carriers.value,
   );
-  const bridge: ReturnType<typeof prepareBridgeQuadrupedWorldPose> =
-    prepareBridgeQuadrupedWorldPose();
-  const swimPose: ReturnType<typeof prepareEquineSwimPose> =
+  const bridge: (
+    from: IAutoMovieTransform,
+    to: IAutoMovieTransform,
+    share: number,
+  ) => IAutoMovieTransform = prepareBridgeQuadrupedWorldPose();
+  const swimPose: (
+    placement: IAutoMovieTransform,
+    phases: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>>,
+    neck: number,
+  ) => IQuadrupedWorldPosePose =
     prepareEquineSwimPose(world.neutral);
   function swimming(t: number): IQuadrupedWorldPosePose {
     return swimPose(carriage(t), phases((t - float) / swim.cycle), swim.neck);
@@ -343,7 +353,10 @@ function equineFord<Id extends string, D extends string>(
   ): IQuadrupedWorldPosePose {
     return world.read(sample.archetype, sample.placement);
   }
-  const into: ReturnType<typeof world.capture> = world.capture(
+  const into: (
+    elapsed: number,
+    pose: IQuadrupedWorldPosePose,
+  ) => IQuadrupedWorldPosePose = world.capture(
     read(departing),
     read(entry.at(float - EQUINE_FORD_CONSTANTS_STEP)),
     swimming(float),
@@ -351,7 +364,10 @@ function equineFord<Id extends string, D extends string>(
     EQUINE_FORD_CONSTANTS_STEP,
     transition,
   );
-  const out: ReturnType<typeof world.capture> = world.capture(
+  const out: (
+    elapsed: number,
+    pose: IQuadrupedWorldPosePose,
+  ) => IQuadrupedWorldPosePose = world.capture(
     swimming(land),
     swimming(land - EQUINE_FORD_CONSTANTS_STEP),
     read(arriving),

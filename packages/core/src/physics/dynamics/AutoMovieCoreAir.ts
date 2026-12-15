@@ -73,7 +73,7 @@ export namespace AutoMovieCoreAir {
   export function prepareSolveBallisticLaunch(
     origin: IAutoMovieVector3,
     speed: number,
-    gravity: IAutoMovieVector3 = AutoMovieCoreGravity.DOWN,
+    gravity: IAutoMovieVector3 = AutoMovieCoreGravity.down(),
     arc: "direct" | "high" = "direct",
   ): (target: IAutoMovieVector3) => IAutoMovieBallisticSolution | null {
     return prepareSolveBallisticLaunchOwner(origin, speed, gravity, arc);
@@ -92,7 +92,7 @@ export namespace AutoMovieCoreAir {
     origin: IAutoMovieVector3,
     targetAt: (t: number) => IAutoMovieVector3,
     speed: number,
-    gravity: IAutoMovieVector3 = AutoMovieCoreGravity.DOWN,
+    gravity: IAutoMovieVector3 = AutoMovieCoreGravity.down(),
     arc: "direct" | "high" = "direct",
     iterations: number = 8,
   ): IAutoMovieBallisticSolution | null {

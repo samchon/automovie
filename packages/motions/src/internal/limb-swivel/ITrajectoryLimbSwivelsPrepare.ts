@@ -7,12 +7,16 @@ import type {
 
 import type { IHumanLegSeeds } from "../action-preparation/IHumanLegSeeds";
 import type { IHumanPostureGrid } from "../action-preparation/IHumanPostureGrid";
+import type { IPlacedLegFit } from "./IPlacedLegFit";
 import type { ITrajectoryLimbSwivelsSpan } from "./ITrajectoryLimbSwivelsSpan";
 
 /**
  * What a swivel trajectory is fitted from.
  */
 export interface ITrajectoryLimbSwivelsPrepare {
+  /** Only for the two-leg trajectory, whose posture excludes arm goals. */
+  legFits?: IPlacedLegFit[];
+
   /**
    * The body.
    */

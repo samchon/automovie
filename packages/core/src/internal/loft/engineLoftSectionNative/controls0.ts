@@ -25,7 +25,7 @@ export function controls0(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieResult<IAutoMovieViewChain.IInput, IAutoMovieGeometryError, null> {
   const quarters: IAutoMovieResult<
-    (readonly number[][])[] | undefined,
+    readonly (readonly number[][])[] | undefined,
     IAutoMovieGeometryError,
     null
   > = lists(inputs.splits, inputs.pieces);
@@ -33,7 +33,7 @@ export function controls0(
   const extents: readonly number[] = inputs.extents;
   const shoulders: readonly number[] = inputs.shoulders;
   const touch: readonly number[] | undefined = inputs.touch;
-  const qs: (readonly number[][])[] | undefined = quarters.value;
+  const qs: readonly (readonly number[][])[] | undefined = quarters.value;
   if (
     extents.length !== 4 ||
     shoulders.length !== 4 ||

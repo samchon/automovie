@@ -390,7 +390,7 @@ export namespace AutoMovieViewerDisplay {
   /** Prepare a viewport synchronizer that reports raster or projection changes. */
   export function createViewportResize(
     request: AutoMovieViewerDisplay.IViewportResizeRequest,
-  ): ReturnType<typeof createViewportResizeInternal> {
+  ): (width: number, height: number, pixelRatio: number) => boolean {
     return createViewportResizeInternal(request);
   }
 

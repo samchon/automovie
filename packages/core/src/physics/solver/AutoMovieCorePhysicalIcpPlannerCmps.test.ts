@@ -34,7 +34,7 @@ describe("AutoMovieCorePhysicalIcpPlannerCmps", (): void => {
   test("the 201903 reference pivots land where IHMC's calculator puts them (`ReferenceCentroidalMomentumPivotLocationsCalculator` l.546-797), with the planner's parameters", (): void => {
     const cmps = AutoMovieCorePhysicalIcpPlannerCmps;
     const p: AutoMovieCorePhysicalIcpPlannerCmps.IParameters =
-      AutoMovieCorePhysicalIcpPlanner.DEFAULTS;
+      AutoMovieCorePhysicalIcpPlanner.defaults();
     const rectangle = [
       { x: -0.11, y: -0.05 },
       { x: 0.11, y: -0.05 },
@@ -110,5 +110,19 @@ describe("AutoMovieCorePhysicalIcpPlannerCmps", (): void => {
       )(upcoming),
       { x: 0.02, z: -0.01 },
     );
+  });
+
+  /** A caller's edit to one parameter record never reaches the next. */
+  test("the planner's defaults are a new record, nested offsets and bounds included, on each call", (): void => {
+    const edited: AutoMovieCorePhysicalIcpPlanner.IParameters =
+      AutoMovieCorePhysicalIcpPlanner.defaults();
+    edited.swing = 9;
+    edited.entryOffset.y = 9;
+    edited.exitBounds.max = 9;
+    const fresh: AutoMovieCorePhysicalIcpPlanner.IParameters =
+      AutoMovieCorePhysicalIcpPlanner.defaults();
+    assert.equal(fresh.swing, 0.6);
+    assert.equal(fresh.entryOffset.y, -0.005);
+    assert.equal(fresh.exitBounds.max, 0.08);
   });
 });

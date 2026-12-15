@@ -1,4 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IWornPropDrawParams } from "../../internal/wearable-geometry/IWornPropDrawParams";
 import { WORN_PROP_DRAW_BANDS } from "../../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_KINDS } from "../../internal/wearable-geometry/WORN_PROP_DRAW_KINDS";
@@ -45,16 +47,16 @@ export namespace AutoMovieArchetypeWearable {
   export type Kind = WornPropDrawKind;
 
   /** Accepted saved selectors in gallery order. */
-  export const KINDS: typeof WORN_PROP_DRAW_KINDS = WORN_PROP_DRAW_KINDS;
+  export const KINDS: readonly Kind[] = WORN_PROP_DRAW_KINDS;
 
   /**
    * Authored thickness of the watch strap, hat brim and spectacle frame, 0.004
    * metres.
    */
-  export const THIN: typeof WORN_PROP_DRAW_THIN = WORN_PROP_DRAW_THIN;
+  export const THIN: number = WORN_PROP_DRAW_THIN;
 
   /** Authored width of the straight watch strap, 0.02 metres. */
-  export const STRAP: typeof WORN_PROP_DRAW_STRAP = WORN_PROP_DRAW_STRAP;
+  export const STRAP: number = WORN_PROP_DRAW_STRAP;
 
   /**
    * The affordance ids across the four kinds; each kind's own producer states
@@ -80,13 +82,17 @@ export namespace AutoMovieArchetypeWearable {
   export type Dimension = WornPropDrawDimension;
 
   /** Units shared by the four wearable measurement records. */
-  export const UNITS: typeof WORN_PROP_DRAW_UNITS = WORN_PROP_DRAW_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = WORN_PROP_DRAW_UNITS;
 
   /** Saved kind, optional scene ID and measurements admitted by that shape. */
   export type IParams = IWornPropDrawParams;
 
   /** Applicable width, depth, height and mass ranges for each saved shape. */
-  export const BANDS: typeof WORN_PROP_DRAW_BANDS = WORN_PROP_DRAW_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
+  > = WORN_PROP_DRAW_BANDS;
 
   /** Maps each saved selector to its narrow named authoring factory. */
   export const PRODUCERS = {

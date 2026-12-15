@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-/** Precomputed station-level B-spline basis, phase window, and bearing cross for one unshifted relief. */
+/** Phase window, bearing and station basis for one unshifted relief. */
 export interface IPreparedReliefStationEntry {
   readonly relief: IAutoMovieLoftRelief;
   readonly phaseStart: number;
@@ -11,9 +11,12 @@ export interface IPreparedReliefStationEntry {
   readonly phaseCenter: number;
   readonly su: number;
   readonly sv: number;
-  readonly iu: number;
-  readonly wu: readonly number[];
-  readonly du: readonly number[];
-  readonly eu: readonly number[];
+  readonly rows: number;
+  readonly coordinate: number;
+  /** Negative until the first phase inside the relief window. */
+  iu: number;
+  wu: readonly number[];
+  du: readonly number[];
+  eu: readonly number[];
   readonly bearingCross: AutoMovieVector3Tuple | undefined;
 }

@@ -19,7 +19,7 @@ export interface IHumanSkinContactExecutor {
   fitRegions(
     input: IHumanSkinContactFitInput,
     /** Independent caller work after dispatch and before joining the fields. */
-    duringFit?: () => void,
+    duringFit?: (pending?: () => boolean) => void,
   ): (IAutoMovieImplicitRegion | null)[];
   withBakeContext<T>(
     context: IHumanSkinContactBakeContext,
@@ -28,5 +28,7 @@ export interface IHumanSkinContactExecutor {
         requests: readonly IHumanSkinContactSampleRequest[],
       ) => IHumanSkinContactSampleResult[],
     ) => T,
+    /** Resume independent work while the current sample wave is pending. */
+    duringWave?: (pending: () => boolean) => void,
   ): T;
 }

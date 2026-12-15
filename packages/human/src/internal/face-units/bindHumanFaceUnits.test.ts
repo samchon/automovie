@@ -608,5 +608,43 @@ describe("bindHumanFaceUnits", (): void => {
     assert.equal(staticCounts.heapUpdates, 0);
     assert.equal(staticCounts.eigenSolves, 0);
     assert.equal(staticCounts.outputEntries, 0);
+
+    // A corner moves, but its support cannot reach the opposite cell. Once
+    // that cell is proved static, a second point in it needs no nearest search.
+    const mixed: ReturnType<typeof buildGrid> = buildGrid(8, false);
+    const units: IHumanFaceUnits = {
+      ...mixed.units,
+      targets: [{
+        name: "corner",
+        pack: "faceunits01",
+        indices: Uint16Array.of(mixed.units.vertexCount - 1),
+        deltas: Float32Array.of(0.001, 0, 0),
+      }],
+    };
+    const points: number[] = [0.001, 0.001, 0, 0.004, 0.004, 0, 0.032, 0.032, 0];
+    function samples(vertices: Int32Array): number {
+      let tested: number | undefined;
+      const binding: IHumanFaceUnitsBinding = bindHumanFaceUnits(
+        units,
+        mixed.subdivision,
+        points,
+        vertices,
+        new Uint8Array(vertices.length),
+        (entry: IHumanSkinSubStageProfile): void => {
+          if (entry.subStage === "bindQuery") tested = entry.counts?.gatherSamplesTested;
+        },
+      );
+      assert.ok(tested !== undefined && tested > 0);
+      assert.equal(binding.starts[vertices.length - 1], 0);
+      assert.ok(binding.starts[vertices.length]! > 0);
+      return tested;
+    }
+    assert.equal(samples(Int32Array.of(0, 1, 2)), samples(Int32Array.of(0, 2)));
+
+    // Cells (8, -8185, 0) and (7, 7, 0) collide if an out-of-range
+    // coordinate is allowed to borrow a bit from the preceding axis.
+    // The first sees a static edge. It must never suppress the moving corner.
+    points.push(8.5 * 0.0045, -8184.5 * 0.0045, 0);
+    samples(Int32Array.of(3, 2));
   });
 });

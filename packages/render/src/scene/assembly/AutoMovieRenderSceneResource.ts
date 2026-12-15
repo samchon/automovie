@@ -36,7 +36,12 @@ export namespace AutoMovieRenderSceneResource {
    * textures only when the subtree owns them. Leave cached and shader uniform
    * textures with their owners.
    */
-  export const collectOwnedResources: typeof collectOwnedResourcesInternal = collectOwnedResourcesInternal;
+  export function collectOwnedResources(
+    group: THREE.Object3D,
+    ownTextures?: boolean,
+  ): readonly IOwnedResource[] {
+    return collectOwnedResourcesInternal(group, ownTextures);
+  }
 
   /**
    * Snapshot owned subtree resources for once-only retirement.
@@ -70,8 +75,21 @@ export namespace AutoMovieRenderSceneResource {
    * One owned retirement with one completion, shared by repeated and
    * reentrant requests; a supplied primary failure stays first.
    */
-  export const createRetirement: typeof createResourceRetirement =
-    createResourceRetirement;
+  export function createRetirement(
+    operations: readonly ((() => void) | (() => Promise<void>))[],
+    primary: IPrimaryFailure,
+  ): () => Promise<never>;
+  export function createRetirement(
+    operations: readonly ((() => void) | (() => Promise<void>))[],
+  ): () => Promise<void>;
+  export function createRetirement(
+    operations: readonly ((() => void) | (() => Promise<void>))[],
+    primary?: IPrimaryFailure,
+  ): () => Promise<void> {
+    return primary === undefined
+      ? createResourceRetirement(operations)
+      : createResourceRetirement(operations, primary);
+  }
   /**
    * Report retirement causes synchronously in their settled order.
    *

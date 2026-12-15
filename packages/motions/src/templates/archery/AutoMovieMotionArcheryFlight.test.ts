@@ -59,7 +59,7 @@ describe("AutoMovieMotionArcheryFlight", (): void => {
 
     const u0: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(velocity);
     const tip0: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(origin, u0, length);
-    const g: IAutoMovieVector3 = AutoMovieCoreGravity.DOWN;
+    const g: IAutoMovieVector3 = AutoMovieCoreGravity.down();
 
     const times: readonly number[] = [2.0, 2.25, 2.75, 3.25, 3.49];
     const forwardSamples = times.map((t: number) => flight.at(t));
@@ -221,7 +221,7 @@ describe("AutoMovieMotionArcheryFlight", (): void => {
       AutoMovieCoreVector3.subtract(velocity, carrierVelocity),
     );
     assert.ok(nclose(relativeSpeed, 48, 1e-4), "bow-relative launch speed matches 48 m/s");
-    const g = AutoMovieCoreGravity.DOWN;
+    const g = AutoMovieCoreGravity.down();
     const landed: IAutoMovieVector3 = {
       x: releaseTip.x + velocity.x * time + 0.5 * g.x * time * time,
       y: releaseTip.y + velocity.y * time + 0.5 * g.y * time * time,

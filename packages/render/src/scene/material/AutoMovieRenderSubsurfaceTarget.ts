@@ -5,5 +5,5 @@ import { SUBSURFACE_TARGET } from "../../internal/subsurface-scattering/SUBSURFA
  * light's cosine-weighted irradiance through the diffuse BRDF three chose,
  * Lambert or, with diffuse roughness, Oren-Nayar.
  */
-export const AutoMovieRenderSubsurfaceTarget: typeof SUBSURFACE_TARGET =
+export const AutoMovieRenderSubsurfaceTarget: "reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );" =
   SUBSURFACE_TARGET;

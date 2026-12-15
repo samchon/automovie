@@ -103,12 +103,12 @@ export function buildHumanNail(
   const fitRmsMm: number = solver.skinFitRmsMm;
 
   // 1. Breadth across the distal joint and length to the tip in the segment frame.
-  const first: IReader = createReader(skin, segment, ringCount, grid);
-  const across: [number, number] = first.cut(0).extent;
+  const read: IReader = createReader(skin, segment, ringCount, grid);
+  const across: [number, number] = read.extent(0);
   const breadth: number = across[1] - across[0];
   let width: number = proportions.width * breadth;
   let half: number = width / 2;
-  const tip0: number = first.at(skin.tip, 0)[0];
+  const tip0: number = read.at(skin.tip, 0)[0];
   let fold0: number = tip0 - width / proportions.aspect;
 
   function mid({ extent: [a, b] }: ICut): number {
@@ -154,6 +154,8 @@ export function buildHumanNail(
   const ringY: Float64Array = new Float64Array(bedStations * ringCount);
   const ringZ: Float64Array = new Float64Array(bedStations * ringCount);
   const middles: Float64Array = new Float64Array(bedStations);
+  const leastAt: Uint32Array = new Uint32Array(bedStations);
+  const greatestAt: Uint32Array = new Uint32Array(bedStations);
 
   // A block includes the far endpoint of its last edge, including the seam.
   // The width balances box tests against edge visits and does not change the grid.
@@ -214,8 +216,15 @@ export function buildHumanNail(
     let turnSum: number = 0;
     for (let k: number = 0; k < bedStations; ++k) {
       const base: number = k * ringCount;
-      let minVal: number = Infinity;
-      let maxVal: number = -Infinity;
+      // Reproject the previous support vertices on the current ring. They
+      // bound the search even after a frame change. Scan equal bounds in
+      // ring order so the first vertex still wins ties.
+      const left: number = base + leastAt[k]!;
+      const right: number = base + greatestAt[k]!;
+      let minVal: number = ringZ[left]! * c - ringY[left]! * s;
+      let maxVal: number = ringZ[right]! * c - ringY[right]! * s;
+      let minIdx: number = -1;
+      let maxIdx: number = -1;
       // Three.js Box3.intersectsPlane (7817146e973c), in the ring's YZ
       // plane. Project the two supporting corners in the same operation
       // order as the points to bound the rounded projections as well.
@@ -223,14 +232,6 @@ export function buildHumanNail(
         const off: number = (k * blocks + i) * 4;
         lower[i] = bounds[off + lowZ]! * c - bounds[off + lowY]! * s;
         upper[i] = bounds[off + 5 - lowZ]! * c - bounds[off + 1 - lowY]! * s;
-        const j: number = base + i * blockSize;
-        const z: number = ringZ[j]! * c - ringY[j]! * s;
-        if (z < minVal) minVal = z;
-        if (z > maxVal) maxVal = z;
-      }
-      let minIdx: number = -1;
-      let maxIdx: number = -1;
-      for (let i: number = 0; i < blocks; ++i) {
         if (lower[i]! > minVal && upper[i]! < maxVal) continue;
         const start: number = i * blockSize;
         const stop: number = Math.min(start + blockSize, ringCount);
@@ -246,6 +247,8 @@ export function buildHumanNail(
           }
         }
       }
+      leastAt[k] = minIdx;
+      greatestAt[k] = maxIdx;
       const lo: number = peak(base, minIdx, c, s, -1);
       const hi: number = peak(base, maxIdx, c, s, 1);
       const midVal: number = (lo + hi) / 2;
@@ -310,10 +313,9 @@ export function buildHumanNail(
   ) {
     passes = i + 1;
     finalRollForLevelling = roll;
-    const cut: IReader =
-      i === 0 ? first : createReader(skin, frame, ringCount, grid);
+    if (i !== 0) read.align(frame);
     for (let k: number = 0; k < bedStations; ++k) {
-      cut.ringYZ(bed0[k]!, ringY, ringZ, k * ringCount);
+      read.ringYZ(bed0[k]!, ringY, ringZ, k * ringCount);
       indexRing(k);
     }
 
@@ -323,8 +325,6 @@ export function buildHumanNail(
       spread,
       fitRmsMm / half,
     );
-    conditioning =
-      (evaluateTurn(angle - 0.05) - evaluateTurn(angle + 0.05)) / 0.1;
     misfit = evaluateTurn(angle);
     objective = fewest;
     let midSum: number = 0;
@@ -379,7 +379,7 @@ export function buildHumanNail(
     taken = { wanted, move };
     roll += move[0]!;
     const levelDorsal: AutoMovieVector3Tuple = unit(
-      mix(frame.dorsal, Math.cos(move[0]!), cut.lateral, Math.sin(move[0]!)),
+      mix(frame.dorsal, Math.cos(move[0]!), read.lateral, Math.sin(move[0]!)),
     );
     const sideways: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
       frame.distal,
@@ -410,6 +410,9 @@ export function buildHumanNail(
   }
 
   if (passes > 0) {
+    const angle: number = residuals[passes - 1]![0];
+    conditioning =
+      (evaluateTurn(angle - 0.05) - evaluateTurn(angle + 0.05)) / 0.1;
     for (let n: number = 0; n < 25; ++n) {
       const target: number = -Math.PI / 2 + (n * Math.PI) / 24;
       levelling.push([target, evaluateTurn(target - finalRollForLevelling)]);
@@ -417,10 +420,10 @@ export function buildHumanNail(
   }
 
   // 3. Enforce dorsal wrap bound and solve longitudinal taut-envelope pitch.
-  const rolled: IReader = createReader(skin, frame, ringCount, grid);
+  read.align(frame);
   const originalFold: number = fold0;
-  const foldBeforeWidth: ICut = rolled.cut(originalFold);
-  const middleBeforeWidth: ICut = rolled.cut(midway0);
+  const foldBeforeWidth: ICut = read.cut(originalFold);
+  const middleBeforeWidth: ICut = read.cut(midway0);
   const atFold: [number, number] = foldBeforeWidth.extent;
   const atMiddle: [number, number] = middleBeforeWidth.extent;
   const levels: number[] = middleBeforeWidth.ring.map(
@@ -460,26 +463,26 @@ export function buildHumanNail(
   half *= narrowed;
   fold0 = tip0 - width / proportions.aspect;
   const rolledFold: ICut =
-    fold0 === originalFold ? foldBeforeWidth : rolled.cut(fold0);
+    fold0 === originalFold ? foldBeforeWidth : read.cut(fold0);
   const foldPoint: { station: number; phase: number; height: number } =
     rolledFold.find(mid(rolledFold));
   const foldHeight: number = foldPoint.height;
-  const end: number = rolled.at(skin.tip, 0)[0];
+  const end: number = read.at(skin.tip, 0)[0];
   let rise: number = -Infinity;
   for (let x: number = fold0 + 0.5; x < end - 0.25; x += 0.25)
-    rise = Math.max(rise, (rolled.dorsalHeight(x) - foldHeight) / (x - fold0));
+    rise = Math.max(rise, (read.dorsalHeight(x) - foldHeight) / (x - fold0));
 
   const last: number = end - 3 * netScale * rampShare * proportions.fold;
   if (last > fold0 + 1)
     rise = Math.max(
       rise,
-      (rolled.dorsalHeight(last) +
+      (read.dorsalHeight(last) +
         underShare * proportions.fold -
         (foldHeight - proportions.fold)) /
         (last - fold0),
     );
   const pitch: number = Math.atan(rise);
-  const lateral: AutoMovieVector3Tuple = rolled.lateral;
+  const lateral: AutoMovieVector3Tuple = read.lateral;
   const distal: AutoMovieVector3Tuple = unit(
     mix(frame.distal, Math.cos(pitch), frame.dorsal, Math.sin(pitch)),
   );
@@ -499,9 +502,7 @@ export function buildHumanNail(
     distal,
     dorsal: pitchedDorsal,
   };
-  const read: IReader = unchangedPitchFrame
-    ? rolled
-    : createReader(skin, frame, ringCount, grid);
+  if (!unchangedPitchFrame) read.align(frame);
 
   const foldLocal: AutoMovieVector3Tuple = read.at(
     foldPoint.station,
@@ -890,11 +891,17 @@ export function buildHumanNail(
   const wide: number = curEdge;
   const beside: number = Math.max(proportions.thickness, curReach - curEdge);
   function lowering(x: number, y: number, z: number, sharp: boolean): number {
-    interpolateSection(x);
+    // Both nets vanish past the free edge. The sharp strip also vanishes
+    // wherever the two ramps coincide, independently of the section.
+    const left: number = frontAt(z) - x;
+    const slope: number = humanNailStep(left / (2 * ramp));
+    const weight: number = sharp
+      ? humanNailStep(left / proportions.thickness) - slope
+      : slope;
+    if (weight === 0) return 0;
     const absZ: number = z < 0 ? -z : z;
-    const roomVal: number = Math.max(proportions.thickness, curReach - curEdge);
-    let share: number = humanNailStep(1 + (curEdge - absZ) / roomVal);
-    let limit: number = curEdge;
+    let share: number;
+    let limit: number;
     if (x < bend) {
       const along: number = bend - x;
       const inner: number = Math.hypot(along / deep, absZ / wide);
@@ -909,12 +916,15 @@ export function buildHumanNail(
             ? 0
             : humanNailStep((1 / outer - 1) / (1 / outer - 1 / inner));
       limit = along >= deep ? 0 : wide * Math.sqrt(1 - (along / deep) ** 2);
+      if (share === 0) return 0;
+      interpolateSection(x);
+    } else {
+      interpolateSection(x);
+      const roomVal: number = Math.max(proportions.thickness, curReach - curEdge);
+      share = humanNailStep(1 + (curEdge - absZ) / roomVal);
+      limit = curEdge;
     }
-    const left: number = frontAt(z) - x;
-    const slope: number = humanNailStep(left / (2 * ramp));
-    const factor: number =
-      share *
-      (sharp ? humanNailStep(left / proportions.thickness) - slope : slope);
+    const factor: number = share * weight;
     if (factor === 0) return 0;
     const clampedZ: number = z < -limit ? -limit : z > limit ? limit : z;
     const over: number =
@@ -1236,10 +1246,10 @@ function solveConicWeight(
 }
 
 interface IReader {
-  lateral: AutoMovieVector3Tuple;
+  readonly lateral: AutoMovieVector3Tuple;
+  align: (frame: IAutoMovieHumanNail.IFrame) => void;
   at: (station: number, phase: number) => AutoMovieVector3Tuple;
   station: (x: number, phase: number) => number;
-  ring: (x: number) => AutoMovieVector3Tuple[];
   ringYZ: (
     x: number,
     outY: Float64Array,
@@ -1275,22 +1285,14 @@ function createReader(
   ringCount: number,
   grid?: IHumanNailSkinGrid,
 ): IReader {
-  const lateral: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+  let lateral: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
     frame.distal,
     frame.dorsal,
   );
-  const ox: number = frame.origin[0];
-  const oy: number = frame.origin[1];
-  const oz: number = frame.origin[2];
-  const dx: number = frame.distal[0];
-  const dy: number = frame.distal[1];
-  const dz: number = frame.distal[2];
-  const ux: number = frame.dorsal[0];
-  const uy: number = frame.dorsal[1];
-  const uz: number = frame.dorsal[2];
-  const lx: number = lateral[0];
-  const ly: number = lateral[1];
-  const lz: number = lateral[2];
+  let [ox, oy, oz]: AutoMovieVector3Tuple = frame.origin;
+  let [dx, dy, dz]: AutoMovieVector3Tuple = frame.distal;
+  let [ux, uy, uz]: AutoMovieVector3Tuple = frame.dorsal;
+  let [lx, ly, lz]: AutoMovieVector3Tuple = lateral;
   const twoPi: number = 2 * Math.PI;
   const usableGrid: IHumanNailSkinGrid | undefined = isUsableHumanNailSkinGrid(
     grid,
@@ -1976,6 +1978,18 @@ function createReader(
   let cachedRowJNext: Uint32Array | null = null;
   let cachedRowT: Float64Array | null = null;
 
+  // A cut belongs to one frame. Once its last query is complete, reuse the
+  // column buffers and the frame-independent phase plan for the next fit.
+  function align(next: IAutoMovieHumanNail.IFrame): void {
+    lateral = AutoMovieCoreSolidVector.cross(next.distal, next.dorsal);
+    [ox, oy, oz] = next.origin;
+    [dx, dy, dz] = next.distal;
+    [ux, uy, uz] = next.dorsal;
+    [lx, ly, lz] = lateral;
+    colReady?.fill(0);
+    cachedRowPhases = null;
+  }
+
   function sampleStationRow(
     stationValue: number,
     phases: Float64Array,
@@ -2048,10 +2062,12 @@ function createReader(
     };
   }
   return {
-    lateral,
+    get lateral(): AutoMovieVector3Tuple {
+      return lateral;
+    },
+    align,
     at,
     station,
-    ring,
     ringYZ,
     extent,
     dorsalHeight,

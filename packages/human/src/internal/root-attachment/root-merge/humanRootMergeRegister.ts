@@ -23,15 +23,26 @@ export function humanRootMergeRegister(
 ): IAutoMovieHumanConicLoft.IFamily {
   if (places.length === 0) return child;
   const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(child);
+  // The side and arc constraints at one knot share the same casting origin.
+  const frames: Map<number, IAutoMovieLoftSectionFrame> = new Map();
+  for (const { knot } of places)
+    if (!frames.has(knot)) frames.set(knot, axis.at(child.knots[knot]!));
   const cast: HumanRootCast = prepareHumanRootCast(
     parent,
-    places.map(
-      ({ knot }: AutoMovieHumanRootMerge.IPlace): readonly number[] => axis.at(child.knots[knot]!).origin,
+    Array.from(
+      frames.values(),
+      (frame: IAutoMovieLoftSectionFrame): readonly number[] => frame.origin,
     ),
     resolver,
     phaseTimer,
   );
-  const at: number[] = AutoMovieHumanConicSection.offsets(child.layout).at;
+  const offsets: IAutoMovieHumanConicSection.IOffsetsResult =
+    AutoMovieHumanConicSection.offsets(child.layout);
+  let section: ReturnType<typeof AutoMovieHumanConicSection.prepare> | undefined;
+  function resolve(fields: readonly number[]): IAutoMovieHumanConicSection.IChain {
+    section ??= AutoMovieHumanConicSection.prepare(child.layout);
+    return section(fields);
+  }
   const extremes: number[] = child.layout.anchors.flatMap(
     (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): number[] =>
       anchor.kind === "u" || anchor.kind === "v" ? [k] : [],
@@ -40,23 +51,25 @@ export function humanRootMergeRegister(
     ...row,
   ]);
   for (const { knot, side, proud, arc } of places) {
+    const frame: IAutoMovieLoftSectionFrame = frames.get(knot)!;
     if (arc === true) {
       solveHumanRootShoulder(
         child,
+        offsets,
+        resolve,
         values,
         knot,
         side,
         proud,
-        axis.at(child.knots[knot]!),
+        frame,
         cast,
       );
       continue;
     }
-    const f: number = at[extremes[side]!]!;
+    const f: number = offsets.at[extremes[side]!]!;
     const u: number = values[f]![knot]!;
     const v: number = values[f + 1]![knot]!;
     const size: number = Math.hypot(u, v);
-    const frame: IAutoMovieLoftSectionFrame = axis.at(child.knots[knot]!);
     const skin: number | null = cast(frame.origin, [
       (u * frame.u[0] + v * frame.v[0]) / size,
       (u * frame.u[1] + v * frame.v[1]) / size,

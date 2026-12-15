@@ -59,7 +59,7 @@ export function jet1(
 > {
   if (declares(inputs)) {
     const split: IAutoMovieResult<
-      (readonly (readonly IAutoMovieViewSectionField.IStationJet[])[])[] | undefined,
+      readonly (readonly (readonly IAutoMovieViewSectionField.IStationJet[])[])[] | undefined,
       IAutoMovieGeometryError,
       null
     > = lists<readonly IAutoMovieViewSectionField.IStationJet[]>(

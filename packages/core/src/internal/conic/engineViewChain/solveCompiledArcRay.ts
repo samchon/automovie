@@ -1,5 +1,6 @@
 import { CHAIN_RAY_HIT } from "./CHAIN_RAY_HIT";
 import type { ICompiledChainSection } from "./ICompiledChainSection";
+import { compiledJoinSided } from "./compiledJoinSided";
 
 /**
  * Intersect ray `(dx, dy)` with arc `index` of a compiled section, writing the
@@ -15,6 +16,7 @@ export function solveCompiledArcRay(
   p: number,
   dx: number,
   dy: number,
+  pointOnly: boolean = false,
 ): boolean {
   const arcs: Float64Array = compiled.arcs;
   const base: number = index << 3;
@@ -62,6 +64,8 @@ export function solveCompiledArcRay(
   let bestT: number = 0;
   let bestX: number = 0;
   let bestY: number = 0;
+  let numeratorX: number = 0;
+  let numeratorY: number = 0;
   for (let k: number = 0; k < rootCount; ++k) {
     const t: number = k === 0 ? r0 : r1;
     if (t < -1e-12 || t > 1 + 1e-12) continue;
@@ -71,23 +75,38 @@ export function solveCompiledArcRay(
     const b1: number = 2 * w * s * clamped;
     const b2: number = clamped * clamped;
     const den: number = b0 + b1 + b2;
-    const px: number = (b0 * p0x + b1 * ax + b2 * p2x) / den;
-    const py: number = (b0 * p0y + b1 * ay + b2 * p2y) / den;
+    const nx: number = b0 * p0x + b1 * ax + b2 * p2x;
+    const ny: number = b0 * p0y + b1 * ay + b2 * p2y;
+    const px: number = nx / den;
+    const py: number = ny / den;
     const reach: number = px * dx + py * dy;
     if (reach > 0 && reach > along) {
       along = reach;
       bestT = clamped;
       bestX = px;
       bestY = py;
+      numeratorX = nx;
+      numeratorY = ny;
       found = true;
     }
   }
   if (!found) return false;
+  if (pointOnly) {
+    // Native point reads require phase advance at the selected root.
+    // Test its original numerator without reconstructing it from the point.
+    const u: number = 1 - bestT;
+    const db0: number = -2 * u;
+    const db1: number = 2 * w * (u - bestT);
+    const db2: number = 2 * bestT;
+    const ntx: number = db0 * p0x + db1 * ax + db2 * p2x;
+    const nty: number = db0 * p0y + db1 * ay + db2 * p2y;
+    if (numeratorX * nty - numeratorY * ntx <= 0) return false;
+  }
   CHAIN_RAY_HIT.index = index;
   CHAIN_RAY_HIT.t = bestT;
   CHAIN_RAY_HIT.x = bestX;
   CHAIN_RAY_HIT.y = bestY;
   CHAIN_RAY_HIT.sided =
-    p === compiled.spanStart[index]! && compiled.sidedJoin[index] === 1;
+    !pointOnly && p === compiled.spanStart[index]! && compiledJoinSided(compiled, index);
   return true;
 }

@@ -9,6 +9,10 @@ export namespace AutoMovieCorePhysicalSingularBudget {
    *
    * A design has at most 1024 residual rows and 64 coordinates, so 65536
    * entries bound it exactly.
+   *
+   * @returns A new budget record on each call.
    */
-  export const DEFAULTS: IAutoMovieSingularMatrixBudget = PHYSICAL_SINGULAR_BUDGET;
+  export function defaults(): IAutoMovieSingularMatrixBudget {
+    return { ...PHYSICAL_SINGULAR_BUDGET };
+  }
 }

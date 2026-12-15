@@ -14,6 +14,7 @@ import { GAUSS_LEGENDRE_8_WEIGHTS } from "../numeric-integration/GAUSS_LEGENDRE_
 import type { ICreateConstructionSplitSeamSpanResult } from "./ICreateConstructionSplitSeamSpanResult";
 import { endpointBasis } from "./endpointBasis";
 import { endpointCorrection } from "./endpointCorrection";
+import { endpointSlope } from "./endpointSlope";
 
 export function createConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.ICreateInput,
@@ -178,67 +179,59 @@ export function createConstructionSplitSeam(
   if (begin === null || end === null)
     return refuseGeometry("construction", "the seam plane cannot carry the host's normal curvature at a fork");
 
-  function correction(
-    i: number,
-    x: number,
-    c: 0 | 1,
-  ): [number, number, number] {
-    if (!matchCurvature || (i !== 0 && i !== K - 2)) return [0, 0, 0];
+  // Arc-length quadrature consumes only the two velocity components.
+  function velocity(i: number, x: number): [number, number] {
     const H: number = h[i]!;
-    const [a, b]: [number, number] = [
-      i === 0 ? begin![c] : 0,
-      i === K - 2 ? end![c] : 0,
-    ];
-    const [p, p1, p2]: [number, number, number] = endpointBasis(x);
-    const [q, q1, q2]: [number, number, number] = endpointBasis(1 - x);
-    return [H * H * (a * p + b * q), H * (a * p1 - b * q1), a * p2 + b * q2];
+    const g00: number = 6 * x ** 2 - 6 * x;
+    const g10: number = 3 * x ** 2 - 4 * x + 1;
+    const g01: number = -6 * x ** 2 + 6 * x;
+    const g11: number = 3 * x ** 2 - 2 * x;
+    const corrected: boolean = matchCurvature && (i === 0 || i === K - 2);
+    const p: number = corrected ? endpointSlope(x) : 0;
+    const q: number = corrected ? endpointSlope(1 - x) : 0;
+    function component(c: 0 | 1): number {
+      const d: number = corrected
+        ? H * ((i === 0 ? begin![c] : 0) * p - (i === K - 2 ? end![c] : 0) * q)
+        : 0;
+      return (g00 * points[i]![c]) / H + g10 * D[i]![c] +
+        (g01 * points[i + 1]![c]) / H + g11 * D[i + 1]![c] + d;
+    }
+    return [component(0), component(1)];
   }
 
-  // One corrected span on s in [0, h_i]: value and derivative.
-  function span(i: number, s: number): ICreateConstructionSplitSeamSpanResult {
+  // Evaluate position and acceleration only after the arc-length inversion.
+  function span(i: number, x: number): ICreateConstructionSplitSeamSpanResult {
     const H: number = h[i]!;
-    const x: number = s / H;
-    const [h00, h10, h01, h11]: number[] = [
-      2 * powBinary64(x, 3) - 3 * x ** 2 + 1,
-      powBinary64(x, 3) - 2 * x ** 2 + x,
-      -2 * powBinary64(x, 3) + 3 * x ** 2,
-      powBinary64(x, 3) - x ** 2,
-    ];
-    const [g00, g10, g01, g11]: number[] = [
-      6 * x ** 2 - 6 * x,
-      3 * x ** 2 - 4 * x + 1,
-      -6 * x ** 2 + 6 * x,
-      3 * x ** 2 - 2 * x,
-    ];
-    const out: (c: 0 | 1) => [number, number] = (
-      c: 0 | 1,
-    ): [number, number] => {
-      const [p, d]: [number, number, number] = correction(i, x, c);
+    const cube: number = powBinary64(x, 3);
+    const h00: number = 2 * cube - 3 * x ** 2 + 1;
+    const h10: number = cube - 2 * x ** 2 + x;
+    const h01: number = -2 * cube + 3 * x ** 2;
+    const h11: number = cube - x ** 2;
+    const corrected: boolean = matchCurvature && (i === 0 || i === K - 2);
+    const p: [number, number, number] = corrected ? endpointBasis(x) : [0, 0, 0];
+    const q: [number, number, number] = corrected ? endpointBasis(1 - x) : [0, 0, 0];
+    function component(c: 0 | 1): [number, number] {
+      const a: number = i === 0 ? begin![c] : 0;
+      const b: number = i === K - 2 ? end![c] : 0;
       return [
-        h00! * points[i]![c] +
-          h10! * H * D[i]![c] +
-          h01! * points[i + 1]![c] +
-          h11! * H * D[i + 1]![c] +
-          p,
-        (g00! * points[i]![c]) / H +
-          g10! * D[i]![c] +
-          (g01! * points[i + 1]![c]) / H +
-          g11! * D[i + 1]![c] +
-          d,
+        h00 * points[i]![c] + h10 * H * D[i]![c] +
+          h01 * points[i + 1]![c] + h11 * H * D[i + 1]![c] +
+          (corrected ? H * H * (a * p[0] + b * q[0]) : 0),
+        acceleration(i, x, c) + (corrected ? a * p[2] + b * q[2] : 0),
       ];
-    };
-    const [px, dx]: [number, number] = out(0);
-    const [py, dy]: [number, number] = out(1);
-    return { p: [px, py], d: [dx, dy] };
+    }
+    const [px, ax]: [number, number] = component(0);
+    const [py, ay]: [number, number] = component(1);
+    return { p: [px, py], d: velocity(i, x), dd: [ax, ay] };
   }
   // Arclength of span i from 0 to s: 8-point Gauss-Legendre on the speed.
   function partial(i: number, s: number): number {
     let total: number = 0;
     for (let q: number = 0; q < GAUSS_LEGENDRE_8_NODES.length; ++q) {
-      const d: [number, number] = span(
+      const d: [number, number] = velocity(
         i,
-        (s * (1 + GAUSS_LEGENDRE_8_NODES[q]!)) / 2,
-      ).d;
+        (s * (1 + GAUSS_LEGENDRE_8_NODES[q]!)) / 2 / h[i]!,
+      );
       total += GAUSS_LEGENDRE_8_WEIGHTS[q]! * Math.hypot(d[0], d[1]);
     }
     return (total * s) / 2;
@@ -275,20 +268,15 @@ export function createConstructionSplitSeam(
         if (partial(i, mid) < target) lo = mid;
         else hi = mid;
       }
-      const at: { p: [number, number]; d: [number, number] } = span(
+      const at: ICreateConstructionSplitSeamSpanResult = span(
         i,
-        (lo + hi) / 2,
+        (lo + hi) / 2 / h[i]!,
       );
       const d: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
         AutoMovieCoreSolidVector.add(AutoMovieCoreSolidVector.scale(e1, at.d[0]), AutoMovieCoreSolidVector.scale(e2, at.d[1])),
       );
       // The curvature vector: the span's second derivative less its part along the tangent, over the squared speed.
-      const H: number = h[i]!;
-      const x: number = (lo + hi) / 2 / H;
-      const dd: [number, number] = [
-        acceleration(i, x, 0) + correction(i, x, 0)[2],
-        acceleration(i, x, 1) + correction(i, x, 1)[2],
-      ];
+      const dd: [number, number] = at.dd;
       const speed: number = at.d[0] * at.d[0] + at.d[1] * at.d[1];
       const turn: number =
         speed > 0 ? (dd[0] * at.d[0] + dd[1] * at.d[1]) / speed : 0;

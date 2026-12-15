@@ -2,6 +2,9 @@ import type {
   IAutoMovieAssertCaptureClockExpected,
   IAutoMovieAssertCaptureClockHost,
   IAutoMovieCaptureAdmissionError,
+  IAutoMovieCaptureComparison,
+  IAutoMovieCaptureComparisonProps,
+  IAutoMovieCaptureCompleteRecord,
   IAutoMovieCapturePlan,
   IAutoMovieCapturePlanProps,
   IAutoMovieCapturePlanRequest,
@@ -15,6 +18,8 @@ import type {
   IAutoMovieResult,
   IAutoMovieRetainedRootError,
   IAutoMovieRetainedWorldRootComparison,
+  IAutoMovieRunCaptureProps,
+  IAutoMovieRunVideoCaptureProps,
 } from "@automovie/interface";
 
 import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
@@ -44,7 +49,17 @@ export namespace AutoMovieRenderCapture {
    * Report failed, ambiguous, unmatched or changed cells with their causes.
    * Compare diagnostics from the reduced findings of both rounds.
    */
-  export const compareRounds: typeof compareRoundsInternal = compareRoundsInternal;
+  export function compareRounds(
+    props: IAutoMovieCaptureComparisonProps,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieCaptureComparison,
+      IAutoMovieCaptureAdmissionError,
+      null
+    >
+  > {
+    return compareRoundsInternal(props);
+  }
 
   /**
    * Compare world-root positions in two retained captures.
@@ -197,7 +212,16 @@ export namespace AutoMovieRenderCapture {
    * Claim files in the running record before writing them. Remove resume
    * entries before writing the complete record.
    */
-  export const run: typeof runInternal = runInternal;
+  export function run(
+    props: IAutoMovieRunCaptureProps,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieCaptureCompleteRecord,
+      IAutoMovieCaptureAdmissionError
+    >
+  > {
+    return runInternal(props);
+  }
 
   /**
    * Capture native stills around requested times and detected cuts.
@@ -207,7 +231,19 @@ export namespace AutoMovieRenderCapture {
    * Record the source clock when provided by extraction. Missing frames become
    * failed cells.
    */
-  export const runVideo: typeof runVideoInternal = runVideoInternal;
+  export function runVideo(
+    props: IAutoMovieRunVideoCaptureProps,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieCaptureCompleteRecord,
+      | IAutoMovieCaptureAdmissionError
+      | IAutoMovieConstraintError
+      | IAutoMovieInspectionViewError,
+      IAutoMovieCaptureCompleteRecord | null
+    >
+  > {
+    return runVideoInternal(props);
+  }
 
   /**
    * Require a ready page with the commissioned duration and frame rate.

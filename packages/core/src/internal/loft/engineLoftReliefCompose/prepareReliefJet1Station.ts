@@ -15,6 +15,7 @@ import { applyReliefBearingDisplacement1 } from "./applyReliefBearingDisplacemen
 import { applyReliefDirectionDisplacement1 } from "./applyReliefDirectionDisplacement1";
 import { composeReliefBearing1 } from "./composeReliefBearing1";
 import { evalPreparedReliefNet1 } from "./evalPreparedReliefNet1";
+import { fillReliefStationBasis } from "./fillReliefStationBasis";
 import { hasNonZeroReliefSecondPartials } from "./hasNonZeroReliefSecondPartials";
 import { prepareReliefStationEntries } from "./prepareReliefStationEntries";
 
@@ -74,6 +75,7 @@ export function prepareReliefJet1Station(
         relief = entry.relief;
         const offset: number = wrap(t - entry.phaseStart);
         if (offset >= entry.span) continue;
+        fillReliefStationBasis(entry);
         const vCoord: number = (offset / entry.span) * (relief.columns - 3);
         const [iv, wv, dv] = basis(vCoord, relief.columns);
         ivPrepared = iv;

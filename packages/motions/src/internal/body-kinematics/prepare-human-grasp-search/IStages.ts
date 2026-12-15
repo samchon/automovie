@@ -2,9 +2,15 @@ import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 import type { IHumanGraspPlacement } from "../../grasp/IHumanGraspPlacement";
 import type { GraspUseReader } from "./GraspUseReader";
+import type { IFitted } from "./IFitted";
 import type { IStroke } from "./IStroke";
 
 export interface IStages {
+  /** Resolve a material wrist against the fixed entry stance. */
+  placement?: (
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+    fit: () => IFitted,
+  ) => IFitted;
   /** Take the nearest closed grasp holding its entire carry within this miss. */
   carryTolerance?: number;
   /** Front (0), reachable (1), then all remaining placements (2). */

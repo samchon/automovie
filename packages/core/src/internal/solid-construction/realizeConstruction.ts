@@ -1052,8 +1052,9 @@ export function realizeConstruction(
       }
       bisectRings?.clear();
     }
+    // Rollbacks finished before this private mesh enters face publication.
     const drawn: ReturnType<typeof AutoMovieCoreSolidBody.draw> =
-      solidBodyDraw(body, profiler, gridReadings);
+      solidBodyDraw(body, profiler, gridReadings, true);
     if (drawn.warnings !== undefined)
       for (const warning of drawn.warnings)
         report(warning.face, "face triangulation", warning.reason, [warning]);

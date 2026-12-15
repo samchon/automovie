@@ -1,5 +1,7 @@
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
+import { naturalSplineSpanSlope } from "./naturalSplineSpanSlope";
+
 /**
  * Read a natural spline's value at an already located span.
  *
@@ -9,13 +11,11 @@ export function readNaturalSplineValue(
   spline: IAutoMovieNaturalCubicSpline,
   x: number,
   k: number,
+  h: number = spline.xs[k + 1]! - spline.xs[k]!,
+  slope: number = naturalSplineSpanSlope(spline, k, h),
 ): number {
   const { xs, ys, curvatures }: IAutoMovieNaturalCubicSpline = spline;
-  const h: number = xs[k + 1]! - xs[k]!;
   const t: number = x - xs[k]!;
-  const slope: number =
-    (ys[k + 1]! - ys[k]!) / h -
-    (h * (2 * curvatures[k]! + curvatures[k + 1]!)) / 6;
   if (t < 0) return ys[k]! + t * slope;
   // The last knot closes its span: the cubic read at t = h only rounds to
   // the knot value, which the curve passes through exactly.

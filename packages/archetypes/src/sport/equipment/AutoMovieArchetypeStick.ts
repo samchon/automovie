@@ -1,4 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { STICK_BUILD_BANDS } from "../../internal/sport-implements/STICK_BUILD_BANDS";
 import { STICK_BUILD_UNITS } from "../../internal/sport-implements/STICK_BUILD_UNITS";
 import { createStickArchetype } from "../../internal/sport-implements/createStickArchetype";
@@ -75,7 +77,9 @@ export namespace AutoMovieArchetypeStick {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof STICK_BUILD_UNITS = STICK_BUILD_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = STICK_BUILD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -90,21 +94,47 @@ export namespace AutoMovieArchetypeStick {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof STICK_BUILD_BANDS = STICK_BUILD_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = STICK_BUILD_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {
     /** The named producer for the saved `iceHockey` selector. */
-    iceHockey: typeof AutoMovieArchetypeIceHockeyStick.create;
+    iceHockey: (
+      params?: AutoMovieArchetypeIceHockeyStick.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeIceHockeyStick.Affordance,
+      AutoMovieArchetypeIceHockeyStick.Dimension
+    >;
 
     /** The named producer for the saved `fieldHockey` selector. */
-    fieldHockey: typeof AutoMovieArchetypeFieldHockeyStick.create;
+    fieldHockey: (
+      params?: AutoMovieArchetypeFieldHockeyStick.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeFieldHockeyStick.Affordance,
+      AutoMovieArchetypeFieldHockeyStick.Dimension
+    >;
 
     /** The named producer for the saved `lacrosse` selector. */
-    lacrosse: typeof AutoMovieArchetypeLacrosseCrosse.create;
+    lacrosse: (
+      params?: AutoMovieArchetypeLacrosseCrosse.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeLacrosseCrosse.Affordance,
+      AutoMovieArchetypeLacrosseCrosse.Dimension
+    >;
 
     /** The named producer for the saved `cricketBat` selector. */
-    cricketBat: typeof AutoMovieArchetypeCricketBat.create;
+    cricketBat: (
+      params?: AutoMovieArchetypeCricketBat.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCricketBat.Affordance,
+      AutoMovieArchetypeCricketBat.Dimension
+    >;
   }
 
   /** The canonical producer for each saved kind. */

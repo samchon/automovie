@@ -1,8 +1,10 @@
 import type { AutoMovieCorePopulationFormation } from "@automovie/core";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieFormationCadenceSegment,
   IAutoMovieGait,
   IAutoMovieModel,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -97,9 +99,10 @@ export namespace AutoMovieRenderFormationCycle {
   export function bakeFormationCycle(
     input: IAutoMovieRenderBakeFormationCycleProps,
   ): IAutoMovieRenderFormationCycle | null {
-    const baked: ReturnType<typeof bakeFormationCycleImplementation> = bakeFormationCycleImplementation(
-      input,
-    );
+    const baked: IAutoMovieResult<
+      IAutoMovieRenderFormationCycle | null,
+      IAutoMovieConstraintError
+    > = bakeFormationCycleImplementation(input);
     if (baked.success) return baked.value;
     const error: Error = new Error(baked.errors[0]!.reason);
     reportSceneRetirement(
@@ -117,7 +120,10 @@ export namespace AutoMovieRenderFormationCycle {
   /** Bake valid takes and locate those that cannot use the cycle's common sample grid. */
   export function prepareFormationCycle(
     input: IAutoMovieRenderBakeFormationCycleProps,
-  ): ReturnType<typeof bakeFormationCycleImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieRenderFormationCycle | null,
+    IAutoMovieConstraintError
+  > {
     return bakeFormationCycleImplementation(input);
   }
 

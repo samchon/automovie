@@ -15,6 +15,8 @@ import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings"
 import { gridSolidMesh } from "../solid-chart-mesh/gridSolidMesh";
 import { openSolidMesh } from "../solid-chart-mesh/openSolidMesh";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
+import type { ISolidMeshAppendCursor } from "./ISolidMeshAppendCursor";
+import { solidMeshAppendIncidence } from "./solidMeshAppendIncidence";
 import { solidMeshIncidence } from "./solidMeshIncidence";
 import { solidMeshMembership } from "./solidMeshMembership";
 import { solidMeshPlanTriangulate } from "./solidMeshPlanTriangulate";
@@ -27,6 +29,7 @@ export function solidMeshFace(
   input: IAutoMovieSolidMesh.IFace,
   profiler?: IRealizationProfiler,
   sampled?: ISolidGridReadings,
+  cursor?: ISolidMeshAppendCursor,
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[], IAutoMovieGeometryError | IAutoMovieSolidMeshPlan.IError, IAutoMovieSolidMesh.IOpen[] | null> {
   const faceName: string = input.surface.name;
   const path: string = `surfaces.${faceName}`;
@@ -56,15 +59,14 @@ export function solidMeshFace(
     active.set(edge.b, prepared.chart.get(edge.b)!);
   }
   for (const id of prepared.interior) active.set(id, prepared.chart.get(id)!);
-  const [{ occupied, directed }, largest]: ReturnType<typeof solidMeshIncidence> =
-    profiler === undefined
+  const incidence = (): ReturnType<typeof solidMeshIncidence | typeof solidMeshAppendIncidence> =>
+    cursor === undefined
       ? solidMeshIncidence(mesh)
-      : profiler.measure(
-          "mesh.incidence",
-          faceName,
-          "face",
-          (): ReturnType<typeof solidMeshIncidence> => solidMeshIncidence(mesh),
-        );
+      : solidMeshAppendIncidence(mesh.indices, cursor);
+  const [{ occupied, directed }, largest]: ReturnType<typeof incidence> =
+    profiler === undefined
+      ? incidence()
+      : profiler.measure("mesh.incidence", faceName, "face", incidence);
 
   if (profiler !== undefined)
     profiler.record.counters.meshPlanTriangulateCalls += 1;

@@ -37,6 +37,8 @@ import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajec
  * Parameter k: The interval's first waypoint, whose frame of the shape the probes
  * are carried into.
  * Parameter shape: The shape, by its index in the frame at `k`.
+ * Parameter refuseAboveMm: For a verdict, report only the first probe
+ * strictly past this limit in millimetres.
  * Returns: The reader for a frame step and its relative transforms. The step
  * reports the deepest sweep at the placed arm and the relevant audit part.
  */
@@ -45,6 +47,7 @@ export function prepareHumanArmTrajectoryDeepestStep(
   a: number,
   k: number,
   shape: number,
+  refuseAboveMm?: number,
 ): (g0: number, g1: number, carry0: Carry, carry1: Carry, point0?: Point, point1?: Point) => IStep {
   const s: IAutoMovieMotionHumanArmGeometry.IShape =
     c.frames[a]![k]!.shapes[shape]!;
@@ -127,6 +130,8 @@ export function prepareHumanArmTrajectoryDeepestStep(
         const clear: number = reading.distance - r;
         if (clear >= lower || lower - clear <= deepest) continue;
         deepest = lower - clear;
+        if (refuseAboveMm !== undefined && !(1000 * deepest > refuseAboveMm))
+          continue;
         best = {
           probe,
           shape,
@@ -140,6 +145,7 @@ export function prepareHumanArmTrajectoryDeepestStep(
           lower,
           near: reading,
         };
+        if (refuseAboveMm !== undefined) return best;
       }
       return best;
     };

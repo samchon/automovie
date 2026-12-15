@@ -16,6 +16,8 @@ export function turned(a: number, b: number, r: number, share: number): number {
   let high: number = 1;
   for (let k: number = 0; k < 60; k++) {
     const t: number = (low + high) / 2;
+    // Both possible updates now round back to the same midpoint.
+    if (t === low || t === high) return t;
     const s: number = 1 - t;
     const D: number = s * s + 2 * w * t * s + t * t;
     const D1: number = -2 * s + 2 * w * (1 - 2 * t) + 2 * t;

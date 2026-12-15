@@ -521,6 +521,7 @@ function prepareTriangleSurface(
     localSlots[i] = slot;
   }
   const localCount: number = slotOf.size;
+  const source: Int32Array = Int32Array.from(slotOf.keys());
   const bvh = buildStaticBvh(triCount, restBounds);
 
   return function instantiate(): IRegionSurfaceQuery {
@@ -529,13 +530,57 @@ function prepareTriangleSurface(
     const stack: Int32Array = new Int32Array(64);
     const closest: Float64Array = new Float64Array(4);
 
-    function refit(positions: ArrayLike<number>): void {
+    const positions: Float64Array = new Float64Array(3 * localCount);
+    const moved: Uint8Array = new Uint8Array(localCount);
+    const dirty: Uint8Array = new Uint8Array(bvh.nodeCount);
+    let initialized: boolean = false;
+
+    function refit(input: ArrayLike<number>): void {
+      // Partial refit as in Bullet btOptimizedBvh::refitPartial (d3afe76132).
+      // Here we know the exact moved vertices, even if their bounds did not
+      // change. A leaf's winding moments depend on each of its corners.
+      let changes: number = 0;
+      for (let slot: number = 0; slot < localCount; ++slot) {
+        const offset: number = 3 * source[slot]!;
+        const x: number = input[offset]!;
+        const y: number = input[offset + 1]!;
+        const z: number = input[offset + 2]!;
+        const at: number = 3 * slot;
+        if (initialized && Object.is(positions[at], x) &&
+            Object.is(positions[at + 1], y) && Object.is(positions[at + 2], z)) {
+          moved[slot] = 0;
+          continue;
+        }
+        positions[at] = x;
+        positions[at + 1] = y;
+        positions[at + 2] = z;
+        moved[slot] = 1;
+        ++changes;
+      }
+      if (changes === 0) return;
+      initialized = true;
+      const partial: boolean = changes < localCount;
+
       // Bottom-up refit in reverse linear preorder (Bullet GImpact) building
       // AABB bounds and order-2 UT_SolidAngle multipole moments in one pass.
       for (let i: number = bvh.nodeCount - 1; i >= 0; --i) {
         const bo: number = 6 * i;
         const fo: number = FWN_STRIDE * i;
         const c: number = bvh.count[i]!;
+        if (partial) {
+          let changed: number = 0;
+          if (c > 0) {
+            const first: number = bvh.start[i]!;
+            for (let k: number = first; k < first + c; ++k) {
+              const corner: number = 3 * bvh.order[k]!;
+              changed = moved[localSlots[corner]!]! |
+                moved[localSlots[corner + 1]!]! | moved[localSlots[corner + 2]!]!;
+              if (changed !== 0) break;
+            }
+          } else changed = dirty[bvh.left[i]!]! | dirty[bvh.right[i]!]!;
+          dirty[i] = changed;
+          if (changed === 0) continue;
+        }
         if (c > 0) {
           let minX: number = Infinity;
           let minY: number = Infinity;
@@ -553,9 +598,9 @@ function prepareTriangleSurface(
           const s: number = bvh.start[i]!;
           for (let k: number = s; k < s + c; ++k) {
             const t: number = bvh.order[k]!;
-            const a: number = triVerts[3 * t]!;
-            const b: number = triVerts[3 * t + 1]!;
-            const ci: number = triVerts[3 * t + 2]!;
+            const a: number = localSlots[3 * t]!;
+            const b: number = localSlots[3 * t + 1]!;
+            const ci: number = localSlots[3 * t + 2]!;
             const ax: number = positions[3 * a]!;
             const ay: number = positions[3 * a + 1]!;
             const az: number = positions[3 * a + 2]!;
@@ -634,9 +679,9 @@ function prepareTriangleSurface(
           let m2zzy: number = 0;
           for (let k: number = s; k < s + c; ++k) {
             const t: number = bvh.order[k]!;
-            const a: number = triVerts[3 * t]!;
-            const b: number = triVerts[3 * t + 1]!;
-            const ci: number = triVerts[3 * t + 2]!;
+            const a: number = localSlots[3 * t]!;
+            const b: number = localSlots[3 * t + 1]!;
+            const ci: number = localSlots[3 * t + 2]!;
             const ax: number = positions[3 * a]!;
             const ay: number = positions[3 * a + 1]!;
             const az: number = positions[3 * a + 2]!;

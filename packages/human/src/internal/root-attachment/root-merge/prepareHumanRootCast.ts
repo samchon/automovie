@@ -314,6 +314,8 @@ export function prepareHumanRootCast(
   });
 
   let cachedPart: IAutoMovieViewPart | null = null;
+  let direct: IAutoMovieLoftViewSource.ISource | undefined;
+  let regularEnd: number = to;
   function ensurePart(): IAutoMovieViewPart {
     if (cachedPart !== null) return cachedPart;
     // Sampling only reads uniform `REGISTER_PHASES`, never `chain.phases`,
@@ -327,6 +329,19 @@ export function prepareHumanRootCast(
           activeResolver ?? resolver,
         ),
     );
+    const source: IAutoMovieLoftViewSource.IResult | null =
+      AutoMovieCoreLoftViewSource.create(cachedPart);
+    if (source?.success) {
+      direct = source.value;
+      // View lofts keep the authored non-pole layers and may insert more
+      // toward the pole. The last authored ring therefore bounds the range
+      // guaranteed to use the direct section law, even on the closing dome.
+      if (
+        parent.native === undefined &&
+        (cachedPart.pole === "top" || cachedPart.pole === "both")
+      )
+        regularEnd = Math.max(to, cachedPart.stations.at(-2) ?? to);
+    }
     return cachedPart;
   }
 
@@ -341,25 +356,22 @@ export function prepareHumanRootCast(
     );
     if (loft.chain === null)
       throw new Error("root merge: " + parent.name + " does not loft");
-    const direct: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieCoreLoftViewSource.create(part);
     cachedFullSampler = prepareHumanSplineRingSampler(
       loft.chain,
       REGISTER_PHASES,
-      direct !== null && direct.success ? direct.value : undefined,
-      direct !== null && direct.success ? part.axis : undefined,
+      direct,
+      direct === undefined ? undefined : part.axis,
     );
     return cachedFullSampler;
   }
-  function ensureWallSampler(): IHumanSplineRingSampler {
+  function ensureSampler(station: number): IHumanSplineRingSampler {
     if (cachedFullSampler !== null) return cachedFullSampler;
-    if (cachedWallSampler !== null) return cachedWallSampler;
     const part: IAutoMovieViewPart = ensurePart();
-    const direct: IAutoMovieLoftViewSource.IResult | null =
-      AutoMovieCoreLoftViewSource.create(part);
-    if (direct !== null && direct.success && stations.length >= 2) {
+    if (station > regularEnd) return ensureFullSampler();
+    if (cachedWallSampler !== null) return cachedWallSampler;
+    if (direct !== undefined && stations.length >= 2) {
       const firstS: number = stations[0]!;
-      const lastS: number = stations[stations.length - 1]!;
+      const lastS: number = regularEnd;
       const zeroCoef: number[] = new Array<number>(2 * part.order).fill(0);
       let lightChain: IAutoMovieLoftChain = {
         name: part.name,
@@ -386,12 +398,12 @@ export function prepareHumanRootCast(
       lightChain = AutoMovieCoreLoftFrameSource.retain(lightChain, part.axis);
       lightChain = AutoMovieCoreLoftSectionSource.retain(
         lightChain,
-        direct.value,
+        direct,
       );
       cachedWallSampler = prepareHumanSplineRingSampler(
         lightChain,
         REGISTER_PHASES,
-        direct.value,
+        direct,
         part.axis,
       );
       return cachedWallSampler;
@@ -425,8 +437,7 @@ export function prepareHumanRootCast(
         return direct;
       }
     }
-    const sampler: IHumanSplineRingSampler =
-      index < wallCount ? ensureWallSampler() : ensureFullSampler();
+    const sampler: IHumanSplineRingSampler = ensureSampler(s);
     const out: Float64Array = measureIf(
       "rootMerge.register.ringSample",
       (): Float64Array => sampler.sample(s),
@@ -442,7 +453,9 @@ export function prepareHumanRootCast(
     readonly maxY: number;
     readonly minZ: number;
     readonly maxZ: number;
-    readonly data: Float64Array;
+    readonly low: Float64Array;
+    readonly high: Float64Array;
+    readonly starts: Uint16Array;
   }
   const stripCache: (IRingStrip | null | undefined)[] = new Array<
     IRingStrip | null | undefined
@@ -453,7 +466,10 @@ export function prepareHumanRootCast(
   function buildStrip(i: number): IRingStrip | null {
     const lowRing: Float64Array = ringAt(i);
     const highRing: Float64Array = ringAt(i + 1);
-    const buf: number[] = [];
+    // Adjacent strips already share sampled rings. Index each admitted
+    // quad by its first coordinate offset (at most 3 * 239).
+    const starts: Uint16Array = new Uint16Array(REGISTER_PHASES);
+    let used: number = 0;
     let minX: number = Infinity;
     let maxX: number = -Infinity;
     let minY: number = Infinity;
@@ -512,31 +528,9 @@ export function prepareHumanRootCast(
       if (dzPt > maxZ) maxZ = dzPt;
       if (gz < minZ) minZ = gz;
       if (gz > maxZ) maxZ = gz;
-      const cx: number = dxPt - ax;
-      const cy: number = dyPt - ay;
-      const cz: number = dzPt - az;
-      buf.push(
-        ax,
-        ay,
-        az,
-        bx - ax,
-        by - ay,
-        bz - az,
-        cx,
-        cy,
-        cz,
-        ax,
-        ay,
-        az,
-        cx,
-        cy,
-        cz,
-        gx - ax,
-        gy - ay,
-        gz - az,
-      );
+      starts[used++] = offK;
     }
-    if (buf.length === 0) return null;
+    if (used === 0) return null;
     return {
       minX: minX - pad,
       maxX: maxX + pad,
@@ -544,7 +538,9 @@ export function prepareHumanRootCast(
       maxY: maxY + pad,
       minZ: minZ - pad,
       maxZ: maxZ + pad,
-      data: Float64Array.from(buf),
+      low: lowRing,
+      high: highRing,
+      starts: used === REGISTER_PHASES ? starts : starts.subarray(0, used),
     };
   }
 
@@ -667,34 +663,43 @@ export function prepareHumanRootCast(
         if (hiZ < tMax) tMax = hiZ;
         if (tMin > tMax) continue;
       }
-      const data: Float64Array = strip.data;
-      for (let off: number = 0; off < data.length; off += 9) {
-        const ax: number = data[off]!;
-        const ay: number = data[off + 1]!;
-        const az: number = data[off + 2]!;
-        const ex: number = data[off + 3]!;
-        const ey: number = data[off + 4]!;
-        const ez: number = data[off + 5]!;
-        const fx: number = data[off + 6]!;
-        const fy: number = data[off + 7]!;
-        const fz: number = data[off + 8]!;
-        const qx: number = dy * fz - dz * fy;
-        const qy: number = dz * fx - dx * fz;
-        const qz: number = dx * fy - dy * fx;
-        const det: number = ex * qx + ey * qy + ez * qz;
-        if (det === 0) continue;
+      const { low, high, starts }: IRingStrip = strip;
+      for (let i: number = 0; i < starts.length; ++i) {
+        const off: number = starts[i]!;
+        const next: number = off + 3 === low.length ? 0 : off + 3;
+        const ax: number = low[off]!;
+        const ay: number = low[off + 1]!;
+        const az: number = low[off + 2]!;
         const wx: number = ox - ax;
         const wy: number = oy - ay;
         const wz: number = oz - az;
-        const u: number = (wx * qx + wy * qy + wz * qz) / det;
-        if (u < 0 || u > 1) continue;
-        const rx: number = wy * ez - wz * ey;
-        const ry: number = wz * ex - wx * ez;
-        const rz: number = wx * ey - wy * ex;
-        const v: number = (dx * rx + dy * ry + dz * rz) / det;
-        if (v < 0 || u + v > 1) continue;
-        const h: number = (fx * rx + fy * ry + fz * rz) / det;
-        if (h > 0 && (best === null || h < best)) best = h;
+        // Both triangles start at the same low-ring vertex and share the
+        // diagonal to the next high-ring vertex, in opposite edge slots.
+        const cx: number = high[next]! - ax;
+        const cy: number = high[next + 1]! - ay;
+        const cz: number = high[next + 2]! - az;
+        for (let side: number = 0; side < 2; ++side) {
+          const ex: number = side === 0 ? high[off]! - ax : cx;
+          const ey: number = side === 0 ? high[off + 1]! - ay : cy;
+          const ez: number = side === 0 ? high[off + 2]! - az : cz;
+          const fx: number = side === 0 ? cx : low[next]! - ax;
+          const fy: number = side === 0 ? cy : low[next + 1]! - ay;
+          const fz: number = side === 0 ? cz : low[next + 2]! - az;
+          const qx: number = dy * fz - dz * fy;
+          const qy: number = dz * fx - dx * fz;
+          const qz: number = dx * fy - dy * fx;
+          const det: number = ex * qx + ey * qy + ez * qz;
+          if (det === 0) continue;
+          const u: number = (wx * qx + wy * qy + wz * qz) / det;
+          if (u < 0 || u > 1) continue;
+          const rx: number = wy * ez - wz * ey;
+          const ry: number = wz * ex - wx * ez;
+          const rz: number = wx * ey - wy * ex;
+          const v: number = (dx * rx + dy * ry + dz * rz) / det;
+          if (v < 0 || u + v > 1) continue;
+          const h: number = (fx * rx + fy * ry + fz * rz) / det;
+          if (h > 0 && (best === null || h < best)) best = h;
+        }
       }
     }
     return best;

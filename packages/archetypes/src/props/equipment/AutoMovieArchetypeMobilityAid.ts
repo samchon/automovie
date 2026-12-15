@@ -38,24 +38,42 @@ export namespace AutoMovieArchetypeMobilityAid {
   /** Each saved selector's named producer. */
   export interface IProducers {
     /** The named producer for the saved `cane` selector. */
-    cane: typeof AutoMovieArchetypeCane.create;
+    cane: (
+      params?: AutoMovieArchetypeCane.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCane.Affordance,
+      AutoMovieArchetypeCane.Dimension
+    >;
 
     /** The named producer for the saved `walker` selector. */
-    walker: typeof AutoMovieArchetypeWalker.create;
+    walker: (
+      params?: AutoMovieArchetypeWalker.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeWalker.Affordance,
+      AutoMovieArchetypeWalker.Dimension
+    >;
 
     /** The named producer for the saved `infusionStand` selector. */
-    infusionStand: typeof AutoMovieArchetypeInfusionStand.create;
+    infusionStand: (
+      params?: AutoMovieArchetypeInfusionStand.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeInfusionStand.Affordance,
+      AutoMovieArchetypeInfusionStand.Dimension
+    >;
   }
 
   /** Resolve the exact named producer for a saved selector on demand. */
   export const PRODUCERS: Readonly<IProducers> = {
-    get cane(): typeof AutoMovieArchetypeCane.create {
+    get cane(): IProducers["cane"] {
       return AutoMovieArchetypeCane.create;
     },
-    get walker(): typeof AutoMovieArchetypeWalker.create {
+    get walker(): IProducers["walker"] {
       return AutoMovieArchetypeWalker.create;
     },
-    get infusionStand(): typeof AutoMovieArchetypeInfusionStand.create {
+    get infusionStand(): IProducers["infusionStand"] {
       return AutoMovieArchetypeInfusionStand.create;
     },
   };

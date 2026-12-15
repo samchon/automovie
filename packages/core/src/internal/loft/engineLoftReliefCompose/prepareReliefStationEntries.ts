@@ -3,14 +3,12 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { second } from "../engineLoftRelief/second";
 import { width } from "../engineLoftRelief/width";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 
-/**
- * Filter reliefs active at station `s` and precompute each unshifted relief's
- * station B-spline basis and optional bearing cross product once per station.
- */
+const EMPTY: readonly number[] = Object.freeze([]);
+
+/** Capture the station coordinate and optional bearing before phase sampling. */
 export function prepareReliefStationEntries(
   reliefs: readonly IAutoMovieLoftRelief[],
   s: number,
@@ -29,16 +27,14 @@ export function prepareReliefStationEntries(
     const phaseStart: number = relief.phases.start;
     const span: number = width(relief);
     const phaseCenter: number = phaseStart + span / 2;
-    const su: number = (relief.rows - 3) / (s1 - s0);
+    const rows: number = relief.rows;
+    const su: number = (rows - 3) / (s1 - s0);
     const sv: number = (relief.columns - 3) / span;
-    const [iu, wu, du, eu] = second(
-      ((s - s0) / (s1 - s0)) * (relief.rows - 3),
-      relief.rows,
-    );
+    const coordinate: number = ((s - s0) / (s1 - s0)) * (rows - 3);
     let bearingCross: AutoMovieVector3Tuple | undefined;
     const declared: IAutoMovieLoftRelief.IBearing | undefined = relief.bearing;
     if (declared !== undefined && relief.turn !== undefined) {
-      const size: number = relief.rows * relief.columns;
+      const size: number = rows * relief.columns;
       if (
         declared.turn.length === size &&
         (declared.tilt === undefined || declared.tilt.length === size)
@@ -59,10 +55,12 @@ export function prepareReliefStationEntries(
       phaseCenter,
       su,
       sv,
-      iu,
-      wu,
-      du,
-      eu,
+      rows,
+      coordinate,
+      iu: -1,
+      wu: EMPTY,
+      du: EMPTY,
+      eu: EMPTY,
       bearingCross,
     });
   }

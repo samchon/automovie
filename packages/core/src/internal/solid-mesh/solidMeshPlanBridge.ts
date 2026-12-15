@@ -113,18 +113,18 @@ export function solidMeshPlanBridge(
       otherCursor += 1;
     }
   }
-  /**
-   * Visit each bridge candidate of a pair with its squared metric length.
-   *
-   * The visitor checks occupancy only for candidates it would retain.
-   */
-  function each(
-    visit: (a: number, b: number, turn: number, length: number) => void,
-  ): void {
+  const own: Map<number, Ranked> = new Map();
+  /** Find row minima, or collect untested candidates before the visible bound. */
+  function scan(shorter?: Ranked[], bound?: Ranked): void {
     const span: number = period ?? 0;
     const sCount: number = selectedVerts.length;
     for (let i: number = 0; i < sCount; ++i) {
       const a: number = selectedVerts[i]!;
+      // The best unoccupied image already bounds every candidate in this row.
+      const best: Ranked | undefined = own.get(a);
+      if (shorter !== undefined && (best === undefined ||
+          (bound !== undefined && before(best, bound) >= 0))) continue;
+      let limit: Ranked | undefined = shorter === undefined ? best : bound;
       const firstU: number = selectedU[i]!;
       const firstV: number = selectedV[i]!;
       for (let j: number = 0; j < otherCount; ++j) {
@@ -134,6 +134,9 @@ export function solidMeshPlanBridge(
         const lastV: number = otherV[j]!;
         const du: number = lastU - firstU;
         const duSq: number = du * du;
+        // Every lifted image shares this lower bound. Exact ties still need
+        // the phase, vertex IDs and turn to establish their total order.
+        if (limit !== undefined && duSq > limit.length) continue;
         const nearest: number =
           period === undefined ? 0 : Math.round((firstV - lastV) / period);
         const turnStart: number = period === undefined ? 0 : nearest - 1;
@@ -144,9 +147,16 @@ export function solidMeshPlanBridge(
             continue;
           const dv: number = scale * (phase - firstV);
           const length: number = duSq + dv * dv;
-          visit(a, b, turn, length);
+          if (limit !== undefined && !sooner(a, b, turn, length, limit)) continue;
+          if (shorter !== undefined && best?.candidate.b === b && best.candidate.turn === turn)
+            continue;
+          if (taken(a, b)) continue;
+          const ranked: Ranked = { candidate: { a, b, turn }, length };
+          if (shorter === undefined) limit = ranked;
+          else shorter.push(ranked);
         }
       }
+      if (shorter === undefined && limit !== undefined) own.set(a, limit);
     }
   }
   /** Whether a candidate strictly precedes a ranked one in total order. */
@@ -223,34 +233,20 @@ export function solidMeshPlanBridge(
   }
 
   // Each selected vertex's own shortest candidate.
-  const own: Map<number, Ranked> = new Map();
-  each((a: number, b: number, turn: number, length: number): void => {
-    const known: Ranked | undefined = own.get(a);
-    if (known !== undefined && !sooner(a, b, turn, length, known)) return;
-    if (taken(a, b)) return;
-    own.set(a, { candidate: { a, b, turn }, length });
-  });
-  /** Key a candidate by its IDs and turn. */
-  function label(c: IAutoMovieSolidMeshConstraints.ISegment): string {
-    return `${c.a}/${c.b}/${c.turn}`;
-  }
-  const tested: Set<string> = new Set(
-    [...own.values()].map((r: Ranked): string => label(r.candidate)),
-  );
+  scan();
+  const minima: Ranked[] = [...own.values()];
   const first: IAutoMovieResult<Ranked | null, IAutoMovieGeometryError, null> = admit(
-    [...own.values()],
+    minima,
   );
   if (!first.success) return first;
   const found: Ranked | null = first.value;
+  // admit sorts in total order. A visible global minimum ends the search.
+  if (found !== null && found === minima[0])
+    return { success: true, value: found.candidate };
 
   // Every other candidate that could still be shorter than it.
   const shorter: Ranked[] = [];
-  each((a: number, b: number, turn: number, length: number): void => {
-    if (found !== null && !sooner(a, b, turn, length, found)) return;
-    if (taken(a, b)) return;
-    const candidate: IAutoMovieSolidMeshConstraints.ISegment = { a, b, turn };
-    if (!tested.has(label(candidate))) shorter.push({ candidate, length });
-  });
+  scan(shorter, found ?? undefined);
   const better: IAutoMovieResult<Ranked | null, IAutoMovieGeometryError, null> = admit(
     shorter,
   );

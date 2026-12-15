@@ -26,6 +26,8 @@ interface IPreparedJointedTurn {
   readonly endU: AutoMovieVector3Tuple;
   readonly endTangent: AutoMovieVector3Tuple;
   readonly endV: AutoMovieVector3Tuple;
+  lastShare?: number;
+  displacement?: AutoMovieVector3Tuple;
 }
 
 /** Evaluate an admitted path from its first origin, tangent and chart axis. */
@@ -178,9 +180,15 @@ export function create(
     const share: number = Math.min(entry.full, station - turn.start);
     if (share < entry.full) {
       if (turn.angle > 0) {
+        // Frame and jet requests often sample the same turn position. Keep
+        // the private displacement only, never a frame exposed to the caller.
+        if (entry.lastShare !== share || entry.displacement === undefined) {
+          entry.displacement = integrate(entry.startTangent, turn, share);
+          entry.lastShare = share;
+        }
         const atPoint: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
           entry.startPoint,
-          integrate(entry.startTangent, turn, share),
+          entry.displacement,
         );
         const x: number = share / entry.full;
         const angle: number = turn.angle * smoothstep(x);

@@ -1,4 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { ILongImplementDrawKindModels } from "../../internal/hand-tool-geometry/ILongImplementDrawKindModels";
 import type { ILongImplementDrawParams } from "../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BANDS";
 import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
@@ -9,6 +11,7 @@ import { LONG_IMPLEMENT_DRAW_MODELS } from "../../internal/hand-tool-geometry/LO
 import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_ROD_GRIP";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
 import type { LongImplementDrawAffordance } from "../../internal/hand-tool-geometry/LongImplementDrawAffordance";
+import type { LongImplementDrawBands } from "../../internal/hand-tool-geometry/LongImplementDrawBands";
 import type { LongImplementDrawDimension } from "../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import type { LongImplementDrawFigures } from "../../internal/hand-tool-geometry/LongImplementDrawFigures";
 import type { LongImplementDrawKind } from "../../internal/hand-tool-geometry/LongImplementDrawKind";
@@ -62,23 +65,19 @@ export namespace AutoMovieArchetypeLongTool {
   export type Kind = LongImplementDrawKind;
 
   /** The original kinds for the saved long implement recipe. */
-  export const KINDS: typeof LONG_IMPLEMENT_DRAW_KINDS = LONG_IMPLEMENT_DRAW_KINDS;
+  export const KINDS: readonly Kind[] = LONG_IMPLEMENT_DRAW_KINDS;
 
   /** The original rod_grip for the saved long implement recipe. */
-  export const ROD_GRIP: typeof LONG_IMPLEMENT_DRAW_ROD_GRIP =
-    LONG_IMPLEMENT_DRAW_ROD_GRIP;
+  export const ROD_GRIP: number = LONG_IMPLEMENT_DRAW_ROD_GRIP;
 
   /** The original head_width for the saved long implement recipe. */
-  export const HEAD_WIDTH: typeof LONG_IMPLEMENT_DRAW_HEAD_WIDTH =
-    LONG_IMPLEMENT_DRAW_HEAD_WIDTH;
+  export const HEAD_WIDTH: number = LONG_IMPLEMENT_DRAW_HEAD_WIDTH;
 
   /** The original blade_width for the saved long implement recipe. */
-  export const BLADE_WIDTH: typeof LONG_IMPLEMENT_DRAW_BLADE_WIDTH =
-    LONG_IMPLEMENT_DRAW_BLADE_WIDTH;
+  export const BLADE_WIDTH: number = LONG_IMPLEMENT_DRAW_BLADE_WIDTH;
 
   /** The original d_grip for the saved long implement recipe. */
-  export const D_GRIP: typeof LONG_IMPLEMENT_DRAW_D_GRIP =
-    LONG_IMPLEMENT_DRAW_D_GRIP;
+  export const D_GRIP: number = LONG_IMPLEMENT_DRAW_D_GRIP;
 
   /**
    * The affordance ids across the long tools; each kind builds the subset its
@@ -104,7 +103,9 @@ export namespace AutoMovieArchetypeLongTool {
   export type Dimension = LongImplementDrawDimension;
 
   /** The original units for the saved long implement recipe. */
-  export const UNITS: typeof LONG_IMPLEMENT_DRAW_UNITS = LONG_IMPLEMENT_DRAW_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = LONG_IMPLEMENT_DRAW_UNITS;
 
   /** The original iparams for the saved long implement recipe. */
   export type IParams = ILongImplementDrawParams;
@@ -116,11 +117,12 @@ export namespace AutoMovieArchetypeLongTool {
   export type Model = LongImplementDrawModel;
 
   /** The original models for the saved long implement recipe. */
-  export const MODELS: typeof LONG_IMPLEMENT_DRAW_MODELS =
-    LONG_IMPLEMENT_DRAW_MODELS;
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<ILongImplementDrawKindModels[K], Figures>>;
+  }> = LONG_IMPLEMENT_DRAW_MODELS;
 
   /** The original bands for the saved long implement recipe. */
-  export const BANDS: typeof LONG_IMPLEMENT_DRAW_BANDS = LONG_IMPLEMENT_DRAW_BANDS;
+  export const BANDS: LongImplementDrawBands = LONG_IMPLEMENT_DRAW_BANDS;
 
   /** The named producer selected by each saved kind. */
   export const PRODUCERS = {

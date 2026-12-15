@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IArchetypePose } from "../internal/articulated-placement/IArchetypePose";
+import type { IPreparedArchetypePose } from "../internal/articulated-placement/IPreparedArchetypePose";
 import { prepareArchetypeContactReader } from "../internal/articulated-placement/prepareArchetypeContactReader";
 import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
 import { readModelArticulationTravel } from "../internal/articulated-placement/readModelArticulationTravel";
@@ -136,7 +137,7 @@ export class AutoMovieArchetype<
   readonly #readShapes: ArchetypeShapesReader | undefined;
 
   /** The rest model's fixed articulation inputs. */
-  readonly #pose: ReturnType<typeof preparePoseArchetype<Id>>;
+  readonly #pose: IPreparedArchetypePose<Id>;
 
   /** The colliders at this model's current placements. */
   readonly #shapes: (() => IAutoMoviePhysicalShape[]) | undefined;
@@ -147,7 +148,7 @@ export class AutoMovieArchetype<
   }
 
   /** The fixed pose reader for a subclass with the same rest model. */
-  protected get preparedPose(): ReturnType<typeof preparePoseArchetype<Id>> {
+  protected get preparedPose(): IPreparedArchetypePose<Id> {
     return this.#pose;
   }
 
@@ -181,7 +182,7 @@ export class AutoMovieArchetype<
     props: AutoMovieArchetype.IProps<Id, Dimension, Physical>,
     state: Partial<Record<Id, number>> = {},
     readShapes?: ArchetypeShapesReader,
-    pose?: ReturnType<typeof preparePoseArchetype<Id>>,
+    pose?: IPreparedArchetypePose<Id>,
     admission?: IArchetypePose<Id>,
   ) {
     this.#pose = pose ?? preparePoseArchetype(props);
@@ -335,7 +336,7 @@ export class AutoMovieArchetype<
    *   id its type allows, as a glass lacks a mug's handle.
    */
   public affordance(id: Id): IAutoMovieAffordance {
-    const result: ReturnType<typeof archetypeAffordance> = this.affordanceResult(
+    const result: AutoMovieArchetype.IAdmission<IAutoMovieAffordance> = this.affordanceResult(
       id,
     );
     if (!result.success) throw result.errors[0]!;
@@ -366,7 +367,7 @@ export class AutoMovieArchetype<
 
   /** Read an authored site with its contact or coordinate findings. */
   public siteResult(id: string, u?: number, v?: number): AutoMovieArchetype.IAdmission<IAutoMovieTransform> {
-    const contact: ReturnType<typeof archetypeAffordance> = this.affordanceResult(
+    const contact: AutoMovieArchetype.IAdmission<IAutoMovieAffordance> = this.affordanceResult(
       id,
     );
     return contact.success
@@ -429,7 +430,7 @@ export class AutoMovieArchetype<
       string,
       AutoMovieArchetypeMass.IProperties | null
     >,
-  ): ReturnType<typeof AutoMovieArchetypeArticulation.prepare> | undefined {
+  ): AutoMovieArchetypeArticulation.Project | undefined {
     if (
       !AutoMovieArchetype.#usesDefaultArticulation(model) ||
       model.#rest.spans.length

@@ -27,13 +27,23 @@ export function prepareSolidCycleChart(
       uBounds: [uLow, uHigh],
     };
   }
-  return {
-    ends: cycle.chart.map(
-      (a: [number, number], index: number): ISolidCycleWindingEnd => {
-        const raw: [number, number] =
-          cycle.chart[(index + 1) % cycle.chart.length]!;
-        return solidCycleWindingEnd(a, raw, period ?? 2 * Math.PI);
-      },
-    ),
-  };
+  const p: number = period ?? 2 * Math.PI;
+  const n: number = cycle.chart.length;
+  const ends: Float64Array = new Float64Array(6 * n);
+  for (let i: number = 0; i < n; ++i) {
+    const a: [number, number] = cycle.chart[i]!;
+    const end: ISolidCycleWindingEnd = solidCycleWindingEnd(
+      a,
+      cycle.chart[(i + 1) % n]!,
+      p,
+    );
+    const k: number = 6 * i;
+    ends[k] = a[1];
+    ends[k + 1] = end.v;
+    ends[k + 2] = end.turn;
+    ends[k + 3] = (a[1] + (end.v + end.turn * p)) / 2;
+    ends[k + 4] = a[0];
+    ends[k + 5] = end.u - a[0];
+  }
+  return { ends };
 }

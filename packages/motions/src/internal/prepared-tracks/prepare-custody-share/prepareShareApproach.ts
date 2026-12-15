@@ -17,6 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { HUMAN_PROP_ADMISSION } from "../../action-placement/HUMAN_PROP_ADMISSION";
+import type { IHumanAdmissionReader } from "../../action-placement/IHumanAdmissionReader";
 import { HANDS } from "../../apparel/overhead/prepare-human-helmet-approach/HANDS";
 import { STILL_FINGERS } from "../../apparel/overhead/prepare-human-helmet-approach/STILL_FINGERS";
 import { digitKey } from "../../apparel/overhead/prepare-human-helmet-approach/digitKey";
@@ -40,22 +42,29 @@ export function prepareShareApproach(
   const { frame }: IShareFitKey = first;
   const start: number = context.entry.time;
   const end: number = context.offset + first.time;
-  const times: readonly number[] = model.restsThrough?.(end, start) === true ? [start] : [start, end];
-  for (const time of times) {
-    const displayed: IAutoMovieRigidTransform = model.frame(time);
-    if (
-      AutoMovieCoreVector3.distance(frame.position, displayed.position) > AutoMovieCoreFilmTolerance.SITE ||
-      AutoMovieCoreQuaternion.angle(frame.rotation, displayed.rotation) >
-        (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
-    )
-      return refuseHumanMotion({
-        kind: "parameter",
-        axis: "path[0].pose",
-        value: frame,
-        reason: "the shared course would move the prop before the hands close",
-        fix: "start the course at the displayed prop pose",
-      }, time, frame.position);
+  function mismatch(reader: IAutoMovieMotionHumanPropReader): number | undefined {
+    const times: readonly number[] = reader.restsThrough?.(end, start) === true ? [start] : [start, end];
+    for (const time of times) {
+      const displayed: IAutoMovieRigidTransform = reader.frame(time);
+      if (
+        AutoMovieCoreVector3.distance(frame.position, displayed.position) > AutoMovieCoreFilmTolerance.SITE ||
+        AutoMovieCoreQuaternion.angle(frame.rotation, displayed.rotation) >
+          (AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
+      ) return time;
+    }
+    return undefined;
   }
+  const admit: IHumanAdmissionReader[typeof HUMAN_PROP_ADMISSION] =
+    (model as IHumanAdmissionReader)[HUMAN_PROP_ADMISSION];
+  const failure: number | undefined = admit === undefined ? mismatch(model) : admit(mismatch);
+  if (failure !== undefined)
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "path[0].pose",
+      value: frame,
+      reason: "the shared course would move the prop before the hands close",
+      fix: "start the course at the displayed prop pose",
+    }, failure, frame.position);
   const peak: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "grip.preshapePeak" });
   const ready: number = first.time * peak.value;

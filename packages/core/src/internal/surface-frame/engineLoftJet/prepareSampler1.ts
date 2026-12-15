@@ -28,6 +28,7 @@ import { stationOf } from "./stationOf";
 export function prepareSampler1(
   chain: IAutoMovieLoftChain,
   s: number,
+  withFrame: boolean = true,
 ): IAutoMovieResult<IPreparedSampler1, IAutoMovieGeometryError, null> {
   const [first, last]: ReturnType<typeof AutoMovieCoreLoftCapSource.bounds> =
     AutoMovieCoreLoftCapSource.bounds(chain);
@@ -68,11 +69,11 @@ export function prepareSampler1(
   const station: IStation = prepared.value;
   const f0: number[] = station.f[0]!;
   const f1: number[] = station.f[1]!;
-  const frame: IAutoMovieLoftSectionFrame = {
+  const frame: IAutoMovieLoftSectionFrame | null = withFrame ? {
     origin: [f0[0]!, f0[1]!, f0[2]!],
     u: [f0[3]!, f0[4]!, f0[5]!],
     v: [f0[6]!, f0[7]!, f0[8]!],
-  };
+  } : null;
   const n: number = chain.order;
   const applyRelief: ReturnType<typeof prepareReliefJet1Station> =
     prepareReliefJet1Station(chain.reliefs ?? [], s);

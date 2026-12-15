@@ -5,7 +5,6 @@ import type {
   IAutoMovieLoftCoefficientSource,
   IAutoMovieResult,
   IAutoMovieStationHermite,
-  IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
@@ -17,7 +16,8 @@ import { weights as readCoefficientWeights } from "../../loft/engineLoftCoeffici
 import { jet as prepareSectionJet } from "../../loft/engineLoftSection/jet";
 import { jet1 as prepareSectionJet1 } from "../../loft/engineLoftSection/jet1";
 import { admitLayerStation } from "../../loft/loftChainSampling/admitLayerStation";
-import { readLoftChainLayerBracket } from "../../loft/loftChainSampling/readLoftChainLayerBracket";
+import { locateLayerBracket } from "../../loft/loftChainSampling/locateLayerBracket";
+import { flattenSectionFrame } from "../../station-hermite/flattenSectionFrame";
 import { actual as readActualFrame } from "../engineLoftFrameSource/actual";
 import type { IStation } from "./IStation";
 import { liftFits } from "./liftFits";
@@ -52,7 +52,7 @@ export function stationOf(
     s,
   );
   if (!admitted.success) return admitted;
-  const bracket: [number, number] = readLoftChainLayerBracket(chain, s);
+  const bracket: [number, number] = locateLayerBracket(chain.layers, s);
   const [lo, hi] = bracket;
   const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
   const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
@@ -98,7 +98,7 @@ export function stationOf(
   let lazy: boolean = false;
   if (!hasNative) {
     const source: IAutoMovieLoftCoefficientSource.IControls | null =
-      controls(chain, s);
+      controls(chain, s, bracket);
     const coefficientWeights: number[][] =
       source === null
           ? w
@@ -131,17 +131,8 @@ export function stationOf(
   }
   let f: number[][];
   if (actual !== null) {
-    const actualRows: readonly IAutoMovieViewAxisJet.IJet["value"][] =
-      maxOrder === 1
-        ? [actual.value, actual.first]
-        : [actual.value, actual.first, actual.second];
-    f = actualRows.map(
-      (value: IAutoMovieViewAxisJet.IJet["value"]): number[] => [
-        ...value.origin,
-        ...value.u,
-        ...value.v,
-      ],
-    );
+    f = [flattenSectionFrame(actual.value), flattenSectionFrame(actual.first)];
+    if (maxOrder === 2) f.push(flattenSectionFrame(actual.second));
   } else {
     const fa: IAutoMovieStationHermite.IEnd =
       AutoMovieCoreStationHermite.frameEnd(a);

@@ -1,4 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { GROOMING_PROP_DRAW_BANDS } from "../../internal/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_BULLET } from "../../internal/handheld-accessories/GROOMING_PROP_DRAW_BULLET";
 import { GROOMING_PROP_DRAW_CARTRIDGE } from "../../internal/handheld-accessories/GROOMING_PROP_DRAW_CARTRIDGE";
@@ -11,6 +13,8 @@ import type { GroomingPropDrawDimension } from "../../internal/handheld-accessor
 import type { GroomingPropDrawFigures } from "../../internal/handheld-accessories/GroomingPropDrawFigures";
 import type { GroomingPropDrawKind } from "../../internal/handheld-accessories/GroomingPropDrawKind";
 import type { GroomingPropDrawModel } from "../../internal/handheld-accessories/GroomingPropDrawModel";
+import type { IGroomingPropDrawCartridge } from "../../internal/handheld-accessories/IGroomingPropDrawCartridge";
+import type { IGroomingPropDrawKindModels } from "../../internal/handheld-accessories/IGroomingPropDrawKindModels";
 import type { IGroomingPropDrawParams } from "../../internal/handheld-accessories/IGroomingPropDrawParams";
 import { createCareItemArchetype } from "../../internal/seeded-parameters/createCareItemArchetype";
 import { AutoMovieArchetypeComb } from "../household/AutoMovieArchetypeComb";
@@ -54,14 +58,14 @@ export namespace AutoMovieArchetypeCareItem {
   export type Kind = GroomingPropDrawKind;
 
   /** The six accepted saved selectors in gallery order. */
-  export const KINDS: typeof GROOMING_PROP_DRAW_KINDS = GROOMING_PROP_DRAW_KINDS;
+  export const KINDS: readonly Kind[] = GROOMING_PROP_DRAW_KINDS;
 
   /** Estimated razor head size in metres, 0.04 across X and 0.015 along Z. */
-  export const CARTRIDGE: typeof GROOMING_PROP_DRAW_CARTRIDGE =
+  export const CARTRIDGE: Readonly<IGroomingPropDrawCartridge> =
     GROOMING_PROP_DRAW_CARTRIDGE;
 
   /** Exposed length of the lipstick bullet in metres, 0.015. */
-  export const BULLET: typeof GROOMING_PROP_DRAW_BULLET = GROOMING_PROP_DRAW_BULLET;
+  export const BULLET: number = GROOMING_PROP_DRAW_BULLET;
 
   /**
    * The affordance ids across the six kinds; each kind's own producer documents
@@ -86,7 +90,9 @@ export namespace AutoMovieArchetypeCareItem {
   export type Dimension = GroomingPropDrawDimension;
 
   /** Units for the saved recipe's dimensions and model figures. */
-  export const UNITS: typeof GROOMING_PROP_DRAW_UNITS = GROOMING_PROP_DRAW_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = GROOMING_PROP_DRAW_UNITS;
 
   /**
    * Saved selector, optional scene ID, applicable finite measurements and tube
@@ -104,17 +110,22 @@ export namespace AutoMovieArchetypeCareItem {
    * Tube diameters and whole razor measurements, with the default record first
    * for each kind.
    */
-  export const MODELS: typeof GROOMING_PROP_DRAW_MODELS = GROOMING_PROP_DRAW_MODELS;
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IGroomingPropDrawKindModels[K], Figures>>;
+  }> = GROOMING_PROP_DRAW_MODELS;
 
   /** Allowed length bands in metres for each Alltub diameter. */
-  export const TUBE_LENGTHS: typeof GROOMING_PROP_DRAW_TUBE_LENGTHS =
-    GROOMING_PROP_DRAW_TUBE_LENGTHS;
+  export const TUBE_LENGTHS: Readonly<
+    Partial<Record<Model, IAutoMovieArchetypeBand>>
+  > = GROOMING_PROP_DRAW_TUBE_LENGTHS;
 
   /**
    * Dimensions by saved kind. The selected tube diameter supplies its own
    * length band.
    */
-  export const BANDS: typeof GROOMING_PROP_DRAW_BANDS = GROOMING_PROP_DRAW_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = GROOMING_PROP_DRAW_BANDS;
 
   /**
    * Factory map from saved selectors to the corresponding narrow named

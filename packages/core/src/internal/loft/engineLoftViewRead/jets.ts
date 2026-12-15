@@ -3,10 +3,14 @@ import type {
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMovieResult,
+  IAutoMovieViewOutline,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
 import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
+import type { IOutlineStation } from "../../curve/engineViewOutlineRead/IOutlineStation";
+import { readOutlineStation } from "../../curve/engineViewOutlineRead/readOutlineStation";
+import { sameParameter } from "../../curve/engineViewParameter/sameParameter";
 import type { CapReading } from "./CapReading";
 import { blend } from "./blend";
 import { jet } from "./jet";
@@ -18,10 +22,37 @@ export function jets(
   station: number,
 ): IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> {
   type StationJet = IAutoMovieViewSectionField.IStationJet;
+  // A ring can alternate between two station maps through every split point.
+  // Retain both here. Each outline still owns its spline and ends.
+  let mapped: IOutlineStation | null = null;
+  let alternate: IOutlineStation | null = null;
+  function matches(
+    reading: IOutlineStation | null,
+    parameter: IAutoMovieViewOutline.IOutline["parameter"],
+  ): boolean {
+    return reading !== null && (reading.parameter === parameter ||
+      (parameter !== undefined && sameParameter(parameter, reading.parameter)));
+  }
+  function read(
+    outline: IAutoMovieViewOutline.IOutline,
+    s: number,
+    label: (index: number) => string,
+    index: number,
+  ): ReturnType<typeof jet> {
+    const parameter: IAutoMovieViewOutline.IOutline["parameter"] = outline.parameter;
+    if (!matches(mapped, parameter)) {
+      const next: IOutlineStation | null = matches(alternate, parameter)
+        ? alternate
+        : readOutlineStation(parameter, s);
+      alternate = mapped;
+      mapped = next;
+    }
+    return jet(outline, s, label, index, mapped);
+  }
   return sampleLoftViewSource<StationJet>(
     source,
     station,
-    jet,
+    read,
     (sample: StationJet, sign: number): StationJet => [
       sign * sample[0],
       sign * sample[1],

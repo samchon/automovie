@@ -1,13 +1,16 @@
-import type { ISolidCycleWindingEnd } from "./ISolidCycleWindingEnd";
-
 /** Cycle-invariant values; the caller keeps coordinates and kind. */
 export interface ISolidCyclePrepared {
   /** Lowest and highest unwrapped v of a hole or an island (`span`). */
   span?: [number, number];
   /** Lowest and highest station coordinate u of a hole or an island. */
   uBounds?: [number, number];
-  /** Winding endpoint and its integer turn from the segment start. */
-  ends?: ISolidCycleWindingEnd[];
+  /**
+   * Six values per segment in chart order: start and end phases, turn,
+   * lifted midpoint, start station and station difference.
+   */
+  ends?: Float64Array;
+  /** One crossing per phase where the prepared polyline is single-valued. */
+  singleCrossings?: Map<number, number>;
   /**
    * Per winding segment, whether both vertices lie on the exact curve.
    *

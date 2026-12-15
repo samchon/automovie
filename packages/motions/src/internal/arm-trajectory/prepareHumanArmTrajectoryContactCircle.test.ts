@@ -10,11 +10,66 @@ import { test } from "vitest";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import { humanContactFreedomAcross } from "../contact-freedom/humanContactFreedomAcross";
+import { motionHumanBody } from "../test/human/motionHumanBody";
 import { armTrajectoryReading as fixture } from "../test/motions/armTrajectoryReading";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import type { IContext } from "./human-arm-trajectory-model/IContext";
 import { prepareHumanArmSetup } from "./kinematics/prepareHumanArmSetup";
+import { prepareHumanArmTrajectoryLinks } from "./kinematics/prepareHumanArmTrajectoryLinks";
 import { prepareHumanArmTrajectoryContactCircle } from "./prepareHumanArmTrajectoryContactCircle";
+
+test("each direction shares the departure links only within one swivel search", (): void => {
+  const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
+    prepareHumanArmSetup(motionHumanBody("m-average"), "right");
+  const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
+    fixture.frame(setup, 0, [0, 1 / 64], 1 / 64);
+  const centre: IAutoMovieVector3 = fixture.point(1);
+  frame.shapes = [{
+    bone: "head", part: 0, centre, radius: 1 / 32, shape: fixture.sphere(1 / 32),
+    pose: { position: centre, rotation: AutoMovieCoreQuaternion.identity() },
+  }];
+  const frames: IAutoMovieMotionHumanArmGeometry.IFrame[] = [frame, { ...frame }];
+  const context: IContext = fixture.context([setup], [frames], [0, 1], false);
+  const pose: number[] = prepareEncodeHumanArm(setup)({
+    upper: [30, 25, 0], lower: [70, 0, 0], hand: [0, 0, 0],
+  });
+  const place: ReturnType<ReturnType<typeof preparePlaceHumanArm>> =
+    preparePlaceHumanArm(setup, false)(frame);
+  const contact: IAutoMovieVector3 = { x: 0.03, y: 0.08, z: 0.02 };
+  function tip(at: IAutoMovieMotionHumanArmGeometry.IPlaced): IAutoMovieVector3 {
+    return AutoMovieCoreVector3.add(at.wrist, AutoMovieCoreQuaternion.rotateVector(at.hand, contact));
+  }
+  const target: IAutoMovieMotionHumanArmGeometry.IPlaced = place(pose);
+  const point: IAutoMovieVector3 = tip(target);
+  const sites: number[] = [0, 0];
+  const seen: WeakSet<IAutoMovieMotionHumanArmGeometry.IPlaced> = new WeakSet();
+  context.linksOf = (arm: number, at: IAutoMovieMotionHumanArmGeometry.IFrame) => {
+    const index: number = frames.indexOf(at);
+    const links: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
+      prepareHumanArmTrajectoryLinks(context, arm, index);
+    return (placed, colliders): ReturnType<typeof links> => {
+      assert.ok(!seen.has(placed), "a pose already grouped its collider probes");
+      seen.add(placed);
+      sites[index] = sites[index]! + 1;
+      return links(placed, colliders);
+    };
+  };
+  for (const k of [1, 0]) {
+    const from: number = 1 - k;
+    context.sites[0]![k] = { point, contact, disc: 0, rotation: target.hand };
+    const read: ReturnType<typeof prepareHumanArmTrajectoryContactCircle> =
+      prepareHumanArmTrajectoryContactCircle(context, 0, k, from, undefined, false);
+    for (const reference of [pose, [...pose.slice(0, 6), 10, ...pose.slice(7)], pose]) {
+      sites.fill(0);
+      const candidates: number[][] = read(reference);
+      assert.ok(candidates.length >= 2);
+      for (const q of candidates)
+        assert.ok(AutoMovieCoreVector3.distance(tip(place(q)), point) < 0.001);
+      assert.ok(sites[k]! >= candidates.length);
+      assert.equal(sites[from], k === 1 ? 1 : 0);
+    }
+  }
+});
 
 test("a fixed contact scans both swivel circles without reclamping every distal joint", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

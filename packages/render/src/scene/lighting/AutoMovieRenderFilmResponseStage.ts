@@ -132,7 +132,7 @@ export class AutoMovieRenderFilmResponseStage {
    */
   public accumulate(
     props: Omit<
-      Parameters<AutoMovieRenderFilmResponseStage["draw"]>[0],
+      AutoMovieRenderFilmResponseStage.IDrawProps,
       "optics" | "accumulated"
     > &
       AutoMovieRenderFilmResponseStage.IAccumulationSample,

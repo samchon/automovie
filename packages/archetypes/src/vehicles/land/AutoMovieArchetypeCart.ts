@@ -77,28 +77,76 @@ export namespace AutoMovieArchetypeCart {
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
-    get trolley(): typeof AutoMovieArchetypeShoppingTrolley.create {
+    get trolley(): (
+      params?: AutoMovieArchetypeShoppingTrolley.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeShoppingTrolley.Affordance,
+      AutoMovieArchetypeShoppingTrolley.Dimension
+    > {
       return AutoMovieArchetypeShoppingTrolley.create;
     },
-    get wheelbarrow(): typeof AutoMovieArchetypeWheelbarrow.create {
+    get wheelbarrow(): (
+      params?: AutoMovieArchetypeWheelbarrow.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeWheelbarrow.Affordance,
+      AutoMovieArchetypeWheelbarrow.Dimension
+    > {
       return AutoMovieArchetypeWheelbarrow.create;
     },
-    get cart(): typeof AutoMovieArchetypeHorseCart.create {
+    get cart(): (
+      params?: AutoMovieArchetypeHorseCart.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeHorseCart.Affordance,
+      AutoMovieArchetypeHorseCart.Dimension
+    > {
       return AutoMovieArchetypeHorseCart.create;
     },
-    get rickshaw(): typeof AutoMovieArchetypeRickshaw.create {
+    get rickshaw(): (
+      params?: AutoMovieArchetypeRickshaw.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeRickshaw.Affordance,
+      AutoMovieArchetypeRickshaw.Dimension
+    > {
       return AutoMovieArchetypeRickshaw.create;
     },
-    get chariot(): typeof AutoMovieArchetypeChariot.create {
+    get chariot(): (
+      params?: AutoMovieArchetypeChariot.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeChariot.Affordance,
+      AutoMovieArchetypeChariot.Dimension
+    > {
       return AutoMovieArchetypeChariot.create;
     },
-    get limber(): typeof AutoMovieArchetypeLimber.create {
+    get limber(): (
+      params?: AutoMovieArchetypeLimber.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeLimber.Affordance,
+      AutoMovieArchetypeLimber.Dimension
+    > {
       return AutoMovieArchetypeLimber.create;
     },
-    get wagon(): typeof AutoMovieArchetypeWagon.create {
+    get wagon(): (
+      params?: AutoMovieArchetypeWagon.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeWagon.Affordance,
+      AutoMovieArchetypeWagon.Dimension
+    > {
       return AutoMovieArchetypeWagon.create;
     },
-    get carriage(): typeof AutoMovieArchetypeCarriage.create {
+    get carriage(): (
+      params?: AutoMovieArchetypeCarriage.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCarriage.Affordance,
+      AutoMovieArchetypeCarriage.Dimension
+    > {
       return AutoMovieArchetypeCarriage.create;
     },
   } satisfies Readonly<Record<Kind, unknown>>;

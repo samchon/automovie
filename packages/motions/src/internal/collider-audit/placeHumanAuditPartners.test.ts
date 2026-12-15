@@ -3,7 +3,9 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
+  IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
+  IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
@@ -18,6 +20,7 @@ import type { IHumanAuditPartnerPlaced } from "./IHumanAuditPartnerPlaced";
 import type { IHumanAuditPartners } from "./IHumanAuditPartners";
 import { measureHumanAuditPartnerPair } from "./measureHumanAuditPartnerPair";
 import { placeHumanAuditPartners } from "./placeHumanAuditPartners";
+import { prepareHumanAuditPartnerGrid } from "./prepareHumanAuditPartnerGrid";
 
 describe("placeHumanAuditPartners", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -108,6 +111,106 @@ describe("placeHumanAuditPartners", async () => {
     for (let k: number = 0; k < times.length; ++k) {
       assert.equal(placed[0]!.frames[k] !== undefined, pair.meets[k] === 1);
       for (let p: number = 2; p < people.length; ++p) assert.equal(placed[p]!.frames[k], undefined);
+    }
+  });
+
+  test("never prepares the solids of a segment outside every partner's reach", () => {
+    const left: IHumanAuditPartnerPlaced = placed[0]!;
+    const right: IHumanAuditPartnerPlaced = placed[1]!;
+    const first: number = candidates[0]!.meets.indexOf(1);
+    const frame: IEnteringFrame = left.frames[first]!;
+    // Keep a single target near the feet. The highest segment cannot touch
+    // it even as the other person walks horizontally through the stance.
+    const heights: number[] = frame.centres.map(({ y }) => y);
+    const high: number = heights.indexOf(Math.max(...heights));
+    const low: number = heights.indexOf(Math.min(...heights));
+    const part: IAutoMovieMotionHumanAuditTangleModel.IPart = left.model.parts[high]!;
+    const foot: IAutoMovieMotionHumanAuditTangleModel.IPart = right.model.parts[low]!;
+    assert.ok(heights[high]! - heights[low]! > part.radius + foot.radius);
+    let reads: number = 0;
+    const watched: IAutoMovieMotionHumanAuditTangleModel.IPart = {
+      ...part,
+      get shapes(): readonly IAutoMoviePhysicalShape[] {
+        ++reads;
+        return part.shapes;
+      },
+    };
+    const target: IHumanAuditPartnerPlaced = {
+      ...right,
+      model: { ...right.model, parts: [foot] },
+      frames: right.frames.map((current: IEnteringFrame | undefined) =>
+        current && { centres: [current.centres[low]!], placed: [current.placed[low]!] }),
+      travelled: right.travelled.map((row: Float64Array): Float64Array => row.slice(low, low + 1)),
+    };
+    const result: ReturnType<typeof measureHumanAuditPartnerPair> = measureHumanAuditPartnerPair(
+      { ...left, model: { ...left.model, parts: left.model.parts.map((p, i) => i === high ? watched : p) } },
+      target,
+      times,
+      candidates[0]!.meets,
+    );
+    assert.ok(result.success);
+    assert.ok(result.value.worst.value > 0);
+    assert.equal(reads, 0);
+  });
+
+  test("a detour outside all meetings adds no travel between equal retained poses", () => {
+    const still: IAutoMovieMotionHumanAuditMotion = auditStanceMotion(body);
+    const away: IAutoMovieMotionHumanAuditMotion = auditStanceMotion(body, {
+      shift: (t: number) => ({ x: t === 0 || t === 1 ? 0.44 : 3, y: 0, z: 0 }),
+    });
+    const both: IHumanAuditPartners = placeHumanAuditPartners(
+      { ...still, bones: (s: string) => (s === "p0" ? still : away).bones(s) },
+      people.slice(0, 2),
+      times,
+    );
+    assert.deepEqual(both.candidates[0]!.meets, Uint8Array.of(1, 0, 0, 0, 1));
+    const partner: IHumanAuditPartnerPlaced = both.placed[1]!;
+    assert.equal(partner.travelled[2], undefined);
+    assert.ok(partner.travelled[4]!.every((distance: number) => distance === 0));
+  });
+
+  test("a common translation need not prepare any additional segment pairs", () => {
+    const side = (x: number) => auditStanceMotion(body, {
+      shift: (t: number) => ({ x: x + t, y: 0, z: 0 }),
+    });
+    const a: IAutoMovieMotionHumanAuditMotion = side(0);
+    const b: IAutoMovieMotionHumanAuditMotion = side(0.44);
+    const both: IHumanAuditPartners = placeHumanAuditPartners(
+      { ...a, bones: (s: string) => (s === "p0" ? a : b).bones(s) },
+      people.slice(0, 2),
+      times,
+    );
+    const left: IHumanAuditPartnerPlaced = both.placed[0]!;
+    const right: IHumanAuditPartnerPlaced = both.placed[1]!;
+    const initial = prepareHumanAuditPartnerGrid(left, right, Uint8Array.of(1));
+    const moving = prepareHumanAuditPartnerGrid(left, right, both.candidates[0]!.meets);
+    assert.ok(initial.forward.includes(1));
+    assert.equal(moving.samples.length, times.length);
+    assert.deepEqual(moving.forward, initial.forward);
+    assert.deepEqual(moving.backward, initial.backward);
+  });
+
+  test("keeps the first held sample, an interior crossing and the return after a gap", () => {
+    const moving: IHumanAuditPartnerPlaced = placed[0]!;
+    const still: IHumanAuditPartnerPlaced = placed[1]!;
+    const first: number = candidates[0]!.meets.indexOf(1);
+    const enter: IEnteringFrame = moving.frames[first]!;
+    const cross: IEnteringFrame = moving.frames[times.length - 1]!;
+    const hold: IEnteringFrame = still.frames[first]!;
+    const meets: Uint8Array = Uint8Array.of(1, 1, 1, 0, 1);
+    const { samples, forward, backward }: ReturnType<typeof prepareHumanAuditPartnerGrid> =
+      prepareHumanAuditPartnerGrid(
+        { ...moving, frames: [enter, enter, cross, undefined, enter] },
+        { ...still, frames: [hold, hold, hold, undefined, hold] },
+        meets,
+      );
+    assert.deepEqual(samples, [0, 2, 4]);
+    // All matching segments coincide at the crossing, including those
+    // whose spheres are apart at both ends.
+    const n: number = moving.model.parts.length;
+    for (let i: number = 0; i < n; ++i) {
+      assert.equal(forward[i * n + i], 1);
+      assert.equal(backward[i * n + i], 1);
     }
   });
 });

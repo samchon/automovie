@@ -34,7 +34,7 @@ import { humanNailFoldHeightWithParams } from "./humanNailFoldHeightWithParams";
 import { humanNailPlateSizeWithParams } from "./humanNailPlateSizeWithParams";
 import { humanNailSinkClosedForm } from "./humanNailSinkClosedForm";
 import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
-import { sampleHumanNailSkinGrid } from "./sampleHumanNailSkinGrid";
+import { prepareHumanNailSkinGrid } from "./prepareHumanNailSkinGrid";
 import { sampleSplineLoftGrid } from "./sampleSplineLoftGrid";
 import { sampleViewPartGrid } from "./sampleViewPartGrid";
 
@@ -422,7 +422,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     let baselineCalls: number = 0;
     let fastCalls: number = 0;
     // Independent reference bilinear oracle (explicit modular wrap + 4-corner weights;
-    // deliberately shares zero code with production sampleHumanNailSkinGrid).
+    // deliberately shares zero code with the prepared reader).
     function independentBilinearOracle(
       sourceGrid: IHumanNailSkinGrid,
       station: number,
@@ -455,10 +455,38 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       ];
     }
 
-    // Direct independent oracle verification of sampleHumanNailSkinGrid across wrapped/boundary inputs.
+    // Bisection approaches one station along a fixed phase. Once inside a
+    // cell, each refinement should reuse its two interpolated endpoints.
+    let reads: number = 0;
+    const counted: IHumanNailSkinGrid = {
+      ...grid,
+      net: new Proxy(net, {
+        get(target: Float64Array, key: string | symbol): unknown {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key);
+        },
+      }),
+    };
+    const sample: ReturnType<typeof prepareHumanNailSkinGrid> =
+      prepareHumanNailSkinGrid(counted);
+    for (const [row, phase] of [[4, -0.01], [5, -0.01], [5, 0.01]] as const) {
+      let firstReads: number = 0;
+      for (const fraction of [0.5, 0.75, 0.625, 0.6875]) {
+        const s: number = first + (row + fraction) * pitch;
+        const point: AutoMovieVector3Tuple = sample(s, phase);
+        const expected: AutoMovieVector3Tuple = independentBilinearOracle(grid, s, phase);
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(nclose(point[k]!, expected[k]!, 1e-12));
+        if (fraction === 0.5) firstReads = reads;
+        else assert.equal(reads, firstReads);
+      }
+    }
+    assert.ok(reads > 0);
+
+    // Compare the same reader across wrapped and boundary inputs.
     for (const sProbe of [first - 2, first, first + 5.37, analytic.tip, analytic.tip + 3]) {
       for (const pProbe of [-7.5 * Math.PI, -twoPi, -1e-17, -0, 0, 1.234, twoPi, 5.123 * Math.PI]) {
-        const actual: AutoMovieVector3Tuple = sampleHumanNailSkinGrid(grid, sProbe, pProbe);
+        const actual: AutoMovieVector3Tuple = sample(sProbe, pProbe);
         const expected: AutoMovieVector3Tuple = independentBilinearOracle(grid, sProbe, pProbe);
         for (let k: number = 0; k < 3; ++k) {
           assert.ok(nclose(actual[k]!, expected[k]!, 1e-12));
@@ -843,8 +871,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     const sharedGridSkin: IAutoMovieHumanNail.ISkin = {
       first: grid.first,
       tip: grid.first + grid.pitch * (grid.rows - 1),
-      point: (s: number, phi: number): AutoMovieVector3Tuple =>
-        sampleHumanNailSkinGrid(grid, s, phi),
+      point: prepareHumanNailSkinGrid(grid),
     };
     const uprightBase: IAutoMovieHumanNail.INail = buildHumanNail(
       "nail.upright.base",
@@ -1232,6 +1259,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     ): {
       readonly grid: IHumanNailSkinGrid;
       readonly getNetReads: () => number;
+      readonly getGridChecks: () => number;
     } => {
       const pitch: number = (tip - first) / (rows - 1);
       const rawNet: Float64Array = new Float64Array(rows * phaseSamples * 3);
@@ -1247,8 +1275,10 @@ describe("buildHumanNail and applyHumanNailBed", () => {
         }
       }
       let netReads: number = 0;
+      let gridChecks: number = 0;
       const countedNet: Float64Array = new Proxy(rawNet, {
         get(target: Float64Array, prop: string | symbol): unknown {
+          if (prop === "length") ++gridChecks;
           if (typeof prop === "string" && /^\d+$/u.test(prop)) netReads += 1;
           return Reflect.get(target, prop);
         },
@@ -1256,6 +1286,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       return {
         grid: { net: countedNet, rows, phaseSamples, first, pitch },
         getNetReads: (): number => netReads,
+        getGridChecks: (): number => gridChecks,
       };
     };
 
@@ -1267,14 +1298,16 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       readonly skinPointCalls: number;
       readonly netReads: number;
     } => {
-      const { grid, getNetReads } = buildCountedGrid(source, rows);
+      const { grid, getNetReads, getGridChecks } = buildCountedGrid(source, rows);
+      const point: ReturnType<typeof prepareHumanNailSkinGrid> =
+        prepareHumanNailSkinGrid(grid);
       let skinPointCalls: number = 0;
       const countedSkin: IAutoMovieHumanNail.ISkin = {
         first: grid.first,
         tip,
         point: (s: number, phi: number): AutoMovieVector3Tuple => {
           skinPointCalls += 1;
-          return sampleHumanNailSkinGrid(grid, s, phi);
+          return point(s, phi);
         },
       };
       const nail: IAutoMovieHumanNail.INail = buildHumanNail(
@@ -1288,6 +1321,8 @@ describe("buildHumanNail and applyHumanNailBed", () => {
         SYNTHETIC_SOLVER,
         grid,
       );
+      // Roll and pitch change the projection, never the grid dimensions.
+      if (skinPointCalls === 0) assert.equal(getGridChecks(), 1);
       return { nail, skinPointCalls, netReads: getNetReads() };
     };
 

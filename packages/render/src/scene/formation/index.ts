@@ -4,6 +4,7 @@ export * from "./AutoMovieRenderFormationCyclePatchKey";
 export * from "./AutoMovieRenderFormationCycleSamples";
 export * from "./AutoMovieRenderInstanceSet";
 export type * from "./IAutoMovieRenderBakeFormationCycleProps";
+export type * from "./IAutoMovieRenderBuildInstancedFormationProps";
 export type * from "./IAutoMovieRenderBuildInstancedInstanceSetProps";
 export type * from "./IAutoMovieRenderFormationCadence";
 export type * from "./IAutoMovieRenderFormationCycle";

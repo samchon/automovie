@@ -11,8 +11,10 @@ import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSeated,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
@@ -22,8 +24,57 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPerformance } from "../../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import { requireArchetypeFixture } from "../../test/requireArchetypeFixture";
+import { standingPerformanceState } from "../../test/motions/standingPerformanceState";
+import { BACKS } from "../../vehicle-transfers/sit-place/BACKS";
+import { HumanMountOnPlan } from "./HumanMountOnPlan";
 
 describe("HumanMountOnPlan", () => {
+  it("shares the live carrier frame across the climb solvers and resamples it during playback", async (): Promise<void> => {
+    const horse: Extract<ReturnType<typeof AutoMovieArchetypeHorse.create>, { success: true }>["value"] =
+      requireArchetypeFixture(AutoMovieArchetypeHorse.create({}));
+    const placement: IAutoMovieMotionHumanObject.IPlacement = {
+      at: { x: -0.6, y: 0, z: 0 },
+      yaw: 0,
+    };
+    const prop: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop("horse", horse, placement);
+    const seat: IAutoMovieMotionHumanSeated.ISeat = requireMotionValue(
+      AutoMovieMotionHumanObject.prepareSeat(horse, undefined, "horse"),
+    )(placement);
+    const frames: number[] = [];
+    const { context }: standingPerformanceState.IResult = await standingPerformanceState([{
+      ...prop,
+      motion(t: number): IAutoMovieRigidTransform {
+        frames.push(t);
+        return prop.frame;
+      },
+    }]);
+    const reader: IAutoMovieMotionHumanPropReader = context.prop("horse");
+    const times: number[] = [];
+    const tracked: IAutoMovieMotionHumanPropReader = {
+      ...reader,
+      frame(t: number): IAutoMovieRigidTransform {
+        times.push(t);
+        return reader.frame(t);
+      },
+    };
+    const result: ReturnType<typeof HumanMountOnPlan> = HumanMountOnPlan(
+      { ...context, params: {}, prop: () => tracked },
+      seat, BACKS.upright, 0, 0,
+    );
+    assert.ok(result.success);
+    const climb: number = result.value.events.find(({ name }) => name === "seated")!.time;
+    const during: number[] = times.filter((t: number): boolean => t > 0 && t < climb);
+    assert.ok(during.length > 0);
+    assert.equal(during.length, new Set(during).size);
+    assert.deepEqual(frames.filter((t: number): boolean => t > 0 && t < climb), during);
+    frames.length = 0;
+    times.length = 0;
+    const playback: number[] = [climb / 2, climb + 0.5, climb / 3, climb / 2, climb + 0.5];
+    for (const t of playback) result.value.posture(t);
+    assert.deepEqual(times, playback);
+    assert.deepEqual(frames, times);
+  });
+
   it.each(["f-small", "m-average", "f-average"] as const)(
     "keeps the leathers fixed and the %s rider continuous at each support change",
     async (name: "f-small" | "m-average" | "f-average"): Promise<void> => {

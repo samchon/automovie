@@ -1,5 +1,8 @@
 import type {
+  IAutoMovieArchetypeError,
   IAutoMovieModelPart,
+  IAutoMovieResult,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -221,7 +224,11 @@ export namespace AutoMovieArchetypeEquineBank {
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
     footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
-  ): ReturnType<typeof prepareGoalEquineBankArchetype> {
+  ): (
+    t: number,
+    goal: IQuadrupedRidePoseGoal,
+    placement: IAutoMovieTransform,
+  ) => IAutoMovieResult<IQuadrupedRidePoseGoal, IAutoMovieArchetypeError> {
     return prepareGoalEquineBankArchetype(
       windows,
       neutral,

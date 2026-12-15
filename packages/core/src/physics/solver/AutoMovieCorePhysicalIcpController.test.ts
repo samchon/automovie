@@ -149,7 +149,7 @@ describe("AutoMovieCorePhysicalIcpController.prepareUpdate", (): void => {
    *    and gathers `K_i dt e`; a moving plan clears the integral.
    */
   test("`AutoMovieCorePhysicalIcpController` follows IHMC's ICP feedback program (`ICPControllerHelper`, `ICPControllerQPSolver`, `ICPController`, `AngularMomentumIntegrator`), with Zulu's weights", (): void => {
-    const zulu = AutoMovieCorePhysicalIcpController.ZULU;
+    const zulu = AutoMovieCorePhysicalIcpController.zulu();
     function run(props: {
       error: IPlane;
       desiredVelocity?: IPlane;
@@ -326,7 +326,7 @@ describe("AutoMovieCorePhysicalIcpController.prepareUpdate", (): void => {
         maxFeedbackRate: 2.0,
       };
     const p: AutoMovieCorePhysicalIcpController.IParameters = {
-      ...AutoMovieCorePhysicalIcpController.ZULU,
+      ...AutoMovieCorePhysicalIcpController.zulu(),
       ...parameters,
     };
     const last: AutoMovieCorePhysicalIcpController.IState = {
@@ -534,5 +534,13 @@ describe("AutoMovieCorePhysicalIcpController.prepareUpdate", (): void => {
       ).length;
       assert.ok(binding >= 1, `${c.title} binds rows`);
     }
+  });
+
+  /** A caller's edit to one parameter record never reaches the next. */
+  test("Zulu's parameters are a new record on each call", (): void => {
+    const edited: AutoMovieCorePhysicalIcpController.IParameters =
+      AutoMovieCorePhysicalIcpController.zulu();
+    edited.kpParallel = 0;
+    assert.equal(AutoMovieCorePhysicalIcpController.zulu().kpParallel, 2.5);
   });
 });

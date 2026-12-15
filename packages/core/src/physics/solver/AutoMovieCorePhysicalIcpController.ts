@@ -52,7 +52,7 @@ export namespace AutoMovieCorePhysicalIcpController {
     /** The control period, seconds. */
     dt: number;
 
-    /** Overrides of {@link ZULU}'s parameters; absent, Zulu's apply. */
+    /** Overrides of {@link zulu}'s parameters; absent, Zulu's apply. */
     parameters?: Partial<IParameters>;
   }
 
@@ -177,8 +177,12 @@ export namespace AutoMovieCorePhysicalIcpController {
    * dead band, a 2 mm safe distance and CMP feedback on, so four variables.
    * The bounds are `ICPControlGains`' unbounded ones (l.10-13), the leak and
    * length `IntegratorGains`' (l.7-9).
+   *
+   * @returns A new parameter record on each call.
    */
-  export const ZULU: Readonly<IParameters> = PHYSICAL_ICP_CONTROLLER_ZULU;
+  export function zulu(): IParameters {
+    return { ...PHYSICAL_ICP_CONTROLLER_ZULU };
+  }
 
   /** The controller's result. */
   export interface IResult {

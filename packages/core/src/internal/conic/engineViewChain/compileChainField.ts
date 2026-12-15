@@ -3,7 +3,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { powBinary64 } from "../../binary64/binary64Operations";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { ChainScalarJet1 } from "./ChainScalarJet1";
 import type { IChainFieldInput1 } from "./IChainFieldInput1";
@@ -21,6 +20,7 @@ const TWO_PI: number = 2 * Math.PI;
  */
 export function compileChainField(
   input: IChainFieldInput1,
+  order: 0 | 1 | 2 = 0,
 ): IAutoMovieResult<ICompiledChainSection, IAutoMovieGeometryError, null> {
   const K: number = input.points.length;
   if (K < 3 || input.tangents.length !== K || input.shoulders.length !== K) {
@@ -31,11 +31,11 @@ export function compileChainField(
   }
   for (let j: number = 0; j < K; ++j) {
     const pt: readonly [ChainScalarJet1, ChainScalarJet1] = input.points[j]!;
-    if (Math.hypot(pt[0][0], pt[1][0]) <= 0) {
+    if (pt[0][0] === 0 && pt[1][0] === 0) {
       return refuseGeometry("surface", `point ${j} stands on the path point`);
     }
     const tg: readonly [ChainScalarJet1, ChainScalarJet1] = input.tangents[j]!;
-    if (Math.hypot(tg[0][0], tg[1][0]) <= 0) {
+    if (tg[0][0] === 0 && tg[1][0] === 0) {
       return refuseGeometry("surface", `point ${j}: its tangent is zero`);
     }
     const sh: number = input.shoulders[j]![0];
@@ -47,7 +47,10 @@ export function compileChainField(
     }
   }
 
-  const spanStart: Float64Array = new Float64Array(K);
+  // A closed chain shares each end with the next arc's start. Store
+  // the start phases after the primal rows and station derivatives.
+  const arcs: Float64Array = new Float64Array(K * (9 + 5 * order));
+  const spanStart: Float64Array = arcs.subarray(-K);
   const firstPt: readonly [ChainScalarJet1, ChainScalarJet1] = input.points[0]!;
   const firstPhase: number = Math.atan2(firstPt[1][0], firstPt[0][0]);
   spanStart[0] = firstPhase;
@@ -64,11 +67,6 @@ export function compileChainField(
       "the points' phases do not advance within one turn",
     );
   }
-
-  const arcs: Float64Array = new Float64Array(K << 3);
-  const sidedJoin: Uint8Array = new Uint8Array(K);
-  let firstCurvStart: number = 0;
-  let prevCurvEnd: number = 0;
 
   for (let j: number = 0; j < K; ++j) {
     const k: number = j + 1 === K ? 0 : j + 1;
@@ -105,8 +103,10 @@ export function compileChainField(
     }
     const axVal: number = p0x + a * t0x;
     const ayVal: number = p0y + a * t0y;
-    const sh: number = input.shoulders[j]![0];
-    const w: number = sh / (1 - sh);
+    const shoulder: ChainScalarJet1 = input.shoulders[j]!;
+    const sh: number = shoulder[0];
+    const complement: number = 1 - sh;
+    const w: number = sh / complement;
 
     const c0: number = p0x * ayVal - p0y * axVal;
     const c1: number = p0x * p2y - p0y * p2x;
@@ -128,23 +128,6 @@ export function compileChainField(
       );
     }
 
-    const e0x: number = axVal - p0x;
-    const e0y: number = ayVal - p0y;
-    const e1x: number = p2x - axVal;
-    const e1y: number = p2y - ayVal;
-    const turn: number = e0x * e1y - e0y * e1x;
-    const twoWW: number = 2 * w * w;
-    const curvStart: number =
-      turn / (twoWW * powBinary64(Math.hypot(e0x, e0y), 3));
-    const curvEnd: number =
-      turn / (twoWW * powBinary64(Math.hypot(e1x, e1y), 3));
-    if (j === 0) {
-      firstCurvStart = curvStart;
-    } else {
-      sidedJoin[j] = prevCurvEnd !== curvStart ? 1 : 0;
-    }
-    prevCurvEnd = curvEnd;
-
     const base: number = j << 3;
     arcs[base] = k === 0 ? firstPhase + TWO_PI : spanStart[k]!;
     arcs[base + 1] = p0x;
@@ -154,8 +137,46 @@ export function compileChainField(
     arcs[base + 5] = p2x;
     arcs[base + 6] = p2y;
     arcs[base + 7] = w;
+    if (order !== 0) {
+      // Differentiate the tangent intersection while its determinant and
+      // line parameter are live. Keep the original quotient operation order.
+      const dx1: number = P2[0][1] - P0[0][1];
+      const dy1: number = P2[1][1] - P0[1][1];
+      const num1: number =
+        dx1 * t2y + dx * T2[1][1] - (dy1 * t2x + dy * T2[0][1]);
+      const den1: number =
+        T0[0][1] * t2y + t0x * T2[1][1] - (T0[1][1] * t2x + t0y * T2[0][1]);
+      const a1: number = (num1 - a * den1) / den;
+      const offset: number = K * 8 + j * 5;
+      arcs[offset] = P0[0][1];
+      arcs[offset + 1] = P0[1][1];
+      arcs[offset + 2] = P0[0][1] + (a1 * t0x + a * T0[0][1]);
+      arcs[offset + 3] = P0[1][1] + (a1 * t0y + a * T0[1][1]);
+      const w1: number = (shoulder[1] - w * (0 - shoulder[1])) / complement;
+      arcs[offset + 4] = w1;
+      if (order === 2) {
+        // The second-order reader admits only finite station-only jets here.
+        // Preserve the product and quotient order of the full jet algebra.
+        const dx3: number = P2[0][3]! - P0[0][3]!;
+        const dy3: number = P2[1][3]! - P0[1][3]!;
+        const num3: number =
+          dx3 * t2y + 2 * dx1 * T2[1][1] + dx * T2[1][3]! -
+          (dy3 * t2x + 2 * dy1 * T2[0][1] + dy * T2[0][3]!);
+        const den3: number =
+          T0[0][3]! * t2y + 2 * T0[0][1] * T2[1][1] + t0x * T2[1][3]! -
+          (T0[1][3]! * t2x + 2 * T0[1][1] * T2[0][1] + t0y * T2[0][3]!);
+        const a3: number = (num3 - 2 * a1 * den1 - a * den3) / den;
+        const second: number = offset + K * 5;
+        arcs[second] = P0[0][3]!;
+        arcs[second + 1] = P0[1][3]!;
+        arcs[second + 2] = P0[0][3]! + (a3 * t0x + 2 * a1 * T0[0][1] + a * T0[0][3]!);
+        arcs[second + 3] = P0[1][3]! + (a3 * t0y + 2 * a1 * T0[1][1] + a * T0[1][3]!);
+        arcs[second + 4] =
+          (shoulder[3]! - 2 * w1 * (0 - shoulder[1]) - w * (0 - shoulder[3]!)) /
+          complement;
+      }
+    }
   }
-  sidedJoin[0] = prevCurvEnd !== firstCurvStart ? 1 : 0;
 
   return {
     success: true,
@@ -164,7 +185,7 @@ export function compileChainField(
       first: firstPhase,
       spanStart,
       arcs,
-      sidedJoin,
+      sidedJoin: undefined,
     },
   };
 }

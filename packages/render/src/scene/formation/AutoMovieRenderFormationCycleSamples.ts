@@ -8,5 +8,5 @@ import { FORMATION_CYCLE_SAMPLES } from "../../internal/formation-instancing/FOR
  * rather than a measured frame-time budget or a numerical error bound for
  * arbitrary authored motion.
  */
-export const AutoMovieRenderFormationCycleSamples: typeof FORMATION_CYCLE_SAMPLES =
+export const AutoMovieRenderFormationCycleSamples: 32 =
   FORMATION_CYCLE_SAMPLES;

@@ -9,7 +9,7 @@ import type * as THREE from "three";
  * instance batches. Optional materials are borrowed; absent materials are
  * created and owned by the returned planting object.
  */
-export interface IBuildPlantingObjectProps {
+export interface IAutoMovieRenderBuildPlantingObjectProps {
   /**
    * Derived local branches, leaves, domain and growth stage; numerical
    * admission belongs to the plant owner.

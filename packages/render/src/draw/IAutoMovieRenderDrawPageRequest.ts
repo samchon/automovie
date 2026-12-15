@@ -24,7 +24,7 @@ export namespace IAutoMovieRenderDrawPageRequest {
     kind: "describe";
 
     /** The draw function's global name. */
-    name: typeof AutoMovieRenderDrawGlobals.draw;
+    name: AutoMovieRenderDrawGlobals.INames["draw"];
   }
 
   /** Hand the subject the film's dialogue mouths. */
@@ -33,7 +33,7 @@ export namespace IAutoMovieRenderDrawPageRequest {
     kind: "speak";
 
     /** The draw function's global name. */
-    name: typeof AutoMovieRenderDrawGlobals.draw;
+    name: AutoMovieRenderDrawGlobals.INames["draw"];
 
     /** The mouths over the film. */
     track: IAutoMovieDialogueMouthTrack;
@@ -45,7 +45,7 @@ export namespace IAutoMovieRenderDrawPageRequest {
     kind: "draw";
 
     /** The draw function's global name. */
-    name: typeof AutoMovieRenderDrawGlobals.draw;
+    name: AutoMovieRenderDrawGlobals.INames["draw"];
 
     /** The call to draw. */
     call: IAutoMovieDrawCall;

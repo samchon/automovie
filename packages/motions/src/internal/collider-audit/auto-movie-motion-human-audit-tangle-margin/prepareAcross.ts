@@ -22,18 +22,27 @@ export function prepareAcross(
   mine: IAutoMovieMotionHumanColliders.IPlaced,
   target: AutoMovieMotionHumanAuditTangleModelTarget,
 ) => IAcrossResult {
+  // Keep the pair's two private output arrays between samples. Check
+  // them out before calling the target so nested readings are isolated.
+  let roomBuffer: Float64Array | undefined;
+  let depthBuffer: Float64Array | undefined;
   return (
     mine: IAutoMovieMotionHumanColliders.IPlaced,
     target: AutoMovieMotionHumanAuditTangleModelTarget,
   ): IAcrossResult => {
-    const room: Float64Array = new Float64Array(probes.length);
-    const depths: Float64Array = target(probes, mine, room);
+    const room: Float64Array = roomBuffer ?? new Float64Array(probes.length);
+    const out: Float64Array = depthBuffer ?? new Float64Array(probes.length);
+    roomBuffer = undefined;
+    depthBuffer = undefined;
+    const depths: Float64Array = target(probes, mine, room, out);
     let depth: number = 0;
     let grows: number = -Infinity;
     for (let k: number = 0; k < depths.length; k++) {
       depth = Math.max(depth, depths[k]!);
       grows = Math.max(grows, Math.min(depths[k]!, room[k]!));
     }
+    roomBuffer = room;
+    depthBuffer = out;
     return { depth, base: -grows };
   };
 }

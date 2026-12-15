@@ -895,7 +895,7 @@ describe("sport stock court receive", () => {
     const projectile = AutoMovieCoreAir.prepareProjectile({
       origin,
       velocity,
-      gravity: AutoMovieCoreGravity.DOWN,
+      gravity: AutoMovieCoreGravity.down(),
     });
     function frame(seconds: number): IAutoMovieRigidTransform {
       return {

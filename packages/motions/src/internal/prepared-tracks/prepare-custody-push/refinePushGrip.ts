@@ -4,6 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IGripKey } from "../../object-articulation/admit-human-driven-grip-keys/IGripKey";
 import { verifyHumanDrivenGripKeys } from "../../object-articulation/verifyHumanDrivenGripKeys";
 import { prepareReadPreparedLimbFrame } from "../../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepareReadPreparedScalar";
@@ -12,20 +13,21 @@ import type { IHumanLimbTrackKeys } from "../IHumanLimbTrackKeys";
 import { prepareHumanLimbTrackResult } from "../prepareHumanLimbTrackResult";
 import type { IContactKey } from "./IContactKey";
 
-interface IPushGrip extends Omit<
+interface IPushGrip<Key extends IGripKey = IGripKey> extends Omit<
   Parameters<typeof verifyHumanDrivenGripKeys>[0],
   "track" | "body" | "keys"
 > {
-  keys: readonly IContactKey[];
+  keys: readonly Key[];
 }
 
 /** Fit peak deviations first and admit the entire displayed grip after each change. */
 export function refinePushGrip(
   props: IHumanLimbTrackKeys,
-  grip: IPushGrip,
+  grip: IPushGrip<IContactKey>,
   offset: number,
   reach: (key: IContactKey) => IHumanLimbKey,
-  sample?: (time: number) => IAutoMovieResult<IContactKey, IAutoMovieMotionError, null>,
+  sample?: (time: number) => IAutoMovieResult<IGripKey, IAutoMovieMotionError, null>,
+  fitTrack: typeof prepareHumanLimbTrackResult = prepareHumanLimbTrackResult,
 ): ReturnType<typeof prepareHumanLimbTrackResult> {
   const warnings: IAutoMovieMotionError[] = [];
   return fit(props.keys);
@@ -38,7 +40,7 @@ export function refinePushGrip(
     sampled: IPushGrip = grip,
   ): ReturnType<typeof prepareHumanLimbTrackResult> {
     const fitted: ReturnType<typeof prepareHumanLimbTrackResult> =
-      prepareHumanLimbTrackResult({ ...props, keys });
+      fitTrack({ ...props, keys });
     warnings.push(...(fitted.warnings ?? []));
     if (!fitted.success)
       return {
@@ -51,7 +53,7 @@ export function refinePushGrip(
     // deferred. Keep these observations for the full correction if needed.
     let checks: IPushGrip = sampled;
     if (inserted !== undefined && sample !== undefined) {
-      const observed: IContactKey[] = [];
+      const observed: IGripKey[] = [];
       const freedoms: (IAutoMovieMotionContactFreedom | undefined)[] = [];
       for (const [i, key] of grip.keys.entries()) {
         const prior: IContactKey | undefined = grip.keys[i - 1];

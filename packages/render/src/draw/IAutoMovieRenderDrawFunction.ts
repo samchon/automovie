@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 /**
- * The draw-only function a page installs under `AutoMovieRenderDrawGlobals.draw`,
+ * The draw-only function a page installs under `AutoMovieRenderDrawGlobals.names().draw`,
  * which every host calls to get pictures: describe the subject, hand it the
  * film's dialogue mouths when it has a sound list, then draw one call at a
  * time.

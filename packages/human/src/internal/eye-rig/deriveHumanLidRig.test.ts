@@ -712,7 +712,7 @@ describe("deriveHumanLidRig", (): void => {
         { name: downName, indices: [6, 7], positions: [...downShift, ...downShift], normals: null },
       ],
       shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
-    });
+    }).finish();
     const downBlinkTarget: IAutoMovieMeshMorphTarget | undefined = targets.find(
       (t: IAutoMovieMeshMorphTarget): boolean => t.name === `${side.eye}_downBlink`,
     );
@@ -810,7 +810,7 @@ describe("deriveHumanLidRig", (): void => {
       eyes: restBones, resolve, follow, skeleton,
       carried: [{ name, indices: [1], positions: [0.002, 0, 0], normals: null }],
       shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
-    });
+    }).finish();
     const pose: IAutoMoviePose = follow(
       AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints)(
         { skeleton: skeleton.id, root: null, joints: [] },
@@ -1212,7 +1212,8 @@ describe("deriveHumanLidRig", (): void => {
       { positions, indices, coordinates, owners: ["head", "eye.pocket"] },
       Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
     );
-    const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+    let stored: number = 0;
+    const batch: ReturnType<typeof prepareHumanLidTargets> = prepareHumanLidTargets({
       rig: lids,
       positions,
       palette,
@@ -1229,14 +1230,28 @@ describe("deriveHumanLidRig", (): void => {
       shape: (
         shift: Float64Array,
         moved: readonly number[],
-      ): ReturnType<ReturnType<typeof prepareHumanSkinTargetShape>> => ({
-        indices: [...moved],
-        positions: moved.flatMap((v: number): number[] => [
-          shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
-        ]),
-        normals: new Array<number>(3 * moved.length).fill(0),
-      }),
+      ): ReturnType<ReturnType<typeof prepareHumanSkinTargetShape>> => {
+        ++stored;
+        return {
+          indices: [...moved],
+          positions: moved.flatMap((v: number): number[] => [
+            shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
+          ]),
+          normals: new Array<number>(3 * moved.length).fill(0),
+        };
+      },
     });
+    // The jaw can re-pack a skin row after the lid shares have been read.
+    const original: number[] = weights.slice();
+    weights.fill(0);
+    batch.advance((): boolean => false);
+    assert.equal(stored, 0);
+    let budget: number = 1;
+    batch.advance((): boolean => budget-- > 0);
+    assert.equal(stored, 1);
+    const targets: IAutoMovieMeshMorphTarget[] = batch.finish();
+    assert.equal(batch.finish(), targets);
+    for (let i: number = 0; i < weights.length; ++i) weights[i] = original[i]!;
     const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
       AutoMovieCoreSkinning.prepareSkinMeshInto(
         {

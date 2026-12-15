@@ -160,7 +160,7 @@ describe("AutoMovieCorePhysicalSupportSpanContacts.hull", (): void => {
   test("one balance for every body", (): void => {
     const omega: number = Math.sqrt(9.81 / 0.9);
     const centre: { x: number; z: number } = { x: 0.4, z: -0.2 };
-    const frame = AutoMovieCorePhysicalSupportSpanContacts.WORLD;
+    const frame = AutoMovieCorePhysicalSupportSpanContacts.world();
     const desired =
       AutoMovieCorePhysicalPlanarPolygon.prepareLocal(frame)(centre);
     function run(
@@ -238,7 +238,7 @@ describe("AutoMovieCorePhysicalSupportSpanContacts.hull", (): void => {
       assert.ok(Math.abs(
           AutoMovieCorePhysicalPlanarPolygon.prepareSignedDistance(hull)(
             far.cop,
-          ) + AutoMovieCorePhysicalIcpController.ZULU.safeCopDistance,
+          ) + AutoMovieCorePhysicalIcpController.zulu().safeCopDistance,
         ) < PhysicalTolerance.CONVERGED, `${n}: saturated`);
     }
   });

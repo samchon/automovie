@@ -1,6 +1,6 @@
 /**
  * What a host injects into a draw page before it loads, under
- * `AutoMovieRenderDrawGlobals.props`: which subject to create and the data its
+ * `AutoMovieRenderDrawGlobals.names().props`: which subject to create and the data its
  * module reads.
  *
  * It arrives through an init script, so the page's modules see it before their

@@ -44,6 +44,24 @@ function close(actual: readonly number[], expected: readonly number[]): void {
 }
 
 describe("jet", () => {
+  test("captures the station grid once and keeps the first in-window read seekable", () => {
+    let reads: number = 0;
+    const relief: IAutoMovieLoftRelief = {
+      ...bump,
+      get rows(): number { ++reads; return 7; },
+    };
+    const sample = prepareReliefJetStation([relief], 20);
+    assert.ok(sample);
+    for (const phase of [2, 0.5, 0.25, -1, 0.5]) {
+      const expected = zero();
+      const actual = zero();
+      assert.ok(jet(expected, [bump], 20, phase).success);
+      assert.ok(sample(actual, phase).success);
+      assert.deepEqual(actual, expected);
+    }
+    assert.equal(reads, 1);
+  });
+
   test("adds a fixed-axis relief's height jet along the axis", () => {
     const value: IAutoMovieLoftSurfaceJet = zero();
     assert.ok(jet(value, [bump], 20, 0.5).success);

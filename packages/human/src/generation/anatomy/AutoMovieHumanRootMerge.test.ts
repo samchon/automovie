@@ -104,6 +104,38 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
     { knot: 1, side: 0, proud: 1, arc: true },
   ];
 
+  test("shares one child frame between the centre, side and arc at each knot", (): void => {
+    const child: IAutoMovieHumanConicLoft.IFamily = makeChild();
+    const parent: IAutoMovieHumanConicLoft.IFamily = makeParent();
+    const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(child);
+    const reads: number[] = [];
+    function unused(): never {
+      return assert.fail("only the child's axis is needed to place its root");
+    }
+    const registered: IAutoMovieHumanConicLoft.IFamily =
+      AutoMovieHumanRootMerge.register({
+        ...child,
+        native: {
+          axis: {
+            ...axis,
+            at(station: number): IAutoMovieLoftSectionFrame {
+              reads.push(station);
+              return axis.at(station);
+            },
+          },
+          source: unused,
+          part: unused,
+          mirror: unused,
+        },
+      }, parent, places);
+    assert.deepEqual(reads, [0, 10]);
+    const expected: IAutoMovieHumanConicLoft.IFamily =
+      AutoMovieHumanRootMerge.register(child, parent, places);
+    for (const [r, row] of expected.values.entries())
+      for (const [k, value] of row.entries())
+        assert.ok(Object.is(registered.values[r]![k], value));
+  });
+
   test("ignores parent turn sampling bit-identically and reuses a shared parent resolver", (): void => {
     const child: IAutoMovieHumanConicLoft.IFamily = makeChild();
     const parentWithTurn: IAutoMovieHumanConicLoft.IFamily = makeParent(0.1);
@@ -580,35 +612,51 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
       undefined,
     );
 
-    const relievedProfile: IHumanConstructionProfile =
-      createHumanConstructionProfile();
-    const relievedTimer: IHumanConstructionPhaseTimer =
-      createHumanConstructionPhaseTimer(relievedProfile);
-    const relievedBaseline: IAutoMovieHumanConicLoft.IFamily =
-      AutoMovieHumanRootMerge.register(child, relievedParent, places);
-    const relievedProfiled: IAutoMovieHumanConicLoft.IFamily =
-      AutoMovieHumanRootMerge.register(
-        child,
-        relievedParent,
-        places,
-        undefined,
-        relievedTimer,
-      );
-    assertValuesBitIdentical(relievedProfiled, relievedBaseline);
-    for (const key of [
-      "rootMerge.register.bounds",
-      "rootMerge.register.partBuild",
-      "rootMerge.register.loftCreate",
-      "rootMerge.register.ringSample",
-    ]) {
-      const entry:
-        | { readonly exclusiveMs: number; readonly calls: number }
-        | undefined = relievedProfile.phases[key];
-      assert.ok(entry !== undefined, `expected phase ${key}`);
-      assert.ok(entry.calls >= 1, `expected ${key}.calls >= 1`);
-      assert.ok(
-        Number.isFinite(entry.exclusiveMs) && entry.exclusiveMs >= 0,
-        `expected finite non-negative ${key}.exclusiveMs`,
+    // Eight authored rings cover the last registration sample at 104.4 mm.
+    // A single ring stops at 101.25 mm and requires the full pole reader.
+    const sparseParent: IAutoMovieHumanConicLoft.IFamily = {
+      ...relievedParent,
+      tips: [null, { from: 90, tip: 105, rings: 1 }],
+    };
+    for (const parent of [sparseParent, relievedParent]) {
+      const profile: IHumanConstructionProfile = createHumanConstructionProfile();
+      const baseline: IAutoMovieHumanConicLoft.IFamily =
+        AutoMovieHumanRootMerge.register(child, parent, places);
+      const registered: IAutoMovieHumanConicLoft.IFamily =
+        AutoMovieHumanRootMerge.register(
+          child,
+          parent,
+          places,
+          undefined,
+          createHumanConstructionPhaseTimer(profile),
+        );
+      assertValuesBitIdentical(registered, baseline);
+      for (const key of [
+        "rootMerge.register.bounds",
+        "rootMerge.register.partBuild",
+        "rootMerge.register.loftCreate",
+        "rootMerge.register.ringSample",
+      ]) {
+        const entry:
+          | { readonly exclusiveMs: number; readonly calls: number }
+          | undefined = profile.phases[key];
+        if (
+          key === "rootMerge.register.loftCreate" &&
+          parent === relievedParent
+        ) {
+          assert.equal(entry, undefined);
+          continue;
+        }
+        assert.ok(entry !== undefined, `expected phase ${key}`);
+        assert.ok(entry.calls >= 1, `expected ${key}.calls >= 1`);
+        assert.ok(
+          Number.isFinite(entry.exclusiveMs) && entry.exclusiveMs >= 0,
+          `expected finite non-negative ${key}.exclusiveMs`,
+        );
+      }
+      assert.equal(
+        profile.phases["rootMerge.register.loftCreate"]?.calls ?? 0,
+        parent === sparseParent ? 1 : 0,
       );
     }
   });

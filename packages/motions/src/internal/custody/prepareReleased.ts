@@ -48,7 +48,7 @@ export function prepareReleased<Instant extends string>(
         AutoMovieCoreAir.prepareSolveBallisticLaunch(
           release.point,
           speed.value,
-          AutoMovieCoreGravity.DOWN,
+          AutoMovieCoreGravity.down(),
           aim.arc === "high" ? "high" : "direct",
         )(aim.point);
       if (solution === null)

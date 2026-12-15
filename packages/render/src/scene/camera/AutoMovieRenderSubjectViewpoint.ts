@@ -1,8 +1,6 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IViewerPoseFromHeadingImplementationClip } from "../../internal/camera-inspection/IViewerPoseFromHeadingImplementationClip";
-import type { IViewerPoseFromHeadingImplementationHeadingDeg } from "../../internal/camera-inspection/IViewerPoseFromHeadingImplementationHeadingDeg";
-import type { IViewerPoseFromHeadingImplementationPosition } from "../../internal/camera-inspection/IViewerPoseFromHeadingImplementationPosition";
 import { applyViewerSubjectPose } from "../../internal/camera-inspection/applyViewerSubjectPose";
 import { captureSnapshot as captureSnapshotInternal } from "../../internal/camera-inspection/captureSnapshot";
 import { captureViewerSubjectView } from "../../internal/camera-inspection/captureViewerSubjectView";
@@ -13,6 +11,9 @@ import { updateSubjectComparisonCamera } from "../../internal/camera-inspection/
 import { viewerNamedViewpoints } from "../../internal/camera-inspection/viewerNamedViewpoints";
 import { viewerTurntableViewpoints } from "../../internal/camera-inspection/viewerTurntableViewpoints";
 import type { IAutoMovieRenderUpdateComparisonCameraProps } from "./IAutoMovieRenderUpdateComparisonCameraProps";
+import type { IAutoMovieRenderViewerSnapshot } from "../viewer/IAutoMovieRenderViewerSnapshot";
+import type { IAutoMovieRenderViewerSnapshotOptions } from "../viewer/IAutoMovieRenderViewerSnapshotOptions";
+import type { IAutoMovieRenderViewerSnapshotRenderer } from "../viewer/IAutoMovieRenderViewerSnapshotRenderer";
 import type { IAutoMovieRenderViewerSubject } from "../viewer/IAutoMovieRenderViewerSubject";
 import type { IAutoMovieRenderViewerSubjectLens } from "../viewer/IAutoMovieRenderViewerSubjectLens";
 import type { IAutoMovieRenderViewerSubjectPose } from "../skeletal/IAutoMovieRenderViewerSubjectPose";
@@ -24,7 +25,14 @@ import type { IAutoMovieRenderViewerViewpoint } from "./IAutoMovieRenderViewerVi
 /** Public operations for Auto Movie Render Subject Viewpoint. */
 export namespace AutoMovieRenderSubjectViewpoint {
   /** Render and encode one viewer snapshot through the borrowed renderer. */
-  export const captureSnapshot: typeof captureSnapshotInternal = captureSnapshotInternal;
+  export function captureSnapshot(
+    renderer: IAutoMovieRenderViewerSnapshotRenderer,
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    options?: IAutoMovieRenderViewerSnapshotOptions,
+  ): IAutoMovieRenderViewerSnapshot {
+    return captureSnapshotInternal(renderer, scene, camera, options);
+  }
 
   /** Update a matched parallel comparison from a standalone perspective view. */
   export function updateComparisonCamera(
@@ -79,7 +87,11 @@ export namespace AutoMovieRenderSubjectViewpoint {
    * frame, 1.25 when omitted as in the turntable plan. It throws when the
    * factor is not positive.
    */
-  export const autoMovieViewerNamedViewpoints: typeof viewerNamedViewpoints = viewerNamedViewpoints;
+  export function autoMovieViewerNamedViewpoints(
+    distanceFactor?: number,
+  ): IAutoMovieRenderViewerViewpoint[] {
+    return viewerNamedViewpoints(distanceFactor);
+  }
 
   /**
    * Generate fresh viewpoints in elevation-ring then azimuth order, with
@@ -125,10 +137,10 @@ export namespace AutoMovieRenderSubjectViewpoint {
    * comparisons.
    */
   export function poseFromHeading(
-    position: IViewerPoseFromHeadingImplementationPosition,
-    headingDeg: IViewerPoseFromHeadingImplementationHeadingDeg,
+    position: IAutoMovieVector3,
+    headingDeg: IHeading,
     lens: IAutoMovieRenderViewerSubjectLens,
-    clip: IViewerPoseFromHeadingImplementationClip,
+    clip: IClipPlanes,
   ): IAutoMovieRenderViewerSubjectPose {
     return readSubjectPoseFromHeading(position, headingDeg, lens, clip);
   }

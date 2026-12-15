@@ -67,6 +67,7 @@ import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-
 import { prepareAgain } from "./prepareAgain";
 import { prepareCarrier } from "./prepareCarrier";
 import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
+import { prepareHumanPropAdmissions } from "./prepareHumanPropAdmissions";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { prepareLocate } from "./prepareLocate";
 import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
@@ -730,17 +731,28 @@ export function preparePlaceHumanIntent(
     );
     const placedMotion: IAutoMovieMotionHumanPrepared = located(motion);
     const propReads = first.readProps();
-    const baseIndependent: boolean =
+    const independent: boolean =
       !attempted &&
       !settledRead &&
       !first.basisRead() &&
       results.dependent !== true &&
       Object.is(origin, context.offset) &&
       motion.weapons.length === 0 &&
-      motion.inputs.length === 0 &&
       !first.settlementDependent();
+    const admissions: (() => boolean) | undefined =
+      independent && !over ? prepareHumanPropAdmissions(propReads, motion) : undefined;
+    // World frames are constant. A reach on the performer's own skeleton
+    // follows its sampled bones, without consulting another placed action.
+    // An overlay can read its carrier, so retain its stricter input gate.
+    const baseIndependent: boolean =
+      independent &&
+      (motion.inputs.length === 0 || (!over && motion.inputs.every(({ target }): boolean =>
+        target.type === "world" ||
+        (target.type === "link" && (target.entity === undefined || target.entity === intent.subject)),
+      ))) &&
+      propReads.every((read): boolean => read.admissions === undefined);
     const placedRef: { segment?: IAutoMovieMotionHumanSegment } = {};
-    let canSkipSettle: (() => boolean) | undefined;
+    let canSkipSettle: (() => boolean) | undefined = admissions;
     if (baseIndependent) {
       const propBaseline = preparePropSettleBaseline(
         self,

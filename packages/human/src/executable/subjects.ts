@@ -26,17 +26,14 @@ import { buildHumanCaptureActionMatrix } from "./capture/buildHumanCaptureAction
 import { buildHumanCaptureBodyMatrix } from "./capture/buildHumanCaptureBodyMatrix";
 import { buildHumanCaptureContactMatrix } from "./capture/buildHumanCaptureContactMatrix";
 import { buildHumanCaptureVisemeMatrix } from "./capture/buildHumanCaptureVisemeMatrix";
-import { humanCaptureSkinOptions } from "./capture/humanCaptureSkinOptions";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
-import { AutoMovieHumanF1 } from "../internal/native-body/f1/AutoMovieHumanF1";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
-import { f1SpecimenDigest } from "./f1SpecimenDigest";
-import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
+import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
 
 /*
  * The Human figure as the subjects a draw-only page offers: every person the
@@ -90,12 +87,7 @@ function loadMatrixInputs(
   pose: string,
   phase: (name: string) => void,
 ): Promise<IAutoMovieHumanPreparedSkin> {
-  const spec: IHumanSkinPreparationSpec = {
-    revision: person,
-    ...serializeHumanMasterLodProfile(AutoMovieHumanF1.masterLod()),
-    ...humanCaptureSkinOptions(pose),
-    specimenDigest: f1SpecimenDigest(),
-  };
+  const spec: IHumanSkinPreparationSpec = humanCaptureSkinSpec(person, pose);
   return loadHumanCaptureSkin(spec, {
     entry: "src/executable/prepareHumanSkinArchive.ts",
     fallback: (): IHumanCaptureSkinFallback =>

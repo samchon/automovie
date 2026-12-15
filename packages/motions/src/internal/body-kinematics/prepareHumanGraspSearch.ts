@@ -27,6 +27,7 @@ import type { IQuery } from "./prepare-human-grasp-search/IQuery";
 import type { IRequired } from "./prepare-human-grasp-search/IRequired";
 import type { IStages } from "./prepare-human-grasp-search/IStages";
 import type { IStroke } from "./prepare-human-grasp-search/IStroke";
+import type { IStrokeKey } from "./prepare-human-grasp-search/IStrokeKey";
 import { orderCarryGrasps } from "./prepare-human-grasp-search/orderCarryGrasps";
 import { prepareFit } from "./prepare-human-grasp-search/prepareFit";
 import type { GraspStance } from "./prepare-human-grasp-search/GraspStance";
@@ -132,11 +133,10 @@ export function prepareHumanGraspSearch(
       function candidate(placement: IHumanGraspPlacement): ICandidate {
         const known: ICandidate | undefined = fits?.get(placement);
         if (known !== undefined) return known;
-        const grasp: IFitted = fit(
-          { posture, wrist: placement.wrist, bend },
-          undefined,
-          !fixedPosture,
-        );
+        const grasp: IFitted = fixedPosture && stages?.placement !== undefined
+          ? stages.placement(placement.wrist, (): IFitted =>
+              fit({ posture, wrist: placement.wrist, bend }, undefined, false))
+          : fit({ posture, wrist: placement.wrist, bend }, undefined, !fixedPosture);
         const value: ICandidate = {
           ...placement, grasp, floor: grasp.miss + placement.preference,
         };
@@ -185,8 +185,12 @@ export function prepareHumanGraspSearch(
 
         // The keys are built as they are reached, so a key a candidate never
         // reaches, beaten by an earlier one, is never built.
-        function lost(key: IAutoMovieMotionHumanGrasp.IKey): boolean {
-          const fitted: IFitted = fit(key, reference, false, fixedPosture && stages?.handJudge);
+        function lost(key: IStrokeKey): boolean {
+          const handJudge: boolean | undefined = fixedPosture && stages?.handJudge;
+          const fitted: Pick<IFitted, "miss" | "departure" | "judged"> =
+            handJudge && key.measure !== undefined
+              ? key.measure((): IFitted => fit(key, reference, false, true), reference)
+              : fit(key, reference, false, handJudge);
           const reading: IAutoMovieMotionHumanGrasp.IKeyReading = {
             miss: fitted.miss,
             judged: fitted.judged,

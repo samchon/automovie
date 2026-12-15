@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderPlantingObject } from "../../scene/geometry/IAutoMovieRenderPlantingObject";
-import type { IBuildPlantingObjectProps } from "../formation-instancing/IBuildPlantingObjectProps";
+import type { IAutoMovieRenderBuildPlantingObjectProps } from "../../scene/geometry/IAutoMovieRenderBuildPlantingObjectProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IPlantingFoliage } from "./IPlantingFoliage";
@@ -35,7 +35,7 @@ import type { IPlantingFoliage } from "./IPlantingFoliage";
  * emitted.
  */
 export function buildScenePlantingObject(
-  props: IBuildPlantingObjectProps,
+  props: IAutoMovieRenderBuildPlantingObjectProps,
 ): IAutoMovieRenderPlantingObject {
   const geometryDisposals: (() => void)[] = [];
   const instanceDisposals: (() => void)[] = [];

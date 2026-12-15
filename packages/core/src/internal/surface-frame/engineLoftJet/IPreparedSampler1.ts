@@ -6,7 +6,7 @@ import type {
 
 import type { ISurfaceJet1 } from "./ISurfaceJet1";
 
-/** Station-scoped first-order loft jet reader paired with its prepared frame when non-solid. */
+/** First-order loft jet reader and the non-solid frame when requested. */
 export interface IPreparedSampler1 {
   readonly frame: IAutoMovieLoftSectionFrame | null;
   readonly read: (

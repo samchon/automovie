@@ -121,7 +121,7 @@ describe("fitHermiteField", (): void => {
     );
   });
 
-  it("reads centres and normals in a single quadratic assembly pass with exact access counts", (): void => {
+  it("snapshots the centres once and reads each constraint normal once", (): void => {
     const m: number = 12;
     const rawCentres: number[] = centres.slice(0, m * 3);
     const rawNormals: number[] = normals.slice(0, m * 3);
@@ -144,8 +144,7 @@ describe("fitHermiteField", (): void => {
       countingNormals,
     );
     assert.ok(fitted !== null);
-    // Exact read count: outer loop reads 3*m, inner loop reads 3*m*m, final Float64Array.from reads 3*m.
-    assert.equal(centreReads, 3 * m + 3 * m * m + 3 * m);
+    assert.equal(centreReads, 3 * m);
     assert.equal(normalReads, 3 * m);
   });
 });

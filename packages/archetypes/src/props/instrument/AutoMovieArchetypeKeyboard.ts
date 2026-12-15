@@ -1,4 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { IKeyboardHardwareKindModels } from "../../internal/handheld-electronics/IKeyboardHardwareKindModels";
 import type { IKeyboardHardwareParams } from "../../internal/handheld-electronics/IKeyboardHardwareParams";
 import { KEYBOARD_HARDWARE_BANDS } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_BANDS";
 import { KEYBOARD_HARDWARE_KINDS } from "../../internal/handheld-electronics/KEYBOARD_HARDWARE_KINDS";
@@ -68,37 +71,54 @@ export namespace AutoMovieArchetypeKeyboard {
   export type Model = KeyboardHardwareModel;
 
   /** The original saved kind order. */
-  export const KINDS: typeof KEYBOARD_HARDWARE_KINDS = KEYBOARD_HARDWARE_KINDS;
+  export const KINDS: readonly Kind[] = KEYBOARD_HARDWARE_KINDS;
 
   /** Distance between adjacent key centres, in metres. */
-  export const PITCH: typeof KEYBOARD_HARDWARE_PITCH = KEYBOARD_HARDWARE_PITCH;
+  export const PITCH: number = KEYBOARD_HARDWARE_PITCH;
 
   /** Case edge to key-field margin, in metres. */
-  export const MARGIN: typeof KEYBOARD_HARDWARE_MARGIN = KEYBOARD_HARDWARE_MARGIN;
+  export const MARGIN: number = KEYBOARD_HARDWARE_MARGIN;
 
   /** Inclination of the open lid, in degrees. */
-  export const LID: typeof KEYBOARD_HARDWARE_LID = KEYBOARD_HARDWARE_LID;
+  export const LID: number = KEYBOARD_HARDWARE_LID;
 
   /** Thickness of the open lid, in metres. */
-  export const LID_THICKNESS: typeof KEYBOARD_HARDWARE_LID_THICKNESS =
-    KEYBOARD_HARDWARE_LID_THICKNESS;
+  export const LID_THICKNESS: number = KEYBOARD_HARDWARE_LID_THICKNESS;
 
   /** The units of recorded dimensions. */
-  export const UNITS: typeof KEYBOARD_HARDWARE_UNITS = KEYBOARD_HARDWARE_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = KEYBOARD_HARDWARE_UNITS;
 
   /** Manufacturer figures by kind and model. */
-  export const MODELS: typeof KEYBOARD_HARDWARE_MODELS = KEYBOARD_HARDWARE_MODELS;
+  export const MODELS: Readonly<{
+    [K in Kind]: Readonly<Record<IKeyboardHardwareKindModels[K], Figures>>;
+  }> = KEYBOARD_HARDWARE_MODELS;
 
   /** The free dimension bands by kind. */
-  export const BANDS: typeof KEYBOARD_HARDWARE_BANDS = KEYBOARD_HARDWARE_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = KEYBOARD_HARDWARE_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {
     /** The named producer for the saved `keyboard` selector. */
-    keyboard: typeof AutoMovieArchetypeDesktopKeyboard.create;
+    keyboard: (
+      params?: AutoMovieArchetypeDesktopKeyboard.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeDesktopKeyboard.Affordance,
+      AutoMovieArchetypeDesktopKeyboard.Dimension
+    >;
 
     /** The named producer for the saved `laptop` selector. */
-    laptop: typeof AutoMovieArchetypeLaptop.create;
+    laptop: (
+      params?: AutoMovieArchetypeLaptop.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeLaptop.Affordance,
+      AutoMovieArchetypeLaptop.Dimension
+    >;
   }
 
   /** The public producer for each saved kind. */

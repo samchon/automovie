@@ -23,7 +23,8 @@ export function validate(
 ): IAutoMovieResult<IAutoMovieLoftSectionSource.ISource | null, IAutoMovieGeometryError, null> {
   const source: IAutoMovieLoftSectionSource.ISource | undefined =
     chain.nativeSource;
-  for (const index of [lo, hi]) {
+  for (let side: number = 0; side < 2; ++side) {
+    const index: number = side === 0 ? lo : hi;
     const layer = chain.layers[index];
     if (layer === undefined)
       return refuseGeometry("surface", `Chain ${chain.name} has no layer at index ${index}.`, {
@@ -40,13 +41,18 @@ export function validate(
       `The present native source of ${chain.name} has a changed basis/rule.`,
       { path: "$input.nativeSource", value: chain.name },
     );
-  for (const index of [lo, hi]) {
+  for (let side: number = 0; side < 2; ++side) {
+    const index: number = side === 0 ? lo : hi;
     const layer: IAutoMovieLoftChain.ILayer = chain.layers[index]!;
     if (layer.sectionSource !== undefined) continue;
-    const binding: IAutoMovieLoftSectionSourceBinding | null = find(
-      source.rows,
-      layer.y,
-    );
+    // Unclipped layers usually retain their original indices. Preserve
+    // lower-bound selection when clipping shifts a row or stations repeat.
+    const aligned: IAutoMovieLoftSectionSourceBinding | undefined = source.rows[index];
+    const binding: IAutoMovieLoftSectionSourceBinding | null =
+      aligned?.station === layer.y &&
+      (index === 0 || source.rows[index - 1]!.station < layer.y)
+        ? aligned
+        : find(source.rows, layer.y);
     if (binding === null || !fits(layer, binding, 2 * chain.order))
       return refuseGeometry(
         "surface",

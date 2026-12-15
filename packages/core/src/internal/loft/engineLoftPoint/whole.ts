@@ -13,6 +13,7 @@ import { point as capPoint } from "../engineLoftCapRead/point";
 import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
 import { point as sectionPoint } from "../engineLoftSection/point";
 import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
+import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
@@ -22,6 +23,7 @@ import { readLoftChainSection } from "../loftChainSampling/readLoftChainSection"
 export function whole(
   chain: IAutoMovieLoftChain,
   s: number,
+  phaseWeights?: Map<number, number[]>,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
   const cap: ReturnType<typeof capPoint> = capPoint(chain, s);
   if (!cap.success) return cap;
@@ -33,22 +35,23 @@ export function whole(
     s,
   );
   if (!admitted.success) return admitted;
-  const source: ReturnType<typeof sectionPoint> = sectionPoint(chain, s);
+  const bracket = locateLayerBracket(chain.layers, s);
+  const source: ReturnType<typeof sectionPoint> = sectionPoint(chain, s, bracket);
   if (!source.success) return source;
   const c: number[] | null =
-    source.value === null ? readLoftChainCoefficients(chain, s) : null;
-  const frame = readLoftChainFrame(chain, s);
+    source.value === null ? readLoftChainCoefficients(chain, s, bracket) : null;
+  const frame = readLoftChainFrame(chain, s, bracket);
   if (!frame.success) return frame;
   const f = frame.value;
 
   // A lifted section leaves its plane along the frame normal by the
   // spline of its lift values, evaluated as the x block of a section
   // whose z block repeats it.
-  const l: number[] | null = readLoftChainLift(chain, s);
+  const l: number[] | null = readLoftChainLift(chain, s, bracket);
   const lifted: number[] | null = l === null ? null : [...l, ...l];
   const n: [number, number, number] | null = lifted === null ? null : normal(f);
   const applyRelief: ReturnType<typeof prepareReliefPointStation> =
-    prepareReliefPointStation(chain.reliefs ?? [], s);
+    prepareReliefPointStation(chain.reliefs ?? [], s, false, phaseWeights);
 
   return { ...source, value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
     const at = source.value?.(t);

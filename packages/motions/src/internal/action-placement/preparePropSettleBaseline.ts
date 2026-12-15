@@ -100,7 +100,7 @@ export function preparePropSettleBaseline(
       if (prior === undefined || maxTime > prior) trackedPeople.set(person, maxTime);
       return true;
     },
-    { offset: ownOffset, motion: ownMotion },
+    { entryTime: ownEntryTime, offset: ownOffset, motion: ownMotion },
   );
   if (!eligible) return undefined;
 

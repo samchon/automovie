@@ -767,7 +767,7 @@ export namespace AutoMovieCorePhysicalBalance {
    *   (`AutoMovieCorePhysicalPushRecovery.checkAndUpdate`) and the
    *   single-support plan to it
    *   (`AutoMovieCorePhysicalIcpPlanner.singleSupport`).
-   * - The touchdown, the swing time after the trigger (`ZULU.swingTime`): the
+   * - The touchdown, the swing time after the trigger (`zulu().swingTime`): the
    *   transfer to standing (`AutoMovieCorePhysicalIcpPlanner.toStanding`),
    *   done once its duration has run and the capture point is within
    *   `maxErrorToStanding` of its hold (`TransferToStandingState.isDone`),

@@ -25,6 +25,7 @@ export function prepareHumanAheadDemands(
     "subject" | "body" | "prop" | "offset" | "dominance"
   >,
   ordinal: number,
+  onPrepare?: () => void,
 ): NonNullable<IAutoMovieMotionHumanActionContext["prepareDemands"]> {
   const intents = findHumanPerson(self, context.subject)?.intended ?? [];
   return (prop: string, side: AutoMovieHumanSide) => {
@@ -40,6 +41,9 @@ export function prepareHumanAheadDemands(
       const readers: IAutoMovieMotionHumanActionContext.Demands[] = [];
       for (const demand of demands)
         if (AutoMovieMotionHumanDominance.hand(context, demand.side) === side) {
+          // The intent list is fixed before placement. Only invoking a goal
+          // can observe settlement, even when it returns no candidate reader.
+          onPrepare?.();
           const read = demand.prepare(context);
           if (read !== undefined) readers.push(read);
         }

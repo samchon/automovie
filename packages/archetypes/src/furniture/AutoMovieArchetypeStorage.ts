@@ -40,19 +40,49 @@ export namespace AutoMovieArchetypeStorage {
   /** Maps each saved kind to its current authoring factory. */
   export interface IProducers {
     /** The hinged factory accepting the `wardrobe` options. */
-    wardrobe: typeof AutoMovieArchetypeHingedCabinet.create;
+    wardrobe: (
+      params: AutoMovieArchetypeHingedCabinet.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeHingedCabinet.Affordance,
+      AutoMovieArchetypeHingedCabinet.Dimension
+    >;
 
     /** The drawer factory accepting the `chest` options. */
-    chest: typeof AutoMovieArchetypeDrawerUnit.create;
+    chest: (
+      params: AutoMovieArchetypeDrawerUnit.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeDrawerUnit.Affordance,
+      AutoMovieArchetypeDrawerUnit.Dimension
+    >;
 
     /** The drawer factory accepting the `filingCabinet` options. */
-    filingCabinet: typeof AutoMovieArchetypeDrawerUnit.create;
+    filingCabinet: (
+      params: AutoMovieArchetypeDrawerUnit.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeDrawerUnit.Affordance,
+      AutoMovieArchetypeDrawerUnit.Dimension
+    >;
 
     /** The hinged factory accepting the `locker` options. */
-    locker: typeof AutoMovieArchetypeHingedCabinet.create;
+    locker: (
+      params: AutoMovieArchetypeHingedCabinet.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeHingedCabinet.Affordance,
+      AutoMovieArchetypeHingedCabinet.Dimension
+    >;
 
     /** The open bookcase factory with optional body and mass settings. */
-    bookcase: typeof AutoMovieArchetypeBookcase.create;
+    bookcase: (
+      params?: AutoMovieArchetypeBookcase.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeBookcase.Affordance,
+      AutoMovieArchetypeBookcase.Dimension
+    >;
   }
 
   /**
@@ -60,19 +90,19 @@ export namespace AutoMovieArchetypeStorage {
    * selected factory with that producer's params.
    */
   export const PRODUCERS: Readonly<IProducers> = {
-    get wardrobe(): typeof AutoMovieArchetypeHingedCabinet.create {
+    get wardrobe(): IProducers["wardrobe"] {
       return AutoMovieArchetypeHingedCabinet.create;
     },
-    get chest(): typeof AutoMovieArchetypeDrawerUnit.create {
+    get chest(): IProducers["chest"] {
       return AutoMovieArchetypeDrawerUnit.create;
     },
-    get filingCabinet(): typeof AutoMovieArchetypeDrawerUnit.create {
+    get filingCabinet(): IProducers["filingCabinet"] {
       return AutoMovieArchetypeDrawerUnit.create;
     },
-    get locker(): typeof AutoMovieArchetypeHingedCabinet.create {
+    get locker(): IProducers["locker"] {
       return AutoMovieArchetypeHingedCabinet.create;
     },
-    get bookcase(): typeof AutoMovieArchetypeBookcase.create {
+    get bookcase(): IProducers["bookcase"] {
       return AutoMovieArchetypeBookcase.create;
     },
   };

@@ -22,6 +22,24 @@ const root: IAutoMovieViewOutline.IOutline = {
 };
 
 describe("at", () => {
+  test("shares the angle span and derivative terms with the overflow check", () => {
+    let reads: number = 0;
+    const angle: IAutoMovieViewOutline.IOutline = {
+      ...line,
+      parameter: {
+        type: "angle",
+        get bottom(): number { ++reads; return 0; },
+        top: 2,
+      },
+    };
+    const result = at(angle, 1);
+    assert.ok(result.success);
+    assert.deepEqual(result.value.stationJet, [1, 0]);
+    // Domain and coordinate each read the span and the lower gap. The
+    // derivative and its representability test share one more lower gap.
+    assert.equal(reads, 5);
+  });
+
   test("reads an interior station with its parameter and station jets", () => {
     assert.deepEqual(at(line, 1), {
       success: true,

@@ -903,9 +903,9 @@ export function prepareHumanSkin(
   }
   // The lids' and the gaze's motion is the lid helpers' and their
   // correctives; the lid channels' targets keep the face beyond the lids.
-  const lidTargets: IAutoMovieMeshMorphTarget[] =
+  const lidSteps: ReturnType<typeof prepareHumanLidTargets> | undefined =
     lids === null
-      ? []
+      ? undefined
       : prepareHumanLidTargets({
           rig: lids,
           positions,
@@ -976,12 +976,14 @@ export function prepareHumanSkin(
   // final jaw binding, but neither the expression targets nor mouth meshes.
   let earlyContact: IHumanImplicitContact | undefined;
   let contactExclusive: number = 0;
-  function prepareContact(duringFit?: () => void): IHumanImplicitContact {
+  function prepareContact(
+    duringWork?: (pending?: () => boolean) => void,
+  ): IHumanImplicitContact {
     const observe: ((part: string) => void) | undefined =
       options.onContactProgress;
     return prepareHumanImplicitContact({
       mesh: boundMesh,
-      duringFit,
+      duringWork,
       onProgress:
         observe === undefined
           ? undefined
@@ -1000,22 +1002,29 @@ export function prepareHumanSkin(
       ...(options.runContact === undefined ? {} : { runContact: options.runContact }),
     });
   }
-  function alongsideContact(finish: () => IHumanJawTargets): IHumanJawTargets {
-    let result: IHumanJawTargets | undefined;
+  function alongsideContact(
+    finish: () => IHumanJawTargets,
+    advance: (pending?: () => boolean) => void,
+  ): IHumanJawTargets {
     let shared: number = 0;
     const start: number = performance.now() - clock;
-    earlyContact = prepareContact((): void => {
+    earlyContact = prepareContact((pending): void => {
       const begin: number = performance.now() - clock;
-      result = finish();
-      shared = performance.now() - clock - begin;
+      lidSteps?.advance(pending);
+      advance(pending);
+      shared += performance.now() - clock - begin;
     });
     // The face stage owns the overlap. Charge only the non-overlapping
     // dispatch, wait and bake to contact, excluding observer time.
     contactExclusive = performance.now() - clock - start - shared;
     clock += contactExclusive;
     // A synchronous or third-party executor can ignore the optional callback.
-    return result ?? finish();
+    lidSteps?.finish();
+    return finish();
   }
+  const overlapContact: boolean =
+    options.runContact !== undefined && options.contact !== false;
+  if (!overlapContact) lidSteps?.finish();
   const { face, articulation }: IHumanJawTargets =
     prepareHumanJawTargets({
       face: carried.filter(
@@ -1044,9 +1053,8 @@ export function prepareHumanSkin(
       shape,
       onSubStage: emitSubStage,
       harmonicProfile: mouthHarmonicProfile,
-    }, options.runContact !== undefined && options.contact !== false
-      ? alongsideContact
-      : undefined);
+    }, overlapContact ? alongsideContact : undefined);
+  const lidTargets: IAutoMovieMeshMorphTarget[] = lidSteps?.finish() ?? [];
   targets.push(...face, ...lidTargets, ...articulation);
   const expressionJoints: IAutoMovieExpressionJoint[] = jaw.channels.map(
     (channel: IHumanJawRig.IChannel): IAutoMovieExpressionJoint => ({

@@ -1,6 +1,6 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
-import type { IEncodeRasterPngOptions } from "./IEncodeRasterPngOptions";
+import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 import type { INodeZlib } from "./INodeZlib";
 import { SIGNATURE } from "./SIGNATURE";
 import { crcPngChunk } from "./crcPngChunk";
@@ -32,7 +32,7 @@ let SCRATCH_PNG_ROWS: Uint8Array<ArrayBuffer> | undefined;
  */
 export async function encodeRasterPng(
   raster: IAutoMovieRasterImage,
-  options?: IEncodeRasterPngOptions,
+  options?: AutoMovieRenderPicture.IPngOptions,
 ): Promise<Uint8Array> {
   const { width, height, pixels } = raster;
   if (width <= 0 || height <= 0)

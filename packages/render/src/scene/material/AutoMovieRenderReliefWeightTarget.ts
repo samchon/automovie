@@ -5,5 +5,5 @@ import { RELIEF_WEIGHT_TARGET } from "../../internal/surface-shaders/RELIEF_WEIG
  * applies. Detail blends remain downstream of this boundary and retain their
  * own scale.
  */
-export const AutoMovieRenderReliefWeightTarget: typeof RELIEF_WEIGHT_TARGET =
+export const AutoMovieRenderReliefWeightTarget: "mapN.xy *= normalScale;" =
   RELIEF_WEIGHT_TARGET;

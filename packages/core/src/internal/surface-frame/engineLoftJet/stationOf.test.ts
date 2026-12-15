@@ -26,6 +26,20 @@ const layer = (y: number, coefficients: number[], fields: object = {}): IAutoMov
 const chain = (basis: string, a: IAutoMovieLoftChain.ILayer, b: IAutoMovieLoftChain.ILayer): IAutoMovieLoftChain =>
   ({ name: "c", basis, order: 2, layers: [a, b] }) as unknown as IAutoMovieLoftChain;
 
+void test("uses the admitted layer bracket for the coefficient controls", (): void => {
+  let probes: number = 0;
+  const layers = [0, 1, 2, 3, 4].map((y: number) => layer(y, [1, 2, 3, 4]));
+  Object.defineProperty(layers[2]!, "y", { get(): number { ++probes; return 2; } });
+  const source: IAutoMovieLoftChain = {
+    ...chain("spline", layers[0]!, layers[1]!),
+    layers,
+  };
+  const station = requireGeometryValue(stationOf(source, 0.5, 1));
+  assert.equal(station.controls!.a.value, layers[0]!.coefficients);
+  assert.equal(station.controls!.b.value, layers[1]!.coefficients);
+  assert.equal(probes, 1);
+});
+
 void test("prepares lazy spline controls with unfilled rows and the layer plane", (): void => {
   const a: IAutoMovieLoftChain.ILayer = layer(0, [1, 2, 3, 4]);
   const station: IStation = requireGeometryValue(stationOf(chain("spline", a, layer(2, [5, 6, 7, 8])), 0));

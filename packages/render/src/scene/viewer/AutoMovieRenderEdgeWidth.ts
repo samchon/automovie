@@ -6,4 +6,4 @@ import { EDGE_WIDTH } from "../../internal/render-modes/EDGE_WIDTH";
  * is two centimetres; scaling changes world thickness and camera projection
  * changes screen line weight.
  */
-export const AutoMovieRenderEdgeWidth: typeof EDGE_WIDTH = EDGE_WIDTH;
+export const AutoMovieRenderEdgeWidth: 0.02 = EDGE_WIDTH;

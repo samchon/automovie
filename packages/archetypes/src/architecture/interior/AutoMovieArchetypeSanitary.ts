@@ -1,7 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { createSanitaryArchetype } from "../../internal/mounted-fixtures/createSanitaryArchetype";
 import { fixtureDrawSanitary } from "../../internal/mounted-fixtures/fixtureDrawSanitary";
+import type { ISanitaryConstructionEstimates } from "../../internal/plumbing-fixtures/ISanitaryConstructionEstimates";
 import { SANITARY_BANDS } from "../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_CONSTRUCTION_ESTIMATES } from "../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_ESTIMATES";
 import { SANITARY_CONSTRUCTION_LIFT } from "../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
@@ -133,7 +135,9 @@ export namespace AutoMovieArchetypeSanitary {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof fixtureDrawSanitary = fixtureDrawSanitary;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = fixtureDrawSanitary;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -159,7 +163,7 @@ export namespace AutoMovieArchetypeSanitary {
    * `wall`, a shower stall's wall thickness; `seatThickness`, a shower's
    * folding seat's thickness.
    */
-  export const ESTIMATES: typeof SANITARY_CONSTRUCTION_ESTIMATES =
+  export const ESTIMATES: Readonly<ISanitaryConstructionEstimates> =
     SANITARY_CONSTRUCTION_ESTIMATES;
 
   /** The band of each free dimension, by kind. */

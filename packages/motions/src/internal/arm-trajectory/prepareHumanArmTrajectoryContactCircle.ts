@@ -20,6 +20,10 @@ import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import { preparePlaceHumanArmGeometry } from "../arm-placement/preparePlaceHumanArmGeometry";
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmShoulder } from "../arm-placement/prepareSolveHumanArmShoulder";
+import {
+  type IPlacedHumanArmColliders,
+  preparePlacedHumanArmColliders,
+} from "../arm-shape/HumanArmShapes";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
@@ -45,6 +49,7 @@ import { angle as humanArmTrajectoryPairsAngle } from "./human-arm-trajectory-pa
 import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "./human-arm-trajectory-pairs/prepareDeepest";
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "./human-arm-trajectory-pairs/preparePad";
 import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "./human-arm-trajectory-sweep/prepareLinks";
+import type { HumanArmLinkStations } from "./kinematics/HumanArmLinkStations";
 import type { IHumanArmSwivelChain } from "./kinematics/IHumanArmSwivelChain";
 import { prepareHumanArmSwivelChain } from "./kinematics/prepareHumanArmSwivelChain";
 import {
@@ -178,15 +183,19 @@ export function prepareHumanArmTrajectoryContactCircle(
   const embedded: ReturnType<
     ReturnType<typeof prepareEmbedded>
   > = prepareEmbedded(c, a, refuses, [k])(k);
+  const place: ReturnType<typeof preparePlacedHumanArmColliders> =
+    c.placeColliders?.(frame) ?? preparePlacedHumanArmColliders(frame);
+  const placePrior: ReturnType<typeof preparePlacedHumanArmColliders> | undefined =
+    from === undefined ? undefined : c.frames[a]![from] === frame ? place
+      : c.placeColliders?.(c.frames[a]![from]!) ?? preparePlacedHumanArmColliders(c.frames[a]![from]!);
   const links:
     | ReturnType<ReturnType<typeof humanArmTrajectorySweepPrepareLinks>>
     | undefined =
     from === undefined
       ? undefined
-      : humanArmTrajectorySweepPrepareLinks(c, a, [interval, interval + 1])(
-          interval,
-          [interval + 1],
-        );
+      : humanArmTrajectorySweepPrepareLinks(
+          c, a, [interval, interval + 1], HUMAN_ARM_TRAJECTORY_TOLERANCE,
+        )(interval, [interval + 1]);
   // A swivel about the shoulder-to-contact axis carries the elbow on a
   // circle (Tolani, Goswami and Badler 2000, section 3.2), so a candidate's
   // elbow lies at least the chord 2 r sin(offset / 2) from the branch's
@@ -217,6 +226,13 @@ export function prepareHumanArmTrajectoryContactCircle(
   return (reference: readonly number[]): number[][] => {
     const prior: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
       priorAt?.(reference);
+    // In a forward search every candidate leaves the same reference.
+    // In reverse the candidate starts the sweep and supplies the same
+    // links that the point test just read. Only its slot changes.
+    const stations: HumanArmLinkStations = [];
+    const step: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [];
+    let priorColliders: IPlacedHumanArmColliders | undefined;
+    if (prior !== undefined) step[from!] = prior;
     const chainBefore: ReturnType<typeof resolve> = resolve(reference);
     const contact: IAutoMovieVector3 = pad(chainBefore);
     const above: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
@@ -420,28 +436,20 @@ export function prepareHumanArmTrajectoryContactCircle(
       )
         return reject();
 
-      const start: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
-        prior === undefined ? undefined : forward ? prior : placed;
-      const end: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
-        prior === undefined ? undefined : forward ? placed : prior;
-
       // A pair refuses only past the skin and the tolerance, so a pair whose
       // bounding sphere shows it short of that is left unread (`refuses`).
-      for (const pair of deepest(placed, rejectsPair))
+      const colliders: IPlacedHumanArmColliders = place(placed);
+      stations[k] = undefined;
+      for (const pair of deepest(placed, rejectsPair, undefined, colliders, stations))
         if (rejectsPair(pair.short)) return reject();
-      for (const pair of embedded(placed, undefined, undefined, rejectsPair))
+      for (const pair of embedded(placed, undefined, colliders, rejectsPair))
         if (rejectsPair(pair.short)) return reject();
       // One frame step, its colliders' cast, as the frame grid reads it.
-      if (start !== undefined && end !== undefined) {
-        const step: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [];
-        step[interval] = start;
-        step[interval + 1] = end;
-        for (const sweep of links!(step))
-          if (
-            1000 * (sweep.lower - sweep.clear) >
-            HUMAN_ARM_TRAJECTORY_TOLERANCE
-          )
-            return reject();
+      if (prior !== undefined) {
+        step[k] = placed;
+        const at = (index: number): IPlacedHumanArmColliders =>
+          index === k ? colliders : (priorColliders ??= placePrior!(prior));
+        if (links!(step, at, stations).length !== 0) return reject();
       }
       if (accept !== undefined && !accept(q)) return reject();
       if (lastClampedFailed !== undefined) lastClampedFailed.value = undefined;

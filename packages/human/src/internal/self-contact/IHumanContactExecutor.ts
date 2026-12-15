@@ -15,7 +15,7 @@ export interface IHumanContactExecutor {
   fitRegions(
     input: IHumanContactFitInput,
     /** Independent caller work after dispatch and before joining the fields. */
-    duringFit?: () => void,
+    duringFit?: (pending?: () => boolean) => void,
   ): (IAutoMovieImplicitRegion | null)[];
 
   /**
@@ -30,5 +30,7 @@ export interface IHumanContactExecutor {
         requests: readonly IHumanContactSampleRequest[],
       ) => IHumanContactSampleResult[],
     ) => T,
+    /** Resume independent work while the current sample wave is pending. */
+    duringWave?: (pending: () => boolean) => void,
   ): T;
 }

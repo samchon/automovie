@@ -97,8 +97,7 @@ export function prepareWithin(
     (part: IAutoMovieMotionHumanAuditTangleModel.IPart): Depths =>
       prepareMotionHumanAuditDepths(part.shapes),
   );
-  const solids: ReturnType<typeof prepareHumanPartContacts> =
-    prepareHumanPartContacts(m);
+  let solids: ReturnType<typeof prepareHumanPartContacts> | undefined;
   const links: (
     | ReturnType<typeof prepareHumanLinkCertificateSegment>
     | undefined
@@ -128,13 +127,6 @@ export function prepareWithin(
             )
               ? [{ place, depth: e.depth }]
               : [],
-        ),
-        forward: autoMovieMotionHumanAuditTangleMarginPrepareOwn(m, i, j),
-        backward: autoMovieMotionHumanAuditTangleMarginPrepareOwn(m, j, i),
-        exact: autoMovieMotionHumanAuditTangleMarginPrepareExact(m, i, j, solids),
-        clearance: prepareHumanLinkCertificatePair(
-          (links[i] ??= prepareHumanLinkCertificateSegment(a)),
-          (links[j] ??= prepareHumanLinkCertificateSegment(b)),
         ),
       });
     }
@@ -180,11 +172,22 @@ export function prepareWithin(
       // probe of either inside the other, and none enters while the two
       // travel less than that clearance (`prepareHumanLinkCertificateClearance`),
       // so it is the pair's margin as the spheres' gap is.
+      if (pair.clearance === undefined) {
+        links[i] ??= prepareHumanLinkCertificateSegment(m.parts[i]!);
+        links[j] ??= prepareHumanLinkCertificateSegment(m.parts[j]!);
+        pair.clearance = prepareHumanLinkCertificatePair(links[i]!, links[j]!);
+      }
       const clear: number = pair.clearance(placed[i]!, placed[j]!);
       if (clear > 0) {
         out.push({ index, base: clear, apart: true, depth: 0 });
         continue;
       }
+      // Only a pair that survives both screens needs the neutral
+      // contact depths and probe references. Bind each once.
+      pair.forward ??= autoMovieMotionHumanAuditTangleMarginPrepareOwn(m, i, j);
+      pair.backward ??= autoMovieMotionHumanAuditTangleMarginPrepareOwn(m, j, i);
+      solids ??= prepareHumanPartContacts(m);
+      pair.exact ??= autoMovieMotionHumanAuditTangleMarginPrepareExact(m, i, j, solids);
       const forward: IOwnResult = pair.forward(
         placed[i]!,
         targeted[j]!(placed[j]!),

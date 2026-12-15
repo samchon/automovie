@@ -1,10 +1,9 @@
 /**
  * Flat structure-of-arrays (SoA) cache for a prepared view chain section.
  *
- * Pre-unpacks arc spans, control coordinates, middle weights and join
- * sidedness into contiguous typed arrays so `read`, `point`, `ringPoints`,
- * `jet1` and `jets` evaluate rays without heap allocations or nested tuple
- * dereferences.
+ * Pre-unpacks arc spans, control coordinates and middle weights into
+ * contiguous typed arrays. A field needs sidedness only for a ray
+ * exactly on a join.
  */
 export interface ICompiledChainSection {
   /** Number of arcs in the chain. */
@@ -22,6 +21,6 @@ export interface ICompiledChainSection {
    */
   readonly arcs: Float64Array;
 
-  /** `1` when join `j` has discontinuous curvature (`before !== after`), else `0`. */
-  readonly sidedJoin: Uint8Array;
+  /** 0 for equal curvatures, 1 for a jump and 2 for an unread field join. */
+  sidedJoin: Uint8Array | undefined;
 }

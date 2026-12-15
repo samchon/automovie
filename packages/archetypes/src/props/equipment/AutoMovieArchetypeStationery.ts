@@ -1,4 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
+import type { IStationeryDrawKindModels } from "../../internal/handheld-accessories/IStationeryDrawKindModels";
 import type { IStationeryDrawParams } from "../../internal/handheld-accessories/IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "../../internal/handheld-accessories/STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_KINDS } from "../../internal/handheld-accessories/STATIONERY_DRAW_KINDS";
@@ -47,7 +50,7 @@ export namespace AutoMovieArchetypeStationery {
   export type Kind = StationeryDrawKind;
 
   /** Saved stationery selectors in gallery order. */
-  export const KINDS: typeof STATIONERY_DRAW_KINDS = STATIONERY_DRAW_KINDS;
+  export const KINDS: readonly Kind[] = STATIONERY_DRAW_KINDS;
 
   /**
    * The affordance ids across the kinds; each kind builds the subset its own
@@ -81,7 +84,9 @@ export namespace AutoMovieArchetypeStationery {
   export type Dimension = StationeryDrawDimension;
 
   /** Units shared by the stationery bands and clipboard catalogue. */
-  export const UNITS: typeof STATIONERY_DRAW_UNITS = STATIONERY_DRAW_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = STATIONERY_DRAW_UNITS;
 
   /**
    * Saved kind, optional scene ID, applicable finite dimensions and an optional
@@ -99,13 +104,17 @@ export namespace AutoMovieArchetypeStationery {
    * Clipboard model rows with the shared A4 board dimensions and distinct
    * masses.
    */
-  export const MODELS: typeof STATIONERY_DRAW_MODELS = STATIONERY_DRAW_MODELS;
+  export const MODELS: Readonly<{
+    [K in Kind]?: Readonly<Record<IStationeryDrawKindModels[K], Figures>>;
+  }> = STATIONERY_DRAW_MODELS;
 
   /**
    * Free dimensions by saved kind. The clipboard obtains its dimensions from
    * its selected model.
    */
-  export const BANDS: typeof STATIONERY_DRAW_BANDS = STATIONERY_DRAW_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = STATIONERY_DRAW_BANDS;
 
   /**
    * Named factories keyed by saved kind. Paper and map share the paper factory

@@ -737,7 +737,7 @@ describe("AutoMovieCoreMotionChain.prepareAim", (): void => {
     const readAim: ReturnType<typeof AutoMovieCoreMotionChain.prepareAim> =
       AutoMovieCoreMotionChain.prepareAim({
         ...source,
-        solver: AutoMovieCoreMotionChain.AIM_READ,
+        solver: AutoMovieCoreMotionChain.aimRead(),
       });
     const solved: IAutoMovieMotionChain.IAimResult = readAim(goal);
     const rootTurn: IAutoMovieQuaternion = solved.rotations[0]!;
@@ -756,7 +756,7 @@ describe("AutoMovieCoreMotionChain.prepareAim", (): void => {
     const aboutUp: (degrees: number) => IAutoMovieQuaternion =
       AutoMovieCoreQuaternion.prepareAxisAngle(up);
     assert.ok(
-      AutoMovieCoreMotionChain.AIM_READ.iterations === 1 &&
+      AutoMovieCoreMotionChain.aimRead().iterations === 1 &&
         qclose(rootTurn, aboutUp(rootYaw), 1e-12) &&
         solved.residual <= AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE &&
         vclose(

@@ -1089,10 +1089,20 @@ describe("prepareHumanJawTargets", (): void => {
         onSubStage(entry: IHumanSkinSubStageProfile): void {
           if (entry.subStage === "jawArticulation") completed = true;
         },
-      }, (finish: () => IHumanJawTargets): IHumanJawTargets => {
+      }, (finish, advance): IHumanJawTargets => {
         assert.equal(completed, false);
         writesAtDispatch = writes;
+        advance((): boolean => false);
+        assert.equal(completed, false);
+        let budget: number = 1;
+        advance((): boolean => budget-- > 0);
+        assert.equal(completed, false);
+        advance((): boolean => true);
+        assert.equal(completed, true);
         const remaining: IHumanJawTargets = finish();
+        assert.equal(remaining.articulation.filter(
+          (target): boolean => target.name === "viseme_PP",
+        ).length, 1);
         assert.equal(completed, true);
         return remaining;
       });

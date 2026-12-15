@@ -82,7 +82,7 @@ export function prepareHumanImplicitContact(input: {
    * N-worker and synchronous fallback outputs bit-identical.
    */
   runContact?: IHumanContactRunner;
-  duringFit?: () => void;
+  duringWork?: (pending?: () => boolean) => void;
   onProgress?: (part: string) => void;
 }): IHumanImplicitContact {
   const { mesh, skeleton, restBones } = input;
@@ -223,7 +223,7 @@ export function prepareHumanImplicitContact(input: {
             positions: p,
             normals,
             tasks: fieldTasks,
-          }, input.duringFit);
+          }, input.duringWork);
     const fitted = (
       pair: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
     ): boolean =>
@@ -444,7 +444,7 @@ export function prepareHumanImplicitContact(input: {
               keptByJoint[jobs[fallbackIndices[at]!]!.joint] =
                 fallbackResults[at]!;
           }
-        });
+        }, input.duringWork);
       }
     } else {
       const evaluateSample: (

@@ -26,13 +26,14 @@ import { owner } from "./types/owner";
 export function point(
   chain: IAutoMovieLoftChain,
   station: number,
+  bracket?: readonly [number, number],
 ): IAutoMovieResult<
   IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple> | null,
   IAutoMovieGeometryError,
   null
 > {
   if (!present(chain)) return { success: true, value: null };
-  const admitted: ReturnType<typeof owner> = owner(chain, station);
+  const admitted: ReturnType<typeof owner> = owner(chain, station, bracket);
   if (!admitted.success) return admitted;
   const selected: Owner | null = admitted.value;
   if (selected === null) return { success: true, value: null };
@@ -43,7 +44,7 @@ export function point(
       boundaryValues(selected.span.law, station),
       sectionPoint,
     );
-  const full: ReturnType<typeof phase> = phase(chain, station);
+  const full: ReturnType<typeof phase> = phase(chain, station, bracket);
   if (!full.success) return full;
   if (full.value === null) return { ...full, value: null };
   const readPhase: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> =

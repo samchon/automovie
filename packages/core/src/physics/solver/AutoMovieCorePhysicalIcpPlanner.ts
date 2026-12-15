@@ -197,8 +197,19 @@ export namespace AutoMovieCorePhysicalIcpPlanner {
    * `AbstractICPPlannerParameters` l.21-24) does not change a one-step plan;
    * the toe placements stay off (`putExitCoPOnToes` false, l.69-73) and never
    * apply to a last step.
+   *
+   * @returns A new parameter record, with new nested offsets and bounds, on
+   *   each call.
    */
-  export const DEFAULTS: Readonly<IParameters> = PHYSICAL_ICP_PLANNER_DEFAULTS;
+  export function defaults(): IParameters {
+    return {
+      ...PHYSICAL_ICP_PLANNER_DEFAULTS,
+      entryOffset: { ...PHYSICAL_ICP_PLANNER_DEFAULTS.entryOffset },
+      exitOffset: { ...PHYSICAL_ICP_PLANNER_DEFAULTS.exitOffset },
+      entryBounds: { ...PHYSICAL_ICP_PLANNER_DEFAULTS.entryBounds },
+      exitBounds: { ...PHYSICAL_ICP_PLANNER_DEFAULTS.exitBounds },
+    };
+  }
 
   /**
    * Plan a recovery step's single support from standing (l.202-274).
@@ -249,7 +260,7 @@ export namespace AutoMovieCorePhysicalIcpPlanner {
    *
    * The plan is done and the capture point within `maxErrorToStanding`.
    *
-   * @param parameters Overrides of `DEFAULTS`.
+   * @param parameters Overrides of `defaults()`.
    * @returns The reader of whether to stand, from the planner's output this
    *   update and the measured capture point on the floor.
    */
@@ -287,7 +298,7 @@ export namespace AutoMovieCorePhysicalIcpPlanner {
     /** The pendulum's natural frequency, per second. */
     omega: number;
 
-    /** Overrides of `DEFAULTS`. */
+    /** Overrides of `defaults()`. */
     parameters?: Partial<IParameters>;
   }
 
@@ -320,7 +331,7 @@ export namespace AutoMovieCorePhysicalIcpPlanner {
     /** The target capture point and rate. */
     to: AutoMovieCorePhysicalIcpPlannerTools.IState;
 
-    /** Overrides of `DEFAULTS`. */
+    /** Overrides of `defaults()`. */
     parameters?: Partial<IParameters>;
   }
 
@@ -338,7 +349,7 @@ export namespace AutoMovieCorePhysicalIcpPlanner {
     /** The centre of mass on the floor. */
     center: AutoMovieCorePhysicalIcpPlannerTools.IFloor;
 
-    /** Overrides of `DEFAULTS`. */
+    /** Overrides of `defaults()`. */
     parameters?: Partial<IParameters>;
   }
 }

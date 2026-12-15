@@ -21,12 +21,13 @@ export function hermite(
   y: number,
   differentiate: boolean,
   pick: Pick = sectionArrays,
+  bracket: readonly [number, number] = readLoftChainLayerBracket(chain, y),
 ): number[] {
   const layers: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
-  const [lo, hi]: [number, number] = readLoftChainLayerBracket(chain, y);
+  const [lo, hi] = bracket;
   if (pick === sectionArrays) {
     const source: IAutoMovieLoftCoefficientSource.IControls | null =
-      controls(chain, y);
+      controls(chain, y, bracket);
     if (source !== null)
       return AutoMovieCoreStationHermite.combine(
         source.a,
@@ -65,18 +66,19 @@ export function hermite(
 
   // Cubic Hermite basis on the unit interval, or its derivative divided by
   // H, which converts d/du back to d/ds.
+  const cube: number = differentiate ? 0 : powBinary64(u, 3);
   const h00: number = differentiate
     ? (6 * u ** 2 - 6 * u) / H
-    : 2 * powBinary64(u, 3) - 3 * u ** 2 + 1;
+    : 2 * cube - 3 * u ** 2 + 1;
   const h10: number = differentiate
     ? (3 * u ** 2 - 4 * u + 1) / H
-    : powBinary64(u, 3) - 2 * u ** 2 + u;
+    : cube - 2 * u ** 2 + u;
   const h01: number = differentiate
     ? (-6 * u ** 2 + 6 * u) / H
-    : -2 * powBinary64(u, 3) + 3 * u ** 2;
+    : -2 * cube + 3 * u ** 2;
   const h11: number = differentiate
     ? (3 * u ** 2 - 2 * u) / H
-    : powBinary64(u, 3) - u ** 2;
+    : cube - u ** 2;
 
   // Slopes are per mm of height; H converts them to the unit parameter.
   return av.map(

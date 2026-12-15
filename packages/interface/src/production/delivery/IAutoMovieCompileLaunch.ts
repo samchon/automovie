@@ -59,7 +59,7 @@ export namespace IAutoMovieCompileLaunch {
 
     /**
      * Constant acceleration in m/s²; defaults to standard gravity along world
-     * −Y (`AutoMovieCoreGravity.DOWN`).
+     * −Y (`AutoMovieCoreGravity.down()`).
      */
     gravity?: IAutoMovieVector3;
 

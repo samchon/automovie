@@ -41,42 +41,78 @@ export namespace AutoMovieArchetypeLight {
   /** Signatures of the named constructors selected by the six saved kinds. */
   export interface IProducers {
     /** The upright taper constructor with a wick socket. */
-    candle: typeof AutoMovieArchetypeCandle.create;
+    candle: (
+      params?: AutoMovieArchetypeCandle.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCandle.Affordance,
+      AutoMovieArchetypeCandle.Dimension
+    >;
 
     /** The period scene torch constructor with an upward head socket. */
-    fireTorch: typeof AutoMovieArchetypeFireTorch.create;
+    fireTorch: (
+      params?: AutoMovieArchetypeFireTorch.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeFireTorch.Affordance,
+      AutoMovieArchetypeFireTorch.Dimension
+    >;
 
     /** The ceiling-mounted pendant constructor. */
-    pendant: typeof AutoMovieArchetypePendantLamp.create;
+    pendant: (
+      params?: AutoMovieArchetypePendantLamp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypePendantLamp.Affordance,
+      AutoMovieArchetypePendantLamp.Dimension
+    >;
 
     /** The standing lamp constructor used with `kind: "tableLamp"`. */
-    tableLamp: typeof AutoMovieArchetypeStandingLamp.create;
+    tableLamp: (
+      params: AutoMovieArchetypeStandingLamp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStandingLamp.Affordance,
+      AutoMovieArchetypeStandingLamp.Dimension
+    >;
 
     /** The standing lamp constructor used with `kind: "floorLamp"`. */
-    floorLamp: typeof AutoMovieArchetypeStandingLamp.create;
+    floorLamp: (
+      params: AutoMovieArchetypeStandingLamp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStandingLamp.Affordance,
+      AutoMovieArchetypeStandingLamp.Dimension
+    >;
 
     /** The raised-bail lantern constructor. */
-    lantern: typeof AutoMovieArchetypeLantern.create;
+    lantern: (
+      params?: AutoMovieArchetypeLantern.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeLantern.Affordance,
+      AutoMovieArchetypeLantern.Dimension
+    >;
   }
 
   /** Named factory lookup for each admitted saved kind. */
   export const PRODUCERS: Readonly<IProducers> = {
-    get candle(): typeof AutoMovieArchetypeCandle.create {
+    get candle(): IProducers["candle"] {
       return AutoMovieArchetypeCandle.create;
     },
-    get fireTorch(): typeof AutoMovieArchetypeFireTorch.create {
+    get fireTorch(): IProducers["fireTorch"] {
       return AutoMovieArchetypeFireTorch.create;
     },
-    get pendant(): typeof AutoMovieArchetypePendantLamp.create {
+    get pendant(): IProducers["pendant"] {
       return AutoMovieArchetypePendantLamp.create;
     },
-    get tableLamp(): typeof AutoMovieArchetypeStandingLamp.create {
+    get tableLamp(): IProducers["tableLamp"] {
       return AutoMovieArchetypeStandingLamp.create;
     },
-    get floorLamp(): typeof AutoMovieArchetypeStandingLamp.create {
+    get floorLamp(): IProducers["floorLamp"] {
       return AutoMovieArchetypeStandingLamp.create;
     },
-    get lantern(): typeof AutoMovieArchetypeLantern.create {
+    get lantern(): IProducers["lantern"] {
       return AutoMovieArchetypeLantern.create;
     },
   };

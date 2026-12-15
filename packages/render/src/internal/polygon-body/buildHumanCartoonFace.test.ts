@@ -77,10 +77,13 @@ describe("buildHumanCartoonFace", (): void => {
   });
 
   test("uses the public action names and discloses an unsupported external name", (): void => {
-    const first: "innerBrowRaiser" = AutoMovieRenderHumanCartoon.SUPPORTED_UNITS[0];
-    assert.equal(first, "innerBrowRaiser");
+    const names: AutoMovieRenderHumanCartoon.ActionUnit[] = AutoMovieRenderHumanCartoon.supportedUnits();
+    assert.equal(names[0], "innerBrowRaiser");
+    assert.equal(names.length, 16);
+    names.length = 0;
+    assert.equal(AutoMovieRenderHumanCartoon.supportedUnits().length, 16);
     const supported: ReturnType<typeof buildHumanCartoonFace> = buildHumanCartoonFace(head, {
-      units: AutoMovieRenderHumanCartoon.SUPPORTED_UNITS.map(
+      units: AutoMovieRenderHumanCartoon.supportedUnits().map(
         (unit: AutoMovieRenderHumanCartoon.ActionUnit): AutoMovieRenderHumanCartoon.IUnitIntensity => ({
           unit, side: "both", intensity: 0.5,
         }),

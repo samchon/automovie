@@ -7,5 +7,5 @@ import { DEPTH_NORMALIZATION_RANGE } from "../../internal/render-modes/DEPTH_NOR
  * the same world point; this constant does not certify identical raster bytes
  * across shots or renderers.
  */
-export const AutoMovieRenderDepthNormalizationRange: typeof DEPTH_NORMALIZATION_RANGE =
+export const AutoMovieRenderDepthNormalizationRange: 20 =
   DEPTH_NORMALIZATION_RANGE;

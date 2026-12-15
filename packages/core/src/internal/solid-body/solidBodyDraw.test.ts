@@ -3,6 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieSolidBody, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { solidMeshIncidence } from "../solid-mesh/solidMeshIncidence";
+import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
 import { solidBodyCreate } from "./solidBodyCreate";
 import { solidBodyDraw } from "./solidBodyDraw";
 
@@ -17,6 +19,58 @@ function plane(name: string, z: number): IAutoMovieSolidSurface {
 }
 
 describe("solidBodyDraw", (): void => {
+  test("preserves directed domain edges across private faces and public reads", (): void => {
+    for (const inverted of [false, true]) {
+      const body: IAutoMovieSolidBody.IBody = solidBodyCreate("pair", [
+        { surface: plane("a", 0), stations: [0, 0.5, 1], phases: [0, 0.5, 1] },
+        { surface: plane("b", 0), stations: [0, 0.5, 1], phases: [0, 0.5, 1] },
+      ]);
+      body.faces[1]!.inverted = inverted;
+      const chart: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      const owner: number = solidMeshWriteOwner(body.mesh, body.faces[0]!.surface);
+      for (const [u, v] of chart) {
+        body.mesh.positions.push(u, v, 0);
+        body.mesh.coordinates.push(owner, u, v);
+      }
+      for (const face of body.faces)
+        face.meshLoops = [{ kind: "island", vertices: [0, 1, 2, 3], chart }];
+      const result: ReturnType<typeof solidBodyDraw> = solidBodyDraw(
+        body, undefined, undefined, true,
+      );
+      assert.equal(result.success, inverted);
+      if (!result.success) {
+        assert.equal(result.errors[0]!.face, "b");
+        assert.match(result.errors[0]!.reason, /directed incidence/);
+      }
+      const [ledger] = solidMeshIncidence(body.mesh);
+      assert.equal(ledger.pairs.get("0/1"), inverted ? 2 : 1);
+      assert.equal(ledger.pairs.get("0/4"), 2);
+      assert.equal(ledger.pairs.get("0/5"), inverted ? 2 : undefined);
+    }
+  });
+
+  test("an append-only draw consumes the initial triangle prefix once", (): void => {
+    const body: IAutoMovieSolidBody.IBody = solidBodyCreate("stack", [
+      { surface: plane("low", 0), stations: [0, 1], phases: [0, 1] },
+    ]);
+    assert.ok(solidBodyDraw(body).success);
+    const first: number = body.mesh.indices[0]!;
+    let reads: number = 0;
+    Object.defineProperty(body.mesh.indices, 0, {
+      get(): number { ++reads; return first; },
+    });
+    const upper: IAutoMovieSolidBody.IBody = solidBodyCreate("upper", [
+      { surface: plane("middle", 1), stations: [0, 1], phases: [0, 1] },
+      { surface: plane("high", 2), stations: [0, 1], phases: [0, 1] },
+    ]);
+    const draw: ReturnType<typeof solidBodyDraw> = solidBodyDraw(
+      { ...upper, mesh: body.mesh }, undefined, undefined, true,
+    );
+    assert.ok(draw.success);
+    assert.equal(reads, 1);
+    assert.equal(body.mesh.indices.length, 18);
+  });
+
   test("meshes every face of the body into its one mesh", (): void => {
     const body: IAutoMovieSolidBody.IBody = solidBodyCreate("pair", [
       { surface: plane("low", 0), stations: [0, 1], phases: [0, 1] },

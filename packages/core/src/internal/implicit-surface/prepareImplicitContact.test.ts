@@ -331,6 +331,46 @@ describe("prepareImplicitContact", () => {
     }
   });
 
+  test("refits shared vertices once as one tetrahedron moves and returns", (): void => {
+    const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+    positions.push(...positions.map((p: number, i: number): number => i % 3 === 0 ? p + 4 : p));
+    const faces: number[] = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
+    const create: (() => IRegionSurfaceQuery) | null = prepareRegionSurface(
+      positions,
+      Int32Array.of(0, 1, 2, 3, 4, 5, 6, 7),
+      new Uint8Array(8),
+      0,
+      (_x: number, _y: number, _z: number, out: Float64Array): number => {
+        out.fill(0);
+        return 0;
+      },
+      [...faces, ...faces.map((v: number): number => v + 4)],
+    );
+    assert.ok(create);
+    const query: IRegionSurfaceQuery = create();
+    let reads: number = 0;
+    const counted: number[] = new Proxy(positions, {
+      get(values: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+        return Reflect.get(values, key);
+      },
+    });
+    for (const x of [4, 4, 7, 2, 4]) {
+      for (let i: number = 0; i < 4; ++i)
+        positions[12 + 3 * i] = x + positions[3 * i]!;
+      reads = 0;
+      query.refit(counted);
+      assert.equal(reads, positions.length);
+      const fresh: IRegionSurfaceQuery = create();
+      fresh.refit(positions);
+      for (const px of [0.125, 4.125, x + 0.125, 12]) {
+        const distance: number = query.signedDistance(px, 0.125, 0.125, positions);
+        assert.ok(Object.is(distance, fresh.signedDistance(px, 0.125, 0.125, positions)));
+        assert.equal(distance < 0, px === 0.125 || px === x + 0.125);
+      }
+    }
+  });
+
   test("rejects the empty corners of a rotated support box", (): void => {
     const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
     const surface: IAutoMovieImplicitRegion = {

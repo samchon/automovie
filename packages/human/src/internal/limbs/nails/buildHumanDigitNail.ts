@@ -16,7 +16,7 @@ import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
 import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import { buildHumanNail } from "./buildHumanNail";
 import { humanNailNames } from "./humanNailNames";
-import { sampleHumanNailSkinGrid } from "./sampleHumanNailSkinGrid";
+import { prepareHumanNailSkinGrid } from "./prepareHumanNailSkinGrid";
 import { sampleSplineLoftGrid } from "./sampleSplineLoftGrid";
 import { sampleViewPartGrid } from "./sampleViewPartGrid";
 
@@ -159,9 +159,6 @@ export function buildHumanDigitNail(
     first,
     pitch,
   };
-  function point(station: number, phase: number): AutoMovieVector3Tuple {
-    return sampleHumanNailSkinGrid(skinGrid, station, phase);
-  }
 
   return {
     row: { ...row },
@@ -169,7 +166,7 @@ export function buildHumanDigitNail(
       plate,
       bed,
       segment,
-      { point, first, tip: end },
+      { point: prepareHumanNailSkinGrid(skinGrid), first, tip: end },
       row.proportions,
       3 * params.chordMm,
       params.rollPriorSpreadRad,

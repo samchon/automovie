@@ -160,7 +160,7 @@ export namespace AutoMovieMotionCannon {
     /** Optional override muzzle speed in metres per second; defaults to `launch.speed`. */
     muzzleSpeed?: number;
 
-    /** Gravity vector in metres per second squared; defaults to `AutoMovieCoreGravity.DOWN`. */
+    /** Gravity vector in metres per second squared; defaults to `AutoMovieCoreGravity.down()`. */
     gravity?: IAutoMovieVector3;
 
     /** Optional shot mass in kilograms for spin-friction coupling when `ground.friction > 0`. */

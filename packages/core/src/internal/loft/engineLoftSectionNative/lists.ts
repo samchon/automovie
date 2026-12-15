@@ -14,13 +14,10 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 export function lists<T>(
   splits: readonly T[] | undefined,
   pieces: readonly (readonly T[])[] | undefined,
-): IAutoMovieResult<(readonly T[])[] | undefined, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<readonly (readonly T[])[] | undefined, IAutoMovieGeometryError, null> {
   if (splits !== undefined && pieces !== undefined)
     return refuseGeometry("surface", "the source declares both one split per quarter and a split list per quarter");
   if (splits !== undefined)
     return { success: true, value: splits.map((split: T): T[] => [split]) };
-  return {
-    success: true,
-    value: pieces?.map((list: readonly T[]): readonly T[] => list),
-  };
+  return { success: true, value: pieces };
 }

@@ -535,7 +535,9 @@ export namespace AutoMovieRenderInspectionCamera {
    * Use a resolver per drawing purpose and consume its mutable camera before the
    * next resolution. The film view keeps the source camera.
    */
-  export function createViewResolver(): typeof resolveView {
+  export function createViewResolver(): (
+    props: AutoMovieRenderInspectionCamera.IResolveViewProps,
+  ) => AutoMovieRenderInspectionCamera.IResolveViewResult {
     return prepareInspectionCameraViewResolver();
   }
 

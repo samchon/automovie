@@ -1,4 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { BALL_BUILD_BANDS } from "../../internal/ball-equipment/BALL_BUILD_BANDS";
 import { BALL_BUILD_COLORS } from "../../internal/ball-equipment/BALL_BUILD_COLORS";
 import { BALL_BUILD_KINDS } from "../../internal/ball-equipment/BALL_BUILD_KINDS";
@@ -62,17 +64,17 @@ export namespace AutoMovieArchetypeBall {
     | "puck";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: typeof BALL_BUILD_KINDS = BALL_BUILD_KINDS;
+  export const KINDS: readonly Kind[] = BALL_BUILD_KINDS;
 
   /**
    * The diameter above which a ball is taken in two hands, metres: a handball's
    * 0.19 m is still palmed, a football's 0.22 m is not. An estimate, not read
    * at a source.
    */
-  export const TWO_HANDS: typeof BALL_BUILD_TWO_HANDS = BALL_BUILD_TWO_HANDS;
+  export const TWO_HANDS: number = BALL_BUILD_TWO_HANDS;
 
   /** Each kind's flat colour, sRGB. */
-  export const COLORS: typeof BALL_BUILD_COLORS = BALL_BUILD_COLORS;
+  export const COLORS: Readonly<Record<Kind, string>> = BALL_BUILD_COLORS;
 
   /**
    * The affordance ids:
@@ -94,7 +96,9 @@ export namespace AutoMovieArchetypeBall {
   export type Dimension = "diameter" | "length" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof BALL_BUILD_UNITS = BALL_BUILD_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = BALL_BUILD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -109,69 +113,191 @@ export namespace AutoMovieArchetypeBall {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof BALL_BUILD_BANDS = BALL_BUILD_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = BALL_BUILD_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {
     /** The named producer for the saved `football` selector. */
-    football: typeof AutoMovieArchetypeSphericalBall.create;
+    football: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `futsal` selector. */
-    futsal: typeof AutoMovieArchetypeSphericalBall.create;
+    futsal: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `basketball` selector. */
-    basketball: typeof AutoMovieArchetypeSphericalBall.create;
+    basketball: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `volleyball` selector. */
-    volleyball: typeof AutoMovieArchetypeSphericalBall.create;
+    volleyball: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `handball` selector. */
-    handball: typeof AutoMovieArchetypeSphericalBall.create;
+    handball: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `tennis` selector. */
-    tennis: typeof AutoMovieArchetypeSphericalBall.create;
+    tennis: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `tableTennis` selector. */
-    tableTennis: typeof AutoMovieArchetypeSphericalBall.create;
+    tableTennis: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `padel` selector. */
-    padel: typeof AutoMovieArchetypeSphericalBall.create;
+    padel: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `squash` selector. */
-    squash: typeof AutoMovieArchetypeSphericalBall.create;
+    squash: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `baseball` selector. */
-    baseball: typeof AutoMovieArchetypeSphericalBall.create;
+    baseball: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `softball` selector. */
-    softball: typeof AutoMovieArchetypeSphericalBall.create;
+    softball: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `golf` selector. */
-    golf: typeof AutoMovieArchetypeSphericalBall.create;
+    golf: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `cricket` selector. */
-    cricket: typeof AutoMovieArchetypeSphericalBall.create;
+    cricket: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `bowling` selector. */
-    bowling: typeof AutoMovieArchetypeSphericalBall.create;
+    bowling: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `pool` selector. */
-    pool: typeof AutoMovieArchetypeSphericalBall.create;
+    pool: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `rugby` selector. */
-    rugby: typeof AutoMovieArchetypeOvalBall.create;
+    rugby: (
+      params?: AutoMovieArchetypeOvalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeOvalBall.Affordance,
+      AutoMovieArchetypeOvalBall.Dimension
+    >;
 
     /** The named producer for the saved `americanFootball` selector. */
-    americanFootball: typeof AutoMovieArchetypeOvalBall.create;
+    americanFootball: (
+      params?: AutoMovieArchetypeOvalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeOvalBall.Affordance,
+      AutoMovieArchetypeOvalBall.Dimension
+    >;
 
     /** The named producer for the saved `fieldHockey` selector. */
-    fieldHockey: typeof AutoMovieArchetypeSphericalBall.create;
+    fieldHockey: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `lacrosse` selector. */
-    lacrosse: typeof AutoMovieArchetypeSphericalBall.create;
+    lacrosse: (
+      params?: AutoMovieArchetypeSphericalBall.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSphericalBall.Affordance,
+      AutoMovieArchetypeSphericalBall.Dimension
+    >;
 
     /** The named producer for the saved `puck` selector. */
-    puck: typeof AutoMovieArchetypePuck.create;
+    puck: (
+      params?: AutoMovieArchetypePuck.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypePuck.Affordance,
+      AutoMovieArchetypePuck.Dimension
+    >;
   }
 
   /** The canonical producer for each saved kind. */

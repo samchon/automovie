@@ -21,10 +21,13 @@ import type {
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
+import type { IHumanTargetSteps } from "../skin-rig/IHumanTargetSteps";
+import { prepareHumanTargetSteps } from "../skin-rig/prepareHumanTargetSteps";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_OUTER } from "./HUMAN_LID_OUTER";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
+import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
 import type { IHumanLidSurface } from "./IHumanLidSurface";
@@ -70,18 +73,28 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
  * @param input The lids' rig, the rest skin and its weights, the skin's
  *   blend, the head's and eyes' rest, the skeleton's pose resolver and
  *   helpers' follow, the carried targets and the target storer.
- * @returns The lid channels' face targets and the lid and gaze correctives.
+ * @returns A resumable batch of lid channels, lid and gaze correctives.
  */
 export function prepareHumanLidTargets(
   input: IHumanLidTargetInput,
-): IAutoMovieMeshMorphTarget[] {
+): IHumanTargetSteps<IAutoMovieMeshMorphTarget[]> {
+  return prepareHumanTargetSteps(
+    (elapsed: () => number): Generator<undefined, IAutoMovieMeshMorphTarget[]> =>
+      build(input, elapsed),
+    input.onSubStage !== undefined,
+  );
+}
+
+function* build(
+  input: IHumanLidTargetInput,
+  elapsed: () => number,
+): Generator<undefined, IAutoMovieMeshMorphTarget[]> {
   const {
     rig,
     positions,
     onSubStage,
     harmonicProfile,
   }: IHumanLidTargetInput = input;
-  const tStart: number = onSubStage === undefined ? 0 : performance.now();
   const baseSolves: number = harmonicProfile?.solves ?? 0;
   const baseIters: number = harmonicProfile?.iterations ?? 0;
   let directTargets: number = 0;
@@ -116,17 +129,37 @@ export function prepareHumanLidTargets(
   const carriedByName: Map<string, IAutoMovieMeshMorphTarget> = new Map();
   for (const t of input.carried) carriedByName.set(t.name, t);
 
+  // Capture both eyes before jawOpen reorders or quantizes any skin rows.
+  // Each key needs only this pair of helper shares per supported vertex.
+  const stride: number =
+    vertexCount > 0 ? input.boneIndices.length / vertexCount : 4;
+  const shares: Float64Array[] = [];
   for (const side of rig.sides) {
+    const upperSlot: number = slotOf.get(side.upper)!;
+    const lowerSlot: number = slotOf.get(side.lower)!;
+    const pair: Float64Array = new Float64Array(2 * side.vertices.length);
+    for (let i: number = 0; i < side.vertices.length; ++i) {
+      const start: number = stride * side.vertices[i]!;
+      for (let s: number = start; s < start + stride; ++s) {
+        const b: number = input.boneIndices[s]!;
+        if (b === upperSlot) pair[2 * i]! += input.weights[s]!;
+        else if (b === lowerSlot) pair[2 * i + 1]! += input.weights[s]!;
+      }
+    }
+    shares.push(pair);
+  }
+  yield;
+
+  for (let eye: number = 0; eye < rig.sides.length; ++eye) {
+    const side: IHumanLidRig.ISide = rig.sides[eye]!;
+    const pair: Float64Array = shares[eye]!;
     const [cx, cy, cz] = side.centre;
     const equator: number = side.equator;
     const eyeRest: IAutoMovieResolvedBone = input.eyes.find(
       (b: IAutoMovieResolvedBone): boolean => b.bone === side.eye,
     )!;
-    const upperSlot: number = slotOf.get(side.upper)!;
-    const lowerSlot: number = slotOf.get(side.lower)!;
     const suffix: string = side.eye === "leftEye" ? "Left" : "Right";
 
-    // Read the final skin influences once on the lid rig's support.
     // Only a vertex in the deforming band needs its clearance at every key.
     // Store near vertices in flat typed arrays and deduplicate unique
     // (upper, lower) helper weight pairs once per eye to avoid per-key Sets/Maps.
@@ -142,8 +175,6 @@ export function prepareHumanLidTargets(
     const uniqueUpperList: number[] = [];
     const uniqueLowerList: number[] = [];
     const pairIndex: Map<number, Map<number, number>> = new Map();
-    const stride: number =
-      vertexCount > 0 ? input.boneIndices.length / vertexCount : 4;
     side.vertices.forEach((v: number, i: number): void => {
       const gap: number = side.gaps[i]!;
       const conform: number = 1 - fade(gap);
@@ -155,13 +186,8 @@ export function prepareHumanLidTargets(
         nearConformList.push(conform);
         nearRadialList.push(bound ? 0 : 1);
       }
-      let upperW: number = 0;
-      let lowerW: number = 0;
-      for (let s: number = stride * v; s < stride * v + stride; ++s) {
-        const b: number = input.boneIndices[s]!;
-        if (b === upperSlot) upperW += input.weights[s]!;
-        else if (b === lowerSlot) lowerW += input.weights[s]!;
-      }
+      const upperW: number = pair[2 * i]!;
+      const lowerW: number = pair[2 * i + 1]!;
       if (upperW + lowerW > 0) {
         const sIdx: number = shareUpperList.length;
         shareSlot[v] = sIdx;
@@ -687,10 +713,10 @@ export function prepareHumanLidTargets(
       const angles: number[] = poses.map((pose: IAutoMoviePose): number =>
         angle(pose, bone),
       );
-      poses.forEach((pose: IAutoMoviePose, n: number): void => {
+      for (let n: number = 0; n < poses.length; ++n) {
         store(
           `${bone}_${angles[n]! > 0 ? "plus" : "minus"}_${n + 1}`,
-          pose,
+          poses[n]!,
           {
             bone,
             axis: "flexion",
@@ -701,7 +727,8 @@ export function prepareHumanLidTargets(
           [channel],
           levels[n]!,
         );
-      });
+        yield;
+      }
     }
 
     // Half and full gaze keys, reading the helper clamp and all earlier
@@ -726,7 +753,8 @@ export function prepareHumanLidTargets(
       const field: Map<number, AutoMovieVector3Tuple> =
         name === "Down" ? downField : carried(`eyeLook${name}${suffix}`);
       const angles: number[] = EYE_KEYS.map((k: number): number => full * k);
-      angles.forEach((turn: number, n: number): void => {
+      for (let n: number = 0; n < angles.length; ++n) {
+        const turn: number = angles[n]!;
         const placed: IAutoMoviePose = name === "Down" && turn === full
           ? downPose
           : poseAt([], 0, [
@@ -744,7 +772,8 @@ export function prepareHumanLidTargets(
           field,
           EYE_KEYS[n]!,
         );
-      });
+        yield;
+      }
     }
 
     // At a paired stop, summing the isolated keys would rotate the
@@ -774,6 +803,7 @@ export function prepareHumanLidTargets(
       1,
       [blink],
     );
+    yield;
     const tight: IAutoMoviePose = poseAt([blink, squint], 1);
     store(`${side.upper}_squintBlink`, tight, {
       bone: side.upper,
@@ -792,12 +822,13 @@ export function prepareHumanLidTargets(
       nearMask[v] = 0;
       faceWeight[v] = 1;
     }
+    yield;
   }
   if (onSubStage !== undefined) {
     onSubStage({
       stage: "faceUnits",
       subStage: "lidTargets",
-      milliseconds: performance.now() - tStart,
+      milliseconds: elapsed(),
       counts: {
         lidSides: rig.sides.length,
         directTargets,

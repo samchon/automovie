@@ -28,10 +28,10 @@ describe("AutoMovieCoreAir.prepareProjectile", () => {
   it("reads zero drag as the closed form and quadratic drag as a slowing, shortened, repeatable flight", () => {
     const origin: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const velocity: IAutoMovieVector3 = { x: 12, y: 9, z: -3 };
-    const zeroAt = AutoMovieCoreAir.prepareProjectile({ origin, velocity, gravity: AutoMovieCoreGravity.DOWN, drag: { coefficient: 0, area: 0.01, mass: 1 } });
+    const zeroAt = AutoMovieCoreAir.prepareProjectile({ origin, velocity, gravity: AutoMovieCoreGravity.down(), drag: { coefficient: 0, area: 0.01, mass: 1 } });
     for (let k: number = 0; k <= 20; ++k) {
       const t: number = k / 10;
-      const closed = AutoMovieCoreVector3.add(AutoMovieCoreVector3.add(origin, AutoMovieCoreVector3.scale(velocity, t)), AutoMovieCoreVector3.scale(AutoMovieCoreGravity.DOWN, 0.5 * t * t));
+      const closed = AutoMovieCoreVector3.add(AutoMovieCoreVector3.add(origin, AutoMovieCoreVector3.scale(velocity, t)), AutoMovieCoreVector3.scale(AutoMovieCoreGravity.down(), 0.5 * t * t));
       assert.ok(vclose(zeroAt(t).position, closed, ROUNDING), `${t} s`);
     }
     // A 2.72 kg, 0.093 m round shot at 439 m/s and 5 degrees, drag coefficient 0.47.
@@ -40,7 +40,7 @@ describe("AutoMovieCoreAir.prepareProjectile", () => {
     const shot = (drag: boolean): IAutoMovieProjectile => ({
       origin,
       velocity: { x: 0, y: 439 * Math.sin(angle), z: 439 * Math.cos(angle) },
-      gravity: AutoMovieCoreGravity.DOWN,
+      gravity: AutoMovieCoreGravity.down(),
       ...(drag ? { drag: { coefficient: 0.47, area: Math.PI * radius * radius, mass: 2.72 } } : {}),
     });
     const dragged = AutoMovieCoreAir.prepareProjectile(shot(true));
@@ -57,7 +57,7 @@ describe("AutoMovieCoreAir.prepareProjectile", () => {
   });
 
   it("turns only the attitude: a spin about +x, or the nose along the velocity", () => {
-    const launch = { origin: { x: 0, y: 1.5, z: 0 }, velocity: { x: 0, y: 3, z: 9 }, gravity: AutoMovieCoreGravity.DOWN };
+    const launch = { origin: { x: 0, y: 1.5, z: 0 }, velocity: { x: 0, y: 3, z: 9 }, gravity: AutoMovieCoreGravity.down() };
     const spun = AutoMovieCoreAir.prepareProjectile({ ...launch, attitude: { kind: "spin", axis: { x: 1, y: 0, z: 0 }, rate: 720 } });
     const nosed = AutoMovieCoreAir.prepareProjectile({ ...launch, attitude: { kind: "velocity" } });
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -281,9 +281,9 @@ describe("AutoMovieCoreAir.solveMovingLaunch", () => {
     const lead = AutoMovieCoreAir.solveMovingLaunch(ORIGIN, slide, 20)!;
     // A microsecond of flight time against 3 m/s and 20 m/s is well under a millimetre.
     assert.ok(lead.time > 0 && vclose(flown(lead.velocity, lead.time), slide(lead.time), 1e-3));
-    const once = AutoMovieCoreAir.solveMovingLaunch(ORIGIN, slide, 20, AutoMovieCoreGravity.DOWN, "direct", 1);
+    const once = AutoMovieCoreAir.solveMovingLaunch(ORIGIN, slide, 20, AutoMovieCoreGravity.down(), "direct", 1);
     assert.ok(once !== null && once.time > 0 && !nclose(once.time, lead.time, 1e-6));
-    for (const iterations of [0, -1]) assert.equal(AutoMovieCoreAir.solveMovingLaunch(ORIGIN, slide, 20, AutoMovieCoreGravity.DOWN, "direct", iterations), null);
+    for (const iterations of [0, -1]) assert.equal(AutoMovieCoreAir.solveMovingLaunch(ORIGIN, slide, 20, AutoMovieCoreGravity.down(), "direct", iterations), null);
   });
 
   it("returns the iterate whose time moved least within its cap", () => {
@@ -309,5 +309,11 @@ describe("AutoMovieCoreAir.solveMovingLaunch", () => {
   it("answers null for a target outrunning the shot and for a zero speed", () => {
     assert.equal(AutoMovieCoreAir.solveMovingLaunch(ORIGIN, (t) => ({ x: 40 + 30 * t, y: 1, z: 0 }), 10), null);
     assert.equal(AutoMovieCoreAir.solveMovingLaunch(ORIGIN, () => STILL, 0), null);
+  });
+
+  it("hands out standard gravity as a new vector that a caller's edit cannot reach", () => {
+    const edited: IAutoMovieVector3 = AutoMovieCoreGravity.down();
+    edited.y = 0;
+    assert.deepEqual(AutoMovieCoreGravity.down(), { x: 0, y: -AutoMovieCoreGravity.STANDARD, z: 0 });
   });
 });

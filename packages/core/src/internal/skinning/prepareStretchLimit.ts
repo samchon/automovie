@@ -72,6 +72,9 @@ export function prepareStretchLimit(
     const queued: Uint8Array = new Uint8Array(area.length);
     const triangles: Int32Array = new Int32Array(area.length);
     const residual: Float64Array = new Float64Array(6);
+    // A posed edge is its initial difference plus the difference of the
+    // current shifts. Keep that grouping through restarts and line searches.
+    const edges: Float64Array = new Float64Array(6 * area.length);
     const fixed: Map<number, ReturnType<typeof prepareSkinFixedEdge>> = new Map();
     return (
       positions: Float64Array,
@@ -81,6 +84,17 @@ export function prepareStretchLimit(
     ): void => {
       // Each call starts a pose; fixed edges are invariant across both phases.
       fixed.clear();
+      for (let f: number = 0; f < area.length; ++f) {
+        if (!area[f]) continue;
+        const a: number = 3 * faces[3 * f]!;
+        const b: number = 3 * faces[3 * f + 1]!;
+        const c: number = 3 * faces[3 * f + 2]!;
+        for (let d: number = 0; d < 3; ++d) {
+          const origin: number = positions[a + d]!;
+          edges[6 * f + d] = positions[b + d]! - origin;
+          edges[6 * f + 3 + d] = positions[c + d]! - origin;
+        }
+      }
       if (frames) {
         if (!solve(frames)) solve();
       } else solve();
@@ -125,13 +139,17 @@ export function prepareStretchLimit(
           let changed: boolean = false;
           for (let row: number = 0; row < rows; ++row) {
             const i: number = vertices[row]!;
+            // Activation touches both members of a coupled block. Otherwise
+            // both forces are zero and only extrapolation moves this row.
+            const forced: boolean = live[i] === 2;
             live[i] = 1;
             for (let d: number = 0; d < 3; ++d) {
               const index: number = 3 * i + d;
               const last: number = 3 * row + d;
-              const correction: number =
-                step[i]! * rhs[index]! + coupling[i]! * rhs[3 * mate[i]! + d]!;
-              const value: number = shift[index]! - correction / divisor;
+              const value: number = forced
+                ? shift[index]! - (step[i]! * rhs[index]! +
+                    coupling[i]! * rhs[3 * mate[i]! + d]!) / divisor
+                : shift[index]!;
               const result: number = value + momentum * (value - previous[last]!);
               if (result !== shift[index]) changed = true;
               shift[index] = result;
@@ -139,12 +157,6 @@ export function prepareStretchLimit(
             }
           }
           if (!changed) break;
-          for (let row: number = 0; row < rows; ++row) {
-            const a: number = 3 * vertices[row]!;
-            rhs[a] = 0;
-            rhs[a + 1] = 0;
-            rhs[a + 2] = 0;
-          }
         }
         for (let i: number = 0; i < rows; ++i) live[vertices[i]!] = 0;
         for (let i: number = 0; i < count; ++i) queued[triangles[i]!] = 0;
@@ -200,13 +212,12 @@ export function prepareStretchLimit(
         }
 
         function touch(index: number): void {
-          if (!live[index]) {
-            const i: number = 3 * index;
-            rhs[i] = 0;
-            rhs[i + 1] = 0;
-            rhs[i + 2] = 0;
-            include(index);
-          }
+          if (live[index] === 2) return;
+          const i: number = 3 * index;
+          rhs[i] = 0;
+          rhs[i + 1] = 0;
+          rhs[i + 2] = 0;
+          if (!live[index]) include(index);
           live[index] = 2;
         }
 
@@ -230,12 +241,12 @@ export function prepareStretchLimit(
           const a: number = faces[t]!;
           const b: number = faces[t + 1]!;
           const c: number = faces[t + 2]!;
-          const x: number = edge(a, b, 0);
-          const y: number = edge(a, b, 1);
-          const z: number = edge(a, b, 2);
-          const u: number = edge(a, c, 0);
-          const v: number = edge(a, c, 1);
-          const w: number = edge(a, c, 2);
+          const x: number = edges[6 * f]! + (shift[3 * b]! - shift[3 * a]!);
+          const y: number = edges[6 * f + 1]! + (shift[3 * b + 1]! - shift[3 * a + 1]!);
+          const z: number = edges[6 * f + 2]! + (shift[3 * b + 2]! - shift[3 * a + 2]!);
+          const u: number = edges[6 * f + 3]! + (shift[3 * c]! - shift[3 * a]!);
+          const v: number = edges[6 * f + 4]! + (shift[3 * c + 1]! - shift[3 * a + 1]!);
+          const w: number = edges[6 * f + 5]! + (shift[3 * c + 2]! - shift[3 * a + 2]!);
           const h: number = inverse[t]!;
           const q: number = inverse[t + 1]!;
           const r: number = inverse[t + 2]!;
@@ -264,9 +275,9 @@ export function prepareStretchLimit(
               violated = true;
               if (probe) return;
               energy += area[f]! * distance;
-              apply(a, -h, -q - r);
-              apply(b, h, q);
-              apply(c, 0, r);
+              apply(a, -h, -q - r, area[f]!);
+              apply(b, h, q, area[f]!);
+              apply(c, 0, r, area[f]!);
             }
           }
           const xx: number = hx * hx + hy * hy + hz * hz;
@@ -320,24 +331,14 @@ export function prepareStretchLimit(
             i /= length;
             j /= length;
           } else i = 1;
-          accumulate(i, j, largest);
           const smallest: number = 0.5 * (trace - gap);
-          if (smallest > threshold) accumulate(-j, i, smallest);
-
-          function apply(index: number, first: number, second: number): void {
-            if (!step[index]) return;
-            activate(index);
-            for (let d: number = 0; d < 3; ++d) {
-              const i: number = 3 * index + d;
-              rhs[i] = rhs[i]! + area[f]! *
-                (first * residual[d]! + second * residual[3 + d]!);
-            }
-          }
-
-          function accumulate(s: number, t: number, square: number): void {
+          const directions: number = smallest > threshold ? 2 : 1;
+          for (let k: number = 0; k < directions; ++k) {
+            const s: number = k === 0 ? i : -j;
+            const t: number = k === 0 ? j : i;
             const ob: number = h * s + q * t;
             const oc: number = r * t;
-            const sigma: number = Math.sqrt(square);
+            const sigma: number = Math.sqrt(k === 0 ? largest : smallest);
             const excess: number = sigma - maximum;
             const force: number = area[f]! * excess;
             energy += force * excess;
@@ -345,24 +346,29 @@ export function prepareStretchLimit(
             const dx: number = scale * (ob * x + oc * u);
             const dy: number = scale * (ob * y + oc * v);
             const dz: number = scale * (ob * z + oc * w);
-            add(a, -ob - oc);
-            add(b, ob);
-            add(c, oc);
-            function add(index: number, share: number): void {
-              if (!step[index] || !share) return;
-              const base: number = 3 * index;
-              activate(index);
-              rhs[base] = rhs[base]! + share * dx;
-              rhs[base + 1] = rhs[base + 1]! + share * dy;
-              rhs[base + 2] = rhs[base + 2]! + share * dz;
-            }
+            add(a, -ob - oc, dx, dy, dz);
+            add(b, ob, dx, dy, dz);
+            add(c, oc, dx, dy, dz);
           }
         }
 
-        function edge(i: number, j: number, d: number): number {
-          const a: number = 3 * i + d;
-          const b: number = 3 * j + d;
-          return positions[b]! - positions[a]! + (shift[b]! - shift[a]!);
+        function add(index: number, share: number, dx: number, dy: number, dz: number): void {
+          if (!step[index] || !share) return;
+          const base: number = 3 * index;
+          activate(index);
+          rhs[base] = rhs[base]! + share * dx;
+          rhs[base + 1] = rhs[base + 1]! + share * dy;
+          rhs[base + 2] = rhs[base + 2]! + share * dz;
+        }
+
+        function apply(index: number, first: number, second: number, weight: number): void {
+          if (!step[index]) return;
+          activate(index);
+          for (let d: number = 0; d < 3; ++d) {
+            const i: number = 3 * index + d;
+            rhs[i] = rhs[i]! + weight *
+              (first * residual[d]! + second * residual[3 + d]!);
+          }
         }
       }
     };

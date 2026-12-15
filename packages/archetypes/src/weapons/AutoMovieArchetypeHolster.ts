@@ -78,19 +78,49 @@ export namespace AutoMovieArchetypeHolster {
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
-    get holster(): typeof AutoMovieArchetypeStageHolster.create {
+    get holster(): (
+      params?: AutoMovieArchetypeStageHolster.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageHolster.Affordance,
+      AutoMovieArchetypeStageHolster.Dimension
+    > {
       return AutoMovieArchetypeStageHolster.create;
     },
-    get scabbard(): typeof AutoMovieArchetypeStageBladeCarrier.create {
+    get scabbard(): (
+      params: AutoMovieArchetypeStageBladeCarrier.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageBladeCarrier.Affordance,
+      AutoMovieArchetypeStageBladeCarrier.Dimension
+    > {
       return AutoMovieArchetypeStageBladeCarrier.create;
     },
-    get sheath(): typeof AutoMovieArchetypeStageBladeCarrier.create {
+    get sheath(): (
+      params: AutoMovieArchetypeStageBladeCarrier.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageBladeCarrier.Affordance,
+      AutoMovieArchetypeStageBladeCarrier.Dimension
+    > {
       return AutoMovieArchetypeStageBladeCarrier.create;
     },
-    get quiver(): typeof AutoMovieArchetypeStageQuiver.create {
+    get quiver(): (
+      params?: AutoMovieArchetypeStageQuiver.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageQuiver.Affordance,
+      AutoMovieArchetypeStageQuiver.Dimension
+    > {
       return AutoMovieArchetypeStageQuiver.create;
     },
-    get pouch(): typeof AutoMovieArchetypeStagePouch.create {
+    get pouch(): (
+      params?: AutoMovieArchetypeStagePouch.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStagePouch.Affordance,
+      AutoMovieArchetypeStagePouch.Dimension
+    > {
       return AutoMovieArchetypeStagePouch.create;
     },
   } satisfies Readonly<Record<Kind, unknown>>;

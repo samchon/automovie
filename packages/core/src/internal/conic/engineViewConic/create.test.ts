@@ -5,6 +5,7 @@ import type { IAutoMovieViewConic } from "@automovie/interface";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
 import { create } from "./create";
+import { turned } from "./turned";
 
 const E: number = Math.SQRT2 - 1;
 // The ellipse x^2/9 + y^2/4 = 1 in all four quarters: every guide keeps its own curvature, so no end patch.
@@ -37,6 +38,20 @@ test("keeps patches only where a guide shares a smaller curvature", (): void => 
   assert.ok(ellipseCurve().quarters.every((arc) => arc.start === null && arc.end === null));
   const curve = asymmetricCurve();
   assert.ok(curve.quarters.some((arc) => arc.start !== null || arc.end !== null));
+});
+
+test("equal quarter turns keep independent cuts and respect changed shoulders", (): void => {
+  const extents: number[] = [3, 2, 3, 2];
+  const shoulders: number[] = [0.3, 0.4, 0.3, 0.5];
+  const curve = create(extents, shoulders, curvatures(NUMBER, extents, shoulders));
+  assert.equal(curve.failure, null);
+  const cuts = curve.quarters.map((arc) => arc.parameters);
+  assert.equal(new Set(cuts).size, 4);
+  assert.deepEqual(cuts[0], cuts[2]);
+  assert.notDeepEqual(cuts[1], cuts[3]);
+  for (let q: number = 0; q < 4; ++q)
+    for (let i: number = 1; i < 16; ++i)
+      assert.equal(cuts[q]![i], turned(extents[q]!, extents[(q + 1) % 4]!, shoulders[q]!, i / 16));
 });
 
 test("reports a refused preparation without quarters", (): void => {

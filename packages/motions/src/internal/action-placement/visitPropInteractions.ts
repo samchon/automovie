@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 import type { IPropRead } from "../human-performance-aim/prepare-human-context/IPropRead";
+import { gripSecond } from "../prop-custody/gripSecond";
 
 /**
  * Visit each visible grip once per segment and subject, in performer order.
@@ -16,7 +17,7 @@ export function visitPropInteractions(
     person: IAutoMovieMotionHumanSegment.IPerson,
     segment: IAutoMovieMotionHumanSegment,
   ) => boolean,
-  own?: Pick<IAutoMovieMotionHumanSegment, "motion" | "offset">,
+  own?: Pick<IAutoMovieMotionHumanSegment, "motion" | "offset" | "entryTime">,
 ): boolean {
   if (reads.length === 0) return true;
   const only: (typeof reads)[number] | undefined = reads.length === 1 ? reads[0] : undefined;
@@ -39,12 +40,14 @@ export function visitPropInteractions(
     for (const contact of motion.contacts) {
       if (contact.kind !== "grip" || contact.support.kind !== "prop") continue;
       const i: number | undefined = index(contact.support.subject);
-      if (i !== undefined && offset + contact.start < reads[i]!.maxFrameTime)
+      if (i !== undefined &&
+          Math.max(own.entryTime, offset + gripSecond(motion, contact.start)) < reads[i]!.maxFrameTime)
         return false;
     }
     for (const hold of motion.holds) {
       const i: number | undefined = index(hold.prop);
-      if (i !== undefined && offset + hold.start < reads[i]!.maxFrameTime)
+      if (i !== undefined &&
+          (hold.caught?.at ?? offset + gripSecond(motion, hold.start)) < reads[i]!.maxFrameTime)
         return false;
     }
     if (opaque(motion)) return false;
@@ -87,7 +90,7 @@ export function visitPropInteractions(
           const i: number | undefined = index(contact.support.subject);
           if (i === undefined || last[i] === ordinal) continue;
           const read: (typeof reads)[number] = reads[i]!;
-          const close: number = offset + contact.start;
+          const close: number = Math.max(segment.entryTime, offset + gripSecond(motion, contact.start));
           if (close < read.maxFrameTime || close <= read.maxStateTime) {
             last[i] = ordinal;
             if (!grip(i, person, segment)) return false;
@@ -97,7 +100,7 @@ export function visitPropInteractions(
           const i: number | undefined = index(hold.prop);
           if (i === undefined || last[i] === ordinal) continue;
           const read: (typeof reads)[number] = reads[i]!;
-          const close: number = offset + hold.start;
+          const close: number = hold.caught?.at ?? offset + gripSecond(motion, hold.start);
           if (close < read.maxFrameTime || close <= read.maxStateTime) {
             last[i] = ordinal;
             if (!grip(i, person, segment)) return false;

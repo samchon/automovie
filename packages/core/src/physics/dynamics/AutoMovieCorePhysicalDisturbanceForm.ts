@@ -42,8 +42,12 @@ export namespace AutoMovieCorePhysicalDisturbanceForm {
    * (l.709-712, l.206-216); the control period, over which recovery windows
    * count and the active set is retaken (l.68); and the shortest swing out of
    * a fall (l.412-413).
+   *
+   * @returns A new timing record on each call.
    */
-  export const ZULU: Readonly<IZulu> = PHYSICAL_DISTURBANCE_FORM_ZULU;
+  export function zulu(): IZulu {
+    return { ...PHYSICAL_DISTURBANCE_FORM_ZULU };
+  }
 
   /** A capture point and centre of mass at an instant. */
   export interface IState {
@@ -88,8 +92,17 @@ export namespace AutoMovieCorePhysicalDisturbanceForm {
     c0: AutoMovieCorePhysicalIcpPlannerTools.IFloor;
   }
 
-  /** The world-aligned frame the support's polygons use. */
-  export const WORLD: AutoMovieCorePhysicalPlanarPolygon.IFrame = PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD;
+  /**
+   * The world-aligned frame the support's polygons use.
+   *
+   * @returns A new frame, with new nested points, on each call.
+   */
+  export function world(): AutoMovieCorePhysicalPlanarPolygon.IFrame {
+    return {
+      origin: { ...PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD.origin },
+      forward: { ...PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD.forward },
+    };
+  }
 
   /** A floor point in the support's world-aligned frame. */
   export const toLocal: (
@@ -234,7 +247,7 @@ export namespace AutoMovieCorePhysicalDisturbanceForm {
     return preparePhysicalDisturbanceFormShift(form, omega);
   }
 
-  /** The `ZULU`. */
+  /** Zulu's walking timing, as `zulu()` gives it. */
   export interface IZulu {
     /** The default swing time, seconds. */
     swingTime: number;

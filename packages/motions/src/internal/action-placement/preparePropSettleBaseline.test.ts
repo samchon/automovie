@@ -11,6 +11,40 @@ import { standingPerformanceState } from "../test/motions/standingPerformanceSta
 import type { IPropSettleBaseline } from "./IPropSettleBaseline";
 import { isPropStaticForSettle } from "./isPropStaticForSettle";
 import { preparePropSettleBaseline } from "./preparePropSettleBaseline";
+import { visitPropInteractions } from "./visitPropInteractions";
+
+test("grip and hold shares use the action clock for placement and settlement", async () => {
+  const { state } = await standingPerformanceState();
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const segment: IAutoMovieMotionHumanSegment = person.segments[0]!;
+  for (const end of [0.5, 3]) {
+    segment.motion = {
+      ...segment.motion, end,
+      contacts: [{
+        part: "leftHand", kind: "grip", start: 0.5, end: 1,
+        support: { kind: "prop", subject: "bag" },
+      }],
+      holds: [{ side: "right", prop: "cup", start: 0.5 }],
+    };
+    segment.end = segment.offset + end;
+    const close: number = segment.offset + end / 2;
+    for (const subject of ["bag", "cup"]) {
+      const read = { subject, maxFrameTime: close, maxStateTime: -Infinity };
+      for (const own of [true, false]) {
+        const clear = (): boolean => visitPropInteractions(
+          own ? [] : [person], [read], undefined, () => false, own ? segment : undefined,
+        );
+        read.maxFrameTime = close;
+        assert.equal(clear(), true);
+        read.maxFrameTime = close + 0.01;
+        assert.equal(clear(), false);
+      }
+      read.maxFrameTime = -Infinity;
+      read.maxStateTime = close;
+      assert.equal(visitPropInteractions([person], [read], undefined, () => false), false);
+    }
+  }
+});
 
 test("one writer sweep distinguishes grip frames from custody at the same instant", async (): Promise<void> => {
   const { state }: standingPerformanceState.IResult = await standingPerformanceState(

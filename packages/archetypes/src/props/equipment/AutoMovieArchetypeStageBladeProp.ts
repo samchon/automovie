@@ -31,19 +31,49 @@ export namespace AutoMovieArchetypeStageBladeProp {
   /* Authoring controls for the padded blade silhouette. */
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
-    get foil(): typeof AutoMovieArchetypeStageFencingProp.create {
+    get foil(): (
+      params: AutoMovieArchetypeStageFencingProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageFencingProp.Affordance,
+      AutoMovieArchetypeStageFencingProp.Dimension
+    > {
       return AutoMovieArchetypeStageFencingProp.create;
     },
-    get epee(): typeof AutoMovieArchetypeStageFencingProp.create {
+    get epee(): (
+      params: AutoMovieArchetypeStageFencingProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageFencingProp.Affordance,
+      AutoMovieArchetypeStageFencingProp.Dimension
+    > {
       return AutoMovieArchetypeStageFencingProp.create;
     },
-    get sabre(): typeof AutoMovieArchetypeStageFencingProp.create {
+    get sabre(): (
+      params: AutoMovieArchetypeStageFencingProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageFencingProp.Affordance,
+      AutoMovieArchetypeStageFencingProp.Dimension
+    > {
       return AutoMovieArchetypeStageFencingProp.create;
     },
-    get shinai(): typeof AutoMovieArchetypeStagePracticeSwordProp.create {
+    get shinai(): (
+      params?: AutoMovieArchetypeStagePracticeSwordProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStagePracticeSwordProp.Affordance,
+      AutoMovieArchetypeStagePracticeSwordProp.Dimension
+    > {
       return AutoMovieArchetypeStagePracticeSwordProp.create;
     },
-    get longsword(): typeof AutoMovieArchetypeStageTwoHandedSwordProp.create {
+    get longsword(): (
+      params?: AutoMovieArchetypeStageTwoHandedSwordProp.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
+      AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
+    > {
       return AutoMovieArchetypeStageTwoHandedSwordProp.create;
     },
   } satisfies Readonly<Record<Kind, unknown>>;

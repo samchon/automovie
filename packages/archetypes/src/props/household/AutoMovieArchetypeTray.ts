@@ -37,18 +37,30 @@ export namespace AutoMovieArchetypeTray {
   /** Each saved selector's named producer. */
   export interface IProducers {
     /** The named producer for the saved `tray` selector. */
-    tray: typeof AutoMovieArchetypeServingTray.create;
+    tray: (
+      params?: AutoMovieArchetypeServingTray.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeServingTray.Affordance,
+      AutoMovieArchetypeServingTray.Dimension
+    >;
 
     /** The named producer for the saved `basket` selector. */
-    basket: typeof AutoMovieArchetypeCarryBasket.create;
+    basket: (
+      params?: AutoMovieArchetypeCarryBasket.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCarryBasket.Affordance,
+      AutoMovieArchetypeCarryBasket.Dimension
+    >;
   }
 
   /** Resolve the exact named producer for a saved selector on demand. */
   export const PRODUCERS: Readonly<IProducers> = {
-    get tray(): typeof AutoMovieArchetypeServingTray.create {
+    get tray(): IProducers["tray"] {
       return AutoMovieArchetypeServingTray.create;
     },
-    get basket(): typeof AutoMovieArchetypeCarryBasket.create {
+    get basket(): IProducers["basket"] {
       return AutoMovieArchetypeCarryBasket.create;
     },
   };

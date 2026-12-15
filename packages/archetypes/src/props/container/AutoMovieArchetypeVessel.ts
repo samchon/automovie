@@ -39,36 +39,66 @@ export namespace AutoMovieArchetypeVessel {
   /** The existing named factory signatures for each saved vessel selector. */
   export interface IProducers {
     /** The ceramic bowl catalogue constructor. */
-    bowl: typeof AutoMovieArchetypeBowl.create;
+    bowl: (
+      params?: AutoMovieArchetypeBowl.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeBowl.Affordance,
+      AutoMovieArchetypeBowl.Dimension
+    >;
 
     /** The glass ashtray catalogue constructor. */
-    ashtray: typeof AutoMovieArchetypeAshtray.create;
+    ashtray: (
+      params?: AutoMovieArchetypeAshtray.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeAshtray.Affordance,
+      AutoMovieArchetypeAshtray.Dimension
+    >;
 
     /** The cooking-pot factory used with `kind: "saucepan"`. */
-    saucepan: typeof AutoMovieArchetypeCookingPot.create;
+    saucepan: (
+      params: AutoMovieArchetypeCookingPot.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCookingPot.Affordance,
+      AutoMovieArchetypeCookingPot.Dimension
+    >;
 
     /** The cooking-pot factory used with `kind: "stockpot"`. */
-    stockpot: typeof AutoMovieArchetypeCookingPot.create;
+    stockpot: (
+      params: AutoMovieArchetypeCookingPot.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCookingPot.Affordance,
+      AutoMovieArchetypeCookingPot.Dimension
+    >;
 
     /** The upright glass vase constructor. */
-    vase: typeof AutoMovieArchetypeVase.create;
+    vase: (
+      params?: AutoMovieArchetypeVase.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeVase.Affordance,
+      AutoMovieArchetypeVase.Dimension
+    >;
   }
 
   /** Look up the named authoring factory for each admitted saved selector. */
   export const PRODUCERS: Readonly<IProducers> = {
-    get bowl(): typeof AutoMovieArchetypeBowl.create {
+    get bowl(): IProducers["bowl"] {
       return AutoMovieArchetypeBowl.create;
     },
-    get ashtray(): typeof AutoMovieArchetypeAshtray.create {
+    get ashtray(): IProducers["ashtray"] {
       return AutoMovieArchetypeAshtray.create;
     },
-    get saucepan(): typeof AutoMovieArchetypeCookingPot.create {
+    get saucepan(): IProducers["saucepan"] {
       return AutoMovieArchetypeCookingPot.create;
     },
-    get stockpot(): typeof AutoMovieArchetypeCookingPot.create {
+    get stockpot(): IProducers["stockpot"] {
       return AutoMovieArchetypeCookingPot.create;
     },
-    get vase(): typeof AutoMovieArchetypeVase.create {
+    get vase(): IProducers["vase"] {
       return AutoMovieArchetypeVase.create;
     },
   };

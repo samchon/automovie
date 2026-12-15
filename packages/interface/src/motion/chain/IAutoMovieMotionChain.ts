@@ -92,7 +92,7 @@ export namespace IAutoMovieMotionChain {
 
     /**
      * The pass budget and angular stopping tolerance in degrees when weights
-     * are absent. Defaults to `AutoMovieCoreMotionChain.AIM_READ`. A budget
+     * are absent. Defaults to `AutoMovieCoreMotionChain.aimRead()`. A budget
      * above one fits a key with repeated reach-weighted passes.
      */
     solver?: ISolver;

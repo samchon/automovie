@@ -43,11 +43,14 @@ export namespace AutoMovieRenderHumanCartoon {
     | "lidDroop"
     | "eyesClosed";
 
-  /** The exact names accepted in {@link IUnitIntensity}. */
-  export const SUPPORTED_UNITS: ActionUnit extends
-    (typeof CARTOON_ACTION_UNITS)[number]
-    ? typeof CARTOON_ACTION_UNITS
-    : never = CARTOON_ACTION_UNITS;
+  /**
+   * The exact names accepted in {@link IUnitIntensity}, in drawing order.
+   *
+   * @returns A new list on each call.
+   */
+  export function supportedUnits(): ActionUnit[] {
+    return [...CARTOON_ACTION_UNITS];
+  }
 
   /** A timed expression with finite seconds and jaw displacements. */
   export interface IFaceCue {
@@ -238,7 +241,7 @@ export namespace AutoMovieRenderHumanCartoon {
    * standalone marks are visual only. A polygon figure binds its marks as
    * closed solids with fitted collision exclusions.
    *
-   * Use the FACS names in {@link ActionUnit} and {@link SUPPORTED_UNITS}.
+   * Use the FACS names in {@link ActionUnit} and {@link supportedUnits}.
    * Gaze moves the pupils, and jaw displacement moves the mouth marks.
    *
    * @param head Local polygon bounds and front query, with optional anchors.

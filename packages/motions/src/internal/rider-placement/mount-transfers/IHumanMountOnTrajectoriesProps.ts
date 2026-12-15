@@ -7,6 +7,7 @@ import type {
 
 import type { IHumanMountOnTrajectoriesPropsCrossing } from "./IHumanMountOnTrajectoriesPropsCrossing";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
+import type { IMountPalmStation } from "./IMountPalmStation";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 
 /*
@@ -35,6 +36,9 @@ export interface IHumanMountOnTrajectoriesProps {
    * The flat palms' extents and thigh-local surface readers.
    */
   palms: ReturnType<typeof prepareSeatedPalms>;
+
+  /** The same rider's placements with these prepared palms, for settlement. */
+  palmStations?: Map<number, IMountPalmStation>;
 
   /**
    * The climb's length to seated, seconds.

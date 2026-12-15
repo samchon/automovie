@@ -616,7 +616,7 @@ export namespace AutoMovieCorePerformance {
       throw new RangeError(
         "A launch's onHit requires a targetNode identifying the struck actor; point and group aims identify no actor to recoil.",
       );
-    const gravity: IAutoMovieVector3 = props.gravity ?? AutoMovieCoreGravity.DOWN;
+    const gravity: IAutoMovieVector3 = props.gravity ?? AutoMovieCoreGravity.down();
     const arc: "direct" | "high" = props.arc ?? "direct";
     const targetAt: ((t: number) => IAutoMovieVector3) | undefined =
       props.targetAt;

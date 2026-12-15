@@ -38,6 +38,13 @@ void test("turns the tangent onto the next segment and ends at the last centre",
   const turn: IAutoMovieViewJointedPath.ITurn = path.value.turns[0]!;
   const axis: IAutoMovieViewAxis.IAxis = create([0, 0, 0], path.value.directions[0]!, [0, 0, 1], path.value.turns);
   const end: number = turn.start + 2 * turn.half + 10 - turn.setback;
+  const station: number = turn.start + turn.half;
+  const middle: IAutoMovieLoftSectionFrame = axis.at(station);
+  const expected: number[] = [...middle.origin];
+  middle.origin[0] = -99;
+  assert.deepEqual(axis.at(station).origin, expected);
+  axis.at(turn.start + turn.half / 2);
+  assert.deepEqual(axis.at(station).origin, expected);
   const frame: IAutoMovieLoftSectionFrame = axis.at(end);
   assert.ok(near(frame.origin, [10, 10, 0], 1e-9));
   assert.ok(near(frame.u, [0, 0, 1]));

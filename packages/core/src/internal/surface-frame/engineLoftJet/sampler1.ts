@@ -24,6 +24,7 @@ export function sampler1(
   const prepared: ReturnType<typeof prepareSampler1> = prepareSampler1(
     chain,
     s,
+    false,
   );
   if (!prepared.success) return prepared;
   return {

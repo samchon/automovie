@@ -108,6 +108,25 @@ describe("prepareWithin", () => {
   const crossed: IAutoMovieMotionHumanColliders.IPlaced[] = place(CROSSING);
   const free: IAutoMovieMotionHumanAuditTangleModel.IModel = model(place(CROSSING + 1));
 
+  test("binds neutral contact geometry only when a pair can meet", () => {
+    let rests: number = 0;
+    const read = prepareWithin({
+      ...free,
+      get rest(): IAutoMovieMotionHumanAuditTangleModel.IModel["rest"] {
+        ++rests;
+        return free.rest;
+      },
+    }, []);
+    assert.deepEqual(pairs(read(place(CROSSING + 1), [])), []);
+    assert.equal(rests, 0);
+    const overlap = pairs(read(crossed, []));
+    assert.equal(overlap.length, 1);
+    const bound: number = rests;
+    assert.ok(bound > 0);
+    assert.deepEqual(pairs(read(crossed, [])), overlap);
+    assert.equal(rests, bound);
+  });
+
   test("keeps the deepest probe only when individual depths are not requested", () => {
     const cube: IAutoMovieMotionHumanColliders.IPlaced = crossed[0]!;
     const peak: ReturnType<ReturnType<typeof prepareMotionHumanAuditProbes>> =
@@ -144,6 +163,28 @@ describe("prepareWithin", () => {
     for (const [index, expected] of [0.03, 0.01, 0].entries()) {
       assert.ok(Math.abs(values[index]! - expected) <= ROUNDING);
       if (expected > 0) assert.ok(room[index]! >= expected);
+    }
+  });
+
+  test("keeps the sphere margin even outside a convex hull's box", () => {
+    const cube: IAutoMovieMotionHumanColliders.IPlaced = crossed[0]!;
+    const hull: IAutoMoviePhysicalShape = {
+      id: "cube",
+      kind: "hull",
+      material: "skin",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+      points: corners(CUBE),
+    };
+    const x: number[] = [0.03, HALF, 0.08, 0.10];
+    const room: Float64Array = new Float64Array(x.length);
+    const depths: Float64Array = prepareMotionHumanAuditDepths([hull])(cube)(
+      x.map((value) => ({ x: value, y: 0, z: 0 })),
+      cube,
+      room,
+    );
+    for (const [i, value] of x.entries()) {
+      assert.ok(Math.abs(depths[i]! - Math.max(0, HALF - value)) <= ROUNDING);
+      assert.ok(Math.abs(room[i]! - (Math.sqrt(3) * HALF - value)) <= ROUNDING);
     }
   });
 

@@ -10,6 +10,29 @@ function close(actual: readonly number[], expected: readonly number[]): void {
 }
 
 describe("basis", () => {
+  test("reuses equal fractional weights across spans and preserves signed zero", () => {
+    const phases = new Map<number, number[]>();
+    const [i, first] = basis(0.25, 4, false, phases);
+    const [j, second] = basis(2.25, 7, false, phases);
+    assert.equal(i, 0);
+    assert.equal(j, 2);
+    assert.equal(second, first);
+    assert.equal(phases.size, 1);
+    const positive = basis(0, 4, false, phases);
+    const negative = basis(-0, 4, false, phases);
+    assert.ok(Object.is(positive[1][3], 0));
+    assert.ok(Object.is(negative[1][3], -0));
+    assert.notEqual(basis(0.25, 4, false)[1], first);
+  });
+
+  test("point reads keep the same interval and weights without a slope row", () => {
+    for (const x of [0, 0.25, 1.5, 2.75, 4]) {
+      const [index, weights] = basis(x, 7);
+      assert.deepEqual(basis(x, 7, false), [index, weights, null]);
+      assert.deepEqual(basis(x, 7, true), basis(x, 7));
+    }
+  });
+
   test("reads the uniform cubic B-spline weights and slopes at a knot", () => {
     const [i, w, d] = basis(0, 7);
     assert.equal(i, 0);

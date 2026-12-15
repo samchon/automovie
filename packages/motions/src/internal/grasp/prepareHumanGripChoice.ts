@@ -48,8 +48,10 @@ import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
 import type { IHumanGripPriority } from "./IHumanGripPriority";
 import { graspPlacement } from "./graspPlacement";
 import { prepareAxialGripTurns } from "./prepareAxialGripTurns";
+import { prepareFixedGraspPlacements } from "./prepareFixedGraspPlacements";
 import { prepareGraspDemandGrip } from "./prepareGraspDemandGrip";
 import { prepareGraspDemandKey } from "./prepareGraspDemandKey";
+import { prepareGraspStroke } from "./prepareGraspStroke";
 import { prepareGraspUse } from "./prepareGraspUse";
 import { prepareGraspUseGeometry } from "./prepareGraspUseGeometry";
 import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
@@ -195,6 +197,10 @@ export function prepareHumanGripChoice(
     ? undefined
     : prepareGraspDemandGrip(context, props.prop, side, context.entry.posture, frame);
   const demanded = demands === undefined ? undefined : prepareGraspDemandKey(body, side);
+  const measure: ReturnType<typeof prepareGraspStroke> =
+    demands !== undefined && props.course === undefined
+      ? prepareGraspStroke(context, side)
+      : (key: IAutoMovieMotionHumanGrasp.IKey) => key;
   const required: IAutoMovieMotionHumanGrasp.IReachableRequired | undefined =
     prepareUse === undefined && demands === undefined
       ? undefined
@@ -218,6 +224,11 @@ export function prepareHumanGripChoice(
               0,
             ),
         };
+  const fixedPlacements: ReturnType<typeof prepareFixedGraspPlacements> =
+    demands !== undefined && props.course === undefined &&
+    props.stances === undefined && props.use === undefined
+      ? prepareFixedGraspPlacements(context, side, posture, bend)
+      : {};
   const search: ReturnType<ReturnType<typeof prepareHumanGraspSearch>> =
     prepareHumanGraspSearch(body, side, true, props.stances)(posture, bend, required === undefined);
   const rides: readonly IAutoMovieRigidTransform[] = props.rides ?? [];
@@ -247,15 +258,15 @@ export function prepareHumanGripChoice(
               position: wrist.point,
               rotation: wrist.rotation,
             });
-            yield {
+            yield measure({
               posture,
               wrist: { point: carried.position, rotation: carried.rotation },
               bend,
-            };
+            });
           }
           if (props.course !== undefined) yield* props.course(wrist, shown);
           if (demands !== undefined && gripOf !== undefined && demanded !== undefined)
-            for (const pose of demands(gripOf(shown))) yield demanded(pose);
+            for (const pose of demands(gripOf(shown))) yield measure(demanded(pose), pose);
         };
   // Deduplicate digit closure by wrist coordinates within this preparation
   // call so candidate screening and search never close the same wrist twice.
@@ -298,7 +309,7 @@ export function prepareHumanGripChoice(
       required,
       closes,
       required !== undefined
-        ? { worstKey: true, ...(props.course === undefined ? { handJudge: true } : {}) }
+        ? { ...fixedPlacements, worstKey: true, ...(props.course === undefined ? { handJudge: true } : {}) }
         : nearest
           ? {
               carryTolerance: tolerance,

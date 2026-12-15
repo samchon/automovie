@@ -98,8 +98,12 @@ export namespace AutoMovieCorePhysicalAngularMomentumIntegrator {
    *
    * The smart integrator on, `K_i` 2.0 and a 0.06 m/s stuck threshold; leak
    * ratio 1.0 and an unbounded maximum (`IntegratorGains` l.7-9).
+   *
+   * @returns A new gain record on each call.
    */
-  export const ZULU: Readonly<IGains> = ANGULAR_MOMENTUM_INTEGRATOR_ZULU;
+  export function zulu(): IGains {
+    return { ...ANGULAR_MOMENTUM_INTEGRATOR_ZULU };
+  }
 
   /**
    * Create an integrator, not stuck and with a zero integral.

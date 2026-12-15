@@ -119,6 +119,23 @@ function analyticEllipseHessian(
 }
 
 describe("engineViewChain D0/D1/D2 kernels", (): void => {
+  test("prepares first derivatives during the validated arc pass", (): void => {
+    const input: IAutoMovieViewChain.IFieldInput = makeAnalyticEllipseInput();
+    let reads: number = 0;
+    Object.defineProperty(input.shoulders[0]!, 0, {
+      get(): number { ++reads; return E; },
+    });
+    const prepared: ReturnType<typeof jet1Into> = jet1Into(input);
+    assert.ok(prepared.success);
+    const out: Float64Array = new Float64Array(5);
+    for (const phase of [0, Math.PI, Math.PI / 2, 0]) {
+      assert.ok(prepared.value(phase, out, 0));
+      assert.ok(Math.abs(out[2]! - (phase === Math.PI / 2 ? 2 : 3)) < 1e-12);
+    }
+    // One premise check and one arc construction, independent of ray count.
+    assert.equal(reads, 2);
+  });
+
   test("point, pointInto, and ringPoints match read bit-for-bit across monotone, wrapped, and shuffled phases", (): void => {
     const fieldInput: IAutoMovieViewChain.IFieldInput = makeAsymmetricInput();
     const section: IAutoMovieViewChain.ISection = of(primal(fieldInput));

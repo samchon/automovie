@@ -286,6 +286,9 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
     if (count === 0) return;
     distances.fill(Infinity);
     ids.fill(-1);
+    // The unused tail already holds sentinels. Grow the sorted prefix by
+    // one donor per insertion until the last slot becomes the cutoff.
+    let insertionEnd: number = 0;
     const px: number = point[0];
     const py: number = point[1];
     const pz: number = point[2];
@@ -308,7 +311,8 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
           const vertex: number = leafSource[k]!;
           const worst: number = distances[limit]!;
           if (squared < worst || (squared === worst && vertex < ids[limit]!)) {
-            let at: number = limit;
+            let at: number = insertionEnd;
+            if (insertionEnd < limit) ++insertionEnd;
             while (
               at > 0 &&
               (distances[at - 1]! > squared ||

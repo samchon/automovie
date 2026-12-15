@@ -216,7 +216,7 @@ export function prepareWallBreak<WallLink extends string>(
         projectile: {
           origin: frame.position,
           velocity,
-          gravity: AutoMovieCoreGravity.DOWN,
+          gravity: AutoMovieCoreGravity.down(),
           attitude: { kind: "fixed", rotation },
         },
         radius: 0,

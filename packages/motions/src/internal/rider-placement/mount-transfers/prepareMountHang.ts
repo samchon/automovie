@@ -75,6 +75,12 @@ export function prepareMountHang(
   }
   const earlier: IMountAdmission | undefined = handover?.mount;
   if (handover !== undefined) handover.mount = undefined;
+  // An admitted seated key already proved both feet bear on this exact
+  // material. The other iron can move between probes, so compare each scene.
+  function bearsFoot(side: AutoMovieHumanSide, material: IPrepareMountMaterialSeatContext): boolean {
+    return (earlier !== undefined && sameMountInputs(earlier, body, frame, material)) ||
+      foothold(side, material) !== undefined;
+  }
   function fit(material: IPrepareMountMaterialSeatContext): IPrepareCoupledMountResult {
     if (earlier !== undefined && sameMountInputs(earlier, body, frame, material)) {
       if (handover !== undefined) handover.mount = earlier;
@@ -204,7 +210,7 @@ export function prepareMountHang(
       );
       continue;
     }
-    if (foothold(side, rest) !== undefined) {
+    if (bearsFoot(side, rest)) {
       state[swing.id] = 0;
       continue;
     }
@@ -229,7 +235,7 @@ export function prepareMountHang(
         );
         return false;
       }
-      return foothold(side, observed.value) !== undefined;
+      return bearsFoot(side, observed.value);
     }
     const extended: ReturnType<typeof material> = material(most);
     warnings.push(...(extended.warnings ?? []));
@@ -237,7 +243,7 @@ export function prepareMountHang(
       errors.push(...extended.errors);
       continue;
     }
-    if (extended.value === undefined || foothold(side, extended.value) === undefined) {
+    if (extended.value === undefined || !bearsFoot(side, extended.value)) {
       errors.push(mountFootrestError(
         rest,
         `the ${side} iron gives its foot no bearing foothold within its ${most} degree swing from the barrel`,

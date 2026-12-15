@@ -379,6 +379,26 @@ describe("createHumanSkinContactWorkerPool", (): void => {
             },
           );
           assert.equal(finishes, 1);
+          // A failed callback must drain exactly the workers dispatched for
+          // the wave, including a single nonzero bucket in a larger pool.
+          if (workerCount > 0)
+            assert.throws(
+              (): void => {
+                executor.withBakeContext(
+                  context,
+                  (sampleWave) => sampleWave([requests[1]!]),
+                  (pending): void => {
+                    assert.equal(typeof pending(), "boolean");
+                    assert.throws(
+                      (): void => { executor.fitRegions(input); },
+                      /already in use/u,
+                    );
+                    throw new Error("face preparation failed");
+                  },
+                );
+              },
+              /face preparation failed/u,
+            );
           const samples = executor.withBakeContext(context, (sampleWave) =>
             sampleWave(requests),
           );

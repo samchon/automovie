@@ -9,14 +9,30 @@ import type {
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
+import type { ISolidMeshAppendCursor } from "../solid-mesh/ISolidMeshAppendCursor";
 import { solidMeshFace } from "../solid-mesh/solidMeshFace";
 
 export function solidBodyDraw(
   body: IAutoMovieSolidBody.IBody,
   profiler?: IRealizationProfiler,
   readings?: WeakMap<IAutoMovieSolidSurface, ISolidGridReadings>,
+  appendOnly: boolean = false,
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[][], IAutoMovieSolidMesh.IDrawError> {
   const open: IAutoMovieSolidMesh.IOpen[][] = [];
+  // Public callers may edit earlier triangles between surface reads.
+  const cursor: ISolidMeshAppendCursor | undefined = appendOnly
+    ? { largest: -1, offset: 0, occupied: new Set(), directed: new Map() }
+    : undefined;
+  if (cursor !== undefined)
+    for (const face of body.faces) {
+      for (const cycle of face.cycles)
+        for (const id of cycle.vertices)
+          if (id > cursor.largest) cursor.largest = id;
+      if (face.meshLoops !== undefined)
+        for (const loop of face.meshLoops)
+          for (const id of loop.vertices)
+            if (id > cursor.largest) cursor.largest = id;
+    }
   const errors: IAutoMovieSolidMesh.IDrawError[] = [];
   for (const f of body.faces) {
     const verticesBefore: number =
@@ -40,13 +56,13 @@ export function solidBodyDraw(
     const sampled: ISolidGridReadings | undefined = readings?.get(f.surface);
     const result: ReturnType<typeof solidMeshFace> =
       profiler === undefined
-        ? solidMeshFace(body.mesh, faceInput, undefined, sampled)
+        ? solidMeshFace(body.mesh, faceInput, undefined, sampled, cursor)
         : profiler.measure(
             "mesh.draw",
             f.surface.name,
             "face",
             (): ReturnType<typeof solidMeshFace> =>
-              solidMeshFace(body.mesh, faceInput, profiler, sampled),
+              solidMeshFace(body.mesh, faceInput, profiler, sampled, cursor),
           );
     if (sampled !== undefined) readings?.delete(f.surface);
     if (profiler !== undefined) {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftChain } from "../../../geometry/loft/AutoMovieCoreLoftChain";
+import { ring as readRing } from "../engineLoftChain/ring";
 import { PROBES } from "./PROBES";
 import type { Ring } from "./Ring";
 
@@ -27,6 +27,10 @@ export function bisect(
   rings?: Map<number, Ring>,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const probes: readonly number[] = PROBES_PHASES;
+  // Every station uses this same finite phase grid. Release all relief
+  // weights together at the end of this chain's subdivision.
+  const phaseWeights: Map<number, number[]> | undefined =
+    chain.reliefs?.length ? new Map<number, number[]>() : undefined;
   const tolSq: number = tolerance < 0 ? -1 : tolerance * tolerance;
   const marks: number[] = [
     from,
@@ -38,10 +42,11 @@ export function bisect(
   const out: number[] = [from];
   const warnings: IAutoMovieGeometryError[] = [];
   function at(s: number): IAutoMovieResult<Ring, IAutoMovieGeometryError, null> {
-    const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
+    const ring: ReturnType<typeof readRing> = readRing(
       chain,
       s,
       probes,
+      phaseWeights,
     );
     if (ring.warnings !== undefined) warnings.push(...ring.warnings);
     if (ring.success && rings !== undefined) rings.set(s, ring.value);

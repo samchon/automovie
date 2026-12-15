@@ -36,7 +36,7 @@ export function prepareCannonShot<Link extends string>(
   const speed: number = props.muzzleSpeed ?? launch.speed;
   const gravity: IAutoMovieVector3 =
     props.gravity === undefined
-      ? { ...AutoMovieCoreGravity.DOWN }
+      ? AutoMovieCoreGravity.down()
       : { ...props.gravity };
   const groundHeight: number = ground.height ?? 0;
   const friction: number = ground.friction ?? 0;

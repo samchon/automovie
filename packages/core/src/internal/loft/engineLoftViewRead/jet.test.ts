@@ -32,9 +32,23 @@ const bounded: IAutoMovieViewOutline.IOutline = (() => {
 })();
 
 describe("jet", () => {
+  test("reads a physical jet without classifying the station within the knot domain", () => {
+    let reads: number = 0;
+    const outline: IAutoMovieViewOutline.IOutline = {
+      ...line,
+      get domain(): IAutoMovieViewOutline.IOutline["domain"] {
+        ++reads;
+        return line.domain;
+      },
+    };
+    const result: ReturnType<typeof jet> = jet(outline, 5, (): never => assert.fail("unexpected label"), 0);
+    assert.ok(result.success && Math.abs(result.value[0] - 3) < 1e-12);
+    assert.equal(reads, 0);
+  });
+
   test("reads a line's value, slope and zero curvature", () => {
     for (const s of [0, 3.5, 10]) {
-      const out: IAutoMovieViewSectionField.IStationJet = requireGeometryValue(jet(line, s, "extent 0"));
+      const out: IAutoMovieViewSectionField.IStationJet = requireGeometryValue(jet(line, s, (): never => assert.fail("unexpected label"), 0));
       assert.ok(Math.abs(out[0] - (2 + 0.2 * s)) < 1e-12, `${s}`);
       assert.ok(Math.abs(out[1] - 0.2) < 1e-12, `${s}`);
       assert.ok(Math.abs(out[2]) < 1e-12, `${s}`);
@@ -42,6 +56,6 @@ describe("jet", () => {
   });
 
   test("names the outline in a refusal outside its domain", () => {
-    assert.match(readMissingGeometryRefusal(jet(bounded, 11.5, "extent 2")), /^extent 2: /);
+    assert.match(readMissingGeometryRefusal(jet(bounded, 11.5, (q: number): string => `extent ${q}`, 2)), /^extent 2: /);
   });
 });

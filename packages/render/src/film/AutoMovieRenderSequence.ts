@@ -2,7 +2,11 @@ import type {
   IAutoMoviePlanChunkedSequenceRenderProps,
   IAutoMoviePlanSequenceRenderProps,
   IAutoMovieRenderChunkPlan,
+  IAutoMovieSequenceRenderAdapters,
+  IAutoMovieSequenceRenderAndSeeRequest,
+  IAutoMovieSequenceRenderAndSeeResult,
   IAutoMovieSequenceRenderPlan,
+  IAutoMovieSequenceRenderResult,
 } from "@automovie/interface";
 
 import { planChunkedRenderSequence } from "../internal/chunked-sequence/planChunkedRenderSequence";
@@ -24,10 +28,19 @@ export namespace AutoMovieRenderSequence {
   }
 
   /** Capture prepared sequence samples in order and encode the planned frames. */
-  export const render: typeof renderInternal = renderInternal;
+  export function render(
+    plan: IAutoMovieSequenceRenderPlan,
+    adapters: IAutoMovieSequenceRenderAdapters,
+  ): Promise<IAutoMovieSequenceRenderResult> {
+    return renderInternal(plan, adapters);
+  }
 
   /** Render a sequence through the supplied host and retain its review artifact. */
-  export const renderAndSee: typeof renderAndSeeInternal = renderAndSeeInternal;
+  export function renderAndSee(
+    request: IAutoMovieSequenceRenderAndSeeRequest,
+  ): Promise<IAutoMovieSequenceRenderAndSeeResult> {
+    return renderAndSeeInternal(request);
+  }
 
   /**
    * Partition a prepared sequence into independently renderable frame ranges.

@@ -7,6 +7,7 @@ import { dividesBinary64 } from "./dividesBinary64";
 import { inverseJet } from "./inverseJet";
 import { jet } from "./jet";
 import { jetRepresentable } from "./jetRepresentable";
+import { parameterJetTerms } from "./parameterJetTerms";
 import { sameParameter } from "./sameParameter";
 import { transferSharedAngleJet } from "./transferSharedAngleJet";
 
@@ -68,11 +69,12 @@ export function transferJet(
       );
   }
   const inverse: [number, number] | null = inverseJet(target, station);
-  const forward: [number, number] | null = jet(source, station);
+  if (inverse === null) return null;
+  const terms: ReturnType<typeof parameterJetTerms> = parameterJetTerms(source, station);
+  const forward: [number, number] | null = jet(source, station, terms);
   if (
-    inverse === null ||
     forward === null ||
-    !jetRepresentable(source, station) ||
+    !jetRepresentable(source, station, terms) ||
     !AutoMovieCoreMath.fitsBinary64Product(forward[0], inverse[0]) ||
     !AutoMovieCoreMath.fitsBinary64Product(inverse[0], inverse[0]) ||
     !AutoMovieCoreMath.fitsBinary64Product(

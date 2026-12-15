@@ -5,6 +5,36 @@ import { test } from "vitest";
 import { prepareSkinStrain } from "./prepareSkinStrain";
 import { prepareStretchLimit } from "./prepareStretchLimit";
 
+test("reads the base triangle once per pose across stretch iterations", (): void => {
+  const limit: ReturnType<ReturnType<typeof prepareStretchLimit>> =
+    prepareStretchLimit(
+      new Int32Array([0, 1, 2]),
+      new Float64Array([1, 0, 1]),
+      new Float64Array([0.5]),
+      new Int32Array([1, 2]),
+      new Float64Array([0, 1, 1]),
+      new Int32Array([0, 1, 2]),
+      new Float64Array(3),
+      2,
+    )();
+  const base: Float64Array = new Float64Array([0, 0, 0, 3, 0, 0, 0, 1, 0]);
+  let reads: number = 0;
+  const positions: Float64Array = new Proxy(base, {
+    get(target: Float64Array, key: string | symbol): unknown {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+      return Reflect.get(target, key, target);
+    },
+  });
+  for (const width of [3, 1, 4]) {
+    base[3] = width;
+    reads = 0;
+    const shift: Float64Array = new Float64Array(9);
+    limit(positions, shift, new Float64Array(9));
+    assert.ok(Math.abs(width + shift[3]! - Math.min(width, 2)) < 1e-7);
+    assert.equal(reads, 9);
+  }
+});
+
 test("preserves a regular in-plane turn and repairs reversed winding only in a defined frame", (): void => {
   const r: number = 0.1;
   const height: number = r * Math.sqrt(3) / 2;

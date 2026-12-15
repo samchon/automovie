@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { APPLIANCE_BANDS } from "../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
 import { createApplianceArchetype } from "../../internal/mounted-fixtures/createApplianceArchetype";
@@ -99,7 +100,9 @@ export namespace AutoMovieArchetypeAppliance {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof fixtureDrawAppliance = fixtureDrawAppliance;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = fixtureDrawAppliance;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside

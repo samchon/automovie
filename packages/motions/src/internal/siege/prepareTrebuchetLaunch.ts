@@ -291,7 +291,7 @@ export function prepareTrebuchetLaunch<
       projectile: {
         origin: pouchAtLaunch.position,
         velocity: launchVelocity,
-        gravity: AutoMovieCoreGravity.DOWN,
+        gravity: AutoMovieCoreGravity.down(),
         attitude: { kind: "fixed", rotation: pouchAtLaunch.rotation },
       },
       radius: stoneRadius,

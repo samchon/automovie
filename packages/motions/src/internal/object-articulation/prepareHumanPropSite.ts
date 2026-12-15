@@ -30,6 +30,7 @@ export function prepareHumanPropSite(
   t: number,
   sampled?: IHumanPerformancePropSnapshot,
   named?: IAutoMovieAffordance,
+  carrier?: IAutoMovieRigidTransform,
 ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null> {
   const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
   const { subject }: IAutoMovieMotionHumanProp = prop;
@@ -46,8 +47,10 @@ export function prepareHumanPropSite(
     t: number,
     sampled?: IHumanPerformancePropSnapshot,
     named?: IAutoMovieAffordance,
+    carrier?: IAutoMovieRigidTransform,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null> => {
-    const world: IAutoMovieRigidTransform = sampled?.frame ?? frame(t);
+    // The carrier alone supplies no articulation or named material.
+    const world: IAutoMovieRigidTransform = sampled?.frame ?? carrier ?? frame(t);
     const travel: Readonly<Record<string, number>> | undefined =
       sampled?.traveled === true
         ? sampled.travel

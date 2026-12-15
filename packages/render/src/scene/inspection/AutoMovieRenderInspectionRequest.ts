@@ -1,6 +1,7 @@
 import type {
   IAutoMovieInspectionRequest,
   IAutoMovieInspectionView,
+  IAutoMovieListInspectionKindsProps,
 } from "@automovie/interface";
 
 import { formatInspectionRequest } from "../../internal/inspection-identity/formatInspectionRequest";
@@ -38,7 +39,12 @@ export namespace AutoMovieRenderInspectionRequest {
    *
    * Declared-only kinds have no default colour until observed.
    */
-  export const listKindOptions: typeof listKindOptionsInternal = listKindOptionsInternal;
+  export function listKindOptions(
+    props: IAutoMovieListInspectionKindsProps,
+    declared?: readonly string[],
+  ): ReadonlyMap<string, number | undefined> {
+    return listKindOptionsInternal(props, declared);
+  }
 
   /**
    * Read the inspection grammar shared by address queries and the CLI.

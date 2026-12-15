@@ -8,10 +8,10 @@ import type {
   IAutoMovieViewConic,
 } from "@automovie/interface";
 
-import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
 import { CHAIN_RAY_HIT } from "../../conic/engineViewChain/CHAIN_RAY_HIT";
 import type { ICompiledChainSection } from "../../conic/engineViewChain/ICompiledChainSection";
-import { compileChainSection } from "../../conic/engineViewChain/compileChainSection";
+import { locateCompiledArc } from "../../conic/engineViewChain/locateCompiledArc";
+import { of as prepareChain } from "../../conic/engineViewChain/of";
 import { solveCompiledArcRay } from "../../conic/engineViewChain/solveCompiledArcRay";
 import { point as conicPoint } from "../../conic/engineViewConic/point";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
@@ -41,13 +41,10 @@ export function point(
       null
     > = controls0(inputs);
     if (!mapped.success) return mapped;
-    const section: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
-      mapped.value,
-    );
-    if (section.fault !== null) return refuseGeometry("surface", section.fault);
-    const compiled: ICompiledChainSection | null = compileChainSection(section);
-    if (compiled === null)
-      return refuseGeometry("surface", "The split-quarter chain is faulted.");
+    const packed: IAutoMovieResult<ICompiledChainSection, IAutoMovieGeometryError, null> =
+      prepareChain(mapped.value, true);
+    if (!packed.success) return packed;
+    const compiled: ICompiledChainSection = packed.value;
     const twoPi: number = 2 * Math.PI;
     const firstPhase: number = compiled.first;
     const arcCount: number = compiled.count;
@@ -61,57 +58,8 @@ export function point(
         let offset: number = (phi - firstPhase) % twoPi;
         if (offset < 0) offset += twoPi;
         const p: number = firstPhase + offset;
-        // O(1) monotone cursor check across ascending ring phases, with exact binary-search fallback.
-        let index: number = cursor;
-        if (
-          !(
-            spanStart[index]! <= p &&
-            (index + 1 === arcCount || p < spanStart[index + 1]!)
-          )
-        ) {
-          if (
-            index + 1 < arcCount &&
-            spanStart[index + 1]! <= p &&
-            (index + 2 === arcCount || p < spanStart[index + 2]!)
-          ) {
-            index += 1;
-          } else {
-            let lo: number = 0;
-            let hi: number = arcCount - 1;
-            while (lo < hi) {
-              const mid: number = (lo + hi + 1) >> 1;
-              if (spanStart[mid]! <= p) lo = mid;
-              else hi = mid - 1;
-            }
-            index = lo;
-          }
-          cursor = index;
-        }
-        if (!solveCompiledArcRay(compiled, index, p, Math.cos(p), Math.sin(p)))
-          return refuseGeometry(
-            "surface",
-            "The split-quarter chain has no admitted phase reading.",
-            { path: "$input.phase", value: phi },
-          );
-        const arc: IAutoMovieViewChain.IArc =
-          section.arcs[CHAIN_RAY_HIT.index]!;
-        const t: number = CHAIN_RAY_HIT.t;
-        const u: number = 1 - t;
-        const b0: number = u * u;
-        const b1: number = 2 * arc.weight * u * t;
-        const b2: number = t * t;
-        const nx: number =
-          b0 * arc.start[0] + b1 * arc.control[0] + b2 * arc.end[0];
-        const ny: number =
-          b0 * arc.start[1] + b1 * arc.control[1] + b2 * arc.end[1];
-        const db0: number = -2 * u;
-        const db1: number = 2 * arc.weight * (u - t);
-        const db2: number = 2 * t;
-        const ntx: number =
-          db0 * arc.start[0] + db1 * arc.control[0] + db2 * arc.end[0];
-        const nty: number =
-          db0 * arc.start[1] + db1 * arc.control[1] + db2 * arc.end[1];
-        if (nx * nty - ny * ntx <= 0)
+        cursor = locateCompiledArc(spanStart, arcCount, p, cursor);
+        if (!solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p), true))
           return refuseGeometry(
             "surface",
             "The split-quarter chain has no admitted phase reading.",

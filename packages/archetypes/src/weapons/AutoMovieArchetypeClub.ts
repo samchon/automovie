@@ -1,4 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { createClubArchetype } from "../internal/seeded-parameters/createClubArchetype";
 import { CLUB_BUILD_BANDS } from "../internal/stage-prop-geometry/CLUB_BUILD_BANDS";
 import { CLUB_BUILD_BARREL } from "../internal/stage-prop-geometry/CLUB_BUILD_BARREL";
@@ -45,33 +47,32 @@ export namespace AutoMovieArchetypeClub {
    * A bat's barrel length, metres: about 10 in (Nathan, Smith and Russell 2026,
    * Introduction).
    */
-  export const BARREL: typeof CLUB_BUILD_BARREL = CLUB_BUILD_BARREL;
+  export const BARREL: number = CLUB_BUILD_BARREL;
 
   /**
    * The striking place from the tip, metres: a bat's sweet spot, 5 to 6 in from
    * the barrel's tip (Nathan, Smith and Russell 2026, Introduction).
    */
-  export const SWEET: typeof CLUB_BUILD_SWEET = CLUB_BUILD_SWEET;
+  export const SWEET: number = CLUB_BUILD_SWEET;
 
   /**
    * A bat's knob diameter, metres: about 2.0 in, read off the profile plotted
    * in Nathan, Smith and Russell 2026, Figure 2, not a stated number.
    */
-  export const KNOB: typeof CLUB_BUILD_KNOB = CLUB_BUILD_KNOB;
+  export const KNOB: number = CLUB_BUILD_KNOB;
 
   /**
    * A bat's knob length along the bat, metres. An estimate, not read at a
    * source.
    */
-  export const KNOB_LENGTH: typeof CLUB_BUILD_KNOB_LENGTH =
-    CLUB_BUILD_KNOB_LENGTH;
+  export const KNOB_LENGTH: number = CLUB_BUILD_KNOB_LENGTH;
 
   /**
    * The run of a bat's handle two hands take, one above the other, metres. An
    * estimate, not read at a source; a handle shorter than this above the knob
    * is held over all of it.
    */
-  export const HANDS: typeof CLUB_BUILD_HANDS = CLUB_BUILD_HANDS;
+  export const HANDS: number = CLUB_BUILD_HANDS;
 
   /**
    * The affordance ids:
@@ -99,7 +100,9 @@ export namespace AutoMovieArchetypeClub {
   export type Dimension = "length" | "diameter" | "handleDiameter" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof CLUB_BUILD_UNITS = CLUB_BUILD_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = CLUB_BUILD_UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -157,15 +160,29 @@ export namespace AutoMovieArchetypeClub {
   }
 
   /** The band of each free dimension a kind's model leaves, by kind. */
-  export const BANDS: typeof CLUB_BUILD_BANDS = CLUB_BUILD_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = CLUB_BUILD_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {
     /** The named producer for the saved `bat` selector. */
-    bat: typeof AutoMovieArchetypeBaseballBat.create;
+    bat: (
+      params?: AutoMovieArchetypeBaseballBat.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeBaseballBat.Affordance,
+      AutoMovieArchetypeBaseballBat.Dimension
+    >;
 
     /** The named producer for the saved `baton` selector. */
-    baton: typeof AutoMovieArchetypePracticeBaton.create;
+    baton: (
+      params?: AutoMovieArchetypePracticeBaton.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypePracticeBaton.Affordance,
+      AutoMovieArchetypePracticeBaton.Dimension
+    >;
   }
 
   /** The canonical producer for each saved kind. */

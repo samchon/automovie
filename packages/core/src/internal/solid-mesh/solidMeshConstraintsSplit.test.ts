@@ -8,6 +8,32 @@ import { solidMeshConstraintsSplit } from "./solidMeshConstraintsSplit";
 describe("solidMeshConstraintsSplit", () => {
   const period: number = 8;
 
+  test("keeps a vertical seam crossing inside a horizontal span", (): void => {
+    const chart: Map<number, AutoMovieVector2Tuple> = new Map([
+      [0, [0, 7]],
+      [1, [0, 1]],
+      [2, [-1, 0]],
+      [3, [1, 0]],
+    ]);
+    const segments: Parameters<typeof solidMeshConstraintsSplit>[1] = [
+      { a: 0, b: 1, turn: 1 },
+      { a: 2, b: 3, turn: 0 },
+    ];
+    const missing = solidMeshConstraintsSplit(chart, segments, period);
+    assert(!missing.success);
+    assert.match(readGeometryFailureReason(missing), /subconstraints 0 and 1 cross/);
+
+    chart.set(4, [0, 0]);
+    const resolved = solidMeshConstraintsSplit(chart, segments, period);
+    assert(resolved.success);
+    assert.deepEqual(resolved.value, [
+      { a: 0, b: 4, turn: 1, sources: [0] },
+      { a: 1, b: 4, turn: 0, sources: [0] },
+      { a: 2, b: 4, turn: 0, sources: [1] },
+      { a: 3, b: 4, turn: 0, sources: [1] },
+    ]);
+  });
+
   test("splits a lifted crossing only when its shared vertex is supplied", (): void => {
     const chart: Map<number, AutoMovieVector2Tuple> = new Map([
       [0, [0, 7]],

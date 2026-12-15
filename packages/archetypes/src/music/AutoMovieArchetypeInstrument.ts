@@ -1,4 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { INSTRUMENT_BANDS } from "../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
@@ -193,7 +195,9 @@ export namespace AutoMovieArchetypeInstrument {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof INSTRUMENT_BUILD_UNITS = INSTRUMENT_BUILD_UNITS;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = INSTRUMENT_BUILD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -208,24 +212,56 @@ export namespace AutoMovieArchetypeInstrument {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof INSTRUMENT_BANDS = INSTRUMENT_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = INSTRUMENT_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {
     /** The named producer for the saved `uprightPiano` selector. */
-    uprightPiano: typeof AutoMovieArchetypeUprightPiano.create;
+    uprightPiano: (
+      params?: AutoMovieArchetypeUprightPiano.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeUprightPiano.Affordance,
+      AutoMovieArchetypeUprightPiano.Dimension
+    >;
 
     /** The named producer for the saved `guitar` selector. */
-    guitar: typeof AutoMovieArchetypeGuitar.create;
+    guitar: (
+      params?: AutoMovieArchetypeGuitar.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeGuitar.Affordance,
+      AutoMovieArchetypeGuitar.Dimension
+    >;
 
     /** The named producer for the saved `violin` selector. */
-    violin: typeof AutoMovieArchetypeViolin.create;
+    violin: (
+      params?: AutoMovieArchetypeViolin.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeViolin.Affordance,
+      AutoMovieArchetypeViolin.Dimension
+    >;
 
     /** The named producer for the saved `sideDrum` selector. */
-    sideDrum: typeof AutoMovieArchetypeSideDrum.create;
+    sideDrum: (
+      params?: AutoMovieArchetypeSideDrum.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeSideDrum.Affordance,
+      AutoMovieArchetypeSideDrum.Dimension
+    >;
 
     /** The named producer for the saved `bugle` selector. */
-    bugle: typeof AutoMovieArchetypeBugle.create;
+    bugle: (
+      params?: AutoMovieArchetypeBugle.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeBugle.Affordance,
+      AutoMovieArchetypeBugle.Dimension
+    >;
   }
 
   /** The canonical producer for each saved kind. */

@@ -12,11 +12,20 @@ import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieC
  * The support polygon, the support left while a limb swings, the capture
  * region and the weight's split, with no branch on limb count or anatomy;
  * the footfall pattern decides the steps. Points are world floor `(x, z)`,
- * metres; polygons are in the frame of {@link WORLD}.
+ * metres; polygons are in the frame of {@link world}.
  */
 export namespace AutoMovieCorePhysicalSupportSpanContacts {
-  /** The world-aligned frame every polygon here is in. */
-  export const WORLD: AutoMovieCorePhysicalPlanarPolygon.IFrame = PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD;
+  /**
+   * The world-aligned frame every polygon here is in.
+   *
+   * @returns A new frame, with new nested points, on each call.
+   */
+  export function world(): AutoMovieCorePhysicalPlanarPolygon.IFrame {
+    return {
+      origin: { ...PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD.origin },
+      forward: { ...PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD.forward },
+    };
+  }
 
   /** A planted limb's contact on the floor. */
   export interface IContact {
@@ -40,7 +49,7 @@ export namespace AutoMovieCorePhysicalSupportSpanContacts {
    * The support polygon: the convex hull of the planted contacts' witnesses.
    *
    * @param contacts The planted contacts, any number.
-   * @returns The hull, in the frame of {@link WORLD}.
+   * @returns The hull, in the frame of {@link world}.
    */
   export function hull(contacts: readonly IContact[]): AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
     return hullPhysicalSupportSpanContacts(contacts);
@@ -60,7 +69,7 @@ export namespace AutoMovieCorePhysicalSupportSpanContacts {
     return remainingPhysicalSupportSpanContacts(contacts, swing);
   }
 
-  /** A disc the swinging limb can reach, in the frame of {@link WORLD}. */
+  /** A disc the swinging limb can reach, in the frame of {@link world}. */
   export interface IReach {
     /** Its centre. */
     center: AutoMovieCorePhysicalPlanarPolygon.IPoint;
@@ -79,9 +88,9 @@ export namespace AutoMovieCorePhysicalSupportSpanContacts {
    * the support leaves the discs' intersection alone.
    *
    * @param input The remaining support polygon and the capture point, in the
-   *   frame of {@link WORLD}, the pendulum's rate, per second, and the discs
+   *   frame of {@link world}, the pendulum's rate, per second, and the discs
    *   the swinging limb can reach.
-   * @returns The reader of the region, in the frame of {@link WORLD}, with a
+   * @returns The reader of the region, in the frame of {@link world}, with a
    *   swing time left, seconds; empty when there is none.
    */
   export function prepareCaptureRegion(
@@ -135,10 +144,10 @@ export namespace AutoMovieCorePhysicalSupportSpanContacts {
 
   /** The `input` argument of `prepareCaptureRegion`. */
   export interface ICaptureRegionInput {
-    /** The remaining support polygon, in the frame of {@link WORLD}. */
+    /** The remaining support polygon, in the frame of {@link world}. */
     polygon: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[];
 
-    /** The capture point, in the frame of {@link WORLD}. */
+    /** The capture point, in the frame of {@link world}. */
     capture: AutoMovieCorePhysicalPlanarPolygon.IPoint;
 
     /** The pendulum's rate, per second. */

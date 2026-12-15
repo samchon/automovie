@@ -42,141 +42,35 @@ export function jets(
   IAutoMovieGeometryError,
   null
 > {
+  const K: number = input.points.length;
+  let stationOnly: boolean =
+    K >= 3 && input.tangents.length === K && input.shoulders.length === K;
+  for (let j: number = 0; stationOnly && j < K; ++j) {
+    const [x, y] = input.points[j]!;
+    const [tx, ty] = input.tangents[j]!;
+    stationOnly =
+      isFiniteStationOnlyJet(x) &&
+      isFiniteStationOnlyJet(y) &&
+      isFiniteStationOnlyJet(tx) &&
+      isFiniteStationOnlyJet(ty) &&
+      isFiniteStationOnlyJet(input.shoulders[j]!);
+  }
   const compiledResult: IAutoMovieResult<
     ICompiledChainSection,
     IAutoMovieGeometryError,
     null
-  > = compileChainField(input);
+  > = compileChainField(input, stationOnly ? 2 : 0);
   if (!compiledResult.success) return compiledResult;
   const compiled: ICompiledChainSection = compiledResult.value;
-  const K: number = compiled.count;
   const first: number = compiled.first;
   const spanStart: Float64Array = compiled.spanStart;
 
-  let stationOnly: boolean = true;
-  for (let j: number = 0; j < K; ++j) {
-    const pt: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-      input.points[j]!;
-    const tg: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-      input.tangents[j]!;
-    if (
-      !isFiniteStationOnlyJet(pt[0]) ||
-      !isFiniteStationOnlyJet(pt[1]) ||
-      !isFiniteStationOnlyJet(tg[0]) ||
-      !isFiniteStationOnlyJet(tg[1]) ||
-      !isFiniteStationOnlyJet(input.shoulders[j]!)
-    ) {
-      stationOnly = false;
-      break;
-    }
-  }
-
   if (stationOnly) {
-    // Prepare station-only piece jets `[v, dv/ds, d2v/ds2]` directly in scalar
-    // registers into a single packed Float64Array(21 * K), avoiding intermediate
-    // AD jet tuples and 21 separate typed-array allocations while preserving
-    // exact IEEE-754 operation parity with AD.
-    const data: Float64Array = new Float64Array(21 * K);
-    for (let j: number = 0; j < K; ++j) {
-      const k: number = j + 1 === K ? 0 : j + 1;
-      const P0: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-        input.points[j]!;
-      const T0: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-        input.tangents[j]!;
-      const P2: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-        input.points[k]!;
-      const T2: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet] =
-        input.tangents[k]!;
-      const sh: IAutoMovieConicFieldJet.IJet = input.shoulders[j]!;
-
-      const x0_0: number = P0[0][0];
-      const x0_1: number = P0[0][1];
-      const x0_3: number = P0[0][3];
-      const y0_0: number = P0[1][0];
-      const y0_1: number = P0[1][1];
-      const y0_3: number = P0[1][3];
-      const t0x_0: number = T0[0][0];
-      const t0x_1: number = T0[0][1];
-      const t0x_3: number = T0[0][3];
-      const t0y_0: number = T0[1][0];
-      const t0y_1: number = T0[1][1];
-      const t0y_3: number = T0[1][3];
-      const x2_0: number = P2[0][0];
-      const x2_1: number = P2[0][1];
-      const x2_3: number = P2[0][3];
-      const y2_0: number = P2[1][0];
-      const y2_1: number = P2[1][1];
-      const y2_3: number = P2[1][3];
-      const t2x_0: number = T2[0][0];
-      const t2x_1: number = T2[0][1];
-      const t2x_3: number = T2[0][3];
-      const t2y_0: number = T2[1][0];
-      const t2y_1: number = T2[1][1];
-      const t2y_3: number = T2[1][3];
-
-      const dx0: number = x2_0 - x0_0;
-      const dx1: number = x2_1 - x0_1;
-      const dx3: number = x2_3 - x0_3;
-      const dy0: number = y2_0 - y0_0;
-      const dy1: number = y2_1 - y0_1;
-      const dy3: number = y2_3 - y0_3;
-
-      const num0: number = dx0 * t2y_0 - dy0 * t2x_0;
-      const num1: number =
-        dx1 * t2y_0 + dx0 * t2y_1 - (dy1 * t2x_0 + dy0 * t2x_1);
-      const num3: number =
-        dx3 * t2y_0 +
-        2 * dx1 * t2y_1 +
-        dx0 * t2y_3 -
-        (dy3 * t2x_0 + 2 * dy1 * t2x_1 + dy0 * t2x_3);
-
-      const den0: number = t0x_0 * t2y_0 - t0y_0 * t2x_0;
-      const den1: number =
-        t0x_1 * t2y_0 + t0x_0 * t2y_1 - (t0y_1 * t2x_0 + t0y_0 * t2x_1);
-      const den3: number =
-        t0x_3 * t2y_0 +
-        2 * t0x_1 * t2y_1 +
-        t0x_0 * t2y_3 -
-        (t0y_3 * t2x_0 + 2 * t0y_1 * t2x_1 + t0y_0 * t2x_3);
-
-      const a0: number = num0 / den0;
-      const a1: number = (num1 - a0 * den1) / den0;
-      const a3: number = (num3 - 2 * a1 * den1 - a0 * den3) / den0;
-
-      const sh0: number = sh[0];
-      const sh1: number = sh[1];
-      const sh3: number = sh[3];
-      const omsh0: number = 1 - sh0;
-      const omsh1: number = 0 - sh1;
-      const omsh3: number = 0 - sh3;
-      const wj0: number = sh0 / omsh0;
-      const wj1: number = (sh1 - wj0 * omsh1) / omsh0;
-      const wj3: number = (sh3 - 2 * wj1 * omsh1 - wj0 * omsh3) / omsh0;
-
-      const base: number = j * 21;
-      data[base] = x0_0;
-      data[base + 1] = x0_1;
-      data[base + 2] = x0_3;
-      data[base + 3] = y0_0;
-      data[base + 4] = y0_1;
-      data[base + 5] = y0_3;
-      data[base + 6] = x0_0 + a0 * t0x_0;
-      data[base + 7] = x0_1 + (a1 * t0x_0 + a0 * t0x_1);
-      data[base + 8] = x0_3 + (a3 * t0x_0 + 2 * a1 * t0x_1 + a0 * t0x_3);
-      data[base + 9] = y0_0 + a0 * t0y_0;
-      data[base + 10] = y0_1 + (a1 * t0y_0 + a0 * t0y_1);
-      data[base + 11] = y0_3 + (a3 * t0y_0 + 2 * a1 * t0y_1 + a0 * t0y_3);
-      data[base + 12] = x2_0;
-      data[base + 13] = x2_1;
-      data[base + 14] = x2_3;
-      data[base + 15] = y2_0;
-      data[base + 16] = y2_1;
-      data[base + 17] = y2_3;
-      data[base + 18] = wj0;
-      data[base + 19] = wj1;
-      data[base + 20] = wj3;
-    }
-
+    // One primal row and two derivative rows per arc. The end derivatives
+    // are the following arc's start, including at the closing seam.
+    const data: Float64Array = compiled.arcs;
+    const derivativeOffset: number = 8 * K;
+    const block: number = 5 * K;
     let cursor: number = 0;
     const value: (phi: number) => IAutoMovieViewChain.IReading | null = (
       phi: number,
@@ -187,7 +81,9 @@ export function jets(
       cursor = locateCompiledArc(spanStart, K, p, cursor);
       if (!solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p)))
         return null;
-      const base: number = CHAIN_RAY_HIT.index * 21;
+      const arc: number = CHAIN_RAY_HIT.index * 8;
+      const base: number = derivativeOffset + CHAIN_RAY_HIT.index * 5;
+      const next: number = CHAIN_RAY_HIT.index + 1 === K ? derivativeOffset : base + 5;
       const t: number = CHAIN_RAY_HIT.t;
       const u: number = 1 - t;
 
@@ -200,9 +96,9 @@ export function jets(
       const ut2: number = -t + u;
       const ut5: number = -2;
 
-      const wj0: number = data[base + 18]!;
-      const wj1: number = data[base + 19]!;
-      const wj3: number = data[base + 20]!;
+      const wj0: number = data[arc + 7]!;
+      const wj1: number = data[base + 4]!;
+      const wj3: number = data[base + block + 4]!;
 
       const b1_0: number = 2 * (wj0 * ut0);
       const b1_1: number = 2 * (wj1 * ut0 + 0);
@@ -223,15 +119,15 @@ export function jets(
       const d5: number = b0_5 + b1_5 + b2_5;
 
       // Bx = (b0 * P0x + b1 * Ax + b2 * P2x) / den
-      const px0: number = data[base]!;
-      const px1: number = data[base + 1]!;
-      const px3: number = data[base + 2]!;
-      const axj0: number = data[base + 6]!;
-      const axj1: number = data[base + 7]!;
-      const axj3: number = data[base + 8]!;
-      const qx0: number = data[base + 12]!;
-      const qx1: number = data[base + 13]!;
-      const qx3: number = data[base + 14]!;
+      const px0: number = data[arc + 1]!;
+      const px1: number = data[base]!;
+      const px3: number = data[base + block]!;
+      const axj0: number = data[arc + 3]!;
+      const axj1: number = data[base + 2]!;
+      const axj3: number = data[base + block + 2]!;
+      const qx0: number = data[arc + 5]!;
+      const qx1: number = data[next]!;
+      const qx3: number = data[next + block]!;
 
       const nx0: number = b0_0 * px0 + b1_0 * axj0 + b2_0 * qx0;
       const nx1: number =
@@ -253,15 +149,15 @@ export function jets(
       const bx5: number = (nx5 - 2 * bx2 * d2 - bx0 * d5) / d0;
 
       // By = (b0 * P0y + b1 * Ay + b2 * P2y) / den
-      const py0: number = data[base + 3]!;
-      const py1: number = data[base + 4]!;
-      const py3: number = data[base + 5]!;
-      const ayj0: number = data[base + 9]!;
-      const ayj1: number = data[base + 10]!;
-      const ayj3: number = data[base + 11]!;
-      const qy0: number = data[base + 15]!;
-      const qy1: number = data[base + 16]!;
-      const qy3: number = data[base + 17]!;
+      const py0: number = data[arc + 2]!;
+      const py1: number = data[base + 1]!;
+      const py3: number = data[base + block + 1]!;
+      const ayj0: number = data[arc + 4]!;
+      const ayj1: number = data[base + 3]!;
+      const ayj3: number = data[base + block + 3]!;
+      const qy0: number = data[arc + 6]!;
+      const qy1: number = data[next + 1]!;
+      const qy3: number = data[next + block + 1]!;
 
       const ny0: number = b0_0 * py0 + b1_0 * ayj0 + b2_0 * qy0;
       const ny1: number =

@@ -15,6 +15,7 @@ import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry"
 import { admitPole } from "./admitPole";
 import { composeReliefBearing1 } from "./composeReliefBearing1";
 import { evalPreparedReliefNet1 } from "./evalPreparedReliefNet1";
+import { fillReliefStationBasis } from "./fillReliefStationBasis";
 import { prepareReliefStationEntries } from "./prepareReliefStationEntries";
 
 /**
@@ -84,6 +85,7 @@ export function prepareReliefPhaseStation(
           }
           continue;
         }
+        fillReliefStationBasis(entry);
         const [iv, wv, dv] = basis(
           (offset / entry.span) * (relief.columns - 3),
           relief.columns,

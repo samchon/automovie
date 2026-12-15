@@ -144,6 +144,17 @@ export function prepareMotionHumanAuditProbes(
             deepest = Math.max(deepest, -distance(point, point));
             continue;
           }
+          // A margin reader needs the sphere gap even for a probe
+          // outside the hull. Once that gap is accounted for, the
+          // padded hull box can still rule out every positive depth.
+          if (wantRoom) {
+            const b: number = s * 6;
+            if (
+              lx < bounds[b]! || lx > bounds[b + 3]! ||
+              ly < bounds[b + 1]! || ly > bounds[b + 4]! ||
+              lz < bounds[b + 2]! || lz > bounds[b + 5]!
+            ) continue;
+          }
           const planes: Float64Array = localHulls[s]!;
           let inside: number = Infinity;
           const planeLen: number = planes.length;

@@ -60,13 +60,31 @@ export namespace AutoMovieArchetypeBoat {
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */
   export const PRODUCERS = {
-    get rowboat(): typeof AutoMovieArchetypeRowboat.create {
+    get rowboat(): (
+      params?: AutoMovieArchetypeRowboat.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeRowboat.Affordance,
+      AutoMovieArchetypeRowboat.Dimension
+    > {
       return AutoMovieArchetypeRowboat.create;
     },
-    get canoe(): typeof AutoMovieArchetypeCanoe.create {
+    get canoe(): (
+      params?: AutoMovieArchetypeCanoe.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypeCanoe.Affordance,
+      AutoMovieArchetypeCanoe.Dimension
+    > {
       return AutoMovieArchetypeCanoe.create;
     },
-    get launch(): typeof AutoMovieArchetypePullingBoat.create {
+    get launch(): (
+      params?: AutoMovieArchetypePullingBoat.IParams,
+      seed?: number,
+    ) => AutoMovieArchetype.IConstruction<
+      AutoMovieArchetypePullingBoat.Affordance,
+      AutoMovieArchetypePullingBoat.Dimension
+    > {
       return AutoMovieArchetypePullingBoat.create;
     },
   } satisfies Readonly<Record<Kind, unknown>>;

@@ -1,9 +1,16 @@
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import { hideSurfaceGraphic } from "../../internal/surface-graphics/hideSurfaceGraphic";
 import { measureSurfaceGraphicLegibility } from "../../internal/surface-graphics/measureSurfaceGraphicLegibility";
 import { prepare as prepareInternal } from "../../internal/surface-graphics/prepare";
+import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "./IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicLegibility } from "./IAutoMovieRenderSurfaceGraphicLegibility";
+import type { IAutoMovieRenderSurfaceGraphicsObject } from "./IAutoMovieRenderSurfaceGraphicsObject";
 
 /** Mount surface graphics and control their pass visibility. */
 export namespace AutoMovieRenderSurfaceGraphic {
@@ -42,7 +49,17 @@ export namespace AutoMovieRenderSurfaceGraphic {
    * A refusal keeps independently mounted layers and tracks. Missing host bindings and
    * unsupported image resources can throw and release acquired resources.
    */
-  export const prepare: typeof prepareInternal = prepareInternal;
+  export function prepare(
+    props: IAutoMovieRenderPrepareSurfaceGraphicsProps,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieRenderSurfaceGraphicsObject,
+      IAutoMovieConstraintError | IAutoMovieGeometryError,
+      IAutoMovieRenderSurfaceGraphicsObject | null
+    >
+  > {
+    return prepareInternal(props);
+  }
 
   /**
    * Read how a mounted graphic shows through a delivery camera at the current

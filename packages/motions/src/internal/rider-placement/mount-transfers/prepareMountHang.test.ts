@@ -227,6 +227,41 @@ function hangOnStockHorse(
 }
 
 describe("prepareMountHang", (): void => {
+  test("a previously admitted pair of parked irons needs no new foot search on unchanged material", async (): Promise<void> => {
+    const source: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    let searches: number = 0;
+    const sockets: typeof source.surfaces.sockets = source.surfaces.sockets;
+    const body: IAutoMovieMotionHumanBody = {
+      ...source,
+      surfaces: {
+        ...source.surfaces,
+        sockets: {
+          ...sockets,
+          get ballLeft(): typeof sockets.ballLeft {
+            ++searches;
+            return sockets.ballLeft;
+          },
+          get ballRight(): typeof sockets.ballRight {
+            ++searches;
+            return sockets.ballRight;
+          },
+        },
+      },
+    };
+    const trial: ReturnType<typeof handover> = handover(undefined);
+    const first: IPrepareMountHangResult = hangOnStockHorse(body, false, false, trial);
+    assert.ok(first.success);
+    assert.ok(searches > 0);
+    searches = 0;
+    const placed: ReturnType<typeof handover> = handover(results(trial));
+    const repeated: IPrepareMountHangResult = hangOnStockHorse(body, false, false, placed);
+    assert.ok(repeated.success);
+    assert.equal(searches, 0);
+    const removed: IPrepareMountHangResult = hangOnStockHorse(body, false, false, handover(results(placed)), true);
+    assert.ok(!removed.success);
+    assert.deepEqual(removed.errors.map(({ path }) => path), ["footrests.left", "footrests.right"]);
+  });
+
   test("refuses both parked footholds when the final material loses the irons", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const result: IPrepareMountHangResult = hangOnStockHorse(body, false, false, undefined, true);

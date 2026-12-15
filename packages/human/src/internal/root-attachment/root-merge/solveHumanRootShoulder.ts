@@ -4,12 +4,13 @@ import type {
   IAutoMovieHumanConicSection,
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
-import { AutoMovieHumanConicSection } from "../../../generation/body/surface/AutoMovieHumanConicSection";
 import type { HumanRootCast } from "./HumanRootCast";
 
 /** The shoulder of one arc of one section, solved for where its middle stands. */
 export function solveHumanRootShoulder(
   child: IAutoMovieHumanConicLoft.IFamily,
+  { at, shoulders }: IAutoMovieHumanConicSection.IOffsetsResult,
+  resolve: (fields: readonly number[]) => IAutoMovieHumanConicSection.IChain,
   values: number[][],
   knot: number,
   side: number,
@@ -17,8 +18,6 @@ export function solveHumanRootShoulder(
   frame: IAutoMovieLoftSectionFrame,
   cast: HumanRootCast,
 ): void {
-  const { at, shoulders }: IAutoMovieHumanConicSection.IOffsetsResult =
-    AutoMovieHumanConicSection.offsets(child.layout);
   if (child.layout.anchors.length !== 4)
     throw new Error(
       "root merge: " + child.name + " has no single arc in a quarter",
@@ -39,11 +38,13 @@ export function solveHumanRootShoulder(
     x! * frame.u[2] + y! * frame.v[2],
   ]);
   if (skin === null) return;
+  // Earlier placements already changed this section. During bisection only
+  // the shoulder under test changes, so read the other fields once.
+  const fields: number[] = values.map((r: number[]): number => r[knot]!);
   function reach(rho: number): number {
-    const fields: number[] = values.map((r: number[]): number => r[knot]!);
     fields[row] = rho;
     return AutoMovieCoreViewChain.radius(
-      AutoMovieHumanConicSection.chain(fields, child.layout),
+      AutoMovieCoreViewChain.of(resolve(fields).input),
       phase,
     );
   }

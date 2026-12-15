@@ -22,9 +22,11 @@ import {
   AutoMovieMotionHumanFloor,
   AutoMovieMotionHumanMat,
   AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanRest,
   AutoMovieMotionHumanTouch,
 } from "../../index";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
+import { prepareShareApproach } from "../prepared-tracks/prepare-custody-share/prepareShareApproach";
 import { motionHumanBody } from "../test/human/motionHumanBody";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -144,6 +146,74 @@ test("skips redundant settlement re-preparation for an independent action while 
   assert.equal(dependentCalls, 2, "action reading context.settled must settle again");
 });
 
+test("settlement repeats lookahead only when it ran a demand callback", () => {
+  const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+  function counts(side: "left" | "right"): number[] {
+    let preparations: number = 0;
+    let demands: number = 0;
+    const stand: IAutoMovieMotionHumanTemplate = () => ({
+      success: true, value: { ...preparedMotion.of([]), end: 1 },
+    });
+    const earlier: IAutoMovieMotionHumanTemplate = (context) => {
+      ++preparations;
+      context.prepareDemands!("bag", "right");
+      return { success: true, value: { ...preparedMotion.of([]), end: 1 } };
+    };
+    new HumanPerformanceState({
+      seed: "lookahead",
+      performers: [{
+        subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({ name: "stand", template: earlier, params: {} })
+        .play({
+          name: "stand", template: stand, params: {},
+          demands: [{
+            prop: "bag", side,
+            prepare: () => {
+              ++demands;
+              return undefined;
+            },
+          }],
+        }).node,
+    });
+    return [preparations, demands];
+  }
+  assert.deepEqual(counts("left"), [1, 0]);
+  assert.deepEqual(counts("right"), [2, 2]);
+});
+
+test("own bone inputs follow the body without reauthoring the reach", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const counts: number[] = [];
+  function sample(observeSettlement: boolean): unknown[] {
+    let calls: number = 0;
+    const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+      seed: "settle-own-links",
+      performers: [{
+        subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "rest",
+        params: { left: "hip" as const, right: "hip" as const, hold: 1 },
+        template: (context) => {
+          ++calls;
+          if (observeSettlement) assert.equal(context.settled === true, calls > 1);
+          return AutoMovieMotionHumanRest.rest(context);
+        },
+      }).node,
+    });
+    assert.deepEqual(performance.errors, []);
+    counts.push(calls);
+    const posture: ReturnType<typeof performance.posture> = performance.posture("a");
+    return [0.1, 0.85, 0.3, 0.85, 0].map((t: number) => posture(t));
+  }
+  assert.deepEqual(sample(false), sample(true));
+  assert.deepEqual(counts, [1, 2]);
+});
+
 /**
  * A prop reader settles again only when a later prop track can show through
  * its reads.
@@ -202,6 +272,64 @@ test("re-prepares an independent prop reader only when a later prop track opens 
   assert.equal(readerCalls(0.5), 1, "a read before the track opens must not settle again");
   assert.equal(readerCalls(1), 2, "a read at the track's opening must settle again");
   assert.equal(readerCalls(1.5), 2, "a read after the track opens must settle again");
+});
+
+test("settlement rechecks a shared course's endpoints before rebuilding its curves", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const box: IAutoMovieMotionHumanProp = {
+    subject: "box",
+    frame: { position: { x: 0, y: 0, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    points: {},
+  };
+  for (const shift of [0, 0.5]) {
+    let calls: number = 0;
+    const shared: IAutoMovieMotionHumanTemplate = (context) => {
+      ++calls;
+      const approach: ReturnType<typeof prepareShareApproach> = prepareShareApproach(
+        context, context.prop("box"), {
+          time: 0.5, frame: box.frame, pose: context.entry.pose, posture: context.entry.posture,
+        },
+      );
+      if (!approach.success) return approach;
+      const slide: IAutoMovieMotionHumanPreparedProp = {
+        type: "prop", prop: "box", start: 0.5, end: 1,
+        position: { times: [0.5, 1], width: 3, degree: 1, coefficients: [shift, 1, 0, 0, 1, 0] },
+        rotation: { times: [0.5, 1], width: 4, degree: 0, coefficients: [0, 0, 0], origins: [0, 0, 0, 1] },
+      };
+      return { success: true, value: {
+        ...preparedMotion.of([slide, {
+          type: "root", source: 1, input: "tool", start: 0.5, end: 1,
+          position: { times: [0.5, 1], width: 3, degree: 0, coefficients: [0, 0, -1] },
+          rotation: slide.rotation,
+        }]),
+        contacts: [{
+          part: "rightHand", kind: "grip", start: 0.5, end: 1,
+          support: { kind: "prop", subject: "box", carries: true },
+        }],
+        inputs: [approach.value.input, { name: "tool", target: { type: "root", entity: "box" } }],
+      } };
+    };
+    const performance: AutoMovieMotionHumanPerformance = new AutoMovieMotionHumanPerformance({
+      seed: "settle-shared-course",
+      performers: [{
+        subject: "a", body, at: { x: 0, y: 0, z: 0 }, yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      }],
+      props: [box],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({ name: "slide", template: shared, params: {} }).node,
+    });
+    if (shift === 0) {
+      assert.deepEqual(performance.errors, []);
+      const posture: ReturnType<typeof performance.posture> = performance.posture("a");
+      for (const t of [0.5, 0.875, 0.75, 0.625, 0.875])
+        assert.ok(nclose(posture(t).root.x, t - 0.5, 1e-12));
+      assert.equal(calls, 1);
+    } else {
+      assert.ok(performance.errors.some((error) => error.axis === "path[0].pose"));
+      assert.equal(calls, 2);
+    }
+  }
 });
 
 test("independent overlays skip settlement re-preparation when their carrier is unchanged", async (): Promise<void> => {

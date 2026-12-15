@@ -1,4 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { HORSE_BANDS } from "../../internal/equine-animation-data/HORSE_BANDS";
 import { createHorseArchetype } from "../../internal/equine-animation-data/createHorseArchetype";
 import { HORSE_BACK } from "../../internal/quadruped-anatomy/HORSE_BACK";
@@ -173,7 +174,12 @@ export namespace AutoMovieArchetypeHorse {
   export const BODY: AutoMovieArchetypeQuadrupedBody.IBody = HORSE_BODY;
 
   /** The band of each free dimension. */
-  export const BANDS: typeof HORSE_BANDS = HORSE_BANDS;
+  export const BANDS: Readonly<
+    Record<
+      Exclude<AutoMovieArchetypeEquine.Free, "croupClearance">,
+      IAutoMovieArchetypeBand
+    >
+  > = HORSE_BANDS;
 
   /**
    * The horse's profile: its girth in the warmbloods' proportion to its height,

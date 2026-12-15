@@ -28,6 +28,8 @@ import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/
 import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
+import { prepareFixedHumanPlan } from "../action-preparation/prepareFixedHumanPlan";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import type { GraspStance } from "../body-kinematics/prepare-human-grasp-search/GraspStance";
@@ -39,11 +41,13 @@ import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import type { IGripKey } from "../object-articulation/admit-human-driven-grip-keys/IGripKey";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
+import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { IContactKey } from "./prepare-custody-push/IContactKey";
 import type { IPushCourse } from "./prepare-custody-push/IPushCourse";
 import { prepareCourse } from "./prepare-custody-push/prepareCourse";
@@ -188,13 +192,13 @@ export function prepareCustodyPush<Instant extends string>(
         );
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(context.body);
-  function key(time: number, frame: IAutoMovieRigidTransform): IAutoMovieResult<IContactKey, IAutoMovieMotionError, null> {
+  function key(time: number, frame: IAutoMovieRigidTransform): IAutoMovieResult<IGripKey, IAutoMovieMotionError, null> {
     const posed: ReturnType<typeof under> = under(time);
     if (!posed.success) return posed;
     const posture: IAutoMovieMotionHumanPosture = posed.value;
     return {
       ...posed,
-      value: { time, frame, posture, pose: assemble(posture).pose },
+      value: { time, frame, posture },
     };
   }
   const handles: IAutoMovieAffordance[] = props.handles.map(({ site }) =>
@@ -222,20 +226,26 @@ export function prepareCustodyPush<Instant extends string>(
     warnings.push(...(frame.warnings ?? []));
     return {
       success: true,
-      value: { time, frame: frame.value, posture, pose: assemble(posture).pose },
+      value: { time, frame: frame.value, posture },
     };
+  }
+  // The shoulder screen and track fits need the assembled pose. Interior
+  // checks only lay the fitted joints onto the observed posture.
+  function contact(observation: IGripKey): IContactKey {
+    return { ...observation, pose: assemble(observation.posture).pose };
   }
   for (const time of times) {
     const observed: ReturnType<typeof key> = observe(time);
     if (!observed.success) return decline(observed);
     warnings.push(...(observed.warnings ?? []));
-    observations.push(observed.value);
-    if (time === stops[keys.length]) keys.push(observed.value);
+    const at: IContactKey = contact(observed.value);
+    observations.push(at);
+    if (time === stops[keys.length]) keys.push(at);
   }
   // Reuse additional observations across both hands and the fixed-roll retry.
-  const interior: Map<number, IContactKey> = new Map();
+  const interior: Map<number, IGripKey> = new Map();
   function sample(time: number): ReturnType<typeof key> {
-    const prior: IContactKey | undefined = interior.get(time);
+    const prior: IGripKey | undefined = interior.get(time);
     if (prior !== undefined) return { success: true, value: prior };
     const result: ReturnType<typeof key> = observe(time);
     if (result.success) interior.set(time, result.value);
@@ -246,7 +256,8 @@ export function prepareCustodyPush<Instant extends string>(
     : undefined;
   if (setting?.success === false) return decline(setting);
   warnings.push(...(setting?.warnings ?? []));
-  const setKey: IContactKey | undefined = setting?.value;
+  const setKey: IContactKey | undefined =
+    setting === undefined ? undefined : contact(setting.value);
   const setFrame: readonly [
     IContactKey,
     IAutoMovieSkeletonPoseResolution.IReading,
@@ -349,6 +360,19 @@ export function prepareCustodyPush<Instant extends string>(
     const read: ReturnType<typeof prepareFrameHumanBone> =
       prepareFrameHumanBone(context.body, bone);
     return later.map((at: Shoulder): IAutoMovieVector3 => at(read));
+  }
+  // Only the curve through resolved keys is independent of the scene.
+  // Settlement still samples the carrier and checks every displayed grip.
+  const handover: IFixedHumanHandover | undefined = context.handover;
+  const plans: NonNullable<IFixedHumanHandover["fixed"]>["push"] =
+    handover?.fixed === undefined ? undefined : (handover.fixed.push ??= []);
+  let ordinal: number = 0;
+  function fitTrack(track: IHumanLimbTrackKeys): ReturnType<typeof prepareHumanLimbTrackResult> {
+    if (plans === undefined) return prepareHumanLimbTrackResult(track);
+    const index: number = ordinal++;
+    const { body: _body, work: _work, ...inputs } = track;
+    return prepareFixedHumanPlan(context, plans[index] ??= {}, inputs,
+      (): ReturnType<typeof prepareHumanLimbTrackResult> => prepareHumanLimbTrackResult(track));
   }
   for (const [index, { side, site }] of props.handles.entries()) {
     const handle: IAutoMovieAffordance = handles[index]!;
@@ -465,7 +489,7 @@ export function prepareCustodyPush<Instant extends string>(
         point: handle.frame.translation,
         contact: contactLocal,
         rotation: wrist.rotation,
-      }, context.offset, reach, sample);
+      }, context.offset, reach, sample, fitTrack);
     }
     // A point-only correction can turn the wrist off the bar. Retain the
     // closure's rigid frame at every key when the free roll fails admission.

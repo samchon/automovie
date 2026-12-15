@@ -1,4 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SERVICE_CABINET_BANDS } from "../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
 import { createMachineArchetype } from "../../internal/mounted-fixtures/createMachineArchetype";
@@ -71,7 +73,9 @@ export namespace AutoMovieArchetypeMachine {
   export type Dimension = "width" | "height" | "depth" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof fixtureDrawMachine = fixtureDrawMachine;
+  export const UNITS: Readonly<
+    Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  > = fixtureDrawMachine;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -134,7 +138,9 @@ export namespace AutoMovieArchetypeMachine {
   }> = SERVICE_CABINET_MODELS;
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof SERVICE_CABINET_BANDS = SERVICE_CABINET_BANDS;
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
+  > = SERVICE_CABINET_BANDS;
 
   /** The fixed producer of each saved kind. */
   export const PRODUCERS = {

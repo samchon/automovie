@@ -80,12 +80,13 @@ export function length(
     // The quadrature node's absolute rounding near t=1 becomes a relative
     // O(epsilon*w) error in 1-t on a w-weight boundary layer. Reflect before
     // forming nodes, retaining each end's native distance directly instead.
+    const parameters: readonly number[] = arc.parameters;
     for (let rev: number = 0; rev < 2; ++rev) {
       const reverse: boolean = rev === 1;
       const lo: number = (reverse ? arc.end : arc.start)?.native ?? 0;
       const anchors: number[] = [lo];
-      for (let k: number = 0; k < arc.parameters.length; ++k) {
-        const raw: number = arc.parameters[k]!;
+      for (let k: number = 0; k < parameters.length; ++k) {
+        const raw: number = parameters[k]!;
         const t: number = reverse ? 1 - raw : raw;
         if (t > lo && t < 0.5) anchors.push(t);
       }
@@ -107,8 +108,33 @@ export function length(
   const stackTol: Float64Array = new Float64Array(STACK_SLOTS);
   const stackDepth: Int32Array = new Int32Array(STACK_SLOTS);
   const domainCount: number = domainAnchors.length;
+  // Equal metric coefficients and cuts define the same adaptive panels.
+  // Replay each accepted term in order and charge the same visit budget.
+  const repeated: number[][] = [];
+  const repeatOf: number[] = [];
+  const costs: number[] = [];
+  for (let i: number = 0; i < domainCount; ++i) {
+    const cuts: number[] = domainAnchors[i]!;
+    for (let j: number = 0; j < i; ++j) {
+      if (domainA[i] !== domainA[j] || domainB[i] !== domainB[j] ||
+          domainW[i] !== domainW[j] || cuts.length !== domainAnchors[j]!.length ||
+          !cuts.every((x: number, k: number): boolean => x === domainAnchors[j]![k])) continue;
+      repeated[j] ??= [];
+      repeatOf[i] = j;
+      break;
+    }
+  }
   let visits: number = 0;
   for (let dIdx: number = 0; dIdx < domainCount; ++dIdx) {
+    const prior: number | undefined = repeatOf[dIdx];
+    if (prior !== undefined) {
+      visits += costs[prior]!;
+      if (visits > 8192) return null;
+      for (const term of repeated[prior]!) total += term;
+      continue;
+    }
+    const terms: number[] | undefined = repeated[dIdx];
+    const before: number = visits;
     const anchors: number[] = domainAnchors[dIdx]!;
     const aCoeff: number = domainA[dIdx]!;
     const bCoeff: number = domainB[dIdx]!;
@@ -143,6 +169,7 @@ export function length(
           (Math.abs(curCoarse) + Math.abs(left) + Math.abs(right));
         if (Math.abs(fine - curCoarse) <= Math.max(curTol, floor)) {
           total += fine;
+          terms?.push(fine);
         } else {
           if (curDepth >= MAX_DEPTH || middle === curA || middle === curB)
             return null;
@@ -162,6 +189,7 @@ export function length(
         }
       }
     }
+    if (terms !== undefined) costs[dIdx] = visits - before;
   }
   return total > 0 ? total : null;
 }

@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline, IAutoMovieViewSectionField, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
+import { createNaturalSpline } from "../../curve-interpolation/createNaturalSpline";
 import { create } from "../../curve/engineViewOutline/create";
+import { at } from "../../curve/engineViewOutlineRead/at";
 import { jets } from "./jets";
+import { sampleLoftViewSource } from "./sampleLoftViewSource";
 
 const E: number = Math.SQRT2 - 1;
 
@@ -37,6 +40,103 @@ const close = (actual: IAutoMovieViewSectionField.IStationJet[], expected: numbe
   );
 
 describe("jets", () => {
+  test("reuses a matching span and relocates it on a different knot grid", () => {
+    let probes: number = 0;
+    const xs: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 10];
+    Object.defineProperty(xs, 4, { get(): number { ++probes; return 4; } });
+    const rising: IAutoMovieViewOutline.IOutline = {
+      ...line(0, 10),
+      spline: { xs, ys: [0, 1, 2, 3, 4, 5, 6, 7, 10], curvatures: Array(9).fill(0) },
+    };
+    const shifted: IAutoMovieViewOutline.IOutline = {
+      ...line(0, 10),
+      spline: createNaturalSpline([0, 0.5, 1.25, 10], [0, 4, 3, 20]),
+    };
+    const sampled = jets({
+      ...source({ kind: "shoulder", owner: line(0.4), departures: null }),
+      extents: [rising, rising, rising, shifted],
+    }, 1.5);
+    assert.ok(sampled.success);
+    const independent = at(shifted, 1.5);
+    assert.ok(independent.success);
+    const { value, stationJet } = independent.value;
+    assert.ok(stationJet);
+    close(sampled.value.extents, [
+      [1.5, 1, 0], [1.5, 1, 0], [-1.5, -1, 0],
+      [-value, -stationJet[0], -stationJet[1]],
+    ]);
+    assert.equal(probes, 1);
+  });
+
+  test("copies only repeated shoulder samples when the cap is inactive", () => {
+    type Jet = IAutoMovieViewSectionField.IStationJet;
+    let copies: number = 0;
+    const out: ReturnType<typeof sampleLoftViewSource<Jet>> = sampleLoftViewSource<Jet>(
+      source({ kind: "shoulder", owner: line(0.4), departures: null }),
+      5,
+      (): IAutoMovieResult<Jet, IAutoMovieGeometryError, null> => ({ success: true, value: [1, 0, 0] }),
+      (sample: Jet, sign: number): Jet => {
+        if (sign === 1) ++copies;
+        return [sample[0] * sign, sample[1] * sign, sample[2] * sign];
+      },
+      (): never => assert.fail("no departure"),
+      (): never => assert.fail("no cap"),
+    );
+    assert.ok(out.success);
+    assert.equal(new Set(out.value.shoulders).size, 4);
+    assert.equal(copies, 3);
+  });
+
+  test("shares a root map at one station and switches maps for a different pole", () => {
+    let reads: number = 0;
+    const right: IAutoMovieViewOutline.IOutline = {
+      ...line(0, 10),
+      parameter: { type: "root", end: "bottom", get pole(): number { ++reads; return 0; } },
+    };
+    const left: IAutoMovieViewOutline.IOutline = {
+      ...right,
+      parameter: { type: "root", end: "bottom", pole: 3 },
+    };
+    assert.ok(at(right, 4).success);
+    const one: number = reads;
+    reads = 0;
+    const input: IAutoMovieLoftViewSource.ISource = {
+      ...source({ kind: "shoulder", owner: line(0.4), departures: null }),
+      extents: [right, { ...right }, left, { ...left }],
+    };
+    const first: ReturnType<typeof jets> = jets(input, 4);
+    assert.ok(first.success);
+    close(first.value.extents, [[2, 0.25, -1 / 32], [2, 0.25, -1 / 32], [-1, -0.5, 0.25], [-1, -0.5, 0.25]]);
+    assert.ok(reads <= one + 1, `shared map used ${reads} pole reads versus ${one} for one outline`);
+    const second: ReturnType<typeof jets> = jets(input, 9);
+    assert.ok(second.success);
+    close([second.value.extents[0]!], [[3, 1 / 6, -1 / 108]]);
+  });
+
+  test("alternating root and linear outlines share one root conversion per station", () => {
+    let reads: number = 0;
+    const root: IAutoMovieViewOutline.IOutline = {
+      ...line(0, 10),
+      parameter: { type: "root", end: "bottom", get pole(): number { ++reads; return 0; } },
+    };
+    const direct = line(0, 10);
+    assert.ok(at(root, 4).success);
+    const one: number = reads;
+    reads = 0;
+    const input: IAutoMovieLoftViewSource.ISource = {
+      ...source({ kind: "shoulder", owner: line(0.4), departures: null }),
+      extents: [root, direct, root, direct],
+    };
+    const first = jets(input, 4);
+    assert.ok(first.success);
+    close(first.value.extents, [[2, 0.25, -1 / 32], [4, 1, 0], [-2, -0.25, 1 / 32], [-4, -1, 0]]);
+    assert.equal(reads, one);
+    const second = jets(input, 9);
+    assert.ok(second.success);
+    close([second.value.extents[2]!], [[-3, -1 / 6, 1 / 108]]);
+    assert.equal(reads, 2 * one);
+  });
+
   test("reads extent jets as positive distances and repeats the owner shoulder", () => {
     const out: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null> = jets(
       source({ kind: "shoulder", owner: line(0.4), departures: null }),

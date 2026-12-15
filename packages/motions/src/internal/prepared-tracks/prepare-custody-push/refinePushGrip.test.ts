@@ -93,7 +93,8 @@ test("keep passing stops and fit only a missed interior site on the moving handl
     }, 3, retain, (time: number) => {
       assert.equal(fits, plateau ? 5 : 3);
       observed.push(time);
-      return { success: true, value: excursion(time) };
+      const { frame, posture }: IContactKey = excursion(time);
+      return { success: true, value: { time, frame, posture } };
     });
     assert.ok(raised.success);
     assert.deepEqual(observed, [0.125, 0.375, 0.625, 0.875]);

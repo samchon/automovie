@@ -89,7 +89,7 @@ export function prepareLaunchPropProjectile(
     const projectile: IAutoMovieProjectile = {
       origin: centre,
       velocity: velocity.value,
-      gravity: AutoMovieCoreGravity.DOWN,
+      gravity: AutoMovieCoreGravity.down(),
       ...(drag === undefined ? {} : { drag }),
       attitude:
         launch.attitude === undefined
@@ -126,7 +126,7 @@ function releaseVelocity(
         1 / aim.duration,
       ),
       AutoMovieCoreVector3.scale(
-        AutoMovieCoreGravity.DOWN,
+        AutoMovieCoreGravity.down(),
         aim.duration / 2,
       ),
     ) };
@@ -135,7 +135,7 @@ function releaseVelocity(
     AutoMovieCoreAir.prepareSolveBallisticLaunch(
       origin,
       aim.speed,
-      AutoMovieCoreGravity.DOWN,
+      AutoMovieCoreGravity.down(),
       aim.arc === "high" ? "high" : "direct",
     )(aim.point);
   if (solution === null)
