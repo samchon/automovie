@@ -166,6 +166,113 @@ test("flat iterative quickselect k-d tree matches brute-force 33-nearest Wendlan
   }
 });
 
+test("reads donor positions only while preparing and weighs 32 donors per sample however far the cloud grows", (): void => {
+  const bones: readonly AutoMovieSkinJoint[] = ["hips", "spine", "chest", "neck"];
+  /** Coordinates behind a reader that counts every indexed read. */
+  function counted(values: number[]): { positions: ArrayLike<number>; reads: () => number } {
+    let reads: number = 0;
+    const positions: { length: number; [index: number]: number } = { length: values.length };
+    for (let i: number = 0; i < values.length; ++i)
+      Object.defineProperty(positions, i, {
+        get: (): number => {
+          ++reads;
+          return values[i]!;
+        },
+      });
+    return { positions, reads: (): number => reads };
+  }
+  /** A reader with its affinity and accumulation calls counted. */
+  function prepare(values: number[]): {
+    read: (point: AutoMovieVector3Tuple) => Map<AutoMovieSkinJoint, number>;
+    reads: () => number;
+    calls: { affinity: number; add: number };
+  } {
+    const { positions, reads } = counted(values);
+    const calls: { affinity: number; add: number } = { affinity: 0, add: 0 };
+    const sample: ReturnType<typeof prepareHumanBodyWeightSamples> =
+      prepareHumanBodyWeightSamples(
+        positions,
+        (row: Map<AutoMovieSkinJoint, number>, vertex: number, share: number): void => {
+          ++calls.add;
+          const bone: AutoMovieSkinJoint = bones[vertex % bones.length]!;
+          row.set(bone, (row.get(bone) ?? 0) + share);
+        },
+        (): number => {
+          ++calls.affinity;
+          return 1;
+        },
+      );
+    return {
+      read: (point: AutoMovieVector3Tuple): Map<AutoMovieSkinJoint, number> => {
+        const row: Map<AutoMovieSkinJoint, number> = new Map();
+        sample(point, row, [0, 0, 1]);
+        return row;
+      },
+      reads,
+      calls,
+    };
+  }
+  // 64 distinct donors in a unit cell, then the same donors with 448 more
+  // at least 50 units away. The 33 nearest of every probe stay in the cell.
+  const near: number[] = [];
+  for (let i: number = 0; i < 64; ++i)
+    near.push(
+      (i % 4) * 0.25 + 0.0013 * i,
+      (Math.floor(i / 4) % 4) * 0.25 + 0.0007 * i,
+      Math.floor(i / 16) * 0.25 + 0.0003 * i,
+    );
+  const far: number[] = [...near];
+  for (let i: number = 0; i < 448; ++i)
+    far.push(50 + (i % 8), 50 + (Math.floor(i / 8) % 8), 50 + Math.floor(i / 64));
+  const probes: readonly AutoMovieVector3Tuple[] = [
+    [0.31, 0.47, 0.53],
+    [0.12, 0.78, 0.29],
+    [0.65, 0.15, 0.71],
+  ];
+  const small: ReturnType<typeof prepare> = prepare(near);
+  const large: ReturnType<typeof prepare> = prepare(far);
+  assert.ok(small.reads() > 0 && large.reads() > small.reads());
+  const prepared: [number, number] = [small.reads(), large.reads()];
+  const expected: Map<AutoMovieSkinJoint, number>[] = probes.map(small.read);
+  const order: number[] = [0, 1, 2, 2, 1, 0, 1, 0, 2];
+  for (const k of order) {
+    const before: [number, number] = [small.calls.affinity, large.calls.affinity];
+    const adds: [number, number] = [small.calls.add, large.calls.add];
+    const rows: Map<AutoMovieSkinJoint, number>[] = [
+      small.read(probes[k]!),
+      large.read(probes[k]!),
+    ];
+    // The 33rd nearest donor sets the support radius and weighs nothing.
+    assert.equal(small.calls.affinity - before[0], 32);
+    assert.equal(large.calls.affinity - before[1], 32);
+    assert.equal(small.calls.add - adds[0], 32);
+    assert.equal(large.calls.add - adds[1], 32);
+    for (const row of rows)
+      for (const bone of bones)
+        assert.ok(
+          Math.abs((row.get(bone) ?? 0) - (expected[k]!.get(bone) ?? 0)) <= 1e-15,
+          `probe ${k}, ${bone}`,
+        );
+  }
+  assert.deepEqual([small.reads(), large.reads()], prepared);
+
+  // The tree keeps its own copy. Moving a donor after preparation changes
+  // nothing, while a reader prepared on the moved donor sees it.
+  const nearest: number = 5;
+  const moved: number[] = [...near];
+  moved[3 * nearest] = probes[0]![0];
+  moved[3 * nearest + 1] = probes[0]![1];
+  moved[3 * nearest + 2] = probes[0]![2] + 1e-3;
+  near.splice(0, near.length, ...moved);
+  const kept: Map<AutoMovieSkinJoint, number> = small.read(probes[0]!);
+  const fresh: Map<AutoMovieSkinJoint, number> = prepare(moved).read(probes[0]!);
+  assert.equal(small.reads(), prepared[0]);
+  for (const bone of bones)
+    assert.ok(Math.abs((kept.get(bone) ?? 0) - (expected[0]!.get(bone) ?? 0)) <= 1e-15);
+  const bone: AutoMovieSkinJoint = bones[nearest % bones.length]!;
+  assert.ok(Math.abs((fresh.get(bone) ?? 0) - (expected[0]!.get(bone) ?? 0)) > 1e-3);
+});
+
 test("bucketed leaf k-d tree matches brute-force across count boundaries below, at and above LEAF_LIMIT=8", (): void => {
   const bones: readonly AutoMovieSkinJoint[] = ["hips", "spine", "chest", "neck"];
   const normal: AutoMovieVector3Tuple = [0, 0, 1];
