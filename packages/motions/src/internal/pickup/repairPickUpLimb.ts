@@ -36,6 +36,7 @@ import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareRea
 import { ZERO } from "../reference-frames/ZERO";
 import { bendPickUpCurve } from "./bendPickUpCurve";
 import { preparePickUpExcursion } from "./preparePickUpExcursion";
+import { preparePickUpPeak } from "./preparePickUpPeak";
 import { preparePickUpProbeChannel } from "./preparePickUpProbeChannel";
 import { preparePickUpWrist } from "./preparePickUpWrist";
 import { projectPickUpApproach } from "./projectPickUpApproach";
@@ -89,8 +90,9 @@ export function repairPickUpLimb(
   const radians: number = Math.PI / 180;
   const reach: number = body.measure.upperArm + body.measure.forearm;
   const degreesPerMetre: number = 1 / (radians * reach);
+  const solve: ReturnType<typeof preparePickUpPeak> = preparePickUpPeak();
   function excursion(summit: number) {
-    const { step, limits, prepare } = preparePickUpExcursion(start, time, end, summit);
+    const { step, limits, prepare } = preparePickUpExcursion(start, time, end, summit, solve);
     return {
       summit, step, limits,
       bendSwivel: prepare("swivel", track.swivel),

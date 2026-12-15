@@ -478,6 +478,21 @@ the original [Ruckig-style stationary-point solver](https://github.com/pantor/ru
 including exact Sturm isolation. The subdivision limit controls work
 before fallback and cannot admit an uncertain speed.
 
+At `7f14ebb97a` the tray diagnostic matched the entire earlier refusal.
+The profiled worker reported 16.715 s and 10,096 samples. Curve speed
+still occupied 70.31% and exact enclosure 68.88%. Concurrent jobs
+make this a workload observation, not an isolated speedup. The 21
+pickup files passed 50 tests during this run. A lint-only return
+statement change landed during testing.
+
+Separate candidate curves can have identical normalized velocity
+polynomials. Before isolating roots, index their complete ordered
+coefficient tuples by round-tripping numeric text with a distinct
+negative zero. The table belongs to one obstruction repair, including
+its neighboring summits. Only exact scalar peaks enter it. An accepted
+upper bound never substitutes for a peak in another comparison, and
+the square root for vector speeds remains outside this table.
+
 ## Verification scope
 
 The fixed-target tests count wrist construction, reach classifications,

@@ -18,6 +18,7 @@ export function pickUpCurveSpeed(
   start: number,
   end: number,
   floor: number = 0,
+  solve: typeof peak = peak,
 ): number {
   let fastest: number = floor;
   for (let i: number = 0; i + 1 < curve.times.length; ++i) {
@@ -35,7 +36,7 @@ export function pickUpCurveSpeed(
       }
       if (curve.width === 1) {
         if (!pickUpSpeedWithin(rate, fastest, false))
-          fastest = Math.max(fastest, peak(rate));
+          fastest = Math.max(fastest, solve(rate));
         continue;
       }
       for (let j: number = 0; j < rate.length; ++j)
@@ -43,7 +44,7 @@ export function pickUpCurveSpeed(
           squared[j + k] = (squared[j + k] ?? 0) + rate[j]! * rate[k]!;
     }
     if (squared.length > 0 && !pickUpSpeedWithin(squared, fastest, true))
-      fastest = Math.max(fastest, Math.sqrt(peak(squared)));
+      fastest = Math.max(fastest, Math.sqrt(solve(squared)));
   }
   return fastest;
 }

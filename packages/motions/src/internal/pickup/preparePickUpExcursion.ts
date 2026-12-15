@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { HUMAN_ARM_PLANNED_PEAK } from "../arm-pose-planning/HUMAN_ARM_PLANNED_PEAK";
 import { HUMAN_ARM_COORDINATE_RATES } from "../arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
+import { peak } from "../trace-timing/human-trace-keyed/peak";
 import { bendPickUpCurve } from "./bendPickUpCurve";
 import { pickUpCurveSpeed } from "./pickUpCurveSpeed";
 
@@ -13,7 +14,13 @@ import { pickUpCurveSpeed } from "./pickUpCurveSpeed";
  * motion needs room to brake. Divide by the minimum-jerk weight at the
  * obstruction to preserve the fitted offset. Bound the full excursion.
  */
-export function preparePickUpExcursion(start: number, time: number, end: number, summit: number = time) {
+export function preparePickUpExcursion(
+  start: number,
+  time: number,
+  end: number,
+  summit: number = time,
+  solve: typeof peak = peak,
+) {
   const step: number = AutoMovieCoreHingedArmSwivel.STEP * Math.PI / 180;
   const rates = {
     twist: HUMAN_ARM_COORDINATE_RATES[5]! * Math.PI / 180,
@@ -48,12 +55,14 @@ export function preparePickUpExcursion(start: number, time: number, end: number,
       );
       // Swivel is a search parameter. Check the resulting joints in playback.
       if (bent === curve || channel === "swivel") return bent;
-      const speed: number = pickUpCurveSpeed(bent, start, end, rates[channel]);
-      if (speed <= rates[channel]) return bent;
-      original ??= pickUpCurveSpeed(curve, start, end);
+      const floor: number = Math.max(rates[channel], original ?? 0);
+      const speed: number = pickUpCurveSpeed(bent, start, end, floor, solve);
+      if (speed <= floor) return bent;
+      original ??= pickUpCurveSpeed(curve, start, end, 0, solve);
       if (speed <= original) return bent;
       const bound: number = Math.max(rates[channel], original);
-      observe?.((probe): number => Math.max(0, pickUpCurveSpeed(probe, start, end, bound) - bound) * shorter);
+      observe?.((probe: IAutoMovieMotionHumanPreparedCurve): number =>
+        Math.max(0, pickUpCurveSpeed(probe, start, end, bound, solve) - bound) * shorter);
       return undefined;
     };
   }
