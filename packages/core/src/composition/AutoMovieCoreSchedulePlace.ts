@@ -18,6 +18,7 @@ import type {
 import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISchedulePlacementWalk";
 import { PLACED_SCHEDULE_ANCHORS } from "../internal/schedule-placement/PLACED_SCHEDULE_ANCHORS";
 import { findPlacedIntent } from "../internal/schedule-placement/findPlacedIntent";
+import { listScheduleCueNames } from "../internal/schedule-placement/listScheduleCueNames";
 import { prepareScheduleCut } from "../internal/schedule-placement/prepareScheduleCut";
 import { refuseSchedulePlacement } from "../internal/schedule-placement/refuseSchedulePlacement";
 import { AutoMovieCoreScheduleWalk } from "./AutoMovieCoreScheduleWalk";
@@ -280,9 +281,7 @@ export namespace AutoMovieCoreSchedulePlace {
                 capability: first?.capability,
                 of: node.anchor,
                 value: "",
-                alternatives: events
-                  .map((e: IAutoMovieScheduleCue): string => e.name)
-                  .filter((event, at, list): boolean => list.indexOf(event) === at),
+                alternatives: listScheduleCueNames(events),
               },
         );
       const target: number = anchor + node.offset;

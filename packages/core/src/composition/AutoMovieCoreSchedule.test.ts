@@ -299,16 +299,14 @@ describe("AutoMovieCoreSchedule.measure", (): void => {
 
 describe("AutoMovieCoreSchedule played cues", (): void => {
   test("caller-managed walks observe edits and cue refusals retain declaration order", (): void => {
+    const track: IAutoMovieScheduleCue[] = [];
+    track[0] = { name: "z", time: 0 };
+    track[2] = { name: "a", time: 0.25 };
+    track[3] = { name: "z", time: 0.5 };
     const laws: IAutoMovieScheduleLaws = {
       timing: (): ReturnType<IAutoMovieScheduleLaws["timing"]> =>
         ({ success: true, value: { duration: 1 } }),
-      cues: {
-        track: [
-          { name: "z", time: 0 },
-          { name: "a", time: 0.25 },
-          { name: "z", time: 0.5 },
-        ],
-      },
+      cues: { track },
     };
     const walk: ReturnType<typeof AutoMovieCoreScheduleWalk.create> & {
       placedByAnchor: Map<string, IAutoMovieScheduleEntry>;
@@ -327,6 +325,13 @@ describe("AutoMovieCoreSchedule played cues", (): void => {
     assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "new"), entry);
     walk.anchored.pop();
     assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "new"), undefined);
+    const aligned: AutoMovieCoreSchedule.PlacementResult =
+      AutoMovieCoreSchedule.resolveResult(
+        AutoMovieCoreComposition.at("track", intent, 0, { event: "z", index: 1 }),
+        laws,
+      );
+    assert.ok(aligned.success);
+    assert.equal(aligned.value.entries[0]?.start, 0.5);
     function alternatives(event: string): readonly string[] {
       const result: AutoMovieCoreSchedule.PlacementResult =
         AutoMovieCoreSchedule.resolveResult(

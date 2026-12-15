@@ -12,6 +12,7 @@ import type {
 
 import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISchedulePlacementWalk";
 import { PLACED_SCHEDULE_ANCHORS } from "../internal/schedule-placement/PLACED_SCHEDULE_ANCHORS";
+import { listScheduleCueNames } from "../internal/schedule-placement/listScheduleCueNames";
 import { refuseSchedulePlacement } from "../internal/schedule-placement/refuseSchedulePlacement";
 
 /**
@@ -189,15 +190,16 @@ export namespace AutoMovieCoreScheduleWalk {
     by: IAutoMovieIntent | undefined,
   ): IAutoMovieResult<number, IAutoMovieScheduleError, null> {
     let count: number = 0;
-    for (const event of events) {
+    const length: number = events.length;
+    for (let i: number = 0; i < length; ++i) {
+      if (!(i in events)) continue;
+      const event: IAutoMovieScheduleCue = events[i]!;
       if (event.name !== name) continue;
       if (count === index) return { success: true, value: event.time };
       ++count;
     }
     if (count === 0) {
-      const names: string[] = [...new Set(events.map(
-        (event: IAutoMovieScheduleCue): string => event.name,
-      ))];
+      const names: string[] = listScheduleCueNames(events);
       return refuseSchedulePlacement(
         walk.site!(),
         `${of} has no event ${name}; its events are ${names.join(", ") || "none"}`,
