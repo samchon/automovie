@@ -11,12 +11,46 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanPhases, AutoMovieMotionHumanPosture } from "../../index";
+import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanPhases, AutoMovieMotionHumanPosture } from "../../index";
 import { reachLeg } from "../reach/reachLeg";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { prepareAutomaticLegBase } from "./prepareAutomaticLegBase";
+
+test("automatic placement preserves the turned support rather than its entry ankle", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> =
+    requireMotionValue(AutoMovieMotionHumanPhases.of(context, { approach: 1, hold: 0.5, release: 1 }));
+  const pivot: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanFoot.pivot(context, {
+    phases, side: "left", point: "ball", yaw: 15, heel: 10, start: "start", end: "contact", back: "end",
+  }));
+  const fixed: IAutoMovieMotionHumanActionContext = { ...context, beneath: [pivot] };
+  const time: number = phases.time("contact");
+  const base: IAutoMovieMotionHumanPosture = requireMotionValue(prepareHumanBeneathObservation(fixed)(time));
+  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+    AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const before: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(base));
+  const hip: IAutoMovieVector3 = before[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
+  const ankle: IAutoMovieVector3 = before[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition;
+  assert.ok(!vclose(ankle, context.entry.feet.left.ankle, AutoMovieCoreFilmTolerance.SITE));
+  const mark: IAutoMovieVector3 = { ...hip, z: hip.z + body.measure.thigh + body.measure.shank / 2 + 0.01 };
+  function place(input: IAutoMovieMotionHumanActionContext): ReturnType<typeof prepareAutomaticLegBase> {
+    return prepareAutomaticLegBase(input, "right", base, mark, 0.5, 0.005, 0, time, phases.end);
+  }
+  assert.equal(place(fixed), undefined);
+  const enabled: IAutoMovieMotionHumanActionContext & { automaticLegBase: "right" } =
+    { ...fixed, automaticLegBase: "right" };
+  const placed: ReturnType<typeof place> = place(enabled);
+  assert.ok(placed);
+  assert.equal(placed.part.tracks.length, 1);
+  assert.equal(placed.part.tracks[0]!.type, "root");
+  assert.ok(vclose(placed.posture.root, { ...base.root, z: base.root.z + 0.015 }, 1e-10));
+  const after: IAutoMovieResolvedBones = body.poseResolution.resolveMap(display(placed.posture));
+  assert.ok(vclose(after[AutoMovieCoreBoneIndex.leftFoot]!.worldPosition, ankle, AutoMovieCoreFilmTolerance.REFINEMENT));
+});
 
 test("only an enabled level shift can bring the shin midpoint into reach", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

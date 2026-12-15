@@ -406,6 +406,37 @@ test("starts the swivel at the first key's own fit, in radians", () => {
   assert.ok(nclose(track.swivel.coefficients[0]!, (direct.seed!.swivel * Math.PI) / 180, 1e-9));
 });
 
+test("an exact displayed leg needs one fit and keeps the knee in the ankle frame", (): void => {
+  const { body }: IScene = scene();
+  const pose: IAutoMoviePose = prepareResolveHumanPosture(body)({
+    root: { x: 0, y: body.measure.hipHeight, z: 0 },
+    yaw: 0, pitch: 0, roll: 0, joints: { rightLowerLeg: [8, 0, 0] }, limbs: {},
+  }).pose;
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
+  const foot: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightFoot]!;
+  const knee: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightLowerLeg]!;
+  function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+    return { x: point.x - 0.5, y: point.y, z: point.z + 0.25 };
+  }
+  const key: IHumanLimbKey = {
+    type: "stop", time: 0, pose, freeAnkle: true, shinShare: 0.5,
+    frame: { position: { x: 0.5, y: 0, z: -0.25 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    goal: {
+      bend: local(knee.worldPosition), point: local(foot.worldPosition),
+      rotation: foot.worldRotation, bendPlaced: true,
+    },
+  };
+  const work: IAutoMovieMotionHumanWork[] = [];
+  const fitted: NonNullable<IHumanLimbKey["fitted"]> = requireMotionValue(prepareFitHumanLimbKey({
+    body, limb: "rightLeg", input: "shifted", command: "translated leg",
+    work: (item: IAutoMovieMotionHumanWork): void => { work.push(item); },
+  }, [key])(key, 0));
+  assert.ok(fitted.knee && fitted.wrist);
+  assert.ok(vclose(fitted.knee, local(knee.worldPosition), AutoMovieCoreFilmTolerance.REFINEMENT));
+  assert.ok(vclose(fitted.wrist.position, local(foot.worldPosition), AutoMovieCoreFilmTolerance.REFINEMENT));
+  assert.equal(work.length, 1);
+});
+
 /** A straight hinge loses its elbow or knee plane and keeps the fitted turn. */
 test("keeps finite swivel through an extended arm and leg between bent keys", () => {
   const { body }: IScene = scene();

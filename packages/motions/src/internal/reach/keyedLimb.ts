@@ -63,6 +63,7 @@ export function keyedLimb(
     observation?: IReachObservation;
     wristAngles?: true;
     shinShare?: number;
+    shinTime?: number;
   },
 ): IAutoMovieResult<IKeyedLimb, IAutoMovieMotionError, null> {
   const entry: IHumanLimbKey["goal"] =
@@ -282,6 +283,7 @@ export function keyedLimb(
       limb: props.limb,
       ...(input === undefined ? {} : { input: input.name }),
       keys: preparedKeys,
+      ...(props.shinTime === undefined ? {} : { shinTime: props.shinTime }),
       ...(props.position === undefined ? {} : { position: props.position }),
       ...(props.wristAngles === undefined ? {} : { wristAngles: props.wristAngles }),
       command: props.command,

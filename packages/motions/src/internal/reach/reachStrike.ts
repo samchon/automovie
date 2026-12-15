@@ -36,6 +36,7 @@ import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPre
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import { observeHumanReach } from "../reach-placement/observeHumanReach";
+import { prepareAutomaticLegBase } from "../reach-placement/prepareAutomaticLegBase";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { SHIN } from "../reach-placement/prepare-human-reach-trajectory-leg/SHIN";
 import { soleSocket } from "../reach-placement/prepare-human-reach-trajectory-leg/soleSocket";
@@ -257,11 +258,10 @@ export function reachStrike<Instant extends string>(
   // authored chamber against that same carried frame at the wind-up second.
   const check: ReturnType<typeof prepareCheckHumanReach> =
     prepareCheckHumanReach(context.body, props.limb);
-  const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
+  let beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
   const touching: ReturnType<typeof beneath> = beneath(time);
   if (!touching.success) return withContactWarnings(touching, driven, goal, measure, coordination, preparation, driving);
-  const { root: contactRoot, length }: IAutoMovieMotionHumanReach.ICheck = check(touching.value, ZERO);
   function ride(posture: IAutoMovieMotionHumanPosture, point: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieCoreVector3.subtract(
       check(posture, point).root,
@@ -283,6 +283,23 @@ export function reachStrike<Instant extends string>(
     ? undefined : observeHumanReach(read, touching.value, time);
   if (landing?.success === false)
     return withContactWarnings(landing, driven, goal, measure, coordination, preparation, driving, touching, aim, winding);
+  // Reserve enough travel for the adjacent velocity observations while
+  // retaining the authored chamber and recovery on the original base.
+  const placement: ReturnType<typeof prepareAutomaticLegBase> =
+    automaticKnee && landing !== undefined
+      ? prepareAutomaticLegBase(
+          context, props.side, touching.value,
+          AutoMovieCoreVector3.add(landing.value.point, adjustment(time) ?? ZERO),
+          share, speed * HUMAN_PATH_FINEST + AutoMovieCoreFilmTolerance.REFINEMENT,
+          windup, time, end,
+        )
+      : undefined;
+  const based: IAutoMovieMotionHumanActionContext = placement === undefined
+    ? context
+    : { ...context, beneath: [...(context.beneath ?? []), placement.part] };
+  if (placement !== undefined) beneath = placement.observe;
+  const contactPose: IAutoMovieMotionHumanPosture = placement?.posture ?? touching.value;
+  const { root: contactRoot, length }: IAutoMovieMotionHumanReach.ICheck = check(contactPose, ZERO);
   // Carry the chamber and follow-through with the hip, but let the
   // material point cross the contact at the authored world velocity.
   const approach = shin === undefined ? undefined : prepareStaged(windup, time, 1);
@@ -568,11 +585,11 @@ export function reachStrike<Instant extends string>(
     ...(shin === undefined ? {} : { shin: { share, speed } }),
     ...(chamber === undefined ? {} : { chamber }),
   };
-  const fitted: ReturnType<typeof keyedLimb> = keyedLimb(context, {
+  const fitted: ReturnType<typeof keyedLimb> = keyedLimb(based, {
     limb: props.limb,
     side: props.side,
     trajectory,
-    ...(automaticKnee && share < 1 ? { shinShare: share } : {}),
+    ...(automaticKnee && share < 1 ? { shinShare: share, shinTime: time } : {}),
     entry: startEntry,
     end: carryEntry ? end : props.phases.end,
     command: "AutoMovieMotionHumanReach.strike",
@@ -625,7 +642,7 @@ export function reachStrike<Instant extends string>(
     const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       landing.value.point, adjustment(time) ?? ZERO,
     );
-    const gap: number = AutoMovieCoreVector3.distance(displayed(time, touching.value), expected);
+    const gap: number = AutoMovieCoreVector3.distance(displayed(time, contactPose), expected);
     if (gap > AutoMovieCoreFilmTolerance.SITE)
       return withContactWarnings(refuseHumanMotion({
         performer: context.subject, kind: "reach", axis: "goal.effector.shin",
@@ -658,7 +675,7 @@ export function reachStrike<Instant extends string>(
     warnings.push(...(before.warnings ?? []), ...(after.warnings ?? []));
   }
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-    tracks: [fitted.value.track],
+    tracks: [...(placement?.part.tracks ?? []), fitted.value.track],
     events: [{ name: "contact", time }],
     defaults: uses,
     variations,

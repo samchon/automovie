@@ -28,6 +28,9 @@ export interface IHumanLimbTrackKeys extends IHumanTrackKeys {
   /** Interpolate this local material point through fitted keys, including approach. */
   pivot?: IAutoMovieVector3;
 
+  /** The world-space material key to continue into its two neighbours. */
+  shinTime?: number;
+
   /** Prepare the prescribed position through the fitted keys. */
   position?: (keys: readonly IHumanLimbKey[]) => IAutoMovieMotionHumanPreparedCurve;
 

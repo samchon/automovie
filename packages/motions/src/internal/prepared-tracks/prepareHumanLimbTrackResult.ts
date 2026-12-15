@@ -54,6 +54,24 @@ export function prepareHumanLimbTrackResult(
       return { ...reading, ...(warnings.length === 0 ? {} : { warnings }) };
     fittedKeys.push(reading.value);
   }
+  // The velocity check compares these two displayed keys, so a tangent
+  // adjustment between them cannot recover a missed material point.
+  if (props.shinTime !== undefined) {
+    const center: number = props.keys.findIndex(
+      (key: IHumanLimbKey): boolean => key.time === props.shinTime,
+    );
+    const shin: IFittedHumanLimbKey["shin"] = fittedKeys[center]?.shin;
+    if (shin !== undefined) {
+      for (const index of [center - 1, center + 1]) {
+        const continued: ReturnType<NonNullable<IFittedHumanLimbKey["continueShin"]>> =
+          fittedKeys[index]?.continueShin?.(shin);
+        if (continued?.success) {
+          warnings.push(...(continued.warnings ?? []));
+          fittedKeys[index] = continued.value;
+        }
+      }
+    }
+  }
   for (let from: number = 0; from < fittedKeys.length;) {
     if (fittedKeys[from]!.continueSwivel === undefined) {
       ++from;

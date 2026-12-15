@@ -180,11 +180,17 @@ export function planKick(
       : undefined;
   if (pivot !== undefined && !pivot.success)
     return { success: true, value: { phases, base, parts: [pivot], family: "kick" } };
-  const over: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(
+  // This planner owns the entered base and its world-space support pivot.
+  // A caller with a prescribed lower layer keeps that layer unchanged.
+  const over: IAutoMovieMotionHumanActionContext & { automaticLegBase?: AutoMovieHumanSide } = {
+    ...AutoMovieMotionHumanAuthoring.over(
       context,
       pivot === undefined ? [base] : [base, pivot.value],
-    );
+    ),
+    ...(round && pivot !== undefined && !context.beneath?.length && context.carrier === undefined
+      ? { automaticLegBase: side }
+      : {}),
+  };
   const footPart: "leftFoot" | "rightFoot" =
     side === "left" ? "leftFoot" : "rightFoot";
   const replantSupport = context.entry.supports.find(

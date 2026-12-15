@@ -108,6 +108,14 @@ Keep distinct keys at contact onset and release, a prescribed velocity change, a
 
 A future coupled correction would need the material-point Jacobian in a common frame, as in [Drake at a09e1934c7ef](https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/multibody/plant/multibody_plant.h#L5178). [Pinocchio at b4a22836a550](https://github.com/stack-of-tasks/pinocchio/blob/b4a22836a550cc3f76d9706bcc15d42ee7c9835e/examples/inverse-kinematics.cpp#L39-L72) transforms a pose residual into its local Jacobian and uses damping. [Buss and Kim](https://mathweb.ucsd.edu/~sbuss/ResearchWeb/ikmethods/SdlsPaper.pdf) damp singular directions separately. Both add work and introduce convergence and branch choices. No iterative global solver is added here.
 
+## Coupled leg placement
+
+The nine-file check on `aa3bd4c174` admitted 34 of 39 cases. Three requested material points lay outside the two-link reach. Two other cases passed the site check but missed the velocity check by 39.6423 m/s. The latter reads the actual forward kinematics at two keys 2 ms on either side of contact. The polynomial tangent correction vanishes at both endpoints.
+
+The automatic base owns a world-space support pivot. [Level placement](../../packages/motions/src/internal/reach-placement/prepareAutomaticLegBase.ts) intersects the moving hip's reach disc with the disc about the displayed support ankle. The moving radius reserves one neighbouring interval of travel plus spatial refinement. Apply one additive root curve and keep the pivot track. Verify the support position and attitude after resolving the complete base. An explicit lower layer, live inputs or absent permission retain the original base and refusal checks.
+
+For automatic world-space knees only, carry the fitted contact knee relative to its hip onto the adjacent material circles. Continue only neighbours still outside refinement. This follows the legal swivel interval in [the placed-pole solver](../../packages/core/src/internal/hinged-arm-articulation/prepareHingedArmArticulation.ts), preserving the original branch in solver coordinates on both sides. At most two continuation fits run per track. Keep a candidate only if forward kinematics reduces the material residual. Contact, travel and direction checks still decide admission. These changes await the next integrated check.
+
 ## Verification still due
 
 - Check [mirrored source counts and placement changes](../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb.test.ts), [the ankle bracket](../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbFit.test.ts), [fixed wrist acceptance](../../packages/motions/src/internal/hand-kinematics/prepareFitHumanFixedWrist.test.ts) and [boundary counts, random access and two-sided speed](../../packages/motions/src/internal/reach/prepareStrikePosition.test.ts).
