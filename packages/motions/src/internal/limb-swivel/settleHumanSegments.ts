@@ -26,6 +26,7 @@ import { prepareHumanTransition } from "../action-placement/prepareHumanTransiti
 import { previewHumanMotion } from "../action-placement/previewHumanMotion";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_PLANNED_LEAST } from "../arm-pose-planning/HUMAN_ARM_PLANNED_LEAST";
+import { HUMAN_SETTLEMENT_READERS } from "../frame-composition/HUMAN_SETTLEMENT_READERS";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
@@ -112,7 +113,8 @@ export function settleHumanSegments(
       const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
       if (shown !== undefined) ensure(shown.index);
     }
-    person.ready = Object.assign(ready, { selector: entered, settleEntered: ensure });
+    HUMAN_SETTLEMENT_READERS.set(ready, { person, selector: entered, ensure });
+    person.ready = ready;
   }
   placed.sort(
     (a: IPlacedAction, b: IPlacedAction): number =>

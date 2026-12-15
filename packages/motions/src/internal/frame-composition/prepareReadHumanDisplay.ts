@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFindEnteredHumanSegment } from "../action-placement/prepareFindEnteredHumanSegment";
+import { HUMAN_SETTLEMENT_READERS } from "./HUMAN_SETTLEMENT_READERS";
 import type { IHumanFramePerson } from "./IHumanFramePerson";
 import type { IHumanFrameSegment } from "./IHumanFrameSegment";
 
@@ -41,26 +42,25 @@ export function prepareReadHumanDisplay<Sample>(
     entering?: number,
   ): Sample => {
     const settled: IHumanFramePerson["entered"] = person.entered;
-    const entered: (t: number) => IHumanFrameSegment | undefined =
-      settled ?? placed;
     const clamped: number = Math.min(
       t,
       person.segments.at(-1)?.end ?? Infinity,
     );
-    const at: IHumanFrameSegment | undefined = entered(clamped);
+    const at: IHumanFrameSegment | undefined = (settled ?? placed)(clamped);
     const shown: number = at?.composed.representative(clamped) ?? clamped;
     // Only the settlement owner can consume a known selection. Other
     // callbacks may install a selector or change placement during the read.
     const ready: IHumanFramePerson["ready"] = person.ready;
     if (ready !== undefined) {
+      const owner: ReturnType<typeof HUMAN_SETTLEMENT_READERS.get> =
+        HUMAN_SETTLEMENT_READERS.get(ready);
       if (
-        settled !== undefined && at !== undefined &&
+        owner?.person === person && owner.selector === settled &&
+        at !== undefined &&
         (shown === clamped || (at.entryTime <= shown && shown <= clamped)) &&
-        "selector" in ready && ready.selector === settled &&
-        "settleEntered" in ready && typeof ready.settleEntered === "function" &&
         "index" in at && typeof at.index === "number"
       )
-        ready.settleEntered(at.index);
+        owner.ensure(at.index);
       else ready.call(person, shown);
     }
     const segment: IHumanFrameSegment | undefined =

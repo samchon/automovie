@@ -48,6 +48,28 @@ describe("prepareFindSettledHumanSegment", () => {
     assert.equal(settled(2.999), undefined);
   });
 
+  test("reuses the completed placement clock on repeated and reverse seeks", () => {
+    let reads: number = 0;
+    const segments: ITimedSegment[] = [0, 2, 1, 1, 4].map(
+      (time: number, index: number): ITimedSegment => ({
+        name: String(index),
+        get entryTime(): number {
+          ++reads;
+          return time;
+        },
+      }),
+    );
+    const find: (t: number) => ITimedSegment | undefined =
+      prepareFindSettledHumanSegment(segments);
+    assert.equal(reads, segments.length);
+    for (const [t, index] of [
+      [4, 4], [1, 3], [2, 3], [1.25, 3], [0, 0], [-0, 0],
+      [-1, -1], [1, 3], [4, 4], [1, 3],
+    ] as const)
+      assert.equal(find(t), index === -1 ? undefined : segments[index]);
+    assert.equal(reads, segments.length);
+  });
+
   test("bounds settled entry reads by a binary search after one preparation", () => {
     const length: number = 1_024;
     let keyReads: number = 0;

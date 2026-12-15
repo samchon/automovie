@@ -24,6 +24,7 @@ import { preparedMotion } from "../test/motions/preparedMotion";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { prepareReadHumanDisplay } from "../frame-composition/prepareReadHumanDisplay";
+import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { settleHumanSegments } from "./settleHumanSegments";
@@ -68,6 +69,40 @@ test("partner probes only look up a new settlement interval at its entry", async
   assert.equal(lookups.length, 1);
   assert.equal(lookups[0], 1);
   assert.equal(person.ready, undefined);
+});
+
+test("frame reads keep custom readiness live at each probe, including signed zero", async (): Promise<void> => {
+  const { state }: standingPerformanceState.IResult = await standingPerformanceState();
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const first: IAutoMovieMotionHumanSegment = person.segments[0]!;
+  const second: IAutoMovieMotionHumanSegment = person.segments[1]!;
+  const selections: number[] = [];
+  const calls: number[] = [];
+  const frame: ReturnType<typeof prepareReadHumanFrame> = prepareReadHumanFrame(person);
+  person.entered = (t: number): IAutoMovieMotionHumanSegment => {
+    selections.push(t);
+    return t >= 1 ? second : first;
+  };
+  for (const segment of [first, second])
+    segment.composed.representative = (t: number): number => t;
+  person.ready = Object.assign(
+    function (this: IAutoMovieMotionHumanSegment.IPerson, t: number): void {
+      assert.equal(this, person);
+      calls.push(t);
+    },
+    {
+      selector: person.entered,
+      settleEntered: (): never => assert.fail("a custom callback owns no settlement prefix"),
+    },
+  );
+  const times: number[] = [1, 0.5, 0.5, -0, 0, 1];
+  for (const t of times) frame(t);
+  // Callback arguments are passed through exactly, including the zero sign.
+  for (const observed of [selections, calls]) {
+    assert.equal(observed.length, times.length);
+    for (let i: number = 0; i < times.length; ++i)
+      assert.ok(Object.is(observed[i], times[i]));
+  }
 });
 
 test("an earlier late placement still settles its predecessors before its own writer", async (): Promise<void> => {
