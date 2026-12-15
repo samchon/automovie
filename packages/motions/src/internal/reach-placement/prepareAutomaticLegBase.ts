@@ -8,8 +8,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -18,10 +18,12 @@ import type {
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
 import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
+import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IReachDisc } from "./prepare-human-reach-leg-shift/IReachDisc";
 import { nearestInDiscs } from "./prepare-human-reach-leg-shift/nearestInDiscs";
 import { reachDisc } from "./prepare-human-reach-leg-shift/reachDisc";
+import { refineHumanLegBase } from "./prepare-human-reach-leg-shift/refineHumanLegBase";
 import { readHumanLegLengths } from "./readHumanLegLengths";
 
 /** Move an automatically placed root under a world-space pivot. Preserve the
@@ -47,12 +49,15 @@ export function prepareAutomaticLegBase(
       context.beneath.some((part: IAutoMovieMotionHumanPreparedPart): boolean => part.inputs.length !== 0))
     return undefined;
   const standing: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  if (!context.beneath.some((part: IAutoMovieMotionHumanPreparedPart): boolean =>
-    part.tracks.some((track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-      track.type === "limb" && track.limb === `${standing}Leg` &&
-      track.input === undefined && track.start <= start && track.end >= end,
-    ),
-  )) return undefined;
+  let pivot: IAutoMovieMotionHumanPreparedLimb | undefined;
+  for (const part of context.beneath)
+    for (const track of part.tracks) {
+      if (track.type !== "limb" || track.limb !== `${standing}Leg`) continue;
+      if (pivot || track.input !== undefined || track.source !== undefined ||
+          track.on !== undefined || track.start > start || track.end < end) return undefined;
+      pivot = track;
+    }
+  if (pivot === undefined) return undefined;
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const moving: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(body, side);
   const reach: number = moving.thigh + share * moving.shank;
@@ -75,25 +80,37 @@ export function prepareAutomaticLegBase(
   if (!fixed || !target) return undefined;
   const move: IAutoMovieVector3 | undefined = nearestInDiscs(target, fixed);
   if (move === undefined) return undefined;
-  const changed: IAutoMovieMotionHumanPosture = {
+  let changed: IAutoMovieMotionHumanPosture = {
     ...base, root: AutoMovieCoreVector3.add(base.root, move),
   };
-  const part: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-    tracks: prepareHumanRootChange([
-      { type: "stop", time: start, beneath: base, changed: base },
-      { type: "stop", time, beneath: base, changed },
-      { type: "stop", time: end, beneath: base, changed: base },
-    ], start, end),
-  });
-  const observe: ReturnType<typeof prepareHumanBeneathObservation> =
-    prepareHumanBeneathObservation({ ...context, beneath: [...context.beneath, part] });
-  const shifted: ReturnType<typeof observe> = observe(time);
-  if (!shifted.success) return undefined;
-  const shown: IAutoMovieResolvedBones = resolve(shifted.value);
-  const foot: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex[ankle]]!;
-  if (AutoMovieCoreVector3.distance(shown[AutoMovieCoreBoneIndex[hip]]!.worldPosition, mark) > reach ||
-      AutoMovieCoreVector3.distance(foot.worldPosition, support.worldPosition) > AutoMovieCoreFilmTolerance.REFINEMENT ||
-      AutoMovieCoreQuaternion.angle(foot.worldRotation, support.worldRotation) * 180 / Math.PI >
-        AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE) return undefined;
-  return { part, posture: shifted.value, observe };
+  for (let attempt: number = 0; attempt < 2; ++attempt) {
+    const part: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+      tracks: prepareHumanRootChange([
+        { type: "stop", time: start, beneath: base, changed: base },
+        { type: "stop", time, beneath: base, changed },
+        { type: "stop", time: end, beneath: base, changed: base },
+      ], start, end),
+    });
+    const observe: ReturnType<typeof prepareHumanBeneathObservation> =
+      prepareHumanBeneathObservation({ ...context, beneath: [...context.beneath, part] });
+    const shifted: ReturnType<typeof observe> = observe(time);
+    if (!shifted.success) return undefined;
+    const shown: IAutoMovieResolvedBones = resolve(shifted.value);
+    const foot: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex[ankle]]!;
+    const placed: IAutoMovieVector3 = shown[AutoMovieCoreBoneIndex[hip]]!.worldPosition;
+    if (AutoMovieCoreVector3.distance(placed, mark) > reach) return undefined;
+    if (AutoMovieCoreVector3.distance(foot.worldPosition, support.worldPosition) <= AutoMovieCoreFilmTolerance.REFINEMENT &&
+        AutoMovieCoreQuaternion.angle(foot.worldRotation, support.worldRotation) * 180 / Math.PI <=
+          AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE) return { part, posture: shifted.value, observe };
+    if (attempt !== 0 || pivot.weight !== undefined || pivot.mask !== undefined) return undefined;
+    const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(body, pivot);
+    const refined: IAutoMovieMotionHumanPosture | undefined = refineHumanLegBase(
+      changed, placed, mark, support, foot,
+      (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBone =>
+        resolve(lay(time, [], posture))[AutoMovieCoreBoneIndex[ankle]]!,
+    );
+    if (!refined) return undefined;
+    changed = refined;
+  }
+  return undefined;
 }

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
@@ -20,7 +21,47 @@ import { prepareHumanBeneathObservation } from "../reference-frames/prepareHuman
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { refineHumanLegBase } from "./prepare-human-reach-leg-shift/refineHumanLegBase";
 import { prepareAutomaticLegBase } from "./prepareAutomaticLegBase";
+
+test("a support residual uses bounded local probes on the hip sphere and rejects a blocked pivot", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const base: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+  const hip: IAutoMovieVector3 = base.root;
+  const mark: IAutoMovieVector3 = { ...hip, z: hip.z + 0.7 };
+  const foot: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
+    AutoMovieMotionHumanPosture.prepareDisplay(body)(base),
+  )[AutoMovieCoreBoneIndex.leftFoot]!;
+  const displaced: IAutoMovieResolvedBone = {
+    ...foot, worldPosition: { ...foot.worldPosition, x: foot.worldPosition.x + 0.01 },
+  };
+  let reads: number = 0;
+  const changed: IAutoMovieMotionHumanPosture | undefined = refineHumanLegBase(
+    base, hip, mark, foot, displaced,
+    (pose: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBone => {
+      ++reads;
+      const { x, y, z }: IAutoMovieVector3 = pose.root;
+      assert.ok(Math.abs(Math.hypot(x - mark.x, y - mark.y, z - mark.z) - 0.7) < 1e-12);
+      return {
+        ...displaced,
+        worldPosition: { ...displaced.worldPosition, x: displaced.worldPosition.x + x - hip.x },
+      };
+    },
+  );
+  assert.ok(changed);
+  assert.ok(Math.abs(changed.root.x - hip.x + 0.01) <= AutoMovieCoreFilmTolerance.REFINEMENT);
+  assert.equal(reads, 6);
+  reads = 0;
+  assert.equal(refineHumanLegBase(
+    base, hip, mark, foot, displaced,
+    (): IAutoMovieResolvedBone => { ++reads; return displaced; },
+  ), undefined);
+  assert.equal(reads, 6);
+  assert.equal(refineHumanLegBase(
+    base, hip, { ...hip, y: hip.y + 0.7 }, foot, displaced,
+    (): never => { throw new Error("vertical reaches have no level tangent"); },
+  ), undefined);
+});
 
 test("automatic placement preserves the turned support rather than its entry ankle", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

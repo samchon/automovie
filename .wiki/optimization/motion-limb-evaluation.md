@@ -126,6 +126,29 @@ For automatic world-space knees only, carry the fitted contact knee relative to 
 
 [The work-count regression](../../packages/motions/src/internal/reach-placement/prepareHumanReachLegShift.test.ts) wraps the actual rig demand. Fixed placement binds no reader. A point within reach needs one binding and one read. An adjusted base needs one binding and two reads, one for each distinct posture. Unrelated head and hand channels must remain unread. At `f137b0cb37` this new case still awaits execution.
 
+### Acquisition and projected support
+
+The 12-file run at `c69f7f998a` passed 50 of 54 cases. The 334.04 s included
+80% transformation. This does not measure playback throughput. Inspection of
+the actual FK at contact and the adjacent samples separated three causes.
+
+- One authored prop case already received a target 7.98 mm from the named
+  point. The displayed material point matched that input to roundoff.
+- At acquisition the delayed partner observation switched to the current
+  frame, giving a 39.6423 m/s rate error in two cases. Blend that observed
+  displacement with the same minimum-jerk weight as the moving hip. Keep
+  sampling the live target and preserve the exact contact frame.
+- One level translation moved the displayed support ankle by 13.74 mm after
+  projection. Only if the plane solution violates the support bounds, use
+  [local refinement](../../packages/motions/src/internal/reach-placement/prepare-human-reach-leg-shift/refineHumanLegBase.ts).
+  Three root angles and two displacements tangent to the reach sphere keep
+  its radius fixed. Scale the relative quaternion vector by the ratio of
+  the two refinement resolutions. As in [MuJoCo least squares at da8449a12f4c](https://github.com/google-deepmind/mujoco/blob/da8449a12f4ced1b41fbb8418b863ef437037957/python/mujoco/minimize.py),
+  difference the residual and damp the normal equations. Each of two steps
+  at most samples five columns and one candidate through a single bound
+  pivot reader. Reject a singular solve or lack of improvement. Replay the
+  resulting full base and enforce the original foot and reach bounds.
+
 ## Verification still due
 
 - Check [mirrored source counts and placement changes](../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb.test.ts), [the ankle bracket](../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbFit.test.ts), [fixed wrist acceptance](../../packages/motions/src/internal/hand-kinematics/prepareFitHumanFixedWrist.test.ts). The [curve checks](../../packages/motions/src/internal/reach/prepareStrikePosition.test.ts) passed at `aa3bd4c174` and need repeating against the new placement.

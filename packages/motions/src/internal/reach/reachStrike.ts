@@ -365,10 +365,17 @@ export function reachStrike<Instant extends string>(
         : readHumanLimbPoint(initial.bend, goal.bend, progress);
     if (shin !== undefined) {
       const hip: IAutoMovieVector3 = check(posture, goal.point).root;
+      // The partner frame switches from the delayed read to the actual
+      // contact at acquisition. Carry both the hip and the observed target
+      // continuously into that exact key, with zero relative endpoint rate.
+      const carry: number = t <= time ? 1 - approach!(t) : exit!(t);
+      const target: IAutoMovieVector3 = landing === undefined || t === time || carry === 1
+        ? goal.point
+        : readHumanLimbPoint(landing.value.point, goal.point, carry);
       const mark: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-        AutoMovieCoreVector3.add(goal.point, shift),
+        AutoMovieCoreVector3.add(target, shift),
         AutoMovieCoreVector3.subtract(hip, contactRoot),
-        t <= time ? 1 - approach!(t) : exit!(t),
+        carry,
       );
       return shin(
         hip,
