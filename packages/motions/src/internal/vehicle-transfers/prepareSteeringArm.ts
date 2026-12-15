@@ -94,7 +94,6 @@ export function prepareSteeringArm(
   function checkSwing(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionError[] {
     // Check the changed portion on the same grid used to clear the door.
     // The seat, feet and their supports use the original lower-body path.
-    if (!adjusted) return [];
     for (let k: number = Math.floor(start / plan.end * HUMAN_TRAVEL_CAR_SAMPLES) + 1;
       k < HUMAN_TRAVEL_CAR_SAMPLES; ++k) {
       const time: number = k / HUMAN_TRAVEL_CAR_SAMPLES * plan.end;
@@ -116,7 +115,9 @@ export function prepareSteeringArm(
     readHumanArmRestInside(model, problem) ?? miss(shown, plan.end) ??
     (initial.admission?.success === false ? initial.admission.errors[0] : undefined);
   if (collision === undefined) {
-    const errors: IAutoMovieMotionError[] = checkSwing(plan.posture);
+    // The support plan has already admitted an unchanged arm on its original
+    // trunk. A new swivel below changes the swing even on that same trunk.
+    const errors: IAutoMovieMotionError[] = adjusted ? checkSwing(plan.posture) : [];
     return errors.length !== 0
       ? { success: false, value: null, errors }
       : { success: true, value: plan, warnings: initial.admission?.warnings };

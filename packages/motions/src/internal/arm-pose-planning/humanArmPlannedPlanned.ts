@@ -405,6 +405,7 @@ export function humanArmPlannedPlanned(
           if ("choose" in family) family.choose(first[place]!);
       const preferred: ITrial = trial(first);
       const preferredAdmitted: boolean = admitted(preferred);
+      let fallback: (() => readonly IAutoMovieMotionError[]) | undefined;
       if (
         still !== true &&
         !certificateOnly &&
@@ -416,13 +417,11 @@ export function humanArmPlannedPlanned(
           "values" in axis ? axis.values.length > 1 : axis.from !== axis.to,
         ))
       ) {
-        // A refused attempt leaves the record of the refusing group as it
-        // was: the plan's refusal is the final solve's.
+        // Keep the retry path private while another family value may win.
         const attempt: Result = solve(
           preferred.chosen,
           preferred.laid,
-          undefined,
-          true,
+          (publish: () => readonly IAutoMovieMotionError[]): void => { fallback = publish; },
         );
         if (attempt.success) return withContactWarnings(attempt, { warnings });
         if (attempt.warnings !== undefined) warnings.push(...attempt.warnings);
@@ -437,6 +436,8 @@ export function humanArmPlannedPlanned(
       );
       for (const [place, family] of families.entries())
         if ("choose" in family) family.choose(choice.values[place]!);
+      if (choice.trial === undefined && fallback !== undefined)
+        return withContactWarnings({ success: false, value: null, errors: fallback() }, { warnings });
       taken = choice.trial ?? preferred;
     } else {
       for (const [place, family] of families.entries())
@@ -468,7 +469,7 @@ export function humanArmPlannedPlanned(
     chosen = taken.chosen;
     laid = taken.laid;
   }
-  const result: Result = solve(chosen, laid, refusal);
+  const result: Result = solve(chosen, laid);
   if (result.success) decision?.transport?.remember?.(result.value);
   return withContactWarnings(result, { warnings });
 
@@ -479,8 +480,7 @@ export function humanArmPlannedPlanned(
   function solve(
     chosen: IChosen,
     laid: IAdmittedHumanArmTrajectory | undefined,
-    record: IHumanArmPlannedRefusal | undefined,
-    tentative: boolean = false,
+    defer?: Parameters<typeof motionHumanArmPlannedSolve>[1],
   ): Result {
     const { without, read, aimed, fitted, instants }: IHumanArmPlannedReads =
       chosen.reads;
@@ -500,10 +500,10 @@ export function humanArmPlannedPlanned(
         instants,
         waypoints,
         problem,
-        refusal: (): IHumanArmPlannedRefusal | undefined => record,
+        refusal: (): IHumanArmPlannedRefusal | undefined => refusal,
         planned: humanArmPlannedPlanned,
       },
-      tentative,
+      defer,
       certificateOnly,
     );
     if (!played.success) return played;

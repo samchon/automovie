@@ -38,6 +38,7 @@ import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
  * then plays the finger state its bases carried. Read from the plan's body,
  * span, arms, handover, trajectory, readings and problem.
  * Parameter scope: What the plan solves with.
+ * Parameter defer: Hold a refusal's side effects until the family search selects it.
  * Parameter certificateOnly: Whether a laid route's refusal ends preparation.
  * Returns: Each arm's trajectory.
  * When no trajectory meets the constraints
@@ -45,7 +46,7 @@ import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
  */
 export function motionHumanArmPlannedSolve(
   scope: IHumanArmPlannedSolveScope,
-  tentative: boolean = false,
+  defer: ((publish: () => readonly IAutoMovieMotionError[]) => void) | undefined,
   certificateOnly: boolean = false,
 ): IAutoMovieResult<readonly IAutoMovieMotionHumanArmTrajectory.Played[], IAutoMovieMotionError, null> {
   const {
@@ -77,14 +78,23 @@ export function motionHumanArmPlannedSolve(
       carries
         .map((c: IAutoMovieMotionHumanArmPlanned.IPlanned): string => c.side)
         .join("+");
-    function reject(errors: readonly IAutoMovieMotionError[]): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-      const error: IAutoMovieMotionError = errors[0]!;
-      if (!tentative) plan?.[HUMAN_ARM_PREPARATION_ABORT]?.(key, error, plan.stretches === true);
-      const refused: IHumanArmPlannedRefusal | undefined = refusal();
-      if (refused !== undefined) {
-        refused.group = key;
-        refused.error = error;
+    function reject(
+      errors: readonly IAutoMovieMotionError[],
+      state?: IAutoMovieMotionHumanArmTrajectory.IState,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+      function publish(): readonly IAutoMovieMotionError[] {
+        if (state !== undefined) keep(state);
+        const error: IAutoMovieMotionError = errors[0]!;
+        plan?.[HUMAN_ARM_PREPARATION_ABORT]?.(key, error, plan.stretches === true);
+        const refused: IHumanArmPlannedRefusal | undefined = refusal();
+        if (refused !== undefined) {
+          refused.group = key;
+          refused.error = error;
+        }
+        return errors;
       }
+      if (defer === undefined) publish();
+      else defer(publish);
       return {
         success: false,
         value: null,
@@ -184,10 +194,7 @@ export function motionHumanArmPlannedSolve(
           toHumanMotionError(finding.refusal, finding.time, finding.point)) ?? [error]);
       }
       if (result.warnings !== undefined) warnings.push(...result.warnings);
-      if (!result.success) {
-        if (!tentative && told.state !== undefined) keep(told.state);
-        return reject(result.errors);
-      }
+      if (!result.success) return reject(result.errors, told.state);
       keep(result.value.state);
       solved = result.value.trajectories;
     }
