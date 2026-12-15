@@ -24,6 +24,8 @@ export interface IHumanGripChoiceProps {
   time: number;
   /** The fitted posture at closure, when the support joins a moving grip. */
   posture?: IAutoMovieMotionHumanPosture;
+  /** The same hand's hanging elbow in world space at the opening posture. */
+  openingBend?: IAutoMovieVector3;
   /** A driven handle must pass through the hand's material grip socket. */
   socket?: true;
   /** Later shoulder positions in the opening handle frame, in world axes. */

@@ -166,7 +166,29 @@ observation can be omitted for these keys. Arbitrary judges and custom
 courses keep full bone reads. Roll evaluation still uses the original
 seeds, refinement precision, rejection rules and order.
 
+## Moving handles
+
+The 300-second sled scene supplies a custom course without rigid rides.
+It never enters the opposite-end strain retry. Each handle now supplies
+its opening elbow to grip selection from the same body, side and posture
+used to carry that elbow in the handle frame. The free-roll solve and
+the locked retry after a cylinder reach failure keep separate goals and
+fitted keys. A locked solve cannot inherit a free-roll wrist.
+
+Within one solve, retain the missed film times for both insertion and
+the subsequent midpoint checks. Read the fitted track only when an
+endpoint needs a seed. Keep the original sample order, warning stream
+and limit of one interior refit. The existing endpoint reuse already
+avoids refitting accepted stops. These changes save preparation work.
+The inclusive stack time does not establish a reduction in IK cost.
+
 ## Verification scope
+
+`rankCarriedGrip.test.ts` checks that two infeasible rigid ends never
+trigger strain ranking. It reverses a tied entrant and incumbent, then
+changes a custom course on its second read so a previous loser wins.
+`refinePushGrip.test.ts` counts both inserted contact keys and limb
+fits for a passing path and an unreachable midpoint.
 
 `prepareHumanGraspSearch.test.ts` counts stroke starts, resumed tails,
 closure attempts and wrist reads. Cases cover equal floors with a reversed

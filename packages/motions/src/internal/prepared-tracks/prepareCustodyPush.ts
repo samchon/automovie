@@ -372,6 +372,7 @@ export function prepareCustodyPush<Instant extends string>(
         site,
         side,
         posture: openingKey.posture,
+        openingBend: hangBend,
         ...(course.length === 0 ? {} : { course: follow }),
         ...(handle.length === undefined
           ? {}

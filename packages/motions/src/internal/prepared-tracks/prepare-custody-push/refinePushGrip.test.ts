@@ -1,4 +1,5 @@
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import type { IAutoMovieMotionHumanWork } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -32,13 +33,18 @@ test("keep passing stops and fit only a missed interior site on the moving handl
   const start: IContactKey = key(0, 0);
   const end: IContactKey = key(1, 0);
   let fits: number = 0;
+  const inserted: number[] = [];
+  function materialize(at: IContactKey): IHumanLimbKey {
+    inserted.push(at.time);
+    return reach(at);
+  }
   function push(height: number): ReturnType<typeof refinePushGrip> {
     fits = 0;
     return refinePushGrip({
       start: 0, end: 1, body, limb: "rightArm", input: "carrier",
       keys: [reach(start), reach(end)],
       command: "unit",
-      work: (work): void => {
+      work: (work: IAutoMovieMotionHumanWork): void => {
         if (work.kind === "fit" && work.operation === "fitHumanLimb") ++fits;
       },
     }, {
@@ -47,13 +53,15 @@ test("keep passing stops and fit only a missed interior site on the moving handl
       point: wrist.worldPosition,
       rotation: wrist.worldRotation,
       contact: { x: 0, y: 0, z: 0 },
-    }, 3, reach);
+    }, 3, materialize);
   }
   assert.ok(push(0).success);
+  assert.deepEqual(inserted, []);
   const stops: number = fits;
   // This handle leaves the entire reach envelope and returns before the stop.
   const missed: ReturnType<typeof push> = push(3);
   assert.ok(!missed.success);
   assert.equal(missed.errors[0]!.location?.filmTime, 3.5);
   assert.equal(fits, stops + 1);
+  assert.deepEqual(inserted, [0.5]);
 });

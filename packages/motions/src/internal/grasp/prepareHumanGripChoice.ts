@@ -25,7 +25,6 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanBendSearchStrainOf } from "../bend-search/prepareHumanBendSearchStrainOf";
-import { HUMAN_BEND_STRAIN_UNMADE } from "../bend-strain/HUMAN_BEND_STRAIN_UNMADE";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
@@ -55,6 +54,7 @@ import { prepareHumanGraspPlacements } from "./prepareHumanGraspPlacements";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
 import { prepareHumanGripPalmClear } from "./prepareHumanGripPalmClear";
+import { rankCarriedGrip } from "./rankCarriedGrip";
 import { selectGripClosingWrist } from "./selectGripClosingWrist";
 
 /**
@@ -159,10 +159,8 @@ export function prepareHumanGripChoice(
       return { ...admitted, value: { ...chosen(clearWrist, target), fixedWrist: true } };
   }
   const posture: IAutoMovieMotionHumanPosture = props.posture ?? context.entry.posture;
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
-    body,
-    side,
-  )(posture);
+  const bend: IAutoMovieVector3 =
+    props.openingBend ?? AutoMovieMotionHumanBend.prepareHang(body, side)(posture);
   const use: typeof props.use = props.use;
   const request: Parameters<typeof prepareGraspUse>[0] | undefined = use === undefined
     ? undefined
@@ -430,25 +428,18 @@ export function prepareHumanGripChoice(
   function carried(): IAutoMovieMotionHumanGrasp.IReach {
     const { reach, other }: IFound = own();
     if (other) return reach;
-    // Without a required measure, widened() tries the opposite end whenever
-    // the first fails closure or tolerance. Its nearest pass would have
-    // selected any closed grip holding the carry. If the first still wins
-    // despite failing, a cost ranking cannot find a valid opposite grip.
-    if (props.course === undefined && (reach.miss > tolerance || !closes(reach.wrist)))
-      return reach;
-    const strained: (reach: IAutoMovieMotionHumanGrasp.IReach) => number =
-      prepareStrained();
-    const strain: number = strained(reach);
-    if (strain < HUMAN_BEND_STRAIN_UNMADE) return reach;
-    // One ranked search of the other end, its best taken only where it holds.
-    const far: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(
-      family.other,
-      turns,
-      false,
+    return rankCarriedGrip(
+      reach,
+      tolerance,
+      props.course !== undefined,
+      closes,
+      prepareStrained,
+      (): readonly IHumanGraspPlacement[] =>
+        prepareHumanGraspPlacements(turns, family.other, wristAt),
+      priority!.reaches,
+      (choices: readonly IHumanGraspPlacement[]): IAutoMovieMotionHumanGrasp.IReach =>
+        rankPlacements(choices, false),
     );
-    return far.miss <= tolerance && closes(far.wrist) && strained(far) < strain
-      ? far
-      : reach;
   }
   // The arm's strain over a grasp's carry: at each placement the prop rides
   // to, the arm fitted to the wrist it carries there, its elbow left to the
@@ -523,59 +514,25 @@ export function prepareHumanGripChoice(
   // still win the unrestricted fallback.
   function searchOrdered(
     triedTilts: readonly number[],
-    turnedList: readonly number[],
-    stopOnAdmissible: boolean,
   ): IAutoMovieMotionHumanGrasp.IReach {
     const all: readonly IHumanGraspPlacement[] = prepareHumanGraspPlacements(
-      turnedList, triedTilts, wristAt, initial === undefined ? [] : [initial],
+      turns, triedTilts, wristAt, initial === undefined ? [] : [initial],
     );
     if (priority === undefined || all.length <= 1)
-      return rankPlacements(all, stopOnAdmissible);
+      return rankPlacements(all, true);
     const { reaches, thetaStar }: IHumanGripPriority = priority;
-    const reachable: IHumanGraspPlacement[] = [];
     const tier: Map<IHumanGraspPlacement, number> = new Map();
     for (const placement of all) {
       if (!reaches(placement.wrist)) continue;
-      reachable.push(placement);
       const front: boolean =
-        stopOnAdmissible && thetaStar !== undefined &&
+        thetaStar !== undefined &&
         Math.abs(((((placement.turn - thetaStar) % 360) + 540) % 360) - 180) <= 90;
       tier.set(placement, front ? 0 : 1);
     }
-    if (reachable.length === 0)
-      return rankPlacements(all, stopOnAdmissible);
-    // A failed subset cannot contribute a held, closed grasp. Visit each
-    // placement once in its earliest tier and rank only the final fallback
-    // in the original family order, including out-of-annulus wrists.
-    if (stopOnAdmissible) return rankPlacements(all, true, tier);
-    const batched: IAutoMovieMotionHumanGrasp.IReach = rankPlacements(
-      reachable,
-      stopOnAdmissible,
-    );
-    if (
-      (batched.miss <= tolerance && closes(batched.wrist)) ||
-      reachable.length === all.length
-    )
-      return batched;
-    // The reachable subset was ranked by cost. Its winner dominates
-    // every other member in the same stable ordering. If none closed,
-    // either the new wrists also fail closure or the entire subset is
-    // excluded. Retain the winner at its authored position in both cases.
-    // An arbitrary course may change between calls and must run again.
-    const remaining: readonly IHumanGraspPlacement[] = props.course !== undefined
-      ? all
-      : all.filter(
-          (placement: IHumanGraspPlacement): boolean =>
-            !tier.has(placement) || placement.wrist === batched.wrist,
-        );
-    return rankPlacements(remaining, false);
+    return rankPlacements(all, true, tier.size === 0 ? undefined : tier);
   }
   function widened(): IFound {
-    const first: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(
-      tilts,
-      turns,
-      true,
-    );
+    const first: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(tilts);
     if (props.use !== undefined || family.other.length === 0)
       return { reach: first, other: false };
     const firstClosed: boolean = closes(first.wrist);
@@ -583,11 +540,7 @@ export function prepareHumanGripChoice(
     if (firstClosed && first.miss <= tolerance &&
       (required === undefined || firstMeasure <= required.bound))
       return { reach: first, other: false };
-    const second: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(
-      family.other,
-      turns,
-      true,
-    );
+    const second: IAutoMovieMotionHumanGrasp.IReach = searchOrdered(family.other);
     const secondClosed: boolean = closes(second.wrist);
     if (required !== undefined && firstClosed === secondClosed) {
       const secondMeasure: number = required.measure(second.keys);

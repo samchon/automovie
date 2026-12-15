@@ -33,6 +33,7 @@ export function refinePushGrip(
   function fit(
     keys: readonly IHumanLimbKey[],
     misses?: readonly IAutoMovieMotionError[],
+    inserted?: ReadonlySet<number>,
   ): ReturnType<typeof prepareHumanLimbTrackResult> {
     const fitted: ReturnType<typeof prepareHumanLimbTrackResult> =
       prepareHumanLimbTrackResult({ ...props, keys });
@@ -47,8 +48,7 @@ export function refinePushGrip(
     // halves after inserting a key. The budget remains one refit, so a
     // remaining deviation is a refusal, never an unchecked interpolation.
     let checks: IPushGrip = grip;
-    if (misses !== undefined && sample !== undefined) {
-      const inserted: Set<number> = new Set(misses.map((error) => error.location!.filmTime!));
+    if (inserted !== undefined && sample !== undefined) {
       const observed: IContactKey[] = [];
       const freedoms: (IAutoMovieMotionContactFreedom | undefined)[] = [];
       for (const [i, key] of grip.keys.entries()) {
@@ -77,7 +77,8 @@ export function refinePushGrip(
 
     // A missed stop needs another closure. Inserting keys beside it cannot
     // change the pose at the stop itself.
-    const stops: Set<number> = new Set(keys.map(({ time }): number => offset + time));
+    const stops: Set<number> = new Set();
+    for (const key of keys) stops.add(offset + key.time);
     const missed: Set<number> = new Set();
     for (const error of contact.errors) {
       const time: number | undefined = error.location?.filmTime;
@@ -97,7 +98,7 @@ export function refinePushGrip(
       prepareReadPreparedLimbFrame(fitted.value);
     const swivel: (time: number) => number = prepareReadPreparedScalar(fitted.value.swivel);
     const twist: (time: number) => number = prepareReadPreparedScalar(fitted.value.twist);
-    const retained: IHumanLimbKey[] = keys.map((key): IHumanLimbKey =>
+    const retained: IHumanLimbKey[] = keys.map((key: IHumanLimbKey): IHumanLimbKey =>
       key.fitted !== undefined ? key : {
         ...key,
         fitted: {
@@ -107,9 +108,12 @@ export function refinePushGrip(
         },
       },
     );
+    for (const key of added) retained.push(key);
+    // Reuse the missed film times without caching the midpoint samples.
     return fit(
-      retained.concat(added).sort((a, b): number => a.time - b.time),
+      retained.sort((a: IHumanLimbKey, b: IHumanLimbKey): number => a.time - b.time),
       contact.errors,
+      missed,
     );
   }
 }
