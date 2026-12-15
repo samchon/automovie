@@ -31,6 +31,7 @@ import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFac
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
+import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
@@ -128,7 +129,7 @@ function syntheticLids(): {
 describe("deriveHumanLidRig", (): void => {
   test("a clear lid skips globe probes while a piercing chord still projects", (): void => {
     // The section x + rho = R has its greatest radius at the pole.
-    const radius = prepareHumanGlobeRadius([
+    const radius: IHumanGlobeRadius = prepareHumanGlobeRadius([
       RADIUS, 0, 0, 0, RADIUS, 0, -RADIUS, 0, 0,
     ]);
     const points: Map<number, IHumanLidPoint> = new Map();
@@ -144,10 +145,13 @@ describe("deriveHumanLidRig", (): void => {
         upper: 0, lower: 0, conform: 1,
       });
     }
-    const project = prepareHumanLidChords(points, [0, 1, 2], new Map(), radius);
+    const project: (
+      samples: ReadonlyMap<number, IHumanLidSample>,
+      surface: IHumanGlobeRadius,
+    ) => void = prepareHumanLidChords(points, [0, 1, 2], new Map(), radius);
     let probes: number = 0;
-    const counted = new Proxy(radius, {
-      apply(fn, _self, args: AutoMovieVector3Tuple): number {
+    const counted: IHumanGlobeRadius = new Proxy(radius, {
+      apply(fn: IHumanGlobeRadius, _self: unknown, args: AutoMovieVector3Tuple): number {
         ++probes;
         return fn(...args);
       },
