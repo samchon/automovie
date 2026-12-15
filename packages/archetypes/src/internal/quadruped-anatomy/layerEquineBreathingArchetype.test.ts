@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieRenderSceneLayout, AutoMovieRenderThreeKind } from "@automovie/render";
+import * as THREE from "three";
 
+import { AutoMovieArchetypeEquineBreathing } from "../../animals/AutoMovieArchetypeEquineBreathing";
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -61,13 +64,40 @@ describe("layerEquineBreathingArchetype", (): void => {
     assert.deepEqual(posedQuadrupedBarrel(swollen, "trunk"), posedQuadrupedBarrel(base, "trunk"));
   });
 
+  const fitted = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29));
+  const fittedRide = readArchetypeOperation(AutoMovieArchetypeRide.along(fitted, ride.plan));
+  const layered = requireArchetypeFixture(AutoMovieArchetypeEquineBreathing.layer(fitted, fittedRide, { gait: "walk" }));
+  const base = fittedRide.at(0).archetype;
+  const swollen = layered.at(0).archetype;
+
+  test("moves the outermost fully weighted coat vertex by the 4 mm rest swing", (): void => {
+    const breath = layered.breath(0);
+    assert.equal(breath.phase, 0);
+    assert.equal(breath.depth, 0.004);
+    const coat = base.parts.find((part) => part.id === "skin");
+    assert.ok(coat?.geometry.type === "mesh");
+    const { positions, partSkin } = coat.geometry.mesh;
+    assert.ok(partSkin !== undefined);
+    const joint = partSkin.joints.indexOf("ribcage-breathing");
+    assert.ok(joint >= 0);
+    let outer = -1;
+    for (let vertex = 0; vertex < positions.length / 3; ++vertex)
+      if (partSkin.boneIndices[4 * vertex] === joint && partSkin.weights[4 * vertex] === 1 &&
+          (outer === -1 || positions[3 * vertex]! > positions[3 * outer]!))
+        outer = vertex;
+    assert.ok(outer !== -1);
+    const original = AutoMovieRenderSceneLayout.buildModel(base).parts.get("skin")!;
+    const expanded = AutoMovieRenderSceneLayout.buildModel(swollen).parts.get("skin")!;
+    assert.ok(AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(original));
+    assert.ok(AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(expanded));
+    const growth = expanded.getVertexPosition(outer, new THREE.Vector3()).x
+      - original.getVertexPosition(outer, new THREE.Vector3()).x;
+    // The displayed rest buffers use float32 positions.
+    assert.ok(Math.abs(growth - 0.004) < 1e-6);
+  });
+
   test("swells the ribcage joint and moves the rigid fittings with it", (): void => {
-    const fitted = requireArchetypeFixture(AutoMovieArchetypeHorse.create({ tack: "saddle", tempo: 0 }, 29));
-    const fittedRide = readArchetypeOperation(AutoMovieArchetypeRide.along(fitted, ride.plan));
     const carriers = ofQuadrupedCarriage(fitted, speciesQuadrupedArchetype(fitted));
-    // At t = 0 the breath is full: phase 0.
-    const base = fittedRide.at(0).archetype;
-    const swollen = requireArchetypeFixture(layerEquineBreathingArchetype(fitted, fittedRide, { gait: "walk" })).at(0).archetype;
     const ribcage: IAutoMovieModelPart | undefined =
       swollen.parts.find((part: IAutoMovieModelPart): boolean => part.id === EQUINE_BREATHING_RIBCAGE);
     const rest: IAutoMovieModelPart | undefined =
