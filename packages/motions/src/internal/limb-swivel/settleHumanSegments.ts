@@ -70,40 +70,55 @@ import {
 export function settleHumanSegments(
   self: Pick<IHumanPerformanceState, "people" | "props" | "strikes" | "index" | "diagnostics">,
 ): void {
-  const { people } = self;
+  const people: typeof self.people = self.people;
   // The contact sweep is complete. Keep its order without scanning unrelated
   // contacts every time a placed action settles.
   let strikes: Map<IAutoMovieMotionHumanSegment, Strike[]> | undefined;
   for (const strike of self.strikes) {
-    const byAction = (strikes ??= new Map());
+    const byAction: Map<IAutoMovieMotionHumanSegment, Strike[]> = strikes ??= new Map();
     const own: Strike[] | undefined = byAction.get(strike.segment);
     if (own === undefined) byAction.set(strike.segment, [strike]);
     else own.push(strike);
   }
   const placed: IPlacedAction[] = [];
   for (const person of people) {
-    const begun: boolean[] = [];
     const changed: boolean[] = [];
-    const noStops: boolean = person.segments.every(
-      ({ stops }: IAutoMovieMotionHumanSegment): boolean => stops.length === 0,
-    );
+    const segments: IAutoMovieMotionHumanSegment[] = person.segments;
+    let noStops: boolean = true;
+    let ordered: boolean = true;
+    let through: number = -1;
+    // Reserve the entire predecessor chain before calling any writer. A
+    // nested demand can extend it, but cannot enter a reserved writer twice.
+    function ensure(index: number): void {
+      if (index <= through) return;
+      const first: number = through + 1;
+      through = index;
+      for (let i: number = first; i <= index; ++i)
+        solve(self, person, changed, noStops, i, strikes);
+    }
+    for (const segment of segments) {
+      if (segment.stops.length !== 0) noStops = false;
+      if (segment.index > 0 && segment.entryTime < segments[segment.index - 1]!.entryTime)
+        ordered = false;
+      placed.push({ segment, ensure });
+    }
     const entered: (t: number) => IAutoMovieMotionHumanSegment | undefined =
-      person.entered ?? prepareFindEnteredHumanSegment(person.segments);
+      person.entered ?? prepareFindEnteredHumanSegment(segments);
     person.ready = (t: number): void => {
+      // A live partner can ask for the same interval at every trajectory
+      // probe. Only settlement readiness is shared. Pose reads stay live.
+      if (through + 1 === segments.length) return;
+      if (ordered && t < segments[through + 1]!.entryTime) return;
       const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
-      if (shown !== undefined)
-        solve(self, person, begun, changed, noStops, shown.index, strikes);
+      if (shown !== undefined) ensure(shown.index);
     };
-    for (const segment of person.segments)
-      placed.push({ person, segment, begun, changed, noStops });
   }
   placed.sort(
     (a: IPlacedAction, b: IPlacedAction): number =>
       a.segment.entryTime - b.segment.entryTime ||
       a.segment.entry - b.segment.entry,
   );
-  for (const { person, segment, begun, changed, noStops } of placed)
-    solve(self, person, begun, changed, noStops, segment.index, strikes);
+  for (const action of placed) action.ensure(action.segment.index);
   for (const person of people) {
     person.ready = undefined;
     if (person.holds.length !== 0 || person.overlays.length !== 0)
@@ -119,11 +134,8 @@ export function settleHumanSegments(
 
 /** A scheduled action and the preparation state shared with its predecessors. */
 interface IPlacedAction {
-  person: IAutoMovieMotionHumanSegment.IPerson;
   segment: IAutoMovieMotionHumanSegment;
-  begun: boolean[];
-  changed: boolean[];
-  noStops: boolean;
+  ensure: (index: number) => void;
 }
 
 /**
@@ -136,15 +148,11 @@ interface IPlacedAction {
 function solve(
   self: Pick<IHumanPerformanceState, "props" | "index" | "diagnostics">,
   person: IAutoMovieMotionHumanSegment.IPerson,
-  begun: boolean[],
   changed: boolean[],
   noStops: boolean,
   index: number,
   strikes: ReadonlyMap<IAutoMovieMotionHumanSegment, readonly Strike[]> | undefined,
 ): void {
-  if (begun[index] === true) return;
-  begun[index] = true;
-  if (index > 0) solve(self, person, begun, changed, noStops, index - 1, strikes);
   const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
   let placedInstance: number | undefined;
   const end: number = person.segments[index + 1]?.entryTime ?? Infinity;
@@ -229,32 +237,34 @@ function solve(
     }
   }
   const motion: IAutoMovieMotionHumanPrepared = segment.motion;
-  let installed: boolean = false;
-  const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] = motion.tracks.map(
-    (track): IAutoMovieMotionHumanPreparedTrack => {
-      if (track.type !== "posture" || track.preparePlaced === undefined)
-        return track;
+  let installed: IAutoMovieMotionHumanPreparedTrack[] | undefined;
+  if (hasPreparePlaced) {
+    for (let i: number = 0; i < motion.tracks.length; ++i) {
+      const track: IAutoMovieMotionHumanPreparedTrack = motion.tracks[i]!;
+      if (track.type !== "posture" || track.preparePlaced === undefined) continue;
       const result: ReturnType<typeof track.preparePlaced> = track.preparePlaced(person, segment);
       for (const warning of result.warnings ?? []) record(warning);
       if (!result.success) {
         for (const error of result.errors) record(error);
         refused = true;
-        return track;
+        continue;
       }
       const placement: typeof result.value = result.value;
-      if (placement === undefined) return track;
-      installed = true;
+      if (placement === undefined) continue;
+      installed ??= motion.tracks.slice();
       if (placement.read === undefined)
-        return { ...track, placed: placement.placed };
-      const { prepareRead: _prepareRead, ...complete } = track;
-      return { ...complete, read: placement.read, placed: placement.placed };
-    },
-  );
-  if (installed) {
-    segment.motion = { ...motion, tracks };
-    segment.composed = compose(tracks)(segment.transition, segment.anchors);
+        installed[i] = { ...track, placed: placement.placed };
+      else {
+        const { prepareRead: _prepareRead, ...complete }: typeof track = track;
+        installed[i] = { ...complete, read: placement.read, placed: placement.placed };
+      }
+    }
   }
-  if (carryHumanHoldsOverlays(person, segment)) {
+  if (installed !== undefined) {
+    segment.motion = { ...motion, tracks: installed };
+    segment.composed = compose(installed)(segment.transition, segment.anchors);
+  }
+  if (person.holds.length !== 0 && carryHumanHoldsOverlays(person, segment)) {
     segment.anchors = undefined;
     placeAnchors();
   }
@@ -302,7 +312,8 @@ function solve(
       segment.transition, segment.anchors,
     );
   }
-  person.holds = carryHumanHolds(person, segment);
+  if (person.holds.length !== 0)
+    person.holds = carryHumanHolds(person, segment);
 
   function occurrence(action: IAutoMovieMotionHumanSegment): number {
     let instance: number = 1;
@@ -319,7 +330,7 @@ function solve(
     const previousMotion: IAutoMovieMotionHumanPrepared = action.motion;
     let previousTracks: readonly IAutoMovieMotionHumanPreparedTrack[] = previousMotion.tracks;
     try {
-      const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = previousMotion.tracks;
+      const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = previousTracks;
       // Prop writers read the provisional motion before the limb fit reads the props.
       const prepared: ReturnType<typeof prepareAgain> = prepareAgain(
         action,
@@ -332,12 +343,16 @@ function solve(
         action.attempted = true;
         for (const error of prepared.errors) recordHumanMotionFinding(self, error);
       }
-      const skipProps: boolean =
-        prepared.success &&
-        prepared.value === previousMotion &&
-        action.attempted !== true &&
-        !previous.some((track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type === "prop");
-      if (!skipProps) {
+      // A removed prop track still owns a span to clear. With neither an old
+      // nor a new writer, placement cannot produce a span or a diagnostic.
+      let writesProps: boolean = false;
+      let hasGoals: boolean = false;
+      for (const track of previousTracks) {
+        if (track.type === "prop") writesProps = true;
+        if (track.type === "goals") hasGoals = true;
+      }
+      if (writesProps || (previous !== previousTracks &&
+          previous.some((track: IAutoMovieMotionHumanPreparedTrack): boolean => track.type === "prop"))) {
         const placement: ReturnType<typeof placeHumanDrivenProps> = placeHumanDrivenProps(
           self,
           action,
@@ -351,7 +366,7 @@ function solve(
           clearHumanDrivenProps(self, action, previous);
           return action.motion;
         }
-      }
+      } else if (!hasGoals) return action.motion;
       const fitted: ReturnType<typeof fitHumanSegment> = fitHumanSegment(
         person,
         action,
@@ -411,7 +426,7 @@ function prepareAgain(
         time: seconds,
       }),
     ) ?? [];
-  const prepared = segment.prepare(contacts);
+  const prepared: ReturnType<typeof segment.prepare> = segment.prepare(contacts);
   return contacts.length === 0 || !prepared.success || segment.attempted === true
     ? prepared
     : {
@@ -485,17 +500,11 @@ function anchored(
   )
     return undefined;
   const { leaf }: IAutoMovieMotionHumanComposed = segment.composed;
-  const posed: ReturnType<typeof preparePosedHumanFrame> =
-    preparePosedHumanFrame(body);
-  const angles: IArms<ReturnType<typeof prepareHumanArmAnglesAngles>> = {
-    left: prepareHumanArmAnglesAngles("left"),
-    right: prepareHumanArmAnglesAngles("right"),
-  };
-  const planned: IArms<ReturnType<typeof prepareTrajectoryHumanElbowPathSeed>> =
-    {
-      left: prepareTrajectoryHumanElbowPathSeed(body, "leftArm"),
-      right: prepareTrajectoryHumanElbowPathSeed(body, "rightArm"),
-    };
+  // Only a failed continuation needs recovery readers. Share their setup
+  // between recovery branches without sharing any branch's posture samples.
+  let posed: ReturnType<typeof preparePosedHumanFrame> | undefined;
+  const angles: Partial<Record<TrajectoryHumanElbowPathLimb, ReturnType<typeof prepareHumanArmAnglesAngles>>> = {};
+  const seeds: Partial<Record<TrajectoryHumanElbowPathLimb, ReturnType<typeof prepareTrajectoryHumanElbowPathSeed>>> = {};
 
   type Shown = IAutoMovieMotionHumanComposed.IShown;
   type Branch = "over" | "without";
@@ -510,20 +519,21 @@ function anchored(
   // A fade has independent arms above and below it. Replan only the layer
   // that failed. A final contact refit acts on the blended pose instead.
   function path(branches: readonly Branch[], contact: boolean): Path {
-    const poses = new Map<number, IAutoMovieMotionHumanPosture>();
+    let poses: Map<number, IAutoMovieMotionHumanPosture> | undefined;
     function stage(knot: Shown): ICarryStage | undefined {
       let layer: ICarryStage | undefined = knot.fits;
       for (const branch of branches) layer = layer?.[branch];
       return layer;
     }
     function goals(t: number): IAutoMovieMotionHumanPosture {
-      const previous: IAutoMovieMotionHumanPosture | undefined = poses.get(t);
+      const previous: IAutoMovieMotionHumanPosture | undefined = poses?.get(t);
       if (previous !== undefined) return previous;
       const knot: Shown = read(t);
       const layer: ICarryStage | undefined = stage(knot);
       const posture: IAutoMovieMotionHumanPosture =
         (contact ? layer?.contactPose : layer?.carryPose) ??
         { ...knot.posture, limbs: {} };
+      poses ??= new Map();
       poses.set(t, posture);
       return posture;
     }
@@ -550,7 +560,10 @@ function anchored(
         const base: IAutoMovieMotionHumanPosture = contact
           ? knot.posture
           : stage(knot)?.carryPose ?? knot.posture;
-        return (limb === "leftArm" ? angles.left : angles.right)(posed(base));
+        posed ??= preparePosedHumanFrame(body);
+        const readAngles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+          angles[limb] ??= prepareHumanArmAnglesAngles(limb === "leftArm" ? "left" : "right");
+        return readAngles(posed(base));
       },
       seed(knot: Shown, limb: TrajectoryHumanElbowPathLimb): IAutoMovieSwivelSeed | undefined {
         const layer: ICarryStage | undefined = stage(knot);
@@ -558,8 +571,9 @@ function anchored(
       },
       planned(k: number, before: Shown, limb: TrajectoryHumanElbowPathLimb, arm: IAutoMovieMotionHumanArmTrajectory.IPlayed): Shown {
         const t: number = times[k]!;
-        const seed: IAutoMovieSwivelSeed | null =
-          (limb === "leftArm" ? planned.left : planned.right)(goals(t), arm);
+        const readSeed: ReturnType<typeof prepareTrajectoryHumanElbowPathSeed> =
+          seeds[limb] ??= prepareTrajectoryHumanElbowPathSeed(body, limb);
+        const seed: IAutoMovieSwivelSeed | null = readSeed(goals(t), arm);
         return read(t, placed(before.fits, 0, limb, seed));
       },
     };
@@ -811,17 +825,6 @@ function prepareArm(
  * The arms' seeds between two anchors.
  */
 type Path = ReturnType<typeof prepareTrajectoryLimbSwivelKnotsBetween>;
-
-/**
- * A value for each arm.
- */
-interface IArms<T> {
-  /** The left arm's. */
-  left: T;
-
-  /** The right arm's. */
-  right: T;
-}
 
 /**
  * Bake constant chest-carried arm joint angles when every anchor knot agrees
