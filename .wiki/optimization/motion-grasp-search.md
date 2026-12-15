@@ -359,21 +359,31 @@ The placement observer recorded 15.499 s of 28.939 s, with the longest
 pickup at 10.575 s. No playback timing exists for this refusal. The
 [earlier CI run](https://github.com/samchon/automovie/actions/runs/49477447920)
 ran on different hardware and code, so these timings cannot isolate a
-speed change.
+speed change. Each replacement limb currently binds its displayed reader
+through `prepareHumanBeneathProjection`. That also prepares the unchanged
+root and joint steps. A shared evaluation plan would need to preserve
+rank order, terminal selection, live frame errors and the final posture
+projection. The refusal counts do not isolate the cost of that setup.
 
 For a prepared glove, up to eight insertion angles share the indexed
-cloth and five directed seam caps. Bind all six index runs once per
-assignment. A new topology requires a new assignment. As in
+cloth and five directed seam caps. Bind cloth indices once per assignment
+and each cap's indices on its first requested clear probe. A new topology
+requires a new assignment. As in
 [FCL's model replacement](https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/geometry/bvh/BVH_model-inl.h#L594-L621),
 changed coordinates require new spatial bounds. Compare the original
 clear shape component by component before using its five winding and
-separation queries. A stationary recording can share one full surface.
-Moving cloth binds each interval's positions and only builds the cap
-queries after the clear cue. Every attempt retains its own joint ranges,
+separation queries. Each cavity is needed only after a depth succeeds
+and the angle reaches that digit. A stationary recording can share one
+full surface. Moving cloth binds each interval's positions. After the
+clear cue only a probe that cleared the cloth requests its own cap.
+The snapshot owns those coordinates even if a later angle refills
+the caller's buffer before the first probe. Every attempt retains its own joint ranges,
 travel bounds, placement, query budget and located failures.
 
 The [work-count tests](work-count-tests.md) separate index reads from
-pose cost. One triangle requires three source indices. Interleaved
+pose cost. A refused snapshot or an unused digit reads no cap indices.
+The first probe of a triangular inlet reads three source indices.
+Later probes across all poses read zero more. Interleaved
 snapshots reverse which plane clears a known gap. Eight calls through
 the assigned passage must read zero more cloth indices, while still
 placing the hand eight times. A changed apex invalidates both the clear

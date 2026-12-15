@@ -156,7 +156,9 @@ export function prepareHumanGloveStalls({
   }
   type Cavity = ReturnType<typeof prepareCavity>;
   const original: number[] = clearance.flatMap(vector.toTuple);
-  const cavities: Cavity[] = pockets.map((stall: IStall): Cavity => prepareCavity(original, stall));
+  // Only a trial that reaches a digit needs its cavity. The workspace
+  // belongs to this angle search and retains no pose or trial verdict.
+  const cavities: (Cavity | undefined)[] = [];
   function matchesClear(points: readonly IAutoMovieVector3[]): boolean {
     return points.length * 3 === original.length && points.every(
       (point: IAutoMovieVector3, i: number): boolean => Object.is(point.x, original[3 * i]) &&
@@ -165,10 +167,7 @@ export function prepareHumanGloveStalls({
   }
   // A static material recording has one resident surface for every angle.
   // Recheck its coordinates before reuse because callers can move vertices.
-  const fixed: ReturnType<NonNullable<typeof surfacesFor.value>> | undefined =
-    surfacesFor.success && samples.length > 1 &&
-    samples.every((sample: IHumanGloveMaterialKey): boolean => matchesClear(sample.points))
-      ? surfacesFor.value(original, true) : undefined;
+  let fixed: ReturnType<NonNullable<typeof surfacesFor.value>> | undefined;
   const passage: IStallPassage = {
     depth(place, minimum): number | undefined {
       let near: number = minimum;
@@ -192,7 +191,9 @@ export function prepareHumanGloveStalls({
       // Every probe's bone frame comes from one placement of the final posture.
       const frames: IAutoMovieRigidTransform[] = place(final);
       for (const [index, stall] of pockets.entries()) {
-        const cavity: Cavity = current === undefined ? cavities[index]! : prepareCavity(current, stall);
+        const cavity: Cavity = current === undefined
+          ? (cavities[index] ??= prepareCavity(original, stall))
+          : prepareCavity(current, stall);
         if (!cavity.success) return locate(cavity.errors, stall.digit, time, palm);
         const { separates, winding } = cavity.value;
         for (const probe of stall.solids) {
@@ -238,8 +239,9 @@ export function prepareHumanGloveStalls({
           const inside: boolean = start >= clear;
           if (cloth === 0) {
             if (stationary === undefined || (!stationary.inside && inside))
-              stationary = fixed !== undefined && matchesClear(first.points)
-                ? fixed : prepareSurfaces(first.points.flatMap(vector.toTuple), inside);
+              stationary = matchesClear(first.points)
+                ? (fixed ??= prepareSurfaces(original, true))
+                : prepareSurfaces(first.points.flatMap(vector.toTuple), inside);
             surfaces = stationary;
           } else {
             const fraction: number = (start - first.time) / (last.time - first.time);
