@@ -118,6 +118,7 @@ export function readHumanMouthInputs(
         const dpdy: number = det !== 0 ? -j.u[2] / det : NaN;
         const dpdz: number = det !== 0 ? j.u[1] / det : NaN;
         return {
+          exact: true,
           x: normalizeZero(j.p[0]),
           station: normalizeZero(s),
           phase: normalizeZero(p),
@@ -168,6 +169,7 @@ export function readHumanMouthInputs(
             (j.uu[0] * ds * ds + 2 * j.uv[0] * ds * dp + j.vv[0] * dp * dp);
         const dxdy: number = (j.u[0] * j.v[2] - j.v[0] * j.u[2]) / det;
         return {
+          exact: false,
           x: normalizeZero(xEst),
           station: normalizeZero(s + ds),
           phase: normalizeZero(p + dp),
@@ -473,9 +475,11 @@ export function readHumanMouthInputs(
     }
     const polished: Uint8Array = new Uint8Array(scanned.length);
     function polishIndex(idx: number): void {
-      if (idx < 0 || idx >= scanned.length || polished[idx] === 1) return;
+      const entry: IScanSample | undefined = scanned[idx];
+      // The coarse pass accepts both converged jets and Taylor estimates.
+      // Only the estimates need a fresh evaluation at the corrected position.
+      if (entry === undefined || entry.sample.exact || polished[idx] === 1) return;
       polished[idx] = 1;
-      const entry: IScanSample = scanned[idx]!;
       const exact: IProjectedSample | null = solveProject(
         entry.y,
         z,
@@ -699,6 +703,7 @@ export function readHumanMouthInputs(
 }
 
 interface IProjectedSample {
+  readonly exact: boolean;
   readonly x: number;
   readonly station: number;
   readonly phase: number;

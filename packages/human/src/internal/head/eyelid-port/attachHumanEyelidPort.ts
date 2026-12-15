@@ -249,14 +249,14 @@ export function attachHumanEyelidPort(
     const ox: number = eye.origin[0];
     const oy: number = eye.origin[1];
     const oz: number = side * eye.origin[2];
-    const excess: (station: number, phase: number) => number = (
-      station: number,
-      phase: number,
-    ): number => {
+    // The scan advances all columns at one station. The previous hit for
+    // the same column stays near the next ray even at the canthi.
+    const edges: Int32Array = new Int32Array(columnCount);
+    const excess = (station: number, column: number): number => {
       const point: AutoMovieVector3Tuple = readSurfacePoint(
         wall,
         station,
-        phase,
+        clocks[column]!,
       );
       const dx: number = point[0] - ox;
       const dyWorld: number = point[1] - oy;
@@ -267,7 +267,10 @@ export function attachHumanEyelidPort(
       const r: number = Math.hypot(y, z);
       const dirX: number = r > 1e-12 ? y / r : 1;
       const dirY: number = r > 1e-12 ? z / r : 0;
-      return r - radialRadius(preparedPocket, dirX, dirY);
+      preparedPocket.lastEdge = edges[column]!;
+      const radius: number = radialRadius(preparedPocket, dirX, dirY);
+      edges[column] = preparedPocket.lastEdge;
+      return r - radius;
     };
     const startStation: number = end - params.railScanMm / 10;
     if (!(startStation > first))
@@ -282,7 +285,7 @@ export function attachHumanEyelidPort(
     const bracketFb: Float64Array = new Float64Array(columnCount);
     const active: Int32Array = new Int32Array(columnCount);
     for (let k: number = 0; k < columnCount; ++k) {
-      const fa: number = excess(startStation, clocks[k]!);
+      const fa: number = excess(startStation, k);
       if (fa > 0)
         throw new Error("orbital pocket does not reach its rim outline");
       bracketA[k] = startStation;
@@ -298,7 +301,7 @@ export function attachHumanEyelidPort(
       let nextActiveCount: number = 0;
       for (let idx: number = 0; idx < activeCount; ++idx) {
         const k: number = active[idx]!;
-        const fs: number = excess(s, clocks[k]!);
+        const fs: number = excess(s, k);
         if (fs > 0) {
           bracketB[k] = s;
           bracketFb[k] = fs;
@@ -314,9 +317,8 @@ export function attachHumanEyelidPort(
       throw new Error("orbital pocket does not reach its rim outline");
     const rails: number[] = new Array<number>(columnCount);
     for (let k: number = 0; k < columnCount; ++k) {
-      const phase: number = clocks[k]!;
       const stationRoot: number = solveBracketedRootBrent(
-        (station: number): number => excess(station, phase),
+        (station: number): number => excess(station, k),
         bracketA[k]!,
         bracketFa[k]!,
         bracketB[k]!,
@@ -365,6 +367,7 @@ interface IPreparedRadialLoop {
   readonly ay: Float64Array;
   readonly ex: Float64Array;
   readonly ey: Float64Array;
+  readonly cross: Float64Array;
   readonly monotoneSign: 1 | -1 | 0;
   readonly startAngle: number;
   readonly cumulativeAngles: Float64Array;
@@ -622,6 +625,7 @@ function prepareRadialLoop(
   const ay: Float64Array = new Float64Array(count);
   const ex: Float64Array = new Float64Array(count);
   const ey: Float64Array = new Float64Array(count);
+  const cross: Float64Array = new Float64Array(count);
   const cumulativeAngles: Float64Array = new Float64Array(count + 1);
   let sign: 1 | -1 | 0 = 0;
   let monotone: boolean = count >= 3;
@@ -637,6 +641,7 @@ function prepareRadialLoop(
     ay[i] = a1;
     ex[i] = b0 - a0;
     ey[i] = b1 - a1;
+    cross[i] = a0 * ey[i]! - a1 * ex[i]!;
     if (monotone) {
       const crossAB: number = a0 * b1 - a1 * b0;
       if (Math.abs(crossAB) <= 1e-12) {
@@ -669,6 +674,7 @@ function prepareRadialLoop(
     ay,
     ex,
     ey,
+    cross,
     monotoneSign,
     startAngle,
     cumulativeAngles,
@@ -688,7 +694,7 @@ function tryRadialEdge(
   const e1: number = loop.ey[index]!;
   const divisor: number = dx * e1 - dy * e0;
   if (Math.abs(divisor) < 1e-10) return null;
-  const radius: number = (a0 * e1 - a1 * e0) / divisor;
+  const radius: number = loop.cross[index]! / divisor;
   const share: number = (a0 * dy - a1 * dx) / divisor;
   if (!(radius > 0 && share >= 0 && share < 1)) return null;
   return { radius, from: index, share };
@@ -706,7 +712,7 @@ function tryRadialEdgeRadius(
   const e1: number = loop.ey[index]!;
   const divisor: number = dx * e1 - dy * e0;
   if (Math.abs(divisor) < 1e-10) return -1;
-  const radius: number = (a0 * e1 - a1 * e0) / divisor;
+  const radius: number = loop.cross[index]! / divisor;
   const share: number = (a0 * dy - a1 * dx) / divisor;
   if (!(radius > 0 && share >= 0 && share < 1)) return -1;
   return radius;

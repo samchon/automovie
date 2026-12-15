@@ -374,6 +374,7 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
         5.5 * ((y - 8.5) / (0.35 * 0.35)) * e4;
       return [r, dr];
     }
+    let midlineStencilReads: number = 0;
     const analyticSurface: IAutoMovieSolidSurface = {
       name: "analytic.multiroot",
       period: 2 * Math.PI,
@@ -395,6 +396,10 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
         v: number,
       ): ReturnType<IAutoMovieSolidSurface["jet"]> => {
         const y: number = u + FLOOR;
+        // The midline projection is already exact on this cylinder. The
+        // scan neighbours on either side of the dip need no polishing.
+        if (v === 0 && (Math.abs(y - 0.4) < 1e-10 || Math.abs(y - 0.6) < 1e-10))
+          midlineStencilReads++;
         const [r, dr]: [number, number] = radiusAndDeriv(y);
         const c: number = Math.cos(v);
         const s: number = Math.sin(v);
@@ -418,6 +423,7 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
       ...PARAMS,
       contactSamples: 4,
     });
+    assert.equal(midlineStencilReads, 2);
     function bisectDerivativeRoot(
       evalDeriv: (y: number) => number,
       loInit: number,
