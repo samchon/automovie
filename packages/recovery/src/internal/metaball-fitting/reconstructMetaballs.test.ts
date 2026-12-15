@@ -75,6 +75,48 @@ describe("reconstructMetaballs", () => {
     assert.ok(overlap.value[0]!.meshToSource!.uncoveredMm2 > 0);
   });
 
+  test("reports lost coefficients even when the original replay meshes survive", () => {
+    const source: Artifact.ISource = pair();
+    // Exact copies isolate the saved IDs from extraction and sampling errors.
+    const replay: Artifact.IReplay = {
+      artifact: fit(source),
+      parts: source.components.map((component: Artifact.IComponent): Artifact.ISurface => ({
+        id: component.id,
+        mesh: {
+          positions: component.verticesMm.flat().map((mm: number): number => mm / 1000),
+          indices: component.triangles.flat(),
+          normals: null, uvs: null, skin: null,
+        },
+        extraction: [], extractionResidual: null,
+      })),
+    };
+    const [body, cap] = replay.artifact.parts;
+    assert.ok(body && cap);
+    const unresolved: Artifact.IPart = {
+      ...cap, field: null, termination: "invalid", coverage: 0, residual: null,
+    };
+    for (const [parts, expected] of [
+      [[cap, body], []],
+      [[body], ["Missing saved component."]],
+      [[unresolved, body], ["Missing saved field."]],
+    ] as const) {
+      const result: IAutoMovieRecoveryResult<Artifact.IComparison[]> =
+        Reconstruction.compareMetaballs(source, {
+          ...replay, artifact: { ...replay.artifact, parts: [...parts] },
+        }, 6);
+      assert.ok(result.success);
+      assert.equal(result.type, expected.length ? "partial" : "complete");
+      const [base, cover] = result.value;
+      assert.ok(base && cover);
+      assert.equal(base.id, "body");
+      assert.deepEqual(base.topology, []);
+      assert.equal(cover.id, "cap");
+      assert.deepEqual(cover.topology, expected);
+      assert.equal(cover.sourceToMesh?.uncoveredMm2, 0);
+      assert.equal(cover.meshToSource?.uncoveredMm2, 0);
+    }
+  });
+
   test("reports missing parts and added sheets even where another surface is close", () => {
     const source: Artifact.ISource = pair();
     const replay: Artifact.IReplay = read(JSON.stringify(fit(source)), 0.014);

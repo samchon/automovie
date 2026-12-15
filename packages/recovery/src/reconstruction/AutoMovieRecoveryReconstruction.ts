@@ -81,6 +81,9 @@ export namespace AutoMovieRecoveryReconstruction {
 
   /**
    * Measure registered face and edge samples in both directions by ID.
+   *
+   * A missing saved component or field makes the comparison partial even
+   * when both meshes remain available for distance measurements.
    * The maximum in millimetres is sampled, without a continuous bound.
    */
   export function compareMetaballs(

@@ -35,13 +35,18 @@ export function compareMetaballs(
         !Number.isFinite(toleranceMm) || toleranceMm <= 0 || outputs.size !== replay.parts.length)
       return terminateRecovery(operator, "refused", ["Registration, tolerance or output IDs disagree."]);
     const geometries: Map<Artifact.IComparison, AutoMovieCoreMeshCrossingQuery> = new Map();
-    const ids: Set<string> = new Set([...components.keys(), ...outputs.keys(), ...artifact.parts.map(p => p.id)]);
+    const saved: Map<string, Artifact.IPart> = new Map();
+    for (const part of artifact.parts) saved.set(part.id, part);
+    const ids: Set<string> = new Set([...components.keys(), ...outputs.keys(), ...saved.keys()]);
     for (const id of ids) {
       const component: Artifact.IComponent | undefined = components.get(id);
+      const part: Artifact.IPart | undefined = saved.get(id);
       const output: Artifact.ISurface | undefined = outputs.get(id);
       const topology: string[] = [];
       let original: IMetaballSurface | undefined;
       let generated: IMetaballSurface | undefined;
+      if (!part) topology.push("Missing saved component.");
+      else if (part.field === null) topology.push("Missing saved field.");
       if (!component) topology.push("Unexpected component.");
       else {
         try {

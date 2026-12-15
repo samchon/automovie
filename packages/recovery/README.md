@@ -60,7 +60,8 @@ const fit = Observation.observeMetaballs(source, {
 if (!fit.success || fit.type !== "complete") throw new Error(JSON.stringify(fit));
 const saved = JSON.stringify(fit.value);
 const first = Reconstruction.reconstructMetaballs(saved, { spacing: 0.002 });
-if (!first.success || first.type !== "complete") throw new Error(JSON.stringify(first.warnings));
+if (!first.success) throw new Error(JSON.stringify(first.errors));
+if (first.type === "partial") throw new Error(JSON.stringify(first.warnings));
 const comparison = Reconstruction.compareMetaballs(source, first.value, 1);
 if (!comparison.success || comparison.type !== "complete")
   throw new Error(JSON.stringify(comparison));
@@ -69,13 +70,18 @@ const edit = first.value.artifact;
 const element = edit.parts.find(p => p.id === "body")!.field!.balls[0]!;
 element.radius *= 0.95;
 const next = Reconstruction.reconstructMetaballs(JSON.stringify(edit), { spacing: 0.001 });
-if (!next.success || next.type !== "complete") throw new Error(JSON.stringify(next.warnings));
+if (!next.success) throw new Error(JSON.stringify(next.errors));
+if (next.type === "partial") throw new Error(JSON.stringify(next.warnings));
 const change = Reconstruction.compareMetaballs(source, next.value, 1);
+if (!change.success) throw new Error(JSON.stringify(change.errors));
+console.log(change.value, change.warnings);
 ```
 
 Apply the registered pose and transform before observation. Positions enter in millimetres. Field centres, support radii, extraction spacing and generated positions use metres. At strength eight an isolated element has visible radius `radius / Math.sqrt(2)`. Overlapping supports add density within a part. Separate fields preserve independent editing, though an edit can still make their meshes intersect.
 
 Inspect `fit.value.parts` for termination, sampled coverage and density residual. Saved diagnostics describe the original fit. Inspect `extraction` and `extractionResidual` for each new mesh. A partial replay may retain a mesh. For example, try `{ spacing: 0.001, maxCells: 1 }` on a narrow gap. The exhausted budget leaves a missing mesh. Check `topology` and `sourceToMesh.uncoveredMm2` before publishing. A bridge across the gap may instead appear as excess area in `meshToSource` or a component intersection. Inspect both directions after editing, including the intended change. The sampled maximum in millimetres gives no continuous Hausdorff bound.
+
+Keep each replay paired with its saved fields. If a saved component or its field is missing, the comparison reports a partial result even when the retained mesh matches the source.
 
 ## Fit sections after editing
 

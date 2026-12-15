@@ -18,6 +18,8 @@ Coverage reports the sampled area bracketed at the requested tolerance. It does 
 
 ## Integration
 
+Compare source components, saved fields and replay meshes by ID. A retained mesh can still cover the source after an edit deletes its field. Report the missing component or field in that row and keep both distance measurements. The ID lookup follows the separation between a stored reference and its resolved geometry in [three.js GLTFLoader at 7817146e9](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/examples/jsm/loaders/GLTFLoader.js). A matching ID does not prove that a mesh reflects the latest coefficients. Regenerate after edits.
+
 The JSON artifact stores the source identity, frame, applied registration, kernel version, fit policy, elements and original diagnostics. Recompute comparisons and loop incidence after every edit. The optional section handoff converts regenerated metre coordinates once, then fits the actual contours. The shared crafting guide enters production instructions through the existing `$crafting` placeholder.
 
 Pending integrated verification includes `pnpm --filter @automovie/recovery test Metaball`, `pnpm --filter @automovie/recovery test reconstructRecoveryModel`, `pnpm --filter @automovie/template prepare`, `pnpm --filter @automovie/template test createScaffold`, generated links and the full CI matrix. Runtime, measured accuracy, rendering and scaffold output remain unverified.
