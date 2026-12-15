@@ -89,6 +89,35 @@ test("the wrist follows the elbow's tangent without moving the retreat off the n
   }
 });
 
+test("the outer wrist direction keeps a folded knuckle behind the fingertip in the receiving plane", (): void => {
+  for (const side of ["left", "right"] as const) {
+    for (const scale of [0.01, 0.02]) {
+      const lead: number = 3 * scale;
+      const breadth: number = 4 * scale;
+      const goal: IAutoMovieMotionHumanEffectorGoal = tip(side);
+      let calls: number = 0;
+      retryPointingTouch(side, goal, [], (
+        _label: string,
+        directed: IAutoMovieMotionHumanEffectorGoal,
+      ): true => {
+        ++calls;
+        assert.ok(directed.offset && directed.freedom?.type === "cone");
+        const wrist: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          directed.offset.rotation, { x: 0, y: 1, z: 0 },
+        );
+        const extreme: number = Math.acos(wrist.y) + directed.freedom.to * Math.PI / 180;
+        // The limiting projected knuckle and index coincide at the 3:4:5 triangle.
+        assert.ok(nclose(Math.cos(extreme), 0.8, 1e-12));
+        assert.ok(nclose(Math.sin(extreme), 0.6, 1e-12));
+        assert.ok(nclose(lead * Math.cos(extreme), breadth * Math.sin(extreme), 1e-12));
+        return true;
+      }, undefined, { lead, breadth });
+      assert.equal(calls, 1);
+      assert.ok(goal.freedom?.type === "cone" && nclose(goal.freedom.to, 60, 0));
+    }
+  }
+});
+
 test("a refused wrist tries each distinct coupled length once and never multiplies mixed paths", (): void => {
   for (const lift of [0, 0.04, 0.1]) {
     const legs: ReturnType<typeof touchLegAlternatives> = touchLegAlternatives(0.1, lift, true, true);

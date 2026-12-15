@@ -30,6 +30,7 @@ export function retryTouchArm<
   ) => Arm,
   retry: (label: string, request: Arm) => Result | undefined,
   pole?: IAutoMovieVector3,
+  hand?: { lead: number; breadth: number },
 ): Result | undefined {
   if (pointing) {
     const tilted: Result | undefined = retryPointingTouch<Result>(
@@ -43,6 +44,7 @@ export function retryTouchArm<
       ): Result | undefined =>
         retry(label, armOf(nominal.side, directed, path?.approach, path?.retreat)),
       pole,
+      hand,
     );
     if (tilted !== undefined) return tilted;
   }

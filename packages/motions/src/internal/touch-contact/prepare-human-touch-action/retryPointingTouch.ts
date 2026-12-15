@@ -13,8 +13,8 @@ import type { touchLegAlternatives } from "./touchLegAlternatives";
  * body. The facing site's +X is the performer's right (+Y outward crossed
  * with +Z palm down). The wrist trails the fingertip along the rotated +Y.
  *
- * Inscribe a cone in the outer half of the permitted band. The nearest
- * slope is its midpoint and the farthest is the original upper bound.
+ * Inscribe a cone in the outer half of the usable band. The nearest
+ * slope is its midpoint and the farthest fits the knuckle estimate below.
  * Rotate only the hand. Reach rotates its approach by the offset, so the
  * inverse rotation here keeps the original withdrawal along the normal.
  */
@@ -28,11 +28,21 @@ export function retryPointingTouch<T>(
     path?: (typeof legs)[number],
   ) => T | undefined,
   pole?: IAutoMovieVector3,
+  hand?: { lead: number; breadth: number },
 ): T | undefined {
   const cone: typeof goal.freedom = goal.freedom;
   if (cone?.type !== "cone" || cone.from >= cone.to || goal.offset !== undefined)
     return undefined;
-  const radius: number = (cone.to - cone.from) / 4;
+  // The free axial turn can put a folded knuckle toward the surface.
+  // At inclination a, the index's lead projects as lead*cos(a), while
+  // the knuckle line can approach by breadth*sin(a). Use only the lead
+  // to the distal joint, leaving the last phalanx for the curl. This is
+  // a seed for the normal collision and sweep checks, never an admission.
+  const limit: number = hand && hand.lead > 0 && hand.breadth > 0
+    ? Math.atan2(hand.lead, hand.breadth) * 180 / Math.PI
+    : cone.to;
+  const upper: number = limit > cone.from ? Math.min(cone.to, limit) : cone.to;
+  const radius: number = (upper - cone.from) / 4;
   // The elbow is usually below the tip. Turning solely across the site
   // can require more wrist deviation than the joint admits. The shortest
   // swing toward the elbow turns around +Y cross the target-local pole.
@@ -43,7 +53,7 @@ export function retryPointingTouch<T>(
     : { x: 0, y: 0, z: -sign };
   const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     axis,
-  )(cone.to - radius);
+  )(upper - radius);
   const directed: IAutoMovieMotionHumanEffectorGoal = {
     ...goal,
     offset: { position: { x: 0, y: 0, z: 0 }, rotation },

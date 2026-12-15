@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -815,8 +815,18 @@ export function act(
               ),
             )
           : undefined;
+      const knuckle: IAutoMovieVector3 | undefined = pointing
+        ? context.body.rest[AutoMovieCoreBoneIndex[`${first}IndexProximal`]]
+        : undefined;
+      const distal: IAutoMovieVector3 | undefined = pointing
+        ? context.body.rest[AutoMovieCoreBoneIndex[`${first}IndexDistal`]]
+        : undefined;
       const alternative: Plan | undefined = retryTouchArm(
         nominal, firstGoal, pointing, legs, elbow, armOf, retry, pole,
+        knuckle && distal ? {
+          lead: AutoMovieCoreVector3.distance(knuckle, distal),
+          breadth: context.body.measure.handBreadth,
+        } : undefined,
       );
       if (alternative !== undefined) return alternative;
       if (timingFailure !== undefined) return timingFailure;
