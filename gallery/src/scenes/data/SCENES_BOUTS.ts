@@ -8,6 +8,10 @@ const { act, at, mutual, person, scene, sheathed }: typeof SceneBuild =
 /** A fencing step's length, metres: within what an advance and a retreat accept for every site body (the smallest takes up to 0.366). */
 const STEP: number = 0.35;
 
+// Both kickboxers sidestep along the same side of the ring. Keep the
+// distance independent of their individual stance widths and foot leads.
+const RING_STEP: number = 0.12;
+
 /**
  * A defence that follows the defender's own defence or strike, opened as its
  * strike is launched so the combination is met in time rather than late.
@@ -53,7 +57,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
     },
     "kickboxing-round",
     [
-      // Both elite, opening at kicking range: Ren presses behind a feint and
+      // Both elite, opening a shuffle apart: Ren presses behind a feint and
       // a Dutch combination that ends in a low kick; Kai sways from the feint,
       // parries the jab, covers the cross, checks the low kick and counters;
       // Ren answers, then feints, digs the liver and ends it with a head kick.
@@ -69,13 +73,13 @@ export const SCENES_BOUTS: readonly IScene[] = [
             style: "kickboxing",
             facing: at("blu", "face"),
           }),
-          act("step", { direction: "right", steps: 2 }),
+          act("step", { direction: "right", steps: 2, length: RING_STEP }),
           act(
             "flinch",
             { target: at("blu", "handBackLeft"), intensity: 0.3 },
             { anchor: "kr-lean" },
           ),
-          act("step", { direction: "forward", steps: 3 }),
+          act("step", { direction: "forward", steps: 3, length: RING_STEP }),
           act(
             "jab",
             { at: at("blu", "face"), feint: 0.4 },
@@ -112,7 +116,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
             { target: at("blu", "soleRight"), intensity: 0.9 },
             { anchor: "kr-teeped" },
           ),
-          act("step", { direction: "forward", steps: 1 }),
+          act("step", { direction: "forward", steps: 1, length: RING_STEP }),
           act(
             "jab",
             { at: at("blu", "face"), feint: 0.5 },
@@ -132,7 +136,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
         "blu",
         "m2",
         0,
-        2.5,
+        1.25,
         180,
         [
           act("strikeGuard", {
@@ -140,7 +144,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
             style: "kickboxing",
             facing: at("red", "face"),
           }),
-          act("step", { direction: "left", steps: 2 }),
+          act("step", { direction: "left", steps: 2, length: RING_STEP }),
           act(
             "jab",
             { at: at("red", "face"), accuracy: "miss" },

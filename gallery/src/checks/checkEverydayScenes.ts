@@ -57,22 +57,23 @@ const BODIES: readonly number[] = [0, 2];
  * 2. On both published body combinations Dee's first recovery step lands on
  *    both soles, and her rise ends on both feet planted on the floor.
  * 3. Eve's palm holds her hip between the rise and the wipe.
- * 4. Dinner's food stays on the spoon from its loading cue to the mouth.
+ * 4. Both diners lift and pass the platter. The food stays on the spoon
+ *    from its loading cue to the mouth.
  * 5. Ike advances on the forefeet, with each heel clear at its landing.
  * 6. Both wrestlers sustain a common clasp and bearings on the table.
  * 7. The pianist depresses a real key. The guitarist keeps the instrument on
  *    the thigh while playing. The writer contacts the paper and held screen.
  * 8. A push far beyond the feet's capture range refuses on the impulse.
  *
- * The filmed scenarios read the office's first take and the two cast
- * combinations for Fall and Rise, Dinner and Sneaking In. The probe reads the refusal.
+ * The filmed scenarios read the office's first take, every Dinner take and
+ * both casts for Fall and Rise and Sneaking In. The probe reads the refusal.
  */
 export namespace checkEverydayScenes {
   /** The takes supplying the displayed contacts. */
   export const READERS: readonly checkSceneTakes.IReader[] = [
     { scene: "office", takes: [0], read: checkOffice },
     { scene: "fall-and-rise", takes: BODIES, read: checkFall },
-    { scene: "dinner", takes: BODIES, read: checkDinner },
+    { scene: "dinner", takes: [0, 1, 2, 3], read: checkDinner },
     { scene: "sneaking-in", takes: BODIES, read: checkTiptoe },
     { scene: "arm-wrestle", takes: BODIES, read: checkArmWrestle },
     { scene: "fingers", takes: BODIES, read: checkFingers },
@@ -247,12 +248,33 @@ function checkTiptoe({ performance }: checkSceneTakes.IPlayed): void {
   }
 }
 
-/** Read the loaded spoon and mounted portion at the loading and mouth cues. */
+/** Follow the platter through both grips and the spoon from plate to mouth. */
 function checkDinner({ performance }: checkSceneTakes.IPlayed): void {
+  const platter = performance.prop("platter");
+  const release = requireSceneResult(performance.time({ of: "dinner-pass", event: "release" }));
+  for (const [subject, side] of [["ade", "left"], ["ben", "right"]] as const) {
+    const actions = performance.segments(subject);
+    const pickup = named(actions, "pickUp");
+    const placement = named(actions, "putDown");
+    assert.equal(placement.context.entry.holds[side], "platter");
+    const closed = cue(pickup, "gripClosed");
+    const lifted = cue(pickup, "lifted");
+    const placed = cue(placement, "placed");
+    assert(closed < lifted && lifted < placed);
+    assert(subject === "ade" ? placed <= release : release <= pickup.entryTime);
+    const from = platter(closed).position;
+    const to = platter(placed).position;
+    assert(platter(lifted).position.y > Math.max(from.y, to.y) + AutoMovieCoreFilmTolerance.SITE,
+      `${subject} lifts the platter clear of the table`);
+    assert(to.x > from.x + AutoMovieCoreFilmTolerance.SITE,
+      `${subject} moves the platter toward Ben`);
+  }
   const segments = performance.segments("cam");
   const scoop = segments.find(({ name }) => name === "scoop");
   const eating = segments.find(({ name }) => name === "handToFace");
   assert.ok(scoop && eating, "Cam scoops the portion and brings it to the mouth");
+  assert.equal(scoop.context.entry.holds.right, "spoon");
+  assert.equal(eating.context.entry.holds.right, "spoon");
   const loaded = scoop.motion.events.find(({ name }) => name === "scooped");
   const mouth = eating.motion.events.find(({ name }) => name === "atMouth");
   assert.ok(loaded && mouth, "the loading and mouth cues are present");

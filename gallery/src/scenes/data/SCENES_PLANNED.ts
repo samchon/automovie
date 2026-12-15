@@ -1315,14 +1315,21 @@ function rowing(): IScene {
 /** Serve the dish on one cue and bring the spoon's mounted portion to the mouth. */
 function dinner(): IScene {
   const table: number = 0.736;
-  // The 20 mm side plate supports the spoon's bowl, face up ahead of Cam.
+  // Cam faces -Z. Leave the handle out on his right (+X), with the bowl
+  // pointing back toward his midline. Draw the scoop along the shaft.
   const ready: IAutoMovieRigidTransform = {
-    position: { x: -0.22, y: table + 0.021, z: 0.39 },
-    rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+    position: { x: -0.08, y: table + 0.021, z: 0.35 },
+    rotation: AutoMovieCoreQuaternion.multiply(
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
+      { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+    ),
   };
   const loaded: IAutoMovieRigidTransform = {
     ...ready,
-    position: { ...ready.position, z: 0.36 },
+    position: AutoMovieCoreVector3.add(
+      ready.position,
+      AutoMovieCoreQuaternion.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
+    ),
   };
   const lifted: IAutoMovieRigidTransform = {
     ...loaded,
@@ -1353,25 +1360,25 @@ function dinner(): IScene {
     },
     "dinner",
     [
-      person("ade", "m1", -0.36, -0.63, 0, [
+      person("ade", "m1", -0.36, -0.58, 0, [
         act("everydaySit", { seat: seat("seatA"), hold: 0.4 }, { anchor: "dinner-seated" }),
-        // The inside hands meet opposite rims. The host stays on the -X
-        // edge as the platter moves toward the guest on the +X side.
+        // Turn the near rim toward each seated hand. Square the platter
+        // between them for the change of grip.
         act("pickUp", { prop: "platter", handle: "rightRim", hand: "left" }),
         act(
           "putDown",
-          { prop: "platter", to: { x: 0, y: table, z: -0.27 }, yaw: 0, hand: "left" },
+          { prop: "platter", to: { x: 0, y: table, z: -0.3 }, yaw: 0, hand: "left" },
           { anchor: "dinner-pass" },
         ),
       ]),
-      person("ben", "f1", 0.36, -0.63, 0, [
+      person("ben", "f1", 0.36, -0.58, 0, [
         act("everydaySit", { seat: seat("seatB"), hold: 0.4 }),
         act(
           "pickUp",
           { prop: "platter", handle: "leftRim", hand: "right" },
           { sync: { of: "dinner-pass", event: "release" } },
         ),
-        act("putDown", { prop: "platter", to: { x: 0.2, y: table, z: -0.27 }, yaw: 0, hand: "right" }),
+        act("putDown", { prop: "platter", to: { x: 0.1, y: table, z: -0.235 }, yaw: 35, hand: "right" }),
       ]),
       person("cam", "m2", -0.36, 0.63, 180, [
         act("everydaySit", { seat: seat("seatC"), hold: 0.4 }),
@@ -1401,12 +1408,12 @@ function dinner(): IScene {
     ],
     [
       object("table", "createTable", "dining", 0, 0, 0, 0, { height: table, length: 1.2 }),
-      object("seatA", "createSeat", "dining", -0.36, -0.66),
-      object("seatB", "createSeat", "dining", 0.36, -0.66),
+      object("seatA", "createSeat", "dining", -0.36, -0.61),
+      object("seatB", "createSeat", "dining", 0.36, -0.61),
       object("seatC", "createSeat", "dining", -0.36, 0.66, 180),
       object("seatD", "createSeat", "dining", 0.36, 0.66, 180),
-      object("platter", "createTableware", "platter", -0.2, -0.27, 0, table),
-      object("plate", "createTableware", "plate", -0.22, 0.22, 0, table),
+      object("platter", "createTableware", "platter", -0.1, -0.235, -35, table),
+      object("plate", "createTableware", "plate", morsel.x, morsel.z, 0, table),
       {
         ...object("spoon", "createSpoon", undefined, ready.position.x, ready.position.z, 0, ready.position.y),
         rotation: ready.rotation,

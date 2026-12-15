@@ -10,6 +10,7 @@ import { checkColumnToSquare } from "./checkColumnToSquare";
 import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
+import { checkKickboxingRound } from "./checkKickboxingRound";
 import { checkLowTableScramble } from "./checkLowTableScramble";
 import { checkMartialForms } from "./checkMartialForms";
 import { checkMeeting } from "./checkMeeting";
@@ -79,6 +80,7 @@ export namespace sceneChecks {
     },
     { name: "Tourists", readers: checkTourists.READERS, probe: null },
     { name: "Martial forms", readers: [checkMartialForms], probe: null },
+    { name: "Kickboxing round", readers: [checkKickboxingRound], probe: null },
     {
       name: "Driving a Screw",
       readers: checkDrivingScrew.READERS,
