@@ -1,10 +1,9 @@
 import type {
   IAutoMovieQuarters,
-  IAutoMovieViewConic,
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import { read } from "../engineViewConic/read";
+import { radiusValue } from "../engineViewConic/radiusValue";
 
 /**
  * Read the source radius toward each box corner.
@@ -17,11 +16,10 @@ export function diagonals(
 ): IAutoMovieQuarters<number> {
   const e: IAutoMovieQuarters<number> = section.box.extents;
   return [0, 1, 2, 3].map((q: number): number => {
-    const ray: IAutoMovieViewConic.IRay | null =
-      read(
-        section.conics,
-        section.guides[q]!.angle + Math.atan2(e[(q + 1) % 4]!, e[q]!),
-      );
-    return ray === null ? 0 : ray.radial[0];
+    const r: number | null = radiusValue(
+      section.conics,
+      section.guides[q]!.angle + Math.atan2(e[(q + 1) % 4]!, e[q]!),
+    );
+    return r === null ? 0 : r;
   }) as IAutoMovieQuarters<number>;
 }

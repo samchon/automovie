@@ -1,7 +1,4 @@
-import { point as fieldPoint } from "../engineConicArcField/point";
-import { NUMBER } from "../engineConicFieldJet/NUMBER";
-import { inverse } from "./inverse";
-import type { Inverse } from "./types/Inverse";
+import { half } from "./half";
 
 /** Read the point at a phase, without tangent or polar derivatives. */
 export function point(
@@ -10,16 +7,27 @@ export function point(
   r: number,
   phi: number,
 ): readonly [number, number] | null {
-  const selected: Inverse | null = inverse(a, b, r, phi);
-  if (selected === null) return null;
-  const local: readonly [number, number] = fieldPoint(
-    NUMBER,
-    selected.x,
-    selected.y,
-    selected.w,
-    selected.t,
-  );
-  const x: number = local[0] * selected.scale;
-  const y: number = local[1] * selected.scale;
-  return selected.reverse ? [y, x] : [x, y];
+  if (phi < 0 || phi > Math.PI / 2) return null;
+  const A: number = a * Math.sin(phi);
+  const B: number = b * Math.cos(phi);
+  const w: number = r / (1 - r);
+  const reverse: boolean = phi === Math.PI / 2 || A > B;
+  const t: number =
+    phi === Math.PI / 2 ? 0 : half(reverse ? B / A : A / B, w);
+  const first: number = reverse ? b : a;
+  const second: number = reverse ? a : b;
+  const scale: number = Math.max(first, second);
+  const x: number = first / scale;
+  const y: number = second / scale;
+  const gauge: number = Math.max(Math.abs(x), Math.abs(y));
+  const gx: number = x / gauge;
+  const gy: number = y / gauge;
+  const s: number = 1 - t;
+  const middle: number = 2 * w * t * s;
+  const left: number = s * s + middle;
+  const right: number = middle + t * t;
+  const denominator: number = left + t * t;
+  const px: number = (((gx * left) / denominator) * gauge) * scale;
+  const py: number = (((gy * right) / denominator) * gauge) * scale;
+  return reverse ? [py, px] : [px, py];
 }

@@ -1,6 +1,8 @@
 import type { IAutoMovieConicHermite } from "@automovie/interface";
 
-import type { IEndPanel } from "./IEndPanel";
+const MAX_DEPTH: number = 24;
+const STACK_SLOTS: number = MAX_DEPTH + 1;
+const CONTROL_STRIDE: number = 12;
 
 /**
  * Enclose a convex rational end between chord and control-polygon lengths.
@@ -16,89 +18,132 @@ export function endLength(
   tolerance: number,
   axisScale: readonly [number, number] = [1, 1],
 ): number | null {
-  const scale: number = Math.max(...patch.weights);
-  const controls: [number, number, number][] = patch.points.map(
-    (
-      point: readonly [number, number],
-      i: number,
-    ): [number, number, number] => {
-      const weight: number = patch.weights[i]! / scale;
-      return [point[0] * weight, point[1] * weight, weight];
-    },
+  const weights: readonly number[] = patch.weights;
+  const scale: number = Math.max(
+    weights[0]!,
+    weights[1]!,
+    weights[2]!,
+    weights[3]!,
   );
-  const pending: IEndPanel[] = [{ controls, tolerance, depth: 0 }];
+  const stack: Float64Array = new Float64Array(STACK_SLOTS * CONTROL_STRIDE);
+  const tolerances: Float64Array = new Float64Array(STACK_SLOTS);
+  const depths: Int32Array = new Int32Array(STACK_SLOTS);
+  for (let i: number = 0; i < 4; ++i) {
+    const pt: readonly [number, number] = patch.points[i]!;
+    const w: number = weights[i]! / scale;
+    const off: number = i * 3;
+    stack[off] = pt[0] * w;
+    stack[off + 1] = pt[1] * w;
+    stack[off + 2] = w;
+  }
+  tolerances[0] = tolerance;
+  depths[0] = 0;
+  let sp: number = 1;
   let total: number = 0;
   let visits: number = 0;
-  while (pending.length > 0) {
+  const sx: number = patch.deficit * axisScale[0];
+  const sy: number = patch.height * axisScale[1];
+
+  while (sp > 0) {
     if (++visits > 8192) return null;
-    const current: IEndPanel = pending.pop()!;
-    const points: [number, number][] = current.controls.map(
-      (point: readonly [number, number, number]): [number, number] => [
-        patch.deficit * axisScale[0] * (point[0] / point[2]),
-        patch.height * axisScale[1] * (point[1] / point[2]),
-      ],
-    );
-    const lower: number = Math.hypot(
-      points[3]![0] - points[0]![0],
-      points[3]![1] - points[0]![1],
-    );
-    let upper: number = 0;
-    for (let i: number = 1; i < 4; i++)
-      upper += Math.hypot(
-        points[i]![0] - points[i - 1]![0],
-        points[i]![1] - points[i - 1]![1],
-      );
+    --sp;
+    const base: number = sp * CONTROL_STRIDE;
+    const curTol: number = tolerances[sp]!;
+    const curDepth: number = depths[sp]!;
+
+    const x0: number = stack[base]!;
+    const y0: number = stack[base + 1]!;
+    const w0: number = stack[base + 2]!;
+    const x1: number = stack[base + 3]!;
+    const y1: number = stack[base + 4]!;
+    const w1: number = stack[base + 5]!;
+    const x2: number = stack[base + 6]!;
+    const y2: number = stack[base + 7]!;
+    const w2: number = stack[base + 8]!;
+    const x3: number = stack[base + 9]!;
+    const y3: number = stack[base + 10]!;
+    const w3: number = stack[base + 11]!;
+
+    const p0x: number = sx * (x0 / w0);
+    const p0y: number = sy * (y0 / w0);
+    const p1x: number = sx * (x1 / w1);
+    const p1y: number = sy * (y1 / w1);
+    const p2x: number = sx * (x2 / w2);
+    const p2y: number = sy * (y2 / w2);
+    const p3x: number = sx * (x3 / w3);
+    const p3y: number = sy * (y3 / w3);
+
+    const lower: number = Math.hypot(p3x - p0x, p3y - p0y);
+    const upper: number =
+      Math.hypot(p1x - p0x, p1y - p0y) +
+      Math.hypot(p2x - p1x, p2y - p1y) +
+      Math.hypot(p3x - p2x, p3y - p2y);
     const floor: number = 64 * Number.EPSILON * (upper + lower);
-    if (upper - lower <= Math.max(2 * current.tolerance, floor)) {
+    if (upper - lower <= Math.max(2 * curTol, floor)) {
       total += (lower + upper) / 2;
       continue;
     }
-    if (current.depth >= 24) return null;
-    const rows: (readonly (readonly [number, number, number])[])[] = [
-      current.controls,
-    ];
-    for (let order: number = 1; order < 4; order++) {
-      const previous: readonly (readonly [number, number, number])[] =
-        rows[order - 1]!;
-      rows.push(
-        previous
-          .slice(1)
-          .map(
-            (
-              point: readonly [number, number, number],
-              i: number,
-            ): [number, number, number] => [
-              (previous[i]![0] + point[0]) / 2,
-              (previous[i]![1] + point[1]) / 2,
-              (previous[i]![2] + point[2]) / 2,
-            ],
-          ),
-      );
-    }
-    const left: (readonly [number, number, number])[] = rows.map(
-      (
-        row: readonly (readonly [number, number, number])[],
-      ): readonly [number, number, number] => row[0]!,
-    );
-    const right: (readonly [number, number, number])[] = rows
-      .map(
-        (
-          row: readonly (readonly [number, number, number])[],
-        ): readonly [number, number, number] => row[row.length - 1]!,
-      )
-      .reverse();
-    pending.push(
-      {
-        controls: right,
-        tolerance: current.tolerance / 2,
-        depth: current.depth + 1,
-      },
-      {
-        controls: left,
-        tolerance: current.tolerance / 2,
-        depth: current.depth + 1,
-      },
-    );
+    if (curDepth >= MAX_DEPTH) return null;
+
+    // De Casteljau midpoint subdivision in homogeneous coordinates.
+    const m01x: number = (x0 + x1) / 2;
+    const m01y: number = (y0 + y1) / 2;
+    const m01w: number = (w0 + w1) / 2;
+    const m12x: number = (x1 + x2) / 2;
+    const m12y: number = (y1 + y2) / 2;
+    const m12w: number = (w1 + w2) / 2;
+    const m23x: number = (x2 + x3) / 2;
+    const m23y: number = (y2 + y3) / 2;
+    const m23w: number = (w2 + w3) / 2;
+
+    const q0x: number = (m01x + m12x) / 2;
+    const q0y: number = (m01y + m12y) / 2;
+    const q0w: number = (m01w + m12w) / 2;
+    const q1x: number = (m12x + m23x) / 2;
+    const q1y: number = (m12y + m23y) / 2;
+    const q1w: number = (m12w + m23w) / 2;
+
+    const rx: number = (q0x + q1x) / 2;
+    const ry: number = (q0y + q1y) / 2;
+    const rw: number = (q0w + q1w) / 2;
+
+    const nextTol: number = curTol / 2;
+    const nextDepth: number = curDepth + 1;
+
+    // Push right half first, then left half on top (identical pop order).
+    const rBase: number = base;
+    stack[rBase] = rx;
+    stack[rBase + 1] = ry;
+    stack[rBase + 2] = rw;
+    stack[rBase + 3] = q1x;
+    stack[rBase + 4] = q1y;
+    stack[rBase + 5] = q1w;
+    stack[rBase + 6] = m23x;
+    stack[rBase + 7] = m23y;
+    stack[rBase + 8] = m23w;
+    stack[rBase + 9] = x3;
+    stack[rBase + 10] = y3;
+    stack[rBase + 11] = w3;
+    tolerances[sp] = nextTol;
+    depths[sp] = nextDepth;
+
+    const lSlot: number = sp + 1;
+    const lBase: number = lSlot * CONTROL_STRIDE;
+    stack[lBase] = x0;
+    stack[lBase + 1] = y0;
+    stack[lBase + 2] = w0;
+    stack[lBase + 3] = m01x;
+    stack[lBase + 4] = m01y;
+    stack[lBase + 5] = m01w;
+    stack[lBase + 6] = q0x;
+    stack[lBase + 7] = q0y;
+    stack[lBase + 8] = q0w;
+    stack[lBase + 9] = rx;
+    stack[lBase + 10] = ry;
+    stack[lBase + 11] = rw;
+    tolerances[lSlot] = nextTol;
+    depths[lSlot] = nextDepth;
+    sp += 2;
   }
   return total;
 }

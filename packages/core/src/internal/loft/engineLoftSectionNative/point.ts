@@ -13,11 +13,11 @@ import { CHAIN_RAY_HIT } from "../../conic/engineViewChain/CHAIN_RAY_HIT";
 import type { ICompiledChainSection } from "../../conic/engineViewChain/ICompiledChainSection";
 import { compileChainSection } from "../../conic/engineViewChain/compileChainSection";
 import { solveCompiledArcRay } from "../../conic/engineViewChain/solveCompiledArcRay";
+import { point as conicPoint } from "../../conic/engineViewConic/point";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { cartesian } from "./cartesian";
 import { controls0 } from "./controls0";
 import { declares } from "./declares";
-import { locate } from "./locate";
 import { prepare } from "./prepare";
 
 /**
@@ -142,13 +142,15 @@ export function point(
     value(
       phi: number,
     ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> {
-      const ray: IAutoMovieResult<
-        IAutoMovieViewConic.IRay,
-        IAutoMovieGeometryError,
-        null
-      > = locate(geometry, phi);
-      if (!ray.success) return ray;
-      const p: [number, number] = cartesian(ray.value);
+      const ray: Pick<IAutoMovieViewConic.IRay, "point" | "quarter"> | null =
+        conicPoint(geometry, phi);
+      if (ray === null)
+        return refuseGeometry(
+          "surface",
+          "The native source has no admitted phase reading.",
+          { path: "$input.phase", value: phi },
+        );
+      const p: [number, number] = cartesian(ray);
       const normSq: number = p[0] * p[0] + p[1] * p[1];
       if (!(normSq > 0) && Math.hypot(p[0], p[1]) <= 0)
         return refuseGeometry(

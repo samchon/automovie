@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieConstructionOutlineParameter,
   IAutoMovieLoftChain,
+  IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewLoft,
@@ -57,24 +59,24 @@ describe("bisect", () => {
     assert.deepEqual(requireGeometryValue(bisect(bulge(), 0, 10, 0.5)), [0, 2.5, 5, 10]);
   });
 
-  test("evaluates each probed station once on D0 with zero axis.jet calls", (): void => {
+  test("reuses layer frames and evaluates each new station once on D0", (): void => {
     const rawAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.straight(
       [0, 0, 0],
       [0, 1, 0],
       [1, 0, 0],
     );
-    let atCalls: number = 0;
-    let jetCalls: number = 0;
+    const atCalls: number[] = [];
+    const jetCalls: number[] = [];
     const countedAxis: IAutoMovieViewAxis.IAxis = {
-      at(station: number): ReturnType<IAutoMovieViewAxis.IAxis["at"]> {
-        atCalls += 1;
+      at(station: number): IAutoMovieLoftSectionFrame {
+        atCalls.push(station);
         return rawAxis.at(station);
       },
       jet(
         station: number,
-        parameter?: Parameters<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>>[1],
+        parameter?: IAutoMovieConstructionOutlineParameter,
       ): IAutoMovieViewAxisJet.IJet | null {
-        jetCalls += 1;
+        jetCalls.push(station);
         return rawAxis.jet!(station, parameter);
       },
     };
@@ -115,14 +117,15 @@ describe("bisect", () => {
       samples: 24,
     });
     assert.ok(loft.chain !== null);
-    atCalls = 0;
-    jetCalls = 0;
+    assert.deepEqual(atCalls, []);
+    assert.deepEqual(jetCalls, stations);
     const rings: Map<number, Ring> = new Map();
     const out: number[] = requireGeometryValue(
       bisect(loft.chain, 0, 100, 0.25, 4, rings),
     );
     assert.ok(out.length >= 3);
-    assert.equal(atCalls, rings.size);
-    assert.equal(jetCalls, 0);
+    assert.deepEqual(jetCalls, stations);
+    assert.equal(atCalls.length + jetCalls.length, rings.size);
+    assert.deepEqual(new Set([...jetCalls, ...atCalls]), new Set(rings.keys()));
   });
 });

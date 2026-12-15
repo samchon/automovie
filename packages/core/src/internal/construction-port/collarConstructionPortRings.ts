@@ -379,12 +379,13 @@ export function collarConstructionPortRings(
     }
     for (let i: number = straight > 0 ? 0 : 1; i <= HOST; ++i) {
       const t: number = turn.t + ((c.last - turn.t) * i) / HOST;
-      const sampled: ReturnType<typeof host.jet> = host.jet(
+      const sampled: ReturnType<typeof solidSurfacePoint> = solidSurfacePoint(
+        host,
         c.s + t * c.du,
         c.p + t * c.dv,
       );
       if (!sampled.success) return sampled;
-      profile.push(sampled.value.p);
+      profile.push(sampled.value);
     }
     const lengths: number[] = [0];
     for (let i: number = 1; i < profile.length; ++i)

@@ -29,6 +29,7 @@ import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain
 import { AutoMovieCoreViewSection } from "../../../geometry/AutoMovieCoreViewSection";
 import { AutoMovieCoreViewSectionConic } from "../../../geometry/AutoMovieCoreViewSectionConic";
 import { ringPoints } from "../../conic/engineViewChain/ringPoints";
+import { radiusValue } from "../../conic/engineViewConic/radiusValue";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { continueSeamStations } from "../../seam-station/continueSeamStations";
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
@@ -446,8 +447,12 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       (st: IAutoMovieViewLoft.IStation): Row => ({
         station: st.station,
         frame: st.frame,
-        radius: (phi: number): number =>
-          AutoMovieCoreViewSection.radius(st.section, phi)[0],
+        radius: (phi: number): number => {
+          const r: number | null = radiusValue(st.section.conics, phi);
+          return r === null
+            ? AutoMovieCoreViewSection.radius(st.section, phi)[0]
+            : r;
+        },
         view: {
           extents: [...st.section.box.extents],
           shoulders: [...st.section.shoulders],
