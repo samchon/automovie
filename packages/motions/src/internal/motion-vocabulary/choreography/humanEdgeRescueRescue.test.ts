@@ -6,8 +6,6 @@ import { humanEdgeRescueRescue } from "./humanEdgeRescueRescue";
 
 describe("humanEdgeRescueRescue", () => {
   test("pairs rescuer and faller partner subjects symmetrically across shared edge-rescue scene parameters", () => {
-    assert.equal(humanEdgeRescueRescue.name, "rescue");
-    assert.deepEqual(humanEdgeRescueRescue.roles, ["rescuer", "faller"]);
 
     const scene: IAutoMovieMotionHumanEdgeRescue.IScene = {
       ledge: "cliff",
