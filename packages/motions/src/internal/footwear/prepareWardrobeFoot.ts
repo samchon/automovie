@@ -750,6 +750,11 @@ export function prepareWardrobeFoot(
     // attached. The seating attitude is exact while the foot uses the opening.
     const firstLocked: number = passage.raised && !remove ? passTime : gripTime;
     const lastLocked: number = passage.raised && remove ? passTime : finish;
+    const carriedTo: number = remove
+      ? base.end
+      : round !== undefined && !passage.raised
+        ? passTime
+        : firstLocked;
     const atWork: IAutoMovieMotionHumanPosture = passage.worn;
     const seated: IAutoMovieRigidTransform = passage.placed;
     // The hand where the entry shows it, clear of the body: the seat holds the
@@ -1481,6 +1486,10 @@ export function prepareWardrobeFoot(
                   return false;
                 return checkMaterial(bones, shoePose, !remove || gripTime <= time) === undefined;
               },
+          // Use the identical hand-local shell as the transport arriving
+          // here. A bare-hand endpoint can place the shoe inside a planted
+          // foot before the swept solver even begins its descent.
+          time <= carriedTo ? entryAttachment : undefined,
         );
         // Exhaust this presentation before starting trajectory work, then try
         // the next presentation as in MoveIt Task Constructor's Fallbacks.
@@ -1508,7 +1517,14 @@ export function prepareWardrobeFoot(
             },
           };
         }
-        const raw = armGrip(at, held.wrist, held.elbow, constraint);
+        // The cylinder's free angle was selected against the actual
+        // colliders above. Carry that angle through the corrected slide
+        // instead of independently choosing a second roll for the same key.
+        const raw = armGrip(at, held.wrist, held.elbow,
+          corrected && !remove && heldContact !== undefined && constraint.freedom?.type === "cylinder"
+            ? { contact: constraint.contact, freedom: { type: "fixed" } }
+            : constraint,
+        );
         fittedKeys.push({
           time,
           bend: held.elbow,
@@ -1563,11 +1579,14 @@ export function prepareWardrobeFoot(
       const known: IAutoMovieMotionHumanPosture | undefined = fittedPostures.get(t) ?? samples?.get(t);
       if (known !== undefined) return known;
       const wrist = wristFor(target(t));
+      const pull: ReturnType<typeof pullAt> = pullAt(t);
       const aimed: IAutoMovieMotionHumanPosture = armGrip(
         support(t),
         positionWrist?.(wrist, t) ?? wrist,
         elbow(t),
-        pullAt(t) ?? fixedAt(t),
+        corrected && !remove && positionWrist !== undefined && pull?.freedom?.type === "cylinder"
+          ? { contact: pull.contact, freedom: { type: "fixed" } }
+          : pull ?? fixedAt(t),
       );
       samples?.set(t, aimed);
       return aimed;
@@ -1731,11 +1750,6 @@ export function prepareWardrobeFoot(
     // AttachedBody::AttachedBody, BSD-3-Clause). The receiving foot is no touch
     // link of it, so the material check alone verifies the passage between.
     const carriedFrom: number = remove ? finish : 0;
-    const carriedTo: number = remove
-      ? base.end
-      : round !== undefined && !passage.raised
-        ? passTime
-        : firstLocked;
     function removedShoe(): IAutoMovieMotionHumanColliders.IFramed {
       const closing: IAutoMovieResolvedBones = readBones(
         posedKeys.find(({ time }) => time === gripTime)!.pose,

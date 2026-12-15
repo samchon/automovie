@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
 } from "@automovie/interface";
 
@@ -40,6 +41,7 @@ export function prepareWardrobeFootHeldArm(
   goal: IAutoMovieHumanLimbGoal,
   previous?: IAutoMovieMotionHumanArmClearance.IArm,
   accept?: (pose: IAutoMoviePose) => boolean,
+  attachment?: IAutoMovieMotionHumanColliders.IFramed,
 ) => IWardrobeFootHeldArm | undefined {
   const left: boolean = hand === "left";
   const angles = prepareHumanArmAnglesAngles(hand);
@@ -50,7 +52,7 @@ export function prepareWardrobeFootHeldArm(
     `${hand}LowerArm`,
     `${hand}Hand`,
   ];
-  return (pose, goal, previous, accept) => {
+  return (pose, goal, previous, accept, attachment) => {
     if (
       goal.contact === undefined ||
       goal.rotation === undefined ||
@@ -77,7 +79,12 @@ export function prepareWardrobeFootHeldArm(
       body,
       times: [0, 1, 2],
       bases: [base, base, base],
-      arms: [{ side: hand, rest, sites: [undefined, site, undefined] }],
+      arms: [{
+        side: hand,
+        rest,
+        sites: [undefined, site, undefined],
+        ...(attachment === undefined ? {} : { held: attachment }),
+      }],
       ratio: () => 1,
     };
     const c = context({
