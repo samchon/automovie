@@ -32,6 +32,8 @@ import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryCo
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
 import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
+import { prepareHumanArmTrajectoryJacobians } from "./prepareHumanArmTrajectoryJacobians";
+import { prepareHumanArmTrajectoryLimitRows } from "./prepareHumanArmTrajectoryLimitRows";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../test/motions/armTrajectoryReading";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
@@ -136,6 +138,46 @@ async function prepareReadPressed(): Promise<(pressed?: readonly AutoMovieHumano
 }
 
 describe("prepareHumanArmTrajectoryEvaluate", () => {
+  test("convex rows use the evaluated skin witness and both held points", async () => {
+    const setup = fixture.setup(await humanFixtureBody("m-average"), "right");
+    const frame = fixture.frame(setup, 0, [0], 1 / 32);
+    const collider = frame.colliders[0]!;
+    const pose = collider.pose;
+    let reads: number = 0;
+    collider.pose = {
+      ...pose,
+      get position(): IAutoMovieVector3 {
+        ++reads;
+        return pose.position;
+      },
+    };
+    const site: IHumanArmTrajectoryModelSite = {
+      point: fixture.point(1 / 8), contact: fixture.point(0), disc: 0,
+      rotation: AutoMovieCoreQuaternion.identity(),
+      skinDistance: 1 / 64,
+      limits: [
+        { contact: fixture.point(1 / 4), bound: 1 / 128 },
+        { contact: fixture.point(1 / 8), bound: 1 / 64 },
+      ],
+    };
+    const context: IHumanArmTrajectoryModelContext = {
+      ...fixture.context([setup], [[frame, frame, frame]], [0, 1 / 2, 1], false),
+      sites: [[undefined, site, undefined]],
+    };
+    const x: number[][][] = [[fixture.rest(setup), fixture.rest(setup), fixture.rest(setup)]];
+    const at = prepareHumanArmTrajectoryEvaluate(context)(x);
+    const jac = prepareHumanArmTrajectoryJacobians(context)(x, at);
+    reads = 0;
+    const rows = prepareHumanArmTrajectoryLimitRows(context, 0, 1, site, (_a, _k, f) => f)(at, jac, 1);
+    // Each row keeps the limit less its measured separation and solver tolerance.
+    assert.deepEqual(rows.map((row) => row.u), [
+      1000 * (1 / 64 - (1 / 8 - 1 / 32)) - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      1000 * (1 / 128 - 1 / 8) - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+      1000 * (1 / 64 - 1 / 8) - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+    ]);
+    assert.equal(reads, 0);
+  });
+
   for (const [title, pressed, admitted] of [
     ["refuses a fingertip 2 mm inside a rigid support it is not pressed on", undefined, false],
     ["admits the index distal declared pressed on the support to its pad's depth", ["rightIndexDistal"], true],

@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
 import type { ICrossing as IHumanArmTrajectoryOverlapCrossing } from "../human-arm-trajectory-overlap/ICrossing";
 import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
+import type { IHumanArmTrajectoryLimitsRead } from "../solver/IHumanArmTrajectoryLimitsRead";
 import type { IPairsItemItem } from "./IPairsItemItem";
 import type { IStepLimit } from "./IStepLimit";
 import type { IWorst as IHumanArmTrajectoryModelWorst } from "./IWorst";
@@ -53,6 +54,8 @@ export interface IEvaluation {
    * The one-sided clearance of each hand on a touched surface.
    */
   lifts: (IHumanArmSurfaceLiftReading | undefined)[][];
+  /** Task and skin witnesses at each limited site, reused by its convex rows. */
+  witnesses: IHumanArmTrajectoryLimitsRead[][][];
   /**
    * Each arm's probes' sweeps over each interval, by its first waypoint: the
    * collider probes' (`HumanArmTrajectorySweep.links`), as the reading found

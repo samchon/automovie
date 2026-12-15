@@ -245,10 +245,9 @@ export function prepareHumanArmTrajectoryEvaluate(
               ? undefined
               : {
                   site,
-                  limits: prepareHumanArmTrajectoryLimits(
-                    site,
-                    c.frames[a]![k]!,
-                  ),
+                  limits: site.limits === undefined && site.skinDistance === undefined
+                    ? undefined
+                    : prepareHumanArmTrajectoryLimits(site, c.frames[a]![k]!),
                   locate: locateAt(k, site),
                   pad: humanArmTrajectoryPairsPreparePad(site.contact),
                   held:
@@ -440,6 +439,7 @@ export function prepareHumanArmTrajectoryEvaluate(
       (): IHumanArmTrajectoryModelEvaluation["swept"][number] => [],
     );
     let chords: IHumanArmTrajectoryModelEvaluation["chords"];
+    const witnesses: IHumanArmTrajectoryModelEvaluation["witnesses"] = [];
     const lifts: IHumanArmTrajectoryModelEvaluation["lifts"] = x.map(
       (): IHumanArmTrajectoryModelEvaluation["lifts"][number] => [],
     );
@@ -637,7 +637,11 @@ export function prepareHumanArmTrajectoryEvaluate(
                 `the ${c.setups[a]!.bones.hand} ${(-lift).toFixed(1)} mm inside its site at ${times[k]!.toFixed(3)} s`,
             );
           objective += HUMAN_ARM_TRAJECTORY_LIFT * lift * lift;
-          for (const limit of limits(at, placed[a]![k]!)) {
+          // Linearise the exact witnesses measured at this iterate, including
+          // the selected hand or digit surface for a skin-distance bound.
+          const measured = limits?.(at, placed[a]![k]!);
+          if (measured !== undefined) (witnesses[a] ??= [])[k] = measured;
+          for (const limit of measured ?? []) {
             const limitExcess: number = limit.distance - limit.allowance;
             if (limitExcess > 0)
               record(
@@ -829,6 +833,7 @@ export function prepareHumanArmTrajectoryEvaluate(
       obstructed,
       pairs,
       lifts,
+      witnesses,
       swept,
       ...(chords === undefined ? {} : { chords }),
       crossing,
@@ -918,7 +923,7 @@ interface IHeldSite {
   /**
    * Its task points.
    */
-  limits: ReturnType<typeof prepareHumanArmTrajectoryLimits>;
+  limits: ReturnType<typeof prepareHumanArmTrajectoryLimits> | undefined;
 
   /**
    * The site as the arms placed put it.
