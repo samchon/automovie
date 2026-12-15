@@ -19,6 +19,7 @@ export function extendKeptSideConstructionPortBand1(
   direction: IConstructionPortBandCurve2,
   share: number,
   cachedZero?: ISolidSurfaceJet1,
+  reuseEdge: boolean = true,
 ): IAutoMovieResult<IConstructionPortBandJet1, IAutoMovieGeometryError, null> {
   const [f, f1]: [number, number, number] = constructionPortBandSigma(share);
   const sampled: ReturnType<typeof constructionPortBandSide1> =
@@ -29,6 +30,7 @@ export function extendKeptSideConstructionPortBand1(
       f,
       CONSTRUCTION_PORT_BAND_REFLECTED,
       cachedZero,
+      reuseEdge,
     );
   if (!sampled.success) return sampled;
   const j: IConstructionPortBandJet1 = sampled.value;

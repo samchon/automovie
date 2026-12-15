@@ -95,6 +95,7 @@ export function carrySolidBlendRailRibbon1(
         intoAt,
         s,
         zeroJet1,
+        zeroRead.warnings === undefined || zeroRead.warnings.length === 0,
       );
     if (zeroRead.warnings === undefined || zeroRead.warnings.length === 0)
       return result;

@@ -94,7 +94,7 @@ describe("carrySolidBlendRailRibbon", () => {
       0.5,
     )!;
     const ribbon2 = carrySolidBlendRailRibbon(surface(), edge, into, 0.5)!;
-    const shares: readonly number[] = [0.05, 0.15, 0.25, 0.35, 0.5, 0.8];
+    const shares: readonly number[] = [0, 0.05, 0.15, 0.25, 0.35, 0.5, 0.8];
     const clocks: readonly number[] = [0.4, 1.2];
     for (const s of shares) {
       for (const c of clocks) {
@@ -111,7 +111,8 @@ describe("carrySolidBlendRailRibbon", () => {
     assert.equal(d2Calls, 0);
     assert.equal(edgeCalls, clocks.length);
     assert.equal(intoCalls, clocks.length);
-    // 1 cached lambda=0 read per clock + 2 non-zero Hestenes nodes (0.5 and 1) per (share, clock).
-    assert.equal(d1Calls, clocks.length + 2 * shares.length * clocks.length);
+    // The three reflected nodes coincide at the rail. Only interior shares
+    // need two more samples beyond the one edge reading per clock.
+    assert.equal(d1Calls, clocks.length + 2 * (shares.length - 1) * clocks.length);
   });
 });

@@ -25,6 +25,7 @@ export function constructionPortBandSide1(
   t: number,
   nodes: readonly (readonly [number, number])[],
   cachedZero?: ISolidSurfaceJet1,
+  reuseEdge: boolean = true,
 ): IAutoMovieResult<IConstructionPortBandJet1, IAutoMovieGeometryError, null> {
   const read1:
     | ((
@@ -51,7 +52,13 @@ export function constructionPortBandSide1(
     const qcu: number = x.d1[0] + lambda * t * m.d1[0];
     const qcv: number = x.d1[1] + lambda * t * m.d1[1];
     let j: ISolidSurfaceJet1;
-    if (lambda === 0 && cachedZero !== undefined) {
+    // At the rail the reflected positions coincide. Keep the original
+    // derivative weights and summation order, including signed zero inputs.
+    if (cachedZero !== undefined && (lambda === 0 || (
+      reuseEdge && t === 0 &&
+      Object.is(x.p[0] + lambda * t * m.p[0], x.p[0]) &&
+      Object.is(x.p[1] + lambda * t * m.p[1], x.p[1])
+    ))) {
       j = cachedZero;
     } else {
       const su: number = x.p[0] + lambda * t * m.p[0];
@@ -70,6 +77,9 @@ export function constructionPortBandSide1(
         else warnings.push(...sample.warnings);
       }
       j = sample.value;
+      if (t === 0 && lambda === 0 && warnings === undefined &&
+          Object.is(su, x.p[0]) && Object.is(sv, x.p[1]))
+        cachedZero = j;
     }
     const jp: AutoMovieVector3Tuple = j.p;
     const ju: AutoMovieVector3Tuple = j.u;

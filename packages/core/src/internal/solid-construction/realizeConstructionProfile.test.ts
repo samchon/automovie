@@ -241,6 +241,39 @@ describe("realizeConstruction opt-in profiling", (): void => {
     assert.ok(profile.families["blend.post"]!.normalCheckRailCalls > 0);
   });
 
+  test("prepares independent leaves before solving a nested host and publishes in tree order", (): void => {
+    const host: IAutoMovieConstructionJoin = joinTree("merge", "blend.post");
+    const profile: AutoMovieCoreConstruction.IRealizationProfile =
+      AutoMovieCoreConstruction.createRealizationProfile();
+    const beforeAtlas: boolean[] = [];
+    const part: IAutoMovieConstructionView = {
+      ...(host.part as IAutoMovieConstructionView),
+      name: "later",
+      get axis(): IAutoMovieConstructionView["axis"] {
+        beforeAtlas.push(profile.phases["merge.atlas"] === undefined);
+        return (host.part as IAutoMovieConstructionView).axis;
+      },
+    };
+    const root: IAutoMovieConstructionJoin = {
+      ...host,
+      name: "blend.later",
+      host,
+      part,
+      seed: { ...host.seed, partFace: part.name },
+    };
+    const real: IAutoMovieConstructionRealization.IWithoutSkin =
+      AutoMovieCoreConstruction.realize(
+        { name: "nested", root },
+        { chord: 0.002, skin: false, profile },
+      );
+    assert.deepEqual(beforeAtlas, [true]);
+    assert.equal(profile.counters.loftsCreated, 3);
+    assert.equal(profile.phases["leaf.stations"]?.calls, 3);
+    assert.equal(real.joins[0]!.name, host.name);
+    assert.equal(real.chains[0]!.name, "beam");
+    assert.equal(real.chains[1]!.name, "post");
+  });
+
   test("separates diff, trim, pre-loft reuse and skin-disabled realizations", (): void => {
     const diffRoot: IAutoMovieConstructionJoin = joinTree("diff", "cut.post");
     const beamView: IAutoMovieConstructionView =

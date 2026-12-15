@@ -236,13 +236,34 @@ export function realizeConstruction(
       report(node, "construction", findings.map((finding: IAutoMovieGeometryError): string => finding.reason).join("\n"), findings);
   }
 
-  /**
-   * Resolve each leaf once, then loft the actual definition before publishing
-   * any face.
-   */
-  function view(
+  interface IPreparedLeaf {
+    readonly chain: IAutoMovieLoftChain;
+    readonly surface: IAutoMovieSolidSurface;
+    readonly stations: number[];
+    readonly phases: number[];
+    readonly rings?: Map<number, LoftStationRing>;
+  }
+
+  /** Resolve a leaf and its station grid without changing the body or face indices. */
+  function prepareView(
     node: IAutoMovieConstructionView | IAutoMovieConstructionSource,
-  ): void {
+    override: IAutoMovieConstructionState.IOverride | undefined,
+    diagnostics: IAutoMovieConstructionState.IState["diagnostics"],
+  ): IPreparedLeaf | null {
+    function note(
+      name: string,
+      contract: string,
+      detail: string,
+      findings?: readonly IAutoMovieGeometryError[],
+    ): null {
+      diagnostics.push({
+        node: name,
+        contract,
+        detail,
+        ...(findings === undefined ? {} : { findings }),
+      });
+      return null;
+    }
     try {
       const part: IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError, null> =
         profiler === undefined
@@ -256,9 +277,9 @@ export function realizeConstruction(
             );
       if (part.warnings !== undefined)
         for (const warning of part.warnings)
-          report(node.name, "surface", warning.reason, [warning]);
+          note(node.name, "surface", warning.reason, [warning]);
       if (!part.success)
-        return report(
+        return note(
           node.name,
           node.type === "source" ? "source" : "axis",
           readGeometryFailureReason(part),
@@ -288,11 +309,10 @@ export function realizeConstruction(
                     AutoMovieCoreViewLoft.create(part.value),
                 );
               })();
-      absorb(node.name, loft.diagnostics);
-      if (loft.chain === null) return;
+      for (const d of loft.diagnostics)
+        note(node.name, d.contract, d.detail, d.findings);
+      if (loft.chain === null) return null;
       let chain: IAutoMovieLoftChain = loft.chain;
-      const override: IAutoMovieConstructionState.IOverride | undefined =
-        state.overrides.get(node.name);
       if (override !== undefined) {
         const replaced: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
           profiler === undefined
@@ -306,7 +326,7 @@ export function realizeConstruction(
               );
         if (replaced.warnings !== undefined)
           for (const warning of replaced.warnings)
-            report(node.name, "surface", warning.reason, [warning]);
+            note(node.name, "surface", warning.reason, [warning]);
         if (!replaced.success) {
           override.error = readGeometryFailureReason(replaced);
           override.findings = replaced.errors;
@@ -327,12 +347,12 @@ export function realizeConstruction(
         : null;
       if (resealed?.warnings !== undefined)
         for (const warning of resealed.warnings)
-          report(node.name, "surface", warning.reason, [warning]);
+          note(node.name, "surface", warning.reason, [warning]);
       if (resealed?.success === false)
-        return report(node.name, "surface", readGeometryFailureReason(resealed), resealed.errors);
+        return note(node.name, "surface", readGeometryFailureReason(resealed), resealed.errors);
       const surface: IAutoMovieSolidSurface | null = resealed?.value ?? loft.surface;
       if (surface === null)
-        return report(
+        return note(
           node.name,
           "surface",
           "the lofted chain carries no jets or its middle section is degenerate",
@@ -375,11 +395,9 @@ export function realizeConstruction(
             );
       if (stations.warnings !== undefined)
         for (const warning of stations.warnings)
-          report(node.name, "surface", warning.reason, [warning]);
+          note(node.name, "surface", warning.reason, [warning]);
       if (!stations.success)
-        return report(node.name, "surface", readGeometryFailureReason(stations), stations.errors);
-      if (captureRings !== undefined && stations.warnings === undefined)
-        bisectRings?.set(node.name, captureRings);
+        return note(node.name, "surface", readGeometryFailureReason(stations), stations.errors);
       const keptStations: number[] = stations.value.filter(
         (station: number): boolean => !tips.includes(station),
       );
@@ -391,14 +409,6 @@ export function realizeConstruction(
               (_: unknown, k: number): number =>
                 (2 * Math.PI * k) / chain.samples,
             );
-      const index: number =
-        body.faces.push({
-          surface,
-          stations: keptStations,
-          // The chain's own ring phases: declared (`IAutoMovieLoftChain.phases`), or uniform.
-          phases: facePhases,
-          cycles: [],
-        }) - 1;
       if (profiler !== undefined) {
         const entry: IRealizationFamilyProfile = profiler.family(
           node.name,
@@ -409,10 +419,15 @@ export function realizeConstruction(
         entry.phasesIn = facePhases.length;
         entry.phasesOut = facePhases.length;
       }
-      state.faces.set(node.name, index);
-      state.chains.set(node.name, chain);
-      state.chainList.push(chain);
-      state.chainSurfaces.push(surface);
+      return {
+        chain,
+        surface,
+        stations: keptStations,
+        phases: facePhases,
+        ...(captureRings !== undefined && stations.warnings === undefined
+          ? { rings: captureRings }
+          : {}),
+      };
     } catch (error: unknown) {
       if (node.type !== "source") throw error;
       const reason: string = error instanceof Error
@@ -426,7 +441,7 @@ export function realizeConstruction(
           value: node.name,
         },
       );
-      return report(
+      return note(
         node.name,
         "source",
         `evaluated source ${node.source} failed while preparing its face: ${reason}`,
@@ -436,20 +451,56 @@ export function realizeConstruction(
   }
 
   /**
+   * Prepare unconditional siblings before solving any join in this subtree.
+   * A continuation needs its host boundary for the override. A port or split
+   * may reject its part entirely. Let each such operator request its own batch.
+   */
+  function prepareBranch(node: IAutoMovieConstructionNode): () => void {
+    if (node.type === "join") {
+      const host: () => void = prepareBranch(node.host);
+      const part: () => void = prepareBranch(node.part);
+      return (): void => join(node, host, part);
+    }
+    if (node.type !== "view" && node.type !== "source")
+      return (): void => walk(node);
+    const diagnostics: IAutoMovieConstructionState.IState["diagnostics"] = [];
+    const leaf: IPreparedLeaf | null = prepareView(
+      node,
+      state.overrides.get(node.name),
+      diagnostics,
+    );
+    return (): void => {
+      for (const diagnostic of diagnostics) state.diagnostics.push(diagnostic);
+      if (leaf === null) return;
+      const { chain, surface, stations, phases, rings } = leaf;
+      if (rings !== undefined) bisectRings?.set(node.name, rings);
+      state.faces.set(node.name, body.faces.length);
+      body.faces.push({ surface, stations, phases, cycles: [] });
+      state.chains.set(node.name, chain);
+      state.chainList.push(chain);
+      state.chainSurfaces.push(surface);
+    };
+  }
+
+  /**
    * Realize the part transactionally against the host already retained by this
    * node.
    */
-  function join(node: IAutoMovieConstructionJoin): void {
+  function join(
+    node: IAutoMovieConstructionJoin,
+    publishHost: () => void,
+    publishPart: () => void,
+  ): void {
     const op: "merge" | "diff" = node.kind === "merge" ? "merge" : "diff";
     if (profiler !== undefined) {
       if (op === "merge") profiler.record.counters.merges += 1;
       else profiler.record.counters.diffs += 1;
       profiler.family(node.name, op);
     }
-    walk(node.host);
+    publishHost();
     const snapshot: IAutoMovieConstructionState.ISnapshot =
       snapConstructionState(body, state);
-    walk(node.part);
+    publishPart();
     /**
      * Restore the same host checkpoint when this join cannot be retained.
      */
@@ -888,7 +939,8 @@ export function realizeConstruction(
     switch (node.type) {
       case "view":
       case "source":
-        return view(node);
+      case "join":
+        return prepareBranch(node)();
       case "profile":
         if (profiler === undefined)
           return constructionProfileRealize(
@@ -908,8 +960,6 @@ export function realizeConstruction(
             chordOf(node.name),
           ),
         );
-      case "join":
-        return join(node);
       case "continue":
         return continuation(node);
       case "split":
