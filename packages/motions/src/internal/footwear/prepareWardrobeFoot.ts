@@ -53,6 +53,7 @@ import { readHumanArmFrameGrid } from "../arm-trajectory/readHumanArmFrameGrid";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
@@ -252,8 +253,9 @@ export function prepareWardrobeFoot(
     AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const shoulderOf: ReturnType<typeof preparePickUpPostureShoulder> =
     preparePickUpPostureShoulder(context, hand);
-  const rest: ReturnType<ReturnType<typeof prepareHumanArmAnglesAngles>> =
-    prepareHumanArmAnglesAngles(hand)(entry.pose);
+  const angles: ReturnType<typeof prepareHumanArmAnglesAngles> = prepareHumanArmAnglesAngles(hand);
+  const rest: ReturnType<typeof angles> = angles(entry.pose);
+  let readApproach: ReturnType<typeof prepareReadHumanLimbSeed> | undefined;
   const elbowBone: AutoMovieHumanoidBone = `${hand}LowerArm`;
   const handBone: "leftHand" | "rightHand" = `${hand}Hand`;
   const entryGrip = prepareFrameRead(body, hand, "grip", "relaxed");
@@ -1415,6 +1417,10 @@ export function prepareWardrobeFoot(
     for (const time of keys) {
       if (arrival !== undefined && time === arrival.time) {
         fittedKeys.push(arrival);
+        // The next fit chooses among valid swivels by distance to this
+        // approach, not to a fresh unconstrained fit at the pull site.
+        if (corrected && !remove)
+          previousHeld = angles(arrival.pose);
         continue;
       }
       if (withdrawal !== undefined && time === withdrawal.time) {
@@ -1859,6 +1865,26 @@ export function prepareWardrobeFoot(
           layout = splitWardrobeFootSpans(layout, arrival.time);
         if (!transportArrival && retreats && withdrawal !== undefined)
           layout = splitWardrobeFootSpans(layout, withdrawal.time);
+      }
+      // A split alone only pins the wrist. At a clear crossing preserve
+      // the fitted elbow branch too, otherwise the transport may choose
+      // another elbow on the same wrist circle and pass through the thigh.
+      if (corrected && !remove && holdSeed !== undefined &&
+          arrival !== undefined && maximumDepth === 0 && arrival.time < firstLocked) {
+        readApproach ??= prepareReadHumanLimbSeed(body, limb);
+        const seedOf: typeof readApproach = readApproach;
+        layout = splitWardrobeFootSpans(layout, holdStart).map(
+          (step: (typeof layout)[number]): (typeof layout)[number] => {
+            if (step.ready !== step.end || (step.end !== holdStart && step.end !== arrival.time))
+              return step;
+            const key: IWardrobeFootKeyPose | undefined = posedKeys.find(
+              (item: IWardrobeFootKeyPose): boolean => item.time === step.end,
+            );
+            if (key === undefined) return step;
+            const seed: IAutoMovieSwivelSeed | null = seedOf(key.pose);
+            return seed === null ? step : { ...step, hold: seed };
+          },
+        );
       }
       // The carried shoe joins exactly the spans between its attachment and
       // its release.
