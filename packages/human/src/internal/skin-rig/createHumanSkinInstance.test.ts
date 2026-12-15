@@ -447,6 +447,7 @@ test("closure-prepare guard: prepareHumanSelfContact.place() reads zero part-mes
         return {
           name: part.name,
           bone: part.bone,
+          material: part.material,
           get mesh(): IAutoMovieMesh {
             ++mouthPartMeshReads;
             return rawMesh;
