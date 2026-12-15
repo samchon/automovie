@@ -17,6 +17,7 @@ import type {
   IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
@@ -30,7 +31,8 @@ import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLim
 
 /**
  * Refine a hand's point contact with its wrist free to turn. An optional
- * anchor carries the world contact just measured on this same goal.
+ * anchor carries the world contact just measured on this same goal. Only a
+ * correction that passes clearance and seed recovery supplies a new wrist.
  */
 export function prepareFitHumanLimbKeyContact(
   body: IAutoMovieMotionHumanBody,
@@ -41,6 +43,7 @@ export function prepareFitHumanLimbKeyContact(
   placed: readonly AutoMovieHumanSide[],
   pointTolerance?: number,
   anchor?: IAutoMovieVector3,
+  capture?: (frame: IAutoMovieRigidTransform) => void,
 ) => IAutoMovieSeededChainFit {
   const limb: AutoMovieHumanLimb = `${side}Arm`;
   const chain: IAutoMoviePlantChain = body.chains[limb]!.chain;
@@ -90,6 +93,7 @@ export function prepareFitHumanLimbKeyContact(
     placed: readonly AutoMovieHumanSide[],
     pointTolerance?: number,
     anchor?: IAutoMovieVector3,
+    capture?: (frame: IAutoMovieRigidTransform) => void,
   ): IAutoMovieSeededChainFit => {
     if (goal.contact === undefined || goal.rotation === undefined) return fitted;
     const point: IAutoMovieVector3 = goal.contact;
@@ -134,6 +138,8 @@ export function prepareFitHumanLimbKeyContact(
     );
     if (blockage > 0) return fitted;
     const seed: IAutoMovieSwivelSeed | null = readSeed(candidate);
-    return seed === null ? fitted : { pose: candidate, seed };
+    if (seed === null) return fitted;
+    capture?.(AutoMovieCoreRigidTransform.bone(shown[wrist]!));
+    return { pose: candidate, seed };
   };
 }

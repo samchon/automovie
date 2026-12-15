@@ -8,6 +8,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
@@ -44,6 +45,7 @@ test("a fixed socket shares setup across poses but admits every new placement", 
   assert.ok(root !== null);
   let preparations: number = 0;
   let descents: number = 0;
+  let captures: number = 0;
   const demands: (readonly AutoMovieHumanoidBone[])[] = [];
   const counted: IAutoMovieMotionHumanBody = {
     ...body,
@@ -82,6 +84,11 @@ test("a fixed socket shares setup across poses but admits every new placement", 
   assert.equal(preparations, initial);
   assert.equal(descents, 0);
 
+  function exact(actual: number, expected: number): void {
+    assert.ok(nclose(actual, expected, 0));
+    if (expected === 0) assert.ok(Object.is(actual, expected));
+  }
+
   // A translation of the entire posed rig and its requested hand translates
   // the displayed hand by the same vector. No previous solution can serve it.
   function check(dx: number, tolerance?: number): void {
@@ -93,11 +100,22 @@ test("a fixed socket shares setup across poses but admits every new placement", 
         root: { ...root!, translation: { ...root!.translation, x: root!.translation.x + dx } },
       },
     };
+    const frames: IAutoMovieRigidTransform[] = [];
     const result: IAutoMovieSeededChainFit = close(moved, {
       ...goal, point, bend: { ...goal.bend, x: goal.bend.x + dx },
-    }, placed, tolerance);
+    }, placed, tolerance, undefined, (frame: IAutoMovieRigidTransform): void => {
+      frames.push(frame);
+    });
     const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(result.pose);
     assert.ok(nclose(AutoMovieCoreVector3.distance(shown[hand]!.worldPosition, point), 0, 1e-9));
+    assert.equal(frames.length, result === moved ? 0 : 1);
+    for (const frame of frames) {
+      ++captures;
+      for (const axis of ["x", "y", "z"] as const)
+        exact(frame.position[axis], shown[hand]!.worldPosition[axis]);
+      for (const axis of ["x", "y", "z", "w"] as const)
+        exact(frame.rotation[axis], shown[hand]!.worldRotation[axis]);
+    }
   }
   check(0);
   placed.push("right");
@@ -119,5 +137,6 @@ test("a fixed socket shares setup across poses but admits every new placement", 
   check(0.25, 1e-5);
   assert.equal(preparations - initial, 4);
   assert.equal(descents, 7);
+  assert.ok(captures > 0);
   assert.equal(demands.length, 2);
 });

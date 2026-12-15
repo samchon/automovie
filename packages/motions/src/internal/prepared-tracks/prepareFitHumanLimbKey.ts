@@ -254,7 +254,7 @@ export function prepareFitHumanLimbKey(
             operation: "prepareFitHumanLimbKeyContact",
             command,
           });
-          const candidate: IAutoMovieSeededChainFit = close(
+          fitted = close(
             fitted,
             goal,
             key.placed ?? [],
@@ -262,11 +262,8 @@ export function prepareFitHumanLimbKey(
             // A reporter can change the caller's goal. Read the target
             // again across that boundary, otherwise use the measured point.
             report === undefined ? anchor : undefined,
+            (frame: IAutoMovieRigidTransform): void => { world = frame; },
           );
-          if (candidate !== fitted) {
-            fitted = candidate;
-            world = read(body.poseResolution.read(fitted.pose));
-          }
         }
       }
       return {
