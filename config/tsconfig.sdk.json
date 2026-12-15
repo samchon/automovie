@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "noResolve": true,
+    "noLib": true,
+    "types": [],
+    "jsx": "react-jsx",
+    "module": "commonjs"
+  },
+  "include": ["../packages/*/src", "../test/src", "../gallery/src", "../website/src"]
+}
