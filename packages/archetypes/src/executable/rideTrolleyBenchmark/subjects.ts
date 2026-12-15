@@ -1,4 +1,4 @@
-import { subjects as archetypeSubjects } from "./subjects";
+import { subjects as archetypeSubjects } from "../subjects";
 
 type ISubject = ReturnType<typeof archetypeSubjects>[string];
 type IScene = Awaited<ReturnType<ISubject["create"]>>;
