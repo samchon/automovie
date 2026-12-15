@@ -1,6 +1,6 @@
 # Entity work
 
-Build each subject from its settings or brief record, [project context](../production/project-context.md) and the [installed SDK](sdk.md). A standalone asset defines its views and controls without a screenplay.
+Use the [subject record](../story/document-layout.md#canon-records) in settings or the brief, or in `docs/instructions/` when neither exists. Build from that record, [project context](../production/project-context.md) and the [installed SDK](sdk.md). A standalone asset defines its views and controls without a screenplay.
 
 ## Coarse first
 

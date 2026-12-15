@@ -34,7 +34,7 @@ Implement `seekShot` for transitions in `playback`.
 
 Move modules that workspace productions share to `packages/<name>`, and import them from there. A standalone production keeps its modules in `src`.
 
-Pass facts that vary by production as constructor inputs or parameters. Each consumer supplies and cites its own settings or brief facts. Keep unit tests with the shared module.
+Pass facts that vary by production as constructor inputs or parameters. Each consumer supplies and cites facts from its own [subject record](../story/document-layout.md#canon-records) in settings, the brief or, without either, `docs/instructions/`. Keep unit tests with the shared module.
 
 ## Documenting source
 

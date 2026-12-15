@@ -155,4 +155,4 @@ pnpm exec automovie check --subject ordinary-prop-exchange --require delivery
 
 Keep delivery pending while viewing or a material repair is open.
 
-Record installed versions, commands and media. Verify both standalone and workspace installations before claiming playback in both. [Capture cadence](../../visual-debugging/capture.md#times)
+Record installed versions, commands and media. Before any playback claim, verify the example with the installed build in both a standalone production and a workspace production. [Capture cadence](../../visual-debugging/capture.md#times)
