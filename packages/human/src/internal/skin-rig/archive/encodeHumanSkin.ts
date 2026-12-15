@@ -285,43 +285,52 @@ export function encodeHumanSkin(
     if (IS_LITTLE_ENDIAN) {
       switch (planned.dtype) {
         case "F64": {
-          const out: Float64Array = new Float64Array(bytes.buffer, offset, count);
-          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          new Float64Array(bytes.buffer, offset, count).set(
+            field as ArrayLike<number>,
+          );
           break;
         }
         case "F32": {
-          const out: Float32Array = new Float32Array(bytes.buffer, offset, count);
-          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          new Float32Array(bytes.buffer, offset, count).set(
+            field as ArrayLike<number>,
+          );
           break;
         }
         case "I32": {
           const out: Int32Array = new Int32Array(bytes.buffer, offset, count);
-          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          if (planned.nullable) {
+            for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          } else {
+            out.set(field as ArrayLike<number>);
+          }
           break;
         }
         case "U32": {
-          const out: Uint32Array = new Uint32Array(bytes.buffer, offset, count);
-          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          new Uint32Array(bytes.buffer, offset, count).set(
+            field as ArrayLike<number>,
+          );
           break;
         }
         case "U16": {
-          const out: Uint16Array = new Uint16Array(bytes.buffer, offset, count);
-          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          new Uint16Array(bytes.buffer, offset, count).set(
+            field as ArrayLike<number>,
+          );
           break;
         }
         case "I16": {
-          const out: Int16Array = new Int16Array(bytes.buffer, offset, count);
-          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          new Int16Array(bytes.buffer, offset, count).set(
+            field as ArrayLike<number>,
+          );
           break;
         }
         case "U8": {
-          for (let i: number = 0; i < count; ++i)
-            bytes[offset + i] = field[i] ?? -1;
+          bytes.set(field as ArrayLike<number>, offset);
           break;
         }
         case "I8": {
-          const out: Int8Array = new Int8Array(bytes.buffer, offset, count);
-          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          new Int8Array(bytes.buffer, offset, count).set(
+            field as ArrayLike<number>,
+          );
           break;
         }
       }
@@ -402,6 +411,7 @@ interface IPlannedTensor {
   length: number;
   encoding?: IHumanSkinTensorEncoding;
   count?: number;
+  nullable?: boolean;
 }
 
 /** Pick the narrowest lossless wire representation for one tensorized field. */
@@ -450,7 +460,12 @@ function planTensor(
     if (isMorphNormals && fitsBounded(field, 2))
       return { field, dtype: "I16", length, encoding: "snorm16-2" };
   }
-  return { field, dtype: baseType, length };
+  return {
+    field,
+    dtype: baseType,
+    length,
+    ...(key === "vertices" ? { nullable: true } : {}),
+  };
 }
 
 function fitsUnsignedRange(
@@ -463,7 +478,7 @@ function fitsUnsignedRange(
     const value: number | null = field[i]!;
     if (
       value === null ||
-      !Number.isInteger(value) ||
+      (value | 0) !== value ||
       value < 0 ||
       value > maximum
     )
@@ -493,12 +508,12 @@ function fitsBounded(
 
 function allUnitNormals(field: ArrayLike<number | null>): boolean {
   for (let i: number = 0; i < field.length; i += 3) {
-    const len: number = Math.hypot(
-      field[i] as number,
-      field[i + 1] as number,
-      field[i + 2] as number,
-    );
-    if (Math.abs(len - 1) > 1e-4) return false;
+    const x: number = field[i] as number;
+    const y: number = field[i + 1] as number;
+    const z: number = field[i + 2] as number;
+    const len2: number = x * x + y * y + z * z;
+    if (len2 >= 0.99980002 && len2 <= 1.00019998) continue;
+    if (Math.abs(Math.hypot(x, y, z) - 1) > 1e-4) return false;
   }
   return true;
 }

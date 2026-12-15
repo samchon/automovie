@@ -30,7 +30,7 @@ export function prepareHumanRestMeshQuery(
     };
   }
 
-  const LEAF_LIMIT: number = 8;
+  const LEAF_LIMIT: number = 16;
   const RELEPS: number = 1024 * Number.EPSILON;
   const TSLACK: number = 8 * Number.EPSILON;
   const TINY: number = 1e-12;
@@ -251,12 +251,28 @@ export function prepareHumanRestMeshQuery(
     } else {
       const lb: number = 6 * nodeLeft[id]!;
       const rb: number = 6 * nodeRight[id]!;
-      nodeBounds[bo] = Math.min(nodeBounds[lb]!, nodeBounds[rb]!);
-      nodeBounds[bo + 1] = Math.min(nodeBounds[lb + 1]!, nodeBounds[rb + 1]!);
-      nodeBounds[bo + 2] = Math.min(nodeBounds[lb + 2]!, nodeBounds[rb + 2]!);
-      nodeBounds[bo + 3] = Math.max(nodeBounds[lb + 3]!, nodeBounds[rb + 3]!);
-      nodeBounds[bo + 4] = Math.max(nodeBounds[lb + 4]!, nodeBounds[rb + 4]!);
-      nodeBounds[bo + 5] = Math.max(nodeBounds[lb + 5]!, nodeBounds[rb + 5]!);
+      nodeBounds[bo] =
+        nodeBounds[lb]! < nodeBounds[rb]! ? nodeBounds[lb]! : nodeBounds[rb]!;
+      nodeBounds[bo + 1] =
+        nodeBounds[lb + 1]! < nodeBounds[rb + 1]!
+          ? nodeBounds[lb + 1]!
+          : nodeBounds[rb + 1]!;
+      nodeBounds[bo + 2] =
+        nodeBounds[lb + 2]! < nodeBounds[rb + 2]!
+          ? nodeBounds[lb + 2]!
+          : nodeBounds[rb + 2]!;
+      nodeBounds[bo + 3] =
+        nodeBounds[lb + 3]! > nodeBounds[rb + 3]!
+          ? nodeBounds[lb + 3]!
+          : nodeBounds[rb + 3]!;
+      nodeBounds[bo + 4] =
+        nodeBounds[lb + 4]! > nodeBounds[rb + 4]!
+          ? nodeBounds[lb + 4]!
+          : nodeBounds[rb + 4]!;
+      nodeBounds[bo + 5] =
+        nodeBounds[lb + 5]! > nodeBounds[rb + 5]!
+          ? nodeBounds[lb + 5]!
+          : nodeBounds[rb + 5]!;
     }
   }
 
