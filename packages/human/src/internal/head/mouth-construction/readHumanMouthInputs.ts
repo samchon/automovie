@@ -120,6 +120,12 @@ export function readHumanMouthInputs(
           dsdz,
           dpdy,
           dpdz,
+          uu1: j.uu[1],
+          uu2: j.uu[2],
+          uv1: j.uv[1],
+          uv2: j.uv[2],
+          vv1: j.vv[1],
+          vv2: j.vv[2],
         };
       }
       if (det === 0) return null;
@@ -154,29 +160,109 @@ export function readHumanMouthInputs(
     anchor: IContinuationAnchor,
     fallbackSeed: readonly [number, number],
     localSeedPhase: number,
+    prevAnchor: IContinuationAnchor | null = null,
   ): IProjectedSample {
     const dy: number = y - anchor.y;
     const dz: number = z - anchor.z;
-    const dsPred: number =
-      Number.isFinite(anchor.sample.dsdy) && Number.isFinite(anchor.sample.dsdz)
-        ? anchor.sample.dsdy * dy + anchor.sample.dsdz * dz
+    const stepNorm: number = Math.hypot(dy, dz);
+    const cur: IProjectedSample = anchor.sample;
+    const ds1: number =
+      Number.isFinite(cur.dsdy) && Number.isFinite(cur.dsdz)
+        ? cur.dsdy * dy + cur.dsdz * dz
         : 0;
-    const dpPred: number =
-      Number.isFinite(anchor.sample.dpdy) && Number.isFinite(anchor.sample.dpdz)
-        ? anchor.sample.dpdy * dy + anchor.sample.dpdz * dz
+    const dp1: number =
+      Number.isFinite(cur.dpdy) && Number.isFinite(cur.dpdz)
+        ? cur.dpdy * dy + cur.dpdz * dz
         : 0;
-    const sPred: number = anchor.sample.station + dsPred;
-    const pPred: number = anchor.sample.phase + dpPred;
+    const linearSPred: number = cur.station + ds1;
+    const linearPPred: number = cur.phase + dp1;
+
+    // Second-order Taylor predictor using the converged anchor's exact 2-jet
+    // curvature (zero extra surface evaluations): cancels O(h^2) residual so
+    // Newton converges in 1-2 evaluations instead of 3 on curved scans.
+    let sPred: number = linearSPred;
+    let pPred: number = linearPPred;
+    if (
+      Number.isFinite(cur.dsdy) &&
+      Number.isFinite(cur.dsdz) &&
+      Number.isFinite(cur.dpdy) &&
+      Number.isFinite(cur.dpdz)
+    ) {
+      const hy: number =
+        cur.uu1 * ds1 * ds1 + 2 * cur.uv1 * ds1 * dp1 + cur.vv1 * dp1 * dp1;
+      const hz: number =
+        cur.uu2 * ds1 * ds1 + 2 * cur.uv2 * ds1 * dp1 + cur.vv2 * dp1 * dp1;
+      const ds2: number = -0.5 * (cur.dsdy * hy + cur.dsdz * hz);
+      const dp2: number = -0.5 * (cur.dpdy * hy + cur.dpdz * hz);
+      const stepBound: number = Math.max(Math.abs(ds1), stepNorm);
+      if (
+        Number.isFinite(ds2) &&
+        Number.isFinite(dp2) &&
+        Math.abs(ds2) <= stepBound
+      ) {
+        sPred = linearSPred + ds2;
+        pPred = linearPPred + dp2;
+      }
+    }
+
+    // Along a constant-z scan line with two consecutive converged samples,
+    // cubic Hermite extrapolation is exact for cubic loft spans (O(h^4) error),
+    // reducing smooth-span Newton checks to 1-2 surface.jet calls.
+    if (
+      prevAnchor !== null &&
+      dz === 0 &&
+      prevAnchor.z === anchor.z &&
+      Math.abs(anchor.y - prevAnchor.y) > 1e-9
+    ) {
+      const h: number = anchor.y - prevAnchor.y;
+      if (Math.abs(dy) <= 2 * Math.abs(h)) {
+        const prev: IProjectedSample = prevAnchor.sample;
+        if (
+          Number.isFinite(prev.dsdy) &&
+          Number.isFinite(prev.dpdy) &&
+          Number.isFinite(cur.dsdy) &&
+          Number.isFinite(cur.dpdy)
+        ) {
+          const t: number = (y - prevAnchor.y) / h;
+          const t2: number = t * t;
+          const t3: number = t2 * t;
+          const h00: number = 2 * t3 - 3 * t2 + 1;
+          const h10: number = t3 - 2 * t2 + t;
+          const h01: number = -2 * t3 + 3 * t2;
+          const h11: number = t3 - t2;
+          const hermiteS: number =
+            h00 * prev.station +
+            h10 * h * prev.dsdy +
+            h01 * cur.station +
+            h11 * h * cur.dsdy;
+          const hermiteP: number =
+            h00 * prev.phase +
+            h10 * h * prev.dpdy +
+            h01 * cur.phase +
+            h11 * h * cur.dpdy;
+          const stepBound: number = Math.max(Math.abs(ds1), stepNorm);
+          if (
+            Number.isFinite(hermiteS) &&
+            Number.isFinite(hermiteP) &&
+            Math.abs(hermiteS - linearSPred) <= stepBound
+          ) {
+            sPred = hermiteS;
+            pPred = hermiteP;
+          }
+        }
+      }
+    }
+
     const primary: IProjectedSample | null = solveProject(y, z, [sPred, pPred]);
     if (
       primary !== null &&
       sameBranch(
         primary,
-        anchor.sample.det,
+        cur.det,
         localSeedPhase,
-        sPred,
-        dsPred,
-        Math.hypot(dy, dz),
+        linearSPred,
+        ds1,
+        stepNorm,
       )
     )
       return primary;
@@ -271,13 +357,31 @@ export function readHumanMouthInputs(
     step: number,
     fallbackSeed: readonly [number, number],
     sense: 1 | -1,
+    initialStartSample: IProjectedSample | null = null,
   ): IScanSample {
+    let prevAnchor: IContinuationAnchor | null = null;
     let anchor: IContinuationAnchor | null = null;
     function sampleAt(y: number): IProjectedSample {
+      if (
+        anchor === null &&
+        initialStartSample !== null &&
+        y === startY
+      ) {
+        anchor = { y, z, sample: initialStartSample };
+        return initialStartSample;
+      }
       const q: IProjectedSample =
         anchor === null
           ? projectFromSeed(y, z, fallbackSeed)
-          : projectContinued(y, z, anchor, fallbackSeed, seedOf(y, z)[1]);
+          : projectContinued(
+              y,
+              z,
+              anchor,
+              fallbackSeed,
+              seedOf(y, z)[1],
+              prevAnchor,
+            );
+      prevAnchor = anchor;
       anchor = { y, z, sample: q };
       return q;
     }
@@ -296,6 +400,10 @@ export function readHumanMouthInputs(
       }
     }
     const center: IScanSample = scanned[bestIdx]!;
+    prevAnchor =
+      bestIdx > 0
+        ? { y: scanned[bestIdx - 1]!.y, z, sample: scanned[bestIdx - 1]!.sample }
+        : null;
     anchor = { y: center.y, z, sample: center.sample };
 
     if (bestIdx > 0 && bestIdx + 1 < scanned.length) {
@@ -332,6 +440,7 @@ export function readHumanMouthInputs(
     // whenever `bestIdx` lies on a boundary, has non-finite slope, or exhibits
     // a multiple-root / non-unimodal stencil.
     const bestY: number = center.y;
+    prevAnchor = null;
     anchor = { y: center.y, z, sample: center.sample };
     const yOpt: number = golden(
       (y: number): number => sampleAt(y).x,
@@ -347,7 +456,7 @@ export function readHumanMouthInputs(
     z: number,
     near: number,
     seed: readonly [number, number],
-  ): IHumanMouthValleyRow {
+  ): { readonly row: IHumanMouthValleyRow; readonly sample: IProjectedSample } {
     const found: IScanSample = findExtremum(
       z,
       near - params.valleyReachMm,
@@ -357,26 +466,34 @@ export function readHumanMouthInputs(
       -1,
     );
     return {
-      z,
-      y: found.y,
-      x: found.sample.x,
-      station: found.sample.station,
-      phase: found.sample.phase,
+      row: {
+        z,
+        y: found.y,
+        x: found.sample.x,
+        station: found.sample.station,
+        phase: found.sample.phase,
+      },
+      sample: found.sample,
     };
   }
 
   const valley: IHumanMouthValleyRow[] = [];
+  let middleSample: IProjectedSample | null = null;
   let near: number = stomion[1]!;
   let seed: readonly [number, number] = seedOf(stomion[1]!, 0);
   for (let k: number = 0; k <= params.contactSamples; ++k) {
-    const row: IHumanMouthValleyRow = valleyAt(
+    const found: {
+      readonly row: IHumanMouthValleyRow;
+      readonly sample: IProjectedSample;
+    } = valleyAt(
       (width * k) / params.contactSamples,
       near,
       seed,
     );
-    valley.push(row);
-    near = row.y;
-    seed = [row.station, row.phase];
+    if (k === 0) middleSample = found.sample;
+    valley.push(found.row);
+    near = found.row.y;
+    seed = [found.row.station, found.row.phase];
   }
   const middle: IHumanMouthValleyRow = valley[0]!;
   function contact(u: number): number {
@@ -397,6 +514,7 @@ export function readHumanMouthInputs(
     0.25,
     midline,
     1,
+    middleSample,
   );
   const labrale: number = labraleResult.y;
   const labraleX: number = labraleResult.sample.x;
@@ -480,6 +598,12 @@ interface IProjectedSample {
   readonly dsdz: number;
   readonly dpdy: number;
   readonly dpdz: number;
+  readonly uu1: number;
+  readonly uu2: number;
+  readonly uv1: number;
+  readonly uv2: number;
+  readonly vv1: number;
+  readonly vv2: number;
 }
 
 interface IContinuationAnchor {
