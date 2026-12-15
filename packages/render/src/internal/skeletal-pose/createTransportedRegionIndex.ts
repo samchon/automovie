@@ -373,6 +373,11 @@ export function createTransportedRegionIndex(
     selfR: number,
     partnerR: number,
   ): Map<number, number> | null {
+    // Topology (`indices`, `vertexRegions`) is immutable across `applyShape`,
+    // so disconnected region pairs stay disconnected without constructing a
+    // per-edit geodesic index.
+    if (readBaseRegionIndex().geodesicToPartner(selfR, partnerR) === null)
+      return null;
     geodesicIndex ??= AutoMovieCoreImplicitSkinning.prepareRegionIndex({
       regions: transportedRegions,
       restPositions: currentPositions,

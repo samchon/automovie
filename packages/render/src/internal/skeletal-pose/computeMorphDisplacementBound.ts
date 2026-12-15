@@ -41,11 +41,14 @@ function readSparseMorphRadii(layout: ISparseMorphLayout): Float64Array {
     const dy: number = entries[o + 1]!;
     const dz: number = entries[o + 2]!;
     const sq: number = dx * dx + dy * dy + dz * dz;
-    if (sq > maxSq[target]!) maxSq[target] = sq;
+    if (!Number.isFinite(sq)) maxSq[target] = Infinity;
+    else if (sq > maxSq[target]!) maxSq[target] = sq;
   }
   const radii: Float64Array = new Float64Array(targetCount);
-  for (let t: number = 0; t < targetCount; ++t)
-    radii[t] = maxSq[t]! > 0 ? Math.sqrt(maxSq[t]!) : 0;
+  for (let t: number = 0; t < targetCount; ++t) {
+    const s: number = maxSq[t]!;
+    radii[t] = !Number.isFinite(s) ? Infinity : s > 0 ? Math.sqrt(s) : 0;
+  }
   SPARSE_MORPH_RADII.set(layout, { version: layout.version, radii });
   return radii;
 }
@@ -66,6 +69,10 @@ function readStockMorphRadius(attribute: SkinPoseAttribute): number {
       const dy: number = packed[o + 1]!;
       const dz: number = packed[o + 2]!;
       const sq: number = dx * dx + dy * dy + dz * dz;
+      if (!Number.isFinite(sq)) {
+        maxSq = Infinity;
+        break;
+      }
       if (sq > maxSq) maxSq = sq;
     }
   } else {
@@ -74,10 +81,18 @@ function readStockMorphRadius(attribute: SkinPoseAttribute): number {
       const dy: number = attribute.getY(v);
       const dz: number = attribute.getZ(v);
       const sq: number = dx * dx + dy * dy + dz * dz;
+      if (!Number.isFinite(sq)) {
+        maxSq = Infinity;
+        break;
+      }
       if (sq > maxSq) maxSq = sq;
     }
   }
-  const radius: number = maxSq > 0 ? Math.sqrt(maxSq) : 0;
+  const radius: number = !Number.isFinite(maxSq)
+    ? Infinity
+    : maxSq > 0
+      ? Math.sqrt(maxSq)
+      : 0;
   STOCK_MORPH_RADII.set(attribute, { version, radius });
   return radius;
 }
@@ -112,8 +127,9 @@ export function computeMorphDisplacementBound(
     for (let t: number = 0; t < count; ++t) {
       const weight: number = influences[t]!;
       if (weight === 0) continue;
-      if (!Number.isFinite(weight)) return null;
-      margin += Math.abs(weight) * radii[t]!;
+      const radius: number = radii[t]!;
+      if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
+      margin += Math.abs(weight) * radius;
     }
     return margin;
   }
@@ -130,8 +146,9 @@ export function computeMorphDisplacementBound(
   for (let t: number = 0; t < count; ++t) {
     const weight: number = influences[t]!;
     if (weight === 0) continue;
-    if (!Number.isFinite(weight)) return null;
-    margin += Math.abs(weight) * readStockMorphRadius(targets[t]!);
+    const radius: number = readStockMorphRadius(targets[t]!);
+    if (!Number.isFinite(weight) || !Number.isFinite(radius)) return null;
+    margin += Math.abs(weight) * radius;
   }
   return margin;
 }

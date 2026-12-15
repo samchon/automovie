@@ -198,4 +198,26 @@ describe("applySceneExpression", (): void => {
     // Index 0 (custom) must remain untouched, and index 1 (MouthSmileLeft) must receive 0.8.
     assert.deepEqual(mesh.morphTargetInfluences, [0.6, 0.8]);
   });
+
+  test("ignores non-integer, negative, and prototype dictionary keys without corrupting influences", (): void => {
+    const mesh: THREE.Mesh = new THREE.Mesh();
+    mesh.morphTargetDictionary = {
+      jawOpen: Number.NaN,
+      mouthSmileLeft: -1,
+      browInnerUp: 1.5,
+      custom: 0,
+    };
+    mesh.morphTargetInfluences = [0.42, 0.55];
+    sink(
+      {
+        preset: "neutral",
+        intensity: 1,
+        blendshapes: [{ channel: "jawOpen", weight: 0.9 }],
+      },
+      undefined,
+      new THREE.Group().add(mesh),
+    );
+    // Neither NaN (must not truncate to 0), -1, nor 1.5 may overwrite influences[0..1].
+    assert.deepEqual(mesh.morphTargetInfluences, [0.42, 0.55]);
+  });
 });

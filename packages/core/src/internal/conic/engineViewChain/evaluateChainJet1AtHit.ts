@@ -23,7 +23,7 @@ export function evaluateChainJet1AtHit(
   const wj0: number = pieces.w0[idx]!;
   const wj1: number = pieces.w1[idx]!;
   const b1_0: number = 2 * (wj0 * ut0);
-  const b1_s: number = 2 * (wj1 * ut0);
+  const b1_s: number = 2 * (wj1 * ut0 + 0);
   const b1_t: number = 2 * (wj0 * ut_t);
   const b2_0: number = t * t;
   const b2_t: number = t + t;

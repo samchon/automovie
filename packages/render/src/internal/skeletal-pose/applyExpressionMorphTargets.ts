@@ -6,6 +6,7 @@ import { EXPRESSION_SINK_CHANNELS } from "./EXPRESSION_SINK_CHANNELS";
 interface ICompiledMorphDictionary {
   readonly keys: readonly string[];
   readonly values: readonly number[];
+  readonly exact: Map<string, number>;
   readonly folded: Map<string, number>;
   readonly sinkIndices: Int32Array;
 }
@@ -44,23 +45,29 @@ function compileMorphDictionary(
     return cached;
   const keys: string[] = [];
   const values: number[] = [];
+  const exact: Map<string, number> = new Map();
   const folded: Map<string, number> = new Map();
   for (const name in dictionary) {
     if (!Object.prototype.hasOwnProperty.call(dictionary, name)) continue;
     const index: number | undefined = dictionary[name];
     keys.push(name);
     values.push(index as number);
-    if (index !== undefined) folded.set(name.toLowerCase(), index);
+    if (index !== undefined) {
+      exact.set(name, index);
+      folded.set(name.toLowerCase(), index);
+    }
   }
   const matched: number[] = [];
   for (const name of EXPRESSION_SINK_CHANNELS) {
     const index: number | undefined =
-      dictionary[name] ?? folded.get(name.toLowerCase());
-    if (index !== undefined) matched.push(index);
+      exact.get(name) ?? folded.get(name.toLowerCase());
+    if (index !== undefined && Number.isInteger(index) && index >= 0)
+      matched.push(index);
   }
   const compiled: ICompiledMorphDictionary = {
     keys,
     values,
+    exact,
     folded,
     sinkIndices: Int32Array.from(matched),
   };
@@ -88,7 +95,7 @@ export function applyExpressionMorphTargets(
 
     const dictionary: Record<string, number> = mesh.morphTargetDictionary;
     const influences: number[] = mesh.morphTargetInfluences;
-    const { folded, sinkIndices }: ICompiledMorphDictionary =
+    const { exact, folded, sinkIndices }: ICompiledMorphDictionary =
       compileMorphDictionary(dictionary);
     const influenceCount: number = influences.length;
     for (let i: number = 0; i < sinkIndices.length; ++i) {
@@ -97,8 +104,13 @@ export function applyExpressionMorphTargets(
     }
     for (const [name, weight] of weights) {
       const index: number | undefined =
-        dictionary[name] ?? folded.get(name.toLowerCase());
-      if (index !== undefined && index < influenceCount)
+        exact.get(name) ?? folded.get(name.toLowerCase());
+      if (
+        index !== undefined &&
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < influenceCount
+      )
         influences[index] = weight;
     }
   });

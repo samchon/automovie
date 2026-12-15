@@ -215,4 +215,131 @@ describe("encloseSkinPose", (): void => {
     layout.dispose();
     geometry.dispose();
   });
+
+  test("refreshes exact vertex position, bounding box, and raycast when active sparse weight flips sign at fixed magnitude", (): void => {
+    const root: THREE.Bone = new THREE.Bone();
+    root.updateMatrixWorld(true);
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    // Single triangle in the z = 0 plane shifted rigidly in +Y / -Y by target 0.
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(
+        [-0.5, 0, 0, 0.5, 0, 0, 0, 0.5, 0],
+        3,
+      ),
+    );
+    geometry.setAttribute(
+      "skinIndex",
+      new THREE.Uint16BufferAttribute(
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        4,
+      ),
+    );
+    geometry.setAttribute(
+      "skinWeight",
+      new THREE.Float32BufferAttribute(
+        [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+        4,
+      ),
+    );
+    const layout: ISparseMorphLayout = buildSparseMorphLayout(
+      [
+        {
+          name: "lift",
+          indices: [0, 1, 2],
+          positions: [0, 2, 0, 0, 2, 0, 0, 2, 0],
+          normals: null,
+        },
+      ],
+      3,
+    );
+    geometry.userData.automovieMorphLayout = layout;
+
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
+      side: THREE.DoubleSide,
+    });
+    const mesh: PosedSkinnedMesh = new PosedSkinnedMesh(
+      geometry,
+      material,
+      "dual-quaternion",
+    );
+    mesh.bind(new THREE.Skeleton([root], [new THREE.Matrix4()]));
+    mesh.updateMatrixWorld(true);
+
+    // Query with +0.75: triangle sits at y in [1.5, 2.0].
+    mesh.morphTargetInfluences = [0.75];
+    let askedExact: boolean = false;
+    const spherePos: THREE.Sphere | null = mesh.readBoundingSphere(
+      (): boolean => {
+        askedExact = true;
+        return false;
+      },
+    );
+    assert.ok(spherePos !== null);
+    assert.equal(askedExact, false);
+
+    const ptPos: THREE.Vector3 = mesh.getVertexPosition(0, new THREE.Vector3());
+    assert.ok(Math.abs(ptPos.y - 1.5) < 1e-6);
+    mesh.computeBoundingBox();
+    assert.ok(mesh.boundingBox !== null);
+    assert.ok(Math.abs(mesh.boundingBox.min.y - 1.5) < 1e-3);
+    assert.ok(Math.abs(mesh.boundingBox.max.y - 2.0) < 1e-3);
+
+    const rayPos: THREE.Raycaster = new THREE.Raycaster(
+      new THREE.Vector3(0, 1.65, 2),
+      new THREE.Vector3(0, 0, -1),
+    );
+    const rayNeg: THREE.Raycaster = new THREE.Raycaster(
+      new THREE.Vector3(0, -1.35, 2),
+      new THREE.Vector3(0, 0, -1),
+    );
+    const hitsPosBefore: THREE.Intersection[] = [];
+    mesh.raycast(rayPos, hitsPosBefore);
+    assert.equal(hitsPosBefore.length, 1);
+    const hitsNegBefore: THREE.Intersection[] = [];
+    mesh.raycast(rayNeg, hitsNegBefore);
+    assert.equal(hitsNegBefore.length, 0);
+
+    // Flip sign to -0.75 at identical magnitude: conservative sphere radius is
+    // unchanged, yet exact vertex position, box, and raycast must all refresh.
+    mesh.morphTargetInfluences = [-0.75];
+    mesh.invalidatePose();
+    const sphereNeg: THREE.Sphere | null = mesh.readBoundingSphere(
+      (): boolean => {
+        askedExact = true;
+        return false;
+      },
+    );
+    assert.ok(sphereNeg !== null);
+    assert.equal(askedExact, false);
+    assert.equal(Object.is(sphereNeg.radius, spherePos.radius), true);
+
+    const ptNeg: THREE.Vector3 = mesh.getVertexPosition(0, new THREE.Vector3());
+    assert.ok(Math.abs(ptNeg.y - -1.5) < 1e-6);
+    mesh.computeBoundingBox();
+    assert.ok(Math.abs(mesh.boundingBox.min.y - -1.5) < 1e-3);
+    assert.ok(Math.abs(mesh.boundingBox.max.y - -1.0) < 1e-3);
+
+    const hitsPosAfter: THREE.Intersection[] = [];
+    mesh.raycast(rayPos, hitsPosAfter);
+    assert.equal(hitsPosAfter.length, 0);
+    const hitsNegAfter: THREE.Intersection[] = [];
+    mesh.raycast(rayNeg, hitsNegAfter);
+    assert.equal(hitsNegAfter.length, 1);
+
+    layout.dispose();
+    geometry.dispose();
+    material.dispose();
+  });
+
+  test("falls back safely when a relative or sparse morph delta is non-finite", (): void => {
+    const pose: ISkinPose = rigged(0.2);
+    pose.mesh.geometry.morphTargetsRelative = true;
+    pose.mesh.geometry.morphAttributes.position = [
+      new THREE.Float32BufferAttribute([Number.NaN, 0, 0, 0, 0, 0], 3),
+    ];
+    pose.mesh.morphTargetInfluences = [0.5];
+    const sphere: THREE.Sphere = new THREE.Sphere();
+    assert.equal(encloseSkinPose(pose, sphere), false);
+  });
 });

@@ -158,9 +158,9 @@ export function jets(
       const wj3: number = w3[idx]!;
 
       const b1_0: number = 2 * (wj0 * ut0);
-      const b1_1: number = 2 * (wj1 * ut0);
+      const b1_1: number = 2 * (wj1 * ut0 + 0);
       const b1_2: number = 2 * (wj0 * ut2);
-      const b1_3: number = 2 * (wj3 * ut0);
+      const b1_3: number = 2 * (wj3 * ut0 + 0);
       const b1_4: number = 2 * (wj1 * ut2);
       const b1_5: number = 2 * (wj0 * ut5);
 
