@@ -400,6 +400,7 @@ interface IVerificationReport {
     readonly allSha256Identical: boolean;
     readonly mismatches: readonly IDeterminismMismatch[];
   };
+  readonly constructionProfile: Record<string, unknown> | null;
   readonly integrityIssues: readonly string[];
   readonly gates: readonly IGateResult[];
   readonly failures: readonly string[];
@@ -1639,6 +1640,7 @@ async function main(): Promise<void> {
     await mkdir(parityDir, { recursive: true });
     const determinismRuns: IDeterminismRun[] = [];
     const determinismMismatches: IDeterminismMismatch[] = [];
+    let constructionProfile: Record<string, unknown> | null = null;
     let baselineLabel: string | null = null;
     let baselineBytes: Buffer | null = null;
     let baselineSha256: string | null = null;
@@ -1694,6 +1696,14 @@ async function main(): Promise<void> {
       );
       const start: number = performance.now();
       let runRecord: IDeterminismRun;
+      // Enable opt-in construction profiling only on the existing 0-worker parity
+      // run so the cold gate path stays untouched and 0/1/N byte equality proves
+      // profiling changes zero archive bytes.
+      const enableConstructionProfile: boolean = workers === 0;
+      const previousProfileEnv: string | undefined =
+        process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE;
+      if (enableConstructionProfile)
+        process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE = "1";
       try {
         const outcome: IHumanSkinPrepareOutcome =
           await bridge.runHumanSkinPreparation({
@@ -1709,6 +1719,19 @@ async function main(): Promise<void> {
           });
         const elapsedMs: number = roundMs(performance.now() - start);
         collector.flush();
+        const filteredStages: Record<string, unknown>[] = [];
+        for (const entry of collector.stages) {
+          if (
+            entry.phase === "construction.profile" &&
+            typeof entry.profile === "object" &&
+            entry.profile !== null &&
+            !Array.isArray(entry.profile)
+          ) {
+            constructionProfile = entry.profile as Record<string, unknown>;
+            continue;
+          }
+          filteredStages.push(entry);
+        }
         if (!outcome.success) {
           runRecord = {
             workers,
@@ -1719,7 +1742,7 @@ async function main(): Promise<void> {
             sha256: null,
             payloadTrailerSha256: null,
             elapsedMs,
-            stages: collector.stages,
+            stages: filteredStages,
             stderrLines: collector.stderrLines,
             error: `${outcome.type}: ${outcome.message}`,
           };
@@ -1743,7 +1766,7 @@ async function main(): Promise<void> {
             sha256,
             payloadTrailerSha256: trailerSha256,
             elapsedMs,
-            stages: collector.stages,
+            stages: filteredStages,
             stderrLines: collector.stderrLines,
             error: errorDetail,
           };
@@ -1780,6 +1803,13 @@ async function main(): Promise<void> {
           error: errorMessage(error),
         };
       } finally {
+        if (enableConstructionProfile) {
+          if (previousProfileEnv === undefined)
+            delete process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE;
+          else
+            process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE =
+              previousProfileEnv;
+        }
         await rm(outputFile, { force: true });
       }
       determinismRuns.push(runRecord);
@@ -2026,6 +2056,7 @@ async function main(): Promise<void> {
         allSha256Identical,
         mismatches: determinismMismatches,
       },
+      constructionProfile,
       integrityIssues,
       gates,
       failures,

@@ -21,13 +21,39 @@ export interface IHumanConstructionProfile {
   }[];
 
   /**
-   * Wall-clock milliseconds of each family pipeline — the swept, domed and
-   * folded probes and the final part build — inside `constructionFrom`, one
-   * entry per `leaf` completion keyed by the family's chain name.
+   * Exclusive wall-clock milliseconds and invocation counts of sub-stages
+   * inside `constructionFrom`, subtracting nested child phases so parent and
+   * child timings do not double-count.
+   */
+  readonly phases: Record<
+    string,
+    {
+      readonly exclusiveMs: number;
+      readonly calls: number;
+    }
+  >;
+
+  /**
+   * Wall-clock milliseconds and per-pass breakdown of each family pipeline
+   * (swept, domed, folded probes and final part build) inside
+   * `constructionFrom`, one entry per `leaf` completion keyed by the family's
+   * chain name.
    */
   readonly families: {
     readonly family: string;
     readonly milliseconds: number;
+    readonly sweptMs?: number;
+    readonly domedMs?: number;
+    readonly foldedMs?: number;
+    readonly partMs?: number;
+    readonly stationsIn?: number;
+    readonly stationsSwept?: number;
+    readonly stationsDomed?: number;
+    readonly stationsOut?: number;
+    readonly loftsBuilt?: number;
+    readonly reusedProbePart?: boolean;
+    readonly reusedProbeLoft?: boolean;
+    readonly skippedTurnScan?: boolean;
   }[];
 
   /**
@@ -48,6 +74,45 @@ export interface IHumanConstructionProfile {
 
   /** Of those reads, the stations already resolved. */
   resolverHits: number;
+
+  /** Distinct memoized family resolvers created during `constructionFrom`. */
+  uniqueResolvers: number;
+
+  /**
+   * View lofts created during `constructionFrom` across probes, digit nails,
+   * root registration, trunk, mouth sac and orbital pockets.
+   */
+  viewLoftsBuilt: number;
+
+  /**
+   * Finalized view lofts retained in `declared.lofts` for downstream reuse in
+   * realization.
+   */
+  viewLoftsCached: number;
+
+  /**
+   * `AutoMovieHumanRootMerge.register` executions performed on cache miss
+   * during `constructionFrom`.
+   */
+  rootRegisterCalls: number;
+
+  /**
+   * `AutoMovieHumanRootMerge.register` lookups served from the call-scoped
+   * cache across mirrored sides.
+   */
+  rootRegisterCacheHits: number;
+
+  /**
+   * Digit nail builds executed (`bedded` cache misses) during
+   * `constructionFrom`.
+   */
+  digitNailsBuilt: number;
+
+  /**
+   * Digit nail lookups served from the call-scoped cache across mirrored
+   * sides.
+   */
+  digitNailsCacheHits: number;
 
   /**
    * Eye globes reflected from the positive realization across `eyePieces`

@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFallback";
+import type { IHumanConstructionProfile } from "../generation/IHumanConstructionProfile";
+import { createHumanConstructionProfile } from "../generation/createHumanConstructionProfile";
 import type { IHumanContactWorkerDispatch } from "../internal/self-contact/IHumanContactWorkerDispatch";
 import { createHumanContactWorkerDispatch as createContactWorkerDispatchOwner } from "../internal/self-contact/createHumanContactWorkerDispatch";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
@@ -41,6 +43,17 @@ export async function prepareHumanSkinArchive(
   };
   const spec: IHumanSkinPreparationSpec = readSpec(input);
   const identity: string = digestHumanSkinSpec(spec);
+  const env: Readonly<Record<string, string | undefined>> | undefined = (
+    globalThis as {
+      readonly process?: {
+        readonly env?: Readonly<Record<string, string | undefined>>;
+      };
+    }
+  ).process?.env;
+  const profile: IHumanConstructionProfile | undefined =
+    env?.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1"
+      ? createHumanConstructionProfile()
+      : undefined;
   const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
     spec,
     {
@@ -49,8 +62,17 @@ export async function prepareHumanSkinArchive(
       ...(host?.runContact === undefined
         ? {}
         : { runContact: host.runContact }),
+      ...(profile === undefined ? {} : { profile }),
     },
   );
+  if (profile !== undefined)
+    console.error(
+      "human.skin.stage " +
+        JSON.stringify({
+          phase: "construction.profile",
+          profile,
+        }),
+    );
   phase("prepare");
   const prepared: IAutoMovieHumanPreparedSkin =
     AutoMovieHumanPreparedSkin.prepare(

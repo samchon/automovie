@@ -8,6 +8,7 @@ import type {
 
 import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFallback";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
+import type { IHumanConstructionProfile } from "../generation/IHumanConstructionProfile";
 import type { IHumanContactRunner } from "../internal/self-contact/IHumanContactRunner";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
@@ -23,11 +24,17 @@ export function constructHumanSkinArchiveInputs(
     readonly phase?: (name: string) => void;
     readonly onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
     readonly runContact?: IHumanContactRunner;
+    readonly profile?: IHumanConstructionProfile;
   },
 ): IHumanCaptureSkinFallback {
   const person: string = spec.revision;
+  const profile: IHumanConstructionProfile | undefined = hooks?.profile;
   hooks?.phase?.("construction");
-  const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
+  const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble(
+    undefined,
+    undefined,
+    profile,
+  );
   const overriddenPhaseFaces: ReadonlySet<string> | undefined =
     spec.grid === undefined
       ? undefined
@@ -47,7 +54,7 @@ export function constructHumanSkinArchiveInputs(
       spec.construction.sampling.layerMm,
       undefined,
       spec.construction,
-      undefined,
+      profile,
       overriddenPhaseFaces,
     );
   hooks?.phase?.("realization");
@@ -94,12 +101,12 @@ export function constructHumanSkinArchiveInputs(
     placed,
     real.chains,
     spec.piecesChord,
-    undefined,
+    profile,
     eyeGrid,
   );
   const mouthPieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.mouthPieces(
     declared,
-    undefined,
+    profile,
     hydrateHumanSkinMouthLod(spec.mouthLod),
   );
   const phase: ((name: string) => void) | undefined = hooks?.phase;
