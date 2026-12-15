@@ -235,18 +235,28 @@ describe("humanConicLoftResolver", () => {
       `expected exact 2 row0 reads (ys[k], ys[k+1]) for 100 repeated calls at station 125, got ${readsAfterFirstStation}`,
     );
 
-    // 20 distinct stations scale linearly with zero spurious misses on revisit.
-    for (let i: number = 0; i < 20; ++i) resolver.resolve(10 + i * 15);
+    // 20 distinct stations scale linearly with zero spurious misses across
+    // forward, reversed, and interleaved revisits.
+    const distinct: number[] = Array.from(
+      { length: 20 },
+      (_: unknown, i: number): number => 10 + i * 15,
+    );
+    for (const s of distinct) resolver.resolve(s);
     assert.strictEqual(resolver.reads, 120);
     assert.strictEqual(resolver.hits, 99);
     const readsBeforeRevisit: number = row0Reads;
-    for (let i: number = 0; i < 20; ++i) resolver.resolve(10 + i * 15);
-    assert.strictEqual(resolver.reads, 140);
-    assert.strictEqual(resolver.hits, 119);
+    for (let i: number = distinct.length - 1; i >= 0; --i)
+      resolver.resolve(distinct[i]!);
+    for (let i: number = 0; i < distinct.length; i += 2)
+      resolver.resolve(distinct[i]!);
+    for (let i: number = 1; i < distinct.length; i += 2)
+      resolver.resolve(distinct[i]!);
+    assert.strictEqual(resolver.reads, 160);
+    assert.strictEqual(resolver.hits, 139);
     assert.strictEqual(
       row0Reads,
       readsBeforeRevisit,
-      "revisiting cached distinct stations must perform zero underlying spline reads",
+      "revisiting cached stations in reversed or interleaved order must perform zero underlying spline reads",
     );
 
     // Changed input isolation: a family with modified field values produces a

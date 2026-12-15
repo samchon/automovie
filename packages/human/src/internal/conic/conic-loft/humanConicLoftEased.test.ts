@@ -118,13 +118,18 @@ describe("humanConicLoftEased", (): void => {
     assert.strictEqual(valueReads, rawValues.length);
     assert.strictEqual(easeReads, rawEases.length);
 
-    // Zero prepare work inside the returned closure across 100 calls.
+    // Zero outer input reads across forward, reversed, and interleaved calls.
+    // Blind-spot note (work-count-tests.md): because `humanConicLoftEased`
+    // snapshots `roll` into internal `Float64Array` tables during prepare,
+    // these outer Proxy counters prove snapshot isolation and zero outer
+    // re-reads, not internal binary-search step counts over the snapshot.
     knotReads = 0;
     valueReads = 0;
     easeReads = 0;
     rollPropReads = 0;
     const beforeMutation: [number, number, number] = read(145.5);
-    for (let i: number = 0; i < 100; ++i) read(i * 3.1);
+    for (let i: number = 0; i < 50; ++i) read(i * 6.2);
+    for (let i: number = 49; i >= 0; --i) read(i * 6.2 + 1.3);
     assert.strictEqual(
       knotReads,
       0,

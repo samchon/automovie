@@ -1,18 +1,16 @@
 import { nclose, throwsError, vclose } from "@automovie/config";
+import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionRealization,
   IAutoMovieHumanEyeGlobe,
-  IAutoMovieHumanF1,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieHumanF1 } from "../../../generation/AutoMovieHumanF1";
-import type { IHumanConstructionProfile } from "../../../generation/IHumanConstructionProfile";
-import { createHumanConstructionProfile } from "../../../generation/createHumanConstructionProfile";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
 import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
@@ -21,6 +19,7 @@ import type { IHumanEyePlacement } from "./IHumanEyePlacement";
 import { buildHumanEyeGlobes } from "./buildHumanEyeGlobes";
 import { humanEyeGlobeProfile } from "./humanEyeGlobeProfile";
 import { readHumanEyeChamberLandmarks } from "./readHumanEyeChamberLandmarks";
+import { reflectHumanMeshPiece } from "./reflectHumanMeshPiece";
 
 const IDENTITY: AutoMovieMatrix3Tuple = [
   [1, 0, 0],
@@ -379,54 +378,96 @@ describe("humanEyeGlobeProfile", () => {
       afterInPlace.cornealApexMm,
       beforeInPlace.cornealApexMm,
     );
+
+    // Interleaved multi-entry cache sequence (A -> B -> A -> B, SciPy
+    // MemoizeJac pattern): both entries stay cached without evicting each other.
+    const interleavedA: IHumanEyeConstructionParams = syntheticEyeParams(
+      27.125,
+      { apexRecessionMm: 0.125 },
+    );
+    const interleavedB: IHumanEyeConstructionParams = syntheticEyeParams(
+      27.625,
+      { apexRecessionMm: 0.175 },
+    );
+    assert.ok(countApexRecessionReads(interleavedA) >= minMissReads);
+    assert.ok(countApexRecessionReads(interleavedB) >= minMissReads);
+    assert.strictEqual(countApexRecessionReads(interleavedA), 1);
+    assert.strictEqual(countApexRecessionReads(interleavedB), 1);
   });
 
-  test("AutoMovieHumanF1.eyePieces does zero work on unrelated faces and realizes only one globe when reflecting bilateral eyes", (): void => {
-    const assembly: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
-
-    const skippedProfile: IHumanConstructionProfile =
-      createHumanConstructionProfile();
-    const skippedPieces: IAutoMovieHumanF1.IPiece[] =
-      AutoMovieHumanF1.eyePieces(
-        assembly,
-        [{ name: "trunk" }, { name: "mouth.sac" }],
-        0.002,
-        skippedProfile,
-      );
-    assert.strictEqual(skippedPieces.length, 0);
-    assert.strictEqual(skippedProfile.eyeRealization, undefined);
-    assert.strictEqual(skippedProfile.eyeGlobesReflected, 0);
-    assert.strictEqual(skippedProfile.pieces.length, 0);
-
-    const bilateralProfile: IHumanConstructionProfile =
-      createHumanConstructionProfile();
-    const bilateralPieces: IAutoMovieHumanF1.IPiece[] =
-      AutoMovieHumanF1.eyePieces(
-        assembly,
-        [{ name: "cut.eye.pocket" }, { name: "cut.eye.pocket.mirror" }],
-        0.002,
-        bilateralProfile,
-      );
-    assert.deepEqual(
-      bilateralPieces.map((p: IAutoMovieHumanF1.IPiece): string => p.name),
-      ["eye.globe", "eye.globe.mirror"],
-    );
-    assert.ok(bilateralProfile.eyeRealization !== undefined);
-    assert.strictEqual(
-      bilateralProfile.eyeRealization.counters.loftsCreated,
+  test("single-side globe realization plus reflection builds one loft and mirrors geometry exactly across z = 0", (): void => {
+    const placed: Pick<IHumanEyePlacement, "frames"> = syntheticPlacement([
+      78, 1510, 31,
+    ]);
+    const params: IHumanEyeConstructionParams = syntheticEyeParams(24);
+    const positiveOnly: IAutoMovieViewPart[] = buildHumanEyeGlobes(
+      placed,
+      params,
       1,
-      "bilateral eyePieces must realize only the single positive globe loft",
     );
-    assert.strictEqual(bilateralProfile.eyeRealization.counters.merges, 0);
-    assert.strictEqual(bilateralProfile.eyeGlobesReflected, 1);
-    assert.strictEqual(bilateralProfile.pieces.length, 2);
+    assert.strictEqual(positiveOnly.length, 1);
+    const positive: IAutoMovieViewPart = positiveOnly[0]!;
+    assert.strictEqual(positive.name, "eye.globe");
+
+    const realizationProfile: AutoMovieCoreConstruction.IRealizationProfile =
+      AutoMovieCoreConstruction.createRealizationProfile();
+    const realized: IAutoMovieConstructionRealization.IRealization =
+      AutoMovieCoreConstruction.realize(
+        {
+          name: positive.name,
+          root: { type: "source", name: positive.name, source: positive.name },
+        },
+        {
+          chord: 0.002,
+          sources: new Map<string, IAutoMovieViewPart>([
+            [positive.name, positive],
+          ]),
+          profile: realizationProfile,
+        },
+      );
+    assert.deepStrictEqual(realized.diagnostics, []);
     assert.strictEqual(
-      bilateralPieces[0]!.positions.length,
-      bilateralPieces[1]!.positions.length,
+      realizationProfile.counters.loftsCreated,
+      1,
+      "single-side globe realization must create exactly one loft",
+    );
+    assert.strictEqual(realizationProfile.counters.merges, 0);
+
+    const positivePiece: {
+      readonly name: string;
+      readonly positions: number[];
+      readonly indices: number[];
+      readonly diagnostics: string[];
+    } = {
+      name: positive.name,
+      positions: Array.from(realized.mesh.positions),
+      indices: Array.from(realized.mesh.indices),
+      diagnostics: [],
+    };
+    const mirroredPiece: ReturnType<typeof reflectHumanMeshPiece> =
+      reflectHumanMeshPiece(positivePiece, "eye.globe.mirror");
+    assert.strictEqual(mirroredPiece.name, "eye.globe.mirror");
+    assert.strictEqual(
+      mirroredPiece.positions.length,
+      positivePiece.positions.length,
     );
     assert.strictEqual(
-      bilateralPieces[0]!.indices.length,
-      bilateralPieces[1]!.indices.length,
+      mirroredPiece.indices.length,
+      positivePiece.indices.length,
     );
+    for (let i: number = 0; i < positivePiece.positions.length; i += 3) {
+      assert.strictEqual(
+        mirroredPiece.positions[i],
+        positivePiece.positions[i],
+      );
+      assert.strictEqual(
+        mirroredPiece.positions[i + 1],
+        positivePiece.positions[i + 1],
+      );
+      assert.strictEqual(
+        mirroredPiece.positions[i + 2],
+        -positivePiece.positions[i + 2]!,
+      );
+    }
   });
 });

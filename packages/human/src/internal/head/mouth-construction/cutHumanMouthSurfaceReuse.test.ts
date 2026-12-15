@@ -669,7 +669,11 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
     let pointCalls: number = 0;
     let chartCalls: number = 0;
     let paramsReads: number = 0;
-    const baseSurface: IAutoMovieSolidSurface = makeHeadWallSurface();
+    const faceLoft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
+      syntheticFace(),
+    );
+    assert.ok(faceLoft.surface !== null);
+    const baseSurface: IAutoMovieSolidSurface = faceLoft.surface;
     const countedSurface: IAutoMovieSolidSurface = {
       ...baseSurface,
       point: (
@@ -709,9 +713,14 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
     pointCalls = 0;
     chartCalls = 0;
     paramsReads = 0;
-    for (let i: number = 0; i < 100; ++i) {
-      const u: number = -1 + (2 * i) / 99;
-      assert.ok(Number.isFinite(inputs.contact(u)));
+    // Forward, reversed, and interleaved contact queries must never re-invoke
+    // surface, chart, or params getters (note: valley is snapshotted during
+    // readHumanMouthInputs, so internal linear indexing is O(1) over valley).
+    for (let i: number = 0; i < 50; ++i) {
+      const uForward: number = -1 + (2 * i) / 49;
+      const uReverse: number = 1 - (2 * i) / 49;
+      assert.ok(Number.isFinite(inputs.contact(uForward)));
+      assert.ok(Number.isFinite(inputs.contact(uReverse)));
     }
     assert.strictEqual(jetCalls, 0);
     assert.strictEqual(pointCalls, 0);

@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
+  IAutoMovieLoftSectionFrame,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
@@ -199,10 +200,27 @@ describe("prepareHumanMouthParts LOD options", (): void => {
     }
 
     // Returned assembly methods `{ arch, assemble }` must memoize prepared
-    // realizations so repeated calls never re-run preparation or realization.
+    // realizations and inner gum-axis sampling (`sampleGumAxis`) so repeated
+    // calls never re-run preparation or realization.
+    let upperGumAxisAtCalls: number = 0;
+    const trackedParts: IAutoMovieViewPart[] = parts.map(
+      (part: IAutoMovieViewPart): IAutoMovieViewPart =>
+        part.name !== "mouth.gum.upper"
+          ? part
+          : {
+              ...part,
+              axis: {
+                ...part.axis,
+                at: (station: number): IAutoMovieLoftSectionFrame => {
+                  ++upperGumAxisAtCalls;
+                  return part.axis.at(station);
+                },
+              },
+            },
+    );
     const realizationCalls: string[] = [];
     const memoAssembly: ReturnType<typeof prepareHumanMouthParts> =
-      prepareHumanMouthParts(mouth, parts, 0.0002, {
+      prepareHumanMouthParts(mouth, trackedParts, 0.0002, {
         ...lodOptions,
         onRealizeProfile: (name: string): void => {
           realizationCalls.push(name);
@@ -210,12 +228,27 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       });
     const upperFirst: [IHumanMouthPiece, IHumanMouthPiece] =
       memoAssembly.arch("upper");
+    assert.ok(
+      upperGumAxisAtCalls > 0,
+      "first arch('upper') must sample gum axis during preparation and realization",
+    );
+    const axisCallsAfterFirstUpper: number = upperGumAxisAtCalls;
     const upperSecond: [IHumanMouthPiece, IHumanMouthPiece] =
       memoAssembly.arch("upper");
     assert.strictEqual(upperSecond, upperFirst);
+    assert.strictEqual(
+      upperGumAxisAtCalls,
+      axisCallsAfterFirstUpper,
+      "second arch('upper') must perform zero additional gum axis reads",
+    );
     assert.deepStrictEqual(realizationCalls, ["mouth.arch.upper"]);
 
     const assembledFirst: IHumanMouthPiece[] = memoAssembly.assemble();
+    assert.strictEqual(
+      upperGumAxisAtCalls,
+      axisCallsAfterFirstUpper,
+      "assemble() must reuse cached arch('upper') with zero additional upper gum axis reads",
+    );
     assert.deepStrictEqual(realizationCalls, [
       "mouth.arch.upper",
       "mouth.arch.lower",

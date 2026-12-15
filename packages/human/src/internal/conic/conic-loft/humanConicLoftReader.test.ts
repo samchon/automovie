@@ -98,12 +98,17 @@ describe("humanConicLoftReader", (): void => {
     function measureKnotReads(
       knotCount: number,
       fieldCount: number,
-    ): { readonly setupReads: number; readonly evalReads: number } {
+    ): {
+      readonly setupReads: number;
+      readonly evalReads: number;
+      readonly evalRow0Reads: number;
+    } {
       const rawKnots: number[] = Array.from(
         { length: knotCount },
         (_: unknown, i: number): number => i * 2 + 0.15 * Math.sin(i),
       );
       let reads: number = 0;
+      let row0Reads: number = 0;
       const proxiedKnots: number[] = new Proxy(rawKnots, {
         get(target: number[], prop: string | symbol): unknown {
           if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
@@ -112,10 +117,18 @@ describe("humanConicLoftReader", (): void => {
       });
       const values: number[][] = Array.from(
         { length: fieldCount },
-        (_: unknown, f: number): number[] =>
-          rawKnots.map(
+        (_: unknown, f: number): number[] => {
+          const row: number[] = rawKnots.map(
             (s: number): number => 10 + f * 0.25 + Math.sin(s * 0.05 + f),
-          ),
+          );
+          if (f !== 0) return row;
+          return new Proxy(row, {
+            get(target: number[], prop: string | symbol): unknown {
+              if (typeof prop === "string" && /^\d+$/.test(prop)) ++row0Reads;
+              return Reflect.get(target, prop);
+            },
+          });
+        },
       );
       const reader: (s: number) => number[] = humanConicLoftReader({
         knots: proxiedKnots,
@@ -123,18 +136,22 @@ describe("humanConicLoftReader", (): void => {
       });
       const setupReads: number = reads;
       reads = 0;
+      row0Reads = 0;
       reader(rawKnots[Math.floor(knotCount * 0.63)]! + 0.37);
       const evalReads: number = reads;
-      return { setupReads, evalReads };
+      const evalRow0Reads: number = row0Reads;
+      return { setupReads, evalReads, evalRow0Reads };
     }
 
     const fewFields: {
       readonly setupReads: number;
       readonly evalReads: number;
+      readonly evalRow0Reads: number;
     } = measureKnotReads(64, 4);
     const manyFields: {
       readonly setupReads: number;
       readonly evalReads: number;
+      readonly evalRow0Reads: number;
     } = measureKnotReads(64, 28);
     // Shared-knot factorization and single binary search must be strictly O(1)
     // in the number of fields (identical knot read counts at 4 vs 28 fields).
@@ -147,6 +164,14 @@ describe("humanConicLoftReader", (): void => {
       manyFields.evalReads,
       fewFields.evalReads,
       "per-evaluation knot reads must not grow with field count",
+    );
+    // Directly observes internal RHS solving vs evaluation: evaluating an
+    // interior station reads only the 2 bracketing endpoints `ys[k]` and
+    // `ys[k + 1]` (never re-running the 3*(N-2) Thomas RHS pass inside reader).
+    assert.strictEqual(
+      manyFields.evalRow0Reads,
+      2,
+      `interior evaluation must read exactly 2 row0 endpoints, got ${manyFields.evalRow0Reads}`,
     );
     // Exact derivation: single setup pass computes steps[i] = knots[i+1] - knots[i]
     // for i = 0 .. N-2 (2 * (N - 1) reads total, independent of M).
@@ -166,7 +191,9 @@ describe("humanConicLoftReader", (): void => {
     const smallerN: {
       readonly setupReads: number;
       readonly evalReads: number;
+      readonly evalRow0Reads: number;
     } = measureKnotReads(16, 28);
+    assert.strictEqual(smallerN.evalRow0Reads, 2);
     assert.strictEqual(
       smallerN.setupReads,
       2 * (16 - 1),
@@ -177,10 +204,8 @@ describe("humanConicLoftReader", (): void => {
       `4x knot count (16 -> 64) must add at most log2(4) = 2 binary-search reads (${smallerN.evalReads} -> ${manyFields.evalReads})`,
     );
 
-    // Output mutation isolation and outer family zero-reprepare check:
-    // mutating a returned field vector must not corrupt subsequent reads, and
-    // calling the returned reader 100 times must read zero properties off the
-    // outer family descriptor.
+    // Output mutation isolation, reversed/shuffled/interleaved reads, and outer
+    // family zero-reprepare check.
     const isoKnots: number[] = [0, 10, 20, 30];
     const isoValues: number[][] = [
       [1, 3, 2, 5],
@@ -208,7 +233,13 @@ describe("humanConicLoftReader", (): void => {
     const firstOut: number[] = isoReader(15);
     const saved0: number = firstOut[0]!;
     firstOut[0] = 999999;
-    for (let i: number = 0; i < 100; ++i) isoReader((i * 30) / 99);
+    const shuffledStations: readonly number[] = [
+      30, 5, 25, 0, 15, 29.5, 10, 20, 2.5, 15,
+    ];
+    for (const s of shuffledStations) {
+      const got: number[] = isoReader(s);
+      assert.strictEqual(got.length, 2);
+    }
     const secondOut: number[] = isoReader(15);
     assert.strictEqual(
       familyReads,

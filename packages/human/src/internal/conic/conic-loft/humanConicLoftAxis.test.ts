@@ -76,14 +76,21 @@ describe("humanConicLoftAxis", (): void => {
     const axis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(trackedFamily);
     assert.ok(axis.jet !== undefined);
 
-    // Zero prepare work inside returned `{ at, jet }` across 100 calls.
+    // Zero outer input reads across interleaved forward/reversed `at()` and
+    // `jet()` calls. Blind-spot note (work-count-tests.md): because
+    // `humanConicLoftAxis` snapshots `roll` and delegates `base` to
+    // `AutoMovieCoreViewAxis.jointed`, these outer Proxy counters prove
+    // snapshot isolation and zero outer re-reads, not internal core axis reads.
     familyPropReads = 0;
     rollPropReads = 0;
     rollValueReads = 0;
-    for (let i: number = 0; i < 100; ++i) {
-      const s: number = (i * 80) / 99;
-      axis.at(s);
-      axis.jet!(s);
+    for (let i: number = 0; i < 50; ++i) {
+      const sForward: number = (i * 80) / 49;
+      const sReverse: number = ((49 - i) * 80) / 49;
+      axis.at(sForward);
+      axis.jet!(sReverse);
+      axis.at(sReverse);
+      axis.jet!(sForward);
     }
     assert.strictEqual(
       familyPropReads,
