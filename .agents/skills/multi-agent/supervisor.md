@@ -1,6 +1,6 @@
 # Supervisor
 
-Delegate research and implementation. Write only briefs, messages and user reports. Handle [shared branch pushes](worker.md#delivery).
+Delegate research and implementation. Write only briefs, messages and user reports.
 
 ## Roster
 
@@ -12,7 +12,7 @@ Keep one auditor. Apply the user's concurrency limit. Otherwise allow eight main
 
 ### Models
 
-Respect user settings and inherit the rest. If the user delegates model selection, use these tiers.
+Inherit unspecified settings. Use these tiers only when the user delegates model selection.
 
 | Tier | Tasks |
 | --- | --- |
@@ -24,7 +24,7 @@ Raise one tier only for new logic or two failures on that task.
 
 ## Briefs
 
-Give each owner one self-contained message explicitly replacing previous briefs. Check current orders, ownership and results first. Include the whole assignment from the outset.
+Check current orders, ownership and results. Send each owner one complete assignment explicitly replacing previous briefs.
 
 - Name the recipient, role and supervisor. Link [worker duties](worker.md), project and folder instructions, [Development](../development/SKILL.md) and applicable pages, including [conventions](../development/convention.md) and [testing](../development/testing/SKILL.md) for type or test edits.
 - Quote every active user order verbatim. Omit superseded directions. Include skill, audit and handoff rules.
@@ -36,7 +36,18 @@ Give each owner one self-contained message explicitly replacing previous briefs.
 
 ### Messages
 
-Send only complete briefs, verbatim orders, user answers, type error warnings and stop decisions. Deliver directly to active turns without queuing or acknowledgments. Relay urgent orders immediately. Replace briefs when instructions, goals or routing change, retaining valid queued items.
+Send only complete briefs, verbatim orders, user answers, type error warnings and stop decisions. Relay urgent orders immediately. Deliver directly to active turns without queuing or acknowledgments. Replace briefs when instructions, goals or routing change, retaining valid queued items.
+
+## Shared branch pushes
+
+Only the authorized supervisor pushes. This timing overrides the [default push rule](../pull-request/SKILL.md#updating-a-pull-request).
+
+Check every commit from the remote tip to a fixed candidate SHA. Push documentation-only ranges immediately. Otherwise push as soon as both conditions hold.
+
+- The remote tip's [CI](../development/testing/running.md#ci) relevant to this pull request finished, pass or fail. Ignore unrelated workflows.
+- The existing [type watch](../development/testing/SKILL.md#type-checking) completed a clean pass. Match its inputs to that SHA, ruling out fixes present only in staged, unstaged or untracked files.
+
+Push only that SHA with `git push <remote> <sha>:refs/heads/<branch>`. Recheck any changed range.
 
 ## Oversight
 
@@ -44,13 +55,13 @@ Schedule automatic audits at the session interval. Keep instructions current and
 
 Verify claims through counts or excerpts from diffs, commits, checks, logs and processes. Leave detailed inspections to the auditor. Track [type repairs](worker.md#verification) through verification.
 
-At milestones and turn ends, immediately return related work in the current phase to its owner. Track dependencies and restore deferred tasks as soon as actionable.
+At milestones and turn ends, immediately return related work to its owner. Restore deferred tasks as dependencies resolve.
 
 Decide [stop requests](worker.md#reports) immediately. Grant only after verifying completion, checks and repairs. Otherwise continue the assignment. Permission frees capacity and preserves ownership.
 
 ### Departures
 
-Before assignments and at audits, reconcile IDs and every start and stop since the last check. Compare final messages, activity, commands and artifacts with exit conditions. Idle labels, missing handles, expired process IDs or failed messages cannot establish an exit. Retain unsettled runs and ongoing commands.
+Before assignments and at audits, match IDs and all starts and stops since the last check. Verify exits against final messages, activity, commands, artifacts and exit conditions. Idle labels, missing handles, expired process IDs or failed messages alone cannot establish an exit. Retain unsettled runs and ongoing commands.
 
 Only the supervisor may resume agents. Immediately resume the same inactive owner after an unauthorized stop or when work arises, including type errors.
 

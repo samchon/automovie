@@ -9,15 +9,15 @@ Before work, read and follow project and folder instructions, [Development](../d
 
 Follow the [workflow](../development/workflow.md) across the mission. Continue current work while commands, CI, replies or other sessions are pending.
 
-Decide within scope using the skills and established practice. Refer only reserved decisions to the user. Never delay or sequence another agent's work, commits or pushes. The supervisor's [permission to stop](worker.md#reports) is the only approval between agents.
+Decide within scope using skills and established practice. Ask the user only about reserved decisions. Never delay or sequence another agent's work, commits or pushes. The only approval between agents is [permission to stop](worker.md#reports).
 
-Route requests directly to active owners and through the supervisor for inactive owners.
+Contact active owners directly. Route inactive or unreachable owners through the supervisor.
 
 Immediately warn whoever introduced a type error. Group diagnostics by cause with check, code, message and file location. Unaffected agents continue.
 
 | Read | To |
 | --- | --- |
-| [Supervisor](supervisor.md) | Assign and verify work |
+| [Supervisor](supervisor.md) | Assign work, verify results and push shared branches |
 | [Worker](worker.md) | Deliver and report |
 | [Audits](audits.md) | Inspect and warn |
 | [Continuing](continuing.md) | Resume Claude Code after context exhaustion |

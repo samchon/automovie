@@ -8,7 +8,7 @@ Check [type errors](worker.md#verification) first. Inspect completed actions, di
 
 Flag every violation. Include skipped reading, scope violations, hardcoding, monkey patches, symptom fixes and breaches of [supervisor](supervisor.md) or [worker](worker.md) duties.
 
-Contact workers only to warn them. Send one immediate warning per cause naming agent, rule, locations and correction. Warn the violator directly. Route brief omissions and unreachable owners to the supervisor. Always warn the owner of a type error even if the brief was incomplete.
+Contact workers only to warn them. Send the violator one immediate warning per cause naming agent, rule, locations and correction. Report brief omissions separately to the supervisor.
 
 Flag missed warnings. Report recurrence after correction to the supervisor. Recheck open findings next interval.
 
