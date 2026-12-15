@@ -26,6 +26,7 @@ export function prepareSampledPoint(
   props: IAutoMovieCompilePerformShotCameras.IProps,
   target: IAutoMovieActionTarget,
   prepareObjects: () => ISampleClipSequence,
+  roots: Map<string, IPointAt> = new Map(),
 ): (t: number) => IAutoMovieVector3 | null {
   if (target.kind === "point") return (): IAutoMovieVector3 => target.point;
   if (target.kind !== "node" && target.kind !== "group") return () => null;
@@ -34,10 +35,16 @@ export function prepareSampledPoint(
     target.kind === "node" ? [target.node] : target.nodes;
   const objects: ISampleClipSequence | undefined =
     nodes.length === 0 ? undefined : prepareObjects();
+  let reachable: boolean = true;
+  let conditional: boolean = false;
   const positions: IPrepareNodePosition[] = nodes.map(
     (node: string): IPrepareNodePosition => {
+      if (!reachable) return () => null;
       const base: IAutoMovieVector3 | undefined = context.nodePositions.get(node);
-      if (base === undefined) return () => () => null;
+      if (base === undefined) {
+        reachable = false;
+        return () => null;
+      }
       const place: number = objects!.keys.indexOf(
         channelKey({
           kind: "node",
@@ -45,20 +52,37 @@ export function prepareSampledPoint(
           path: "translation",
         }),
       );
-      const motion: IAutoMovieMotion | undefined = props.motions[node];
-      const facing: IAutoMovieQuaternion | undefined = props.rotations.get(node);
-      return (sampled): IPointAt => {
+      let fallback: IPointAt | undefined = roots.get(node);
+      if (fallback === undefined) {
+        const motion: IAutoMovieMotion | undefined = props.motions[node];
+        const facing: IAutoMovieQuaternion | undefined = props.rotations.get(node);
+        if (motion === undefined || facing === undefined)
+          fallback = (): IAutoMovieVector3 => base;
+        else if (place < 0 && !conditional)
+          fallback = animatedBaseAt(base, facing, motion);
+        else {
+          // A translation track can hide even an inadmissible motion. Bind
+          // on first demand to preserve refusal order across the group.
+          let read: IPointAt | undefined;
+          fallback = (t: number): IAutoMovieVector3 | null => {
+            read ??= animatedBaseAt(base, facing, motion);
+            return read(t);
+          };
+        }
+        roots.set(node, fallback);
+      }
+      if (place < 0) return fallback;
+      // An earlier optional motion may refuse before later nodes are reached.
+      conditional = true;
+      const position: IPointAt = fallback;
+      return (
+        t: number,
+        sampled: readonly (IAutoMovieSampledChannel | undefined)[],
+      ): IAutoMovieVector3 | null => {
         const channel: number[] | undefined = sampled[place]?.value;
-        if (channel !== undefined)
-          return (): IAutoMovieVector3 => ({
-            x: channel[0]!,
-            y: channel[1]!,
-            z: channel[2]!,
-          });
-        // The motion can refuse only when it owns the position at this mark.
-        return motion !== undefined && facing !== undefined
-          ? animatedBaseAt(base, facing, motion)
-          : (): IAutoMovieVector3 => base;
+        return channel === undefined
+          ? position(t)
+          : { x: channel[0]!, y: channel[1]!, z: channel[2]! };
       };
     },
   );
@@ -89,12 +113,12 @@ export function prepareSampledPoint(
   return (t: number): IAutoMovieVector3 | null => {
     const sampled: (IAutoMovieSampledChannel | undefined)[] =
       objects?.sample(t) ?? [];
-    if (target.kind === "node") return positions[0]!(sampled)(t);
+    if (target.kind === "node") return positions[0]!(t, sampled);
     return readPerformShotCentroid(
       positions.length + formations.length,
       (index: number): IAutoMovieVector3 | null =>
         index < positions.length
-          ? positions[index]!(sampled)(t)
+          ? positions[index]!(t, sampled)
           : formations[index - positions.length]!(t),
     );
   };

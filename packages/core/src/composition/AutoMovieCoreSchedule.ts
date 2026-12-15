@@ -201,31 +201,32 @@ export namespace AutoMovieCoreSchedule {
     classify: IAutoMovieMeasureSchedule.IClassify,
   ): IAutoMovieMeasureSchedule.IMeasure {
     const minutes: number = schedule.end / 60;
-    const actions: IAutoMovieScheduleEntry[] = schedule.entries.filter(
+    const entries: readonly IAutoMovieScheduleEntry[] = schedule.entries;
+    const actions: boolean[] = entries.map(
       (e: IAutoMovieScheduleEntry): boolean => classify.action(e),
     );
     const gap: number = classify.combinationGap ?? 0.5;
+    // Keep classification in entry order and subsequent callbacks in first
+    // subject order. Only actions advance the predecessor, even on overlaps.
+    const bySubject: Map<string, IAutoMovieScheduleEntry[]> = new Map();
+    const lastAction: Map<string, IAutoMovieScheduleEntry> = new Map();
+    let count: number = 0;
     let combined: number = 0;
-    for (const [at, action] of actions.entries()) {
-      const previous: IAutoMovieScheduleEntry | undefined = actions
-        .slice(0, at)
-        .filter(
-          (earlier: IAutoMovieScheduleEntry): boolean =>
-            earlier.subject === action.subject,
-        )
-        .at(-1);
-      if (previous !== undefined && action.start - previous.end <= gap)
-        combined++;
-    }
+    entries.forEach((entry: IAutoMovieScheduleEntry, index: number): void => {
+      const subject: string = entry.subject;
+      const own: IAutoMovieScheduleEntry[] | undefined = bySubject.get(subject);
+      if (own === undefined) bySubject.set(subject, [entry]);
+      else own.push(entry);
+      if (!actions[index]) return;
+      ++count;
+      const previous: IAutoMovieScheduleEntry | undefined = lastAction.get(subject);
+      if (previous !== undefined && entry.start - previous.end <= gap) ++combined;
+      lastAction.set(subject, entry);
+    });
 
     // Per subject: displacement shares, and idle time over its presence.
     const subjects: Record<string, IAutoMovieMeasureSchedule.ISubject> = {};
-    for (const subject of schedule.entries
-      .map((e: IAutoMovieScheduleEntry): string => e.subject)
-      .filter((name, at, list): boolean => list.indexOf(name) === at)) {
-      const own: IAutoMovieScheduleEntry[] = schedule.entries.filter(
-        (e: IAutoMovieScheduleEntry): boolean => e.subject === subject,
-      );
+    for (const [subject, own] of bySubject) {
       let lateral: number = 0;
       let linear: number = 0;
       for (const e of own) {
@@ -251,7 +252,7 @@ export namespace AutoMovieCoreSchedule {
       };
     }
     const moving: number = union(
-      schedule.entries
+      entries
         .filter(
           (e: IAutoMovieScheduleEntry): boolean =>
             classify.cameraMoves?.(e) === true,
@@ -261,12 +262,12 @@ export namespace AutoMovieCoreSchedule {
           end: e.end,
         })),
     );
-    const cuts: number = schedule.entries.filter(
+    const cuts: number = entries.filter(
       (e: IAutoMovieScheduleEntry): boolean => classify.cut?.(e) === true,
     ).length;
     return {
-      actionsPerMinute: minutes > 0 ? actions.length / minutes : 0,
-      combinationShare: actions.length > 0 ? combined / actions.length : 0,
+      actionsPerMinute: minutes > 0 ? count / minutes : 0,
+      combinationShare: count > 0 ? combined / count : 0,
       subjects,
       cameraMotionShare: schedule.end > 0 ? moving / schedule.end : 0,
       cutsPerMinute: minutes > 0 ? cuts / minutes : 0,

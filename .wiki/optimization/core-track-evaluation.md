@@ -38,6 +38,14 @@ The [seated ride](../../packages/motions/src/internal/rider-placement/riding/hum
 
 [Ozz's local-to-model job](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/local_to_model_job.cc#L65-L101) limits traversal by hierarchy. The [core bone demand](../../packages/core/src/internal/kinematics/forward-kinematics/preparePoseDemand.ts) already selects the requested ancestors. Separate the cost of [whole-posture assembly](../../packages/motions/src/internal/body-kinematics/prepareAssembleHumanPosture.ts) from that of [goal selection](../../packages/motions/src/internal/body-kinematics/prepareSelectHumanPostureGoals.ts) and final forward kinematics. A reduced assembly needs the same leg solve order and all attachment, clearance and digit dependencies.
 
+## Focus marks and pacing
+
+The [focus pull](../../packages/core/src/internal/camera-moves/compilePerformShotFocusPull.ts) resolves two marks synchronously. Like [Godot's shared animation bindings](https://github.com/godotengine/godot/blob/7c97c297793ce4711679491d34693a5719a79ebe/scene/animation/animation_mixer.cpp#L642-L659), both marks can use one [root reader](../../packages/core/src/internal/camera-moves/prepareSampledPoint.ts) per fixed node. A live target resolver can change the borrowed clips or keys, so each fallback then binds independently. Each mark still evaluates its own second. An active object translation overrides motion, and an absent group member ends the read. Defer a potentially masked root and later roots until reached to preserve the first refusal.
+
+The [schedule measurement](../../packages/core/src/composition/AutoMovieCoreSchedule.ts) formerly copied A(A − 1)/2 references for A actions and scanned all N entries for each subject. Group entries by subject in first appearance order and remember the previous classified action per subject. This takes one subject read per entry and O(N) temporary storage. Keep action classification before the gap read, then displacement, presence and idle callbacks in subject order, then camera and cut passes. Sorting for interval unions still costs up to O(N log N).
+
+Check [both marks](../../packages/core/src/internal/camera-moves/compilePerformShotFocusPull.test.ts), [reordered reads](../../packages/core/src/internal/camera-moves/prepareSampledPoint.test.ts) and [classification order](../../packages/core/src/composition/AutoMovieCoreSchedule.test.ts) separately. The earlier runs below predate these changes.
+
 ## Verification
 
 The six targeted retarget and camera files passed 31 tests at `84c276b886`. [Run 49462658798](https://github.com/samchon/automovie/actions/runs/49462658798) at `bb709b98b4` predates these changes and reports whole takes. It cannot establish either change's elapsed time.

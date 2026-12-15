@@ -1,7 +1,9 @@
-import type { IAutoMovieSampledChannel } from "@automovie/interface";
-
-import type { IPointAt } from "./IPointAt";
+import type {
+  IAutoMovieSampledChannel,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export type IPrepareNodePosition = (
+  t: number,
   sampled: readonly (IAutoMovieSampledChannel | undefined)[],
-) => IPointAt;
+) => IAutoMovieVector3 | null;
