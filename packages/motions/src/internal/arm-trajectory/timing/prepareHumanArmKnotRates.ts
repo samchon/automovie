@@ -19,7 +19,8 @@ import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRate
 export function prepareHumanArmKnotRates(
   knots: readonly number[],
 ): (x: readonly (readonly (readonly number[])[])[]) => IHumanArmTrajectoryKnotRates {
-  const derivatives = prepareHumanMinimumJerkSplineDerivatives(knots);
+  const derivatives: ReturnType<typeof prepareHumanMinimumJerkSplineDerivatives> =
+    prepareHumanMinimumJerkSplineDerivatives(knots);
   return (x: readonly (readonly (readonly number[])[])[]): IHumanArmTrajectoryKnotRates => {
     const solved: (readonly IHumanMinimumJerkSplineDerivatives[])[] = x.map(
       (
@@ -30,11 +31,11 @@ export function prepareHumanArmKnotRates(
     return {
       velocities: solved.map(
         (s: readonly IHumanMinimumJerkSplineDerivatives[]): number[][] =>
-          s.map(({ velocity }): number[] => [...velocity]),
+          s.map(({ velocity }: IHumanMinimumJerkSplineDerivatives): number[] => [...velocity]),
       ),
       accelerations: solved.map(
         (s: readonly IHumanMinimumJerkSplineDerivatives[]): number[][] =>
-          s.map(({ acceleration }): number[] => [...acceleration]),
+          s.map(({ acceleration }: IHumanMinimumJerkSplineDerivatives): number[] => [...acceleration]),
       ),
     };
   };

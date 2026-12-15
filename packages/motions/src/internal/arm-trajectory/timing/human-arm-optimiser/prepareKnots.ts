@@ -1,10 +1,15 @@
 import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
+import { prepareHumanArmTrajectoryRateProjection } from "../../solver/prepareHumanArmTrajectoryRateProjection";
+import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
+import { prepareHumanArmKnotRates } from "../prepareHumanArmKnotRates";
+import { prepareHumanArmKnotSpan } from "../prepareHumanArmKnotSpan";
 import { prepareHumanArmKnotWeights } from "../prepareHumanArmKnotWeights";
 import { prepareReadHumanArmKnots } from "../prepareReadHumanArmKnots";
 import { prepareReduceHumanArmKnots } from "../prepareReduceHumanArmKnots";
 import type { IKnots as IHumanArmOptimiserKnots } from "./IKnots";
+import { prepareLimited } from "./prepareLimited";
 
 /**
  * The knots of a context on a frame grid over the same span.
@@ -26,12 +31,21 @@ export function prepareKnots(
     const g: number = atOrAfter(time);
     if (grid.times[g] === time) contact[g] = true;
   }
+  const span: ReturnType<typeof prepareHumanArmKnotSpan> = prepareHumanArmKnotSpan(context.times);
+  let start: ReturnType<typeof prepareHumanArmKnotRates> | undefined;
   return {
+    span,
+    startRates(x: Parameters<IHumanArmOptimiserKnots["startRates"]>[0]): IHumanArmTrajectoryKnotRates {
+      start ??= prepareHumanArmKnotRates(context.times);
+      return start(x);
+    },
+    limited: prepareLimited(context),
+    project: prepareHumanArmTrajectoryRateProjection(context, "owned"),
     contact,
     read: prepareReadHumanArmKnots(context.times, grid.times),
     reduce: prepareReduceHumanArmKnots(
       context,
-      grid.times.map(prepareHumanArmKnotWeights(context.times)),
+      grid.times.map(prepareHumanArmKnotWeights(context.times, span)),
     ),
   };
 }

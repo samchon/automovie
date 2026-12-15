@@ -1,43 +1,95 @@
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionTargetPerson,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
 import type { IHumanReachPartnerClearance } from "./IHumanReachPartnerClearance";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
 
 /**
  * Share the placed partner across one touch's alternative arm paths.
  *
- * Only the reaching arm and its underlying posture vary within this search.
- * A fresh preparation, including a tempo change, owns a new reader. Each
- * alternative still resolves the performer and reads its own goals.
+ * Each trial must resolve the performer and read its frames for placement
+ * dependencies and notices. A fresh reader can still yield identical world
+ * transforms. Only those transforms determine the placed rest partition.
  */
 export function prepareHumanReachPartnerTrials(
   base: IAutoMovieMotionHumanActionContext,
-  region: IAutoMovieMotionTargetPerson["region"],
+  site: IAutoMovieMotionTargetPerson,
 ): typeof prepareHumanReachPartnerClearance {
-  let bound: IAutoMovieMotionHumanPerformerReader | undefined;
-  let prepare: IAutoMovieMotionHumanPerformerReader["prepareBones"] | undefined;
+  const { subject, region }: IAutoMovieMotionTargetPerson = site;
+  const { offset, body: own, performer, notice, tempo }: IAutoMovieMotionHumanActionContext = base;
+  const hand: number = own.measure.hand;
+  type Obstacles = ReturnType<IHumanReachPartnerClearance["at"]>;
+  interface IStation {
+    transforms: Float64Array;
+    obstacles: Obstacles;
+  }
+  const stations: Map<number, IStation> = new Map();
   let body: IAutoMovieMotionHumanPerformerReader["body"] | undefined;
-  let clearance: IHumanReachPartnerClearance | undefined;
-  const offset: number = base.offset;
-  const own: IAutoMovieMotionHumanActionContext["body"] = base.body;
+  let place: ReturnType<typeof prepareTouchPartnerRest>;
+  function placed(time: number, frame: IAutoMovieResolvedBones): Obstacles {
+    const previous: IStation | undefined = stations.get(time);
+    // One bone index (zero for absent) and seven world components per slot. Never
+    // compare a live reader's arrays by identity or retain its scratch.
+    const size: number = frame.length * 8;
+    const transforms: Float64Array = previous?.transforms.length === size
+      ? previous.transforms
+      : new Float64Array(size);
+    let same: boolean = transforms === previous?.transforms;
+    for (let i: number = 0; i < frame.length; ++i) {
+      const bone: IAutoMovieResolvedBone | undefined = frame[i];
+      const k: number = i * 8;
+      if (bone === undefined) {
+        if (transforms[k] === 0) continue;
+        if (same) stations.delete(time);
+        same = false;
+        transforms[k] = 0;
+        continue;
+      }
+      const { worldPosition: p, worldRotation: q }: IAutoMovieResolvedBone = bone;
+      const index: number = AutoMovieCoreBoneIndex[bone.bone] + 1;
+      if (same && transforms[k] === index &&
+          Object.is(transforms[k + 1], p.x) && Object.is(transforms[k + 2], p.y) &&
+          Object.is(transforms[k + 3], p.z) && Object.is(transforms[k + 4], q.x) &&
+          Object.is(transforms[k + 5], q.y) && Object.is(transforms[k + 6], q.z) &&
+          Object.is(transforms[k + 7], q.w)) continue;
+      if (same) stations.delete(time);
+      same = false;
+      transforms[k] = index;
+      transforms[k + 1] = p.x;
+      transforms[k + 2] = p.y;
+      transforms[k + 3] = p.z;
+      transforms[k + 4] = q.x;
+      transforms[k + 5] = q.y;
+      transforms[k + 6] = q.z;
+      transforms[k + 7] = q.w;
+    }
+    if (same) return previous!.obstacles;
+    const obstacles: Obstacles = place(frame)();
+    stations.set(time, { transforms, obstacles });
+    return obstacles;
+  }
   return (
     context: IAutoMovieMotionHumanActionContext,
     partner: IAutoMovieMotionHumanPerformerReader,
-    target: IAutoMovieMotionTargetPerson["region"] | undefined,
+    target: IAutoMovieMotionTargetPerson | undefined,
   ): IHumanReachPartnerClearance => {
-    if (context.offset !== offset || context.body !== own || target !== region)
+    if (target?.subject !== subject || target.region !== region ||
+        context.offset !== offset || context.tempo !== tempo ||
+        context.body !== own || context.body.measure.hand !== hand ||
+        context.performer !== performer || context.notice !== notice ||
+        (body !== undefined && body !== partner.body))
       return prepareHumanReachPartnerClearance(context, partner, target);
-    if (clearance === undefined || bound !== partner ||
-        prepare !== partner.prepareBones || body !== partner.body) {
-      clearance = prepareHumanReachPartnerClearance(context, partner, region);
-      bound = partner;
-      prepare = partner.prepareBones;
+    if (body === undefined) {
       body = partner.body;
+      place = prepareTouchPartnerRest(body, body.colliders.bones, region, hand);
     }
-    return clearance;
+    return prepareHumanReachPartnerClearance(context, partner, target, placed);
   };
 }

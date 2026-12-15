@@ -52,6 +52,36 @@ const X: number[][][] = [
  *    0.103515625, 0.52734375 per second and 1.40625 per second squared.
  */
 describe("prepareReadHumanArmKnots", () => {
+  test("locates a shuffled grid once while fitting every new set of knot rates", (): void => {
+    const grid: number[] = [2, 1, 1.5, -1, 0, 1.5, 3];
+    let reads: number = 0;
+    Object.defineProperty(grid, 2, {
+      get(): number {
+        ++reads;
+        return 1.5;
+      },
+    });
+    const read: ReturnType<typeof prepareReadHumanArmKnots> =
+      prepareReadHumanArmKnots([0, 1, 2], grid);
+    const rows: number[][][] = [[[0], [2], [2]], [[0], [2], [2]]];
+    const rates: IHumanArmTrajectoryKnotRates = {
+      velocities: [[[0], [0], [0]], [[0], [32], [0]]],
+      accelerations: [[[0], [0], [0]], [[0], [0], [0]]],
+    };
+    // The unit-interval quintic with unit initial velocity and all other
+    // boundary values zero reaches 5/32 at its midpoint.
+    const first: number[][][] = read(rows, rates);
+    assert.equal(reads, 1);
+    assert.ok(nclose(first[0]![2]![0]!, 2, ROUNDING));
+    assert.ok(nclose(first[1]![2]![0]!, 7, ROUNDING));
+    assert.notEqual(first[1]![2], first[1]![5]);
+    rates.velocities[0]![1]![0] = -32;
+    const changed: number[][][] = read(rows, rates);
+    assert.equal(reads, 1);
+    for (const [i, expected] of [2, 2, -3, 0, 0, -3, 2].entries())
+      assert.ok(nclose(changed[0]![i]![0]!, expected, ROUNDING));
+  });
+
   test("solves new coordinates on a shared clock without retaining another arm's rates", (): void => {
     const read: ReturnType<typeof prepareReadHumanArmKnots> =
       prepareReadHumanArmKnots(KNOTS, [1, 0.25, 0, 0.55, 0.25]);

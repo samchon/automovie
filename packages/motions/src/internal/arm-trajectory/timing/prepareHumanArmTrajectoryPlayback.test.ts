@@ -31,6 +31,36 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-t
  * hold site. Play both arms and check the actual geometry and joint ranges.
  */
 describe("prepareHumanArmTrajectoryPlayback", () => {
+  test("holds a shoulder independently of the wrist and keeps interior turns between equal keys", (): void => {
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
+      fixture.setup(motionHumanBody("m-average"), "right");
+    const rest: number[] = fixture.rest(setup);
+    const rates: IHumanArmTrajectoryKnotRates = {
+      velocities: [[fixture.zero(), fixture.zero()]],
+      accelerations: [[fixture.zero(), fixture.zero()]],
+    };
+    rates.velocities[0]![0]![6] = 32;
+    function prepare(): ReturnType<typeof prepareHumanArmTrajectoryPlayback> {
+      return prepareHumanArmTrajectoryPlayback([setup], [0, 1], [[rest, rest]], 0, rates);
+    }
+    const held: ReturnType<typeof prepare> = prepare();
+    const start: ReturnType<typeof held> = held(0);
+    rates.velocities[0]![0]![2] = 16;
+    const turned: ReturnType<typeof prepare> = prepare();
+    // The midpoint hand displacement is 32 times the quintic's 5/32
+    // initial-velocity basis. The second path also twists the shoulder.
+    for (const t of [1, 0.5, -1, 2, 0, 0.5]) {
+      const sample: ReturnType<typeof held> = held(t);
+      assert.notEqual(sample.upper, start.upper);
+      assert.ok(sample.upper.every((angle: number, i: number): boolean =>
+        nclose(angle, start.upper[i]!, AutoMovieCoreRomTolerance)));
+      assert.ok(nclose(sample.hand[0], start.hand[0] + (t === 0.5 ? 5 : 0), AutoMovieCoreRomTolerance));
+      const moved: ReturnType<typeof turned> = turned(t);
+      assert.equal(moved.upper.some((angle: number, i: number): boolean =>
+        Math.abs(angle - start.upper[i]!) > AutoMovieCoreRomTolerance), t === 0.5);
+    }
+  });
+
   test("plays a two-arm chain past a seated head to distinct holds within the joint ranges", () => {
     const body = motionHumanBody("m-average");
     const setups = [fixture.setup(body, "right"), fixture.setup(body, "left")];

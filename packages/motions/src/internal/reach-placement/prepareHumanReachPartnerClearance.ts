@@ -14,18 +14,22 @@ import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission
 export function prepareHumanReachPartnerClearance(
   context: IAutoMovieMotionHumanActionContext,
   partner: IAutoMovieMotionHumanPerformerReader,
-  region: IAutoMovieMotionTargetPerson["region"] | undefined,
+  target: IAutoMovieMotionTargetPerson | undefined,
+  shared?: (time: number, frame: IAutoMovieResolvedBones) => ReturnType<IHumanReachPartnerClearance["at"]>,
 ): IHumanReachPartnerClearance {
   const offset: number = context.offset;
   const read: ReturnType<typeof partner.prepareBones> = partner.prepareBones(
     partner.body.colliders.bones,
   );
-  const place: ReturnType<typeof prepareTouchPartnerRest> = prepareTouchPartnerRest(
-    partner.body,
-    partner.body.colliders.bones,
-    region ?? [],
-    context.body.measure.hand,
-  );
+  const place: ReturnType<typeof prepareTouchPartnerRest> | undefined =
+    shared === undefined
+      ? prepareTouchPartnerRest(
+          partner.body,
+          partner.body.colliders.bones,
+          target?.region ?? [],
+          context.body.measure.hand,
+        )
+      : undefined;
   // Only planning stations are retained. The quarter-interval audit
   // consumes those exact frames and streams its other probes directly.
   interface IStation {
@@ -43,11 +47,12 @@ export function prepareHumanReachPartnerClearance(
       admissions[side] ??= prepareHumanKeptReachAdmission(context, side, partner, bones);
       return admissions[side];
     },
-    at(t: number): ReturnType<ReturnType<typeof place>> {
+    at(t: number): IStation["obstacles"] {
       const station: IStation | undefined = stations.get(t);
       if (station !== undefined) return station.obstacles;
       const frame: IAutoMovieResolvedBones = read(offset + t);
-      const obstacles: IStation["obstacles"] = place(frame)();
+      const obstacles: IStation["obstacles"] =
+        shared === undefined ? place!(frame)() : shared(t, frame);
       stations.set(t, { frame, obstacles });
       return obstacles;
     },

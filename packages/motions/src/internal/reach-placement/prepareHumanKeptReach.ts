@@ -64,7 +64,7 @@ export function prepareHumanKeptReach(
   const partner: ReturnType<typeof prepareHumanReachPartnerClearance> | undefined =
     performer === undefined
       ? undefined
-      : bindPartner(context, performer, onPartner?.region);
+      : bindPartner(context, performer, onPartner);
   const { share }: ReturnType<typeof AutoMovieCoreMotionSampling.prepareMinimumJerk> =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const rise: (ratio: number) => number = props.rise ?? share;

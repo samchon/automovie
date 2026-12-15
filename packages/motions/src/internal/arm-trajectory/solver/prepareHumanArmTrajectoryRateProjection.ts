@@ -16,12 +16,13 @@ import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoord
  * the native boxes and the swing disc (each segment is a convex combination of
  * its controls). Scaling one knot's shared rates keeps the joins C².
  * Parameter c: The knots' context.
- * Returns: The reader of the rates projected, fresh arrays, at each arm's
- * coordinates at each knot, in their ranges, and their velocities and
- * accelerations.
+ * Parameter storage: Use owned storage only for freshly allocated, unaliased
+ * rate rows that the caller relinquishes to the projection.
+ * Returns: The reader of the projected rates at each arm's knot coordinates.
  */
 export function prepareHumanArmTrajectoryRateProjection(
   c: RangeContext,
+  storage: "copy" | "owned" = "copy",
 ): (
   x: readonly (readonly (readonly number[])[])[],
   rates: IHumanArmTrajectoryKnotRates,
@@ -50,11 +51,11 @@ export function prepareHumanArmTrajectoryRateProjection(
     x: readonly (readonly (readonly number[])[])[],
     rates: IHumanArmTrajectoryKnotRates,
   ): IHumanArmTrajectoryKnotRates => {
-    const velocities: number[][][] = rates.velocities.map(
+    const velocities: number[][][] = storage === "owned" ? rates.velocities : rates.velocities.map(
       (arm: number[][]): number[][] =>
         arm.map((v: number[]): number[] => [...v]),
     );
-    const accelerations: number[][][] = rates.accelerations.map(
+    const accelerations: number[][][] = storage === "owned" ? rates.accelerations : rates.accelerations.map(
       (arm: number[][]): number[][] =>
         arm.map((v: number[]): number[] => [...v]),
     );

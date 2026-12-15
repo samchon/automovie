@@ -64,6 +64,17 @@ describe("prepareHumanArmTrajectoryStep", () => {
     ]);
   });
 
+  test("reads position blocks directly between rate blocks of a knotted solve", (): void => {
+    const step: Float64Array = new Float64Array(24).fill(99);
+    step.set([1, 4, -3, 2], 0);
+    step.set([9, 9, 4, -1], 12);
+    const moved: number[][][] = prepareHumanArmTrajectoryStep(CONTEXT, pinned)(still(), step, 3);
+    assert.deepEqual(moved, [
+      [ZERO, [1, 4, 0], hold, ZERO],
+      [ZERO, [0, 0, 2], [4, 0, -1], ZERO],
+    ]);
+  });
+
   test("moves a site's knot as any other without a held pose", () => {
     const stepped: number[][][] = prepareHumanArmTrajectoryStep(CONTEXT)(
       still(),

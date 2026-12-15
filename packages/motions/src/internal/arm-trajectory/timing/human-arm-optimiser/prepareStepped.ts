@@ -1,10 +1,9 @@
 import type { IHolds as IHumanArmSeedHolds } from "../../clearance/human-arm-seed/IHolds";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../human-arm-trajectory-model/IContext";
 import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human-arm-trajectory-model/prepareInner";
-import { prepareHumanArmTrajectoryRateProjection } from "../../solver/prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectoryStep } from "../../solver/prepareHumanArmTrajectoryStep";
-import { prepareHumanArmKnotSpan } from "../prepareHumanArmKnotSpan";
 import type { IIterate as IHumanArmOptimiserIterate } from "./IIterate";
+import type { IKnots } from "./IKnots";
 
 /**
  * An iterate moved by a subproblem's solution: the positions by
@@ -14,28 +13,20 @@ import type { IIterate as IHumanArmOptimiserIterate } from "./IIterate";
  */
 export function prepareStepped(
   c: IHumanArmTrajectoryModelContext,
-  knotted: boolean,
+  knots: IKnots | undefined,
   pinned?: IHumanArmSeedHolds,
 ): (it: IHumanArmOptimiserIterate, solved: Float64Array) => IHumanArmOptimiserIterate {
+  const stepped: ReturnType<typeof prepareHumanArmTrajectoryStep> =
+    prepareHumanArmTrajectoryStep(c, pinned);
+  if (knots === undefined)
+    return (it: IHumanArmOptimiserIterate, solved: Float64Array): IHumanArmOptimiserIterate =>
+      ({ x: stepped(it.x, solved) });
   const width: number = c.width;
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(c);
-  // The steps are in the knot's own time scale
-  // (`prepareHumanArmKnotSpan`).
-  const span: ReturnType<typeof prepareHumanArmKnotSpan> =
-    prepareHumanArmKnotSpan(c.times);
-  const stepped: ReturnType<typeof prepareHumanArmTrajectoryStep> =
-    prepareHumanArmTrajectoryStep(c, pinned);
-  const projection: ReturnType<
-    typeof prepareHumanArmTrajectoryRateProjection
-  > = prepareHumanArmTrajectoryRateProjection(c);
+  const { span, project }: IKnots = knots;
   return (it: IHumanArmOptimiserIterate, solved: Float64Array): IHumanArmOptimiserIterate => {
-    if (!knotted || it.rates === undefined) return { x: stepped(it.x, solved) };
-    const count: number = solved.length / (3 * width);
-    const positions: Float64Array = new Float64Array(count * width);
-    for (let k: number = 0; k < count; ++k)
-      for (let o: number = 0; o < width; ++o)
-        positions[k * width + o] = solved[k * 3 * width + o]!;
+    if (it.rates === undefined) return { x: stepped(it.x, solved) };
     // A knot's values moved by its own steps, one block of its variables a
     // scale of the knot's time.
     function moved(
@@ -67,10 +58,10 @@ export function prepareStepped(
           moved(v, a, k, 2, span(k) * span(k)),
         ),
     );
-    const x: number[][][] = stepped(it.x, positions);
+    const x: number[][][] = stepped(it.x, solved, 3);
     return {
       x,
-      rates: projection(x, {
+      rates: project(x, {
         velocities,
         accelerations,
       }),

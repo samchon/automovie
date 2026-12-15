@@ -18,7 +18,7 @@ export function prepareBoundedHumanArmKnotRates(
     context.times,
   );
   const project: ReturnType<typeof prepareHumanArmTrajectoryRateProjection> =
-    prepareHumanArmTrajectoryRateProjection(context);
+    prepareHumanArmTrajectoryRateProjection(context, "owned");
   return (x: readonly (readonly (readonly number[])[])[]): IHumanArmTrajectoryKnotRates =>
     project(x, rates(x));
 }

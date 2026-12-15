@@ -84,6 +84,18 @@ describe("prepareHumanArmTrajectoryRateProjection", () => {
     const fit: IHumanArmTrajectoryKnotRates =
       prepareHumanArmTrajectoryRateProjection(interior)(points, raw);
     assertDeepClose(fit.velocities[0]![1], [0, 2 * scale, 2.5], "both control limits preserve the shared feasible rates");
+    const owned: IHumanArmTrajectoryKnotRates = {
+      velocities: [[[...zero], [0, (5 * scale) / 2, 10], [...zero]]],
+      accelerations: [[[...zero], [...zero], [...zero]]],
+    };
+    const row: number[] = owned.velocities[0]![1]!;
+    const projected: IHumanArmTrajectoryKnotRates =
+      prepareHumanArmTrajectoryRateProjection(interior, "owned")(points, owned);
+    assert.equal(projected.velocities[0]![1], row);
+    assert.equal(projected.accelerations, owned.accelerations);
+    assert.deepEqual(projected, fit);
+    assert.notEqual(fit.accelerations[0]![1], zero);
+    assert.deepEqual(raw.velocities[0]![1], [0, (5 * scale) / 2, 10]);
     function point(rates: IHumanArmTrajectoryKnotRates): number {
       return prepareHumanArmKnotPositions(interior.times)(
         points[0]!,

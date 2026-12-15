@@ -741,7 +741,7 @@ export function act(
     type Plan = ReturnType<typeof AutoMovieMotionHumanReach.arm>;
     const bindPartner: ReturnType<typeof prepareHumanReachPartnerTrials> | undefined =
       partnerContact && partnerPath !== undefined && (pointing || backhand || normalApproach)
-        ? prepareHumanReachPartnerTrials(base, partnerPath.region)
+        ? prepareHumanReachPartnerTrials(base, partnerPath)
         : undefined;
     function plan(request: IAutoMovieMotionHumanReach.IArm<TouchInstant>): Plan {
       return reachArm(base, request, bindPartner);

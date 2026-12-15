@@ -1,7 +1,6 @@
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
-import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
-import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
+import { prepareHumanArmKnotGrid } from "./prepareHumanArmKnotGrid";
 
 /**
  * Prepare every arm's coordinates at the grid instants.
@@ -22,18 +21,19 @@ export function prepareReadHumanArmKnots(
   x: readonly (readonly (readonly number[])[])[],
   rates?: IHumanArmTrajectoryKnotRates,
 ) => number[][][] {
-  const positions: ReturnType<typeof prepareHumanArmKnotPositions> =
-    prepareHumanArmKnotPositions(knots);
+  let positions: ReturnType<typeof prepareHumanArmKnotGrid> | undefined;
   let hermite: ReturnType<typeof prepareHumanArmHermite> | undefined;
   return (
     x: readonly (readonly (readonly number[])[])[],
     rates?: IHumanArmTrajectoryKnotRates,
   ): number[][][] =>
     x.map((arm: readonly (readonly number[])[], a: number): number[][] => {
-      const curve: (t: number) => IHumanArmTrajectoryKnotPosition =
-        rates === undefined
-          ? (hermite ??= prepareHumanArmHermite(knots))(arm)
-          : positions(arm, rates.velocities[a]!, rates.accelerations[a]!);
+      if (rates !== undefined) {
+        positions ??= prepareHumanArmKnotGrid(knots, grid);
+        return positions(arm, rates.velocities[a]!, rates.accelerations[a]!);
+      }
+      const curve: ReturnType<ReturnType<typeof prepareHumanArmHermite>> =
+        (hermite ??= prepareHumanArmHermite(knots))(arm);
       return grid.map((t: number): number[] => curve(t).coordinates);
     });
 }

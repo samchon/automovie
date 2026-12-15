@@ -1,13 +1,10 @@
 import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 
-import type {
-  IHumanQuinticSegmentBoundary,
-} from "../../posture-curves/quintic/IHumanQuinticSegmentBoundary";
-import { humanQuinticSegmentPrepare } from "../../posture-curves/quintic/humanQuinticSegmentPrepare";
 import {
   prepareHumanQuinticSegmentPosition,
 } from "../../posture-curves/quintic/prepareHumanQuinticSegmentPosition";
 import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
+import { humanArmKnotSegment } from "./humanArmKnotSegment";
 
 /*
  * An arms' trajectory optimised on few knots and constrained on the whole frame
@@ -60,13 +57,6 @@ export function prepareHumanArmKnotPositions(
     velocities: readonly (readonly number[])[],
     accelerations: readonly (readonly number[])[],
   ): ((t: number) => IHumanArmTrajectoryKnotPosition) => {
-    function boundary(k: number): IHumanQuinticSegmentBoundary {
-      return {
-        position: x[k]!,
-        velocity: velocities[k]!,
-        acceleration: accelerations[k]!,
-      };
-    }
     const segments: readonly ReturnType<
       typeof prepareHumanQuinticSegmentPosition
     >[] = knots
@@ -77,11 +67,7 @@ export function prepareHumanArmKnotPositions(
           k: number,
         ): ReturnType<typeof prepareHumanQuinticSegmentPosition> =>
           prepareHumanQuinticSegmentPosition(
-            humanQuinticSegmentPrepare(
-              boundary(k),
-              boundary(k + 1),
-              end - knots[k]!,
-            ),
+            humanArmKnotSegment(x, velocities, accelerations, k, end - knots[k]!),
           ),
       );
     return (t: number): IHumanArmTrajectoryKnotPosition => {

@@ -19,10 +19,8 @@ import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../../human
 import { prepareHumanArmSiteStepFeasible } from "../../kinematics/prepareHumanArmSiteStepFeasible";
 import { prepareHumanArmTrajectoryEvaluate } from "../../solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryQuadratic } from "../../solver/prepareHumanArmTrajectoryQuadratic";
-import { prepareHumanArmTrajectoryRateProjection } from "../../solver/prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectorySmooth } from "../../solver/prepareHumanArmTrajectorySmooth";
 import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
-import { prepareHumanArmKnotRates } from "../prepareHumanArmKnotRates";
 import type { IIterate as IHumanArmOptimiserIterate } from "./IIterate";
 import type { IKnots as IHumanArmOptimiserKnots } from "./IKnots";
 import type { ILinearisation as IHumanArmOptimiserLinearisation } from "./ILinearisation";
@@ -35,7 +33,6 @@ import type { ITrustBound as IHumanArmOptimiserTrustBound } from "./ITrustBound"
 import { TRAJECTORY } from "./TRAJECTORY";
 import { prepareClosest as humanArmOptimiserPrepareClosest } from "./prepareClosest";
 import { prepareKnots as humanArmOptimiserPrepareKnots } from "./prepareKnots";
-import { prepareLimited as humanArmOptimiserPrepareLimited } from "./prepareLimited";
 import { prepareRangesOf } from "./prepareRangesOf";
 import { prepareStepped as humanArmOptimiserPrepareStepped } from "./prepareStepped";
 
@@ -122,12 +119,6 @@ export function prepareOptimise(
   );
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(read);
-  const limited: ReturnType<typeof humanArmOptimiserPrepareLimited> = humanArmOptimiserPrepareLimited(
-    context,
-  );
-  const projected: ReturnType<
-    typeof prepareHumanArmTrajectoryRateProjection
-  > = prepareHumanArmTrajectoryRateProjection(context);
   // A still solve's immovable endpoints are placed in their own frames,
   // each frame's stage prepared once here.
   const places: readonly (readonly (
@@ -160,18 +151,16 @@ export function prepareOptimise(
   );
   const rangesOf: ReturnType<typeof prepareRangesOf> = prepareRangesOf(
     context,
-    grid !== undefined,
+    knots,
     pinned,
   );
   const stepped: ReturnType<typeof humanArmOptimiserPrepareStepped> = humanArmOptimiserPrepareStepped(
     context,
-    grid !== undefined,
+    knots,
     pinned,
   );
   const feasible: ReturnType<typeof prepareHumanArmSiteStepFeasible> =
     prepareHumanArmSiteStepFeasible(HUMAN_ARM_TRAJECTORY_TOLERANCE);
-  const startRates: ReturnType<typeof prepareHumanArmKnotRates> =
-    prepareHumanArmKnotRates(context.times);
   return (
     start: readonly (readonly (readonly number[])[])[],
     from?: number,
@@ -199,10 +188,10 @@ export function prepareOptimise(
     >[0] = {
       closest: (it: IHumanArmOptimiserIterate): IHumanArmOptimiserIterate => ({
         x: it.x,
-        ...(it.rates === undefined
+        ...(knots === undefined || it.rates === undefined
           ? {}
           : {
-              rates: projected(it.x, limited(it.rates)),
+              rates: knots.project(it.x, knots.limited(it.rates)),
             }),
       }),
       evaluate: (x: IHumanArmOptimiserIterate): IHumanArmOptimiserReading => {
@@ -343,7 +332,7 @@ export function prepareOptimise(
       ...(from === undefined ? {} : { meritErrorCoeff: from }),
     })({
       x: first,
-      ...(grid === undefined ? {} : { rates: rates ?? startRates(first) }),
+      ...(knots === undefined ? {} : { rates: rates ?? knots.startRates(first) }),
     });
     const { coordinates: _coordinates, ...evaluation } = solved.evaluation;
     return {

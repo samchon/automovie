@@ -13,11 +13,13 @@ import { prepareHumanArmKnotSpan } from "./prepareHumanArmKnotSpan";
  * reads six knot values and the subproblem on the knots stays banded.
  *
  * @param knots The knots' seconds, ascending.
+ * @param scale Time scale shared with the step and range calculations.
  * @returns The reader, at a grid instant's second over the same span, of the
  *   weight of each knot value it reads.
  */
 export function prepareHumanArmKnotWeights(
   knots: readonly number[],
+  scale: ReturnType<typeof prepareHumanArmKnotSpan> = prepareHumanArmKnotSpan(knots),
 ): (t: number) => IHumanArmTrajectoryKnotWeight[] {
   const segmentAt: (t: number) => number =
     AutoMovieCoreKeyframeSearch.prepareSegment(
@@ -25,9 +27,6 @@ export function prepareHumanArmKnotWeights(
       (index: number): number => knots[index]!,
       "next",
     );
-  const scale: ReturnType<typeof prepareHumanArmKnotSpan> = prepareHumanArmKnotSpan(
-    knots,
-  );
   const basis: ReturnType<typeof prepareHumanArmKnotBasis> = prepareHumanArmKnotBasis(
     0,
   );
