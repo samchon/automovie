@@ -57,6 +57,63 @@ describe("prepareArchetypeContactReader", (): void => {
     assert.equal(read("absent", {}), undefined);
   });
 
+  // Work-count guard: the contacts are indexed once, the span anchors are
+  // projected once while preparing, and each read projects its state once for
+  // a known contact and never for an absent or held one, however many
+  // unrelated contacts the model declares.
+  test("projects once per read of a known contact and never rescans the contacts as the model grows", (): void => {
+    for (const extra of [0, 30]) {
+      const fixed: IAutoMovieAffordance[] = Array.from({ length: extra }, (_unused: unknown, k: number): IAutoMovieAffordance => ({
+        ...POST,
+        id: `fixture${k}`,
+        frame: AutoMovieArchetypeFrame.upright({ x: k, y: 0, z: 5 }),
+      }));
+      const declared: IAutoMovieAffordance[] = [...CONTACTS, ...fixed];
+      const project = prepareArticulationArchetype("sample", { parts: [], affordances: declared });
+      const variants: readonly (readonly AutoMovieArchetypeSpan.ISpan[])[] = [[], [line()], [line(0.1)]];
+      for (const spans of variants) {
+        const counts = { project: 0, index: 0 };
+        const countedProject: typeof project = (state) => {
+          ++counts.project;
+          return project(state);
+        };
+        const listed: readonly IAutoMovieAffordance[] = new Proxy(declared, {
+          get(target: IAutoMovieAffordance[], prop: string | symbol, receiver: unknown): unknown {
+            if (typeof prop === "string" && /^\d+$/u.test(prop)) ++counts.index;
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+        const read = prepareArchetypeContactReader(spans, listed, new Map(), countedProject)!;
+        assert.equal(counts.project, spans.length === 0 ? 0 : 1);
+        const prepared = { ...counts };
+        const first: AutoMovieArchetypeSpan.ISpan | undefined = spans[0];
+        const held: boolean = first?.to.type === "affordance" && first.to.overhang !== undefined;
+        let expected: number = prepared.project;
+        // A line pins the pedal's crank at rest; with none the crank turns.
+        const turns: readonly number[] = spans.length === 0 ? [90, 10, 0, 45, 90] : [0];
+        for (const crank of [...turns, ...[...turns].reverse()]) {
+          const pedal = read("pedal", { crank });
+          if (held) assert.equal(pedal, undefined);
+          else {
+            ++expected;
+            const radians: number = (crank * Math.PI) / 180;
+            assert.ok(pedal !== undefined);
+            const { x, y, z } = pedal.frame.translation;
+            assert.ok(Math.hypot(x - 2 * Math.cos(radians), y - 1, z + 2 * Math.sin(radians)) <= 1e-12, `${crank}`);
+          }
+          assert.equal(read("absent", { crank }), undefined);
+          if (extra !== 0) {
+            ++expected;
+            const still = read("fixture7", { crank })?.frame.translation;
+            assert.ok(still !== undefined && Math.hypot(still.x - 7, still.y, still.z - 5) <= 1e-12, `${crank}`);
+          }
+          assert.equal(counts.project, expected, `${extra} ${spans.length} ${crank}`);
+        }
+        assert.equal(counts.index, prepared.index);
+      }
+    }
+  });
+
   test("gives no reader when a span is fixed to a part", (): void => {
     const span: AutoMovieArchetypeSpan.ISpan = {
       ...line(),
