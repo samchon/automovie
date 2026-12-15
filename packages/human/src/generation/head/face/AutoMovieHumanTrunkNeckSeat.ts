@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanTrunkNeckSeat,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_NECK_SEAT_STEP } from "../../../internal/trunk/trunk-neck-seat/HUMAN_TRUNK_NECK_SEAT_STEP";
@@ -70,7 +72,9 @@ export namespace AutoMovieHumanTrunkNeckSeat {
    * @param neck The neck chain.
    * @returns A layer carrying the neck's jets at its bottom.
    */
-  export function layer(neck: IAutoMovieLoftChain): ReturnType<typeof humanTrunkNeckSeatLayer> {
+  export function layer(
+    neck: IAutoMovieLoftChain,
+  ): IAutoMovieResult<IAutoMovieLoftChain.ILayer, IAutoMovieGeometryError, null> {
     return humanTrunkNeckSeatLayer(neck);
   }
 }

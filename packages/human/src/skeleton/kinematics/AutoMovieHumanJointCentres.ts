@@ -1,5 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanJointCentres,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanJointCentresDerive } from "../../internal/joint/joint-centres/humanJointCentresDerive";
@@ -21,7 +24,7 @@ export namespace AutoMovieHumanJointCentres {
    */
   export function derive(
     calibration: IAutoMovieHumanBodyCalibration,
-  ): ReturnType<typeof humanJointCentresDerive> {
+  ): IAutoMovieResult<IAutoMovieHumanJointCentres.IJoint[], IAutoMovieGeometryError, null> {
     return humanJointCentresDerive(calibration);
   }
 }

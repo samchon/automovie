@@ -32,7 +32,7 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     context: IAutoMovieHumanSurfaceContext,
     target: IAutoMovieLoftChain,
     domes: AutoMovieHumanBodySurfacePoles.DomeNormals,
-  ): ReturnType<typeof humanBodySurfaceLoft> {
+  ): IAutoMovieResult<null, IAutoMovieGeometryError> {
     return humanBodySurfaceLoft(context, target, domes);
   }
 

@@ -1,5 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyCalibration,
+  IAutoMovieHumanFootSurface,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanFootSurfaceDerive } from "../../../internal/foot/foot-surface/humanFootSurfaceDerive";
@@ -25,7 +28,7 @@ export namespace AutoMovieHumanFootSurface {
   export function derive(
     body: IAutoMovieHumanBodyCalibration,
     scale: number,
-  ): ReturnType<typeof humanFootSurfaceDerive> {
+  ): IAutoMovieResult<IAutoMovieHumanFootSurface.IOutput, IAutoMovieGeometryError, null> {
     return humanFootSurfaceDerive(body, scale);
   }
 }

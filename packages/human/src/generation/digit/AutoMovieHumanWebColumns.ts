@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieGeometryError,
+  IAutoMovieHumanWebColumns,
   IAutoMovieHumanWebCrests,
   IAutoMovieHumanWebInput,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanWebColumnsOf } from "../../internal/attachment/web-columns/humanWebColumnsOf";
@@ -21,7 +24,7 @@ export namespace AutoMovieHumanWebColumns {
   export function of(
     input: IAutoMovieHumanWebInput,
     crests: IAutoMovieHumanWebCrests,
-  ): ReturnType<typeof humanWebColumnsOf> {
+  ): IAutoMovieResult<IAutoMovieHumanWebColumns, IAutoMovieGeometryError, null> {
     return humanWebColumnsOf(input, crests);
   }
 }

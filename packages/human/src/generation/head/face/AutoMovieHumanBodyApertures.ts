@@ -1,8 +1,10 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodyApertures,
   IAutoMovieHumanEyeSeat,
   IAutoMovieHumanLoftAperture,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyAperturesDetail } from "../../../internal/root-attachment/body-apertures/humanBodyAperturesDetail";
@@ -43,7 +45,7 @@ export namespace AutoMovieHumanBodyApertures {
     target: IAutoMovieLoftChain,
     heights: readonly number[],
     phases: readonly number[],
-  ): ReturnType<typeof humanBodyAperturesDetail> {
+  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
     return humanBodyAperturesDetail(boxes, target, heights, phases);
   }
 
@@ -65,7 +67,7 @@ export namespace AutoMovieHumanBodyApertures {
     target: IAutoMovieLoftChain,
     heights: readonly number[],
     phases: readonly number[],
-  ): ReturnType<typeof humanBodyAperturesRefine> {
+  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
     return humanBodyAperturesRefine(apertures, target, heights, phases);
   }
 }

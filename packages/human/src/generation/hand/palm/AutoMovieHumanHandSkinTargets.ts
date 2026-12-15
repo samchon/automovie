@@ -3,6 +3,8 @@ import type {
   IAutoMovieHumanHandForm,
   IAutoMovieHumanHandMeasures,
   IAutoMovieHumanHandSkinTargets,
+  IAutoMovieResult,
+  IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
 import { humanHandSkinTargets } from "../../../internal/hand/hand-skin-targets/humanHandSkinTargets";
@@ -40,7 +42,10 @@ export namespace AutoMovieHumanHandSkinTargets {
     circumference: number,
     wristTape: number,
     makeArm: IAutoMovieHumanHandSkinTargets.SkinTargetsMakeArm,
-  ): ReturnType<typeof humanHandSkinTargets> {
+  ): IAutoMovieResult<
+    IAutoMovieHumanHandSkinTargets.ISkinTargetsResult,
+    IAutoMovieSolidMesh.IError
+  > {
     return humanHandSkinTargets(
       calibration,
       hand,

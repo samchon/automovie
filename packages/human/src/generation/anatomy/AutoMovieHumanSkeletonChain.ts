@@ -4,7 +4,9 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_SKELETON_CHAIN_PHASES } from "../../internal/kinematics/skeleton-chain/HUMAN_SKELETON_CHAIN_PHASES";
@@ -57,7 +59,7 @@ export namespace AutoMovieHumanSkeletonChain {
   }
 
   /** Girth radius, perimeter / 2pi, of the section at a station clamped into the chain. */
-  export function girth(chain: IAutoMovieLoftChain, s: number): ReturnType<typeof humanSkeletonChainGirth> {
+  export function girth(chain: IAutoMovieLoftChain, s: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     return humanSkeletonChainGirth(chain, s);
   }
 

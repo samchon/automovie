@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieHumanSurfaceBoundary,
   IAutoMovieHumanSurfaceContext,
@@ -41,7 +42,11 @@ export namespace AutoMovieHumanBodySurfacePoles {
     ring: number[],
     domes: DomeNormals,
   ): IAutoMovieResult<null, IAutoMovieGeometryError> {
-    const point: ReturnType<typeof humanBodySurfacePolePoint> = humanBodySurfacePolePoint(
+    const point: IAutoMovieResult<
+      AutoMovieVector3Tuple,
+      IAutoMovieGeometryError,
+      null
+    > = humanBodySurfacePolePoint(
       context,
       target,
       end,
@@ -69,7 +74,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
     context: IAutoMovieHumanSurfaceContext,
     target: IAutoMovieLoftChain,
     end: "top" | "bottom",
-  ): ReturnType<typeof humanBodySurfacePolesDomeBase> {
+  ): IAutoMovieResult<number | null, IAutoMovieGeometryError, null> {
     return humanBodySurfacePolesDomeBase(context, target, end);
   }
 

@@ -1,9 +1,11 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanBindingLimb,
   IAutoMovieHumanBindingPlane,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanCrotchBinding,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_CROTCH_BINDING_CROTCH } from "../../internal/anatomical-support/crotch-binding/HUMAN_CROTCH_BINDING_CROTCH";
@@ -44,7 +46,7 @@ export namespace AutoMovieHumanCrotchBinding {
   export function height(
     calibration: IAutoMovieHumanBodyCalibration,
     scale: number,
-  ): ReturnType<typeof humanCrotchBindingHeight> {
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     return humanCrotchBindingHeight(calibration, scale);
   }
 

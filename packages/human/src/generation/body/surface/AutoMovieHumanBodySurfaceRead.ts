@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodySurfaceReadCapHeight } from "../../../internal/body-surface/body-surface-read/humanBodySurfaceReadCapHeight";
@@ -69,7 +71,7 @@ export namespace AutoMovieHumanBodySurfaceRead {
     target: IAutoMovieLoftChain,
     station: number,
     phases: readonly number[],
-  ): ReturnType<typeof humanBodySurfaceReadRingVertices> {
+  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
     return humanBodySurfaceReadRingVertices(context, target, station, phases);
   }
 }

@@ -1,7 +1,9 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
   IAutoMovieHumanLoftMesh,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanLoftMeshBand } from "../../internal/loft-sampling/loft-mesh/humanLoftMeshBand";
@@ -50,7 +52,7 @@ export namespace AutoMovieHumanLoftMesh {
     chain: IAutoMovieLoftChain,
     stations: readonly number[],
     phases: number,
-  ): ReturnType<typeof humanLoftMeshSampled> {
+  ): IAutoMovieResult<IAutoMovieHumanLoftMesh.IContext, IAutoMovieGeometryError> {
     return humanLoftMeshSampled(chain, stations, phases);
   }
 

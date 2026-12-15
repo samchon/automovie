@@ -1,7 +1,10 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieHumanNeckSurface,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanNeckSurfaceSamplingSection } from "../../../internal/neck/neck-surface-sampling/humanNeckSurfaceSamplingSection";
@@ -20,7 +23,7 @@ export namespace AutoMovieHumanNeckSurfaceSampling {
     requestedHeight: number,
     phases: readonly number[],
     scale: number,
-  ): ReturnType<typeof humanNeckSurfaceSamplingSection> {
+  ): IAutoMovieResult<IAutoMovieHumanNeckSurface.ISection, IAutoMovieGeometryError, null> {
     return humanNeckSurfaceSamplingSection(
       chain,
       station,

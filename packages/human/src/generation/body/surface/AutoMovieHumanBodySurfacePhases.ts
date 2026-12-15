@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBodySurfacePhases,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieLoftChain,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_BODY_SURFACE_PHASES_WEB_REFINE } from "../../../internal/body-surface/body-surface-phases/HUMAN_BODY_SURFACE_PHASES_WEB_REFINE";
@@ -19,7 +21,7 @@ export namespace AutoMovieHumanBodySurfacePhases {
   export function ownPhases(
     context: IAutoMovieHumanSurfaceContext,
     target: IAutoMovieLoftChain,
-  ): ReturnType<typeof humanBodySurfacePhasesOwnPhases> {
+  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
     return humanBodySurfacePhasesOwnPhases(context, target);
   }
 
@@ -35,7 +37,7 @@ export namespace AutoMovieHumanBodySurfacePhases {
     context: IAutoMovieHumanSurfaceContext,
     target: IAutoMovieLoftChain,
     spacing: number,
-  ): ReturnType<typeof humanBodySurfacePhasesWebPhases> {
+  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
     return humanBodySurfacePhasesWebPhases(context, target, spacing);
   }
 
@@ -56,7 +58,7 @@ export namespace AutoMovieHumanBodySurfacePhases {
     target: IAutoMovieLoftChain,
     station: number,
     ring: readonly number[],
-  ): ReturnType<typeof humanBodySurfacePhasesInheritedPhases> {
+  ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
     return humanBodySurfacePhasesInheritedPhases(
       context,
       target,

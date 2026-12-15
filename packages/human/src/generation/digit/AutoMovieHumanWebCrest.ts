@@ -1,5 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
+  IAutoMovieHumanWebCrests,
   IAutoMovieHumanWebInput,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanWebCrestOf } from "../../internal/body-anatomy/web-crest/humanWebCrestOf";
@@ -16,7 +19,9 @@ export namespace AutoMovieHumanWebCrest {
   /** Find the webs of a parent's ring and read the parent's surface at its end ring.
    *
    * @param input What the web needs from the surface being built. */
-  export function of(input: IAutoMovieHumanWebInput): ReturnType<typeof humanWebCrestOf> {
+  export function of(
+    input: IAutoMovieHumanWebInput,
+  ): IAutoMovieResult<IAutoMovieHumanWebCrests, IAutoMovieGeometryError, null> {
     return humanWebCrestOf(input);
   }
 }

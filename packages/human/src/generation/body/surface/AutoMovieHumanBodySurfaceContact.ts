@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanBranchEvent,
   IAutoMovieHumanConstructionPath,
   IAutoMovieHumanSurfaceContext,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodySurfaceContact } from "../../../internal/body-surface/body-surface-contact/humanBodySurfaceContact";
@@ -29,7 +31,7 @@ export namespace AutoMovieHumanBodySurfaceContact {
     context: IAutoMovieHumanSurfaceContext,
     event: IAutoMovieHumanBranchEvent,
     emitted: IEmitted,
-  ): ReturnType<typeof humanBodySurfaceContact> {
+  ): IAutoMovieResult<null, IAutoMovieGeometryError> {
     return humanBodySurfaceContact(context, event, emitted);
   }
 

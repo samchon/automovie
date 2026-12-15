@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanHandForm,
   IAutoMovieHumanHandPalm,
   IAutoMovieLoftChain,
-  IAutoMovieViewAxis,
+  IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
 import { humanHandPalmAttachFixed } from "../../../internal/hand/hand-palm/humanHandPalmAttachFixed";
@@ -63,7 +63,7 @@ export namespace AutoMovieHumanHandPalm {
     clay: IAutoMovieHumanArmF1Lines.IFixedMesh,
     sections: readonly IAutoMovieHumanHandPalm.IFixedSection[],
     observedRoot: readonly AutoMovieVector3Tuple[],
-    frame: ReturnType<IAutoMovieViewAxis.IAxis["at"]>,
+    frame: IAutoMovieLoftSectionFrame,
     terminal?: IAutoMovieHumanHandPalm.IFixedTerminal,
     coordinates?: IAutoMovieHumanHandPalm.IContourCoordinates,
   ): string {
@@ -80,7 +80,7 @@ export namespace AutoMovieHumanHandPalm {
   /** Read the actual open capture edge and verify every directed mesh edge. */
   export function openTerminal(
     clay: IAutoMovieHumanArmF1Lines.IFixedMesh,
-    frame: ReturnType<IAutoMovieViewAxis.IAxis["at"]>,
+    frame: IAutoMovieLoftSectionFrame,
   ): IAutoMovieHumanHandPalm.IOpenTerminalResult {
     return humanHandPalmOpenTerminal(clay, frame);
   }

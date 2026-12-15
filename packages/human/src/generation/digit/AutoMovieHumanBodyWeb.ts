@@ -1,5 +1,8 @@
 import type {
+  IAutoMovieGeometryError,
   IAutoMovieHumanWebInput,
+  IAutoMovieHumanWebResult,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { humanBodyWebBuild } from "../../internal/body-anatomy/body-web/humanBodyWebBuild";
@@ -58,7 +61,7 @@ export namespace AutoMovieHumanBodyWeb {
    */
   export function build(
     input: IAutoMovieHumanWebInput,
-  ): ReturnType<typeof humanBodyWebBuild> {
+  ): IAutoMovieResult<IAutoMovieHumanWebResult, IAutoMovieGeometryError, null> {
     return humanBodyWebBuild(input);
   }
 }
