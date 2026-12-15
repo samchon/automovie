@@ -114,7 +114,8 @@ export function refinePushGrip(
       }
       for (let j: number = from; j < i; ++j) {
         const key: IHumanLimbKey = { ...reach(grip.keys[j]!), type: "pass" };
-        if (j === peak || (!key.retainFittedWrist && !key.fixedWrist)) added.push(key);
+        // Fit tied maxima together so a plateau needs only one correction.
+        if (errors[j] === errors[peak] || (!key.retainFittedWrist && !key.fixedWrist)) added.push(key);
         else deferred.push(key);
       }
     }

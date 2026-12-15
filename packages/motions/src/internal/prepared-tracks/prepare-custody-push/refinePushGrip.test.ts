@@ -68,7 +68,7 @@ test("keep passing stops and fit only a missed interior site on the moving handl
   // All three probes miss, but an excursion that rises and returns can be
   // held with a single fitted turning point. Recheck both halves of every
   // original miss, including those that did not become IK keys.
-  // A plateau requires the remaining fits, without repeating a midpoint.
+  // A plateau needs all tied peaks before the midpoint checks begin.
   for (const plateau of [false, true]) {
     fits = 0;
     const observed: number[] = [];
@@ -91,6 +91,7 @@ test("keep passing stops and fit only a missed interior site on the moving handl
       point: wrist.worldPosition, rotation: wrist.worldRotation,
       contact: { x: 0, y: 0, z: 0 },
     }, 3, retain, (time: number) => {
+      assert.equal(fits, plateau ? 5 : 3);
       observed.push(time);
       return { success: true, value: excursion(time) };
     });
