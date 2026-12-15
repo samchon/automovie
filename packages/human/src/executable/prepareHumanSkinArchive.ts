@@ -114,12 +114,15 @@ export async function prepareHumanSkinArchive(
     );
   phase("encode");
   const encodeOptions: AutoMovieHumanPreparedSkin.IEncodeOptions | undefined =
-    spec.includeCoordinates === undefined && onSubStage === undefined
+    spec.includeCoordinates === undefined &&
+    onSubStage === undefined &&
+    host?.digest === undefined
       ? undefined
       : {
           ...(spec.includeCoordinates === undefined
             ? {}
             : { includeCoordinates: spec.includeCoordinates }),
+          ...(host?.digest === undefined ? {} : { digest: host.digest }),
           ...(onSubStage === undefined ? {} : { onSubStage }),
         };
   const archive: Uint8Array = AutoMovieHumanPreparedSkin.encode(

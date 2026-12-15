@@ -13,6 +13,7 @@ import { humanCalibratedSection } from "../internal/result/humanCalibratedSectio
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import { sampleHumanConicRing } from "./sampleHumanConicRing";
+import { sliceHumanDomedStations } from "./sliceHumanDomedStations";
 
 /**
  * Synthetic 3-centre bent conic tube with non-zero roll, independent of any
@@ -125,7 +126,7 @@ describe("sampleHumanConicRing", (): void => {
     assert.equal(direct, null);
   });
 
-  test("tail-sliced crown cap loft with 32 lead-in stations matches full-length loft to <= 1e-12 mm", (): void => {
+  test("sliceHumanDomedStations certifies uniform and severely non-uniform knot spacings to <= 1e-12 mm and falls back when uncertified", (): void => {
     const knots: number[] = [0, 40, 80, 120, 160, 200, 240];
     const radiusU: number[] = [40, 42, 39, 36, 33, 28, 18];
     const radiusV: number[] = [32, 34, 31, 29, 27, 23, 15];
@@ -143,6 +144,12 @@ describe("sampleHumanConicRing", (): void => {
       knots.map((): number => 0.44),
       knots.map((): number => 0.43),
     ];
+    const topTip: IAutoMovieHumanConicLoft.ITip = {
+      from: 228,
+      tip: 244,
+      centre: [4, 0],
+      own: true,
+    };
     const family: IAutoMovieHumanConicLoft.IFamily = {
       name: "synthetic.crowned",
       centres: [
@@ -154,48 +161,115 @@ describe("sampleHumanConicRing", (): void => {
       layout: AutoMovieHumanConicSection.limb(0),
       knots,
       values,
-      tips: [null, { from: 228, tip: 244, centre: [4, 0], own: true }],
+      tips: [null, topTip],
     };
-    const stations: number[] = Array.from(
+    const resolver: IHumanConicLoftResolver = humanConicLoftResolver(family);
+
+    function assertLoftParity(
+      stations: number[],
+      tailStations: number[],
+      probes: readonly number[],
+      label: string,
+    ): void {
+      const fullLoft: IAutoMovieViewLoft.IResult =
+        AutoMovieHumanConicLoft.create(family, stations, resolver);
+      const tailLoft: IAutoMovieViewLoft.IResult =
+        AutoMovieHumanConicLoft.create(family, tailStations, resolver);
+      assert.ok(fullLoft.chain !== null && tailLoft.chain !== null, label);
+
+      for (const s of probes) {
+        const fullReader: (phase: number) => number[] = humanCalibratedSection(
+          AutoMovieCoreLoftPoint.sampler(fullLoft.chain, s),
+        );
+        const tailReader: (phase: number) => number[] = humanCalibratedSection(
+          AutoMovieCoreLoftPoint.sampler(tailLoft.chain, s),
+        );
+        for (let j: number = 0; j < 24; ++j) {
+          const phi: number = (2 * Math.PI * j) / 24;
+          const a: number[] = fullReader(phi);
+          const b: number[] = tailReader(phi);
+          assert.ok(
+            Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) <= 1e-12,
+            `${label} station ${s} phase ${j} mismatch`,
+          );
+        }
+      }
+    }
+
+    // 1. Uniform spacing: slices the unused prefix while matching <= 1e-12 mm.
+    const uniformStations: number[] = Array.from(
       { length: 121 },
       (_: unknown, i: number): number => i * 2,
     );
-    const from: number = 200;
-    let firstNeeded: number = 0;
-    while (firstNeeded < stations.length && stations[firstNeeded]! < from)
-      ++firstNeeded;
-    const tailStations: number[] = stations.slice(Math.max(0, firstNeeded - 32));
-    assert.ok(tailStations.length < stations.length);
-
-    const resolver: IHumanConicLoftResolver = humanConicLoftResolver(family);
-    const fullLoft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-      family,
-      stations,
-      resolver,
+    const uniformTail: number[] = sliceHumanDomedStations(
+      uniformStations,
+      200,
+      topTip,
     );
-    const tailLoft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-      family,
-      tailStations,
-      resolver,
+    assert.ok(uniformTail.length < uniformStations.length);
+    assertLoftParity(
+      uniformStations,
+      uniformTail,
+      [200, 220, 228, 232, 236, 240],
+      "uniform",
     );
-    assert.ok(fullLoft.chain !== null && tailLoft.chain !== null);
 
-    for (const s of [200, 220, 228, 232, 236, 240]) {
-      const fullReader: (phase: number) => number[] = humanCalibratedSection(
-        AutoMovieCoreLoftPoint.sampler(fullLoft.chain, s),
-      );
-      const tailReader: (phase: number) => number[] = humanCalibratedSection(
-        AutoMovieCoreLoftPoint.sampler(tailLoft.chain, s),
-      );
-      for (let j: number = 0; j < 24; ++j) {
-        const phi: number = (2 * Math.PI * j) / 24;
-        const a: number[] = fullReader(phi);
-        const b: number[] = tailReader(phi);
-        assert.ok(
-          Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) <= 1e-12,
-          `station ${s} phase ${j} mismatch`,
-        );
-      }
-    }
+    // 2. Severely non-uniform spacing (48:1 step ratio: 12 mm coarse base,
+    //    4 mm/1 mm transitions, 0.25 mm fine cluster right before `from`,
+    //    and 4 mm coarse tail spans above `from`): expands lead-in beyond 32
+    //    stations and still matches the full-length loft to <= 1e-12 mm.
+    const nonUniform: number[] = [];
+    for (let s: number = 0; s < 96; s += 12) nonUniform.push(s);
+    for (let s: number = 96; s < 160; s += 4) nonUniform.push(s);
+    for (let s: number = 160; s < 188; s += 1) nonUniform.push(s);
+    for (let s: number = 188; s < 200; s += 0.25) nonUniform.push(s);
+    for (let s: number = 200; s <= 240; s += 4) nonUniform.push(s);
+    let firstAtFrom: number = 0;
+    while (firstAtFrom < nonUniform.length && nonUniform[firstAtFrom]! < 200)
+      ++firstAtFrom;
+    const nonUniformTail: number[] = sliceHumanDomedStations(
+      nonUniform,
+      200,
+      topTip,
+    );
+    const nonUniformLeadIn: number =
+      nonUniformTail.length - (nonUniform.length - firstAtFrom);
+    assert.ok(
+      nonUniformTail.length < nonUniform.length,
+      "long non-uniform prefix should still slice unused coarse base",
+    );
+    assert.ok(
+      nonUniformLeadIn > 32,
+      `non-uniform 48:1 step ratio should require > 32 lead-in knots, got ${nonUniformLeadIn}`,
+    );
+    assertLoftParity(
+      nonUniform,
+      nonUniformTail,
+      [200, 212, 224, 228, 232, 236, 240],
+      "non-uniform-48x",
+    );
+
+    // 3. Short non-uniform prefix (34 knots before `from`, which a fixed
+    //    32-station cutoff would slice unsafely) where `<= 1e-18` cannot be
+    //    certified: falls back conservatively to the full input array unchanged.
+    const shortNonUniform: number[] = [];
+    for (let s: number = 178; s < 188; s += 1) shortNonUniform.push(s);
+    for (let s: number = 188; s < 200; s += 0.5) shortNonUniform.push(s);
+    for (let s: number = 200; s <= 240; s += 4) shortNonUniform.push(s);
+    const fallbackTail: number[] = sliceHumanDomedStations(
+      shortNonUniform,
+      200,
+      topTip,
+    );
+    assert.strictEqual(
+      fallbackTail,
+      shortNonUniform,
+      "uncertified short non-uniform prefix must fall back to full stations",
+    );
+
+    // 4. Open top (`top === null`) non-uniform sequence certifies linear bound.
+    const openTail: number[] = sliceHumanDomedStations(nonUniform, 200, null);
+    assert.ok(openTail.length < nonUniform.length);
+    assert.ok(openTail[0]! < 200);
   });
 });

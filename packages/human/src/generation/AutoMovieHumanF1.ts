@@ -78,6 +78,7 @@ import type { IHumanConstructionProfile } from "./IHumanConstructionProfile";
 import { canShareHumanConicLoftResolver } from "./canShareHumanConicLoftResolver";
 import { createHumanConstructionPhaseTimer } from "./createHumanConstructionPhaseTimer";
 import { sampleHumanConicRing } from "./sampleHumanConicRing";
+import { sliceHumanDomedStations } from "./sliceHumanDomedStations";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1ArmRoot } from "./f1/AutoMovieHumanF1ArmRoot";
@@ -1521,22 +1522,14 @@ export namespace AutoMovieHumanF1 {
       > | null {
         if (activeChain === null && !loftBuilt) {
           loftBuilt = true;
-          // Natural-cubic boundary influence decays by ~0.27 per knot
-          // (humanConicLoftPart.ts:22-24); 32 lead-in wall stations before
-          // `from` keep spline values at `>= from` exact to machine epsilon
-          // (0.27^32 < 1e-18) while avoiding lofting hundreds of unused lower
-          // stations on long trunks.
-          let loftStations: number[] = stations;
-          if (family.native === undefined && bottom === null) {
-            let firstNeeded: number = 0;
-            while (
-              firstNeeded < stations.length &&
-              stations[firstNeeded]! < from
-            )
-              ++firstNeeded;
-            const tailStart: number = Math.max(0, firstNeeded - 32);
-            if (tailStart > 0) loftStations = stations.slice(tailStart);
-          }
+          // Slice unused lower wall stations only when the proven non-uniform
+          // natural-cubic decay bound certifies <= 1e-18 boundary influence at
+          // and above `from` in both linear and closing root coordinates; else
+          // keep the full station list unchanged.
+          const loftStations: number[] =
+            family.native === undefined && bottom === null
+              ? sliceHumanDomedStations(stations, from, top)
+              : stations;
           activeChain = AutoMovieHumanConicLoft.create(
             { ...family, reliefs: undefined, turn: undefined },
             loftStations,
