@@ -10,7 +10,7 @@ Stay responsive to the user throughout.
 
 Bind the audit cadence the session sets to a scheduled trigger that fires on its own. A cadence kept by memory or by incoming messages is no cadence.
 
-At every tick, [check departures](continuing.md) and send the user the [roster and changes](audits.md#report), including the outcome of each recovery. Keep the scheduled instructions consistent with the current rules.
+At every tick, [check departures](continuing.md) and send the user the auditor's roster and changes with the outcome of each recovery. Keep the scheduled instructions consistent with the current rules.
 
 ## Roster
 
