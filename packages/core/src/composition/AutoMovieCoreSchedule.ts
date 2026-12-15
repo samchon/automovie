@@ -19,8 +19,11 @@ import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISch
 import { PLACED_SCHEDULE_ANCHORS } from "../internal/schedule-placement/PLACED_SCHEDULE_ANCHORS";
 import { findPlacedIntent } from "../internal/schedule-placement/findPlacedIntent";
 import { firstOpenSchedulePart } from "../internal/schedule-placement/firstOpenSchedulePart";
-import { AutoMovieCoreSchedulePlace } from "./AutoMovieCoreSchedulePlace";
-import { AutoMovieCoreScheduleWalk } from "./AutoMovieCoreScheduleWalk";
+import { createScheduleWalk } from "../internal/schedule-placement/createScheduleWalk";
+import { findScheduleAnchor } from "../internal/schedule-placement/findScheduleAnchor";
+import { leadingScheduleIntent } from "../internal/schedule-placement/leadingScheduleIntent";
+import { prepareAtPlacement } from "../internal/schedule-placement/prepareAtPlacement";
+import { prepareIntentPlacement } from "../internal/schedule-placement/prepareIntentPlacement";
 
 /** Public operations for Auto Movie Engine Schedule. */
 export namespace AutoMovieCoreSchedule {
@@ -365,7 +368,7 @@ export namespace AutoMovieCoreSchedule {
     }
     let nextIndex: number = 0;
     const walk: IWalking = {
-      ...AutoMovieCoreScheduleWalk.create(laws),
+      ...createScheduleWalk(laws),
       read,
       slot: 0,
       site: undefined,
@@ -550,7 +553,7 @@ export namespace AutoMovieCoreSchedule {
       const scanNames: boolean = named.size < reader.anchors.size;
       const lookup: ReadonlySet<string> = scanNames ? reader.anchors : named;
       for (const anchor of scanNames ? named : reader.anchors)
-        if (lookup.has(anchor) && AutoMovieCoreScheduleWalk.anchored(walk, anchor) === undefined)
+        if (lookup.has(anchor) && findScheduleAnchor(walk, anchor) === undefined)
           return true;
     }
     return false;
@@ -666,7 +669,7 @@ export namespace AutoMovieCoreSchedule {
         return {
           part,
           place,
-          leading: AutoMovieCoreScheduleWalk.leading(part),
+          leading: leadingScheduleIntent(part),
           references: child?.references ?? EMPTY_REFERENCES,
         };
       },
@@ -739,7 +742,7 @@ export namespace AutoMovieCoreSchedule {
       }
       return located(
         walk, node, walk.slot++,
-        AutoMovieCoreSchedulePlace.prepareIntent(
+        prepareIntentPlacement(
           walk,
           node.intent,
           walk.reserveIndex,
@@ -798,7 +801,7 @@ export namespace AutoMovieCoreSchedule {
       walk,
       node,
       walk.slot,
-      AutoMovieCoreSchedulePlace.prepareAt(
+      prepareAtPlacement(
         walk,
         node,
         (part: IAutoMovieComposition): ReturnType<typeof preparePlace> =>

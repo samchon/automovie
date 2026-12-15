@@ -4,7 +4,8 @@ import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieInt
 import { describe, test } from "vitest";
 import { AutoMovieCoreComposition } from "./AutoMovieCoreComposition";
 import { AutoMovieCoreSchedule } from "./AutoMovieCoreSchedule";
-import { AutoMovieCoreScheduleWalk } from "./AutoMovieCoreScheduleWalk";
+import { createScheduleWalk } from "../internal/schedule-placement/createScheduleWalk";
+import { findScheduleAnchor } from "../internal/schedule-placement/findScheduleAnchor";
 
 describe("AutoMovieCoreSchedule.prepareAdvanceGrid", (): void => {
   /**
@@ -778,10 +779,10 @@ describe("AutoMovieCoreSchedule played cues", (): void => {
         ({ success: true, value: { duration: 1 } }),
       cues: { track },
     };
-    const walk: ReturnType<typeof AutoMovieCoreScheduleWalk.create> & {
+    const walk: ReturnType<typeof createScheduleWalk> & {
       placedByAnchor: Map<string, IAutoMovieScheduleEntry>;
     } = {
-      ...AutoMovieCoreScheduleWalk.create(laws),
+      ...createScheduleWalk(laws),
       placedByAnchor: new Map(),
     };
     const intent: IAutoMovieIntent = { subject: "reader", capability: "read", anchor: "old" };
@@ -789,12 +790,12 @@ describe("AutoMovieCoreSchedule played cues", (): void => {
       subject: intent.subject, index: 0, start: 0, end: 1, intent,
     };
     walk.anchored.push(entry);
-    assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "old"), entry);
+    assert.equal(findScheduleAnchor(walk, "old"), entry);
     intent.anchor = "new";
-    assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "old"), undefined);
-    assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "new"), entry);
+    assert.equal(findScheduleAnchor(walk, "old"), undefined);
+    assert.equal(findScheduleAnchor(walk, "new"), entry);
     walk.anchored.pop();
-    assert.equal(AutoMovieCoreScheduleWalk.anchored(walk, "new"), undefined);
+    assert.equal(findScheduleAnchor(walk, "new"), undefined);
     const aligned: AutoMovieCoreSchedule.PlacementResult =
       AutoMovieCoreSchedule.resolveResult(
         AutoMovieCoreComposition.at("track", intent, 0, { event: "z", index: 1 }),

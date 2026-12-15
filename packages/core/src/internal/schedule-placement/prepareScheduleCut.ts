@@ -10,8 +10,10 @@ import type {
   IAutoMovieScheduleError,
 } from "@automovie/interface";
 
-import { AutoMovieCoreScheduleWalk } from "../../composition/AutoMovieCoreScheduleWalk";
 import type { ISchedulePlacementWalk } from "./ISchedulePlacementWalk";
+import { listScheduleAnchors } from "./listScheduleAnchors";
+import { readScheduleAnchor } from "./readScheduleAnchor";
+import { readScheduleInstant } from "./readScheduleInstant";
 import { refuseSchedulePlacement } from "./refuseSchedulePlacement";
 
 /**
@@ -72,10 +74,10 @@ export function prepareScheduleCut(
         break;
       }
       case "anchor-event": {
-        const reading: ReturnType<typeof AutoMovieCoreScheduleWalk.instants> =
-          AutoMovieCoreScheduleWalk.instants(walk, until.of);
+        const reading: ReturnType<typeof readScheduleAnchor> =
+          readScheduleAnchor(walk, until.of);
         if (!reading.success) return reading;
-        const events: readonly IAutoMovieScheduleCue[] | undefined = reading.value;
+        const events: readonly IAutoMovieScheduleCue[] | undefined = reading.value?.events;
         if (events === undefined)
           return refuseSchedulePlacement(
             walk.site!(),
@@ -85,10 +87,10 @@ export function prepareScheduleCut(
               kind: "anchor",
               of: until.of,
               value: until.of,
-              alternatives: AutoMovieCoreScheduleWalk.placed(walk),
+              alternatives: listScheduleAnchors(walk),
             },
           );
-        const instant: ReturnType<typeof AutoMovieCoreScheduleWalk.instant> = AutoMovieCoreScheduleWalk.instant(
+        const instant: ReturnType<typeof readScheduleInstant> = readScheduleInstant(
           walk,
           until.of,
           events,
