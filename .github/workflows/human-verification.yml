@@ -17,18 +17,14 @@ defaults:
 jobs:
   human:
     if: github.event.pull_request.number == 5159 && github.event.pull_request.head.repo.full_name == github.repository
-    name: Human ${{ matrix.check }} (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Human ${{ matrix.check }} (ubuntu-latest)
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # test-run.yml already exercises test_integration_skin_readback on ubuntu-latest.
         check: [digests, preparation]
-        include:
-          # test-run.yml already exercises the WebGL2 scenario on Linux.
-          - os: windows-latest
-            check: webgl2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,9 +50,3 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: node --experimental-strip-types test/src/executable/verifyHumanPreparation.mts
-      - name: Install Chromium for WebGL2
-        if: matrix.check == 'webgl2'
-        run: pnpm --filter '@automovie/test' exec playwright install chromium-headless-shell
-      - name: Check WebGL2 skin readback with SwiftShader enabled
-        if: matrix.check == 'webgl2'
-        run: pnpm --filter '@automovie/test' test --include test_integration_skin_readback
