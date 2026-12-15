@@ -608,20 +608,21 @@ export const SCENES_DAILY: readonly IScene[] = [
       person("uli", "m1", -0.046, 1.145, 175, [
         act("stand", { hold: 18.9, sway: 0 }),
         // Val's right hand crosses the left shoulder area on its way down.
-        // Approach after it clears, on the upper part of the same shoulder.
+        // Wait for it to clear. Each hand reaches the nearest point on its
+        // own shoulder patch from the planted stance, including swapped casts.
         act(
           "shoulderPat",
           {
             hand: "left",
             target: at("val", "shoulderLeft"),
-            site: { up: 0.015, out: -0.02 },
+            site: { type: "reach", within: 0.025 },
           },
           { sync: { of: "farewell-heart", event: "end", offset: 0.1 } },
         ),
         act("comfort", {
           hand: "right",
           target: at("val", "shoulderRight"),
-          site: { up: 0.016, out: 0.026 },
+          site: { type: "reach", within: 0.025 },
         }),
       ]),
     ],
