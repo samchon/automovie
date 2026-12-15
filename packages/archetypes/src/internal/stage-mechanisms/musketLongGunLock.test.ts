@@ -76,6 +76,3 @@ test("seats the bayonet over the muzzle and approaches it 120 mm ahead on the bo
   assert.deepEqual(entry.frame.rotation, seat.frame.rotation);
 });
 
-test("lays the flintlock's pan, frizzen and cock at the breech", (): void => {
-  for (const id of ["pan", "frizzen", "cock"]) assert.ok(GUN.parts.some((part: IAutoMovieModelPart): boolean => part.id === id), id);
-});

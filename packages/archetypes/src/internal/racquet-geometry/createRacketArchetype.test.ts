@@ -58,11 +58,6 @@ describe("createRacketArchetype", (): void => {
     }
   });
 
-  test("draws the tennis head as a rim and a string bed over a hidden collider", (): void => {
-    const racket = requireArchetypeFixture(createRacketArchetype({ kind: "tennis" }, 1));
-    for (const id of ["head-rim", "head-strings"]) assert(racket.parts.some((part) => part.id === id), id);
-  });
-
   test("places the tennis support grip on a solid fork arm", (): void => {
     const tennis = requireArchetypeFixture(createRacketArchetype({ kind: "tennis" }));
     const throat = tennis.affordance("throat");

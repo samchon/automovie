@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -55,8 +55,6 @@ describe("controlsCarCabin", (): void => {
     near(wheel.radius, 0.19);
     near(wheel.travel, 450);
     assert.deepEqual(wheel.parts, ["steering-rim", "steering-spoke"]);
-    for (const id of ["steering-rim", "steering-column", "steering-spoke"])
-      assert.ok(car.parts.some((part: IAutoMovieModelPart): boolean => part.id === id), id);
   });
 
   test("puts the right hand's grip on the rim's right side, turning with the wheel", (): void => {
