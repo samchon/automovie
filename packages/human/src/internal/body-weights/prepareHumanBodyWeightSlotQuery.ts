@@ -132,6 +132,7 @@ export function prepareHumanBodyWeightSlotQuery(
   const surfaceQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
     positions,
     indices,
+    { key: source, restPositions: original },
   );
   if (onSubStage !== undefined) {
     onSubStage({

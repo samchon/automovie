@@ -367,6 +367,26 @@ describe("prepared skin archive", (): void => {
     );
   });
 
+  test("matches default archive bytes when supplied a native SHA-256 digest hook", (): void => {
+    const customBytes: Uint8Array<ArrayBuffer> = Skin.encode(
+      prepared,
+      identity,
+      maximumBytes,
+      {
+        digest: (payload: Uint8Array): Uint8Array =>
+          createHash("sha256").update(payload).digest(),
+      },
+    );
+    assert.deepEqual(customBytes, bytes);
+    assert.throws(
+      (): Uint8Array<ArrayBuffer> =>
+        Skin.encode(prepared, identity, maximumBytes, {
+          digest: (): Uint8Array => new Uint8Array(16),
+        }),
+      /expected 32/u,
+    );
+  });
+
   test("changes the archive version with prepared output", (): void => {
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],

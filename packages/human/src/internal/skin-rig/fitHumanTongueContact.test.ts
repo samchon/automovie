@@ -42,3 +42,92 @@ test("the advance stops when the entire translated column is outside", (): void 
     assert.ok(points[i]! < 0.018);
   assert.ok(points[6]! > points[3]!);
 });
+
+test("zero-alloc isAdmissible fast path and unchanged-vertex skip match query bit-for-bit", (): void => {
+  const wall: number = 0.018;
+  const tongue: IAutoMovieMesh = {
+    positions: [0, 0, 0, 0.01, 0, 0, 0.015, 0, 0, 0.01, 0, 0.001],
+    normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+    indices: [0, 3, 1, 1, 3, 2],
+    uvs: null,
+    skin: null,
+  };
+  const matrices: Float64Array = Float64Array.from(
+    { length: 36 },
+    (_: unknown, i: number): number =>
+      Number(i % 9 === 0 || i % 9 === 4 || i % 9 === 8),
+  );
+  const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
+    prepareHumanSkinTargetShape({
+    positions: tongue.positions,
+    indices: tongue.indices!,
+    normals: tongue.normals!,
+  });
+  const query: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit = (
+    p: readonly number[],
+  ): IAutoMovieSignedMeshQueryHit => ({
+    distance: Math.abs(wall - p[0]!),
+    signedDistance: wall - p[0]!,
+    normal: [-1, 0, 0],
+    point: [wall, p[1]!, p[2]!],
+    triangle: 0,
+    feature: "face",
+    boundary: false,
+  });
+  const posedRef: Float64Array = Float64Array.from(tongue.positions);
+  const targetRef: ReturnType<typeof fitHumanTongueContact> =
+    fitHumanTongueContact({
+    tongue,
+    name: "contact",
+    original: undefined,
+    carried: posedRef.slice(),
+    teeth: undefined,
+    tip: true,
+    posed: posedRef,
+    vertices: [0, 1, 2, 3],
+    matrices,
+    point: [0.01, 0, 0],
+    target: [0.02, 0.005, 0],
+    radius: 0.01,
+    shape,
+    query,
+  });
+
+  let fastCalls: number = 0;
+  let queryCalls: number = 0;
+  const posedFast: Float64Array = Float64Array.from(tongue.positions);
+  const targetFast: ReturnType<typeof fitHumanTongueContact> =
+    fitHumanTongueContact({
+    tongue,
+    name: "contact",
+    original: undefined,
+    carried: posedFast.slice(),
+    teeth: undefined,
+    tip: true,
+    posed: posedFast,
+    vertices: [0, 1, 2, 3],
+    matrices,
+    point: [0.01, 0, 0],
+    target: [0.02, 0.005, 0],
+    radius: 0.01,
+    shape,
+    query: (p: readonly number[]): IAutoMovieSignedMeshQueryHit => {
+      ++queryCalls;
+      return query(p);
+    },
+    isAdmissible: (
+      px: number,
+      _py: number,
+      _pz: number,
+      clearance: number,
+    ): boolean => {
+      ++fastCalls;
+      return wall - px >= clearance;
+    },
+  });
+  assert.equal(queryCalls, 0);
+  assert.ok(fastCalls > 0);
+  assert.deepEqual(Array.from(posedFast), Array.from(posedRef));
+  assert.deepEqual(Array.from(targetFast.positions), Array.from(targetRef.positions));
+  assert.deepEqual(Array.from(targetFast.normals ?? []), Array.from(targetRef.normals ?? []));
+});

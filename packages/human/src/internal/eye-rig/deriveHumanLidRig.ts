@@ -73,12 +73,17 @@ export function deriveHumanLidRig(input: {
     const equator: number = radius(0, 1, 0);
     const reach: number = REACH * equator;
     const vertices: number[] = [];
+    const signCz: number = Math.sign(cz);
     for (let v: number = 0; v < vertexCount; ++v) {
-      const z: number = input.positions[3 * v + 2]!;
-      if (Math.sign(z) !== Math.sign(cz)) continue;
-      const dx: number = input.positions[3 * v]! - cx;
-      const dy: number = input.positions[3 * v + 1]! - cy;
+      const pOff: number = 3 * v;
+      const z: number = input.positions[pOff + 2]!;
+      if (Math.sign(z) !== signCz) continue;
       const dz: number = z - cz;
+      if (Math.abs(dz) > reach) continue;
+      const dx: number = input.positions[pOff]! - cx;
+      if (Math.abs(dx) > reach) continue;
+      const dy: number = input.positions[pOff + 1]! - cy;
+      if (Math.abs(dy) > reach) continue;
       if (Math.hypot(dx, dy, dz) <= reach) vertices.push(v);
     }
     const gaps: Float64Array = new Float64Array(vertices.length);

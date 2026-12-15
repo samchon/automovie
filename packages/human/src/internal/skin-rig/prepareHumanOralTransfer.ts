@@ -114,8 +114,46 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
     }
   }
   const stride: number = 2 * Math.ceil(extent) + 5;
+  // Flat open-addressed table mapping lattice keys to dense cell indices per phase,
+  // avoiding ~250k JS Map insertions/lookups during jawOpen setup.
+  let hCap: number = 1024;
+  while (hCap < size * 8) hCap <<= 1;
+  let hMask: number = hCap - 1;
+  let hSlots: Int32Array = new Int32Array(hCap).fill(-1);
+  let kCap: number = Math.max(256, size * 4);
+  let cellKeys: Float64Array = new Float64Array(kCap);
+  let cellIds: Int32Array = new Int32Array(kCap);
+  let phaseEntries: number = 0;
+  function hashKey(key: number): number {
+    const lo: number = key | 0;
+    const hi: number = Math.floor(key / 4294967296) | 0;
+    return Math.imul(lo, 0x9e3779b1) ^ Math.imul(hi, 0x85ebca6b);
+  }
+  function growKeys(): void {
+    const nextCap: number = kCap * 2;
+    const nk: Float64Array = new Float64Array(nextCap);
+    nk.set(cellKeys);
+    cellKeys = nk;
+    const ni: Int32Array = new Int32Array(nextCap);
+    ni.set(cellIds);
+    cellIds = ni;
+    kCap = nextCap;
+  }
+  function rehashKeys(): void {
+    hCap <<= 1;
+    hMask = hCap - 1;
+    hSlots = new Int32Array(hCap).fill(-1);
+    for (let e: number = 0; e < phaseEntries; ++e) {
+      let slot: number = hashKey(cellKeys[e]!) & hMask;
+      while (hSlots[slot] !== -1) slot = (slot + 1) & hMask;
+      hSlots[slot] = e;
+    }
+  }
   for (let phase: number = 0; phase < 2; ++phase) {
-    const ids: Map<number, number> = new Map();
+    if (phase > 0) {
+      hSlots.fill(-1);
+      phaseEntries = 0;
+    }
     for (let i: number = 0; i < size; ++i) {
       for (let a: number = 0; a < 3; ++a) {
         const u: number = chart[3 * i + a]! + phase / 2;
@@ -128,23 +166,38 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
       let k: number = i * count + phase * count / 2;
       const origin: number = (base[0]! * stride + base[1]!) * stride + base[2]!;
       const share: number = jawWeights[nodes[i]!]!;
+      const ai: number = area[i]!;
       for (let x: number = 0; x < 3; ++x)
         for (let y: number = 0; y < 3; ++y) {
           const start: number = origin + (x * stride + y) * stride;
           const xy: number = weights[x]! * weights[3 + y]!;
           for (let z: number = 0; z < 3; ++z, ++k) {
             const key: number = start + z;
-            let j: number | undefined = ids.get(key);
-            if (j === undefined) {
-              j = density.length;
-              ids.set(key, j);
-              density.push(0);
-              shares.push(0);
+            if (phaseEntries * 2 >= hCap) rehashKeys();
+            let slot: number = hashKey(key) & hMask;
+            let j: number;
+            for (;;) {
+              const entry: number = hSlots[slot]!;
+              if (entry === -1) {
+                j = density.length;
+                if (phaseEntries === kCap) growKeys();
+                cellKeys[phaseEntries] = key;
+                cellIds[phaseEntries] = j;
+                hSlots[slot] = phaseEntries++;
+                density.push(0);
+                shares.push(0);
+                break;
+              }
+              if (cellKeys[entry] === key) {
+                j = cellIds[entry]!;
+                break;
+              }
+              slot = (slot + 1) & hMask;
             }
             const f: number = xy * weights[6 + z]!;
             columns[k] = j;
             basis[k] = f;
-            const mass: number = f * area[i]!;
+            const mass: number = f * ai;
             density[j]! += mass;
             shares[j]! += mass * share;
           }
@@ -166,6 +219,11 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
     }
     filteredShares[i] = share;
   }
+  // Pre-multiply grid cell offsets by 3 once and pack `nodes`/`blend` into
+  // typed arrays so every channel `apply()` loop avoids boxed reads and multiplies.
+  for (let k: number = 0; k < columns.length; ++k) columns[k] = 3 * columns[k]!;
+  const nodeIds: Int32Array = Int32Array.from(nodes);
+  const blendWeights: Float64Array = Float64Array.from(blend.slice(0, size));
 
   const grid: Float64Array = new Float64Array(3 * density.length);
   const rigid: Float64Array = new Float64Array(3 * size);
@@ -174,7 +232,7 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
   function apply(shift: Float64Array, turn?: (p: readonly number[], out: number[]) => void): void {
     grid.fill(0);
     for (let i: number = 0; i < size; ++i) {
-      const v: number = nodes[i]!;
+      const v: number = nodeIds[i]!;
       const vOff: number = 3 * v;
       const rOff: number = 3 * i;
       const ai: number = area[i]!;
@@ -207,7 +265,7 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
       if (t0 === 0 && t1 === 0 && t2 === 0) continue;
       const kEnd: number = count * (i + 1);
       for (let k: number = count * i; k < kEnd; ++k) {
-        const j: number = 3 * columns[k]!;
+        const j: number = columns[k]!;
         const f: number = basis[k]!;
         grid[j] = grid[j]! + f * t0;
         grid[j + 1] = grid[j + 1]! + f * t1;
@@ -216,28 +274,32 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
     }
     for (let j: number = 0; j < normalizer.length; ++j) {
       const f: number = normalizer[j]!;
-      grid[3 * j]! *= f;
-      grid[3 * j + 1]! *= f;
-      grid[3 * j + 2]! *= f;
+      const j3: number = 3 * j;
+      grid[j3] = grid[j3]! * f;
+      grid[j3 + 1] = grid[j3 + 1]! * f;
+      grid[j3 + 2] = grid[j3 + 2]! * f;
     }
     for (let i: number = 0; i < size; ++i) {
-      const weight: number = blend[i]!;
+      const weight: number = blendWeights[i]!;
       if (weight === 0) continue;
-      const v: number = nodes[i]!;
+      const v: number = nodeIds[i]!;
+      const vOff: number = 3 * v;
+      const rOff: number = 3 * i;
       const share: number = filteredShares[i]!;
-      let x: number = share * rigid[3 * i]!;
-      let y: number = share * rigid[3 * i + 1]!;
-      let z: number = share * rigid[3 * i + 2]!;
-      for (let k: number = count * i; k < count * (i + 1); ++k) {
-        const j: number = 3 * columns[k]!;
+      let x: number = share * rigid[rOff]!;
+      let y: number = share * rigid[rOff + 1]!;
+      let z: number = share * rigid[rOff + 2]!;
+      const kEnd: number = count * (i + 1);
+      for (let k: number = count * i; k < kEnd; ++k) {
+        const j: number = columns[k]!;
         const f: number = basis[k]!;
         x += f * grid[j]!;
         y += f * grid[j + 1]!;
         z += f * grid[j + 2]!;
       }
-      shift[3 * v]! += weight * (x - shift[3 * v]!);
-      shift[3 * v + 1]! += weight * (y - shift[3 * v + 1]!);
-      shift[3 * v + 2]! += weight * (z - shift[3 * v + 2]!);
+      shift[vOff] = shift[vOff]! + weight * (x - shift[vOff]!);
+      shift[vOff + 1] = shift[vOff + 1]! + weight * (y - shift[vOff + 1]!);
+      shift[vOff + 2] = shift[vOff + 2]! + weight * (z - shift[vOff + 2]!);
     }
   }
   function bind(write: (vertex: number, share: number) => void): void {

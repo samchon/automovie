@@ -141,7 +141,76 @@ describe("prepareHumanTongueLiningQuery", (): void => {
           liningQuery.queryWithin(p[0]!, p[1]!, p[2]!, -1e-6),
           Infinity,
         );
+        for (const clearance of [0, 0.0005, 0.002]) {
+          assert.equal(
+            liningQuery.isAdmissible(p[0]!, p[1]!, p[2]!, clearance),
+            expected.boundary || expected.signedDistance >= clearance,
+            `pose ${poseIndex} isAdmissible mismatch at clearance ${clearance}`,
+          );
+        }
       }
+    }
+  });
+
+  test("cached topology key produces exact parity across independently warped realizations", (): void => {
+    const rest: { positions: Float64Array; indices: number[] } = openArchSheet(
+      5,
+      5,
+    );
+    const cacheKey: object = {};
+    const warpedA: Float64Array = Float64Array.from(rest.positions);
+    const warpedB: Float64Array = Float64Array.from(rest.positions);
+    for (let i: number = 0; i < warpedA.length; i += 3) {
+      warpedA[i] = warpedA[i]! * 1.05 + 0.003;
+      warpedA[i + 1] = warpedA[i + 1]! * 0.96 - 0.002;
+      warpedB[i] = warpedB[i]! * 0.93 - 0.004;
+      warpedB[i + 2] = warpedB[i + 2]! * 1.08;
+    }
+    const queryA: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
+      warpedA,
+      rest.indices,
+      { key: cacheKey, restPositions: rest.positions },
+    );
+    const queryB: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
+      warpedB,
+      rest.indices,
+      { key: cacheKey, restPositions: rest.positions },
+    );
+    const refA: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
+      AutoMovieCoreGeometry.createSignedMeshQuery(
+        {
+          positions: Array.from(warpedA),
+          indices: rest.indices,
+          normals: null,
+          uvs: null,
+          skin: null,
+        },
+        { boundary: "open" },
+      );
+    const refB: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
+      AutoMovieCoreGeometry.createSignedMeshQuery(
+        {
+          positions: Array.from(warpedB),
+          indices: rest.indices,
+          normals: null,
+          uvs: null,
+          skin: null,
+        },
+        { boundary: "open" },
+      );
+    for (const p of [
+      [0.005, 0.015, 0],
+      [0.012, 0.008, 0.01],
+      [-0.02, 0.018, -0.012],
+    ] as const) {
+      const hitA: IAutoMovieSignedMeshQueryHit = queryA.query(p);
+      const expA: IAutoMovieSignedMeshQueryHit = refA(p);
+      assert.equal(hitA.triangle, expA.triangle);
+      assert.ok(Math.abs(hitA.signedDistance - expA.signedDistance) <= 1e-12);
+      const hitB: IAutoMovieSignedMeshQueryHit = queryB.query(p);
+      const expB: IAutoMovieSignedMeshQueryHit = refB(p);
+      assert.equal(hitB.triangle, expB.triangle);
+      assert.ok(Math.abs(hitB.signedDistance - expB.signedDistance) <= 1e-12);
     }
   });
 

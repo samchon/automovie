@@ -26,4 +26,11 @@ export interface IHumanTongueContactFit {
   target: AutoMovieVector3Tuple;
   radius: number;
   query: (point: readonly number[]) => IAutoMovieSignedMeshQueryHit;
+  /** Optional zero-allocation admissibility predicate matching `hit.boundary || hit.signedDistance >= clearance`. */
+  isAdmissible?: (
+    px: number,
+    py: number,
+    pz: number,
+    clearance: number,
+  ) => boolean;
 }

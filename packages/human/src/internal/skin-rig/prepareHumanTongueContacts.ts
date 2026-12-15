@@ -98,6 +98,11 @@ export function prepareHumanTongueContacts(
         );
     const output: Float64Array = new Float64Array(meshPositions.length);
     const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
+    const targetIndexByName: Map<string, number> = new Map(
+      targets.map(
+        (t: IAutoMovieMeshMorphTarget, i: number): [string, number] => [t.name, i],
+      ),
+    );
     const morph: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
       AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
     return (
@@ -107,9 +112,7 @@ export function prepareHumanTongueContacts(
       const driven: (number | undefined)[] = morph(pose);
       const index: number = typeof target === "number"
         ? target
-        : targets.findIndex(
-            (t: IAutoMovieMeshMorphTarget): boolean => t.name === target,
-          );
+        : (targetIndexByName.get(target) ?? -1);
       const weights: (number | undefined)[] = reconstruct && index >= 0
         ? driven.slice()
         : driven;
@@ -189,6 +192,7 @@ export function prepareHumanTongueContacts(
       target: places[contact.place],
       radius,
       query: liningQuery.query,
+      isAdmissible: liningQuery.isAdmissible,
     });
     if (index < 0) targets.push(fitted);
     else targets[index] = fitted;

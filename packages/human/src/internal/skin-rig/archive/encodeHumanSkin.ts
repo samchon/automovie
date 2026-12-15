@@ -372,7 +372,16 @@ export function encodeHumanSkin(
     });
   }
   const tDigest: number = onSubStage === undefined ? 0 : performance.now();
-  bytes.set(digestHumanSkinArchive(bytes.subarray(0, offset)), offset);
+  const payload: Uint8Array = bytes.subarray(0, offset);
+  const trailer: Uint8Array =
+    options?.digest === undefined
+      ? digestHumanSkinArchive(payload)
+      : options.digest(payload);
+  if (trailer.byteLength !== 32)
+    throw new Error(
+      `encodeHumanSkin: digest hook returned ${trailer.byteLength} bytes, expected 32`,
+    );
+  bytes.set(trailer, offset);
   if (onSubStage !== undefined) {
     onSubStage({
       stage: "encode",
@@ -448,6 +457,8 @@ function fitsUnsignedRange(
   field: ArrayLike<number | null>,
   maximum: number,
 ): boolean {
+  if (field instanceof Uint8Array && maximum >= 255) return true;
+  if (field instanceof Uint16Array && maximum >= 65535) return true;
   for (let i: number = 0; i < field.length; ++i) {
     const value: number | null = field[i]!;
     if (

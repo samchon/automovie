@@ -86,11 +86,22 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
     out[2] = (c00 * x1b_0 + c01 * x1b_1 + c02 * x1b_2) / det;
   }
   const shift: Float64Array = new Float64Array(posed.length);
+  const pass1Admissible: Uint8Array = new Uint8Array(count);
   const solved: number[] = [0, 0, 0];
   const p: AutoMovieVector3Tuple = [0, 0, 0];
   const deltaScratch: AutoMovieVector3Tuple = [0, 0, 0];
-  function admissible(p: readonly number[]): boolean {
-    const hit: IAutoMovieSignedMeshQueryHit = input.query(p);
+  const fastAdmissible:
+    | ((px: number, py: number, pz: number, clearance: number) => boolean)
+    | undefined = input.isAdmissible;
+  function admissible(pointToTest: readonly number[]): boolean {
+    if (fastAdmissible !== undefined)
+      return fastAdmissible(
+        pointToTest[0]!,
+        pointToTest[1]!,
+        pointToTest[2]!,
+        clearance,
+      );
+    const hit: IAutoMovieSignedMeshQueryHit = input.query(pointToTest);
     return hit.boundary || hit.signedDistance >= clearance;
   }
   // The first surface contact limits the gesture. Stopping each vertex
@@ -140,6 +151,8 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
       else elevation = Math.min(elevation, inside);
       p[0] = x + dx;
       p[1] = end;
+    } else {
+      pass1Admissible[v] = 1;
     }
     shift[i] = p[0];
     shift[i + 1] = p[1];
@@ -148,13 +161,19 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
   const heightFraction: number = Math.min(fraction, elevation);
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
-    p[0] = shift[i]!;
-    p[1] = shift[i + 1]!;
+    const sx: number = shift[i]!;
+    const sy: number = shift[i + 1]!;
+    p[0] = sx;
+    p[1] = sy;
     p[2] = shift[i + 2]!;
-    if (fraction < 1) p[0] = carried[i]! + fraction * (p[0] - carried[i]!);
+    if (fraction < 1) p[0] = carried[i]! + fraction * (sx - carried[i]!);
     if (heightFraction < 1) {
-      p[1] = carried[i + 1]! + heightFraction * (p[1] - carried[i + 1]!);
-      if (!admissible(p)) throw new Error(`Obstructed tongue gesture for ${input.name} at vertex ${v}`);
+      p[1] = carried[i + 1]! + heightFraction * (sy - carried[i + 1]!);
+      if (
+        !(pass1Admissible[v] === 1 && p[0] === sx && p[1] === sy) &&
+        !admissible(p)
+      )
+        throw new Error(`Obstructed tongue gesture for ${input.name} at vertex ${v}`);
     }
     deltaScratch[0] = p[0] - posed[i]!;
     deltaScratch[1] = p[1] - posed[i + 1]!;
