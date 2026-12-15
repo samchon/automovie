@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
-  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPropReader,
@@ -380,7 +379,7 @@ export function prepareCustodyPush<Instant extends string>(
     });
     const pivot: IAutoMovieVector3 | undefined = handle.length === undefined
       ? undefined
-      : prepareOffset(context.body, side, "grip", "flat")().point;
+      : prepareOffset(context.body, side, "grip")().point;
     const contactLocal: IAutoMovieVector3 = pivot ?? AutoMovieCoreQuaternion.rotateVector(
       AutoMovieCoreQuaternion.inverse(wrist.rotation),
       AutoMovieCoreVector3.subtract(handle.frame.translation, wrist.position),
@@ -391,10 +390,9 @@ export function prepareCustodyPush<Instant extends string>(
     const fixed: boolean = freedom.type === "fixed";
     const goal: IHumanLimbKey["goal"] = {
       reach: "exact",
-      point: pivot === undefined ? wrist.position : AutoMovieCoreVector3.subtract(
-        handle.frame.translation,
-        AutoMovieCoreQuaternion.rotateVector(wrist.rotation, pivot),
-      ),
+      // Keep the wrist that actually closed clear of the material. The
+      // socket is checked against the declared handle again after fitting.
+      point: wrist.position,
       rotation: wrist.rotation,
       bend,
       elbow: "strain",
@@ -407,8 +405,8 @@ export function prepareCustodyPush<Instant extends string>(
     // stands (its own swivel and twist), and reaches the handle at the start.
     const approach: IHumanLimbKey[] =
       setFrame === undefined ? [] : [entered(`${side}Arm`, ...setFrame)];
-    const fitted: ReturnType<typeof prepareHumanLimbTrackResult> =
-      prepareHumanLimbTrackResult({
+    function lay(lock: boolean): ReturnType<typeof prepareHumanLimbTrackResult> {
+      const fitted = prepareHumanLimbTrackResult({
         start: set,
         end: release,
         body: context.body,
@@ -421,30 +419,39 @@ export function prepareCustodyPush<Instant extends string>(
             (key: IContactKey): IHumanLimbKey => ({
               ...key,
               type: "stop",
-              ...(fixed ? {} : { retainFittedWrist: true, refineContact: true }),
-              goal,
+              ...(lock ? { fixedWrist: true } : fixed ? {} : { retainFittedWrist: true, refineContact: true }),
+              goal: lock ? { ...goal, freedom: { type: "fixed" } } : goal,
             }),
           ),
         ],
         command: "AutoMovieMotionHumanCustody.push",
         ...(context.work === undefined ? {} : { work: context.work }),
       });
+      if (!fitted.success) return fitted;
+      const contact = verifyHumanDrivenGripKeys({
+        body: context.body,
+        track: fitted.value,
+        hand: `${side}Hand`,
+        keys,
+        ...(fixed || lock ? {} : { freedoms: keys.map((): IAutoMovieMotionContactFreedom => freedom) }),
+        point: handle.frame.translation,
+        contact: contactLocal,
+        rotation: wrist.rotation,
+      }, context.offset);
+      const notes = [...(fitted.warnings ?? []), ...(contact.warnings ?? [])];
+      return contact.success ? { ...fitted, warnings: notes } : { ...contact, warnings: notes };
+    }
+    // A point-only correction can turn the wrist off the bar. Retain the
+    // closure's rigid frame at every key when the free roll fails admission.
+    let fitted = lay(false);
+    if (!fitted.success && freedom.type === "cylinder" &&
+        fitted.errors.every(({ kind }) => kind === "reach")) {
+      const locked = lay(true);
+      if (locked.success) fitted = locked;
+    }
     if (!fitted.success) return handleFailure(fitted);
     warnings.push(...(fitted.warnings ?? []));
-    const limb: IAutoMovieMotionHumanPreparedLimb = fitted.value;
-    const contact: ReturnType<typeof verifyHumanDrivenGripKeys> = verifyHumanDrivenGripKeys({
-      body: context.body,
-      track: limb,
-      hand: `${side}Hand`,
-      keys,
-      ...(fixed ? {} : { freedoms: keys.map((): IAutoMovieMotionContactFreedom => freedom) }),
-      point: handle.frame.translation,
-      contact: contactLocal,
-      rotation: wrist.rotation,
-    }, context.offset);
-    if (!contact.success) return handleFailure(contact);
-    warnings.push(...(contact.warnings ?? []));
-    tracks.push(limb);
+    tracks.push(fitted.value);
 
     function handleFailure(
       failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,

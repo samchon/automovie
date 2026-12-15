@@ -409,7 +409,12 @@ export function humanArmPlannedPlanned(
         still !== true &&
         !certificateOnly &&
         preferred.errors === undefined &&
-        !preferredAdmitted
+        !preferredAdmitted &&
+        // A pinned roll has no alternative. Run the definitive solve
+        // once, retaining its refusal and transport state.
+        families.some(({ axes }) => axes.some((axis) =>
+          "values" in axis ? axis.values.length > 1 : axis.from !== axis.to,
+        ))
       ) {
         // A refused attempt leaves the record of the refusing group as it
         // was: the plan's refusal is the final solve's.

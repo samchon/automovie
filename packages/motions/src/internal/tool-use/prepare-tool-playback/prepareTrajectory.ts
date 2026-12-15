@@ -123,6 +123,9 @@ export function prepareTrajectory(
         ? undefined
         : {
             ...target,
+            // The requested roll is the tool's stroke. A soft rotation
+            // objective can place the tip while leaving the socket behind.
+            ...(work?.grip === undefined ? {} : { freedom: { type: "fixed" as const } }),
             limits: [
               ...(target.limits ?? []),
               ...(work?.grip === undefined ? [] : [{
@@ -175,7 +178,7 @@ export function prepareTrajectory(
     );
     const laid: IAdmittedHumanArmTrajectory = initial.admitted
       ? initial
-      : retimeToolTransport(initial);
+      : retimeToolTransport(initial, work?.grip !== undefined);
     if (!laid.admitted) {
       const worst: IWorst = laid.read.evaluation!.worst;
       const refusal: IAutoMovieMotionError = toHumanMotionError({

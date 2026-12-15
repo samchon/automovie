@@ -16,21 +16,24 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_
  */
 export function retimeToolTransport(
   laid: IAdmittedHumanArmTrajectory,
+  shaft: boolean = false,
 ): IAdmittedHumanArmTrajectory {
   const { context, evaluation, x, evaluate } = laid.read;
-  if (evaluation === undefined ||
-      evaluation.placement.value > HUMAN_ARM_TRAJECTORY_TOLERANCE ||
-      evaluation.worst.term !== "speed")
-    return laid;
-  const moved: ReturnType<ReturnType<typeof prepareHumanArmTrajectoryTransports>> =
-    prepareHumanArmTrajectoryTransports(context)({ x, evaluation });
-  if (moved.success && moved.ratio <= 1 && moved.x !== x) {
-    const candidate: IAdmittedHumanArmTrajectory | undefined = admit({
-      x: moved.x,
-      evaluation: evaluate(moved.x),
-    });
-    if (candidate !== undefined) return candidate;
-  }
+  if (evaluation === undefined) return laid;
+  if (evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE &&
+      evaluation.worst.term === "speed") {
+    const moved: ReturnType<ReturnType<typeof prepareHumanArmTrajectoryTransports>> =
+      prepareHumanArmTrajectoryTransports(context)({ x, evaluation });
+    if (moved.success && moved.ratio <= 1 && moved.x !== x) {
+      const candidate: IAdmittedHumanArmTrajectory | undefined = admit({
+        x: moved.x,
+        evaluation: evaluate(moved.x),
+      });
+      if (candidate !== undefined) return candidate;
+    }
+  } else if (!shaft) return laid;
+  // The seed came from a single point projection. Solve the two shaft
+  // points together on this grid before rejecting a missed socket.
   const repaired: IHumanArmTrajectoryReading | undefined =
     repairHumanArmTrajectory(context, laid, true).reading;
   return repaired === undefined ? laid : admit(repaired) ?? laid;

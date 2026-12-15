@@ -24,6 +24,7 @@ import type { IShareRecourse } from "./IShareRecourse";
 import { nearestShareWrist } from "./nearestShareWrist";
 import { prepareShareLean } from "./prepareShareLean";
 import { prepareShareReach } from "./prepareShareReach";
+import { prepareSharedShaft } from "./prepareSharedShaft";
 
 /** Adjust one common base, then admit every grip against the adjusted body. */
 export function prepareShareRecourse({
@@ -107,6 +108,16 @@ export function prepareShareRecourse({
       if (combined !== undefined) return combined;
     }
   }
+  if (props.approach === "together" && ladder.includes("lower") && ladder.includes("lean")) {
+    const shared: ReturnType<typeof hands> | undefined = prepareSharedShaft({
+      context, props, setup, bindings, hands, prepareKeys, initial,
+    });
+    if (shared !== undefined)
+      return defaults === undefined || !shared.success ? shared : {
+        ...shared,
+        value: [...shared.value, prepareHumanPart({ defaults: [defaults.use] })],
+      };
+  }
   return initial;
 
   function admit(
@@ -124,7 +135,7 @@ export function prepareShareRecourse({
       );
     const poses: ReturnType<typeof prepareKeys> = prepareKeys(adjusted);
     if (!poses.success) return withContactWarnings(poses, prepared);
-    const alternative: ReturnType<typeof hands> = hands(poses.value);
+    const alternative: ReturnType<typeof hands> = hands(poses.value, bindings);
     const warnings: readonly IAutoMovieMotionError[] = [
       ...(prepared.warnings ?? []),
       ...(poses.warnings ?? []),

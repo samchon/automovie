@@ -220,6 +220,13 @@ export function planHumanHeldSupport(
     );
   }
   let selected: IPlanHumanHeldSupportSelected | undefined;
+  // For every wrist rotation the palm lies in this shoulder-centred
+  // sphere. Use the same posed segments and gap as the acceptance test.
+  const shoulder = visible[AutoMovieCoreBoneIndex[supportUpper]]!.worldPosition;
+  const elbow = visible[AutoMovieCoreBoneIndex[supportLower]]!.worldPosition;
+  const radius: number = AutoMovieCoreVector3.distance(shoulder, elbow) +
+    AutoMovieCoreVector3.distance(elbow, visible[AutoMovieCoreBoneIndex[supportBone]]!.worldPosition) +
+    AutoMovieCoreVector3.length(palm.point) + AutoMovieCoreFilmTolerance.SELF;
   for (const { grip, station, tilt, turns } of iterateHeldSupportStations(
     used,
     length,
@@ -229,6 +236,8 @@ export function planHumanHeldSupport(
       prepareHumanGraspReachAround(grip);
     for (const turn of turns) {
       const target: IAutoMovieMotionHumanHand.IWrist = goal(around, turn, tilt);
+      const requested = palmPoint(target);
+      if (AutoMovieCoreVector3.distance(shoulder, requested) > radius) continue;
       const arm: IAutoMovieHumanLimbGoal = {
         ...target,
         bend,
@@ -249,7 +258,7 @@ export function planHumanHeldSupport(
       };
       const gap: number = AutoMovieCoreVector3.distance(
         palmPoint(reached),
-        palmPoint(target),
+        requested,
       );
       if (gap > AutoMovieCoreFilmTolerance.SELF) continue;
 

@@ -249,11 +249,25 @@ export function prepareCustodyShareResult<Instant extends string>(
   const bindings: readonly IShareBinding[] = attempted.flatMap((bound) =>
     bound.success ? [bound.value] : [],
   );
-  function hands(at: IShareHands["at"]): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
+  // A shaft candidate changes one grip at a time. Reuse the untouched
+  // arm only while the same fitted posture supplies every key.
+  let base: IShareHands["at"] | undefined;
+  const arms = new Map<IShareBinding, ReturnType<typeof prepareHand>>();
+  function hands(at: IShareHands["at"], grips: readonly IShareBinding[]): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
+    if (base !== at) {
+      arms.clear();
+      base = at;
+    }
     const adjusted: IShareHands = { ...setup, at };
     const fitted: readonly ReturnType<typeof prepareHand>[] = timed.map(
-      (holder: IShareHands["local"][number], index: number): ReturnType<typeof prepareHand> =>
-        prepareHand(context, props, adjusted, holder, bindings[index]!),
+      (holder: IShareHands["local"][number], index: number): ReturnType<typeof prepareHand> => {
+        const grip: IShareBinding = grips[index]!;
+        const cached = arms.get(grip);
+        if (cached !== undefined) return cached;
+        const arm = prepareHand(context, props, adjusted, holder, grip);
+        arms.set(grip, arm);
+        return arm;
+      },
     );
     const errors: readonly IAutoMovieMotionError[] = fitted.flatMap((hand) =>
       hand.success ? [] : hand.errors,
@@ -269,7 +283,7 @@ export function prepareCustodyShareResult<Instant extends string>(
           warnings,
         };
   }
-  const initial: ReturnType<typeof hands> = hands(setup.at);
+  const initial: ReturnType<typeof hands> = hands(setup.at, bindings);
   const held: ReturnType<typeof hands> = !initial.success && capture === undefined && initial.errors.every(({ kind }) => kind === "reach")
     ? prepareShareRecourse({
         context,

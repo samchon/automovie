@@ -26,6 +26,7 @@ export function searchHumanArmPlannedAxis<Trial>(
     return { lays };
   }
   const span: number = axis.to - axis.from;
+  if (span === 0) return { lays };
   const signs: number[] = axis.symmetric === true ? [1, -1] : [1];
   // Cap coarse discovery to a bounded dyadic bracket (at most 2^MAX_COARSE_LEVEL
   // intervals per side = 17..31 coarse probes across the span) before fine

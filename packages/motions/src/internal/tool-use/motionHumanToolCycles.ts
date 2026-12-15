@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreMotionSampling, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
@@ -67,6 +67,7 @@ import type { IToolGripPose } from "./IToolGripPose";
 import type { IToolWork } from "./IToolWork";
 import { TOOL_AMPLITUDE_ELITE } from "./TOOL_AMPLITUDE_ELITE";
 import { TOOL_AMPLITUDE_NOVICE } from "./TOOL_AMPLITUDE_NOVICE";
+import { TOOL_TURN } from "./TOOL_TURN";
 import { admitHumanToolCycleCount } from "./admitHumanToolCycleCount";
 import type { IPlanFace } from "./motion-human-tool-cycles/IPlanFace";
 import { prepareSameFrame } from "./prepare-tool-playback/prepareSameFrame";
@@ -251,7 +252,7 @@ export function motionHumanToolCycles(
       strain: strainOf(goal, bend),
     };
   }
-  const { pose, fit: sawFit }: ReturnType<typeof useToolPose> = kind === "screwdriver" && work.normal !== undefined
+  const { pose: neutral, fit: sawFit }: ReturnType<typeof useToolPose> = kind === "screwdriver" && work.normal !== undefined
     ? { pose: posed(intoWork) }
     : useToolPose({
         kind,
@@ -261,6 +262,29 @@ export function motionHumanToolCycles(
         up: surface,
         fit,
       });
+
+  // A round driver can begin at any roll about the screw axis. Keep the
+  // preferred roll if the elbow admits both extremes and the midpoint.
+  // Rotate the grip and the wrist together about the tip for every trial.
+  let pose: IToolWork = neutral;
+  if (kind === "screwdriver") {
+    const rotate = prepareHumanToolTurn(neutral, neutral.axis, on);
+    const turns = new Map<number, boolean>();
+    function fits(degrees: number): boolean {
+      const key: number = (degrees + 360) % 360;
+      const known: boolean | undefined = turns.get(key);
+      if (known !== undefined) return known;
+      const goal = goalAt(rotate(degrees));
+      const accepted: boolean = strainOf(goal, bendOf(goal)) < Infinity;
+      turns.set(key, accepted);
+      return accepted;
+    }
+    for (const roll of [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
+      if (!fits(roll) || !fits(roll - TOOL_TURN) || !fits(roll + TOOL_TURN)) continue;
+      if (roll !== 0) pose = { ...rotate(roll), axis: neutral.axis };
+      break;
+    }
+  }
 
   // The turning works: a hammer's head rises about the wrist, the axis
   // across the body; a screwdriver turns about its own line through the
@@ -330,6 +354,8 @@ export function motionHumanToolCycles(
   // Minimum-jerk transport peaks at 15/8 of its mean speed.
   let travel: number = aimed;
   let minimumPeriod: number | undefined;
+  // The endpoint Hermite half-strokes peak at 4/3 of the uniform speed.
+  const phaseRate: number = kind === "stir" || kind === "screwdriver" ? 4 / 3 : 1;
   if (kind === "stir" || kind === "screwdriver") {
     const entry: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       humanFrameTurn(yaw),
@@ -364,12 +390,33 @@ export function motionHumanToolCycles(
       const { peak, tip }: ReturnType<typeof arcs> = arcs(context.entry.pose, from, to);
       return Math.max(peak, UNIT * tip) / ENVELOPE;
     }
+    // The wrist follows a translated and rotated socket, so a single
+    // joint-space blend can miss a long elbow arc on the way to the tool.
+    // Sample the same quarter instants on the incoming minimum-jerk curve.
+    // The outgoing transport retraces this curve on a stationary base.
+    const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
+    const interpolate = AutoMovieCoreVector3.prepareLerp(start, edge.grip);
+    const orient = AutoMovieCoreQuaternion.prepareSlerp(entry, edge.rotation);
+    const entered = angles(context.entry.pose);
+    let previous = entered;
+    let transport: number = seconds(entered, arms[KNOTS / 2]!);
+    for (let i: number = 1; i <= KNOTS; ++i) {
+      const weight: number = share(i / KNOTS);
+      const next = i === KNOTS ? arms[KNOTS / 2]! : angles(project(context.entry.pose, {
+        ...placed(interpolate(weight), orient(weight)),
+        bend: bends[KNOTS / 2]!,
+        contact: gripOffset,
+      }, ["left", "right"]).pose);
+      const { elbow, wrist, tip } = arcs(context.entry.pose, previous, next);
+      transport = Math.max(transport, KNOTS * Math.max(elbow, wrist, tip) / ENVELOPE);
+      previous = next;
+    }
     travel = Math.max(
       aimed,
       UNIT * (translation + arc) / ENVELOPE / modifiers.tempo,
-      seconds(angles(context.entry.pose), arms[KNOTS / 2]!) / modifiers.tempo,
+      transport / modifiers.tempo,
     );
-    minimumPeriod = KNOTS * Math.max(...arms.map(
+    minimumPeriod = phaseRate * KNOTS * Math.max(...arms.map(
       (from, index: number): number => seconds(from, arms[(index + 1) % KNOTS]!),
     ));
   }
@@ -395,6 +442,7 @@ export function motionHumanToolCycles(
     recover,
     strokePeriod,
     0.5,
+    phaseRate !== 1,
   );
 
   // Experts vary a tool stroke's amplitude less than novices (Bril et al.
@@ -610,7 +658,7 @@ export function motionHumanToolCycles(
         ? {
             work: {
               contact,
-              speed: (2 * Math.PI * work.radius) / strokePeriod,
+              speed: phaseRate * (2 * Math.PI * work.radius) / strokePeriod,
               face: (t: number): IAutoMovieVector3 => {
                 const at: ReturnType<typeof cycle> =
                   ready <= t && t < recover ? cycle(phaseAt(t)) : edge;
