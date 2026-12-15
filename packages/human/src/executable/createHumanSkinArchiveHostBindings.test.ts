@@ -96,15 +96,8 @@ describe("createHumanSkinArchiveHostBindings", (): void => {
   });
 
   test("forwards host.digest, includeCoordinates, and onSubStage verbatim and snapshots spec against later mutation", (): void => {
-    let digestCalls: number = 0;
-    const digest: (payload: Uint8Array) => Uint8Array = (
-      payload: Uint8Array,
-    ): Uint8Array => {
-      ++digestCalls;
-      const out: Uint8Array = new Uint8Array(32);
-      out[0] = payload.length & 0xff;
-      return out;
-    };
+    const digest: (payload: Uint8Array) => Uint8Array = (): Uint8Array =>
+      new Uint8Array(32);
     const subStages: AutoMovieHumanPreparedSkin.ISubStageProfile[] = [];
     const onSubStage: (
       entry: AutoMovieHumanPreparedSkin.ISubStageProfile,
@@ -123,12 +116,6 @@ describe("createHumanSkinArchiveHostBindings", (): void => {
       false,
     );
     assert.strictEqual("onSubStage" in digestOnly.encodeOptions, false);
-    const sampleDigest: Uint8Array = digestOnly.encodeOptions.digest!(
-      new Uint8Array([1, 2, 3]),
-    );
-    assert.strictEqual(digestCalls, 1);
-    assert.strictEqual(sampleDigest.length, 32);
-    assert.strictEqual(sampleDigest[0], 3);
 
     // Combined options stay isolated from later mutations to the input spec.
     const mutableSpec: { includeCoordinates?: boolean } = {

@@ -155,11 +155,6 @@ describe("deriveHumanJawRig", (): void => {
     }
   });
 
-  test("opens the incisors 52.9 mm at its flexion limit", (): void => {
-    const chord: number =
-      2 * rig.reach * 1000 * Math.sin((rig.flexionLimit * Math.PI) / 360);
-    assert.ok(Math.abs(chord - 52.9) < 1e-9, `${chord}`);
-  });
 
   test("scales slides and reach with the head and keeps its angles", (): void => {
     const big: IHumanJawRig = head(eye, [

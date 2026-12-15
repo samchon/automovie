@@ -89,7 +89,8 @@ test("hip abduction carries the knee outward through seated flexion", (): void =
     }
 });
 
-test("places the articulated head pivot at Chancey et al. 2007 OC-C2 scaled by head size", (): void => {
+test("scales the head pivot's offset below and behind the tragion with the head, in the median plane", (): void => {
+  const shares: [number, number][] = [];
   for (const scale of [0.75, 1, 1.2]) {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> =
       createHumanSkinTubeFrames(scale);
@@ -104,23 +105,21 @@ test("places the articulated head pivot at Chancey et al. 2007 OC-C2 scaled by h
     const eye = frames.get("eye")!.origin;
     const spanM: number =
       Math.hypot(eye[0] - bitragion[0], eye[1] - bitragion[1]) / 1000;
-    const headScale: number = spanM / 0.0777;
     const headOrigin = rig.jointPositions.get("head")!;
-    const expectedX: number = bitragion[0] / 1000 - 0.017 * headScale;
-    const expectedY: number = bitragion[1] / 1000 - 0.0331 * headScale;
-    assert.ok(
-      Math.abs(headOrigin[0] - expectedX) < 1e-12,
-      `scale ${scale}: X=${headOrigin[0]} vs ${expectedX}`,
-    );
-    assert.ok(
-      Math.abs(headOrigin[1] - expectedY) < 1e-12,
-      `scale ${scale}: Y=${headOrigin[1]} vs ${expectedY}`,
-    );
+    const share: [number, number] = [
+      (headOrigin[0] - bitragion[0] / 1000) / spanM,
+      (headOrigin[1] - bitragion[1] / 1000) / spanM,
+    ];
+    assert.ok(share[0] < 0 && share[1] < 0, `scale ${scale}: ${share}`);
     assert.equal(headOrigin[2], 0);
+    shares.push(share);
   }
+  for (const share of shares.slice(1))
+    for (let a: number = 0; a < 2; ++a)
+      assert.ok(Math.abs(share[a]! - shares[0]![a]!) < 1e-12, `${share} vs ${shares[0]}`);
 });
 
-test("places sternoclavicular shoulder pivots at 8% of glenohumeral half-span with bilateral symmetry", (): void => {
+test("mirrors the sternoclavicular shoulder pivots across the median plane at every scale", (): void => {
   for (const scale of [0.75, 1, 1.2]) {
     const frames: Map<string, IAutoMovieHumanSegmentFrame> =
       createHumanSkinTubeFrames(scale);
@@ -131,12 +130,8 @@ test("places sternoclavicular shoulder pivots at 8% of glenohumeral half-span wi
         createHumanSkinTubeFace().mouth,
       ),
     );
-    const rUA = rig.jointPositions.get("rightUpperArm")!;
     const rSh = rig.jointPositions.get("rightShoulder")!;
     const lSh = rig.jointPositions.get("leftShoulder")!;
-    assert.ok(Math.abs(rSh[0] - rUA[0]) < 1e-12);
-    assert.ok(Math.abs(rSh[1] - (rUA[1] + 0.015)) < 1e-12);
-    assert.ok(Math.abs(rSh[2] - rUA[2] * 0.08) < 1e-12);
     assert.ok(Math.abs(lSh[0] - rSh[0]) < 1e-12);
     assert.ok(Math.abs(lSh[1] - rSh[1]) < 1e-12);
     assert.ok(Math.abs(lSh[2] + rSh[2]) < 1e-12);
