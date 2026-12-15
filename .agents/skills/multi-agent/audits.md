@@ -13,8 +13,8 @@ Look for all violations, including these.
 - Work outside scope, skipped reading, hardcoded values, monkey patches, symptom fixes and departures from the [workflow](../development/workflow.md).
 - [Roster](supervisor.md#roster) errors such as excess workers, multiple writers and unnecessary splits.
 - Incomplete [briefs](supervisor.md#briefs), queued orders, unauthorized [messages](supervisor.md#messages), premature [reports](worker.md#reports) and requests for the supervisor to decide within a worker's scope.
-- Unauthorized [approvals](continuing.md#permission-to-stop), premature grants, stops without permission and agents delaying or sequencing each other's work.
-- Missed [departures](continuing.md#check-departures), unassigned checks, inactive owners with actionable work and unjustified [retirements or replacements](continuing.md#retire-or-replace).
+- Unauthorized [approvals](supervisor.md#decide-requests-to-stop), premature grants, stops without permission and agents delaying or sequencing each other's work.
+- Missed [departures](supervisor.md#check-departures), unassigned checks, inactive owners with actionable work and unjustified [retirements or replacements](supervisor.md#retire-or-replace).
 
 ## Warn the owner
 
@@ -30,3 +30,5 @@ Report to the supervisor at the session interval. Read the clock at delivery. If
 - Deduplicate native and delegated agents by ID. Give the active count and one short line per active agent, including yourself, with its name and work.
 - List queued assignments separately. Separate product development from production. Count directors, customer proxies and production reviewers under production.
 - Cover every roster change since the last report, including missed intervals. List each departure even if the agent returned. Give the reason or mark it unknown, and state the recovery outcome. Say when nobody stopped.
+
+At the end of the audit assignment, follow the [stop procedure](worker.md#request-permission-to-stop).
