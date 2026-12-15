@@ -493,6 +493,75 @@ its neighboring summits. Only exact scalar peaks enter it. An accepted
 upper bound never substitutes for a peak in another comparison, and
 the square root for vector speeds remains outside this table.
 
+### Isolate stationary speeds on the binary64 grid
+
+The 24 fps `tray-service:3` case kept digest `134e079344805722` in
+[run 49477447920](https://github.com/samchon/automovie/actions/runs/49477447920)
+artifact `16850129711` and [run 49507991481](https://github.com/samchon/automovie/actions/runs/49507991481)
+artifact `16864066915`. Preparation refused after 13.492 and 21.329 s.
+Both reported the left and right forearms crossing the spine by
+18.791 and 65.264 mm. The second pickup changed from 5 to 8 collision
+rejections and from 29 to 22 playback rejections. Comparing only the
+first message would have missed this change.
+
+At `0e4feb43fc`, the 22 pickup files passed 51 tests. A local worker
+refused in 14.844 s. Exact enclosure accounted for 65.09% of 9,846
+samples. Integer evaluation alone took 32.82% of self samples.
+
+At `8289eaa166`, keep the Sturm count for the open interval. Once
+it proves exactly one distinct root, the square-free part changes
+sign exactly once inside. Continue by bisecting representable indices
+using that sign. If the lower endpoint is a root, use its right-hand
+sign. Read the original polynomial at the result to retain tangencies.
+Nonidentity time grids keep the full fraction mapping and Sturm descent.
+
+The bracketing idea follows Ruckig's `shrink_interval` above.
+[libigl fef4d6da](https://github.com/libigl/libigl/blob/fef4d6da6a192c91eed6b269c3e9c420c495907a/include/igl/predicates/orient2d.cpp)
+also separates a discrete sign decision from its numeric implementation.
+Here the coefficients share a binary scale. Truncating each to 52
+bits costs at most one binary64 epsilon in scaled units. On the unit
+interval, Horner multiplication cannot amplify a previous absolute
+error. Bound the two roundings per degree by four epsilons times
+the term count and include conversion error. Every uncertain sign
+still uses exact integers. A counting getter covers repeated and
+interleaved certified probes and cancellation beyond binary64 range.
+Other cases include a subnormal root, a tangent between endpoint
+roots and two distinct roots on either side of one binary64 time.
+
+The first 32 exact polynomial suites passed all 101 cases. The
+worker refused in 9.758 s with the entire previous local diagnostic.
+Of 6,025 samples, enclosure accounted for 47.09%, coefficient content
+reduction for 22.01% and integer evaluation for 11.85%. Concurrent
+jobs differed. No successful playback or real-time result follows
+from these timings. All 51 pickup tests passed.
+
+At `a2a1df583c`, reuse the motion fraction kernel's Lehmer GCD for
+large coefficients and stop at the first coprime prefix. Pseudo-division
+now writes a quotient only for an actual square-free division. The
+Sturm recurrence consumes just the remainder. It still scales by
+the positive magnitude of the leading coefficient on each elimination,
+including when one elimination cancels several terms. Tests exercise
+signed multi-limb coefficients, a skipped quotient degree and zero
+reads of the tail after a coprime prefix.
+
+All 104 exact polynomial tests passed. The first profile bundle failed
+while a peer was writing the arm broadphase helper. With the helper
+present (`4022b6f6eb` through `36a9c90a8e`), the worker refused after
+7.778 s with the same complete diagnostic. Of 4,937 samples, enclosure
+accounted for 38.10%, coefficient reduction 11.06% and exact evaluation
+13.73%. The concurrent arm changes preclude attribution to GCD alone.
+The 22 pickup files passed 51 cases again.
+
+The right endpoint always belongs to the cut set. Test its normalized
+Horner sign before constructing a derivative tree. If its uncertainty
+requires exact isolation, every floating cut in that tree would be
+discarded. Otherwise reuse the endpoint value and stop at the first
+uncertain interior cut. A counted constant coefficient covers the
+endpoint case with a simple, double and triple root. For a binary64
+probe with denominator two to the power k, multiply each coefficient
+by the successive denominator powers using integer shifts by k, 2k
+and so on. Keep the general recurrence for non-dyadic fractions.
+
 ## Verification scope
 
 The fixed-target tests count wrist construction, reach classifications,

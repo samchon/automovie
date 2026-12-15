@@ -10,6 +10,24 @@ const near = (actual: readonly number[], expected: readonly number[]): void => {
 };
 
 describe("polynomialUnitRoots", () => {
+  test("skips the unused floating cuts when the endpoint needs exact isolation", () => {
+    // x(1 - x)^3(4x - 1)^2 has a simple, double and triple root.
+    const coefficients: number[] = [0, 1, -11, 43, -73, 56, -16];
+    let reads: number = 0;
+    Object.defineProperty(coefficients, 0, {
+      get(): number {
+        ++reads;
+        return 0;
+      },
+    });
+    near(polynomialUnitRoots(coefficients), [0, 0.25, 1]);
+    // Scaling, normalization and the exact input copy need at most one
+    // read each. No floating cut should ask for the constant again.
+    assert.ok(reads <= 3);
+    near(polynomialUnitRoots([1 + Number.EPSILON, -1]), []);
+    near(polynomialUnitRoots([1 - Number.EPSILON, -1]), [1 - Number.EPSILON]);
+  });
+
   test("keeps a tangency single at extreme coefficient scales", () => {
     // (1 - 5x)^2 has a double root at 1/5 whatever power of two multiplies it.
     for (const scale of [2 ** -500, 2 ** 500]) {
