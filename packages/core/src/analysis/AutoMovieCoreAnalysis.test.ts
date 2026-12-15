@@ -145,67 +145,37 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
             : [],
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 15 &&
-          Object.hasOwn(observed, "domain") &&
           observed["domain"] === "daylight" &&
-          Object.hasOwn(observed, "status") &&
           observed["status"] === "solved" &&
-          Object.hasOwn(observed, "direct") &&
           typeof observed["direct"] === "number" &&
           nclose(observed["direct"], 1000) &&
-          Object.hasOwn(observed, "sky") &&
           typeof observed["sky"] === "number" &&
           nclose(observed["sky"], 200) &&
-          Object.hasOwn(observed, "daylight") &&
           typeof observed["daylight"] === "number" &&
           nclose(observed["daylight"], 1200) &&
-          Object.hasOwn(observed, "artificial") &&
           typeof observed["artificial"] === "number" &&
           nclose(observed["artificial"], 0) &&
-          Object.hasOwn(observed, "total") &&
           typeof observed["total"] === "number" &&
           nclose(observed["total"], 1200) &&
-          Object.hasOwn(observed, "min") &&
           typeof observed["min"] === "number" &&
           nclose(observed["min"], 1200) &&
-          Object.hasOwn(observed, "max") &&
           typeof observed["max"] === "number" &&
           nclose(observed["max"], 1200) &&
-          Object.hasOwn(observed, "uniformity") &&
           typeof observed["uniformity"] === "number" &&
           nclose(observed["uniformity"], 1) &&
-          Object.hasOwn(observed, "contrast") &&
           typeof observed["contrast"] === "number" &&
           nclose(observed["contrast"], 1) &&
-          Object.hasOwn(observed, "daylightFactor") &&
           typeof observed["daylightFactor"] === "number" &&
           nclose(observed["daylightFactor"], 100) &&
-          Object.hasOwn(observed, "groundReflected") &&
           observed["groundReflected"] === null &&
-          Object.hasOwn(observed, "groundStatus") &&
           observed["groundStatus"] === "unsupported" &&
-          Object.hasOwn(observed, "samples") &&
-          Array.isArray(observed["samples"]) &&
           observed["samples"].length === 1 &&
-          Array.isArray(observed["samples"][0]!) &&
           observed["samples"][0]!.length === 4 &&
           observed["samples"][0]![0] === "0-0" &&
           observed["samples"][0]![1] === "workplane.total.illuminance" &&
           typeof observed["samples"][0]![2]! === "object" &&
-          observed["samples"][0]![2] !== null &&
-          observed["samples"][0]![2] !== undefined &&
-          Object.keys(observed["samples"][0]![2]!).length === 3 &&
-          Object.hasOwn(observed["samples"][0]![2]!, "x") &&
-          typeof observed["samples"][0]![2]!["x"] === "number" &&
           nclose(observed["samples"][0]![2]!["x"], 0) &&
-          Object.hasOwn(observed["samples"][0]![2]!, "y") &&
-          typeof observed["samples"][0]![2]!["y"] === "number" &&
           nclose(observed["samples"][0]![2]!["y"], 0) &&
-          Object.hasOwn(observed["samples"][0]![2]!, "z") &&
-          typeof observed["samples"][0]![2]!["z"] === "number" &&
           nclose(observed["samples"][0]![2]!["z"], 0) &&
           typeof observed["samples"][0]![3]! === "number" &&
           nclose(observed["samples"][0]![3]!, 1200)
@@ -242,27 +212,15 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
             .map((metric: IAutoMovieAnalysisMetric): string => metric.key),
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 7 &&
-          Object.hasOwn(observed, "direct") &&
           typeof observed["direct"] === "number" &&
           nclose(observed["direct"], 0) &&
-          Object.hasOwn(observed, "sky") &&
           typeof observed["sky"] === "number" &&
           nclose(observed["sky"], 0) &&
-          Object.hasOwn(observed, "total") &&
           typeof observed["total"] === "number" &&
           nclose(observed["total"], 0) &&
-          Object.hasOwn(observed, "uniformity") &&
           observed["uniformity"] === "not-run" &&
-          Object.hasOwn(observed, "contrast") &&
           observed["contrast"] === "not-run" &&
-          Object.hasOwn(observed, "daylightFactor") &&
           observed["daylightFactor"] === "not-run" &&
-          Object.hasOwn(observed, "reasons") &&
-          Array.isArray(observed["reasons"]) &&
           observed["reasons"].length === 3 &&
           observed["reasons"][0] === "workplane.total.uniformity" &&
           observed["reasons"][1] === "workplane.total.contrast" &&
@@ -293,23 +251,14 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
           downwardSky: of(downward, "workplane.skyDiffuse.illuminance"),
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 5 &&
-          Object.hasOwn(observed, "shadedDirect") &&
           typeof observed["shadedDirect"] === "number" &&
           nclose(observed["shadedDirect"], 0) &&
-          Object.hasOwn(observed, "shadedSky") &&
           typeof observed["shadedSky"] === "number" &&
           nclose(observed["shadedSky"], 0) &&
-          Object.hasOwn(observed, "shadedTotal") &&
           typeof observed["shadedTotal"] === "number" &&
           nclose(observed["shadedTotal"], 0) &&
-          Object.hasOwn(observed, "downwardDirect") &&
           typeof observed["downwardDirect"] === "number" &&
           nclose(observed["downwardDirect"], 0) &&
-          Object.hasOwn(observed, "downwardSky") &&
           typeof observed["downwardSky"] === "number" &&
           nclose(observed["downwardSky"], 0)
         );
@@ -339,17 +288,10 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
           distinct: neighbourly.digest !== shaded.digest,
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "direct") &&
           typeof observed["direct"] === "number" &&
           nclose(observed["direct"], 0) &&
-          Object.hasOwn(observed, "sky") &&
           typeof observed["sky"] === "number" &&
           nclose(observed["sky"], 0) &&
-          Object.hasOwn(observed, "distinct") &&
           observed["distinct"] === true
         );
       })(), "a read-only neighbouring mass shades the plane exactly as a building shade does");
@@ -415,40 +357,25 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
                 ]),
             };
             return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 6 &&
-              Object.hasOwn(observed, "domain") &&
               observed["domain"] === "artificial-light" &&
-              Object.hasOwn(observed, "artificial") &&
               typeof observed["artificial"] === "number" &&
               nclose(observed["artificial"], 100) &&
-              Object.hasOwn(observed, "total") &&
               typeof observed["total"] === "number" &&
               nclose(observed["total"], 100) &&
-              Object.hasOwn(observed, "uniformity") &&
               typeof observed["uniformity"] === "number" &&
               nclose(observed["uniformity"], 1) &&
-              Object.hasOwn(observed, "contrast") &&
               typeof observed["contrast"] === "number" &&
               nclose(observed["contrast"], 1) &&
-              Object.hasOwn(observed, "daylight") &&
-              Array.isArray(observed["daylight"]) &&
               observed["daylight"].length === 4 &&
-              Array.isArray(observed["daylight"][0]!) &&
               observed["daylight"][0]!.length === 2 &&
               observed["daylight"][0]![0] === "workplane.direct.illuminance" &&
               observed["daylight"][0]![1] === "not-run" &&
-              Array.isArray(observed["daylight"][1]!) &&
               observed["daylight"][1]!.length === 2 &&
               observed["daylight"][1]![0] === "workplane.skyDiffuse.illuminance" &&
               observed["daylight"][1]![1] === "not-run" &&
-              Array.isArray(observed["daylight"][2]!) &&
               observed["daylight"][2]!.length === 2 &&
               observed["daylight"][2]![0] === "workplane.daylight.illuminance" &&
               observed["daylight"][2]![1] === "not-run" &&
-              Array.isArray(observed["daylight"][3]!) &&
               observed["daylight"][3]!.length === 2 &&
               observed["daylight"][3]![0] === "workplane.daylightFactor" &&
               observed["daylight"][3]![1] === "not-run"
@@ -486,23 +413,12 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
                 : [],
             };
             return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 4 &&
-              Object.hasOwn(observed, "behind") &&
               typeof observed["behind"] === "number" &&
               nclose(observed["behind"], 0) &&
-              Object.hasOwn(observed, "behindWarnings") &&
-              Array.isArray(observed["behindWarnings"]) &&
               observed["behindWarnings"].length === 0 &&
-              Object.hasOwn(observed, "flush") &&
               typeof observed["flush"] === "number" &&
               nclose(observed["flush"], 0) &&
-              Object.hasOwn(observed, "flushWarnings") &&
-              Array.isArray(observed["flushWarnings"]) &&
               observed["flushWarnings"].length === 1 &&
-              Array.isArray(observed["flushWarnings"][0]!) &&
               observed["flushWarnings"][0]!.length === 2 &&
               observed["flushWarnings"][0]![0] === "luminaire-on-workplane" &&
               observed["flushWarnings"][0]![1] === "flush"
@@ -544,40 +460,27 @@ describe("AutoMovieCoreAnalysis.daylight workplanes", (): void => {
               contrast: statusOf(split, "workplane.total.contrast"),
             };
             return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 6 &&
-              Object.hasOwn(observed, "samples") &&
-              Array.isArray(observed["samples"]) &&
               observed["samples"].length === 2 &&
-              Array.isArray(observed["samples"][0]!) &&
               observed["samples"][0]!.length === 3 &&
               observed["samples"][0]![0] === "0-0" &&
               typeof observed["samples"][0]![1]! === "number" &&
               nclose(observed["samples"][0]![1]!, -0.5) &&
               typeof observed["samples"][0]![2]! === "number" &&
               nclose(observed["samples"][0]![2]!, 100) &&
-              Array.isArray(observed["samples"][1]!) &&
               observed["samples"][1]!.length === 3 &&
               observed["samples"][1]![0] === "1-0" &&
               typeof observed["samples"][1]![1]! === "number" &&
               nclose(observed["samples"][1]![1]!, 0.5) &&
               typeof observed["samples"][1]![2]! === "number" &&
               nclose(observed["samples"][1]![2]!, 0) &&
-              Object.hasOwn(observed, "mean") &&
               typeof observed["mean"] === "number" &&
               nclose(observed["mean"], 50) &&
-              Object.hasOwn(observed, "min") &&
               typeof observed["min"] === "number" &&
               nclose(observed["min"], 0) &&
-              Object.hasOwn(observed, "max") &&
               typeof observed["max"] === "number" &&
               nclose(observed["max"], 100) &&
-              Object.hasOwn(observed, "uniformity") &&
               typeof observed["uniformity"] === "number" &&
               nclose(observed["uniformity"], 0) &&
-              Object.hasOwn(observed, "contrast") &&
               observed["contrast"] === "not-run"
             );
           })(), "one shaded cell of two makes uniformity zero and contrast undefined");
@@ -1056,60 +959,36 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
             : [],
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 14 &&
-          Object.hasOwn(observed, "ids") &&
-          Array.isArray(observed["ids"]) &&
           observed["ids"].length === 2 &&
           observed["ids"][0] === "hall-envelope.thermal" &&
           observed["ids"][1] === "hall-envelope.moisture" &&
-          Object.hasOwn(observed, "domains") &&
-          Array.isArray(observed["domains"]) &&
           observed["domains"].length === 2 &&
           observed["domains"][0] === "thermal" &&
           observed["domains"][1] === "moisture" &&
-          Object.hasOwn(observed, "settings") &&
           observed["settings"] === true &&
-          Object.hasOwn(observed, "areaWeighted") &&
           typeof observed["areaWeighted"] === "number" &&
           nclose(observed["areaWeighted"], 12.5 / 12) &&
-          Object.hasOwn(observed, "worst") &&
           typeof observed["worst"] === "number" &&
           nclose(observed["worst"], 1.25) &&
-          Object.hasOwn(observed, "heatLoss") &&
           typeof observed["heatLoss"] === "number" &&
           nclose(observed["heatLoss"], 290) &&
-          Object.hasOwn(observed, "bridgeShare") &&
           typeof observed["bridgeShare"] === "number" &&
           nclose(observed["bridgeShare"], 40 / 290) &&
-          Object.hasOwn(observed, "temperatureFactor") &&
           typeof observed["temperatureFactor"] === "number" &&
           nclose(observed["temperatureFactor"], 0.875) &&
-          Object.hasOwn(observed, "surfaceMean") &&
           typeof observed["surfaceMean"] === "number" &&
           nclose(observed["surfaceMean"], 215 / 12) &&
-          Object.hasOwn(observed, "surfaceMin") &&
           typeof observed["surfaceMin"] === "number" &&
           nclose(observed["surfaceMin"], 17.5) &&
-          Object.hasOwn(observed, "solarGain") &&
           observed["solarGain"] === "unsupported" &&
-          Object.hasOwn(observed, "interstitial") &&
           observed["interstitial"] === "unsupported" &&
-          Object.hasOwn(observed, "warnings") &&
-          Array.isArray(observed["warnings"]) &&
           observed["warnings"].length === 0 &&
-          Object.hasOwn(observed, "field") &&
-          Array.isArray(observed["field"]) &&
           observed["field"].length === 2 &&
-          Array.isArray(observed["field"][0]!) &&
           observed["field"][0]!.length === 3 &&
           observed["field"][0]![0] === "wall" &&
           observed["field"][0]![1] === "envelope.surfaceTemperature" &&
           typeof observed["field"][0]![2]! === "number" &&
           nclose(observed["field"][0]![2]!, 18) &&
-          Array.isArray(observed["field"][1]!) &&
           observed["field"][1]!.length === 3 &&
           observed["field"][1]![0] === "glazing" &&
           observed["field"][1]![1] === "envelope.surfaceTemperature" &&
@@ -1183,18 +1062,10 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
             : [],
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 3 &&
-          Object.hasOwn(observed, "safe") &&
           typeof observed["safe"] === "number" &&
           nclose(observed["safe"], 0) &&
-          Object.hasOwn(observed, "atRisk") &&
           typeof observed["atRisk"] === "number" &&
           nclose(observed["atRisk"], 1) &&
-          Object.hasOwn(observed, "wetSurface") &&
-          Array.isArray(observed["wetSurface"]) &&
           observed["wetSurface"].length === 1 &&
           observed["wetSurface"][0] === "glazing"
         );
@@ -1223,20 +1094,11 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
           surface: of(isothermal.thermal, "envelope.surfaceTemperature"),
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 4 &&
-          Object.hasOwn(observed, "heatLoss") &&
           typeof observed["heatLoss"] === "number" &&
           nclose(observed["heatLoss"], 0) &&
-          Object.hasOwn(observed, "share") &&
           observed["share"] === "not-run" &&
-          Object.hasOwn(observed, "warnings") &&
-          Array.isArray(observed["warnings"]) &&
           observed["warnings"].length === 1 &&
           observed["warnings"][0] === "reverse-heat-flow" &&
-          Object.hasOwn(observed, "surface") &&
           typeof observed["surface"] === "number" &&
           nclose(observed["surface"], 5)
         );
@@ -1355,29 +1217,17 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
             : false,
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 8 &&
-          Object.hasOwn(observed, "domain") &&
           observed["domain"] === "air" &&
-          Object.hasOwn(observed, "changes") &&
           typeof observed["changes"] === "number" &&
           nclose(observed["changes"], 1.8) &&
-          Object.hasOwn(observed, "perPerson") &&
           typeof observed["perPerson"] === "number" &&
           nclose(observed["perPerson"], 12.5) &&
-          Object.hasOwn(observed, "steadyState") &&
           typeof observed["steadyState"] === "number" &&
           nclose(observed["steadyState"], 800) &&
-          Object.hasOwn(observed, "velocity") &&
           observed["velocity"] === "unsupported" &&
-          Object.hasOwn(observed, "stagnation") &&
           observed["stagnation"] === "unsupported" &&
-          Object.hasOwn(observed, "samples") &&
           Array.isArray(observed["samples"]) &&
           observed["samples"].length === 0 &&
-          Object.hasOwn(observed, "stagnationReason") &&
           observed["stagnationReason"] === true
         );
       })(), "ventilation answers the zone balance and refuses to answer the flow field");
@@ -1427,32 +1277,20 @@ describe("AutoMovieCoreAnalysis envelope and ventilation", (): void => {
             ),
         };
         return (
-          typeof observed === "object" &&
-          observed !== null &&
-          observed !== undefined &&
-          Object.keys(observed).length === 4 &&
-          Object.hasOwn(observed, "noFlow") &&
-          Array.isArray(observed["noFlow"]) &&
           observed["noFlow"].length === 3 &&
           observed["noFlow"][0] === "not-run" &&
           observed["noFlow"][1] === "not-run" &&
           observed["noFlow"][2] === "not-run" &&
-          Object.hasOwn(observed, "noOccupants") &&
-          Array.isArray(observed["noOccupants"]) &&
           observed["noOccupants"].length === 3 &&
           typeof observed["noOccupants"][0]! === "number" &&
           nclose(observed["noOccupants"][0]!, 1.8) &&
           observed["noOccupants"][1] === "not-run" &&
           typeof observed["noOccupants"][2]! === "number" &&
           nclose(observed["noOccupants"][2]!, 400) &&
-          Object.hasOwn(observed, "sealed") &&
-          Array.isArray(observed["sealed"]) &&
           observed["sealed"].length === 2 &&
           typeof observed["sealed"][0]! === "number" &&
           nclose(observed["sealed"][0]!, 0) &&
           observed["sealed"][1] === "not-run" &&
-          Object.hasOwn(observed, "sealedReasons") &&
-          Array.isArray(observed["sealedReasons"]) &&
           observed["sealedReasons"].length === 3 &&
           observed["sealedReasons"][0] === "accumulates" &&
           observed["sealedReasons"][1] === "undetermined" &&
@@ -2798,17 +2636,8 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
         required: ["acoustic"],
       });
     {
-        assert.ok(((): boolean => {
-            const observed: {
-              status: "meets" | "misses" | "incomplete";
-              gaps: IAutoMovieAnalysisGap[];
-              omitted: number;
-              acoustic: IAutoMovieAnalysisDomainRollup | undefined;
-              domains: AutoMovieAnalysisDomain[];
-              required: number;
-              stable: boolean;
-              different: boolean;
-            } = {
+        assert.deepEqual(
+            {
               status: report.status,
               gaps: report.gaps,
               omitted: report.omittedGaps,
@@ -2837,74 +2666,31 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
                   revision: "r7",
                   required: ["acoustic", "thermal"],
                 }).digest,
-            };
-            return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 8 &&
-              Object.hasOwn(observed, "status") &&
-              observed["status"] === "meets" &&
-              Object.hasOwn(observed, "gaps") &&
-              Array.isArray(observed["gaps"]) &&
-              observed["gaps"].length === 0 &&
-              Object.hasOwn(observed, "omitted") &&
-              typeof observed["omitted"] === "number" &&
-              nclose(observed["omitted"], 0, 0) &&
-              Object.hasOwn(observed, "acoustic") &&
-              typeof observed["acoustic"] === "object" &&
-              observed["acoustic"] !== null &&
-              observed["acoustic"] !== undefined &&
-              Object.keys(observed["acoustic"]).length === 11 &&
-              Object.hasOwn(observed["acoustic"], "domain") &&
-              observed["acoustic"]["domain"] === "acoustic" &&
-              Object.hasOwn(observed["acoustic"], "runs") &&
-              typeof observed["acoustic"]["runs"] === "number" &&
-              nclose(observed["acoustic"]["runs"], 1, 0) &&
-              Object.hasOwn(observed["acoustic"], "solved") &&
-              typeof observed["acoustic"]["solved"] === "number" &&
-              nclose(observed["acoustic"]["solved"], 1, 0) &&
-              Object.hasOwn(observed["acoustic"], "unsupported") &&
-              typeof observed["acoustic"]["unsupported"] === "number" &&
-              nclose(observed["acoustic"]["unsupported"], 0, 0) &&
-              Object.hasOwn(observed["acoustic"], "notRun") &&
-              typeof observed["acoustic"]["notRun"] === "number" &&
-              nclose(observed["acoustic"]["notRun"], 0, 0) &&
-              Object.hasOwn(observed["acoustic"], "stale") &&
-              typeof observed["acoustic"]["stale"] === "number" &&
-              nclose(observed["acoustic"]["stale"], 0, 0) &&
-              Object.hasOwn(observed["acoustic"], "metrics") &&
-              typeof observed["acoustic"]["metrics"] === "number" &&
-              nclose(observed["acoustic"]["metrics"], 1, 0) &&
-              Object.hasOwn(observed["acoustic"], "measured") &&
-              typeof observed["acoustic"]["measured"] === "number" &&
-              nclose(observed["acoustic"]["measured"], 1, 0) &&
-              Object.hasOwn(observed["acoustic"], "meets") &&
-              typeof observed["acoustic"]["meets"] === "number" &&
-              nclose(observed["acoustic"]["meets"], 1) &&
-              Object.hasOwn(observed["acoustic"], "misses") &&
-              typeof observed["acoustic"]["misses"] === "number" &&
-              nclose(observed["acoustic"]["misses"], 0) &&
-              Object.hasOwn(observed["acoustic"], "required") &&
-              observed["acoustic"]["required"] === true &&
-              Object.hasOwn(observed, "domains") &&
-              Array.isArray(observed["domains"]) &&
-              observed["domains"].length === 6 &&
-              observed["domains"][0] === "daylight" &&
-              observed["domains"][1] === "artificial-light" &&
-              observed["domains"][2] === "thermal" &&
-              observed["domains"][3] === "moisture" &&
-              observed["domains"][4] === "air" &&
-              observed["domains"][5] === "acoustic" &&
-              Object.hasOwn(observed, "required") &&
-              typeof observed["required"] === "number" &&
-              nclose(observed["required"], 1, 0) &&
-              Object.hasOwn(observed, "stable") &&
-              observed["stable"] === true &&
-              Object.hasOwn(observed, "different") &&
-              observed["different"] === true
-            );
-          })(), "a report meets only when the required domain answered this revision");
+            },
+            {
+              status: "meets",
+              gaps: [],
+              omitted: 0,
+              acoustic: {
+                domain: "acoustic",
+                runs: 1,
+                solved: 1,
+                unsupported: 0,
+                notRun: 0,
+                stale: 0,
+                metrics: 1,
+                measured: 1,
+                meets: 1,
+                misses: 0,
+                required: true,
+              },
+              domains: ["daylight", "artificial-light", "thermal", "moisture", "air", "acoustic"],
+              required: 1,
+              stable: true,
+              different: true,
+            },
+            "a report meets only when the required domain answered this revision",
+          );
         const missing: IAutoMovieAnalysisReport =
           AutoMovieCoreAnalysis.summarizeAnalysis({
             runs: [clean],
@@ -2982,35 +2768,8 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
             revision: "r7",
             required: ["acoustic"],
           });
-        assert.ok(((): boolean => {
-            const observed: {
-              missing: ((string | null)[][] | "meets" | "misses" | "incomplete")[];
-              stale: (
-                | number
-                | boolean
-                | "meets"
-                | "misses"
-                | "incomplete"
-                | undefined
-              )[];
-              refused: (
-                | number
-                | "meets"
-                | "misses"
-                | "incomplete"
-                | ("unsupported" | "not-run")[]
-                | undefined
-              )[];
-              gapped: (
-                | number
-                | (string | null)[][]
-                | "meets"
-                | "misses"
-                | "incomplete"
-                | undefined
-              )[];
-              failing: (number | "meets" | "misses" | "incomplete")[];
-            } = {
+        assert.deepEqual(
+            {
               missing: [
                 missing.status,
                 missing.gaps.map(
@@ -3056,66 +2815,23 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
                 )?.measured,
               ],
               failing: [failing.status, failing.gaps.length],
-            };
-            return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 5 &&
-              Object.hasOwn(observed, "missing") &&
-              Array.isArray(observed["missing"]) &&
-              observed["missing"].length === 2 &&
-              observed["missing"][0] === "incomplete" &&
-              Array.isArray(observed["missing"][1]!) &&
-              observed["missing"][1]!.length === 1 &&
-              Array.isArray(observed["missing"][1]![0]!) &&
-              observed["missing"][1]![0]!.length === 3 &&
-              observed["missing"][1]![0]![0] === "air" &&
-              observed["missing"][1]![0]![1] === null &&
-              observed["missing"][1]![0]![2] === "not-run" &&
-              Object.hasOwn(observed, "stale") &&
-              Array.isArray(observed["stale"]) &&
-              observed["stale"].length === 3 &&
-              observed["stale"][0] === "incomplete" &&
-              typeof observed["stale"][1]! === "number" &&
-              nclose(observed["stale"][1]!, 1) &&
-              observed["stale"][2] === true &&
-              Object.hasOwn(observed, "refused") &&
-              Array.isArray(observed["refused"]) &&
-              observed["refused"].length === 4 &&
-              observed["refused"][0] === "incomplete" &&
-              typeof observed["refused"][1]! === "number" &&
-              nclose(observed["refused"][1]!, 1) &&
-              typeof observed["refused"][2]! === "number" &&
-              nclose(observed["refused"][2]!, 1) &&
-              Array.isArray(observed["refused"][3]!) &&
-              observed["refused"][3]!.length === 2 &&
-              observed["refused"][3]![0] === "unsupported" &&
-              observed["refused"][3]![1] === "not-run" &&
-              Object.hasOwn(observed, "gapped") &&
-              Array.isArray(observed["gapped"]) &&
-              observed["gapped"].length === 3 &&
-              observed["gapped"][0] === "incomplete" &&
-              Array.isArray(observed["gapped"][1]!) &&
-              observed["gapped"][1]!.length === 2 &&
-              Array.isArray(observed["gapped"][1]![0]!) &&
-              observed["gapped"][1]![0]!.length === 2 &&
-              observed["gapped"][1]![0]![0] === "room.speechTransmissionIndex" &&
-              observed["gapped"][1]![0]![1] === "not-run" &&
-              Array.isArray(observed["gapped"][1]![1]!) &&
-              observed["gapped"][1]![1]!.length === 2 &&
-              observed["gapped"][1]![1]![0] === "room.impulseResponse" &&
-              observed["gapped"][1]![1]![1] === "unsupported" &&
-              typeof observed["gapped"][2]! === "number" &&
-              nclose(observed["gapped"][2]!, 1) &&
-              Object.hasOwn(observed, "failing") &&
-              Array.isArray(observed["failing"]) &&
-              observed["failing"].length === 2 &&
-              observed["failing"][0] === "misses" &&
-              typeof observed["failing"][1]! === "number" &&
-              nclose(observed["failing"][1]!, 1)
-            );
-          })(), "a missing, stale, refused or gapped answer is incomplete, and a miss outranks it");
+            },
+            {
+              missing: ["incomplete", [["air", null, "not-run"]]],
+              stale: ["incomplete", 1, true],
+              refused: ["incomplete", 1, 1, ["unsupported", "not-run"]],
+              gapped: [
+                "incomplete",
+                [
+                  ["room.speechTransmissionIndex", "not-run"],
+                  ["room.impulseResponse", "unsupported"],
+                ],
+                1,
+              ],
+              failing: ["misses", 1],
+            },
+            "a missing, stale, refused or gapped answer is incomplete, and a miss outranks it",
+          );
         const crowded: IAutoMovieAnalysisReport =
           AutoMovieCoreAnalysis.summarizeAnalysis({
             runs: Array.from(
@@ -3134,35 +2850,17 @@ describe("AutoMovieCoreAnalysis run contract", (): void => {
             required: ["acoustic"],
             maxGaps: 2,
           });
-        assert.ok(((): boolean => {
-            const observed: {
-              listed: (string | null)[];
-              omitted: number;
-              status: "meets" | "misses" | "incomplete";
-            } = {
-              listed: crowded.gaps.map(
-                (entry: IAutoMovieAnalysisGap): string | null => entry.run,
-              ),
-              omitted: crowded.omittedGaps,
-              status: crowded.status,
-            };
-            return (
-              typeof observed === "object" &&
-              observed !== null &&
-              observed !== undefined &&
-              Object.keys(observed).length === 3 &&
-              Object.hasOwn(observed, "listed") &&
-              Array.isArray(observed["listed"]) &&
-              observed["listed"].length === 2 &&
-              observed["listed"][0] === "skip-0" &&
-              observed["listed"][1] === "skip-1" &&
-              Object.hasOwn(observed, "omitted") &&
-              typeof observed["omitted"] === "number" &&
-              nclose(observed["omitted"], 3, 0) &&
-              Object.hasOwn(observed, "status") &&
-              observed["status"] === "incomplete"
-            );
-          })(), "the report bounds its gap list and counts the rest");
+        assert.deepEqual(
+          {
+            listed: crowded.gaps.map(
+              (entry: IAutoMovieAnalysisGap): string | null => entry.run,
+            ),
+            omitted: crowded.omittedGaps,
+            status: crowded.status,
+          },
+          { listed: ["skip-0", "skip-1"], omitted: 3, status: "incomplete" },
+          "the report bounds its gap list and counts the rest",
+        );
         function refusal(reason: string, remedy: string): string {
           return AutoMovieCoreAnalysis.summarizeAnalysis({
             runs: [
