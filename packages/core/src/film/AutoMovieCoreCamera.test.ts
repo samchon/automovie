@@ -1501,6 +1501,72 @@ describe("AutoMovieCoreCamera.prepareResolveCameraAt", (): void => {
     }
   });
 
+  /**
+   * A malformed selected track is refused at its own clip path, as an
+   * unrelated one is. The rotation is track 0 and the translation track 2.
+   */
+  test("reports admission faults on the selected camera tracks at their clip paths", (): void => {
+    const clip: IAutoMovieClip = move("linear", "none");
+    for (const index of [0, 2]) {
+      const track: IAutoMovieTrack = clip.tracks[index]!;
+      const cases: [IAutoMovieTrack, string][] = [
+        [{ ...track, times: [0.25, 0.25, 2] }, "times[1]"],
+        [{ ...track, values: [0] }, "values"],
+      ];
+      for (const [broken, field] of cases) {
+        const tracks: IAutoMovieTrack[] = clip.tracks.map(
+          (other: IAutoMovieTrack, i: number): IAutoMovieTrack => (i === index ? broken : other),
+        );
+        assert.throws(
+          (): ReturnType<typeof prepareResolveCameraAt> =>
+            prepareResolveCameraAt(camera().transform, { ...clip, tracks }, "cam", "$shot.move"),
+          (error: unknown): boolean =>
+            error instanceof ClipPlaybackInputError &&
+            error.path === `$shot.move.tracks[${index}].${field}`,
+          `track ${index} ${field}`,
+        );
+      }
+    }
+  });
+
+  /**
+   * At a time that is not a finite second, the camera answers as the full
+   * clip sampler does: the same refusal, or the same values, NaN included.
+   */
+  test("answers invalid times as full playback does", (): void => {
+    const live: IAutoMovieCamera = camera();
+    function attempt<T>(read: () => T): { value: T } | { error: string } {
+      try {
+        return { value: read() };
+      } catch (error: unknown) {
+        return { error: error instanceof Error ? error.message : String(error) };
+      }
+    }
+    for (const loop of ["none", "repeat", "mirror"] as const) {
+      const clip: IAutoMovieClip = move("linear", loop);
+      const read: ReturnType<typeof prepareResolveCameraAt> =
+        AutoMovieCoreCamera.prepareResolveCameraAt(live.transform, clip, live.id);
+      const full: ReturnType<typeof AutoMovieCoreSequence.prepareSampleClip> =
+        AutoMovieCoreSequence.prepareSampleClip(clip);
+      for (const t of [NaN, Infinity, -Infinity]) {
+        const expected = attempt((): IAutoMovieSampledChannel[] => full.sample(t));
+        const actual = attempt((): IAutoMovieResolvedCamera => read(t));
+        if ("error" in expected) {
+          assert.deepEqual(actual, expected, `${loop} at ${t}: the same refusal`);
+          continue;
+        }
+        assert.ok("value" in actual, `${loop} at ${t}: ${"error" in actual ? actual.error : ""}`);
+        const q: number[] = expected.value[0]!.value;
+        const p: number[] = expected.value[2]!.value;
+        for (const [i, axis] of (["x", "y", "z", "w"] as const).entries()) {
+          assert.ok(Object.is(actual.value.rotation[axis], q[i]), `${loop} at ${t}: rotation.${axis}`);
+          if (axis !== "w")
+            assert.ok(Object.is(actual.value.position[axis], p[i]), `${loop} at ${t}: position.${axis}`);
+        }
+      }
+    }
+  });
+
   const HEIGHT: number = 1.7;
 
   const ASPECT: number = 16 / 9;
