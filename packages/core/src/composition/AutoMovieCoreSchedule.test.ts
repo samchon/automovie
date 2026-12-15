@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieIntent, IAutoMovieMeasureSchedule, IAutoMovieMotionError, IAutoMovieSchedule, IAutoMovieScheduleEntry, IAutoMovieScheduleLaws } from "@automovie/interface";
+import type { IAutoMovieCheckLegality, IAutoMovieEvaluateSchedule, IAutoMovieIntent, IAutoMovieMeasureSchedule, IAutoMovieMotionError, IAutoMovieSchedule, IAutoMovieScheduleCue, IAutoMovieScheduleEntry, IAutoMovieScheduleLaws } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { AutoMovieCoreComposition } from "./AutoMovieCoreComposition";
 import { AutoMovieCoreSchedule } from "./AutoMovieCoreSchedule";
@@ -297,6 +297,59 @@ describe("AutoMovieCoreSchedule.measure", (): void => {
 });
 
 describe("AutoMovieCoreSchedule played cues", (): void => {
+  test("nested readers reuse admitted anchors and stop at the requested occurrence", (): void => {
+    let reads: number = 0;
+    let admittedReads: number = 0;
+    let admitted: boolean = false;
+    const source: IAutoMovieIntent = {
+      subject: "carrier",
+      capability: "move",
+      get anchor(): string {
+        if (admitted) ++admittedReads;
+        return "route";
+      },
+    };
+    const laws: IAutoMovieScheduleLaws = {
+      timing(intent: IAutoMovieIntent): ReturnType<IAutoMovieScheduleLaws["timing"]> {
+        if (intent !== source) admitted = true;
+        return { success: true, value: { duration: 8 } };
+      },
+      cues: {
+        signals: ["mark", "stop", "stop", "later"].map(
+          (name: string, index: number): IAutoMovieScheduleCue => ({
+            get name(): string {
+              ++reads;
+              return name;
+            },
+            time: index + 1,
+          }),
+        ),
+      },
+    };
+    function reader(subject: string, index: number): IAutoMovieIntent {
+      return {
+        subject,
+        capability: "follow",
+        until: { type: "anchor-event", of: "signals", event: "stop", index },
+      };
+    }
+    const placed: AutoMovieCoreSchedule.PlacementResult =
+      AutoMovieCoreSchedule.resolveResult(
+        AutoMovieCoreComposition.parallel(
+          source,
+          AutoMovieCoreComposition.parallel(reader("left", 0), reader("right", 1)),
+          AutoMovieCoreComposition.at("route", { subject: "other", capability: "follow" }),
+        ),
+        laws,
+      );
+    assert.ok(placed.success);
+    assert.deepEqual(placed.value.entries.map(
+      (entry: IAutoMovieScheduleEntry): number => entry.end,
+    ), [8, 2, 3, 8]);
+    assert.equal(admittedReads, 0);
+    assert.equal(reads, 2 + 3);
+  });
+
   /**
    * Action anchors cue their played events on the film clock.
    *

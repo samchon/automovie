@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISchedulePlacementWalk";
+import { findPlacedIntent } from "../internal/schedule-placement/findPlacedIntent";
 import { prepareScheduleCut } from "../internal/schedule-placement/prepareScheduleCut";
 import { refuseSchedulePlacement } from "../internal/schedule-placement/refuseSchedulePlacement";
 import { AutoMovieCoreScheduleWalk } from "./AutoMovieCoreScheduleWalk";
@@ -183,7 +184,11 @@ export namespace AutoMovieCoreSchedulePlace {
         ...(state.value === undefined ? {} : { state: state.value }),
       });
       walk.last = draft.index;
-      if (intent.anchor !== undefined) walk.anchored.push(draft);
+      const anchor: string | undefined = intent.anchor;
+      if (anchor !== undefined) {
+        walk.anchored.push(draft);
+        walk.placedByAnchor?.set(anchor, draft);
+      }
       return { success: true, value: draft.end };
     };
   }
@@ -354,25 +359,23 @@ export namespace AutoMovieCoreSchedulePlace {
     first: IAutoMovieIntent | undefined,
   ): IResume {
     return (start: number, before: number, end: number): number => {
+      if (before === 0 || first === undefined || end > start)
+        return Math.max(start, end);
       // A law's demand may place another part's entries among the part's own
       // (`IAutoMovieScheduleContext.demand`), so the part is found by its intent.
-      const placed: IAutoMovieScheduleEntry | undefined = walk.entries.find(
-        (e: IAutoMovieScheduleEntry, i: number): boolean =>
-          i >= before && e.intent === first,
-      );
-      const cut: boolean =
-        first !== undefined &&
-        placed !== undefined &&
-        walk.entries
-          .slice(0, before)
-          .some(
-            (e: IAutoMovieScheduleEntry): boolean =>
-              e.subject === first.subject &&
-              e.end === start &&
-              e.start <= placed.start &&
-              placed.start < e.end,
-          );
-      return cut ? end : Math.max(start, end);
+      const placed: IAutoMovieScheduleEntry | undefined =
+        findPlacedIntent(walk.entries, before, first);
+      if (placed !== undefined && placed.start < start)
+        for (let i: number = 0; i < before; ++i) {
+          const entry: IAutoMovieScheduleEntry = walk.entries[i]!;
+          if (
+            entry.subject === first.subject &&
+            entry.end === start &&
+            entry.start <= placed.start
+          )
+            return end;
+        }
+      return Math.max(start, end);
     };
   }
 }

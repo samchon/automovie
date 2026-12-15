@@ -20,9 +20,19 @@ Every pose still admits every joint in order, even with no selected bone. Automa
 
 [Issue #5200](https://github.com/samchon/automovie/issues/5200) follows [Godot's track binding](https://github.com/godotengine/godot/blob/7c97c297793ce4711679491d34693a5719a79ebe/scene/animation/animation_mixer.cpp#L642-L659). [Clip preparation](../../packages/core/src/internal/keyframes/clip-playback/prepareTracks.ts) still admits every track in order and prepares all interpolants. The [camera reader](../../packages/core/src/internal/camera-moves/bindCameraTracks.ts) retains the selected translation and rotation readers, their clocks and the clip time normalizer. A track with fewer than three keys needs no segment search. Missing channels borrow their staged objects. Even with no matching track, a non-null clip passes the query through the same normalizer as full playback. The null clip bypasses it.
 
+## Schedule reads in nested groups
+
+The [rowing scene](../../gallery/src/scenes/data/SCENES_PLANNED.ts) places two seated riders. Each ride ends at the stop event of the scull trajectory. [Cut placement](../../packages/core/src/internal/schedule-placement/prepareScheduleCut.ts) reads that event through the [schedule walk](../../packages/core/src/composition/AutoMovieCoreScheduleWalk.ts). The scene also samples the moving carrier. [Run 49477447920](https://github.com/samchon/automovie/actions/runs/49477447920) does not isolate the cost of these operations or implicate camera and retarget readers.
+
+The [resolver](../../packages/core/src/composition/AutoMovieCoreSchedule.ts) indexes admitted anchors for one walk. It publishes an entry after the second duplicate check because a callback may demand another placement. The two duplicate checks formerly read A(A − 1) prior anchor names for A distinct successful anchors. A plain caller-managed walk still scans its mutable array. The index does not cache realized ends, cue callbacks or event times.
+
+The [Blender dependency evaluator](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/depsgraph/intern/eval/deg_eval.cc#L145-L170) tracks outstanding dependencies. Here the subject bucket retains pending and placing parts until completion. One [ordered pass](../../packages/core/src/internal/schedule-placement/firstOpenSchedulePart.ts) remembers the first placing part for horizon fallback while giving pending parts priority. A nested demand without pending parts reports a cycle if the bucket remains. Resuming an aligned part searches [only new entries](../../packages/core/src/internal/schedule-placement/findPlacedIntent.ts) for its leading intent. Earlier entries can still establish an interruption when the new action starts before the cursor.
+
+The [nested cue fixture](../../packages/core/src/composition/AutoMovieCoreSchedule.test.ts) requests the second and third items in a four-event track. The two lookups need five name reads in total. Two full scans per lookup previously required sixteen. The [status](../../packages/core/src/internal/schedule-placement/firstOpenSchedulePart.test.ts) and [suffix](../../packages/core/src/internal/schedule-placement/findPlacedIntent.test.ts) fixtures count each visited part and entry. These schedule checks await execution.
+
 ## Verification
 
-These are expected operation counts from the fixtures, pending execution. [Run 49462658798](https://github.com/samchon/automovie/actions/runs/49462658798) at `bb709b98b4` predates these changes and reports whole takes. It cannot establish either change's elapsed time.
+The six targeted retarget and camera files passed 31 tests at `84c276b886`. [Run 49462658798](https://github.com/samchon/automovie/actions/runs/49462658798) at `bb709b98b4` predates these changes and reports whole takes. It cannot establish either change's elapsed time.
 
 | Fixture | Full evaluation | Selected evaluation |
 | --- | --- | --- |

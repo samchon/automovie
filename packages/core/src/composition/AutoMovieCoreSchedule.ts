@@ -16,6 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import type { ISchedulePlacementWalk } from "../internal/schedule-placement/ISchedulePlacementWalk";
+import { findPlacedIntent } from "../internal/schedule-placement/findPlacedIntent";
+import { firstOpenSchedulePart } from "../internal/schedule-placement/firstOpenSchedulePart";
 import { AutoMovieCoreSchedulePlace } from "./AutoMovieCoreSchedulePlace";
 import { AutoMovieCoreScheduleWalk } from "./AutoMovieCoreScheduleWalk";
 
@@ -360,6 +362,7 @@ export namespace AutoMovieCoreSchedule {
       reserveIndex: (): number => nextIndex++,
       bySubject: new Map(),
       byAnchor: new Map(),
+      placedByAnchor: new Map(),
       placing: [],
       demanding: 0,
     };
@@ -561,8 +564,7 @@ export namespace AutoMovieCoreSchedule {
    */
   function horizon(walk: IWalking, subject: string): number | undefined {
     const next: IAutoMovieSchedulePart | undefined =
-      first(walk.bySubject, subject, "pending") ??
-      first(walk.bySubject, subject, "placing");
+      firstOpenSchedulePart(walk.bySubject.get(subject), true);
     return next?.progress?.at ?? next?.start;
   }
 
@@ -574,7 +576,7 @@ export namespace AutoMovieCoreSchedule {
     anchor: string,
   ): IAutoMovieResult<IAutoMovieScheduleContext.Demand, PlacementError, null> {
     const next: IAutoMovieSchedulePart | undefined =
-      first(walk.byAnchor, anchor, "pending");
+      firstOpenSchedulePart(walk.byAnchor.get(anchor));
     if (next === undefined) return { success: true, value: "none" };
     ++walk.demanding;
     try {
@@ -594,7 +596,7 @@ export namespace AutoMovieCoreSchedule {
     through?: number,
   ): IAutoMovieResult<IAutoMovieScheduleContext.Demand, PlacementError, null> {
     const next: IAutoMovieSchedulePart | undefined =
-      first(walk.bySubject, subject, "pending");
+      firstOpenSchedulePart(walk.bySubject.get(subject));
     // A part that waits on an anchor a part being placed declares (`waits`)
     // has only its leading actions that do not wait placed (`placePrefix`);
     // past them the two read each other.
@@ -620,8 +622,9 @@ export namespace AutoMovieCoreSchedule {
         --walk.demanding;
       }
     }
-    const cycle: boolean = walk.demanding > 0 &&
-      first(walk.bySubject, subject, "placing") !== undefined;
+    // Completed parts leave the index immediately. With no pending part,
+    // any remaining part for this subject is being placed.
+    const cycle: boolean = walk.demanding > 0 && walk.bySubject.has(subject);
     return { success: true, value: cycle ? "cycle" : "none" };
   }
 
@@ -674,9 +677,7 @@ export namespace AutoMovieCoreSchedule {
             : undefined
           : progress.cut === undefined
             ? undefined
-            : walk.entries.find(
-                (entry, i): boolean => i >= first && entry.intent === leading,
-              );
+            : findPlacedIntent(walk.entries, first, leading);
         if (own === undefined && walk.entries.length === first) continue;
         if (progress.cut !== undefined && own !== undefined)
           walk.interrupted[progress.cut] = own.index;
@@ -992,18 +993,6 @@ export namespace AutoMovieCoreSchedule {
       }
       bucket.add(part);
     }
-  }
-
-  /** An interrupted prefix returns to pending in its original position. */
-  function first(
-    index: PartIndex,
-    key: string,
-    status: AutoMovieSchedulePartStatus,
-  ): IAutoMovieSchedulePart | undefined {
-    const bucket: Set<IAutoMovieSchedulePart> | undefined = index.get(key);
-    if (bucket !== undefined)
-      for (const part of bucket) if (part.status === status) return part;
-    return undefined;
   }
 
   /** Only completed parts leave the demand indexes. */

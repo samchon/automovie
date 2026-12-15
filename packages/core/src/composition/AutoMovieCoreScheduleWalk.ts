@@ -142,9 +142,10 @@ export namespace AutoMovieCoreScheduleWalk {
    * @returns The entry, or undefined while none is placed.
    */
   export function anchored(
-    walk: IAutoMovieScheduleWalk.IWalk,
+    walk: IAutoMovieScheduleWalk.IWalk & Pick<ISchedulePlacementWalk, "placedByAnchor">,
     anchor: string,
   ): IAutoMovieScheduleEntry | undefined {
+    if (walk.placedByAnchor !== undefined) return walk.placedByAnchor.get(anchor);
     return walk.anchored.find(
       (entry: IAutoMovieScheduleEntry): boolean =>
         entry.intent.anchor === anchor,
@@ -184,13 +185,16 @@ export namespace AutoMovieCoreScheduleWalk {
     index: number,
     by: IAutoMovieIntent | undefined,
   ): IAutoMovieResult<number, IAutoMovieScheduleError, null> {
-    const same: IAutoMovieScheduleCue[] = events.filter(
-      (e: IAutoMovieScheduleCue): boolean => e.name === name,
-    );
-    const names: string[] = events
-      .map((e: IAutoMovieScheduleCue): string => e.name)
-      .filter((event, at, list): boolean => list.indexOf(event) === at);
-    if (same.length === 0)
+    let count: number = 0;
+    for (const event of events) {
+      if (event.name !== name) continue;
+      if (count === index) return { success: true, value: event.time };
+      ++count;
+    }
+    if (count === 0) {
+      const names: string[] = [...new Set(events.map(
+        (event: IAutoMovieScheduleCue): string => event.name,
+      ))];
       return refuseSchedulePlacement(
         walk.site!(),
         `${of} has no event ${name}; its events are ${names.join(", ") || "none"}`,
@@ -203,23 +207,22 @@ export namespace AutoMovieCoreScheduleWalk {
           alternatives: names,
         },
       );
-    const found: IAutoMovieScheduleCue | undefined = same[index];
-    if (found === undefined)
-      return refuseSchedulePlacement(
-        walk.site!(),
-        `${of} has ${same.length} ${name} events, so index ${index} names none (the first is 0)`,
-        {
-          kind: "index",
-          subject: by?.subject,
-          capability: by?.capability,
-          of,
-          value: index,
-          alternatives: same.map(
-            (_: IAutoMovieScheduleCue, i: number): string => String(i),
-          ),
-        },
-      );
-    return { success: true, value: found.time };
+    }
+    return refuseSchedulePlacement(
+      walk.site!(),
+      `${of} has ${count} ${name} events, so index ${index} names none (the first is 0)`,
+      {
+        kind: "index",
+        subject: by?.subject,
+        capability: by?.capability,
+        of,
+        value: index,
+        alternatives: Array.from(
+          { length: count },
+          (_: unknown, i: number): string => String(i),
+        ),
+      },
+    );
   }
 
   /**
