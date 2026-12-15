@@ -24,7 +24,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import type { Pose as SitCarriedPose } from "../../action-preparation/sit-carried/Pose";
 import { prepare as sitCarriedPrepare } from "../../action-preparation/sit-carried/prepare";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
@@ -1112,7 +1111,7 @@ export function HumanMountOnPlan(
         );
 
   // The swung legs and the hands are laid as trajectories over the climb (`HumanMountOnTrajectories`).
-  const planned: IAutoMovieMotionHumanActionPlan = HumanMountOnTrajectories({
+  const resolved: ReturnType<typeof HumanMountOnTrajectories> = HumanMountOnTrajectories({
     body,
     plan: mounted,
     pose: context.entry.pose,
@@ -1129,12 +1128,6 @@ export function HumanMountOnPlan(
     swing: (side: AutoMovieHumanSide): IHumanSwungLegSwing | null =>
       side === push && keys !== null ? null : swingOf(side),
   });
-  // The arms depend only on the rider's own displayed thighs. Resolve
-  // their admission before the seating clock exposes any contact. Keep
-  // the resolved plan so placement never repeats the arm solve.
-  const resolved: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
-    planned,
-  );
   if (!resolved.success)
     return withContactWarnings({ ...resolved, value: null }, { warnings });
   warnings.push(...(resolved.warnings ?? []));

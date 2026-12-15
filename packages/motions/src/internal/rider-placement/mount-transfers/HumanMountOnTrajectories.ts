@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
+import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { readHumanArmFrameGrid } from "../../arm-trajectory/readHumanArmFrameGrid";
@@ -44,7 +45,7 @@ import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHan
  */
 export function HumanMountOnTrajectories(
   props: IHumanMountOnTrajectoriesProps,
-): IAutoMovieMotionHumanActionPlan {
+): ReturnType<typeof readPreparedHumanPlan> {
   const { body, climb, crossing, duration }: IHumanMountOnTrajectoriesProps =
     props;
   const swung: IAutoMovieMotionHumanActionPlan = humanSwungLegPlan(
@@ -127,23 +128,27 @@ export function HumanMountOnTrajectories(
     return { point: free.position, rotation: free.rotation, bend: free.pole! };
   }
   const opened: IAutoMovieHumanLimbGoal | undefined = via === undefined ? undefined : open(via);
-  function prepareBearing(
-    read: IAutoMovieMotionHumanActionPlan.Read,
-  ): IAutoMovieMotionHumanActionPlan.Read {
-    return (...args: Parameters<typeof read>): ReturnType<typeof read> => {
-      const seated: IAutoMovieMotionHumanPosture = arms(read(...args), 1);
-      if (opened === undefined || args[0] !== via) return seated;
-      return { ...seated, limbs: { ...seated.limbs, [`${side}Arm`]: opened } };
-    };
+  // The mount defines its lower body solely by local time. At each requested
+  // station resolve both thighs once for the arm bases and their goals.
+  let stations: Map<number, IAutoMovieMotionHumanPosture> | undefined = new Map();
+  function station(t: number): IAutoMovieMotionHumanPosture {
+    const prepared: IAutoMovieMotionHumanPosture | undefined = stations?.get(t);
+    if (prepared !== undefined) return prepared;
+    const seated: IAutoMovieMotionHumanPosture = arms(swung.posture(t), 1);
+    const result: IAutoMovieMotionHumanPosture = opened === undefined || t !== via
+      ? seated
+      : { ...seated, limbs: { ...seated.limbs, [`${side}Arm`]: opened } };
+    stations?.set(t, result);
+    return result;
   }
   const bearing: IAutoMovieMotionHumanActionPlan = {
     ...swung,
-    posture: prepareBearing(swung.posture),
+    posture: station,
     preparePosture: (channels): IAutoMovieMotionHumanActionPlan.Read => {
+      if (channels.includes("leftArm") || channels.includes("rightArm"))
+        return station;
       const read: IAutoMovieMotionHumanActionPlan.Read =
         swung.preparePosture?.(channels) ?? swung.posture;
-      if (channels.includes("leftArm") || channels.includes("rightArm"))
-        return prepareBearing(read);
       // An arm solver reading its base replaces the wrist goals itself.
       // Only the finger channels still need the flattened hand shape.
       if (!channels.includes("leftHand") && !channels.includes("rightHand"))
@@ -158,7 +163,7 @@ export function HumanMountOnTrajectories(
   // problem each, rather than as one problem of both arms
   // (`IAutoMovieMotionHumanArmCarry.beside`), several times the work.
   const rest: IAutoMovieMotionHumanArmPlanned.ISpan = span(side);
-  return trajectoryArmGoal({
+  const planned: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context: { body, entry: { pose: props.pose } },
     plan: bearing,
     side,
@@ -188,4 +193,8 @@ export function HumanMountOnTrajectories(
       },
     ],
   });
+  const result: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(planned);
+  // Playback follows the current seat and stirrups, including after a refusal.
+  stations = undefined;
+  return result;
 }

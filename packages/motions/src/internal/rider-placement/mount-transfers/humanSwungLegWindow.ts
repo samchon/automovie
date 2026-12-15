@@ -59,21 +59,24 @@ export function humanSwungLegWindow(
     prepareResolveHumanPosture(body);
   const written: ReturnType<typeof prepareWrittenHumanSeeds> =
     prepareWrittenHumanSeeds(body);
-  const readBones: ReturnType<typeof preparePoseBones> =
-    preparePoseBones(body);
+  const sockets: IAutoMovieMotionHumanBody["surfaces"]["sockets"] =
+    body.surfaces.sockets;
+  const readBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    side === "left"
+      ? [sockets.heelLeft.bone, sockets.ballLeft.bone, sockets.toeLeft.bone]
+      : [sockets.heelRight.bone, sockets.ballRight.bone, sockets.toeRight.bone],
+  );
   const socketsOf: ReturnType<typeof prepareHumanFootSockets> =
     prepareHumanFootSockets(body, side);
-  // One frame's fit: the joints, the seeds the next frame continues and the
-  // lowest of its sole sockets, world metres.
-  const fitted = (
-    t: number,
+  function fitted(
+    posture: IAutoMovieMotionHumanPosture,
     seeds: Fitted,
-  ): { joints: IHumanSwungLegJoints; seeds: Fitted; low: number } => {
+  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
     // Every limb continues the frame before's fit of it; on the first frame
     // the other limbs are placed at the swivels their written joints give
     // (`writtenHumanSeeds`) and the swung leg is fitted cold, so no frame
     // sweeps another limb's goal afresh.
-    const posture: IAutoMovieMotionHumanPosture = asked(t);
     const near: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> =
       {};
     if (seeds === undefined) {
@@ -95,23 +98,8 @@ export function humanSwungLegWindow(
             ...seed,
             tolerance: AutoMovieCoreHingedArmSwivel.RESOLUTION,
           };
-    const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolve(posture, { near });
-    return {
-      joints: humanSwungLegAngles(side, solved.pose),
-      seeds: solved.seeds,
-      low: Math.min(
-        ...socketsOf(readBones(solved.pose)).map(
-          (socket: IAutoMovieMotionHumanFoot.ISocket): number =>
-            socket.point.y,
-        ),
-      ),
-    };
-  };
-  const times: number[] = [];
-  for (let t: number = swing[0]; t < swing[1]; t += HUMAN_ARM_PLANNED_STEP)
-    times.push(t);
-  times.push(swing[1]);
+    return resolve(posture, { near });
+  }
   // The hips and the knee, each axis's bounds, fixed by the leg.
   function atBound(
     value: number,
@@ -144,53 +132,65 @@ export function humanSwungLegWindow(
     for (const pinned of pins) if (pinned(joints)) return true;
     return false;
   }
-  // The frames fit in order, each continuing the fit before it, and the
-  // first frame pinned at a bound and the first lifted off the floor are
-  // noted as they are fitted.
+  // Keep the last candidate for release until the first lift or pin.
+  // A pin chooses its predecessor even if that same instant also lifts.
+  // Continue the seeds through landing, but no later sole can change release.
   let seeds: Fitted = undefined;
-  const fits: IHumanSwungLegJoints[] = [];
-  // The lowest sole socket of the first fitted frame, world metres.
-  let floor: number = 0;
-  let pinnedAt: number = -1;
-  let lifted: number = -1;
-  for (const [i, t] of times.entries()) {
-    const fit = fitted(t, seeds);
-    seeds = fit.seeds;
-    fits.push(fit.joints);
-    if (i === 0) floor = fit.low;
-    if (pinnedAt < 0 && isPinned(fit.joints)) pinnedAt = i;
-    if (lifted < 0 && fit.low - floor > HUMAN_FOOT_BEARING) lifted = i;
-  }
-  // A trajectory that leaves the range anywhere is keyed from the frame its
-  // foot has lifted off the floor it left, every sole socket higher than
-  // the audit reads on it (`HUMAN_FOOT_BEARING`), to the landing: a joint
-  // curve from the leave itself would slide the sole still on the floor,
-  // and a window opened later, where the trajectory first reaches the range,
-  // would take its first key from a trajectory already bent the wrong way.
-  if (pinnedAt < 0) return null;
-  const open: number = Math.min(
-    lifted < 0 ? pinnedAt : lifted,
-    Math.max(0, pinnedAt - 1),
-  );
-  const start: number = times[open]!;
+  let floor: number | undefined;
+  let pinned: boolean = false;
+  let lifted: boolean = false;
+  let start: number = swing[0];
+  let from: IHumanSwungLegJoints | undefined;
   const end: number = swing[1];
-  if (end <= start) return null;
+  let landing: IAutoMovieMotionHumanPosture;
+  let last: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
+  for (let t: number = start; ; t = Math.min(end, t + HUMAN_ARM_PLANNED_STEP)) {
+    const posture: IAutoMovieMotionHumanPosture = asked(t);
+    const fit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      fitted(posture, seeds);
+    seeds = fit.seeds;
+    if (!pinned) {
+      const joints: IHumanSwungLegJoints = humanSwungLegAngles(side, fit.pose);
+      pinned = isPinned(joints);
+      if (from === undefined || (!pinned && !lifted)) {
+        start = t;
+        from = joints;
+        if (!pinned) {
+          const low: number = Math.min(
+            ...socketsOf(readBones(fit.pose)).map(
+              (socket: IAutoMovieMotionHumanFoot.ISocket): number => socket.point.y,
+            ),
+          );
+          floor ??= low;
+          lifted = low - floor > HUMAN_FOOT_BEARING;
+        }
+      }
+    }
+    if (t >= end) {
+      landing = posture;
+      last = fit;
+      break;
+    }
+  }
+  if (!pinned || from === undefined || end <= start) return null;
   // A leg landing on a plant or a contact keeps its own fit there, as a
   // display shows it; a leg landing free continues its chain.
-  const landed: IAutoMovieHumanLimbGoal | undefined = asked(end).limbs[limb];
+  const landed: IAutoMovieHumanLimbGoal | undefined = landing.limbs[limb];
   const planted: boolean =
     landed?.planted === true || landed?.contact !== undefined;
   // The middle and the landing fit the swung leg on its own, the other
   // limbs continuing their fits.
   const unswung: IHumanSwungLegLegField = prepareHumanSwungLegLegField(side);
-  const middle = fitted((start + end) / 2, unswung.unseed(seeds));
+  const middle: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+    fitted(asked((start + end) / 2), unswung.unseed(seeds));
   return {
     start,
     end,
-    from: fits[open]!,
-    apex: middle.joints,
-    to: planted
-      ? fitted(end, unswung.unseed(middle.seeds)).joints
-      : fits[fits.length - 1]!,
+    from,
+    apex: humanSwungLegAngles(side, middle.pose),
+    to: humanSwungLegAngles(
+      side,
+      planted ? fitted(landing, unswung.unseed(middle.seeds)).pose : last.pose,
+    ),
   };
 }
