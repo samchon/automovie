@@ -20,8 +20,6 @@ import {
 } from "../rotation/quaternion";
 import { mapAvailableResult } from "../validation-shared/mapAvailableResult";
 import { add, scale, subtract } from "../vectors/vector3";
-import type { IFitPhysicalWholeBodyTargetFixed } from "./IFitPhysicalWholeBodyTargetFixed";
-import type { IFitPhysicalWholeBodyTargetMoment } from "./IFitPhysicalWholeBodyTargetMoment";
 import { alongFitPhysicalWholeBodyTarget } from "./alongFitPhysicalWholeBodyTarget";
 
 /**
@@ -42,9 +40,9 @@ import { alongFitPhysicalWholeBodyTarget } from "./alongFitPhysicalWholeBodyTarg
  * moment's goal, targets and support contact.
  */
 export function prepareFitPhysicalWholeBodyTarget(
-  input: IFitPhysicalWholeBodyTargetFixed,
+  input: IAutoMovieFitPhysicalWholeBodyTarget.IFixed,
 ): (
-  moment: IFitPhysicalWholeBodyTargetMoment,
+  moment: IAutoMovieFitPhysicalWholeBodyTarget.IMoment,
 ) => IAutoMovieResult<IAutoMovieFitPhysicalWholeBodyTarget.IResult, IAutoMoviePhysicalSimulationError, IAutoMovieFitPhysicalWholeBodyTarget.IResult | null> {
   const pivot: string = `${input.support.bone}:pivot`;
   if (
@@ -89,7 +87,7 @@ export function prepareFitPhysicalWholeBodyTarget(
       channel: `${pivot}.turn`,
     },
   ];
-  return ({ targets: authored, goal, support }: IFitPhysicalWholeBodyTargetMoment) => {
+  return ({ targets: authored, goal, support }: IAutoMovieFitPhysicalWholeBodyTarget.IMoment) => {
     const held: IAutoMovieRigidTransform | undefined = authored[input.support.bone];
     if (held === undefined || authored[goal.bone] === undefined)
       return invalid(held === undefined ? input.support.bone : goal.bone,

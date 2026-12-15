@@ -69,6 +69,19 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
     tolerance: number;
   }
 
+  /** The part of {@link IInput} a staged fit's preparation fixes. */
+  export interface IFixed
+    extends Pick<IInput, "profile" | "bones" | "iterations" | "tolerance"> {
+    /** The held segment and its bounded turn. */
+    support: Pick<IInputSupport, "bone" | "minimum" | "maximum">;
+  }
+
+  /** The part of {@link IInput} a staged fit reads at each moment. */
+  export interface IMoment extends Pick<IInput, "targets" | "goal"> {
+    /** The contact point and normal the support turns about. */
+    support: Pick<IInputSupport, "point" | "normal">;
+  }
+
   /** The goal object of {@link IInput}. */
   export interface IInputGoal {
     /** Segment carrying the endpoint. */

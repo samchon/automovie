@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieResolveBalanceOutcome, IAutoMovieVector3 } from "@automovie/interface";
-import type { IBalanceMoment } from "./IBalanceMoment";
 import { prepareResolveBalanceOutcome } from "./prepareResolveBalanceOutcome";
 
 const STANDARD_GRAVITY: number = 9.80665;
@@ -40,7 +39,7 @@ describe("centre of mass and balance", () => {
       { x: 0.1, y: 0, z: 0.1 },
       { x: -0.1, y: 0, z: 0.1 },
     ];
-    const moment = (x: number): IBalanceMoment => ({
+    const moment = (x: number): IAutoMovieResolveBalanceOutcome.IMoment => ({
       centre: { x: 0, y: 1, z: 0 },
       velocity: ORIGIN,
       impulse: { x, y: 0, z: 0 },

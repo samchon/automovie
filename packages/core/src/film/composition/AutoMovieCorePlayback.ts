@@ -1,15 +1,18 @@
 import {
   IAutoMovieShot,
   type IAutoMovieClassifyPlaybackBoundary,
+  type IAutoMovieConstraintError,
   type IAutoMoviePlaybackEntry,
   type IAutoMoviePlaybackLayer,
   type IAutoMoviePlaybackSample,
   type IAutoMoviePlaybackTimeline,
   type IAutoMoviePreparePlaybackTimeline,
+  type IAutoMovieResult,
   type IAutoMovieSequence,
 } from "@automovie/interface";
 
 import { playbackSampleAt } from "../../internal/film-shared/playbackSampleAt";
+import type { ICheckedPlaybackPrefix } from "../../internal/shot-playback/ICheckedPlaybackPrefix";
 import { prepareCheckedPlaybackTimeline } from "../../internal/shot-playback/prepareCheckedPlaybackTimeline";
 import { refusePlaybackBoundary } from "../../internal/shot-playback/refusePlaybackBoundary";
 import { resumesShot } from "../../internal/shot-playback/resumesShot";
@@ -259,7 +262,11 @@ export namespace AutoMovieCorePlayback {
     sequence: IAutoMovieSequence,
     shots: readonly IAutoMovieShot[],
   ): IAutoMoviePreparePlaybackTimeline.IResult {
-    const result: ReturnType<typeof prepareCheckedPlaybackTimeline> =
+    const result: IAutoMovieResult<
+      IAutoMoviePreparePlaybackTimeline.IResult,
+      IAutoMovieConstraintError,
+      ICheckedPlaybackPrefix | null
+    > =
       prepareCheckedPlaybackTimeline(sequence, shots);
     if (result.success) return result.value;
     throw new Error(result.errors[0]!.reason);

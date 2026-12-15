@@ -3,6 +3,8 @@ import type {
   IAutoMovieConstraintViolation,
 } from "@automovie/interface";
 
+import type { IConstraintFindings } from "./IConstraintFindings";
+
 /** Preserve constraint evidence and partition it in occurrence order. */
 export function foldConstraintFindings(
   findings: readonly IAutoMovieConstraintViolation[],
@@ -19,9 +21,4 @@ export function foldConstraintFindings(
     (finding.severity === "error" ? errors : warnings).push(finding);
   }
   return { errors, ...(warnings.length === 0 ? {} : { warnings }) };
-}
-
-interface IConstraintFindings {
-  errors: readonly IAutoMovieConstraintError[];
-  warnings?: readonly IAutoMovieConstraintError[];
 }

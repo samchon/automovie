@@ -2,11 +2,14 @@ import type {
   AutoMovieVector2Tuple,
   IAutoMovieAssetProvenance,
   IAutoMovieBuildTextGeometry,
+  IAutoMovieConstraintError,
   IAutoMovieFontGlyph,
   IAutoMovieFontSource,
+  IAutoMovieGeometryError,
   IAutoMovieLayoutText,
   IAutoMovieMesh,
   IAutoMoviePlanarRegion,
+  IAutoMovieResult,
   IAutoMovieTessellation,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -40,7 +43,11 @@ export namespace AutoMovieCoreTypography {
   export function buildTextGeometry(
     props: IAutoMovieBuildTextGeometry.IProps,
   ): IAutoMovieTessellation {
-    const prepared: ReturnType<typeof buildTextGeometryInternal> = buildTextGeometryInternal(
+    const prepared: IAutoMovieResult<
+      IAutoMovieTessellation,
+      IAutoMovieConstraintError | IAutoMovieGeometryError,
+      IAutoMovieTessellation | null
+    > = buildTextGeometryInternal(
       props,
     );
     if (prepared.success) return prepared.value;
@@ -50,7 +57,11 @@ export namespace AutoMovieCoreTypography {
   /** Lay out and triangulate authored text or locate the refused fields. */
   export function prepareTextGeometry(
     props: IAutoMovieBuildTextGeometry.IProps,
-  ): ReturnType<typeof buildTextGeometryInternal> {
+  ): IAutoMovieResult<
+    IAutoMovieTessellation,
+    IAutoMovieConstraintError | IAutoMovieGeometryError,
+    IAutoMovieTessellation | null
+  > {
     return buildTextGeometryInternal(props);
   }
 
@@ -68,7 +79,11 @@ export namespace AutoMovieCoreTypography {
   export function layoutText(
     props: IAutoMovieLayoutText.IProps,
   ): IAutoMovieLayoutText.IResult {
-    const prepared: ReturnType<typeof layoutTextInternal> = layoutTextInternal(
+    const prepared: IAutoMovieResult<
+      IAutoMovieLayoutText.IResult,
+      IAutoMovieConstraintError,
+      null
+    > = layoutTextInternal(
       props,
     );
     if (prepared.success) return prepared.value;
@@ -81,7 +96,11 @@ export namespace AutoMovieCoreTypography {
     scale: number,
     tolerance: number,
   ): IAutoMoviePlanarRegion[] {
-    const prepared: ReturnType<typeof regionsOfGlyphInternal> =
+    const prepared: IAutoMovieResult<
+      IAutoMoviePlanarRegion[],
+      IAutoMovieConstraintError,
+      null
+    > =
       regionsOfGlyphInternal(glyph, scale, tolerance);
     if (prepared.success) return prepared.value;
     throw new Error(prepared.errors[0]!.reason);

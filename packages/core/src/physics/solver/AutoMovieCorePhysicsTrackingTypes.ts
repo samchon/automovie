@@ -6,6 +6,7 @@ import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePoses,
   IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
   IAutoMovieTrackPhysicalBalanceTargets,
@@ -94,6 +95,24 @@ export namespace AutoMovieCorePhysicsTrackingTypes {
     readonly recovery: Readonly<
       Record<string, IAutoMoviePhysicalRecoveryState>
     >;
+  }
+
+  /** One coupled member's substep, read against the shared scene snapshot. */
+  export interface ICoupledTargetsMoment extends IContactTargetsPeers {
+    /** The body's sampled target for this substep. */
+    readonly target: IAutoMoviePhysicalSimulationInput.ITarget;
+
+    /** The interval index. */
+    readonly step: number;
+
+    /** Native substep time, film seconds. */
+    readonly t: number;
+
+    /** That member's balance revision. */
+    readonly revision: number;
+
+    /** Simultaneous world poses of every scene body. */
+    readonly scene: Readonly<Record<string, IAutoMoviePoses>>;
   }
 
   /** One root-support tick of a body with support tracking. */

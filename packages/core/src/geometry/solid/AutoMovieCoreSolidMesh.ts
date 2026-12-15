@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMesh,
@@ -31,7 +32,7 @@ export namespace AutoMovieCoreSolidMesh {
   export function evaluate(
     mesh: IAutoMovieSolidMesh.IMesh,
     index: number,
-  ): ReturnType<IAutoMovieSolidMesh.IOwner["point"]> {
+  ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
     return solidMeshEvaluate(mesh, index);
   }
 }

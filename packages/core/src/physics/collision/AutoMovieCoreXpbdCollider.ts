@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IPreparedXpbdColliderGeometry } from "../../internal/xpbd-collider/IPreparedXpbdColliderGeometry";
 import { prepareXpbdColliderGeometry } from "../../internal/xpbd-collider/prepareXpbdColliderGeometry";
 import { readXpbdColliderBodyPose } from "../../internal/xpbd-collider/readXpbdColliderBodyPose";
 import { readXpbdColliderBounds } from "../../internal/xpbd-collider/readXpbdColliderBounds";
@@ -39,7 +40,7 @@ export class AutoMovieCoreXpbdCollider {
   /** Whether it only reports overlaps. */
   public readonly sensor: boolean;
 
-  private readonly geometry: ReturnType<typeof prepareXpbdColliderGeometry>;
+  private readonly geometry: IPreparedXpbdColliderGeometry;
 
   /**
    * Create a collider on a body.

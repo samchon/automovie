@@ -21,7 +21,11 @@ export namespace AutoMovieCoreMotionCycle {
    */
   export function prepareFromTime(
     props: IAutoMovieMotionCycle.ITime,
-  ): ReturnType<typeof cyclePrepareFromTime> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionCycle.IPlanned,
+    IAutoMovieCoreKernelError<"frequency" | "end">,
+    null
+  > {
     return cyclePrepareFromTime(props);
   }
 
@@ -37,7 +41,11 @@ export namespace AutoMovieCoreMotionCycle {
    */
   export function prepareFromDistance(
     props: IAutoMovieMotionCycle.IDistance,
-  ): ReturnType<typeof cyclePrepareFromDistance> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionCycle.IPlannedDistance,
+    IAutoMovieCoreKernelError<"stride-table" | "stride-speed" | "stride-length">,
+    null
+  > {
     return cyclePrepareFromDistance(props);
   }
 

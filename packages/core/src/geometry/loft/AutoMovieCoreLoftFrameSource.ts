@@ -30,7 +30,7 @@ export namespace AutoMovieCoreLoftFrameSource {
   /** Validate a present retained source without changing its meaning. */
   export function validate(
     layer: IAutoMovieLoftChain.ILayer,
-  ): ReturnType<typeof implementation.validate> {
+  ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
     return implementation.validate(layer);
   }
 

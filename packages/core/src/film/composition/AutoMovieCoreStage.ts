@@ -26,6 +26,7 @@ import { resolveStagedFog } from "../../internal/scene-staging/resolveStagedFog"
 import { resolveStagedMedium } from "../../internal/scene-staging/resolveStagedMedium";
 import { validateStageCamera } from "../../internal/scene-staging/validateStageCamera";
 import { appendNested } from "../../internal/validation-shared/appendNested";
+import type { IConstraintFindings } from "../../internal/validation-shared/IConstraintFindings";
 import { foldConstraintFindings } from "../../internal/validation-shared/foldConstraintFindings";
 import { UP } from "../../internal/vectors/vector3/UP";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
@@ -84,7 +85,7 @@ export namespace AutoMovieCoreStage {
     const out: IAutoMovieViolationCollector =
       new AutoMovieCoreViolationCollector();
     const set: IAutoMovieStageSetPiece[] = staging.set ?? [];
-    const claim: ReturnType<typeof prepareStageNodeClaim> =
+    const claim: (id: string, path: string) => void =
       prepareStageNodeClaim(out);
     const cast: IAutoMovieScript["cast"][number][] = admitStageCast(
       script.cast,
@@ -221,7 +222,7 @@ export namespace AutoMovieCoreStage {
       },
     );
 
-    const { errors, ...advice }: ReturnType<typeof foldConstraintFindings> =
+    const { errors, ...advice }: IConstraintFindings =
       foldConstraintFindings(out.items);
     if (errors.length > 0) return { success: false, value: null, errors, ...advice };
 

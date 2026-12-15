@@ -9,9 +9,13 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryPolicy,
   IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSupportPatch,
   IAutoMoviePlanPhysicalBalanceTargets,
+  IAutoMoviePlanPhysicalSupportTargets,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieSamplePhysicalTarget,
   IAutoMovieStepPlanner,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -47,7 +51,6 @@ import { preparePhysicalBalanceSwingImplementation } from "../../internal/physic
 import { preparePhysicalBalanceUntil } from "../../internal/physical-balance/preparePhysicalBalanceUntil";
 import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalTargetInterval } from "../constraint/AutoMovieCorePhysicalTargetInterval";
 import type { AutoMovieCoreXpbdBody } from "../solver/AutoMovieCoreXpbdBody";
 import { type AutoMovieCoreXpbdWorld } from "../solver/AutoMovieCoreXpbdWorld";
 import type { IAutoMovieCorePhysicalBalanceTrace } from "./IAutoMovieCorePhysicalBalanceTrace";
@@ -583,7 +586,10 @@ export namespace AutoMovieCorePhysicalBalance {
     fixed: Pick<IAutoMoviePhysicalBalanceReference.IInput, "body" | "rate">,
   ): (
     moment: Omit<IAutoMoviePhysicalBalanceReference.IInput, "body" | "rate">,
-    samplePrevious?: ReturnType<typeof AutoMovieCorePhysicalTargetInterval.prepareSample>,
+    samplePrevious?: (
+      t: number,
+      selected?: readonly string[],
+    ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult>,
   ) => IAutoMoviePhysicalBalanceReference.IResult {
     return preparePhysicalBalanceReference(fixed);
   }
@@ -599,7 +605,13 @@ export namespace AutoMovieCorePhysicalBalance {
    */
   export function preparePlanTargets(
     fixed: IPlanTargetsFixed,
-  ): ReturnType<typeof preparePhysicalBalancePlanTargets> {
+  ): (
+    moment: IPlanTargetsMoment,
+  ) => IAutoMovieResult<
+    IAutoMoviePlanPhysicalSupportTargets.IResult,
+    IAutoMoviePhysicalSimulationError,
+    IAutoMoviePlanPhysicalSupportTargets.IResult | null
+  > {
     return preparePhysicalBalancePlanTargets(fixed);
   }
 

@@ -151,7 +151,11 @@ export namespace AutoMovieCoreWorld {
   export function heightfield(
     input: IAutoMovieWorldHeightfield.IInput,
   ): IAutoMovieWorldSurface {
-    const result: ReturnType<typeof prepareWorldHeightfield> = prepareWorldHeightfield(
+    const result: IAutoMovieResult<
+      IAutoMovieWorldSurface,
+      IAutoMovieConstraintError,
+      null
+    > = prepareWorldHeightfield(
       input,
     );
     if (result.success) return result.value;

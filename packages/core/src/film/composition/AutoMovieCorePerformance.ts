@@ -19,14 +19,18 @@ import {
   type IAutoMovieCompiledPerformance,
   type IAutoMovieConstraintError,
   type IAutoMovieGait,
+  type IAutoMovieJointPose,
   type IAutoMovieKeyframe,
   type IAutoMovieLaunchResult,
   type IAutoMovieLookAtAction,
   type IAutoMovieMaskedContent,
+  type IAutoMovieMotionTrajectory,
   type IAutoMoviePlacement,
   type IAutoMovieProjectile,
   type IAutoMovieProjectileState,
   type IAutoMovieRecoilPush,
+  type IAutoMovieResult,
+  type IAutoMovieResumeActorSynthesisRuntime,
   type IAutoMovieYawPitch,
 } from "@automovie/interface";
 
@@ -140,7 +144,9 @@ export namespace AutoMovieCorePerformance {
       }
       function prepareTarget(
         target: IAutoMovieActionTarget,
-        aim?: typeof actorAimPoint,
+        aim?: (
+          entry: IAutoMovieResumeActorSynthesisRuntime.IStaged,
+        ) => IAutoMovieVector3 | null,
       ): (t: number) => IAutoMovieVector3 | null {
         if (target.kind === "bone")
           return (t: number): IAutoMovieVector3 | null =>
@@ -205,7 +211,11 @@ export namespace AutoMovieCorePerformance {
         const travelSpeed: number =
           ctx.speed *
           (displacement.travelDistance / displacement.groundDistance);
-        const travel: ReturnType<typeof AutoMovieCoreMotionTrajectory.locomoteMotion> =
+        const travel: IAutoMovieResult<
+          IAutoMovieMotion,
+          IAutoMovieMotionTrajectory.IError,
+          IAutoMovieMotion | null
+        > =
           AutoMovieCoreMotionTrajectory.locomoteMotion(
             `${actor}:${action.gait}:travel`,
             cycle,
@@ -234,7 +244,10 @@ export namespace AutoMovieCorePerformance {
         const look: IAutoMovieLookAtAction = action;
         const targetAt: (t: number) => IAutoMovieVector3 | null =
           prepareTarget(look.to, actorAimPoint);
-        const gazeJoints: ReturnType<typeof AutoMovieCoreKinematics.prepareGazeChainJoints> =
+        const gazeJoints: (
+          flexionDeg: number,
+          twistDeg: number,
+        ) => IAutoMovieJointPose[] =
           AutoMovieCoreKinematics.prepareGazeChainJoints(ctx.rig ?? null);
         const eyeHeight: IAutoMovieVector3 = { x: 0, y: ctx.eyeHeight, z: 0 };
         const skeleton: string = ctx.skeleton;

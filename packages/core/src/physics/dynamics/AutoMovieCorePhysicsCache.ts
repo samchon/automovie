@@ -74,7 +74,7 @@ export class AutoMovieCorePhysicsCache {
   ) => (body: string, bone: string) => boolean;
 
   private completedBreaks:
-    | ReturnType<typeof prepareCompletedPhysicalPlaybackBreaks>
+    | ((body: string, bone: string) => (step: number) => boolean)
     | undefined;
   /*
    * A segment's recorded native authority, by its body and bone.
@@ -86,9 +86,11 @@ export class AutoMovieCorePhysicsCache {
   /*
    * One segment's state between two fixed steps.
    */
-  private readonly segment: ReturnType<
-    typeof preparePhysicalPlaybackSegment
-  >;
+  private readonly segment: (
+    a: IAutoMoviePhysicalSegmentState,
+    b: IAutoMoviePhysicalSegmentState,
+    chord: boolean,
+  ) => (u: number) => IAutoMoviePhysicalSegmentState;
 
   /**
    * Identity includes solver version, profiles, settings and all sampled

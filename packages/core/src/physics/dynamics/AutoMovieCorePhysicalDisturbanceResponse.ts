@@ -3,8 +3,6 @@ import { choosePhysicalDisturbanceResponse } from "../../internal/physical-distu
 import { createPhysicalDisturbanceResponse } from "../../internal/physical-disturbance/createPhysicalDisturbanceResponse";
 import { mergePhysicalDisturbanceResponse } from "../../internal/physical-disturbance/mergePhysicalDisturbanceResponse";
 import { plantedPhysicalDisturbanceResponse } from "../../internal/physical-disturbance/plantedPhysicalDisturbanceResponse";
-import type { preparePhysicalDisturbancePlacementPlan } from "../../internal/physical-disturbance/preparePhysicalDisturbancePlacementPlan";
-import type { preparePhysicalDisturbancePlacementReachable } from "../../internal/physical-disturbance/preparePhysicalDisturbancePlacementReachable";
 import { preparePhysicalDisturbanceResponsePair } from "../../internal/physical-disturbance/preparePhysicalDisturbanceResponsePair";
 import { preparePhysicalDisturbanceResponseSupport } from "../../internal/physical-disturbance/preparePhysicalDisturbanceResponseSupport";
 import { solesPhysicalDisturbanceResponse } from "../../internal/physical-disturbance/solesPhysicalDisturbanceResponse";
@@ -58,10 +56,15 @@ export namespace AutoMovieCorePhysicalDisturbanceResponse {
     plan: AutoMovieCorePhysicalIcpPlanner.ISinglePlan;
 
     /** Plan again on this step's fixed support if a push changes its landing. */
-    planAt: ReturnType<typeof preparePhysicalDisturbancePlacementPlan>;
+    planAt: (
+      target: AutoMovieCorePhysicalIcpPlannerTools.IFloor,
+      duration: number,
+    ) => AutoMovieCorePhysicalIcpPlanner.ISinglePlan;
 
     /** Read the same stance's reach from a new centre and capture point. */
-    reachable: ReturnType<typeof preparePhysicalDisturbancePlacementReachable>;
+    reachable: (
+      state: AutoMovieCorePhysicalDisturbanceForm.IState,
+    ) => (remaining: number) => AutoMovieCorePhysicalPlanarPolygon.IPoint[];
 
     /** Whether the footstep lies in the capture region. */
     viable: boolean;

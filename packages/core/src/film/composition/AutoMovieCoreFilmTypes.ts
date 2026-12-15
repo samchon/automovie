@@ -1,12 +1,16 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieCompileAttach,
   IAutoMovieCorePerformShotGateContext,
   IAutoMovieCoupleObjects,
+  IAutoMovieJointAxes,
+  IAutoMovieRestFrame,
   IAutoMovieScene,
+  IAutoMovieSkeleton,
   IAutoMovieSkeletonPoseResolution,
+  IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreSkeletonPose } from "../../kinematics/forward/AutoMovieCoreSkeletonPose";
 
 /** Type-only props owned by the engine film's named operations. */
 export namespace AutoMovieCoreFilmTypes {
@@ -55,6 +59,11 @@ export namespace AutoMovieCoreFilmTypes {
      * Prepare unchanged parent rig inputs for demanded attachment FK; omitted,
      * preserve the raw baker's full live admission.
      */
-    prepareRig?: typeof AutoMovieCoreSkeletonPose.prepareSkeletonPoseResolution;
+    prepareRig?: (
+      skeleton: IAutoMovieSkeleton,
+      jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
+      restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
+      topology?: IAutoMovieSkeletonTopology,
+    ) => IAutoMovieSkeletonPoseResolution.IRig;
   }
 }

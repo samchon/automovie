@@ -233,7 +233,11 @@ export namespace AutoMovieCoreMotionTrajectory {
     cycles: number,
     velocity: IAutoMovieVector3,
     facing?: IAutoMovieQuaternion,
-  ): ReturnType<typeof prepareTravelMotion> {
+  ): IAutoMovieResult<
+    IAutoMovieMotion,
+    IAutoMovieMotionTrajectory.IError,
+    IAutoMovieMotion | null
+  > {
     return prepareTravelMotion(id, base, cycles, velocity, facing);
   }
 
@@ -273,7 +277,11 @@ export namespace AutoMovieCoreMotionTrajectory {
     speed: number,
     direction: IAutoMovieVector3,
     faceTravel: boolean | undefined = undefined,
-  ): ReturnType<typeof prepareLocomoteMotion> {
+  ): IAutoMovieResult<
+    IAutoMovieMotion,
+    IAutoMovieMotionTrajectory.IError,
+    IAutoMovieMotion | null
+  > {
     return prepareLocomoteMotion(
       id,
       gait,

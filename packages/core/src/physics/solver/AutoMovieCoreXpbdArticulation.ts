@@ -1,4 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalSimulationError,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { commitXpbdArticulationSupport } from "../../internal/xpbd-articulation/commitXpbdArticulationSupport";
 import { prepareXpbdArticulationImpulse } from "../../internal/xpbd-articulation/prepareXpbdArticulationImpulse";
@@ -368,7 +372,11 @@ export namespace AutoMovieCoreXpbdArticulation {
    */
   export function prepareImpulse(
     forestAt: () => IForest,
-  ): ReturnType<typeof prepareXpbdArticulationImpulse> {
+  ): (
+    body: AutoMovieCoreXpbdBody,
+    point: IAutoMovieVector3,
+    impulse: IAutoMovieVector3,
+  ) => IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> {
     return prepareXpbdArticulationImpulse(forestAt);
   }
 }

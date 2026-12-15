@@ -40,7 +40,11 @@ export namespace AutoMovieCoreMotionFrame {
    */
   export function prepareDifference(
     step: number,
-  ): ReturnType<typeof prepareFrameDifference> {
+  ): (
+    before: IAutoMovieRigidTransform,
+    here: IAutoMovieRigidTransform,
+    after: IAutoMovieRigidTransform,
+  ) => IAutoMovieMotionFrameSample {
     return prepareFrameDifference(step);
   }
 
@@ -57,7 +61,9 @@ export namespace AutoMovieCoreMotionFrame {
 
     /** A segment's frame reader, as `IAutoMovieMotionEntityReader.segment`. */
     segment(
-      ...args: Parameters<IAutoMovieMotionEntityReader["segment"]>
+      link: string,
+      share: number,
+      face: "front" | "back" | "left" | "right" | undefined,
     ): IAt<IAutoMovieRigidTransform, Input>;
 
     /** A target's rate reader; null where the plan has no closed form. */

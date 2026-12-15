@@ -1,4 +1,8 @@
-import type { IAutoMovieSolidCycle } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieSolidCycle,
+} from "@automovie/interface";
 
 import { solidCycleCentre } from "../../internal/solid-cycle/solidCycleCentre";
 import { solidCycleCopy } from "../../internal/solid-cycle/solidCycleCopy";
@@ -96,7 +100,7 @@ export namespace AutoMovieCoreSolidCycle {
     u: number,
     v: number,
     period: number | undefined,
-  ): ReturnType<typeof solidCycleHeld> {
+  ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
     return solidCycleHeld(cycle, u, v, period);
   }
 
@@ -129,7 +133,7 @@ export namespace AutoMovieCoreSolidCycle {
     u: number,
     v: number,
     period: number | undefined,
-  ): ReturnType<typeof solidCycleRead> {
+  ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
     return solidCycleRead(cycle, u, v, period);
   }
 
@@ -141,7 +145,11 @@ export namespace AutoMovieCoreSolidCycle {
   export function prepare(
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "kind" | "chart" | "along">,
     period: number | undefined,
-  ): ReturnType<typeof solidCyclePrepare> {
+  ): IAutoMovieResult<
+    (u: number, v: number) => IAutoMovieResult<boolean, IAutoMovieGeometryError, null>,
+    IAutoMovieGeometryError,
+    null
+  > {
     return solidCyclePrepare(cycle, period);
   }
 

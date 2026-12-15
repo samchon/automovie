@@ -4,6 +4,7 @@ import { sailPlane } from "../../internal/motion-sail/sailPlane";
 import { sailPrepareWake } from "../../internal/motion-sail/sailPrepareWake";
 import { sailSteady } from "../../internal/motion-sail/sailSteady";
 import { sailTurn } from "../../internal/motion-sail/sailTurn";
+import type { IKernelRefusal } from "../../internal/motion-validation/IKernelRefusal";
 import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
 import type { AutoMovieCoreMotionProfile } from "./AutoMovieCoreMotionProfile";
 import type { IAutoMovieCoreKernelError } from "./IAutoMovieCoreKernelError";
@@ -298,7 +299,13 @@ export namespace AutoMovieCoreMotionSail {
   export function turn(
     props: ITurn,
   ): IAutoMovieResult<ITurnPlan, IAutoMovieCoreKernelError<RefusalKind | AutoMovieCoreMotionProfile.ProfileRefusal>, null> {
-    const result: ReturnType<typeof sailTurn> = sailTurn(props);
+    const result:
+      | IAutoMovieResult.ISuccess<ITurnPlan, never>
+      | IAutoMovieResult.IFailure<
+          null,
+          IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>
+        >
+      | IKernelRefusal<RefusalKind> = sailTurn(props);
     return "errors" in result ? result : admitKernelResult(result);
   }
 

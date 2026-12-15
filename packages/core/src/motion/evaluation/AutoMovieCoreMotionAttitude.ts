@@ -7,8 +7,10 @@ import type {
 import { attitudePrepareCoordinated } from "../../internal/motion-attitude/attitudePrepareCoordinated";
 import { attitudePrepareLimit } from "../../internal/motion-attitude/attitudePrepareLimit";
 import { attitudePrepareSlew } from "../../internal/motion-attitude/attitudePrepareSlew";
+import type { IKernelRefusal } from "../../internal/motion-validation/IKernelRefusal";
 import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
 import { AutoMovieCoreGravity } from "../../physics/dynamics/AutoMovieCoreGravity";
+import type { AutoMovieCoreMotionProfile } from "./AutoMovieCoreMotionProfile";
 import type { IAutoMovieCoreKernelError } from "./IAutoMovieCoreKernelError";
 
 /**
@@ -77,8 +79,11 @@ export namespace AutoMovieCoreMotionAttitude {
     props: ICoordinated,
   ) =>
     IAutoMovieResult<ICoordinatedResult, IAutoMovieCoreKernelError<CoordinatedRefusal>, null> {
-    const read: ReturnType<typeof attitudePrepareCoordinated> =
-      attitudePrepareCoordinated(source);
+    const read: (
+      props: ICoordinated,
+    ) =>
+      | IAutoMovieResult.ISuccess<ICoordinatedResult, never>
+      | IKernelRefusal<CoordinatedRefusal> = attitudePrepareCoordinated(source);
     return (
       props: ICoordinated,
     ): IAutoMovieResult<ICoordinatedResult, IAutoMovieCoreKernelError<CoordinatedRefusal>, null> =>
@@ -161,7 +166,13 @@ export namespace AutoMovieCoreMotionAttitude {
    * @param props The two attitudes, the start and the limits.
    * @returns The prepared turn.
    */
-  export function prepareSlew(props: ISlew): ReturnType<typeof attitudePrepareSlew> {
+  export function prepareSlew(
+    props: ISlew,
+  ): IAutoMovieResult<
+    ISlewPlan,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>,
+    null
+  > {
     return attitudePrepareSlew(props);
   }
 

@@ -1,5 +1,7 @@
 import type {
   IAutoMovieAuditPhysicalOutcomes,
+  IAutoMovieContactReceipt,
+  IAutoMovieFitPhysicalWholeBodyTarget,
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalCoupledTargetError,
   IAutoMoviePhysicalCoupledTargetFit,
@@ -7,6 +9,7 @@ import type {
   IAutoMoviePhysicalHandoff,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
@@ -15,6 +18,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
+  IAutoMovieSeedPhysicalChainTarget,
 } from "@automovie/interface";
 
 import { capturePhysicalSimulationCheckpoint } from "../../internal/physical-checkpoint/capturePhysicalSimulationCheckpoint";
@@ -105,7 +109,10 @@ export class AutoMovieCorePhysicalSimulation {
   public static prepareCheckReturnPath(
     input: IAutoMoviePhysicalSimulationInput.IInput,
     bound: IAutoMovieCorePhysicalBinding,
-  ): ReturnType<typeof prepareCheckPhysicalReturnPath> {
+  ): (
+    tick: number,
+    phase: "before" | "after",
+  ) => IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> {
     return prepareCheckPhysicalReturnPath(input, bound);
   }
 
@@ -177,8 +184,14 @@ export class AutoMovieCorePhysicalSimulation {
    *   residual report, from the targets, the goal and the contact.
    */
   public static prepareFitWholeBodyTarget(
-    fixed: Parameters<typeof prepareFitPhysicalWholeBodyTarget>[0],
-  ): ReturnType<typeof prepareFitPhysicalWholeBodyTarget> {
+    fixed: IAutoMovieFitPhysicalWholeBodyTarget.IFixed,
+  ): (
+    moment: IAutoMovieFitPhysicalWholeBodyTarget.IMoment,
+  ) => IAutoMovieResult<
+    IAutoMovieFitPhysicalWholeBodyTarget.IResult,
+    IAutoMoviePhysicalSimulationError,
+    IAutoMovieFitPhysicalWholeBodyTarget.IResult | null
+  > {
     return prepareFitPhysicalWholeBodyTarget(fixed);
   }
 
@@ -263,7 +276,12 @@ export class AutoMovieCorePhysicalSimulation {
    */
   public static prepareReadScene(
     bound: IAutoMovieCorePhysicalBinding,
-  ): ReturnType<typeof prepareReadPhysicalScene> {
+  ): (
+    previous?: Readonly<
+      Record<string, Readonly<Record<string, IAutoMovieRigidTransform>>>
+    >,
+    body?: number,
+  ) => Record<string, Record<string, IAutoMovieRigidTransform>> {
     return prepareReadPhysicalScene(bound);
   }
 
@@ -340,8 +358,16 @@ export class AutoMovieCorePhysicalSimulation {
    * triangle solver, through bounded coordinates only.
    */
   public static prepareSeedChainTarget(
-    fixed: Parameters<typeof prepareSeedPhysicalChainTarget>[0],
-  ): ReturnType<typeof prepareSeedPhysicalChainTarget> {
+    fixed: Pick<
+      IAutoMovieSeedPhysicalChainTarget.IInput,
+      "profile" | "chain" | "localPoint" | "tolerance"
+    >,
+  ): (
+    moment: Omit<
+      IAutoMovieSeedPhysicalChainTarget.IInput,
+      "profile" | "chain" | "localPoint" | "tolerance"
+    >,
+  ) => void {
     return prepareSeedPhysicalChainTarget(fixed);
   }
 
@@ -353,7 +379,17 @@ export class AutoMovieCorePhysicalSimulation {
     world: AutoMovieCoreXpbdWorld,
     input: IAutoMoviePhysicalSimulationInput.IInput,
     bound: IAutoMovieCorePhysicalBinding,
-  ): ReturnType<typeof prepareTrackPhysicalWorld> {
+  ): (
+    step: number,
+  ) => (
+    diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
+    recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
+    contacts: readonly IAutoMovieContactReceipt[],
+    t: number,
+  ) => IAutoMovieResult<
+    null,
+    IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError
+  > {
     return prepareTrackPhysicalWorld(world, input, bound);
   }
 

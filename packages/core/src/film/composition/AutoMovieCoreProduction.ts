@@ -171,7 +171,7 @@ export namespace AutoMovieCoreProduction {
   export function inheritProductionLighting(
     props: IAutoMovieInheritProductionLighting.IProps,
   ): IAutoMovieInheritProductionLighting.IResult {
-    const { lighting, pin }: typeof props = props;
+    const { lighting, pin }: IAutoMovieInheritProductionLighting.IProps = props;
     if (lighting === null || pin === null)
       return { success: true, value: [...props.lights] };
 

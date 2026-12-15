@@ -7,6 +7,7 @@ import type {
 import { prepareOrbitAscent } from "../../internal/flight-motion/prepareOrbitAscent";
 import { orbitDock } from "../../internal/motion-orbit/orbitDock";
 import { orbitLand } from "../../internal/motion-orbit/orbitLand";
+import type { IKernelRefusal } from "../../internal/motion-validation/IKernelRefusal";
 import { prepareKeplerOrbit } from "../../internal/orbit/prepareKeplerOrbit";
 import { prepareReadOrbitalElements } from "../../internal/orbit/prepareReadOrbitalElements";
 import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
@@ -305,7 +306,11 @@ export namespace AutoMovieCoreMotionOrbit {
     state: IState,
   ) =>
     IAutoMovieResult<IElements, IAutoMovieCoreKernelError<RefusalKind>, null> {
-    const read: ReturnType<typeof prepareReadOrbitalElements> =
+    const read: (
+      state: IState,
+    ) =>
+      | IAutoMovieResult.ISuccess<IElements, never>
+      | IKernelRefusal<RefusalKind> =
       prepareReadOrbitalElements(mu);
     return (state: IState): IAutoMovieResult<IElements, IAutoMovieCoreKernelError<RefusalKind>, null> =>
       admitKernelResult(read(state));

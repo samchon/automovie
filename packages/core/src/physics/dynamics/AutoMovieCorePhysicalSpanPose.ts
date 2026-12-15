@@ -1,7 +1,9 @@
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalRecoveryState,
+  IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
@@ -33,7 +35,13 @@ export namespace AutoMovieCorePhysicalSpanPose {
    */
   export function preparePose(
     body: IAutoMoviePhysicalSimulationInput.IBody,
-  ): ReturnType<typeof preparePhysicalSpanPose> {
+  ): (
+    goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
+    sample: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanSample,
+  ) => IAutoMovieResult<
+    Record<string, IAutoMovieSamplePhysicalTarget.IResult>,
+    IAutoMoviePhysicalSimulationError
+  > {
     return preparePhysicalSpanPose(body);
   }
 

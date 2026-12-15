@@ -1,5 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidRailSolve,
   IAutoMovieSolidRailSolveAtlasSection,
@@ -68,7 +70,7 @@ export namespace AutoMovieCoreSolidRailSolve {
     width: number,
     steps: number,
     rounding: number,
-  ): ReturnType<typeof solidRailSolveSection> {
+  ): IAutoMovieResult<[number, number] | null, IAutoMovieGeometryError, null> {
     return solidRailSolveSection(
       surface,
       start,

@@ -1,7 +1,9 @@
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalSimulationError,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -103,7 +105,16 @@ export namespace AutoMovieCorePhysicalSwingReference {
       IPoseInput,
       "profile" | "chain" | "localPoint" | "iterations" | "tolerance"
     >,
-  ): ReturnType<typeof preparePhysicalSwingReferencePose> {
+  ): (
+    moment: Omit<
+      IPoseInput,
+      "profile" | "chain" | "localPoint" | "iterations" | "tolerance"
+    >,
+  ) => IAutoMovieResult<
+    IPoseResult,
+    IAutoMoviePhysicalSimulationError,
+    IPoseResult | null
+  > {
     return preparePhysicalSwingReferencePose(fixed);
   }
 

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieMeasurePhysicalJointLimits,
   IAutoMovieMeasurePhysicalMotionConstraint,
   IAutoMovieMotionAudit,
   IAutoMovieMotionGeometry,
@@ -94,13 +95,20 @@ export namespace AutoMovieCoreMotionAudit {
     if (!admitted.success) return admitted;
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
       await AutoMovieCorePhysicalGeometry.prepare();
-    const admitFrame: ReturnType<typeof prepareAdmitFrame> =
+    const admitFrame: (
+      frame: IAutoMoviePhysicalFrame,
+      t: number,
+    ) => IAutoMovieResult<null, IAutoMovieConstraintError> =
       AutoMovieCoreMotionAudit.prepareAdmitFrame(input.bodies);
     const audited: readonly IRunBody[] = input.bodies.map(runBody);
     const pieces: readonly IRunPiece[] = audited.flatMap((body) =>
       body.segments.flatMap((segment) => segment.pieces),
     );
-    const overlaps: ReturnType<typeof prepareMotionAuditOverlaps> =
+    const overlaps: (
+      poses: readonly IAutoMovieRigidTransform[],
+      t: number,
+      findings: IAutoMovieMotionAudit.IFinding[],
+    ) => void =
       prepareMotionAuditOverlaps(geometry, pieces, input.allowed);
     const findings: IAutoMovieMotionAudit.IFinding[] = [];
     let previous: IAutoMoviePhysicalFrame | undefined;
@@ -464,18 +472,20 @@ export namespace AutoMovieCoreMotionAudit {
     id: string;
     parent: string;
     child: string;
-    limits: ReturnType<
-      typeof AutoMovieCorePhysics.prepareMeasurePhysicalJointLimits
-    >;
+    limits: (
+      parent: IAutoMovieRigidTransform,
+      child: IAutoMovieRigidTransform,
+    ) => IAutoMovieMeasurePhysicalJointLimits.IResult;
   }
 
   interface IRunConstraint {
     constraint: IAutoMovieMeasurePhysicalMotionConstraint.IConstraint;
     minimum: number;
     maximum: number;
-    measure: ReturnType<
-      typeof AutoMovieCorePhysics.prepareMeasurePhysicalMotionConstraint
-    >;
+    measure: (
+      states: Readonly<Record<string, IAutoMoviePhysicalSegmentState>>,
+      t: number,
+    ) => number;
   }
 
   interface IRunSegment {

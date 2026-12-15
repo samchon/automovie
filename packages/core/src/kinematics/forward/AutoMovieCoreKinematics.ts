@@ -18,6 +18,7 @@ import {
   type IAutoMovieBone,
   type IAutoMovieClampPose,
   type IAutoMovieCombinePhysicalMassProperties,
+  type IAutoMovieConstraintError,
   type IAutoMovieExpression,
   type IAutoMovieExpressionJoint,
   type IAutoMovieFitDigitDescent,
@@ -55,6 +56,7 @@ import {
   type IAutoMovieResolvedBones,
   type IAutoMovieResolvedJointAngles,
   type IAutoMovieRestFrame,
+  type IAutoMovieResult,
   type IAutoMovieSkeleton,
   type IAutoMovieSkeletonPoseResolution,
   type IAutoMovieSkeletonTopology,
@@ -86,7 +88,6 @@ import { resolveMomentumPrincipal } from "../../internal/body-momentum/resolveMo
 import { prepareResolveBoneRates } from "../../internal/bone-rates/prepareResolveBoneRates";
 import { prepareSolveResolvedRate as prepareSolveResolvedRateOwner } from "../../internal/bone-rates/prepareSolveResolvedRate";
 import { CENTER_OF_MASS_PENDULUM } from "../../internal/center-of-mass/CENTER_OF_MASS_PENDULUM";
-import type { IBalanceMoment as IBalanceMomentOwner } from "../../internal/center-of-mass/IBalanceMoment";
 import type { IPreparedMassModel as IPreparedMassModelOwner } from "../../internal/center-of-mass/IPreparedMassModel";
 import { prepareMarkBalance } from "../../internal/center-of-mass/prepareMarkBalance";
 import { prepareMassModel } from "../../internal/center-of-mass/prepareMassModel";
@@ -996,16 +997,19 @@ export namespace AutoMovieCoreKinematics {
    *   or support finding that prevented a classification.
    */
   export function prepareResolveAutoMovieBalanceOutcome(
-    props: Omit<IAutoMovieResolveBalanceOutcome.IProps, keyof IBalanceMoment>,
-  ): ReturnType<typeof prepareResolveBalanceOutcome> {
+    props: Omit<
+      IAutoMovieResolveBalanceOutcome.IProps,
+      keyof IAutoMovieResolveBalanceOutcome.IMoment
+    >,
+  ): (
+    moment: IAutoMovieResolveBalanceOutcome.IMoment,
+  ) => IAutoMovieResult<
+    IAutoMovieResolveBalanceOutcome.IOutcome,
+    IAutoMovieConstraintError,
+    null
+  > {
     return prepareResolveBalanceOutcome(props);
   }
-
-  /**
-   * The body's state, the impulse, the support and the first foot's landing at
-   * one moment.
-   */
-  export type IBalanceMoment = IBalanceMomentOwner;
 
   /**
    * Prepare instantaneous centroidal momentum from actual bone-origin rates.

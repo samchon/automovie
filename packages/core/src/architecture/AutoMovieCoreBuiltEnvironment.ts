@@ -12,17 +12,25 @@ import type {
   IAutoMovieBuiltEnvironmentPlacementOverlapSweep,
   IAutoMovieBuiltEnvironmentSupportStatus,
   IAutoMovieBuiltEnvironmentSupportSweep,
+  IAutoMovieBuiltPlacementBounds,
+  IAutoMovieBuiltPlacementOverlapReport,
+  IAutoMovieBuiltPlacementOverlapResult,
   IAutoMovieBuiltPopulation,
   IAutoMovieBuiltSpace,
+  IAutoMovieBuiltSupportResult,
+  IAutoMovieBuiltSupportSweepReport,
   IAutoMovieConnectorCarriagePlacement,
   IAutoMovieConnectorGeometry,
   IAutoMovieConnectorSectionAt,
+  IAutoMovieConstraintError,
   IAutoMovieConvexSpaceCell,
+  IAutoMovieGeometryError,
   IAutoMovieInstanceSetDesign,
   IAutoMovieModel,
   IAutoMovieOpeningPanelPlacement,
   IAutoMovieOpeningSweep,
   IAutoMoviePlanarPoint,
+  IAutoMovieResult,
   IAutoMovieSpaceObservationStation,
   IAutoMovieSpaceShell,
   IAutoMovieSubjectBox,
@@ -457,7 +465,11 @@ export namespace AutoMovieCoreBuiltEnvironment {
    */
   export function environmentPlacementBounds(
     props: IAutoMovieBuiltEnvironmentPlacementBounds.IProps,
-  ): ReturnType<typeof environmentPlacementBoundsImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieBuiltPlacementBounds | null,
+    IAutoMovieConstraintError,
+    null
+  > {
     return environmentPlacementBoundsImplementation(props);
   }
 
@@ -471,7 +483,10 @@ export namespace AutoMovieCoreBuiltEnvironment {
    */
   export function environmentPlacementOverlap(
     props: IAutoMovieBuiltEnvironmentPlacementOverlap.IProps,
-  ): ReturnType<typeof environmentPlacementOverlapImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieBuiltPlacementOverlapResult,
+    IAutoMovieConstraintError
+  > {
     return environmentPlacementOverlapImplementation(props);
   }
 
@@ -485,7 +500,10 @@ export namespace AutoMovieCoreBuiltEnvironment {
    */
   export function environmentPlacementOverlapSweep(
     props: IAutoMovieBuiltEnvironmentPlacementOverlapSweep.IProps,
-  ): ReturnType<typeof environmentPlacementOverlapSweepImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieBuiltPlacementOverlapReport,
+    IAutoMovieConstraintError
+  > {
     return environmentPlacementOverlapSweepImplementation(props);
   }
 
@@ -525,7 +543,10 @@ export namespace AutoMovieCoreBuiltEnvironment {
   export function environmentSpaceContentBounds(
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
-  ): ReturnType<typeof environmentSpaceContentBoundsImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieSubjectBox | null,
+    IAutoMovieConstraintError | IAutoMovieGeometryError
+  > {
     return environmentSpaceContentBoundsImplementation(environment, spaceId);
   }
 
@@ -533,7 +554,10 @@ export namespace AutoMovieCoreBuiltEnvironment {
   export function environmentSpacesContentBounds(
     environment: IAutoMovieBuiltEnvironment,
     spaceIds: readonly string[],
-  ): ReturnType<typeof environmentSpacesContentBoundsImplementation> {
+  ): IAutoMovieResult<
+    ReadonlyMap<string, IAutoMovieSubjectBox | null>,
+    IAutoMovieConstraintError | IAutoMovieGeometryError
+  > {
     return environmentSpacesContentBoundsImplementation(environment, spaceIds);
   }
 
@@ -617,7 +641,11 @@ export namespace AutoMovieCoreBuiltEnvironment {
    */
   export function environmentSupportStatus(
     props: IAutoMovieBuiltEnvironmentSupportStatus.IProps,
-  ): ReturnType<typeof environmentSupportStatusImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieBuiltSupportResult,
+    IAutoMovieConstraintError,
+    IAutoMovieBuiltSupportResult | null
+  > {
     return environmentSupportStatusImplementation(props);
   }
 
@@ -636,7 +664,11 @@ export namespace AutoMovieCoreBuiltEnvironment {
    */
   export function environmentSupportSweep(
     props: IAutoMovieBuiltEnvironmentSupportSweep.IProps,
-  ): ReturnType<typeof environmentSupportSweepImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieBuiltSupportSweepReport,
+    IAutoMovieConstraintError,
+    IAutoMovieBuiltSupportSweepReport | null
+  > {
     return environmentSupportSweepImplementation(props);
   }
 
@@ -700,7 +732,7 @@ export namespace AutoMovieCoreBuiltEnvironment {
   export function instanceSetPlacementBounds(
     set: IAutoMovieInstanceSetDesign,
     prototypeBounds: IAutoMovieBuiltPopulation["prototypeBounds"],
-  ): ReturnType<typeof instanceSetPlacementBoundsImplementation> {
+  ): IAutoMovieResult<IAutoMovieSubjectBox, IAutoMovieConstraintError, null> {
     return instanceSetPlacementBoundsImplementation(set, prototypeBounds);
   }
 

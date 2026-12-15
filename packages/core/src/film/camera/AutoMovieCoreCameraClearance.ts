@@ -4,7 +4,9 @@ import {
   IAutoMovieVector3,
   type IAutoMovieCameraClearanceEvaluation,
   type IAutoMovieCompileCameraClearanceReports,
+  type IAutoMovieConstraintError,
   type IAutoMovieEvaluateCameraDepthPrecision,
+  type IAutoMovieResult,
   type IAutoMovieSectionPlane,
 } from "@automovie/interface";
 
@@ -51,7 +53,11 @@ export namespace AutoMovieCoreCameraClearance {
    */
   export function evaluateCameraClearance(
     input: IAutoMovieCameraClearanceEvaluation,
-  ): ReturnType<typeof evaluateCameraClearanceOutcome> {
+  ): IAutoMovieResult<
+    IAutoMovieCameraClearanceReport,
+    IAutoMovieConstraintError,
+    null
+  > {
     return evaluateCameraClearanceOutcome(input);
   }
 

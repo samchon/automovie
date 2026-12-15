@@ -740,7 +740,7 @@ export namespace AutoMovieCoreSoftBody {
     prepareStepWithBoundaries(
       state?: string | null,
       externalCapsules?: readonly string[],
-    ): ReturnType<typeof prepareStepSoftBodyWithBoundaries>;
+    ): (initial: IAutoMovieSoftBodyBoundarySample) => ISoftBodyBoundaryIntegration;
   }
 
   /**

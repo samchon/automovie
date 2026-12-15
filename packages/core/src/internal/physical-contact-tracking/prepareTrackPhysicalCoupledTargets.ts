@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCorePhysicalTracking } from "../../physics/solver/AutoMovieCorePhysicalTracking";
+import type { AutoMovieCorePhysicsTrackingTypes } from "../../physics/solver/AutoMovieCorePhysicsTrackingTypes";
 import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
 import { reportPhysicalCoupledTargetError } from "../physical-coupled-targets-error/reportPhysicalCoupledTargetError";
@@ -15,7 +16,6 @@ import type { ICoupledTargetSlot } from "./ICoupledTargetSlot";
 import type { ICoupledTargetStepMember } from "./ICoupledTargetStepMember";
 import type { IPhysicalContactTrackingBody } from "./IPhysicalContactTrackingBody";
 import type { ITrackPhysicalCoupledTargetsMember } from "./ITrackPhysicalCoupledTargetsMember";
-import type { ITrackPhysicalCoupledTargetsMoment } from "./ITrackPhysicalCoupledTargetsMoment";
 import type { TrackPhysicalCoupledTargetsBody } from "./TrackPhysicalCoupledTargetsBody";
 import type { TrackPhysicalCoupledTargetsTarget } from "./TrackPhysicalCoupledTargetsTarget";
 import { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
@@ -29,7 +29,7 @@ export function prepareTrackPhysicalCoupledTargets(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieCorePhysicalBinding,
   preparedBodies: readonly IPhysicalContactTrackingBody[],
-): (bodyIndex: number, moment: ITrackPhysicalCoupledTargetsMoment) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> {
+): (bodyIndex: number, moment: AutoMovieCorePhysicsTrackingTypes.ICoupledTargetsMoment) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError> {
   const nativeRate: number = input.rate * input.substeps!;
   const floor: number = input.floor - input.contactTolerance!;
   const schedule: IAutoMovieCorePhysicalBinding.ICoupledTargetSchedule =

@@ -19,7 +19,10 @@ export namespace AutoMovieCorePhysicalTargetInterval {
    */
   export function plan(
     input: IAutoMoviePhysicalTargetInterval.IPlanInput,
-    samplePrevious?: ReturnType<typeof prepareSample>,
+    samplePrevious?: (
+      t: number,
+      selected?: readonly string[],
+    ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult>,
   ): IAutoMoviePhysicalTargetInterval.IPlan {
     return planPhysicalTargetInterval(input, samplePrevious);
   }
@@ -67,9 +70,12 @@ export namespace AutoMovieCorePhysicalTargetInterval {
     plan: Plan;
 
     /** The share of the plan at a second, as `prepareFraction` reads it. */
-    fraction: ReturnType<typeof prepareFraction>;
+    fraction: (t: number) => number;
 
     /** The bones' goals at a second, as `prepareSample` reads them. */
-    sample: ReturnType<typeof prepareSample>;
+    sample: (
+      t: number,
+      selected?: readonly string[],
+    ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult>;
   }
 }

@@ -24,6 +24,7 @@ import {
   type IAutoMovieStagedSet,
 } from "@automovie/interface";
 
+import type { IPreparedBeatSnapshot } from "../../internal/beat-snapshot/IPreparedBeatSnapshot";
 import { prepareBeatSnapshot } from "../../internal/beat-snapshot/prepareBeatSnapshot";
 import type { ICameraOutcome } from "../../internal/shot-contract/ICameraOutcome";
 import type { INamedInstant } from "../../internal/shot-contract/INamedInstant";
@@ -267,7 +268,7 @@ export namespace AutoMovieCoreShotContract {
       ]);
       warnings.push(...fromViolations("continuity", prepared.warnings ?? []));
       const sampleContinuity = (
-        snapshot: NonNullable<typeof prepared.value>,
+        snapshot: IPreparedBeatSnapshot,
       ): IAutoMovieCompiledDefinedShot.IContinuity => ({
         opening: resumeOpeningSnapshot(
           snapshot.sample(0),

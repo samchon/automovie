@@ -14,9 +14,11 @@ import {
   type IAutoMovieAnalyzeDaylight,
   type IAutoMovieAnalyzeEnvelope,
   type IAutoMovieAnalyzeSpaceAir,
+  type IAutoMovieConstraintError,
   type IAutoMovieDaylightRequest,
   type IAutoMovieEnvelopeRequest,
   type IAutoMovieResolveDaylightRequest,
+  type IAutoMovieResult,
   type IAutoMovieSealAnalysisRun,
   type IAutoMovieSkyIlluminance,
   type IAutoMovieSummarizeAnalysis,
@@ -85,7 +87,11 @@ export namespace AutoMovieCoreAnalysis {
    */
   export function acoustics(
     props: IAutoMovieAnalyzeAcoustics.IProps,
-  ): ReturnType<typeof analyzeRoomAcousticsInternal> {
+  ): IAutoMovieResult<
+    IAutoMovieAnalysisRun,
+    IAutoMovieConstraintError,
+    IAutoMovieAnalysisRun | null
+  > {
     return analyzeRoomAcousticsInternal(props);
   }
 

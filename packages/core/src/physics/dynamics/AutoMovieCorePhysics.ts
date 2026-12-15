@@ -5,11 +5,13 @@ import type {
   IAutoMovieCompileImpactEffects,
   IAutoMovieCompiledEffect,
   IAutoMovieConfigurePhysicalJointMotor,
+  IAutoMovieConstraintError,
   IAutoMovieContactReceipt,
   IAutoMovieDerivePhysicalActuators,
   IAutoMovieDerivePhysicalProfile,
   IAutoMovieDistributePhysicalSupportWrench,
   IAutoMovieFootfallPattern,
+  IAutoMovieGeometryError,
   IAutoMovieImpact,
   IAutoMovieImpactBodyState,
   IAutoMovieLinearizePhysicalTargetRows,
@@ -138,9 +140,6 @@ import {
 import type {
   IPhysicalContactTrackingBody,
 } from "../../internal/physical-contact-tracking/IPhysicalContactTrackingBody";
-import type {
-  prepareTrackPhysicalCoupledTargets,
-} from "../../internal/physical-contact-tracking/prepareTrackPhysicalCoupledTargets";
 import {
   physicalHullFacesErode as physicalHullFacesErodeInternal,
 } from "../../internal/physical-hull-erosion/physicalHullFacesErode";
@@ -423,9 +422,6 @@ import {
 import {
   preparePhysicalShapeDistanceRead,
 } from "../../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
-import type {
-  prepareReadPhysicalScene,
-} from "../../internal/physical-simulation/prepareReadPhysicalScene";
 import {
   admitPhysicalSupportPattern as admitPhysicalSupportPatternInternal,
 } from "../../internal/physical-support-planning/admitPhysicalSupportPattern";
@@ -489,6 +485,9 @@ import type {
 import type {
   AutoMovieCorePhysicsContactTypes,
 } from "../contact/AutoMovieCorePhysicsContactTypes";
+import type {
+  AutoMovieCorePhysicsFaceContactTypes,
+} from "../contact/AutoMovieCorePhysicsFaceContactTypes";
 import type {
   AutoMovieCorePhysicsGjkTypes,
 } from "../collision/AutoMovieCorePhysicsGjkTypes";
@@ -789,7 +788,11 @@ export namespace AutoMovieCorePhysics {
     face: IAutoMovieRigidTransform,
     outline: readonly IAutoMovieVector3[],
     column?: IAutoMovieVector3,
-  ): ReturnType<typeof bindPhysicalShapeFaceContact> {
+  ): IAutoMovieResult<
+    AutoMovieCorePhysicsFaceContactTypes.PrepareShape,
+    IAutoMovieGeometryError,
+    null
+  > {
     return bindPhysicalShapeFaceContact(face, outline, column);
   }
   /**
@@ -1074,7 +1077,7 @@ export namespace AutoMovieCorePhysics {
    */
   export function admitMotionGeometry(
     geometry: IAutoMovieMotionGeometry,
-  ): ReturnType<typeof admitMotionGeometryInternal> {
+  ): IAutoMovieResult<null, IAutoMovieConstraintError> {
     return admitMotionGeometryInternal(geometry);
   }
 
@@ -2449,7 +2452,7 @@ export namespace AutoMovieCorePhysics {
   ): (
     poseA: IAutoMovieRigidTransform,
     poseB: IAutoMovieRigidTransform,
-    measured?: ReturnType<IAutoMoviePreparePhysicalGeometry.IQueries["contact"]>,
+    measured?: IAutoMovieContactReceipt | null,
   ) => (
     first: IAutoMovieRigidTransform,
     second: IAutoMovieRigidTransform,
@@ -2731,9 +2734,7 @@ export namespace AutoMovieCorePhysics {
     planned: AutoMovieCorePhysicalTargetInterval.IPrepared<IAutoMovieCorePhysicalBinding.IPlannedRecovery>;
 
     /** The goals the caller lays over the authored ones. */
-    goals: ReturnType<
-      ReturnType<typeof AutoMovieCorePhysicalTargetInterval.prepareSample>
-    >;
+    goals: Record<string, IAutoMovieSamplePhysicalTarget.IResult>;
   }
 
   /**
@@ -2758,8 +2759,18 @@ export namespace AutoMovieCorePhysics {
     input: IAutoMoviePhysicalSimulationInput.IInput,
     prepared: IPhysicalContactTrackingBody,
     bound: IAutoMovieCorePhysicalBinding,
-    readScene: ReturnType<typeof prepareReadPhysicalScene>,
-    trackCoupled: ReturnType<typeof prepareTrackPhysicalCoupledTargets> | undefined,
+    readScene: (
+      previous?: Readonly<
+        Record<string, Readonly<Record<string, IAutoMovieRigidTransform>>>
+      >,
+      body?: number,
+    ) => Record<string, Record<string, IAutoMovieRigidTransform>>,
+    trackCoupled:
+      | ((
+          bodyIndex: number,
+          moment: AutoMovieCorePhysicsTrackingTypes.ICoupledTargetsMoment,
+        ) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError>)
+      | undefined,
   ): (
     target: IAutoMoviePhysicalSimulationInput.ITarget,
     step: number,
@@ -2787,9 +2798,7 @@ export namespace AutoMovieCorePhysics {
     planned?: AutoMovieCorePhysicalTargetInterval.IPrepared<IAutoMoviePhysicalTargetInterval.IPlan>;
 
     /** The goals the caller lays over the authored ones. */
-    goals?: ReturnType<
-      ReturnType<typeof AutoMovieCorePhysicalTargetInterval.prepareSample>
-    >;
+    goals?: Record<string, IAutoMovieSamplePhysicalTarget.IResult>;
   }
 
   /**
@@ -2819,9 +2828,7 @@ export namespace AutoMovieCorePhysics {
     planned: AutoMovieCorePhysicalTargetInterval.IPrepared<IAutoMoviePhysicalTargetInterval.IPlan>;
 
     /** The goals the caller lays over the authored ones. */
-    goals: ReturnType<
-      ReturnType<typeof AutoMovieCorePhysicalTargetInterval.prepareSample>
-    >;
+    goals: Record<string, IAutoMovieSamplePhysicalTarget.IResult>;
   }
 
   /**

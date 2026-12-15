@@ -2,6 +2,7 @@ import type {
   IAutoMovieBuiltConnector,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
+  IAutoMovieBuiltPlacementBody,
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintError,
   IAutoMovieEnvironmentOpeningClearance,
@@ -294,7 +295,11 @@ export namespace AutoMovieCoreBuiltEnvironmentWorkflow {
    */
   export function resolvePlacementBody(
     props: IAutoMovieResolveBuiltPlacementBody.IProps,
-  ): ReturnType<typeof resolvePlacementBodyImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieBuiltPlacementBody | null,
+    IAutoMovieConstraintError,
+    null
+  > {
     return resolvePlacementBodyImplementation(props);
   }
 }

@@ -219,7 +219,8 @@ export namespace AutoMovieCoreSpace {
   export function affordanceSupportContacts(
     props: IAutoMovieAffordanceSupportContacts.IProps,
   ): IAutoMovieVector3[] {
-    const { affordance, parentWorld }: typeof props = props;
+    const { affordance, parentWorld }: IAutoMovieAffordanceSupportContacts.IProps =
+      props;
     if (affordance.kind !== "stack-top")
       throw new Error(
         `affordanceSupportContacts: "${affordance.id}" is a "${affordance.kind}", not a "stack-top"`,

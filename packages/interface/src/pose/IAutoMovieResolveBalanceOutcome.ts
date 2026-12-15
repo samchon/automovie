@@ -53,6 +53,15 @@ export namespace IAutoMovieResolveBalanceOutcome {
     gravity?: number;
   }
 
+  /**
+   * The body's state, the impulse, the support and the first foot's landing at
+   * one moment.
+   */
+  export type IMoment = Pick<
+    IProps,
+    "centre" | "velocity" | "impulse" | "at" | "support" | "first"
+  >;
+
   /** The impulse magnitudes at which the outcome changes, N s. */
   export interface IBounds {
     /** Past it, the extrapolated centre leaves the base. */

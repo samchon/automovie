@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionProfileSource,
+  IAutoMovieGeometryError,
   IAutoMovieMeshExtract,
   IAutoMovieMeshSectionChain,
   IAutoMovieMeshSectionCut,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMillimeterMesh,
   IAutoMovieNaturalCubicSpline,
   IAutoMoviePlanarHermiteKnot,
+  IAutoMovieResult,
   IAutoMovieScalarHermiteKnot,
   IAutoMovieStationHermiteLoop,
 } from "@automovie/interface";
@@ -473,14 +475,25 @@ export namespace AutoMovieCoreMeshExtract {
       domain: { start: xs[0]!, end: xs.at(-1)! },
       clock: { start: 0, end: 1 },
       period: 1,
-      point: (station: number, clock: number): ReturnType<IAutoMovieConstructionProfileSource.ICurve["point"]> => ({
+      point: (
+        station: number,
+        clock: number,
+      ): IAutoMovieResult<
+        IAutoMovieConstructionProfileSource.ILocalVector,
+        IAutoMovieGeometryError,
+        null
+      > => ({
         success: true,
         value: sum(station, clock).p,
       }),
       phase: (
         station: number,
         clock: number,
-      ): ReturnType<NonNullable<IAutoMovieConstructionProfileSource.ICurve["phase"]>> => {
+      ): IAutoMovieResult<
+        IAutoMovieConstructionProfileSource.IPhase,
+        IAutoMovieGeometryError,
+        null
+      > => {
         const jet: IAutoMovieConstructionProfileSource.IJet = sum(
           station,
           clock,
@@ -490,7 +503,11 @@ export namespace AutoMovieCoreMeshExtract {
       jet: (
         station: number,
         clock: number,
-      ): ReturnType<IAutoMovieConstructionProfileSource.ICurve["jet"]> => ({
+      ): IAutoMovieResult<
+        IAutoMovieConstructionProfileSource.IJet,
+        IAutoMovieGeometryError,
+        null
+      > => ({
         success: true,
         value: sum(station, clock),
       }),

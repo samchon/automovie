@@ -1,10 +1,12 @@
 import {
   IAutoMovieShot,
+  type IAutoMovieConstraintError,
   type IAutoMovieCut,
   type IAutoMovieEditPlan,
   type IAutoMoviePlaybackEditorialMarker,
   type IAutoMoviePlaybackEvent,
   type IAutoMoviePlaybackTimeline,
+  type IAutoMovieResult,
   type IAutoMovieSequence,
 } from "@automovie/interface";
 
@@ -72,7 +74,11 @@ export namespace AutoMovieCoreEditorial {
   export function prepareSequenceEventTimeline(
     sequence: IAutoMovieSequence,
     shots: readonly IAutoMovieShot[],
-  ): ReturnType<typeof prepareSequenceEventTimelineImplementation> {
+  ): IAutoMovieResult<
+    IAutoMoviePlaybackEvent[],
+    IAutoMovieConstraintError,
+    IAutoMoviePlaybackEvent[] | null
+  > {
     return prepareSequenceEventTimelineImplementation(sequence, shots);
   }
 

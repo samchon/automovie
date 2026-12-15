@@ -1,11 +1,13 @@
 import type {
   AutoMovieTextureBinding,
+  IAutoMovieConstraintError,
   IAutoMovieMeasureRenderTextureClosure,
   IAutoMovieMeasureTextureStorage,
   IAutoMovieRenderTextureCost,
   IAutoMovieRenderTextureResidency,
   IAutoMovieRenderTextureSource,
   IAutoMovieRenderTextureTarget,
+  IAutoMovieResult,
   IAutoMovieSurfaceGraphicLayerFeed,
   IAutoMovieTextureReference,
 } from "@automovie/interface";
@@ -155,7 +157,7 @@ export namespace AutoMovieCoreRenderTexture {
    */
   export function measureAutoMovieRenderTextureClosure(
     props: IAutoMovieMeasureRenderTextureClosure.IProps,
-  ): ReturnType<typeof measureRenderTextureClosureInternal> {
+  ): IAutoMovieResult<IAutoMovieRenderTextureCost[], IAutoMovieConstraintError> {
     return measureRenderTextureClosureInternal(props);
   }
 

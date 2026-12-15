@@ -107,7 +107,11 @@ export namespace AutoMovieCoreLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): IAutoMovieLoftSectionFrame {
-    const frame: ReturnType<typeof implementation.frame> = implementation.frame(
+    const frame: IAutoMovieResult<
+      IAutoMovieLoftSectionFrame,
+      IAutoMovieGeometryError,
+      null
+    > = implementation.frame(
       chain,
       s,
     );
@@ -128,7 +132,11 @@ export namespace AutoMovieCoreLoftChain {
     chain: IAutoMovieLoftChain,
     s: number,
   ): [number, number, number] {
-    const axis: ReturnType<typeof implementation.axis> = implementation.axis(
+    const axis: IAutoMovieResult<
+      AutoMovieVector3Tuple,
+      IAutoMovieGeometryError,
+      null
+    > = implementation.axis(
       chain,
       s,
     );

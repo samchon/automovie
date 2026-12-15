@@ -1,7 +1,6 @@
 import {
   IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndFootPlant,
-  IAutoMovieBeatEndState,
   IAutoMovieConstraintError,
   IAutoMovieMotion,
   IAutoMovieMountBinding,
@@ -20,6 +19,7 @@ import { prepareSamplePose } from "../keyframes/motionSampling";
 import type { IAuthoredMotion } from "./IAuthoredMotion";
 import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";
 import type { IPerformanceEntry } from "./IPerformanceEntry";
+import type { IPreparedBeatSnapshot } from "./IPreparedBeatSnapshot";
 import { prepareActorAt } from "./prepareActorAt";
 import { prepareRootTranslation } from "./prepareRootTranslation";
 import { translatedNodes } from "./translatedNodes";
@@ -185,14 +185,6 @@ export function prepareBeatSnapshot(
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };
-}
-
-interface IPreparedBeatSnapshot {
-  /** Independent actor states at a shot-local instant. */
-  readonly sample: (instant: number) => IAutoMovieBeatEndState;
-
-  /** Nodes omitted because their supplied bindings failed admission. */
-  readonly unresolvedNodes: ReadonlySet<string>;
 }
 
 function bindingError(

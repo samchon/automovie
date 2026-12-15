@@ -3,6 +3,7 @@ import {
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionSoundEvent,
   type IAutoMovieApplyInteriorAcousticResponse,
+  type IAutoMovieConstraintError,
   type IAutoMovieDeriveInteriorAcousticResponse,
   type IAutoMovieDeriveSoundPropagation,
   type IAutoMovieDialogueExpressionLayers,
@@ -21,6 +22,7 @@ import {
   type IAutoMovieProductionViseme,
   type IAutoMovieRenderProductionSound,
   type IAutoMovieRenderedProductionSound,
+  type IAutoMovieResult,
   type IAutoMovieSampleDialogueExpression,
   type IAutoMovieSampleDialogueMouth,
 } from "@automovie/interface";
@@ -81,7 +83,7 @@ export namespace AutoMovieCoreSound {
   /** Applies a declared room-path response to interleaved PCM. */
   export function applyInteriorAcousticResponse(
     props: IAutoMovieApplyInteriorAcousticResponse.IProps,
-  ): ReturnType<typeof applyInteriorAcousticResponseInternal> {
+  ): IAutoMovieResult<Float32Array<ArrayBufferLike>, IAutoMovieConstraintError> {
     return applyInteriorAcousticResponseInternal(props);
   }
 
@@ -134,7 +136,11 @@ export namespace AutoMovieCoreSound {
   export function lowerFilmSoundEvents(
     props: IAutoMovieLowerFilmSoundEvents.IProps,
   ): IAutoMovieMixFilmSound.IEvents {
-    const lowered: ReturnType<typeof lowerFilmSoundEventsInternal> = lowerFilmSoundEventsInternal(
+    const lowered: IAutoMovieResult<
+      IAutoMovieMixFilmSound.IEvents,
+      IAutoMovieConstraintError,
+      IAutoMovieMixFilmSound.IEvents | null
+    > = lowerFilmSoundEventsInternal(
       props,
     );
     if (lowered.success) return lowered.value;
@@ -144,7 +150,11 @@ export namespace AutoMovieCoreSound {
   /** Lower independent played events and retain findings from refused sounds. */
   export function prepareFilmSoundEvents(
     props: IAutoMovieLowerFilmSoundEvents.IProps,
-  ): ReturnType<typeof lowerFilmSoundEventsInternal> {
+  ): IAutoMovieResult<
+    IAutoMovieMixFilmSound.IEvents,
+    IAutoMovieConstraintError,
+    IAutoMovieMixFilmSound.IEvents | null
+  > {
     return lowerFilmSoundEventsInternal(props);
   }
 
@@ -228,7 +238,10 @@ export namespace AutoMovieCoreSound {
   /** Renders an admitted production sound plan into fresh stereo PCM. */
   export function renderProductionSound(
     props: IAutoMovieRenderProductionSound.IProps,
-  ): ReturnType<typeof renderProductionSoundInternal> {
+  ): IAutoMovieResult<
+    IAutoMovieRenderedProductionSound,
+    IAutoMovieConstraintError
+  > {
     return renderProductionSoundInternal(props);
   }
 

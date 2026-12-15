@@ -51,7 +51,10 @@ export class AutoMovieCorePhysicalPlayback {
   /*
    * A segment's recorded authority.
    */
-  private readonly owned: ReturnType<typeof prepareCompletedPhysicalOwnership>;
+  private readonly owned: (
+    body: string,
+    bone: string,
+  ) => (t: number) => IAutoMoviePhysicalOwnershipEvent["kind"];
 
   /*
    * Only an admitted owned archive can construct a playback reader.
@@ -156,7 +159,11 @@ export class AutoMovieCorePhysicalPlayback {
     expectedIdentity: string,
     budget: AutoMovieCorePhysicalPlayback.IDecodeBudget,
   ): Promise<IAutoMovieResult<IAutoMoviePhysicalPlayback, IAutoMoviePhysicalPlaybackError, null>> {
-    const decoded: Awaited<ReturnType<typeof AutoMovieCorePhysicalPlayback.decodeResult>> =
+    const decoded: IAutoMovieResult<
+      IAutoMovieDecodePhysicalPlayback.IDecoded,
+      IAutoMoviePhysicalPlaybackError,
+      null
+    > =
       await AutoMovieCorePhysicalPlayback.decodeResult(
         source,
         expectedIdentity,

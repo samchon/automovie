@@ -1,6 +1,8 @@
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieFitPhysicalWholeBodyTarget,
   IAutoMovieFramingGoal,
+  IAutoMoviePhysicalSimulationError,
   IAutoMovieResolveFraming,
   IAutoMovieResolveMutualGoal,
   IAutoMovieResolveRelationalGoal,
@@ -332,7 +334,15 @@ export namespace AutoMovieCoreCompositionPose {
         ? readRegion(target, region, start)
         : undefined;
     let preparedSupport: Pick<IAutoMovieResolveRelationalGoal.ISupport, "bone" | "minimum" | "maximum"> | undefined;
-    let preparedFit: ReturnType<typeof prepareFitPhysicalWholeBodyTarget> | undefined;
+    let preparedFit:
+      | ((
+          moment: IAutoMovieFitPhysicalWholeBodyTarget.IMoment,
+        ) => IAutoMovieResult<
+          IAutoMovieFitPhysicalWholeBodyTarget.IResult,
+          IAutoMoviePhysicalSimulationError,
+          IAutoMovieFitPhysicalWholeBodyTarget.IResult | null
+        >)
+      | undefined;
     const value = (t: number): IAutoMovieResolveRelationalGoal.Outcome => {
       const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(t);
       if (t < start || t >= end)

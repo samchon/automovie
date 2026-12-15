@@ -1581,7 +1581,7 @@ export namespace AutoMovieCoreMath {
     workspace: Float64Array,
     originalCount: number,
     factor: IAutoMovieCreateQuadraticFactor.IResult | undefined = undefined,
-    initialSolve?: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>,
+    initialSolve?: ((rhs: Float64Array) => Float64Array | undefined) | null,
   ): IAutoMovieSolveQuadraticKernel.IResult {
     return solveQuadraticInteriorImplementation(
       data,
