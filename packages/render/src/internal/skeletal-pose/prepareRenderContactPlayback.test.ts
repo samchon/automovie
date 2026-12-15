@@ -437,6 +437,127 @@ describe("skeletal-pose playback optimizations", (): void => {
     }
   });
 
+  test("transitively coalesces bridged contact VBO updateRanges regardless of insertion order", (): void => {
+    const { model, skeleton } = createSeparatedContactTubeModel();
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const neutral: IAutoMoviePose = {
+      skeleton: skeleton.id,
+      root: null,
+      joints: [],
+    };
+    const deepFold: IAutoMoviePose = {
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 170, abduction: null, twist: null }],
+    };
+    try {
+      const posed: PosedSkinnedMesh[] = [];
+      instance.model.object.traverse((obj: THREE.Object3D): void => {
+        if (isAutoMovieSkinnedMesh(obj)) posed.push(obj);
+      });
+      assert.ok(posed.length > 0);
+
+      // Detach contact geometry once, reset to neutral, then measure the exact
+      // displaced range written by deepFold on the detached position attribute.
+      instance.applyPose(deepFold);
+      instance.applyPose(neutral);
+      const activeAttr: THREE.BufferAttribute = posed[0]!.geometry.getAttribute(
+        "position",
+      ) as THREE.BufferAttribute;
+      const totalFloats: number = activeAttr.count * activeAttr.itemSize;
+      activeAttr.clearUpdateRanges();
+      instance.applyPose(deepFold);
+
+      const measured: readonly { readonly start: number; readonly count: number }[] =
+        activeAttr.updateRanges
+          .map(
+            (
+              r: THREE.BufferAttribute["updateRanges"][number],
+            ): { readonly start: number; readonly count: number } => ({
+              start: r.start,
+              count: r.count,
+            }),
+          )
+          .sort(
+            (
+              a: { readonly start: number; readonly count: number },
+              b: { readonly start: number; readonly count: number },
+            ): number => a.start - b.start,
+          );
+      assert.ok(measured.length > 0);
+      const anchor: { readonly start: number; readonly count: number } =
+        measured[0]!;
+      const anchorEnd: number = anchor.start + anchor.count;
+
+      // Seed three pending ranges in the exact order that exposes a missing
+      // transitive merge pass: r0 at the contact site, r1 within MERGE_GAP_FLOATS
+      // (192) of anchorEnd, and r2 beyond 192 from anchorEnd yet within 192 of r1.
+      // When applyPose(neutral) restores the displaced vertices through mark(),
+      // r0 grows to anchorEnd, absorbs r1, and must transitively absorb r2 into
+      // one strictly disjoint range.
+      const MERGE_GAP_FLOATS: number = 192;
+      activeAttr.clearUpdateRanges();
+      let expectedStart: number;
+      let expectedEnd: number;
+      if (anchorEnd + 333 <= totalFloats) {
+        activeAttr.addUpdateRange(anchor.start, 3);
+        if (anchor.count >= 6) activeAttr.addUpdateRange(anchor.start + 3, 3);
+        activeAttr.addUpdateRange(anchorEnd + 160, 3);
+        activeAttr.addUpdateRange(anchorEnd + 330, 3);
+        expectedStart = anchor.start;
+        expectedEnd = anchorEnd + 333;
+      } else {
+        assert.ok(anchor.start >= 333);
+        activeAttr.addUpdateRange(anchorEnd - 3, 3);
+        if (anchor.count >= 6) activeAttr.addUpdateRange(anchorEnd - 6, 3);
+        activeAttr.addUpdateRange(anchor.start - 163, 3);
+        activeAttr.addUpdateRange(anchor.start - 333, 3);
+        expectedStart = anchor.start - 333;
+        expectedEnd = anchorEnd;
+      }
+
+      instance.applyPose(neutral);
+
+      const after: readonly { readonly start: number; readonly count: number }[] =
+        activeAttr.updateRanges
+          .map(
+            (
+              r: THREE.BufferAttribute["updateRanges"][number],
+            ): { readonly start: number; readonly count: number } => ({
+              start: r.start,
+              count: r.count,
+            }),
+          )
+          .sort(
+            (
+              a: { readonly start: number; readonly count: number },
+              b: { readonly start: number; readonly count: number },
+            ): number => a.start - b.start,
+          );
+      assert.ok(after.length > 0);
+      for (let i: number = 0; i + 1 < after.length; ++i) {
+        assert.ok(
+          after[i]!.start + after[i]!.count + MERGE_GAP_FLOATS <
+            after[i + 1]!.start,
+          `overlapping or uncoalesced ranges: [${after[i]!.start}, ${after[i]!.start + after[i]!.count}) vs [${after[i + 1]!.start}, ${after[i + 1]!.start + after[i + 1]!.count})`,
+        );
+      }
+      const bridged:
+        | { readonly start: number; readonly count: number }
+        | undefined = after.find(
+        (r: { readonly start: number; readonly count: number }): boolean =>
+          r.start <= expectedStart && r.start + r.count >= expectedEnd,
+      );
+      assert.ok(
+        bridged !== undefined,
+        `expected single transitively bridged range covering [${expectedStart}, ${expectedEnd}), got ${JSON.stringify(after)}`,
+      );
+    } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  });
+
   test("preserves unboxed buffers, lazy HRBF deferral, and zero-CPU-skinning culling bounds across multi-piece (>64 targets) decoded-archive playback", (): void => {
     const {
       model,
