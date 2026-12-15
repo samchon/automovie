@@ -91,38 +91,41 @@ export function prepareHumanReachEffectorFrame(
       ),
     };
   }
-  // Resolve an authored world frame once. Preserve the normal read path
-  // for a finding so the caller gets its actual sample time and warnings.
-  if (goal.target.type === "world") {
+  // A direct external selector at the frozen opening has no dependency
+  // on the actor's current posture. Composite targets can still depend on
+  // the actor through a second selector. Keep findings on the ordinary path.
+  const external: boolean = !live &&
+    (goal.target.type === "root" || goal.target.type === "link" ||
+      goal.target.type === "site" || goal.target.type === "segment") &&
+    goal.target.entity !== undefined && goal.target.entity !== context.subject;
+  if (goal.target.type === "world" || external) {
     const sample: ReturnType<typeof target.at> = target.at(
       (): IAutoMovieMotionHumanPosture => context.entry.posture,
       props.opening,
     );
     if (sample.success && !sample.warnings?.length) {
       const fixed: IAutoMovieRigidTransform = locate(sample.value);
-      return Object.assign((): IAutoMovieRigidTransform => fixed, {
-        fixed,
+      // The provider may reuse its rotation. Neither its next read nor a
+      // consumer writing through the returned transform may alter this key.
+      const orientation: IAutoMovieQuaternion = { ...sample.value.rotation };
+      function snapshot(): IAutoMovieRigidTransform {
+        return { position: { ...fixed.position }, rotation: { ...fixed.rotation } };
+      }
+      return Object.assign(snapshot, {
+        fixed: snapshot(),
         observe(
           _posture: IAutoMovieMotionHumanPosture,
           _time: number,
           axes?: (rotation: IAutoMovieQuaternion) => void,
         ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-          axes?.(sample.value.rotation);
-          return { success: true, value: fixed };
+          axes?.({ ...orientation });
+          return { success: true, value: snapshot() };
         },
       });
     }
   }
-  // A direct external selector has no dependency on the actor's current
-  // posture. Bind its opening only after a successful observation. Composite
-  // targets can still depend on the actor through a second selector.
-  const freeze: boolean = !live &&
-    (goal.target.type === "root" || goal.target.type === "link" ||
-      goal.target.type === "site" || goal.target.type === "segment") &&
-    goal.target.entity !== undefined && goal.target.entity !== context.subject;
-  let opening: IOpening | undefined;
   function read(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieRigidTransform {
-    return opening?.effector ?? locate(
+    return locate(
       target.pose(
         (): IAutoMovieMotionHumanPosture => posture,
         live ? t : props.opening,
@@ -134,26 +137,14 @@ export function prepareHumanReachEffectorFrame(
     t: number,
     axes?: (rotation: IAutoMovieQuaternion) => void,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-    if (opening !== undefined) {
-      axes?.(opening.axes);
-      return { success: true, value: opening.effector };
-    }
     const frame: ReturnType<typeof target.at> = target.at(
       (): IAutoMovieMotionHumanPosture => posture,
       live ? t : props.opening,
     );
     if (!frame.success) return frame;
-    axes?.(frame.value.rotation);
     const value: IAutoMovieRigidTransform = locate(frame.value);
-    if (freeze && !frame.warnings?.length)
-      opening = { axes: frame.value.rotation, effector: value };
+    axes?.({ ...frame.value.rotation });
     return { ...frame, value };
   }
   return Object.assign(read, { observe });
-}
-
-/** The raw target axes precede offset and contact alignment. */
-interface IOpening {
-  axes: IAutoMovieQuaternion;
-  effector: IAutoMovieRigidTransform;
 }
