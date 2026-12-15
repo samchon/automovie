@@ -156,7 +156,7 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
       const start: number = carried[i + 1]!;
       const end: number = p[1];
       p[1] = start;
-      const horizontal: boolean = !admissible(p);
+      const horizontal: boolean = start === end || !admissible(p);
       const x: number = carried[i]!;
       const dx: number = p[0] - x;
       if (horizontal) {
@@ -166,7 +166,10 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
       let inside: number = 0;
       let outside: number = 1;
       const distance: number = Math.hypot(horizontal ? dx : 0, end - start);
-      while ((outside - inside) * distance > clearance) {
+      // "inside" can only increase. Once it reaches the best fraction
+      // from another vertex, further bisection cannot affect the gesture.
+      const limit: number = horizontal ? fraction : elevation;
+      while (inside < limit && (outside - inside) * distance > clearance) {
         const t: number = (inside + outside) / 2;
         if (horizontal) p[0] = x + dx * t;
         p[1] = start + (end - start) * t;

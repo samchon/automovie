@@ -7,12 +7,16 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
+import type { IImplicitProjector } from "./IImplicitProjector";
+import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
+import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 import { bakeImplicitInBetweens } from "./bakeImplicitInBetweens";
 import { compactField } from "./compactField";
 import { evaluateHermiteField } from "./evaluateHermiteField";
 import { fitImplicitRegion } from "./fitImplicitRegion";
 import { prepareImplicitContact } from "./prepareImplicitContact";
 import { prepareImplicitGrid } from "./prepareImplicitGrid";
+import { prepareImplicitRegions } from "./prepareImplicitRegions";
 import { prepareRegionSurface } from "./prepareRegionSurface";
 
 const RADIUS: number = 0.03;
@@ -186,6 +190,60 @@ function largest(projected: IProjected): number {
 
 describe("prepareImplicitContact", () => {
   const apart = fixture(0.07);
+
+  test("one plane projection samples each posed field once through the depth and Newton steps", (): void => {
+    // f0 = 1/2, f1 = 1/2 + x. The crease is x = 0 and the open
+    // surface supplies exactly the distance needed to reach it.
+    const reads: number[] = [0, 0];
+    const surface: IRegionSurfaceQuery = {
+      open: true,
+      refit: (): void => {},
+      signedDistance: (x: number): number => -x,
+    };
+    const index: IImplicitRegionIndex = {
+      gridOf: (r: number): ((
+        x: number, y: number, z: number, gradient?: Float64Array,
+      ) => number) => (
+        x: number, _y: number, _z: number, gradient?: Float64Array,
+      ): number => {
+        if (x > 0) reads[r] = reads[r]! + 1;
+        if (gradient !== undefined) {
+          gradient.fill(0);
+          gradient[0] = r;
+        }
+        return 0.5 + r * x;
+      },
+      surfaceFactoryOf: (): (() => IRegionSurfaceQuery) => (): IRegionSurfaceQuery => surface,
+      restSurfaceOf: (): IRegionSurfaceQuery => surface,
+      regionTrisOf: (): null => null,
+      geodesicToPartner: (): null => null,
+    };
+    const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([1, 0, 0], 0));
+    const field: IAutoMovieImplicitRegion = {
+      bounds: [-1, -1, -1, 1, 1, 1],
+      radius: 1,
+      centres: [0, 0, 0],
+      alphas: [1],
+      betas: [0, 0, 0],
+    };
+    const projector: IImplicitProjector = prepareImplicitRegions({
+      regions: [field, field],
+      carriers: [0, 1],
+      restBones: [fixed, fixed],
+      restPositions: [-0.25, 0, 0],
+      vertexRegions: [0],
+      pairs: [[0, 1]],
+      clearance: 0,
+    }, index).instantiate();
+    assert.equal(projector.place([fixed, fixed]), true);
+    for (const x of [0.125, 0.0625]) {
+      reads.fill(0);
+      const result: IProjected = projector.project([x, 0, 0]);
+      assert.deepEqual(result.vertices, Int32Array.of(0));
+      assert.deepEqual(result.shifts, Float64Array.of(-x, 0, 0));
+      assert.deepEqual(reads, [1, 1]);
+    }
+  });
 
   test("rejects the empty corners of a rotated support box", (): void => {
     const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));

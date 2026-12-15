@@ -106,7 +106,8 @@ export function prepareImplicitRegions(
     const needed: number[] = [];
     const by: number[] = [];
     const invaders: number[] = [];
-    const slopeOf: Float64Array = new Float64Array(3);
+    // The fourth coordinate holds the partner field before subtracting self.
+    const slopeOf: Float64Array = new Float64Array(4);
     const surfaceReady: Uint8Array = new Uint8Array(regionCount);
     const surfaces: (IRegionSurfaceQuery | null)[] = new Array<
       IRegionSurfaceQuery | null
@@ -200,6 +201,7 @@ export function prepareImplicitRegions(
           out.set(other);
         }
       }
+      out[3] = highest;
       const mine: number = fieldAt(self, x, y, z, own);
       out[0] = out[0]! - own[0]!;
       out[1] = out[1]! - own[1]!;
@@ -214,6 +216,7 @@ export function prepareImplicitRegions(
     // Derived from FCL's k-DOP interval overlap test:
     // https://github.com/flexible-collision-library/fcl/blob/be0f1b9b7ef219cecf5f5611c5a79e8577580e13/include/fcl/math/bv/kDOP-inl.h
     const slabs: Float64Array = new Float64Array(6 * regionCount);
+
     const bounded: Uint8Array = new Uint8Array(regionCount);
     const candidates: number[][] = regions.map((): number[] => []);
     const gap: number = 2 * clearance;
@@ -380,6 +383,11 @@ export function prepareImplicitRegions(
           y0: number;
           z0: number;
           invaders: number[];
+          initialRegion: number;
+          initialExcess: number;
+          gx: number;
+          gy: number;
+          gz: number;
           cap: number;
           budget: number;
         }[] = [];
@@ -408,6 +416,12 @@ export function prepareImplicitRegions(
           const norm0: number = Math.sqrt(norm20);
           if (!(d0 - Math.max(rest, -clearance * norm0) > 0)) continue;
 
+          // For one partner the maximum is its field and "other" still
+          // holds its posed gradient. A surface query may use scratch storage.
+          const single: number = by.length === 1 ? by[0]! : -1;
+          const fx: number = other[0]!;
+          const fy: number = other[1]!;
+          const fz: number = other[2]!;
           invaders.length = 0;
           let cap: number = Infinity;
           let budget: number = 0;
@@ -494,8 +508,12 @@ export function prepareImplicitRegions(
             const needsFieldBound: boolean = geoMap !== null || surface.open;
             let localBudget: number = needsFieldBound ? pbdDepth : Infinity;
             if (needsFieldBound) {
-              const fp: number = fieldAt(r, x0, y0, z0, other);
-              const gpLen: number = Math.hypot(other[0]!, other[1]!, other[2]!);
+              const fp: number = r === single
+                ? slopeOf[3]!
+                : fieldAt(r, x0, y0, z0, other);
+              const gpLen: number = r === single
+                ? Math.hypot(fx, fy, fz)
+                : Math.hypot(other[0]!, other[1]!, other[2]!);
               const sdField: number =
                 gpLen > 1e-12
                   ? (0.5 - fp) / gpLen
@@ -538,6 +556,11 @@ export function prepareImplicitRegions(
               y0,
               z0,
               invaders: invaders.slice(),
+              initialRegion: single,
+              initialExcess: d0,
+              gx: slopeOf[0]!,
+              gy: slopeOf[1]!,
+              gz: slopeOf[2]!,
               cap,
               budget,
             });
@@ -608,10 +631,17 @@ export function prepareImplicitRegions(
             step < ITERATIONS && remaining > CONVERGED;
             ++step
           ) {
-            const d: number = excess(self, entry.invaders, x, y, z, slopeOf);
-            const gx: number = slopeOf[0]!;
-            const gy: number = slopeOf[1]!;
-            const gz: number = slopeOf[2]!;
+            // The rim pass can add partners. Reuse only an unchanged
+            // single-partner crease at the original point.
+            const initial: boolean =
+              step === 0 && entry.invaders.length === 1 &&
+              entry.invaders[0] === entry.initialRegion;
+            const d: number = initial
+              ? entry.initialExcess
+              : excess(self, entry.invaders, x, y, z, slopeOf);
+            const gx: number = initial ? entry.gx : slopeOf[0]!;
+            const gy: number = initial ? entry.gy : slopeOf[1]!;
+            const gz: number = initial ? entry.gz : slopeOf[2]!;
             const norm2: number = gx * gx + gy * gy + gz * gz;
             if (!(norm2 > 0)) break;
             // Newton's step on d down to the larger of its rest value and

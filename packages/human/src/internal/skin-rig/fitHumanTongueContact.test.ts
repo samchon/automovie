@@ -95,6 +95,7 @@ test("zero-alloc isAdmissible fast path and unchanged-vertex skip match query bi
 
   let fastCalls: number = 0;
   let queryCalls: number = 0;
+  const lateralProbes: number[] = [];
   const posedFast: Float64Array = Float64Array.from(tongue.positions);
   const targetFast: ReturnType<typeof fitHumanTongueContact> =
     fitHumanTongueContact({
@@ -122,11 +123,16 @@ test("zero-alloc isAdmissible fast path and unchanged-vertex skip match query bi
       clearance: number,
     ): boolean => {
       ++fastCalls;
+      if (_pz > 0 && px > 0.014) lateralProbes.push(px);
       return wall - px >= clearance;
     },
   });
   assert.equal(queryCalls, 0);
-  assert.ok(fastCalls > 0);
+  // Vertex 2 already limits advance below one half. The final, lateral
+  // vertex needs its proposed position, horizontal check and one midpoint.
+  assert.equal(lateralProbes.length, 3);
+  assert.ok(lateralProbes[2]! < wall);
+  assert.ok(posedFast[9]! < 0.014);
   assert.deepEqual(Array.from(posedFast), Array.from(posedRef));
   assert.deepEqual(Array.from(targetFast.positions), Array.from(targetRef.positions));
   assert.deepEqual(Array.from(targetFast.normals ?? []), Array.from(targetRef.normals ?? []));
