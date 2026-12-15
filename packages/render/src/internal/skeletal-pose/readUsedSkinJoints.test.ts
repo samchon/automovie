@@ -24,4 +24,20 @@ describe("readUsedSkinJoints", (): void => {
     const weights: THREE.BufferAttribute = new THREE.BufferAttribute(Uint8Array.of(255, 0, 1, 0), 4, true);
     assert.deepEqual([...readUsedSkinJoints(indices, weights)], [4, 8]);
   });
+
+  test("handles 8-slot weights, overflow indices >= 256, version invalidation, and caller isolation", (): void => {
+    const indices: THREE.BufferAttribute = new THREE.BufferAttribute(Uint16Array.of(300, 2, 0, 0), 4);
+    const weights: THREE.BufferAttribute = new THREE.BufferAttribute(Float32Array.of(0.5, 0.25, 0, 0), 4);
+    const indices1: THREE.BufferAttribute = new THREE.BufferAttribute(Uint16Array.of(12, 400, 0, 0), 4);
+    const weights1: THREE.BufferAttribute = new THREE.BufferAttribute(Float32Array.of(0.25, 0, 0, 0), 4);
+    const first: Int32Array = readUsedSkinJoints(indices, weights, indices1, weights1);
+    assert.deepEqual([...first], [2, 12, 300]);
+    // Mutating the returned array must not corrupt the cached result.
+    first[0] = 999;
+    assert.deepEqual([...readUsedSkinJoints(indices, weights, indices1, weights1)], [2, 12, 300]);
+    // Bumping weights1 version must invalidate the cache and pick up slot 400.
+    weights1.setY(0, 0.1);
+    weights1.needsUpdate = true;
+    assert.deepEqual([...readUsedSkinJoints(indices, weights, indices1, weights1)], [2, 12, 300, 400]);
+  });
 });

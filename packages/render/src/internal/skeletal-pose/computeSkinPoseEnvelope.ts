@@ -6,6 +6,7 @@ import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import { SKIN_STRETCH_STRIDE } from "./SKIN_STRETCH_STRIDE";
 import type { SkinPoseAttribute } from "./SkinPoseAttribute";
+import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 
 /**
  * Write the pose's joint-only sphere from the weighted joints' images of the
@@ -51,19 +52,59 @@ export function computeSkinPoseEnvelope(
     pose.restPosition?.attribute !== position ||
     pose.restPosition.version !== version
   ) {
-    _box.makeEmpty();
-    for (let v: number = 0; v < position.count; ++v)
-      _box.expandByPoint(_point.fromBufferAttribute(position, v));
-    _box.getCenter(pose.rest.center);
-    let farthest: number = 0;
-    for (let v: number = 0; v < position.count; ++v)
-      farthest = Math.max(
-        farthest,
-        pose.rest.center.distanceToSquared(
-          _point.fromBufferAttribute(position, v),
-        ),
-      );
-    pose.rest.radius = Math.sqrt(farthest);
+    const packed: THREE.TypedArray | null = readPackedSkinAttribute(
+      position,
+      3,
+    );
+    const count: number = position.count;
+    let minX: number = Infinity;
+    let minY: number = Infinity;
+    let minZ: number = Infinity;
+    let maxX: number = -Infinity;
+    let maxY: number = -Infinity;
+    let maxZ: number = -Infinity;
+    if (packed !== null) {
+      for (let v: number = 0; v < count; ++v) {
+        const o: number = 3 * v;
+        const x: number = packed[o]!;
+        const y: number = packed[o + 1]!;
+        const z: number = packed[o + 2]!;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+      const rcx: number = 0.5 * (minX + maxX);
+      const rcy: number = 0.5 * (minY + maxY);
+      const rcz: number = 0.5 * (minZ + maxZ);
+      pose.rest.center.set(rcx, rcy, rcz);
+      let farthest: number = 0;
+      for (let v: number = 0; v < count; ++v) {
+        const o: number = 3 * v;
+        const dx: number = packed[o]! - rcx;
+        const dy: number = packed[o + 1]! - rcy;
+        const dz: number = packed[o + 2]! - rcz;
+        const sq: number = dx * dx + dy * dy + dz * dz;
+        if (sq > farthest) farthest = sq;
+      }
+      pose.rest.radius = Math.sqrt(farthest);
+    } else {
+      _box.makeEmpty();
+      for (let v: number = 0; v < count; ++v)
+        _box.expandByPoint(_point.fromBufferAttribute(position, v));
+      _box.getCenter(pose.rest.center);
+      let farthest: number = 0;
+      for (let v: number = 0; v < count; ++v)
+        farthest = Math.max(
+          farthest,
+          pose.rest.center.distanceToSquared(
+            _point.fromBufferAttribute(position, v),
+          ),
+        );
+      pose.rest.radius = Math.sqrt(farthest);
+    }
     pose.restPosition = { attribute: position, version };
   }
   // Each weighted joint's image of the rest centre; the anchor is the one

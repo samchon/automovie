@@ -7,6 +7,7 @@ import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { createSkinPose } from "./createSkinPose";
 import { encloseSkinPose } from "./encloseSkinPose";
 import { evaluateSkinPose } from "./evaluateSkinPose";
+import { HelperStretchSkeleton } from "./HelperStretchSkeleton";
 import type { ISkinPose } from "./ISkinPose";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 
@@ -388,6 +389,70 @@ describe("encloseSkinPose", (): void => {
       bindMatrix: new THREE.Matrix4(),
       bindMatrixInverse: new THREE.Matrix4(),
       method: "linear",
+    });
+    const sphere: THREE.Sphere = new THREE.Sphere();
+    assert.equal(encloseSkinPose(pose, sphere), true);
+    assert.equal(pose.posed.length, 0);
+    evaluateSkinPose(pose, true);
+    for (let i: number = 0; i < pose.posed.length; i += 3) {
+      assert.ok(
+        sphere.containsPoint(new THREE.Vector3().fromArray(pose.posed, i)),
+      );
+    }
+
+    layout.dispose();
+    geometry.dispose();
+  });
+
+  test("contains dual-quaternion helper-stretched vertices with active sparse morphs", (): void => {
+    const root: THREE.Bone = new THREE.Bone();
+    const helper: THREE.Bone = new THREE.Bone();
+    helper.position.set(0, 1, 0);
+    helper.rotation.z = 0.35;
+    const stretchNode: THREE.Object3D = new THREE.Object3D();
+    stretchNode.scale.set(1.45, 0.85, 1.25);
+    helper.add(stretchNode);
+    const bones: THREE.Bone[] = [root, helper];
+    for (const bone of bones) bone.updateMatrixWorld(true);
+
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute([1, 0.2, -0.1, -0.8, 1.1, 0.3], 3),
+    );
+    geometry.setAttribute(
+      "skinIndex",
+      new THREE.Uint16BufferAttribute([0, 0, 0, 0, 1, 0, 0, 0], 4),
+    );
+    geometry.setAttribute(
+      "skinWeight",
+      new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0], 4),
+    );
+    const layout: ISparseMorphLayout = buildSparseMorphLayout(
+      [
+        {
+          name: "bulge",
+          indices: [0, 1],
+          positions: [0.2, 0.15, -0.1, -0.3, 0.25, 0.2],
+          normals: null,
+        },
+      ],
+      2,
+    );
+    geometry.userData.automovieMorphLayout = layout;
+
+    const skeleton: HelperStretchSkeleton = new HelperStretchSkeleton(
+      bones,
+      [null, stretchNode],
+      [new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(0, -1, 0)],
+    );
+    const pose: ISkinPose = createSkinPose({
+      geometry,
+      skeleton,
+      morphTargetInfluences: [0.85],
+      bindMatrix: new THREE.Matrix4(),
+      bindMatrixInverse: new THREE.Matrix4(),
+      method: "dual-quaternion",
     });
     const sphere: THREE.Sphere = new THREE.Sphere();
     assert.equal(encloseSkinPose(pose, sphere), true);
