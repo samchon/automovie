@@ -17,6 +17,7 @@ export function bendPickUpCurve(
   peak: number,
   end: number,
   change: readonly number[],
+  retain?: (axis: number, row: number[], weight: number[]) => void,
 ): IAutoMovieMotionHumanPreparedCurve {
   if (change.every((x: number): boolean => x === 0)) return source;
   const find: (t: number) => number = prepareFindPreparedSegment(source);
@@ -39,6 +40,7 @@ export function bendPickUpCurve(
     for (let j: number = 0; j < source.width; ++j) {
       const row: number[] = pickUpCurveTerms(source, segment, j, origin);
       if (held) row.length = 1;
+      retain?.(j, row, weight);
       for (let k: number = 0; k <= degree; ++k)
         coefficients.push((row[k] ?? 0) + (weight[k] ?? 0) * change[j]!);
     }

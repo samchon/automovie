@@ -1,7 +1,5 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { bendPickUpCurve } from "./bendPickUpCurve";
-
 type Curve = IAutoMovieMotionHumanPreparedCurve;
 type Excess = (curve: Curve) => number;
 
@@ -11,7 +9,7 @@ type Excess = (curve: Curve) => number;
  * a finite difference only changes to its own offset change this curve.
  * All probes are private to one projection and consumed read-only.
  */
-export function preparePickUpProbeChannel(source: Curve, start: number, time: number, end: number) {
+export function preparePickUpProbeChannel(bend: (change: readonly number[]) => Curve) {
   let constraint: Excess | undefined;
   let offset: readonly number[] | undefined;
   let bent: Curve | undefined;
@@ -21,7 +19,7 @@ export function preparePickUpProbeChannel(source: Curve, start: number, time: nu
         offset.every((x: number, i: number): boolean => Object.is(x, change[i]))) return bent;
     offset = change.slice();
     measured = undefined;
-    bent = bendPickUpCurve(source, start, time, end, change);
+    bent = bend(change);
     return bent;
   }
   return {

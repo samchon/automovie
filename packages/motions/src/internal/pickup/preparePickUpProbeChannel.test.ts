@@ -4,13 +4,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { pickUpCurveSpeed } from "./pickUpCurveSpeed";
+import { preparePickUpBend } from "./preparePickUpBend";
 import { preparePickUpProbeChannel } from "./preparePickUpProbeChannel";
 
 test("one speed evaluation covers identical offsets and duplicate constraints until a reset", (): void => {
   const source: IAutoMovieMotionHumanPreparedCurve = {
     times: [0, 1], degree: 0, width: 1, coefficients: [0],
   };
-  const channel: ReturnType<typeof preparePickUpProbeChannel> = preparePickUpProbeChannel(source, 0, 0.5, 1);
+  const channel: ReturnType<typeof preparePickUpProbeChannel> =
+    preparePickUpProbeChannel(preparePickUpBend(source, 0, 0.5, 1, true));
   let calls: number = 0;
   function measure(curve: IAutoMovieMotionHumanPreparedCurve): number {
     ++calls;

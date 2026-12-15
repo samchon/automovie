@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import { HUMAN_ARM_PLANNED_PEAK } from "../arm-pose-planning/HUMAN_ARM_PLANNED_PEAK";
 import { HUMAN_ARM_COORDINATE_RATES } from "../arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
 import { peak } from "../trace-timing/human-trace-keyed/peak";
-import { bendPickUpCurve } from "./bendPickUpCurve";
 import { pickUpCurveSpeed } from "./pickUpCurveSpeed";
+import { preparePickUpBend } from "./preparePickUpBend";
 
 /**
  * Bound a stop-to-stop correction with a prescribed offset at the obstruction.
@@ -40,6 +40,8 @@ export function preparePickUpExcursion(
   function prepare(
     channel: keyof typeof limits,
     curve: IAutoMovieMotionHumanPreparedCurve,
+    bend: ReturnType<typeof preparePickUpBend> =
+      preparePickUpBend(curve, start, summit, end, false),
   ) {
     // A moving goal can already travel faster than a daily reach. Preserve
     // its pace, but never let a new excursion increase that higher peak.
@@ -49,8 +51,7 @@ export function preparePickUpExcursion(
       observe?: (excess: (probe: IAutoMovieMotionHumanPreparedCurve) => number) => void,
     ): IAutoMovieMotionHumanPreparedCurve | undefined => {
       if (Math.hypot(...change) > limits[channel]) return undefined;
-      const bent: IAutoMovieMotionHumanPreparedCurve = bendPickUpCurve(
-        curve, start, summit, end,
+      const bent: IAutoMovieMotionHumanPreparedCurve = bend(
         weight === 1 ? change : change.map((value: number): number => value / weight),
       );
       // Swivel is a search parameter. Check the resulting joints in playback.

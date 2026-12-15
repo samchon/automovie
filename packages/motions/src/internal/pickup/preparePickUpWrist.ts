@@ -9,6 +9,7 @@ import type {
 import { prepareFindPreparedSegment } from "../prepared-track-sampling/prepareFindPreparedSegment";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { bendPickUpCurve } from "./bendPickUpCurve";
+import { preparePickUpBend } from "./preparePickUpBend";
 
 /**
  * Bend a free hand in the same coordinates playback reads.
@@ -22,6 +23,7 @@ export function preparePickUpWrist(
   start: number,
   time: number,
   end: number,
+  fixed: boolean = false,
 ) {
   const degrees: number = 180 / Math.PI;
   const curve: IAutoMovieMotionHumanPreparedCurve = track.wrist ?? track.rotation;
@@ -47,21 +49,33 @@ export function preparePickUpWrist(
     );
     return { rotation };
   }
+  let prepared: ReturnType<typeof preparePickUpBend> | undefined;
+  let charts: number[] | undefined;
+  function apply(change: number[]): IAutoMovieMotionHumanPreparedCurve {
+    if (prepared !== undefined) return prepared(change);
+    const coordinates: IAutoMovieMotionHumanPreparedCurve =
+      track.wrist === undefined ? { ...curve, width: 3 } : curve;
+    if (!fixed) return bendPickUpCurve(coordinates, from, time, to, change);
+    prepared = preparePickUpBend(coordinates, from, time, to, true);
+    return prepared(change);
+  }
   function bend(delta: IAutoMovieVector3): Pick<IAutoMovieMotionHumanPreparedLimb, "rotation" | "wrist"> {
     if (!free || (delta.x === 0 && delta.y === 0 && delta.z === 0)) return track;
     const change: number[] = [delta.x, delta.y, delta.z];
     if (track.wrist !== undefined)
       return {
         rotation: track.rotation,
-        wrist: bendPickUpCurve(curve, from, time, to, change.map((value: number): number => value * degrees)),
+        wrist: apply(change.map((value: number): number => value * degrees)),
       };
-    const bent: IAutoMovieMotionHumanPreparedCurve =
-      bendPickUpCurve({ ...curve, width: 3 }, from, time, to, change);
+    const bent: IAutoMovieMotionHumanPreparedCurve = apply(change);
+    if (charts !== undefined)
+      return { rotation: { ...bent, width: 4, origins: charts.slice() } };
     const origins: number[] = [];
     for (let i: number = 0; i + 1 < bent.times.length; ++i) {
       const offset: number = 4 * find(bent.times[i]!);
       origins.push(...curve.origins!.slice(offset, offset + 4));
     }
+    if (fixed) charts = origins.slice();
     return { rotation: { ...bent, width: 4, origins } };
   }
   return { free, goal, bend };

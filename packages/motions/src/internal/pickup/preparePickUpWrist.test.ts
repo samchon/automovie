@@ -28,6 +28,14 @@ test("a world wrist correction stays in one rotation chart and preserves the gri
   for (const t of [1.5, 0.5, 2, 1, 0, 0.5])
     assert.ok(qclose(shown(t), t === 0.5 ? turn(55) : original(t), 1e-10));
   const boundary = preparePickUpWrist({ rotation }, 0, 1, 2);
+  const fixed: ReturnType<typeof preparePickUpWrist> =
+    preparePickUpWrist({ rotation }, 0, 0.5, 2, true);
+  const first: IAutoMovieMotionHumanPreparedCurve = fixed.bend(delta).rotation;
+  const next: IAutoMovieMotionHumanPreparedCurve =
+    fixed.bend({ x: 0, y: -Math.PI / 6, z: 0 }).rotation;
+  assert.notEqual(first.origins, next.origins);
+  assert.ok(qclose(prepareReadPreparedRotation(first)(0.5), turn(55), 1e-10));
+  assert.ok(qclose(prepareReadPreparedRotation(next)(0.5), turn(-5), 1e-10));
   assert.ok(!boundary.free);
   assert.equal(boundary.bend(delta).rotation, rotation);
 });

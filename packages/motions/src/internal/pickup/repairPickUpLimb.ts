@@ -35,6 +35,7 @@ import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareRea
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { ZERO } from "../reference-frames/ZERO";
 import { bendPickUpCurve } from "./bendPickUpCurve";
+import { preparePickUpBend } from "./preparePickUpBend";
 import { preparePickUpExcursion } from "./preparePickUpExcursion";
 import { preparePickUpPeak } from "./preparePickUpPeak";
 import { preparePickUpProbeChannel } from "./preparePickUpProbeChannel";
@@ -91,13 +92,21 @@ export function repairPickUpLimb(
   const reach: number = body.measure.upperArm + body.measure.forearm;
   const degreesPerMetre: number = 1 / (radians * reach);
   const solve: ReturnType<typeof preparePickUpPeak> = preparePickUpPeak();
+  const fixed: boolean = independent && !("work" in context);
   function excursion(summit: number) {
     const { step, limits, prepare } = preparePickUpExcursion(start, time, end, summit, solve);
+    const { swivel: spin, twist: roll, position: shift } = track;
+    const swivelBend: ReturnType<typeof preparePickUpBend> =
+      preparePickUpBend(spin, start, summit, end, fixed);
+    const twistBend: ReturnType<typeof preparePickUpBend> =
+      preparePickUpBend(roll, start, summit, end, fixed);
+    const positionBend: ReturnType<typeof preparePickUpBend> =
+      preparePickUpBend(shift, start, summit, end, fixed);
     return {
-      summit, step, limits,
-      bendSwivel: prepare("swivel", track.swivel),
-      bendTwist: prepare("twist", track.twist),
-      bendPosition: prepare("position", track.position),
+      summit, step, limits, swivelBend, twistBend, positionBend,
+      bendSwivel: prepare("swivel", spin, swivelBend),
+      bendTwist: prepare("twist", roll, twistBend),
+      bendPosition: prepare("position", shift, positionBend),
     };
   }
   const direct: ReturnType<typeof excursion> = excursion(time);
@@ -268,9 +277,9 @@ export function repairPickUpLimb(
   // A correction on the way in must not undo one on the way out.
   const constraints: ((probe: IAutoMovieMotionHumanPreparedLimb) => number)[] = [];
   const rollProbe: ReturnType<typeof preparePickUpProbeChannel> =
-    preparePickUpProbeChannel(track.twist, start, time, end);
+    preparePickUpProbeChannel(direct.twistBend);
   const displacementProbe: ReturnType<typeof preparePickUpProbeChannel> =
-    preparePickUpProbeChannel(track.position, start, time, end);
+    preparePickUpProbeChannel(direct.positionBend);
   function observe(excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number): void {
     constraints.push(excess);
   }
@@ -296,13 +305,15 @@ export function repairPickUpLimb(
       ...track,
       ...(tilt === ZERO ? {} : orientation.bend(tilt)),
       position: independent ? displacementProbe.curve(shift) : bendPickUpCurve(track.position, start, time, end, shift),
-      swivel: via(bendPickUpCurve(track.swivel, start, time, end, [turn]), flanks),
+      swivel: via(fixed ? direct.swivelBend([turn])
+        : bendPickUpCurve(track.swivel, start, time, end, [turn]), flanks),
       twist: independent ? rollProbe.curve(spin) : bendPickUpCurve(track.twist, start, time, end, spin),
     };
     for (const constraint of constraints) worst = Math.max(worst, constraint(probe));
     return worst;
   }
-  const orientation: ReturnType<typeof preparePickUpWrist> = preparePickUpWrist(track, start, time, end);
+  const orientation: ReturnType<typeof preparePickUpWrist> =
+    preparePickUpWrist(track, start, time, end, fixed);
   const coupled: ReturnType<typeof candidate> =
     projectPickUpApproach(hand.worldPosition, radius, 0, true, score, coupledTrial, playback, orientation.free);
   if (coupled !== undefined) return coupled;
