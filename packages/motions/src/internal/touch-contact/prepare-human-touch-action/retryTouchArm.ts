@@ -27,6 +27,7 @@ export function retryTouchArm<
     target: IAutoMovieMotionHumanEffectorGoal,
     approach?: number,
     retreat?: number,
+    lifted?: (height: number) => IAutoMovieMotionHumanEffectorGoal,
   ) => Arm,
   retry: (label: string, request: Arm) => Result | undefined,
   pole?: IAutoMovieVector3,
@@ -41,8 +42,9 @@ export function retryTouchArm<
         label: string,
         directed: IAutoMovieMotionHumanEffectorGoal,
         path?: (typeof legs)[number],
+        lifted?: (height: number) => IAutoMovieMotionHumanEffectorGoal,
       ): Result | undefined =>
-        retry(label, armOf(nominal.side, directed, path?.approach, path?.retreat)),
+        retry(label, armOf(nominal.side, directed, path?.approach, path?.retreat, lifted)),
       pole,
       hand,
     );

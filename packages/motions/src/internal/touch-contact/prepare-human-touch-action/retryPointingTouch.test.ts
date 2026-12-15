@@ -118,6 +118,41 @@ test("the outer wrist direction keeps a folded knuckle behind the fingertip in t
   }
 });
 
+test("the lifted wrist uses its additional normal room once at each inclination", (): void => {
+  let trials: number = 0;
+  retryPointingTouch("right", tip("right"), [], (
+    _label: string,
+    directed: IAutoMovieMotionHumanEffectorGoal,
+    _path?: ReturnType<typeof touchLegAlternatives>[number],
+    lifted?: (height: number) => IAutoMovieMotionHumanEffectorGoal,
+  ): true => {
+    ++trials;
+    assert.ok(lifted);
+    assert.equal(lifted(0), directed);
+    const raised: IAutoMovieMotionHumanEffectorGoal = lifted(0.01);
+    assert.equal(lifted(0.01), raised);
+    assert.equal(raised.freedom, directed.freedom);
+    assert.equal(raised.target, directed.target);
+    assert.ok(raised.offset && raised.approach && raised.freedom?.type === "cone");
+    const wrist: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      raised.offset.rotation, { x: 0, y: 1, z: 0 },
+    );
+    const angle: number = Math.acos(wrist.y) + raised.freedom.to * Math.PI / 180;
+    assert.ok(nclose(0.04 * Math.sin(angle) - 0.03 * Math.cos(angle), 0.01, 1e-12));
+    assert.ok(vclose(AutoMovieCoreQuaternion.rotateVector(raised.offset.rotation, raised.approach),
+      { x: 0, y: -1, z: 0 }, 1e-12));
+    const capped: IAutoMovieMotionHumanEffectorGoal = lifted(0.1);
+    assert.equal(capped, lifted(0.2));
+    assert.ok(capped.offset);
+    const high: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      capped.offset.rotation, { x: 0, y: 1, z: 0 },
+    );
+    assert.ok(nclose(Math.acos(high.y) * 180 / Math.PI + raised.freedom.to, 60, 1e-12));
+    return true;
+  }, undefined, { lead: 0.03, breadth: 0.04 });
+  assert.equal(trials, 1);
+});
+
 test("a refused wrist tries each distinct coupled length once and never multiplies mixed paths", (): void => {
   for (const lift of [0, 0.04, 0.1]) {
     const legs: ReturnType<typeof touchLegAlternatives> = touchLegAlternatives(0.1, lift, true, true);

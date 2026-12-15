@@ -26,6 +26,7 @@ export function retryPointingTouch<T>(
     label: string,
     directed: IAutoMovieMotionHumanEffectorGoal,
     path?: (typeof legs)[number],
+    lifted?: (height: number) => IAutoMovieMotionHumanEffectorGoal,
   ) => T | undefined,
   pole?: IAutoMovieVector3,
   hand?: { lead: number; breadth: number },
@@ -51,18 +52,39 @@ export function retryPointingTouch<T>(
   const axis: IAutoMovieVector3 = pole !== undefined && sign * pole.x > 0
     ? AutoMovieCoreVector3.normalize({ x: pole.z, y: 0, z: -pole.x })
     : { x: 0, y: 0, z: -sign };
-  const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
-    axis,
-  )(upper - radius);
-  const directed: IAutoMovieMotionHumanEffectorGoal = {
-    ...goal,
-    offset: { position: { x: 0, y: 0, z: 0 }, rotation },
-    approach: AutoMovieCoreQuaternion.rotateVector(
-      AutoMovieCoreQuaternion.inverse(rotation),
-      { x: 0, y: -1, z: 0 },
-    ),
-    freedom: { ...cone, from: 0, to: radius },
-  };
+  const swing: (degrees: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+  const freedom: typeof goal.freedom = { ...cone, from: 0, to: radius };
+  function aim(maximum: number): IAutoMovieMotionHumanEffectorGoal {
+    const rotation: IAutoMovieQuaternion = swing(maximum - radius);
+    return {
+      ...goal,
+      offset: { position: { x: 0, y: 0, z: 0 }, rotation },
+      approach: AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.inverse(rotation),
+        { x: 0, y: -1, z: 0 },
+      ),
+      freedom,
+    };
+  }
+  const directed: IAutoMovieMotionHumanEffectorGoal = aim(upper);
+  // Above the site the same knuckle can swing farther without crossing
+  // its plane. Solve breadth*sin(a) - lead*cos(a) = height. Keep the
+  // same residual cone throughout so adjacent keys can interpolate it.
+  const lifted: ((height: number) => IAutoMovieMotionHumanEffectorGoal) | undefined =
+    hand && upper < cone.to
+      ? prepareLift(Math.hypot(hand.lead, hand.breadth), cone.to)
+      : undefined;
+  function prepareLift(span: number, ceiling: number): (height: number) => IAutoMovieMotionHumanEffectorGoal {
+    const goals: Map<number, IAutoMovieMotionHumanEffectorGoal> = new Map([[upper, directed]]);
+    return (height: number): IAutoMovieMotionHumanEffectorGoal => {
+      const angle: number = Math.min(ceiling, upper + Math.asin(Math.min(1, Math.max(0, height / span))) * 180 / Math.PI);
+      const prior: IAutoMovieMotionHumanEffectorGoal | undefined = goals.get(angle);
+      if (prior !== undefined) return prior;
+      const raised: IAutoMovieMotionHumanEffectorGoal = aim(angle);
+      goals.set(angle, raised);
+      return raised;
+    };
+  }
   // A longer normal leg draws the wrist closer to the trunk. Try the
   // shortest active legs together first. The full cone still owns mixed
   // lengths and alternate elbows, so don't multiply those trials again.
@@ -72,8 +94,9 @@ export function retryPointingTouch<T>(
       "outward wrist with " + shortest.label,
       directed,
       shortest,
+      lifted,
     );
     if (result !== undefined) return result;
   }
-  return retry("outward wrist", directed);
+  return retry("outward wrist", directed, undefined, lifted);
 }

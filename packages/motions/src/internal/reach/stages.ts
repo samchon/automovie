@@ -39,6 +39,7 @@ import { prepareHumanTraceContacts } from "../trace-placement/prepareHumanTraceC
 import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
 import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
 import { prepareHumanTraceSurfaceSpans } from "../trace-timing/prepareHumanTraceSurfaceSpans";
+import { HUMAN_REACH_WITHDRAWAL } from "./HUMAN_REACH_WITHDRAWAL";
 import { prepareHumanTraceTimed } from "../trace-timing/prepareHumanTraceTimed";
 import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
 import type { IStageLeft } from "./IStageLeft";
@@ -97,7 +98,9 @@ export function stages(
     props.stages.reduce<IStageLeft | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>>(
     (
       left,
-      stage: IAutoMovieMotionHumanReach.IStage<string>,
+      stage: IAutoMovieMotionHumanReach.IStage<string> & {
+        [HUMAN_REACH_WITHDRAWAL]?: IAutoMovieMotionHumanEffectorGoal;
+      },
       i: number,
     ) => {
       if ("success" in left) return left;
@@ -514,7 +517,7 @@ export function stages(
         leaveTime + Math.min(straight(retreat), (next - leaveTime) / 2);
       const retreats: boolean = retreat > 0 && leaveTime < next;
       const withdraw: ReturnType<typeof prepareGoal> | undefined = retreats
-        ? prepareGoal({ ...goal, goal: clearGoal, back: retreat })
+        ? prepareGoal({ ...goal, goal: stage[HUMAN_REACH_WITHDRAWAL] ?? clearGoal, back: retreat })
         : undefined;
       if (withdraw !== undefined && !withdraw.success) return withdraw;
       return {

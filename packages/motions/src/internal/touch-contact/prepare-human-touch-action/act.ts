@@ -46,6 +46,7 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { canRepaceHumanReach } from "../../reach-placement/canRepaceHumanReach";
 import { prepareHumanReachPartnerTrials } from "../../reach-placement/prepareHumanReachPartnerTrials";
+import { HUMAN_REACH_WITHDRAWAL } from "../../reach/HUMAN_REACH_WITHDRAWAL";
 import { reachArm } from "../../reach/reachArm";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { reportHumanVariations } from "../../seeded-variation/reportHumanVariations";
@@ -476,6 +477,7 @@ export function act(
   const slide: number = slid?.value ?? 0;
   const strokeOf = (
     goal: IAutoMovieMotionHumanEffectorGoal,
+    liftedGoal?: (height: number) => IAutoMovieMotionHumanEffectorGoal,
   ): IAutoMovieMotionHumanRepeat.IStroke | null => {
     if (form.still) return null;
     const { offset: _offset, ...base }: IAutoMovieMotionHumanEffectorGoal = goal;
@@ -492,7 +494,7 @@ export function act(
       type: "between",
       from: { ...moving, target: at },
       to: {
-        ...moving,
+        ...(liftedGoal?.(lift) ?? moving),
         target: {
           type: "offset",
           of: at,
@@ -609,9 +611,10 @@ export function act(
     goal: IAutoMovieMotionHumanEffectorGoal,
     approach: number = approachHeight,
     retreat: number = approachHeight,
+    liftedGoal?: (height: number) => IAutoMovieMotionHumanEffectorGoal,
   ): IAutoMovieMotionHumanReach.IArm<TouchInstant> => {
     const own: IAutoMovieMotionHumanRepeat.IStroke | null =
-      goal === firstGoal ? stroke : strokeOf(goal);
+      goal === firstGoal ? stroke : strokeOf(goal, liftedGoal);
     const waypoint: IAutoMovieMotionHumanEffectorGoal | undefined =
       approach === approachHeight && own === stroke ? raised : raisedAt(approach, own);
     const site: IAutoMovieMotionTarget | undefined = side === first
@@ -646,7 +649,7 @@ export function act(
           : [
               ...(waypoint === undefined ? [] : [{
                 type: "goal" as const,
-                goal: { ...waypoint, delay: 0 },
+                goal: { ...(liftedGoal?.(approach) ?? waypoint), target: waypoint.target, delay: 0 },
                 start: "lower" as const,
               }]),
               {
@@ -669,6 +672,7 @@ export function act(
                       ...(lateralPartner && lift > 0 ? { retreat } : {}),
                     },
                     start: "relax" as const,
+                    ...(liftedGoal === undefined ? {} : { [HUMAN_REACH_WITHDRAWAL]: liftedGoal(retreat) }),
                     ...(partnerContact ? { touch: true as const } : {}),
                   }]
                 : []),
