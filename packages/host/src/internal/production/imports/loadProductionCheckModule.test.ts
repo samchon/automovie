@@ -1,4 +1,4 @@
-import type { ILoadProductionCheckModuleResult } from "./ILoadProductionCheckModuleResult";
+import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import { describe, test } from "vitest";
 
 import { loadProductionCheckModule } from "./loadProductionCheckModule";
 
-type Loaded = ILoadProductionCheckModuleResult;
+type Loaded = AutoMovieHostProduction.IChecks;
 
 describe("loadProductionCheckModule", () => {
   test("binds each local source the entry loaded to the bytes Node read, apart from installed packages", async () => {

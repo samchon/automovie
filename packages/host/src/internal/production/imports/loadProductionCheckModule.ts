@@ -1,4 +1,4 @@
-import type { ILoadProductionCheckModuleResult } from "./ILoadProductionCheckModuleResult";
+import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import { importProductionCheckEntry } from "#production-check-entry";
 import { AutoMovieCoreText } from "@automovie/core";
 import { createHash } from "node:crypto";
@@ -27,7 +27,7 @@ import { resolveProductionImport } from "./resolveProductionImport";
 export async function loadProductionCheckModule(
   root: string,
   module: string,
-): Promise<ILoadProductionCheckModuleResult> {
+): Promise<AutoMovieHostProduction.IChecks> {
   const directory: string = realpathSync.native(root);
   const load: NodeJS.Require = createRequire(
     path.join(directory, "package.json"),

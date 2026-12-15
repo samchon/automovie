@@ -52,7 +52,7 @@ export class AutoMovieHostCaptureSession {
    * install command.
    */
   public static async open(
-    props: AutoMovieHostCaptureSession.OpenProps,
+    props: AutoMovieHostCaptureSession.IOpenProps,
   ): Promise<AutoMovieHostCaptureSession> {
     return new AutoMovieHostCaptureSession(await openCaptureHost(props));
   }
@@ -143,7 +143,7 @@ export namespace AutoMovieHostCaptureSession {
   }
 
   /** Input for loading the draw page and launching the capture browser. */
-  export interface OpenProps {
+  export interface IOpenProps {
     /** Production directory used to resolve the module and host packages. */
     root: string;
 

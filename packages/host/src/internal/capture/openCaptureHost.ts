@@ -12,9 +12,9 @@ import { launchCaptureChromium } from "./launchCaptureChromium";
 
 /** Acquire the production draw page and browser for a capture host. */
 export async function openCaptureHost(
-  props: AutoMovieHostCaptureSession.OpenProps,
+  props: AutoMovieHostCaptureSession.IOpenProps,
 ): Promise<IOpenedCaptureHost> {
-  const { observe }: AutoMovieHostCaptureSession.OpenProps = props;
+  const { observe }: AutoMovieHostCaptureSession.IOpenProps = props;
   const timeout: number = (props.timeout ?? 120_000);
 
   const render: AutoMovieHostCaptureSession.IRender =

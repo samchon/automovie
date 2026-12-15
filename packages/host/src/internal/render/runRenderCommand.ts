@@ -60,7 +60,7 @@ export async function runRenderCommand(
       observe,
     });
   if (outcome.type === "draft") {
-    const draft: typeof outcome.result = outcome.result;
+    const draft: AutoMovieHostRender.IDraftOutcome = outcome.result;
     for (const warning of draft.warnings ?? [])
       process.stderr.write(`${describeCliFinding(warning)}\n`);
     if (!draft.success) {
@@ -74,7 +74,7 @@ export async function runRenderCommand(
     return 0;
   }
 
-  const { result: written, passes }: typeof outcome = outcome;
+  const written: AutoMovieHostRender.IVideoOutcome = outcome.result;
   for (const warning of written.warnings ?? [])
     process.stderr.write(`${describeCliFinding(warning)}\n`);
   if (!written.success) {
@@ -84,12 +84,12 @@ export async function runRenderCommand(
       process.stderr.write(`${written.value.report}\n`);
     return 1;
   }
-  const result: (typeof written)["value"] = written.value;
+  const result: AutoMovieHostRender.IRenderVideoResult = written.value;
   process.stdout.write(
     `render: ${formatCount(result.frames, "frame")} into ${result.video}\nbackend ${result.backend}\n${result.report}\n` +
       (result.controls === null
         ? ""
-        : `controls ${passes.join(",")} in ${result.controls}\n`),
+        : `controls ${outcome.passes.join(",")} in ${result.controls}\n`),
   );
   return 0;
 }
