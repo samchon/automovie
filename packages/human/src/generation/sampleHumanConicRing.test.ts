@@ -177,7 +177,7 @@ describe("sampleHumanConicRing", (): void => {
         AutoMovieHumanConicLoft.create(family, tailStations, resolver);
       assert.ok(
         fullLoft.chain !== null && tailLoft.chain !== null,
-        `${label}: full=${fullLoft.chain !== null} tail=${tailLoft.chain !== null} fullErr=${JSON.stringify(fullLoft.errors)} tailErr=${JSON.stringify(tailLoft.errors)}`,
+        `${label}: full=${fullLoft.chain !== null} tail=${tailLoft.chain !== null} fullDiag=${JSON.stringify(fullLoft.diagnostics)} tailDiag=${JSON.stringify(tailLoft.diagnostics)}`,
       );
 
       for (const s of probes) {
