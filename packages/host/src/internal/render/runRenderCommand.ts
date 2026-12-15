@@ -41,7 +41,7 @@ export async function runRenderCommand(
   }
   const request: IAutoMovieCapturePlanRequest =
     render.AutoMovieRenderCapture.parsePlanRequest(options.request);
-  const passes: readonly string[] = options.request.has("passes")
+  const requestedPasses: readonly string[] = options.request.has("passes")
     ? request.passes
     : [];
   const observe: (activity: IAutoMovieRenderDrawActivity) => void =
@@ -56,7 +56,7 @@ export async function runRenderCommand(
     await AutoMovieHostRender.render({
       root: props.root,
       env: props.env,
-      options: { ...options, request, passes },
+      options: { ...options, request, passes: requestedPasses },
       observe,
     });
   if (outcome.type === "draft") {

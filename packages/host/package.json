@@ -51,8 +51,8 @@
       },
       "./package.json": "./package.json",
       "./executable": {
-        "types": "./lib/executable.d.ts",
-        "default": "./lib/executable.js"
+        "types": "./lib/executable/run.d.ts",
+        "default": "./lib/executable/run.js"
       }
     }
   },
@@ -95,7 +95,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./package.json": "./package.json",
-    "./executable": "./src/executable.ts"
+    "./executable": "./src/executable/run.ts"
   },
   "dependencies": {
     "@automovie/core": "workspace:^",

@@ -16,16 +16,19 @@ function collectFromArray(
 }
 
 describe("runHumanSkinContactWorker", (): void => {
-  test("refuses execution on the main thread", (): void => {
+  test("refuses the main thread and unrelated workers before constructing a dispatch", (): void => {
+    let calls: number = 0;
     assert.throws(
       (): void =>
         runHumanSkinContactWorker(
           (): IHumanSkinContactWorkerDispatch => {
-            throw new Error("should not construct dispatch on main thread");
+            ++calls;
+            throw new Error("Unexpected dispatch outside the contact pool");
           },
         ),
       /must execute inside a worker_threads worker/u,
     );
+    assert.equal(calls, 0);
   });
 
   test("collectTransferableSampleBuffers handles 0, 1, 2, 3+ distinct buffers, aliases, slices, and SharedArrayBuffers", (): void => {

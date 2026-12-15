@@ -28,9 +28,14 @@ import { collectTransferableSampleBuffers } from "./collectTransferableSampleBuf
 export function runHumanSkinContactWorker(
   createDispatch: () => IHumanSkinContactWorkerDispatch,
 ): void {
-  if (isMainThread || parentPort === null)
+  // A generic worker (including a test runner) has a parent but no contact pool.
+  if (
+    isMainThread ||
+    parentPort === null ||
+    workerData?.kind !== "automovie-human-contact-worker"
+  )
     throw new Error(
-      "runHumanSkinContactWorker must execute inside a worker_threads worker.",
+      "runHumanSkinContactWorker must execute inside a worker_threads worker started by the human contact pool.",
     );
   const data: IWorkerBootData = workerData as IWorkerBootData;
   const control: Int32Array = new Int32Array(data.control);
