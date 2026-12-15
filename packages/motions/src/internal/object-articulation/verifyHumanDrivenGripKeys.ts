@@ -1,4 +1,5 @@
 import {
+  AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
@@ -9,6 +10,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieQuaternion,
   IAutoMovieResult,
@@ -16,6 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareHumanContactFreedomHeld } from "../contact-freedom/prepareHumanContactFreedomHeld";
 import { prepareHumanContactFreedomPoint } from "../contact-freedom/prepareHumanContactFreedomPoint";
 import { requireResolvedContactFreedom } from "../contact-freedom/requireResolvedContactFreedom";
@@ -35,8 +38,21 @@ export function verifyHumanDrivenGripKeys(
     body,
     { ...track, source: 0 },
   );
-  const wrist: ReturnType<typeof prepareHumanPostureLinkFrame> =
-    prepareHumanPostureLinkFrame(body, hand);
+  const arm: "leftArm" | "rightArm" = hand === "leftHand" ? "leftArm" : "rightArm";
+  const indexOfHand: number = AutoMovieCoreBoneIndex[hand];
+  let direct: ReturnType<typeof prepareDirectPostureBones> | undefined;
+  let fitted: ReturnType<typeof prepareHumanPostureLinkFrame> | undefined;
+  function wrist(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
+    // The track has written the three arm joints. Only a goal on that arm
+    // can replace them. Otherwise project the displayed hand's ancestors,
+    // including joint limits, without solving unrelated supports.
+    if (posture.limbs[arm] !== undefined) {
+      fitted ??= prepareHumanPostureLinkFrame(body, hand);
+      return fitted(posture);
+    }
+    direct ??= prepareDirectPostureBones(body, [hand]);
+    return AutoMovieCoreRigidTransform.bone(direct(posture)[indexOfHand]!);
+  }
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   for (const [index, { time, frame, posture }] of keys.entries()) {
