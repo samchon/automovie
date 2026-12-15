@@ -101,7 +101,17 @@ describe("prepareReadHumanArmKnots", () => {
       success: true, parameter: [0, 0.5, 1], rates,
       timed: { times: [0, 1, 2], velocities: [0.5, 0.5, 0.5], accelerations: [0, 0] },
     });
-    assert.deepEqual(direct, rows);
+    // A linear time map lands exactly on the original one-coordinate keys.
+    assert.equal(direct.length, rows.length);
+    for (const [a, arm] of rows.entries()) {
+      assert.equal(direct[a]!.length, arm.length);
+      for (const [i, row] of arm.entries()) {
+        const actual: number[] = direct[a]![i]!;
+        assert.equal(actual.length, row.length);
+        assert.ok(nclose(actual[0]!, row[0]!, 0));
+        if (row[0] === 0) assert.ok(Object.is(actual[0], row[0]));
+      }
+    }
     assert.notEqual(direct[0]![1], rows[0]![1]);
   });
 

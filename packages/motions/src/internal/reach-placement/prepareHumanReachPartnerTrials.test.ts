@@ -39,21 +39,28 @@ test("shares partner stations across arm trials and streams the intervening prob
       },
     }],
   });
-  const warning: IAutoMovieMotionError = refuseHumanMotion({
-    kind: "reach",
-    axis: "region",
-    value: "shoulderLeft",
-    reason: "Partner reported a placement notice.",
-    fix: "Inspect the placement.",
-  }).errors[0]!;
+  const warnings: Map<string, IAutoMovieMotionError> = new Map();
+  function warning(binding: number, time: number): IAutoMovieMotionError {
+    const key: string = `${binding}@${time}`;
+    const known: IAutoMovieMotionError | undefined = warnings.get(key);
+    if (known !== undefined) return known;
+    const finding: IAutoMovieMotionError = refuseHumanMotion({
+      kind: "reach",
+      axis: "region",
+      value: "shoulderLeft",
+      reason: `Partner reported a placement notice at ${key}.`,
+      fix: "Inspect the placement.",
+    }).errors[0]!;
+    warnings.set(key, finding);
+    return finding;
+  }
   let lookups: number = 0;
   let bindings: number = 0;
-  let notices: number = 0;
+  const notices: IAutoMovieMotionError[] = [];
   const context: IAutoMovieMotionHumanActionContext = {
     ...source,
     notice(finding: IAutoMovieMotionError): void {
-      assert.equal(finding, warning);
-      ++notices;
+      notices.push(finding);
     },
     // The performance creates a new reader on every performer lookup.
     performer(subject: string): IAutoMovieMotionHumanPerformerReader {
@@ -63,10 +70,10 @@ test("shares partner stations across arm trials and streams the intervening prob
       return {
         ...reader,
         prepareBones(requested?: readonly AutoMovieHumanoidBone[]): ReturnType<typeof reader.prepareBones> {
-          ++bindings;
+          const binding: number = ++bindings;
           const read: ReturnType<typeof reader.prepareBones> = reader.prepareBones(requested);
           return (time: number): IAutoMovieResolvedBones => {
-            notice?.(warning);
+            notice?.(warning(binding, time));
             return read(time);
           };
         },
@@ -90,7 +97,11 @@ test("shares partner stations across arm trials and streams the intervening prob
   assert.equal(lookups, 2);
   assert.equal(bindings, 2);
   assert.equal(reads, 4);
-  assert.equal(notices, 4);
+  assert.equal(notices.length, 4);
+  assert.equal(notices[0], warning(1, 0));
+  assert.equal(notices[1], warning(1, 0.02));
+  assert.equal(notices[2], warning(2, 0.02));
+  assert.equal(notices[3], warning(2, 0));
   const span: IAutoMovieMotionHumanArmPlanned.ISpan =
     { start: 0, ready: 0.02, relax: 0.02, end: 0.02 };
   let own: number = 0;
@@ -111,7 +122,9 @@ test("shares partner stations across arm trials and streams the intervening prob
     else assert.equal(result.value.length, 0);
     assert.equal(own, 5 * (index + 1));
     assert.equal(reads, 4 + 3 * (index + 1));
-    assert.equal(notices, reads);
+    assert.equal(notices.length, reads);
+    for (const [i, time] of [0.005, 0.01, 0.015].entries())
+      assert.equal(notices[4 + 3 * index + i], warning(index + 1, time));
   }
   const later: IHumanReachPartnerClearance =
     trials({ ...context, offset: 1 }, context.performer("b"), site);
@@ -122,7 +135,10 @@ test("shares partner stations across arm trials and streams the intervening prob
   let otherNotices: number = 0;
   const other: IAutoMovieMotionHumanActionContext = {
     ...context,
-    notice(): void { ++otherNotices; },
+    notice(finding: IAutoMovieMotionError): void {
+      assert.equal(finding, warning(5, 0));
+      ++otherNotices;
+    },
   };
   assert.notEqual(trials(other, other.performer("b"), site).at(0), start);
   assert.equal(otherNotices, 1);
@@ -133,5 +149,9 @@ test("shares partner stations across arm trials and streams the intervening prob
   assert.notEqual(moved, start);
   assert.ok(nclose(moved.clear[0]!.pose.position.x - start.clear[0]!.pose.position.x, shift, 1e-12));
   assert.equal(reads, 15);
-  assert.equal(notices, 14);
+  assert.equal(notices.length, 14);
+  assert.equal(notices[10], warning(3, 1));
+  assert.equal(notices[11], warning(4, 0));
+  assert.equal(notices[12], warning(6, 0));
+  assert.equal(notices[13], warning(7, 0));
 });

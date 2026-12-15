@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
@@ -5,6 +6,23 @@ import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectory
 import { prepareHumanArmKnotPositions } from "../timing/prepareHumanArmKnotPositions";
 import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
 import { assertDeepClose } from "../../test/motions/assertDeepClose";
+
+/** Exact copies and integer steps allow no rounding or change of zero sign. */
+function assertCoordinates(actual: number[], expected: number[]): void {
+  assert.equal(actual.length, expected.length);
+  for (const [d, value] of expected.entries()) {
+    assert.ok(nclose(actual[d]!, value, 0));
+    if (value === 0) assert.ok(Object.is(actual[d], value));
+  }
+}
+
+function assertArms(actual: number[][][], expected: number[][][]): void {
+  assert.equal(actual.length, expected.length);
+  for (const [a, knots] of expected.entries()) {
+    assert.equal(actual[a]!.length, knots.length);
+    for (const [k, row] of knots.entries()) assertCoordinates(actual[a]![k]!, row);
+  }
+}
 
 /**
  * `prepareHumanArmTrajectoryRateProjection` holds a knot's rates on a bound
@@ -64,7 +82,9 @@ describe("prepareHumanArmTrajectoryRateProjection", () => {
         velocities: [[[5], [2], [5]]],
         accelerations: [[[5], [-3], [5]]],
       });
-    assert.deepStrictEqual([out.velocities, out.accelerations, back.accelerations], [[[[5], [0], [5]]], [[[5], [0], [5]]], [[[5], [-3], [5]]]], "a knot on its bound is held");
+    assertArms(out.velocities, [[[5], [0], [5]]]);
+    assertArms(out.accelerations, [[[5], [0], [5]]]);
+    assertArms(back.accelerations, [[[5], [-3], [5]]]);
   
     const zero: number[] = [0, 0, 0];
     const interior: Parameters<
@@ -93,9 +113,11 @@ describe("prepareHumanArmTrajectoryRateProjection", () => {
       prepareHumanArmTrajectoryRateProjection(interior, "owned")(points, owned);
     assert.equal(projected.velocities[0]![1], row);
     assert.equal(projected.accelerations, owned.accelerations);
-    assert.deepEqual(projected, fit);
+    assert.deepEqual(Object.keys(projected).sort(), Object.keys(fit).sort());
+    assertArms(projected.velocities, fit.velocities);
+    assertArms(projected.accelerations, fit.accelerations);
     assert.notEqual(fit.accelerations[0]![1], zero);
-    assert.deepEqual(raw.velocities[0]![1], [0, (5 * scale) / 2, 10]);
+    assertCoordinates(raw.velocities[0]![1]!, [0, (5 * scale) / 2, 10]);
     function point(rates: IHumanArmTrajectoryKnotRates): number {
       return prepareHumanArmKnotPositions(interior.times)(
         points[0]!,
