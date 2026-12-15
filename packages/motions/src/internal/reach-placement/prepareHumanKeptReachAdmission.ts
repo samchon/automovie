@@ -12,6 +12,7 @@ import type {
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IEnteringFrame } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
 import { prepareEnteringFrame } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
 import { prepareEnteringReadings } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
@@ -22,7 +23,7 @@ export function prepareHumanKeptReachAdmission(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
   partner: IAutoMovieMotionHumanPerformerReader,
-  partnerBones: ReturnType<typeof partner.prepareBones>,
+  partnerAt: (time: number) => IEnteringFrame,
 ): (
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   read: (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
@@ -37,9 +38,7 @@ export function prepareHumanKeptReachAdmission(
     preparePoseBones(context.body, context.body.colliders.bones);
   const place: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(context.body);
-  const placePartner: typeof place = prepareHumanColliderPlacement(partner.body);
   const entering: ReturnType<typeof prepareEnteringFrame> = prepareEnteringFrame(own);
-  const enteringPartner: typeof entering = prepareEnteringFrame(other);
   const arm: typeof own.arms[typeof side] = own.arms[side];
   function ownArm(index: number): boolean {
     return arm[Math.floor(index / other.parts.length)]!;
@@ -53,8 +52,7 @@ export function prepareHumanKeptReachAdmission(
   // Only the moving arm changes between waypoint refinements. Share the
   // partner's grid stations for this admission alone. Stream the three
   // interior probes so a long hold does not retain four frames per step.
-  type Frame = ReturnType<typeof enteringPartner>;
-  const frames: Map<number, Frame> = new Map();
+  const frames: Map<number, IEnteringFrame> = new Map();
   return (span: IAutoMovieMotionHumanArmPlanned.ISpan, read: Read): ReturnType<Admission> => {
     const times: readonly number[] = humanArmTrajectoryGrid(span);
     const warnings: IAutoMovieMotionError[] = [];
@@ -69,9 +67,9 @@ export function prepareHumanKeptReachAdmission(
       const mine: ReturnType<typeof entering> = entering(
         place(bones(shape(observed.value).pose)),
       );
-      let theirs: Frame | undefined = frames.get(time);
+      let theirs: IEnteringFrame | undefined = frames.get(time);
       if (theirs === undefined) {
-        theirs = enteringPartner(placePartner(partnerBones(time)));
+        theirs = partnerAt(time);
         if (station) frames.set(time, theirs);
       }
       let worst: IPartnerOverlap | undefined;

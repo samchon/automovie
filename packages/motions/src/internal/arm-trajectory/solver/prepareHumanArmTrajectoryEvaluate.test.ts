@@ -402,11 +402,11 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
         surface: [{ ...base.surface[0]!, point: corner }],
       };
     }
-    let preparations: number = 0;
-    // Only spline preparation slices this input clock to bind its segments.
+    let factorizations: number = 0;
+    // The spline slices its clock for segment widths once per factorization.
     const times: readonly number[] = new Proxy([0, 1, 2, 3, 4], {
       get(target: number[], key: string | symbol, receiver: unknown): unknown {
-        if (key === "slice") ++preparations;
+        if (key === "slice") ++factorizations;
         return Reflect.get(target, key, receiver);
       },
     });
@@ -436,7 +436,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     prepareHumanArmTrajectoryEvaluate(context, [true, true, false, false, false])(
       [stillWrist],
     );
-    assert.deepStrictEqual(preparations, 0, "a stationary edge prepares no curve");
+    assert.equal(factorizations, 0, "a stationary edge prepares no curve");
   
     const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
       prepareHumanArmTrajectoryEvaluate(context);
@@ -446,7 +446,7 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     assert.ok(witnessSeconds.length === 2 &&
         nclose(witnessSeconds[0]!, 1.5, timeRounding) &&
         nclose(witnessSeconds[1]!, 2.5, timeRounding), "the material frames are read at the two chord midpoints in order");
-    assert.deepStrictEqual(preparations, 1, "two witness intervals prepare one curve");
+    assert.equal(factorizations, 1, "two witness intervals share one factor");
     assert.deepStrictEqual([before.swept[0]![1]!.length, before.swept[0]![2]!.length], [2, 2], "each crossing chord gains its material row");
   
     const fresh: IHumanArmTrajectoryModelEvaluation = evaluate([turningWrist]);
@@ -454,7 +454,15 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
       reading: before,
       laid: [false, false, false, false, true],
     });
-    assert.deepStrictEqual(preparations, 3, "each evaluation prepares its own curve");
+    assert.equal(factorizations, 1, "all three paths have the same knot clock");
+    assert.equal(witnessSeconds.length, 6, "each of three paths reads both material witnesses");
+    for (const [i, second] of witnessSeconds.entries())
+      assert.ok(nclose(second, 1.5 + (i % 2), timeRounding));
+    assert.equal(kept.swept[0]![1]![0], before.swept[0]![1]![0]);
+    assert.notEqual(kept.swept[0]![2]![0], before.swept[0]![2]![0]);
+    assert.ok(nclose(kept.violation, fresh.violation, 0));
+    assert.ok(nclose(kept.objective, fresh.objective, 0));
+    assert.equal(kept.worst.what, fresh.worst.what);
     assert.deepStrictEqual([before.swept[0]![1]!.length, fresh.swept[0]![1]!.length], [2, 1], "a remote turn clears only the native material encounter");
     assert.deepStrictEqual(kept.swept[0]![1]!.length, fresh.swept[0]![1]!.length, "retaining the first interior edge still recomputes its material");
     assert.deepStrictEqual(witnessTipReads, 0, "material witnesses leave the unrelated axis tip unread");

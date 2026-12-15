@@ -150,6 +150,10 @@ function prepareValue(
     const pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad> =
       humanArmTrajectoryPairsPreparePad(site.contact);
     const disc: number = 1000 * site.disc;
+    const fixedNormal: IAutoMovieVector3 | undefined =
+      site.on === undefined ? c.normals[a]![k] : undefined;
+    const fixedAxes: readonly IAutoMovieVector3[] | undefined =
+      fixedNormal === undefined ? undefined : humanArmTrajectoryPairsTangents(fixedNormal);
     // The arms a step of one coordinate moves, each placed in its frame at
     // the waypoint without surface probes.
     const placing: ReturnType<ReturnType<typeof preparePlaceHumanArm>>[] =
@@ -179,7 +183,7 @@ function prepareValue(
           : placed[b]![k]!;
       }
       const at: IHumanArmTrajectoryPairsLocated = located(read);
-      const contact: IAutoMovieVector3 = pad(read(a));
+      const contact: IAutoMovieVector3 = at.pad ?? pad(read(a));
       const off: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
         AutoMovieCoreVector3.subtract(contact, at.point),
         1000,
@@ -198,7 +202,7 @@ function prepareValue(
       const axes: readonly IAutoMovieVector3[] =
     normal === undefined
       ? HUMAN_ARM_TRAJECTORY_PAIRS_AXES
-      : humanArmTrajectoryPairsTangents(normal);
+      : (fixedAxes ?? humanArmTrajectoryPairsTangents(normal));
       return {
         excess: AutoMovieCoreVector3.length(slide) - disc,
         offsets: axes.map((e: IAutoMovieVector3): number =>

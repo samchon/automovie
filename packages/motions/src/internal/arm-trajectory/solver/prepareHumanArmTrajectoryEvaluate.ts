@@ -81,10 +81,9 @@ import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
  * waypoints (`kept`: a laid trajectory's detour round, or an optimiser's trial that
  * leaves some knots as they were) takes the earlier reading's arm placement at
  * every waypoint it does not name, and its pairs and crossings at those read
- * waypoints. An arm without native material encounters also keeps a sweep
- * whose interval and adjoining waypoints did not change. A native encounter
- * depends on the full minimum-jerk curve and shares its sweep array with the
- * interval's chord readings. Rebuild both there to report every term in the
+ * waypoints. An unchanged interval and its adjoining waypoints keep their
+ * chord readings. A native encounter depends on the full minimum-jerk curve.
+ * Recompute those encounters and append them after the local chords in the
  * same order as a whole reading.
  * Parameter c: The context.
  * Parameter contact: The waypoints the clearance is read at, `contact[k]` true: an
@@ -374,11 +373,6 @@ export function prepareHumanArmTrajectoryEvaluate(
     function colliders(a: number, k: number): IPlacedHumanArmColliders {
       return (shaped[a]![k] ??= arms[a]!.colliders[k]!(placed[a]![k]!));
     }
-    // A native material encounter can change when a remote knot changes the
-    // curve's derivatives. Its rows join the chord rows later in this reading.
-    function sameInterval(a: number, k: number): boolean {
-      return !arms[a]!.native && unchanged(k - 1, following[k]! + 1);
-    }
     // The objective's terms and the violations noted, each in its reading's
     // order, tallied inline so passing checks (`excess <= 0`) allocate neither
     // note objects nor formatting closures.
@@ -445,6 +439,7 @@ export function prepareHumanArmTrajectoryEvaluate(
     const swept: IHumanArmTrajectoryModelEvaluation["swept"] = x.map(
       (): IHumanArmTrajectoryModelEvaluation["swept"][number] => [],
     );
+    let chords: IHumanArmTrajectoryModelEvaluation["chords"];
     const lifts: IHumanArmTrajectoryModelEvaluation["lifts"] = x.map(
       (): IHumanArmTrajectoryModelEvaluation["lifts"][number] => [],
     );
@@ -528,8 +523,8 @@ export function prepareHumanArmTrajectoryEvaluate(
         const sweeps: IHumanArmTrajectorySweepSwept[] =
           c.still || reads[k] !== true || next < 0
             ? []
-            : sameInterval(a, k)
-              ? kept!.reading.swept[a]![k]!
+            : unchanged(k - 1, next + 1)
+              ? (kept!.reading.chords?.[a]?.[k] ?? kept!.reading.swept[a]![k])!
               : links[k]!(
                   placed[a]!,
                   (at: number): IPlacedHumanArmColliders => colliders(a, at),
@@ -575,7 +570,7 @@ export function prepareHumanArmTrajectoryEvaluate(
             (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
               placed[b]![k]!,
           );
-          const touch: IAutoMovieVector3 = pad(placed[a]![k]!);
+          const touch: IAutoMovieVector3 = at.pad ?? pad(placed[a]![k]!);
           const off: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
             AutoMovieCoreVector3.subtract(touch, at.point),
             1000,
@@ -592,8 +587,16 @@ export function prepareHumanArmTrajectoryEvaluate(
                 ),
           );
           // Keep the site's height on its authored side of the touched solid.
-          const surface: IHumanArmSurfaceLiftReading | undefined =
-            prepareHumanArmSurfaceLift(at)(touch);
+          // A fixed point with a known supporting height keeps the same
+          // nearest-shape reader. Sliding and carried targets follow the arm.
+          let surface: IHumanArmSurfaceLiftReading | undefined;
+          if (at.shape !== undefined && normal !== undefined) {
+            const liftAt: ReturnType<typeof prepareHumanArmSurfaceLift> =
+              at.on === undefined && at.pad === undefined && at.height !== undefined
+                ? (task.lift ??= prepareHumanArmSurfaceLift(at))
+                : prepareHumanArmSurfaceLift(at);
+            surface = liftAt(touch);
+          }
           lifts[a]![k] = surface;
           const lift: number = 1000 * (surface?.metres ?? 0);
           const siteExcess: number = slide - 1000 * site.disc;
@@ -761,7 +764,13 @@ export function prepareHumanArmTrajectoryEvaluate(
                 (): string => sweepReason(a, k, times[k]!, sweep, short, true),
               );
           }
-          swept[a]![k] = [...swept[a]![k]!, ...found];
+          if (found.length > 0) {
+            // Preserve the local chord rows separately. A remote turn can
+            // change the interpolant, so always rebuild its material rows.
+            chords ??= [];
+            (chords[a] ??= [])[k] = swept[a]![k]!;
+            swept[a]![k] = [...swept[a]![k]!, ...found];
+          }
         }
       }
     }
@@ -821,6 +830,7 @@ export function prepareHumanArmTrajectoryEvaluate(
       pairs,
       lifts,
       swept,
+      ...(chords === undefined ? {} : { chords }),
       crossing,
     };
   };
@@ -914,6 +924,8 @@ interface IHeldSite {
    * The site as the arms placed put it.
    */
   locate: ReturnType<ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>>;
+  /** Prepared on the first surface read of an immovable target. */
+  lift?: ReturnType<typeof prepareHumanArmSurfaceLift>;
 
   /**
    * The contact's point on an arm placed.
@@ -929,7 +941,7 @@ interface IHeldSite {
 /**
  * An interval's native encounters.
  */
-type MaterialSweep = ReturnType<typeof prepareHumanArmTrajectoryMaterialSweep>;
+type MaterialSweep = NonNullable<ReturnType<typeof prepareHumanArmTrajectoryMaterialSweep>>;
 
 /**
  * A probe whose travel the speed bounds.

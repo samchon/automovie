@@ -59,6 +59,8 @@ export interface IEvaluation {
    * them; none for a still configuration.
    */
   swept: IHumanArmTrajectorySweepSwept[][][];
+  /** Original local chords only where a whole-curve material row was appended. */
+  chords?: (IHumanArmTrajectorySweepSwept[] | undefined)[][];
   /**
    * The two arms' pairs with each other at each inner waypoint
    * (`HumanArmTrajectoryPairs.crossing`, read to `CUT`), as the reading found

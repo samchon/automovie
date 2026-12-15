@@ -22,6 +22,7 @@ import type { prepareHumanArmSweepHalfStepPoint } from "./prepareHumanArmSweepHa
  * Parameter k: The waypoint.
  * Parameter path: Waypoints after `k` through the next read waypoint.
  * Parameter points: Probe readers in sweep order, starting at `k`.
+ * Parameter reachable: Shape indices that the same interval can query.
  * Returns: Travel bounds from the placed arm indexed by waypoint.
  */
 export function prepareHumanArmSweepHalfStepTravel(
@@ -29,6 +30,7 @@ export function prepareHumanArmSweepHalfStepTravel(
   k: number,
   path: readonly number[],
   points: readonly ReturnType<typeof prepareHumanArmSweepHalfStepPoint>[],
+  reachable?: readonly number[],
 ): IHumanArmSweepStepTravel {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frames[k]!;
 
@@ -42,7 +44,9 @@ export function prepareHumanArmSweepHalfStepTravel(
       frame.shapes;
     const onShapes: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
       on.shapes;
-    for (let s: number = 0; s < nowShapes.length; ++s) {
+    const count: number = reachable?.length ?? nowShapes.length;
+    for (let i: number = 0; i < count; ++i) {
+      const s: number = reachable === undefined ? i : reachable[i]!;
       const now: IAutoMovieMotionHumanArmGeometry.IShape = nowShapes[s]!;
       const then: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
         onShapes[s];

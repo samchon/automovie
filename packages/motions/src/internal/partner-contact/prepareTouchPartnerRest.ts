@@ -13,14 +13,15 @@ import { prepareTouchRest } from "./prepareTouchRest";
 
 /**
  * Place the partner's audited segments and partition them for a resting hand.
- * Classify after the caller admits the hand's contact, reusing the posed bones.
+ * Classify after the caller admits the hand's contact. When requested, append
+ * each obstacle in profile order before partitioning it for the hand.
  */
 export function prepareTouchPartnerRest(
   partner: IAutoMovieMotionHumanBody,
   segments: readonly AutoMovieHumanoidBone[],
   region: AutoMovieHumanoidRegion | readonly AutoMovieHumanoidRegion[],
   hand: number,
-): (bones: IAutoMovieResolvedBones) => () => {
+): (bones: IAutoMovieResolvedBones) => (profile?: IHumanArmObstacle[]) => {
   clear: IHumanArmObstacle[];
   rests: IHumanArmObstacle[];
 } {
@@ -53,13 +54,14 @@ export function prepareTouchPartnerRest(
   return (bones) => {
     const placed = place(bones);
     const lies = readers.map((read) => read.at(bones));
-    return () => {
+    return (profile?: IHumanArmObstacle[]) => {
       const clear: IHumanArmObstacle[] = [];
       const rests: IHumanArmObstacle[] = [];
       for (const { prepared, ...segment } of placed) {
         const obstacle: IHumanArmObstacle = segment;
         if (prepared.boneProbes !== undefined)
           obstacle.boneProbes = prepared.boneProbes;
+        profile?.push(obstacle);
         (lies.some((read) => read(obstacle, prepared.distances)) ? rests : clear).push(obstacle);
       }
       return { clear, rests };

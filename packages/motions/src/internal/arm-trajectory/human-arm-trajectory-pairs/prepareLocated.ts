@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmColliderReaders } from "../../arm-shape/HumanArmShapes";
+import { prepareBoundedHumanArmShape, prepareHumanArmColliderPose } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanContactFreedomPoint } from "../../contact-freedom/prepareHumanContactFreedomPoint";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
@@ -53,17 +53,6 @@ export function prepareLocated(
       (site.freedom?.type === "sphere" && site.freedom.round !== undefined) ||
       (site.freedom?.type === "cylinder" && site.freedom.slide !== undefined);
       const normal: IAutoMovieVector3 | undefined = c.normals[a]![k];
-      const point: (
-      pad: IAutoMovieVector3,
-      hand: IAutoMovieQuaternion,
-    ) => IAutoMovieVector3 = prepareHumanContactFreedomPoint(
-      site.point,
-      site.rotation,
-      site.freedom,
-    );
-      const padOf: ReturnType<typeof humanArmTrajectoryPairsPreparePad> = humanArmTrajectoryPairsPreparePad(
-        site.contact,
-      );
       const distance: AutoMovieCorePhysics.SegmentDistance | undefined =
       shape === undefined
         ? undefined
@@ -87,17 +76,22 @@ export function prepareLocated(
         normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
           normalOf === undefined ? normal! : normalOf(p, normal!),
       };
+      if (!slides) return (): IHumanArmTrajectoryPairsLocated => fixed;
+      const point: ReturnType<typeof prepareHumanContactFreedomPoint> =
+        prepareHumanContactFreedomPoint(site.point, site.rotation, site.freedom);
+      const padOf: ReturnType<typeof humanArmTrajectoryPairsPreparePad> =
+        humanArmTrajectoryPairsPreparePad(site.contact);
       return (placed: LocatedPlaced): IHumanArmTrajectoryPairsLocated => {
-        if (!slides) return fixed;
         const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(a);
-        return { ...fixed, point: point(padOf(own), own.hand) };
+        const pad: IAutoMovieVector3 = padOf(own);
+        return { ...fixed, point: point(pad, own.hand), pad };
       };
     }
     const on: NonNullable<IHumanArmTrajectoryModelSite["on"]> = site.on;
-    const collidersAt: (
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  ) => IAutoMovieMotionHumanArmGeometry.IShape[] =
-    prepareHumanArmColliderReaders(c.frames[on.arm]![k]!);
+    const shapeAt: ReturnType<typeof prepareRiddenShape> =
+      on.normal === undefined || where < 0
+        ? undefined
+        : prepareRiddenShape(c.frames[on.arm]![k]!, where);
     return (placed: LocatedPlaced): IHumanArmTrajectoryPairsLocated => {
       const theirs: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(on.arm);
       const [origin, turn]: [IAutoMovieVector3, IAutoMovieQuaternion] =
@@ -125,7 +119,7 @@ export function prepareLocated(
       on: { arm: on.arm, owner: on.owner, origin },
     };
       const shape: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
-    where < 0 ? undefined : collidersAt(theirs)[where];
+        shapeAt?.(theirs);
       const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         turn,
         on.normal,
@@ -155,4 +149,22 @@ export function prepareLocated(
       };
     };
   };
+}
+
+/** The touched index follows the flattened collider order, including empty parts. */
+function prepareRiddenShape(
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+  index: number,
+): ((placed: IAutoMovieMotionHumanArmGeometry.IPlaced) => IAutoMovieMotionHumanArmGeometry.IShape) | undefined {
+  for (const collider of frame.colliders) {
+    if (index < collider.shapes.length) {
+      const pose: ReturnType<typeof prepareHumanArmColliderPose> = prepareHumanArmColliderPose(collider);
+      const bound: ReturnType<typeof prepareBoundedHumanArmShape> =
+        prepareBoundedHumanArmShape(collider.bone, collider.part, collider.shapes[index]!);
+      return (placed: IAutoMovieMotionHumanArmGeometry.IPlaced): IAutoMovieMotionHumanArmGeometry.IShape =>
+        bound(pose(placed));
+    }
+    index -= collider.shapes.length;
+  }
+  return undefined;
 }

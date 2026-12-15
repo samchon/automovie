@@ -18,7 +18,7 @@ export interface IHumanArmSweepStepTravel {
   ): number;
 
   /**
-   * Each shape's farthest point's step on the way, metres.
+   * Each reachable shape's farthest point's step in metres, by original index.
    */
   shapes: Float64Array;
 }

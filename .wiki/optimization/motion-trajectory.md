@@ -15,6 +15,20 @@ The [motion profile at bb709b98b4](https://github.com/samchon/automovie/actions/
 
 The [website scene check at bb709b98b4](https://github.com/samchon/automovie/actions/runs/49462658983/job/152263416997) also ran four stage-slap variants with a 300-second limit. All four expired in preparation. Over the last 20 seconds, one-arm retry accounted for 80.1% of 13,452 samples in the original scene, 77.0% of 12,652 with other bodies and 72.5% of 11,846 with novice performers. The alternate seed spent 82.8% of 13,779 samples in segment settlement. That seed needs separate attribution. An improvement to the arm search alone cannot establish a result for settlement.
 
+### Where the 21 refusals arose
+
+The [profile artifact](https://github.com/samchon/automovie/actions/runs/49462658798/artifacts/16843656884) records merge revision `a45534a95092` for head `bb709b98b4`. The table counts each refused take once by its first diagnostic. Some takes have more findings. Both scuffle 1 and 2 also report a missing anchor and collisions.
+
+| Takes | Count | First consumer and result |
+| --- | ---: | --- |
+| partner-dance 0, 1, 3 and stage-brawl 0–3 and pursuit 1–3 | 10 | [Arm evaluation](../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate.ts) found nine lateral misses of 109.0–161.8 mm against a 10 mm disc. Pursuit 2 missed the required attitude by 60.06 degrees. Some also report clearance violations. |
+| bar-fight 2, victory-lap 2–3 and chokehold 2 | 4 | The same evaluator reports three swept-probe hits and one reverse embedded corner. Both directions matter. |
+| scuffle 0 and 3 | 2 | [Displayed admission](../../packages/motions/src/internal/reach-placement/prepareHumanKeptReach.ts) found 11.8 and 14.7 mm of reverse overlap against the 10 mm allowance. A planner pass still needs the displayed interpolant checked. |
+| scuffle 2 | 1 | The laid arm failed the speed check. Preserve its duration request and group identity through pacing. |
+| carried-off 2, lifts-and-carries 2–3 and scuffle 1 | 4 | Separate owners check [cue order](../../packages/motions/src/internal/action-placement/prepareAdmitStart.ts), [walk window](../../packages/motions/src/internal/step/placeWalk.ts), [displayed partner hold](../../packages/motions/src/internal/meeting-contacts/fitHumanMeetingLinkHand.ts) and the [named pull anchor](../../packages/motions/src/internal/performance-schedule/createHumanScheduleRefusal.ts). The walk window differs by one representable step. No arm tolerance can resolve those checks. |
+
+The [website job](https://github.com/samchon/automovie/actions/runs/49462658983/job/152263416997) exhausted its overall bake budget with three chokehold workers computing and one starting. Scuffle and partner-dance variants 1–3 expired in the queue before dispatch. Their queue time cannot measure a solver. Compare only matching inputs and stages in the next round.
+
 ## What a candidate can share
 
 1. [One arm](../../packages/motions/src/internal/touch-contact/prepare-human-touch-action/act.ts) resolves its partner on every trial. The [action context](../../packages/motions/src/internal/human-performance-aim/prepareHumanContext.ts) creates [a new performer reader](../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformancePerformer.ts) on each lookup. Comparing reader identity blocked reuse in production. Retaining a reader across trials could skip dependency tracking or diagnostics. Each trial still performs the lookup, binds the requested bones and reads the partner anew.
@@ -30,7 +44,15 @@ The [trial reader](../../packages/motions/src/internal/reach-placement/prepareHu
 
 The [core solver](../../packages/core/src/internal/quadratic-program/prepareSparseQuadratic.ts) already separates symbolic analysis from numeric updates. The predictor and corrector can use a single factor at one iterate. A changed interior-point diagonal requires a numeric refactor. Sharing by row count or dimension alone would give the wrong step.
 
+The [rest classifier](../../packages/motions/src/internal/partner-contact/prepareTouchPartnerRest.ts) also retains the original profile order at a planning station. Admission needs that order to index the tangle model, including repeated bones. Concatenating clear and resting groups would scramble the indices. A station keeps references to the same obstacles and computes bounds on the first displayed check. It releases the provider's bone array. A probe between stations still reads the performer, places its colliders and visits both directions. The test revokes all four borrowed station arrays before admission and checks each reader's notices in order.
+
 ## What belongs to one collision evaluation
+
+The [site locator](../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-pairs/prepareLocated.ts) resolves a riding contact's flat index once across the other arm's colliders. Only that shape needs placement when the wrist moves. An object grip without a touched surface skips this operation. Each sliding target supplies the pad position used to locate it to the residual, finite difference and convex model. Only normals fixed for that waypoint can share tangent axes. Moving and delayed targets still read each changed pose.
+
+An earlier evaluation can supply the geometric chord of a window whose placements and immediate neighbours are unchanged. The [material sweep](../../packages/motions/src/internal/arm-trajectory/clearance/prepareHumanArmTrajectoryMaterialSweep.ts) depends on the entire spline. When it adds rows, retain the original chord list separately, then read the new material witnesses even if only a remote knot changed. A missing endpoint pair has infinite clearance by definition and cannot produce a material encounter. A rest declared at both ends has no eligible support shape. Chord order, first-pair selection and material callback order remain significant.
+
+Each swept link starts in the reference frame of every obstacle. Its initial probe box therefore serves every surviving pair. The moving box still checks each extension through the last frame, using the same relative rotation for the fast box and exact chord. The travel bound visits the original reachable indices only. The regression places an unreadable obstacle outside that set and checks the displacement of the second shape at its original index.
 
 The [evaluator](../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate.ts) places each arm at its waypoints. A sweep, a directed pair test and a crossing can all ask for the same link spheres. Each sphere requires two passes over the part's probes. Share that list by arm and waypoint for the lifetime of the evaluation. Keep each solid lazy so the first reader requesting it still owns any placement error. A new candidate gets a fresh table, even if it uses the same clock. A single still arm has only one consumer and needs no table.
 

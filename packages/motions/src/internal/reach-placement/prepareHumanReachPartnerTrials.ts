@@ -7,8 +7,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import type { IHumanArmObstacle } from "../arm-trajectory/kinematics/IHumanArmObstacle";
 import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
 import type { IHumanReachPartnerClearance } from "./IHumanReachPartnerClearance";
+import type { IHumanReachPartnerStation } from "./IHumanReachPartnerStation";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
 
 /**
@@ -25,15 +27,14 @@ export function prepareHumanReachPartnerTrials(
   const { subject, region }: IAutoMovieMotionTargetPerson = site;
   const { offset, body: own, performer, notice, tempo }: IAutoMovieMotionHumanActionContext = base;
   const hand: number = own.measure.hand;
-  type Obstacles = ReturnType<IHumanReachPartnerClearance["at"]>;
   interface IStation {
     transforms: Float64Array;
-    obstacles: Obstacles;
+    placed: IHumanReachPartnerStation;
   }
   const stations: Map<number, IStation> = new Map();
   let body: IAutoMovieMotionHumanPerformerReader["body"] | undefined;
   let place: ReturnType<typeof prepareTouchPartnerRest>;
-  function placed(time: number, frame: IAutoMovieResolvedBones): Obstacles {
+  function placed(time: number, frame: IAutoMovieResolvedBones): IHumanReachPartnerStation {
     const previous: IStation | undefined = stations.get(time);
     // One bone index (zero for absent) and seven world components per slot. Never
     // compare a live reader's arrays by identity or retain its scratch.
@@ -70,10 +71,11 @@ export function prepareHumanReachPartnerTrials(
       transforms[k + 6] = q.z;
       transforms[k + 7] = q.w;
     }
-    if (same) return previous!.obstacles;
-    const obstacles: Obstacles = place(frame)();
-    stations.set(time, { transforms, obstacles });
-    return obstacles;
+    if (same) return previous!.placed;
+    const profile: IHumanArmObstacle[] = [];
+    const station: IHumanReachPartnerStation = { obstacles: place(frame)(profile), profile };
+    stations.set(time, { transforms, placed: station });
+    return station;
   }
   return (
     context: IAutoMovieMotionHumanActionContext,

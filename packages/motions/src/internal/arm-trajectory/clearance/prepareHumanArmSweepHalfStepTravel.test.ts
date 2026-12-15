@@ -1,4 +1,5 @@
 import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
@@ -47,4 +48,23 @@ test("takes the farthest displacement of the current link through intermediate f
   assert.equal(travel.probes(arm, [first]), 1 / 4);
   assert.equal(travel.probes(arm, [first, first + 1]), 1 / 2);
   assert.equal(travel.probes(arm, []), 0);
+  // Shape 1 translates by a quarter metre. The middle shape at slot 0
+  // is outside the interval's reachable set and must never be read.
+  const shape: IAutoMovieMotionHumanArmGeometry.IShape = {
+    part: 0, bone: "head", centre: fixture.point(0), radius: 1 / 8,
+    pose: { position: fixture.point(0), rotation: identity },
+    shape: fixture.sphere(1 / 8),
+  };
+  const next: IAutoMovieMotionHumanArmGeometry.IShape[] = [
+    shape, { ...shape, centre: fixture.point(1 / 4), pose: { position: fixture.point(1 / 4), rotation: identity } },
+  ];
+  Object.defineProperty(next, 0, {
+    get(): never { throw new Error("Unreachable obstacle"); },
+  });
+  const moving: IAutoMovieMotionHumanArmGeometry.IFrame[] = [
+    { ...frame, shapes: [shape, shape] }, { ...frame, shapes: next },
+  ];
+  const bounded: ReturnType<typeof prepareHumanArmSweepHalfStepTravel> =
+    prepareHumanArmSweepHalfStepTravel(moving, 0, [1], moving.map(prepareHumanArmSweepHalfStepPoint), [1]);
+  assert.ok(nclose(bounded.shapes[1]!, 1 / 4, 0));
 });

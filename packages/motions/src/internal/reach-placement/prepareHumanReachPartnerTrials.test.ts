@@ -57,6 +57,7 @@ test("shares partner stations across arm trials and streams the intervening prob
   let lookups: number = 0;
   let bindings: number = 0;
   const notices: IAutoMovieMotionError[] = [];
+  const release: (() => void)[] = [];
   const context: IAutoMovieMotionHumanActionContext = {
     ...source,
     notice(finding: IAutoMovieMotionError): void {
@@ -74,7 +75,14 @@ test("shares partner stations across arm trials and streams the intervening prob
           const read: ReturnType<typeof reader.prepareBones> = reader.prepareBones(requested);
           return (time: number): IAutoMovieResolvedBones => {
             notice?.(warning(binding, time));
-            return read(time);
+            const bones: IAutoMovieResolvedBones = read(time);
+            if (binding > 2 || (time !== 0 && time !== 0.02)) return bones;
+            // The performer lends the station only during planning. Admission
+            // must use its placed profile even if a later read recycled it.
+            const loan: { proxy: IAutoMovieResolvedBones; revoke: () => void } =
+              Proxy.revocable(bones, {});
+            release.push(loan.revoke);
+            return loan.proxy;
           };
         },
       };
@@ -102,6 +110,8 @@ test("shares partner stations across arm trials and streams the intervening prob
   assert.equal(notices[1], warning(1, 0.02));
   assert.equal(notices[2], warning(2, 0.02));
   assert.equal(notices[3], warning(2, 0));
+  assert.equal(release.length, 4);
+  for (const revoke of release) revoke();
   const span: IAutoMovieMotionHumanArmPlanned.ISpan =
     { start: 0, ready: 0.02, relax: 0.02, end: 0.02 };
   let own: number = 0;

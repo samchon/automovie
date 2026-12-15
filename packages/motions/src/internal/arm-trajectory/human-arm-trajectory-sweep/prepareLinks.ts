@@ -11,6 +11,7 @@ import type {
 
 import {
   preparePlacedHumanArmColliders,
+  prepareRelativeHumanArmShape,
   type IPlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
@@ -231,8 +232,9 @@ export function prepareLinks(
       allSameFrame
         ? new Array(frames.length).fill(frameStatic.pointOf)
         : frames.map((at: number) => frameStaticsByWaypoint[at]!.pointOf);
+    const reachableIndices: readonly number[] = c.reachable[a]![k]!;
     const travel: IHumanArmSweepStepTravel =
-      prepareHumanArmSweepHalfStepTravel(c.frames[a]!, k, path, points);
+      prepareHumanArmSweepHalfStepTravel(c.frames[a]!, k, path, points, reachableIndices);
     const linked: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
       frameStatic.linked;
     const frameStatics: readonly IFrameSweepStatic[] = allSameFrame
@@ -246,7 +248,6 @@ export function prepareLinks(
     const stationaryCarries: readonly ReturnType<
       typeof prepareHumanArmSweepHalfStepCarry
     >[] = new Array(frameCount).fill(identityCarry);
-    const reachableIndices: readonly number[] = c.reachable[a]![k]!;
     const carryKindsList: (Uint8Array | undefined)[] = new Array<
       Uint8Array | undefined
     >(reachableIndices.length);
@@ -291,14 +292,16 @@ export function prepareLinks(
           if (fixed) {
             carries = stationaryCarries;
           } else {
-            carries = frames.map((at: number) =>
-              prepareHumanArmSweepHalfStepCarry(c, a, k, at, shape),
-            );
+            // The box and exact chord use the same relative transform.
+            // Match the half-step reader's identity for a missing segment.
+            const moving: ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[] =
+              new Array(frameCount).fill(identityCarry);
+            carries = moving;
             const kinds: Uint8Array = new Uint8Array(frameCount);
             const scalars: Float64Array = new Float64Array(frameCount * 10);
             const nowPos: IAutoMovieVector3 = s.pose.position;
             const nowRot: IAutoMovieQuaternion = s.pose.rotation;
-            for (let i: number = 0; i < frameCount; ++i) {
+            for (let i: number = 1; i < frameCount; ++i) {
               const there: number = frames[i]!;
               if (there === k) continue;
               const next: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
@@ -315,6 +318,7 @@ export function prepareLinks(
                   nowRot,
                   AutoMovieCoreQuaternion.inverse(next.pose.rotation),
                 );
+              moving[i] = prepareRelativeHumanArmShape(s, next, turn);
               const o: number = i * 10;
               scalars[o] = nowPos.x;
               scalars[o + 1] = nowPos.y;
@@ -377,6 +381,15 @@ export function prepareLinks(
         const lr: number = link.radius;
         const reachPlusTravelled: number = HUMAN_ARM_TRAJECTORY_REACH + travelled;
         let swept: HumanArmTrajectoryBox | undefined;
+        // Every obstacle's own first frame has an identity carry. Keep the
+        // initial bounds in scalars, with no allocation for a rejected link.
+        let initial: boolean = false;
+        let startMinX: number = Infinity;
+        let startMinY: number = Infinity;
+        let startMinZ: number = Infinity;
+        let startMaxX: number = -Infinity;
+        let startMaxY: number = -Infinity;
+        let startMaxZ: number = -Infinity;
         for (let rIdx: number = 0; rIdx < reachable.length; ++rIdx) {
           const shape: IReachable = reachable[rIdx]!;
           const { index, shape: s, related, fixed, box, carries }: IReachable =
@@ -399,15 +412,27 @@ export function prepareLinks(
             reachPlusTravelled + travel.shapes[index]!
           )
             continue;
+          if (!initial) {
+            initial = true;
+            for (const probe of linkProbes) {
+              const [pt, r]: readonly [IAutoMovieVector3, number] = fromProbes[probe]!;
+              if (pt.x - r < startMinX) startMinX = pt.x - r;
+              if (pt.y - r < startMinY) startMinY = pt.y - r;
+              if (pt.z - r < startMinZ) startMinZ = pt.z - r;
+              if (pt.x + r > startMaxX) startMaxX = pt.x + r;
+              if (pt.y + r > startMaxY) startMaxY = pt.y + r;
+              if (pt.z + r > startMaxZ) startMaxZ = pt.z + r;
+            }
+          }
           if (fixed) {
             if (swept === undefined) {
-              let minX: number = Infinity;
-              let minY: number = Infinity;
-              let minZ: number = Infinity;
-              let maxX: number = -Infinity;
-              let maxY: number = -Infinity;
-              let maxZ: number = -Infinity;
-              for (let i: number = 0; i < frameCount; ++i) {
+              let minX: number = startMinX;
+              let minY: number = startMinY;
+              let minZ: number = startMinZ;
+              let maxX: number = startMaxX;
+              let maxY: number = startMaxY;
+              let maxZ: number = startMaxZ;
+              for (let i: number = 1; i < frameCount; ++i) {
                 const arm: IAutoMovieMotionHumanArmGeometry.IPlaced =
                   placed[frames[i]!]!;
                 const armProbes: IAutoMovieMotionHumanArmGeometry.IPlaced["probes"] =
@@ -456,14 +481,28 @@ export function prepareLinks(
           const tMaxX: number = box.max.x;
           const tMaxY: number = box.max.y;
           const tMaxZ: number = box.max.z;
-          let minX: number = Infinity;
-          let minY: number = Infinity;
-          let minZ: number = Infinity;
-          let maxX: number = -Infinity;
-          let maxY: number = -Infinity;
-          let maxZ: number = -Infinity;
+          let minX: number = startMinX;
+          let minY: number = startMinY;
+          let minZ: number = startMinZ;
+          let maxX: number = startMaxX;
+          let maxY: number = startMaxY;
+          let maxZ: number = startMaxZ;
           let overlaps: boolean = false;
-          for (let i: number = 0; i < frameCount; ++i) {
+          // Check the initial box, then each extension through the last frame.
+          for (let i: number = 1; ; ++i) {
+            const gap: number = Math.max(
+              isHumanArmTrajectoryBoxSeparated(minX, tMaxX),
+              isHumanArmTrajectoryBoxSeparated(tMinX, maxX),
+              isHumanArmTrajectoryBoxSeparated(minY, tMaxY),
+              isHumanArmTrajectoryBoxSeparated(tMinY, maxY),
+              isHumanArmTrajectoryBoxSeparated(minZ, tMaxZ),
+              isHumanArmTrajectoryBoxSeparated(tMinZ, maxZ),
+            );
+            if (gap <= 0) {
+              overlaps = true;
+              break;
+            }
+            if (i === frameCount) break;
             const arm: IAutoMovieMotionHumanArmGeometry.IPlaced =
               placed[frames[i]!]!;
             const armProbes: IAutoMovieMotionHumanArmGeometry.IPlaced["probes"] =
@@ -530,18 +569,6 @@ export function prepareLinks(
               if (pMaxX > maxX) maxX = pMaxX;
               if (pMaxY > maxY) maxY = pMaxY;
               if (pMaxZ > maxZ) maxZ = pMaxZ;
-            }
-            const gap: number = Math.max(
-              isHumanArmTrajectoryBoxSeparated(minX, tMaxX),
-              isHumanArmTrajectoryBoxSeparated(tMinX, maxX),
-              isHumanArmTrajectoryBoxSeparated(minY, tMaxY),
-              isHumanArmTrajectoryBoxSeparated(tMinY, maxY),
-              isHumanArmTrajectoryBoxSeparated(minZ, tMaxZ),
-              isHumanArmTrajectoryBoxSeparated(tMinZ, maxZ),
-            );
-            if (gap <= 0) {
-              overlaps = true;
-              break;
             }
           }
           if (overlaps) closeForPart.push(shape);
