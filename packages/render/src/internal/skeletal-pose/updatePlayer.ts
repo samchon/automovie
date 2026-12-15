@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IPlayer } from "./IPlayer";
-import { applySceneExpression } from "./applySceneExpression";
 
 /**
  * Sample a player's clip at local seconds and apply its pose and expression.
@@ -33,7 +32,7 @@ export function updatePlayer(
   );
   player.lastSample = sample;
   const pose: IAutoMoviePose = player.clamp?.(sample.pose) ?? sample.pose;
-  applySceneExpression(player.target, sample.expression, visemes);
+  player.applyExpression(sample.expression, visemes);
   player.place(pose);
   player.target.afterAutoMovieFrame?.({
     seconds: t,

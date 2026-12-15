@@ -5,6 +5,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../index";
 import { applySceneExpression } from "./applySceneExpression";
+import { prepareApplySceneExpression } from "./prepareApplySceneExpression";
 
 describe("applySceneExpression", (): void => {
   /** Products of binary fractions such as 0.35 and 0.75 round once. */
@@ -290,5 +291,95 @@ describe("applySceneExpression", (): void => {
     assert.equal(a.mesh.morphTargetInfluences![2], 0.5);
     sink(expr, undefined, a.group);
     assert.equal(a.getReads(), 25);
+  });
+
+  test("applySceneExpression traverses once per call and prepareApplySceneExpression traverses zero times per frame", (): void => {
+    const mesh: THREE.Mesh = new THREE.Mesh();
+    mesh.morphTargetDictionary = { JawOpen: 0, mouthSmileLeft: 1 };
+    mesh.morphTargetInfluences = [0, 0];
+    const skinned: THREE.SkinnedMesh = new THREE.SkinnedMesh();
+    skinned.morphTargetDictionary = { JawOpen: 0, mouthSmileLeft: 1 };
+    skinned.morphTargetInfluences = [0, 0];
+
+    let sentinelVisits: number = 0;
+    const sentinel: THREE.Object3D = new THREE.Object3D();
+    const emptyChildren: THREE.Object3D[] = [];
+    Object.defineProperty(sentinel, "children", {
+      configurable: true,
+      get(): THREE.Object3D[] {
+        sentinelVisits += 1;
+        return emptyChildren;
+      },
+    });
+    const root: THREE.Group = new THREE.Group();
+    root.add(mesh, skinned, sentinel);
+
+    const sinkValues: Map<string, number> = new Map();
+    const model: IAutoMovieRenderModelObject = {
+      object: root,
+      bones: new Map(),
+      parts: new Map(),
+      expressionTargets: [
+        {
+          setExpressionValue: (name: string, weight: number): void =>
+            void sinkValues.set(name, weight),
+        },
+      ],
+    };
+
+    // Standalone applySceneExpression performs exactly 1 scene traversal per
+    // call (not 2: morph targets + skinned invalidation share a single pass).
+    skinned.boundingBox = new THREE.Box3();
+    skinned.boundingSphere = new THREE.Sphere();
+    applySceneExpression(model, {
+      preset: "neutral",
+      intensity: 1,
+      blendshapes: [{ channel: "jawOpen", weight: 0.35 }],
+    });
+    assert.equal(sentinelVisits, 1);
+    assert.equal(mesh.morphTargetInfluences[0], 0.35);
+    assert.equal(skinned.morphTargetInfluences[0], 0.35);
+    assert.equal(skinned.boundingBox, null);
+    assert.equal(skinned.boundingSphere, null);
+
+    // Prepared expression writer traverses once during prepare and 0 times
+    // across 25 subsequent varied expression + viseme frames.
+    const applyPrepared: ReturnType<typeof prepareApplySceneExpression> =
+      prepareApplySceneExpression(model);
+    assert.equal(sentinelVisits, 2);
+
+    for (let frame: number = 0; frame < 25; ++frame) {
+      skinned.boundingBox = new THREE.Box3();
+      skinned.boundingSphere = new THREE.Sphere();
+      const smile: number = ((frame % 5) + 1) * 0.15;
+      const aa: number = frame % 2 === 0 ? 0.4 : 0.7;
+      applyPrepared(
+        {
+          preset: "neutral",
+          intensity: 1,
+          blendshapes: [{ channel: "mouthSmileLeft", weight: smile }],
+        },
+        { aa },
+      );
+      close(mesh.morphTargetInfluences[0], aa, `frame ${frame} mesh jawOpen`);
+      close(
+        mesh.morphTargetInfluences[1],
+        smile,
+        `frame ${frame} mesh mouthSmileLeft`,
+      );
+      close(
+        skinned.morphTargetInfluences[0],
+        aa,
+        `frame ${frame} skinned jawOpen`,
+      );
+      close(
+        sinkValues.get("mouthSmileLeft"),
+        smile,
+        `frame ${frame} sink mouthSmileLeft`,
+      );
+      assert.equal(skinned.boundingBox, null);
+      assert.equal(skinned.boundingSphere, null);
+    }
+    assert.equal(sentinelVisits, 2);
   });
 });

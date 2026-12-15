@@ -3,11 +3,15 @@ import type {
   IAutoMovieExpression,
   IAutoMovieHumanVisemeWeights,
 } from "@automovie/interface";
+import type * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { isMesh } from "../three-kinds/isMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { EXPRESSION_SINK_CHANNELS } from "./EXPRESSION_SINK_CHANNELS";
-import { applyExpressionMorphTargets } from "./applyExpressionMorphTargets";
-import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
+import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
+import { applyExpressionMorphTargetsToMesh } from "./applyExpressionMorphTargetsToMesh";
 import { layerVisemeWeights } from "./layerVisemeWeights";
 
 /**
@@ -48,10 +52,13 @@ export function applySceneExpression(
     ))
       weights.set(name, weight);
   else if (visemes !== undefined) layerVisemeWeights(weights, visemes);
-  applyExpressionMorphTargets(target.object, weights);
-
-  // Morphs precede skinning, so a skinned mesh's bounds follow the new weights.
-  invalidateSkinnedPose(target.object);
+  // Write expression morph targets and invalidate skinned bounds in a single
+  // scene traversal because morphs precede skinning.
+  target.object.traverse((object: THREE.Object3D): void => {
+    if (isMesh(object)) applyExpressionMorphTargetsToMesh(object, weights);
+    if (isAutoMovieSkinnedMesh(object)) object.invalidatePose();
+    else if (isSkinnedMesh(object)) PosedSkinnedMesh.clearBounds(object);
+  });
   for (const sink of target.expressionTargets ?? []) {
     for (const name of EXPRESSION_SINK_CHANNELS) sink.setExpressionValue(name, 0);
     for (const [name, weight] of weights) sink.setExpressionValue(name, weight);

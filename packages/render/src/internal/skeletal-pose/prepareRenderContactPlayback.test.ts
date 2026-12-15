@@ -1,5 +1,6 @@
 import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
 import type {
+  IAutoMovieBone,
   IAutoMovieGeometry,
   IAutoMovieImplicitRegion,
   IAutoMovieMesh,
@@ -284,7 +285,20 @@ describe("skeletal-pose playback optimizations", (): void => {
       instance.model.object.add(sentinel);
 
       let skeletonBonesReads: number = 0;
+      let boneParentReads: number = 0;
       const rawSkeleton: IAutoMovieSkeleton = model.skeleton!;
+      const countedBones: IAutoMovieBone[] = rawSkeleton.bones.map(
+        (rawBone: IAutoMovieBone): IAutoMovieBone => ({
+          bone: rawBone.bone,
+          rest: rawBone.rest,
+          constraint: rawBone.constraint,
+          ...(rawBone.axes === undefined ? {} : { axes: rawBone.axes }),
+          get parent(): IAutoMovieBone["parent"] {
+            boneParentReads += 1;
+            return rawBone.parent;
+          },
+        }),
+      );
       const countedSkeleton: IAutoMovieSkeleton = {
         id: rawSkeleton.id,
         ...(rawSkeleton.helpers === undefined
@@ -292,7 +306,7 @@ describe("skeletal-pose playback optimizations", (): void => {
           : { helpers: rawSkeleton.helpers }),
         get bones(): IAutoMovieSkeleton["bones"] {
           skeletonBonesReads += 1;
-          return rawSkeleton.bones;
+          return countedBones;
         },
       };
 
@@ -302,10 +316,24 @@ describe("skeletal-pose playback optimizations", (): void => {
       );
       assert.equal(sentinelVisits, 1);
       assert.ok(skeletonBonesReads > 0);
+      assert.ok(boneParentReads > 0);
       const bonesReadsAfterPrepare: number = skeletonBonesReads;
+      const parentReadsAfterPrepare: number = boneParentReads;
 
-      // Populate bounds before apply and verify 25 varied/reversed playback frames
-      // perform 0 scene traversals and 0 skeleton.bones re-reads.
+      const spineBone: THREE.Object3D | undefined =
+        instance.model.bones.get("spine");
+      assert.ok(spineBone !== undefined);
+      bound.apply({
+        skeleton: rawSkeleton.id,
+        root: null,
+        joints: [],
+      });
+      const neutralQuat: THREE.Quaternion = spineBone.quaternion.clone();
+
+      // Populate bounds before apply and verify 25 varied/reversed playback
+      // frames + neutral restore perform 0 scene traversals, 0 skeleton.bones
+      // re-reads, and 0 bone.parent re-reads (catching reindexing of captured
+      // bone rows) while articulating the spine to the exact requested flexion.
       for (let frame: number = 0; frame < 25; ++frame) {
         for (const mesh of posed) mesh.computeBoundingSphere();
         foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
@@ -319,11 +347,28 @@ describe("skeletal-pose playback optimizations", (): void => {
           joints: [{ bone: "spine", flexion, abduction: null, twist: null }],
         });
 
+        const expectedRad: number = (flexion * Math.PI) / 180;
+        const actualRad: number = spineBone.quaternion.angleTo(neutralQuat);
+        assert.ok(
+          Math.abs(actualRad - expectedRad) <= 1e-5,
+          `frame ${frame}: expected spine angle ${expectedRad} rad, got ${actualRad} rad`,
+        );
         for (const mesh of posed) assert.equal(mesh.boundingSphere, null);
         assert.equal(foreign.boundingSphere, null);
       }
+
+      bound.apply({
+        skeleton: rawSkeleton.id,
+        root: null,
+        joints: [],
+      });
+      assert.ok(
+        spineBone.quaternion.angleTo(neutralQuat) <= 1e-6,
+        `expected spine restore to neutral quaternion, residual=${spineBone.quaternion.angleTo(neutralQuat)} rad`,
+      );
       assert.equal(sentinelVisits, 1);
       assert.equal(skeletonBonesReads, bonesReadsAfterPrepare);
+      assert.equal(boneParentReads, parentReadsAfterPrepare);
 
       foreignGeom.dispose();
     } finally {

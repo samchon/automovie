@@ -10,6 +10,7 @@ import type {
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IPlayer } from "./IPlayer";
 import { prepareApplyPose } from "./prepareApplyPose";
+import { prepareApplySceneExpression } from "./prepareApplySceneExpression";
 import { prepareDeferredMotionSampler } from "./prepareDeferredMotionSampler";
 
 /**
@@ -42,6 +43,7 @@ export function createPlayer(
       ? AutoMovieCoreKinematics.prepareClampPose(skeleton)
       : undefined,
     place: prepareApplyPose(target, skeleton, jointAxes, restFrames),
+    applyExpression: prepareApplySceneExpression(target),
     lastSample: null,
     lastUpdateSeconds: null,
   };
