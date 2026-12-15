@@ -37,7 +37,6 @@ import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGripChoice } from "../grasp/prepareHumanGripChoice";
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { verifyHumanDrivenGripKeys } from "../object-articulation/verifyHumanDrivenGripKeys";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
@@ -47,6 +46,8 @@ import type { IContactKey } from "./prepare-custody-push/IContactKey";
 import type { IPushCourse } from "./prepare-custody-push/IPushCourse";
 import { prepareCourse } from "./prepare-custody-push/prepareCourse";
 import { preparePushUnderlay } from "./prepare-custody-push/preparePushUnderlay";
+import { pushGripTimes } from "./prepare-custody-push/pushGripTimes";
+import { refinePushGrip } from "./prepare-custody-push/refinePushGrip";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
 
@@ -193,8 +194,24 @@ export function prepareCustodyPush<Instant extends string>(
       value: { time, frame, posture, pose: assemble(posture).pose },
     };
   }
+  const handles: IAutoMovieAffordance[] = props.handles.map(({ site }) =>
+    measured.reader.prop.affordances!.find(({ id }): boolean => id === site)!,
+  );
+  const stops: readonly number[] = release > end ? [...course.times, release] : course.times;
+  const times: readonly number[] = handles.some((handle): boolean => handle.length !== undefined)
+    ? pushGripTimes(stops, support.beneath ?? [], motionEnd)
+    : stops;
   const keys: IContactKey[] = [];
-  for (const time of course.times) {
+  const observations: IContactKey[] = [];
+  for (const time of times) {
+    if (time > end) {
+      const held: ReturnType<typeof key> = key(time, keys[keys.length - 1]!.frame);
+      if (!held.success) return decline(held);
+      warnings.push(...(held.warnings ?? []));
+      observations.push(held.value);
+      if (time === release) keys.push(held.value);
+      continue;
+    }
     const posed: ReturnType<typeof under> = lean === 0 && time === start && course.opening !== undefined
       ? { success: true, value: course.opening }
       : under(time);
@@ -207,21 +224,14 @@ export function prepareCustodyPush<Instant extends string>(
     );
     if (!frame.success) return decline(frame);
     warnings.push(...(frame.warnings ?? []));
-    keys.push({
+    const observed: IContactKey = {
       time,
       frame: frame.value,
       posture,
       pose: assemble(posture).pose,
-    });
-  }
-  if (release > end) {
-    const final: ReturnType<typeof key> = key(
-      release,
-      keys[keys.length - 1]!.frame,
-    );
-    if (!final.success) return decline(final);
-    warnings.push(...(final.warnings ?? []));
-    keys.push(final.value);
+    };
+    observations.push(observed);
+    if (time === course.times[keys.length]) keys.push(observed);
   }
   const setting: ReturnType<typeof key> | undefined = set < start
     ? key(set, measured.entry)
@@ -308,11 +318,10 @@ export function prepareCustodyPush<Instant extends string>(
   type Shoulder = (read: ReturnType<typeof prepareFrameHumanBone>) => IAutoMovieVector3;
   let later: Shoulder[] | undefined;
   function shoulders(bone: AutoMovieHumanoidBone): IAutoMovieVector3[] {
-    if (keys.length < 2) return [];
     if (later === undefined) {
       const world: ReturnType<typeof AutoMovieCoreRigidTransform.preparePoint> =
         AutoMovieCoreRigidTransform.preparePoint(openingFrame);
-      later = keys.slice(1).map((key: IContactKey): Shoulder => {
+      later = observations.slice(1).map((key: IContactKey): Shoulder => {
         const pose: IAutoMovieSkeletonPoseResolution.IReading =
           context.body.poseResolution.read(key.pose);
         const point: ReturnType<typeof AutoMovieCoreRigidTransform.prepareLocalPoint> =
@@ -325,8 +334,7 @@ export function prepareCustodyPush<Instant extends string>(
     return later.map((at: Shoulder): IAutoMovieVector3 => at(read));
   }
   for (const [index, { side, site }] of props.handles.entries()) {
-    const handle: IAutoMovieAffordance = measured.reader.prop.affordances!
-      .find(({ id }: IAutoMovieAffordance): boolean => id === site)!;
+    const handle: IAutoMovieAffordance = handles[index]!;
     const hangBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       context.body,
       side,
@@ -405,41 +413,40 @@ export function prepareCustodyPush<Instant extends string>(
     // stands (its own swivel and twist), and reaches the handle at the start.
     const approach: IHumanLimbKey[] =
       setFrame === undefined ? [] : [entered(`${side}Arm`, ...setFrame)];
+    const checks: IContactKey[] = pivot === undefined ? keys : observations;
     function lay(lock: boolean): ReturnType<typeof prepareHumanLimbTrackResult> {
-      const fitted = prepareHumanLimbTrackResult({
+      const target: IHumanLimbKey["goal"] = lock
+        ? { ...goal, freedom: { type: "fixed" } }
+        : goal;
+      function reach(key: IContactKey): IHumanLimbKey {
+        return {
+          ...key,
+          type: "stop",
+          ...(lock ? { fixedWrist: true } : fixed ? {} : { retainFittedWrist: true, refineContact: true }),
+          goal: target,
+        };
+      }
+      const freedoms: IAutoMovieMotionContactFreedom[] | undefined = fixed || lock
+        ? undefined
+        : checks.map((): IAutoMovieMotionContactFreedom => freedom);
+      return refinePushGrip({
         start: set,
         end: release,
         body: context.body,
         limb: `${side}Arm`,
         input: input.name,
         pivot,
-        keys: [
-          ...approach,
-          ...keys.map(
-            (key: IContactKey): IHumanLimbKey => ({
-              ...key,
-              type: "stop",
-              ...(lock ? { fixedWrist: true } : fixed ? {} : { retainFittedWrist: true, refineContact: true }),
-              goal: lock ? { ...goal, freedom: { type: "fixed" } } : goal,
-            }),
-          ),
-        ],
+        keys: [...approach, ...keys.map(reach)],
         command: "AutoMovieMotionHumanCustody.push",
         ...(context.work === undefined ? {} : { work: context.work }),
-      });
-      if (!fitted.success) return fitted;
-      const contact = verifyHumanDrivenGripKeys({
-        body: context.body,
-        track: fitted.value,
+      }, {
         hand: `${side}Hand`,
-        keys,
-        ...(fixed || lock ? {} : { freedoms: keys.map((): IAutoMovieMotionContactFreedom => freedom) }),
+        keys: checks,
+        ...(freedoms === undefined ? {} : { freedoms }),
         point: handle.frame.translation,
         contact: contactLocal,
         rotation: wrist.rotation,
-      }, context.offset);
-      const notes = [...(fitted.warnings ?? []), ...(contact.warnings ?? [])];
-      return contact.success ? { ...fitted, warnings: notes } : { ...contact, warnings: notes };
+      }, context.offset, reach);
     }
     // A point-only correction can turn the wrist off the bar. Retain the
     // closure's rigid frame at every key when the free roll fails admission.

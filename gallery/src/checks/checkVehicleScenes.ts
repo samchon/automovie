@@ -425,10 +425,13 @@ function checkPush(
         AutoMovieCoreQuaternion.inverse(handle.pose.rotation),
         AutoMovieCoreVector3.subtract(wrist, handle.pose.translation),
       );
-      assert(Math.hypot(local.y, local.z) <= GRIP, id + " rod axis");
+      const radial: number = Math.hypot(local.y, local.z);
+      const band: number = handle.site.length! / 2 + GRIP;
+      const label: string = `${id} at ${at} s (grip fraction ${fraction})`;
+      assert(radial <= GRIP, `${label} rod axis gap ${radial} m exceeds ${GRIP} m`);
       assert(
-        Math.abs(local.x) <= handle.site.length! / 2 + GRIP,
-        id + " material band",
+        Math.abs(local.x) <= band,
+        `${label} material band offset ${local.x} m exceeds ±${band} m`,
       );
     }
   }
