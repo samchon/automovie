@@ -86,6 +86,18 @@ describe("preparePaceHumanMotion", () => {
     assert.ok(typeof outcome === "number" && nclose(outcome, 11 / 7, 1e-12));
   });
 
+  test("a fixed dwell cannot absorb a replanned transport's remaining deficit", async (): Promise<void> => {
+    // One second of dwell stays fixed. At 4/3 tempo the changed route
+    // still needs 0.3 s, paid by the two moving seconds per tempo unit.
+    const { tempos, outcome }: IPaceTrial = await pace(
+      (tempo: number): number => 1 + 2 * tempo,
+      (tempo: number): number => 4 - 0.1 * (tempo - 1),
+    );
+    const target: number = 4 / 3 + 0.3 / 2;
+    assert.ok(stepped(tempos, [1, 4 / 3, target]));
+    assert.ok(typeof outcome === "number" && nclose(outcome, target, 1e-12));
+  });
+
   test("reports non-moving endpoints when the supplied span stays fixed through the trial tempos", async () => {
     // A stroke pinned to speech at both ends keeps its span however slow the
     // action runs: 1.5 times slower at each refusal until the replans run out.

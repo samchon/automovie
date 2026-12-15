@@ -125,19 +125,29 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       const measured: number = tempo * factor;
       if (!Number.isFinite(measured) || measured <= tempo) return finish(motion);
       const deficit: number = read.needs - read.had;
-      const closed: number =
+      const grown: number =
         last === undefined || tempo <= last.tempo || read.had <= last.had
           ? 0
-          : (last.needs - last.had) - deficit;
+          : read.had - last.had;
+      // A fixed dwell consumes wall time but cannot pay a transport
+      // deficit. Infer the moving seconds from the two placed clocks.
+      const moving: number = grown > 0
+        ? (grown * tempo) / (tempo - last!.tempo)
+        : 0;
+      const transport: number = moving > 0 && moving < read.had
+        ? tempo + (deficit * tempo) / moving
+        : measured;
+      const closed: number = grown > 0 ? (last!.needs - last!.had) - deficit : 0;
       const secant: number =
         closed > 0
           ? tempo + (deficit * (tempo - last!.tempo)) / closed
           : 0;
       // Cover rounding at the root without crossing the two-step bound.
       let nextTempo: number = measured;
-      if (Number.isFinite(secant) && secant > measured && secant / measured <= factor) {
-        const outward: number = AutoMovieCoreMath.adjacentFloat64(secant, true);
-        nextTempo = outward / measured <= factor ? outward : secant;
+      const forecast: number = Math.max(transport, secant);
+      if (Number.isFinite(forecast) && forecast > measured && forecast / measured <= factor) {
+        const outward: number = AutoMovieCoreMath.adjacentFloat64(forecast, true);
+        nextTempo = outward / measured <= factor ? outward : forecast;
       }
       if (!Number.isFinite(nextTempo) || nextTempo <= tempo) return finish(motion);
       return attempt(

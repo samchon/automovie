@@ -430,6 +430,8 @@ export function prepareWardrobeFoot(
   // nearest measured miss among them all.
   const floor = reachable(presentations);
   if (terminal.result !== undefined) return terminal.result;
+  let bestFloor: Admitted<IWardrobeFootPreparation> | undefined;
+  let repairing: IWardrobeFootPreparation | undefined;
   for (let next: number = 0; next < floor.length; ) {
     const pair: {
       candidate: Admitted<IWardrobeFootPreparation>;
@@ -452,7 +454,19 @@ export function prepareWardrobeFoot(
       shown ??= certified(candidate);
       if (terminal.result !== undefined) return terminal.result;
       if (shown !== undefined) return shown;
+      // Ordinary round pulls only certify the laid path. Retain one
+      // grip-valid route, with the least interference at its fitted keys.
+      if (!remove && round !== undefined &&
+          (bestFloor === undefined || candidate.value.depth < bestFloor.value.depth))
+        bestFloor = candidate;
     }
+  }
+  if (bestFloor !== undefined) {
+    repairing = bestFloor.value;
+    const solved: Admitted<IWardrobeFootPreparation> | undefined = certified(bestFloor);
+    repairing = undefined;
+    if (terminal.result !== undefined) return terminal.result;
+    if (solved !== undefined) return solved;
   }
   for (const lean of ["auto", "range"] as const) {
     const raised = presentations.map((presentation) => ({
@@ -1701,7 +1715,7 @@ export function prepareWardrobeFoot(
       const props = {
         context,
         side: hand,
-        certificateOnly: !fixedAttachment && !precisePull && holdSeed === undefined,
+        certificateOnly: repairing !== value && !fixedAttachment && !precisePull && holdSeed === undefined,
         base: { ...base, posture: support },
         rest,
         plan,
@@ -1929,6 +1943,10 @@ export function prepareWardrobeFoot(
       keys: posedKeys,
       ...(heelYaw === undefined ? {} : { heelYaw }),
       certify: () => {
+        if (repairing === value) {
+          supports = new Map();
+          samples = new Map();
+        }
         const contact: IAutoMovieMotionHumanContactWindow = prepareContact(posture, offset);
         const shown: IAutoMovieMotionHumanActionPlan = lay(contact);
         samples = undefined;
