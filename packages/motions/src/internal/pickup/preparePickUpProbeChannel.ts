@@ -32,7 +32,8 @@ export function preparePickUpProbeChannel(source: Curve, start: number, time: nu
     excess(change: readonly number[]): number {
       if (constraint === undefined) return 0;
       const probe: Curve = curve(change);
-      return measured ??= constraint(probe);
+      measured ??= constraint(probe);
+      return measured;
     },
     clear(): void {
       constraint = undefined;
