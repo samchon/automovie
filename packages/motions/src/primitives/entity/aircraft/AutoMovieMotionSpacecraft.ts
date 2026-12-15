@@ -1,6 +1,7 @@
 import {
   AutoMovieCoreMotionAttitude,
   AutoMovieCoreMotionOrbit,
+  type AutoMovieCoreMotionProfile,
   type IAutoMovieCoreKernelError,
 } from "@automovie/core";
 import type {
@@ -165,7 +166,11 @@ export namespace AutoMovieMotionSpacecraft {
    */
   export function slew<Link extends string>(
     props: ISlew<Link>,
-  ): ReturnType<typeof slewImplementation<Link>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionEntityPlan<Link>,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>,
+    null
+  > {
     return slewImplementation<Link>(props);
   }
 

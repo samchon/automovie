@@ -1,9 +1,13 @@
 import type {
+  IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSwimImmersed,
   IAutoMovieMotionHumanWater,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -38,7 +42,7 @@ export namespace AutoMovieMotionHumanWater {
    */
   export function prepareImmersed(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwimImmersed>,
-  ): ReturnType<typeof prepareImmersedSwim> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareImmersedSwim(context);
   }
 
@@ -75,7 +79,7 @@ export namespace AutoMovieMotionHumanWater {
   export function prepareFloat(
     body: IAutoMovieMotionHumanBody,
     water: IAutoMovieMotionHumanWater,
-  ): ReturnType<typeof humanWaterPrepareFloat> {
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return humanWaterPrepareFloat(body, water);
   }
 
@@ -97,7 +101,9 @@ export namespace AutoMovieMotionHumanWater {
   export function prepareStroke(
     body: IAutoMovieMotionHumanBody,
     water: IAutoMovieMotionHumanWater,
-  ): ReturnType<typeof humanWaterPrepareStroke> {
+  ): (
+    stroke: IAutoMovieMotionHumanWater.IStroke,
+  ) => IAutoMovieResult<IAutoMovieIntegrateMotionTrajectory.ITrajectory, IAutoMovieMotionError, null> {
     return humanWaterPrepareStroke(body, water);
   }
 }

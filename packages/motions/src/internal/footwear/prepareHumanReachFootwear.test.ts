@@ -4,12 +4,12 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionPropWear,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
 import { prepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { footwearEntryFixture } from "../test/motions/authoring/footwearEntryFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -28,7 +28,7 @@ test("the admitted threading plan transfers its shoe to the foot at clearance", 
   };
   let reads: number = 0;
   let transfer: number = clear;
-  const clock: IHumanThreadMeasure = {
+  const clock: IAutoMovieMotionHumanReach.IThreadMeasure = {
     get opening(): number { ++reads; return opening; },
     get clear(): number { ++reads; return transfer; },
     get end(): number { ++reads; return end; },

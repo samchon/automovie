@@ -29,6 +29,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanWarp } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanWarp";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -52,7 +53,6 @@ import { prepareHumanBeneathProjection } from "../reference-frames/prepareHumanB
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
 import type { IHumanWarpOffset } from "./IHumanWarpOffset";
-import type { IHumanWarpPrefix } from "./IHumanWarpPrefix";
 import type { IPrepareHumanWarpEffectorSample as IEffectorWarpSample } from "./IPrepareHumanWarpEffectorSample";
 import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS as FIT_ROUNDS } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS";
 import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE as FIT_TOLERANCE } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE";
@@ -66,7 +66,11 @@ import { prepareHumanWarpSkew } from "./prepareHumanWarpSkew";
 export function prepareHumanWarpEffector<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanWarp.IEffector<Instant>,
-): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IHumanWarpPrefix | null> {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionError,
+  AutoMovieMotionHumanWarp.IPreparedPrefix | null
+> {
   type IKeyFit = NonNullable<IHumanLimbKey["fitted"]>;
   const clock: IAutoMovieResult<readonly [number, number], IAutoMovieMotionError, null> =
     readHumanValidation(context, (): readonly [number, number] => [

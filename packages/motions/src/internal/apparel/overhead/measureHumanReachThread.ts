@@ -1,13 +1,13 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { measureHumanReachFootwear } from "../../footwear/measureHumanReachFootwear";
 import { prepareHumanThreadSleeve as prepareSleeve } from "../hands/prepareHumanThreadSleeve";
 import type { HumanThreadInput } from "./HumanThreadInput";
-import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
 import { measureHumanReachClosedCollar } from "./measureHumanReachClosedCollar";
 import { measureHumanReachRemoveClosedCollar } from "./measureHumanReachRemoveClosedCollar";
 
@@ -15,7 +15,7 @@ import { measureHumanReachRemoveClosedCollar } from "./measureHumanReachRemoveCl
 export function measureHumanReachThread(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanThreadInput,
-): IAutoMovieResult<IHumanThreadMeasure, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanReach.IThreadMeasure, IAutoMovieMotionError, null> {
   if (props.limb === "head")
     return props.direction === "off"
       ? measureHumanReachRemoveClosedCollar(context, props)

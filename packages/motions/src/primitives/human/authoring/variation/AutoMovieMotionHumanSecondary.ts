@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanAffect,
   IAutoMovieMotionHumanBreath,
   IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSecondary,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -78,7 +79,11 @@ export namespace AutoMovieMotionHumanSecondary {
   export function follow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSecondary.IFollow<Instant>,
-  ): ReturnType<typeof prepareHumanSecondaryFollow<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanSecondaryFollow<Instant>(context, props);
   }
 

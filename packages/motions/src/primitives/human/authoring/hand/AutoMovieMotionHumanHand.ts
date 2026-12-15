@@ -5,8 +5,10 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandVoiced,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepare as humanTypingPassagePrepare } from "../../../../internal/device-touch/human-typing-passage/prepare";
@@ -60,7 +62,7 @@ export namespace AutoMovieMotionHumanHand {
   export function palmSupport(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPalmSupport,
-  ): ReturnType<typeof handPalmSupport> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanHand.IPalmSupportFace, IAutoMovieMotionError, null> {
     return handPalmSupport(context, props);
   }
 
@@ -121,7 +123,7 @@ export namespace AutoMovieMotionHumanHand {
   export function type<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IType<Instant>,
-  ): ReturnType<typeof handType<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return handType<Instant>(context, props);
   }
 
@@ -139,7 +141,7 @@ export namespace AutoMovieMotionHumanHand {
   export function prepareTyping(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPrepareTyping,
-  ): ReturnType<typeof humanTypingPassagePrepare> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanHand.IPreparedTyping, IAutoMovieMotionError, null> {
     return humanTypingPassagePrepare(context, props);
   }
 
@@ -179,7 +181,7 @@ export namespace AutoMovieMotionHumanHand {
   export function sequence<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.ISequence<Instant>,
-  ): ReturnType<typeof prepareHumanHandSequence> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanHandSequence(context, props);
   }
 
@@ -235,7 +237,11 @@ export namespace AutoMovieMotionHumanHand {
   export function fasten<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFasten<Instant>,
-  ): ReturnType<typeof prepareHumanHandFasten<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanHandFasten(context, props);
   }
 
@@ -256,7 +262,11 @@ export namespace AutoMovieMotionHumanHand {
   export function separatingZip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.ISeparatingZip<Instant>,
-  ): ReturnType<typeof prepareHumanSeparatingZip<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanSeparatingZip(context, props);
   }
 
@@ -300,7 +310,11 @@ export namespace AutoMovieMotionHumanHand {
   export function voice<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IVoice<Instant>,
-  ): ReturnType<typeof prepareHumanHandVoice<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanHandVoice(context, props);
   }
 
@@ -359,7 +373,7 @@ export namespace AutoMovieMotionHumanHand {
   export function measureType(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IMeasureType,
-  ): ReturnType<typeof handMeasureType> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanHand.ITypeMeasure, IAutoMovieMotionError, null> {
     return handMeasureType(context, props);
   }
 
@@ -402,7 +416,7 @@ export namespace AutoMovieMotionHumanHand {
   export function shape<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IShaping<Instant>,
-  ): ReturnType<typeof handShape<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return handShape<Instant>(context, props);
   }
 
@@ -480,7 +494,7 @@ export namespace AutoMovieMotionHumanHand {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IClose<Instant>,
     approach?: IAutoMovieMotionHumanHand.IAperture,
-  ): ReturnType<typeof handClose<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return handClose<Instant>(context, props, approach);
   }
 
@@ -516,7 +530,7 @@ export namespace AutoMovieMotionHumanHand {
    */
   export function facing(
     props: IAutoMovieMotionHumanHand.IFacingProps,
-  ): ReturnType<typeof handFacing> {
+  ): IAutoMovieResult<IAutoMovieQuaternion, IAutoMovieMotionError, null> {
     return handFacing(props);
   }
 
@@ -565,7 +579,9 @@ export namespace AutoMovieMotionHumanHand {
   export function preparePressWrist(
     body: IAutoMovieMotionHumanBody,
     props: IAutoMovieMotionHumanHand.IPressWrist,
-  ): ReturnType<typeof handPreparePressWrist> {
+  ): (
+    press: IAutoMovieMotionHumanHand.ISitePress,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return handPreparePressWrist(body, props);
   }
 
@@ -646,7 +662,7 @@ export namespace AutoMovieMotionHumanHand {
   export function press<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IPress<Instant>,
-  ): ReturnType<typeof handPress<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return handPress<Instant>(context, props);
   }
 
@@ -682,7 +698,7 @@ export namespace AutoMovieMotionHumanHand {
   export function driveHeld<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IDriveHeld<Instant>,
-  ): ReturnType<typeof handDriveHeld<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return handDriveHeld<Instant>(context, props);
   }
 
@@ -744,7 +760,7 @@ export namespace AutoMovieMotionHumanHand {
   export function chord<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IChord<Instant>,
-  ): ReturnType<typeof handChord<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return handChord<Instant>(context, props);
   }
 
@@ -807,7 +823,7 @@ export namespace AutoMovieMotionHumanHand {
   export function fingering<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IFingering<Instant>,
-  ): ReturnType<typeof handFingering<Instant>> {
+  ): IAutoMovieResult<readonly IAutoMovieMotionHumanHand.IAssignment[], IAutoMovieMotionError, null> {
     return handFingering<Instant>(context, props);
   }
 }

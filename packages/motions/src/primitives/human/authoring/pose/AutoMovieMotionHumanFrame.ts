@@ -3,12 +3,14 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionTarget,
   IAutoMovieQuaternion,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -92,7 +94,7 @@ export namespace AutoMovieMotionHumanFrame {
     subject: string,
     site: string,
     share: number,
-  ): ReturnType<typeof frameAffordanceDistance> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return frameAffordanceDistance(context, subject, site, share);
   }
 
@@ -166,7 +168,7 @@ export namespace AutoMovieMotionHumanFrame {
   export function surfacePatch(
     context: Pick<IAutoMovieMotionHumanActionContext, "series">,
     props: IAutoMovieMotionHumanFrame.ISurfacePatch,
-  ): ReturnType<typeof prepareHumanSurfacePatchTarget> {
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     return prepareHumanSurfacePatchTarget(context, props);
   }
 
@@ -240,7 +242,9 @@ export namespace AutoMovieMotionHumanFrame {
    * @returns The places, world metres, in order.
    *   An invalid count or spacing returns a parameter finding for each invalid field.
    */
-  export function formation(props: IAutoMovieMotionHumanFrame.IFormation): ReturnType<typeof frameFormation> {
+  export function formation(
+    props: IAutoMovieMotionHumanFrame.IFormation,
+  ): IAutoMovieResult<IAutoMovieRigidTransform[], IAutoMovieMotionError, null> {
     return frameFormation(props);
   }
 
@@ -260,7 +264,7 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareDistance(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IDistanceProps, "from" | "to">,
-  ): ReturnType<typeof prepareHumanReferenceDistance> {
+  ): (t: number) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return prepareHumanReferenceDistance(context, props);
   }
 
@@ -280,7 +284,7 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareLevel(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.ILevelProps, "target">,
-  ): ReturnType<typeof prepareHumanReferenceLevel> {
+  ): (t: number) => IAutoMovieResult<boolean, IAutoMovieMotionError, null> {
     return prepareHumanReferenceLevel(context, props);
   }
 
@@ -306,7 +310,13 @@ export namespace AutoMovieMotionHumanFrame {
       IAutoMovieMotionHumanFrame.IUnderProps,
       "link" | "share" | "entity"
     >,
-  ): ReturnType<typeof prepareHumanReferenceUnderFace> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<
+    NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>,
+    IAutoMovieMotionError,
+    null
+  > {
     return prepareHumanReferenceUnderFace(context, props);
   }
 
@@ -375,7 +385,7 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareAt(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
-  ): ReturnType<typeof prepareReferenceFrameAt> {
+  ): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     return prepareReferenceFrameAt(context, props);
   }
 
@@ -425,7 +435,7 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareRelative(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IRelative, "target" | "in">,
-  ): ReturnType<typeof prepareRelativeReferenceFrame> {
+  ): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     return prepareRelativeReferenceFrame(context, props);
   }
 
@@ -463,7 +473,9 @@ export namespace AutoMovieMotionHumanFrame {
       IAutoMovieMotionHumanFrame.IHit,
       "entity" | "distance" | "links" | "delay"
     >,
-  ): ReturnType<typeof prepareHumanReferenceBodyHit> {
+  ): (
+    ray: Pick<IAutoMovieMotionHumanFrame.IHit, "from" | "direction" | "time">,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     return prepareHumanReferenceBodyHit(context, props);
   }
 
@@ -488,7 +500,7 @@ export namespace AutoMovieMotionHumanFrame {
   export function of(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IOf,
-  ): ReturnType<typeof resolveHumanReferenceTarget> {
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     return resolveHumanReferenceTarget(context, props);
   }
 
@@ -520,7 +532,9 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareOnTop(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IOnTopProps,
-  ): ReturnType<typeof prepareHumanOnTop> {
+  ): (
+    query: IAutoMovieMotionHumanFrame.IOnTopQuery,
+  ) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null> {
     return prepareHumanOnTop(context, props);
   }
 
@@ -560,7 +574,9 @@ export namespace AutoMovieMotionHumanFrame {
   export function prepareBoardEdge(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBoardEdgeProps,
-  ): ReturnType<typeof prepareReferenceBoardEdge> {
+  ): (
+    query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery,
+  ) => IAutoMovieResult<boolean, IAutoMovieMotionError, null> {
     return prepareReferenceBoardEdge(context, props);
   }
 

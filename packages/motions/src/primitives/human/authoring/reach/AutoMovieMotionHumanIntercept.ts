@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanIntercept,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanPairedIntercept } from "../../../../internal/action-preparation/prepareHumanPairedIntercept";
@@ -46,7 +49,11 @@ export namespace AutoMovieMotionHumanIntercept {
   export function takeGloved<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.IGloved<Instant>,
-  ): ReturnType<typeof interceptTakeGloved<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return interceptTakeGloved(context, props);
   }
 
@@ -110,7 +117,7 @@ export namespace AutoMovieMotionHumanIntercept {
   export function solve(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ISolve,
-  ): ReturnType<typeof prepareHumanReachIntercept> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanIntercept.IIntercept, IAutoMovieMotionError, null> {
     return prepareHumanReachIntercept(context, props);
   }
 
@@ -160,7 +167,11 @@ export namespace AutoMovieMotionHumanIntercept {
   export function give<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.IGive<Instant>,
-  ): ReturnType<typeof interceptGive<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return interceptGive<Instant>(context, props);
   }
 
@@ -204,7 +215,11 @@ export namespace AutoMovieMotionHumanIntercept {
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ITake<Instant>,
-  ): ReturnType<typeof interceptTake<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return interceptTake<Instant>(context, props);
   }
 
@@ -218,7 +233,13 @@ export namespace AutoMovieMotionHumanIntercept {
   export function prepareSingle(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.ISingle,
-  ): ReturnType<typeof interceptPrepareSingle> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanIntercept.IPreparedSingle,
+    IAutoMovieMotionError,
+    | Omit<IAutoMovieMotionHumanIntercept.IPreparedSingle, "part">
+    | IAutoMovieMotionHumanIntercept.IPreparedSingle
+    | null
+  > {
     return interceptPrepareSingle(context, props);
   }
 
@@ -246,7 +267,11 @@ export namespace AutoMovieMotionHumanIntercept {
   export function preparePaired(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanIntercept.IPaired,
-  ): ReturnType<typeof prepareHumanPairedIntercept> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanIntercept.IPreparedPaired,
+    IAutoMovieMotionError,
+    Omit<IAutoMovieMotionHumanIntercept.IPreparedPaired, "part"> | null
+  > {
     return prepareHumanPairedIntercept(context, props);
   }
 }

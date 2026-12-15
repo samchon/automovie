@@ -1,4 +1,8 @@
-import { AutoMovieCoreMotionJet } from "@automovie/core";
+import {
+  AutoMovieCoreMotionJet,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import { jet as jetImplementation } from "../../../internal/nonhuman-propulsion/squid-motion/jet";
 
@@ -38,7 +42,11 @@ export namespace AutoMovieMotionSquid {
    */
   export function jet(
     props: IJet,
-  ): ReturnType<typeof AutoMovieCoreMotionJet.prepare> {
+  ): IAutoMovieResult<
+    AutoMovieCoreMotionJet.IPlan,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionJet.RefusalKind>,
+    null
+  > {
     return jetImplementation(props);
   }
 }

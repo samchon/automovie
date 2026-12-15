@@ -2,6 +2,7 @@ import {
   AutoMovieCoreMotionChain,
   type IAutoMovieCoreKernelError,
   type IAutoMovieCoreMotionChainHinges,
+  type IAutoMovieCoreMotionChainWave,
   type IAutoMovieCoreMotionChainWaveSerpenoid,
 } from "@automovie/core";
 import type {
@@ -75,7 +76,11 @@ export namespace AutoMovieMotionSnake {
    */
   export function serpentine(
     props: ISerpentine,
-  ): ReturnType<typeof AutoMovieCoreMotionChain.wave> {
+  ): IAutoMovieResult<
+    IAutoMovieCoreMotionChainWave.IPrepared,
+    IAutoMovieCoreKernelError<IAutoMovieCoreMotionChainWave.RefusalKind>,
+    null
+  > {
     return serpentineImplementation(props);
   }
 

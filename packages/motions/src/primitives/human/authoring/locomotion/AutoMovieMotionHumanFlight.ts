@@ -1,6 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepare as prepareHumanFlightTetherPrepare } from "../../../../internal/airborne-motion/prepare-human-flight-tether/prepare";
@@ -84,7 +88,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function prepareWaterEntry(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IWaterEntry,
-  ): ReturnType<typeof flightPrepareWaterEntry> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IWaterEntryPrepared, IAutoMovieMotionError, null> {
     return flightPrepareWaterEntry(context, props);
   }
 
@@ -108,7 +112,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function prepareFeetFirstWaterEntry(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IFeetFirstWaterEntry,
-  ): ReturnType<typeof flightPrepareFeetFirstWaterEntry> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanFlight.IPreparedFeetFirstWaterEntry,
+    IAutoMovieMotionError,
+    null
+  > {
     return flightPrepareFeetFirstWaterEntry(context, props);
   }
 
@@ -135,7 +143,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function solve(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ISolve,
-  ): ReturnType<typeof flightSolve> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.ISolved, IAutoMovieMotionError, null> {
     return flightSolve(context, props);
   }
 
@@ -153,7 +161,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function velocityFromPush(
     flight: IAutoMovieMotionHumanFlight.ISolved,
     seconds: number,
-  ): ReturnType<typeof flightVelocityFromPush> {
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return flightVelocityFromPush(flight, seconds);
   }
 
@@ -191,7 +199,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function arc<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IArc<Instant>,
-  ): ReturnType<typeof flightArc<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return flightArc<Instant>(context, props);
   }
 
@@ -222,7 +234,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function bounced(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IBed,
-  ): ReturnType<typeof flightBounced> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IBounced, IAutoMovieMotionError, null> {
     return flightBounced(context, props);
   }
 
@@ -255,7 +267,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function bounce<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IBounce<Instant>,
-  ): ReturnType<typeof prepareHumanFlightBouncePart<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanFlightBouncePart(context, props);
   }
 
@@ -285,7 +301,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function swung(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IPendulum,
-  ): ReturnType<typeof flightSwung> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.ISwung, IAutoMovieMotionError, null> {
     return flightSwung(context, props);
   }
 
@@ -314,7 +330,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function swing<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ISwing<Instant>,
-  ): ReturnType<typeof prepareHumanFlightSwingPart<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanFlightSwingPart(context, props);
   }
 
@@ -349,7 +369,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function arrest<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IArrest<Instant>,
-  ): ReturnType<typeof prepareHumanFlightArrest<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanFlightArrest(context, props);
   }
 
@@ -396,7 +420,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function takeoff<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
-  ): ReturnType<typeof prepareHumanFlightTakeoff> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanFlightTakeoff(context, props);
   }
 
@@ -413,7 +437,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function prepareTakeoff<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
-  ): ReturnType<typeof flightPrepareTakeoff<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IPreparedTakeoff, IAutoMovieMotionError, null> {
     return flightPrepareTakeoff(context, props);
   }
 
@@ -439,7 +463,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function land<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ILand<Instant>,
-  ): ReturnType<typeof prepareHumanFlightLanding> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanFlightLanding(context, props);
   }
 
@@ -459,7 +483,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function supportOneFoot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IOneFootSupport<Instant>,
-  ): ReturnType<typeof prepareHumanFlightRebound> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanFlightRebound(context, props);
   }
 
@@ -478,7 +502,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function landOnMat<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IMatArrival<Instant>,
-  ): ReturnType<typeof flightLandOnMat> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return flightLandOnMat<Instant>(context, props);
   }
 
@@ -498,7 +522,7 @@ export namespace AutoMovieMotionHumanFlight {
   export function prepareDive(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IDive,
-  ): ReturnType<typeof flightPrepareDive> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IPreparedDive, IAutoMovieMotionError, null> {
     return flightPrepareDive(context, props);
   }
 
@@ -534,7 +558,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function rotate<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
-  ): ReturnType<typeof flightRotate<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return flightRotate<Instant>(context, props);
   }
 
@@ -549,7 +577,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function prepareRotate(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IMeasureRotate,
-  ): ReturnType<typeof flightPrepareRotate> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanFlight.IPreparedRotate,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return flightPrepareRotate(context, props);
   }
 
@@ -606,7 +638,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function fall<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IFall<Instant>,
-  ): ReturnType<typeof flightFall<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return flightFall<Instant>(context, props);
   }
 
@@ -628,7 +664,11 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IMeasureFall,
     start: number = 0,
-  ): ReturnType<typeof flightPrepareFall> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanFlight.IPreparedFall,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return flightPrepareFall(context, props, start);
   }
 
@@ -696,7 +736,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function impact<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IImpact<Instant>,
-  ): ReturnType<typeof prepareHumanFlightImpact> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanFlightImpact(context, props, arc);
   }
 
@@ -717,7 +761,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function leap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ILeap<Instant>,
-  ): ReturnType<typeof prepareHumanFlightLeap> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanFlightLeap(context, props);
   }
 
@@ -758,7 +806,11 @@ export namespace AutoMovieMotionHumanFlight {
   export function tether<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.ITether<Instant>,
-  ): ReturnType<typeof prepareHumanFlightTetherPrepare<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanFlightTetherPrepare(context, props);
   }
 }

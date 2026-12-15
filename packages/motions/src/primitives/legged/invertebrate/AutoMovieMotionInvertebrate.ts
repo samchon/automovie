@@ -4,6 +4,7 @@ import {
   AutoMovieCoreMotionWing,
   type IAutoMovieCoreKernelError,
   type IAutoMovieCoreMotionChainAlong,
+  type IAutoMovieCoreMotionChainWave,
   type IAutoMovieCoreMotionChainWaveSerpenoid,
 } from "@automovie/core";
 import type {
@@ -218,7 +219,11 @@ export namespace AutoMovieMotionInvertebrate {
    */
   export function insectWings(
     props: IWings,
-  ): ReturnType<typeof AutoMovieCoreMotionWing.prepare> {
+  ): IAutoMovieResult<
+    AutoMovieCoreMotionWing.IPrepared,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionWing.RefusalKind>,
+    null
+  > {
     return insectWingsImplementation(props);
   }
 
@@ -237,7 +242,11 @@ export namespace AutoMovieMotionInvertebrate {
    */
   export function wormUndulation(
     props: IWormUndulation,
-  ): ReturnType<typeof AutoMovieCoreMotionChain.wave> {
+  ): IAutoMovieResult<
+    IAutoMovieCoreMotionChainWave.IPrepared,
+    IAutoMovieCoreKernelError<IAutoMovieCoreMotionChainWave.RefusalKind>,
+    null
+  > {
     return serpentine(props);
   }
 }

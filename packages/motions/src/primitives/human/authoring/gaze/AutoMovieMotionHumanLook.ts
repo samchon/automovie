@@ -1,12 +1,15 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanConversation,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { planGroupGlances } from "../../../../internal/gaze/planGroupGlances";
@@ -107,7 +110,7 @@ export namespace AutoMovieMotionHumanLook {
   export function orienting(
     context: IAutoMovieMotionHumanActionContext,
     props: IOrienting,
-  ): ReturnType<typeof prepareHumanOrientingResponse> {
+  ): IAutoMovieResult<IOriented, IAutoMovieMotionError, null> {
     return prepareHumanOrientingResponse(context, props);
   }
 
@@ -142,7 +145,10 @@ export namespace AutoMovieMotionHumanLook {
       IAutoMovieMotionHumanLook.IMeasure,
       "target" | "recruit" | "cue"
     >,
-  ): ReturnType<typeof prepareMeasureHumanGaze> {
+  ): (
+    t: number,
+    posture?: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanLook.IMeasured, IAutoMovieMotionError, null> {
     return prepareMeasureHumanGaze(context, props);
   }
 
@@ -209,7 +215,11 @@ export namespace AutoMovieMotionHumanLook {
   export function at<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.IAt<Instant>,
-  ): ReturnType<typeof prepareHumanLookAt<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanLookAt<Instant>(context, props);
   }
 
@@ -249,7 +259,7 @@ export namespace AutoMovieMotionHumanLook {
   export function tilt<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.ITilt<Instant>,
-  ): ReturnType<typeof prepareHumanLookTilt> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanLookTilt<Instant>(context, props);
   }
 
@@ -303,7 +313,7 @@ export namespace AutoMovieMotionHumanLook {
   export function aim<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLook.IAim<Instant>,
-  ): ReturnType<typeof prepareHumanLookAim<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanLookAim<Instant>(context, props);
   }
 
@@ -336,7 +346,11 @@ export namespace AutoMovieMotionHumanLook {
    */
   export function glances(
     props: IAutoMovieMotionHumanLook.IGlances,
-  ): ReturnType<typeof prepareHumanGlances> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanGaze.ILayer[],
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanGaze.ILayer[] | null
+  > {
     return prepareHumanGlances(props);
   }
 
@@ -355,7 +369,11 @@ export namespace AutoMovieMotionHumanLook {
    */
   export function groupGlances(
     props: IAutoMovieMotionHumanConversation.IGroupGaze,
-  ): ReturnType<typeof planGroupGlances> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanGaze.ILayer[],
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanGaze.ILayer[] | null
+  > {
     return planGroupGlances(props);
   }
 
@@ -374,7 +392,7 @@ export namespace AutoMovieMotionHumanLook {
    */
   export function share(
     props: IAutoMovieMotionHumanLook.IShare,
-  ): ReturnType<typeof readHumanGazeShare> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return readHumanGazeShare(props);
   }
 }

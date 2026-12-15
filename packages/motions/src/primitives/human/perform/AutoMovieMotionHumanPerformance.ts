@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanScheduledInstant,
+  IAutoMovieArchetypeError,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBallPlay,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanSimulation,
   IAutoMovieMotionHumanSimulationWindow,
+  IAutoMovieMotionHumanTether,
   IAutoMovieMotionTarget,
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalCoupledTargetError,
@@ -24,6 +26,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSchedule,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../../internal/action-placement/human-segment-clock/FADE";
@@ -397,7 +400,9 @@ export class AutoMovieMotionHumanPerformance
   public site(
     subject: string,
     point: string,
-  ): ReturnType<typeof prepareHumanPerformanceSite> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null> {
     return prepareHumanPerformanceSite(this.resolved, subject, point);
   }
 
@@ -413,7 +418,7 @@ export class AutoMovieMotionHumanPerformance
   public tether(
     subject: string,
     id: string,
-  ): ReturnType<typeof prepareHumanTetherSpan> {
+  ): IAutoMovieResult<(t: number) => IAutoMovieMotionHumanTether.ISpan, IAutoMovieMotionError, null> {
     return prepareHumanTetherSpan(this.resolved, subject, id);
   }
 
@@ -480,7 +485,7 @@ export class AutoMovieMotionHumanPerformance
    */
   public fracture<Piece extends IAutoMovieMotionHumanObject.IModel>(
     request: IAutoMovieMotionHumanPropFracture.IRequest<Piece>,
-  ): ReturnType<typeof fractureHumanPerformanceProp<Piece>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null, IAutoMovieArchetypeError> {
     return fractureHumanPerformanceProp(this, this.resolved, request);
   }
 
@@ -494,7 +499,9 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of packed world metres in particle order, or the
    *   prop's material or step-budget findings and any prepared reader.
    */
-  public soft(subject: string): ReturnType<typeof prepareHumanSoftParticlePositions> {
+  public soft(
+    subject: string,
+  ): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((t: number) => number[]) | null> {
     return prepareHumanSoftParticlePositions(this.resolved, subject);
   }
 
@@ -509,7 +516,11 @@ export class AutoMovieMotionHumanPerformance
   public softRim(
     subject: string,
     name: string,
-  ): ReturnType<typeof prepareHumanSoftRim> {
+  ): IAutoMovieResult<
+    (t: number) => IAutoMovieVector3[],
+    IAutoMovieMotionError,
+    ((t: number) => IAutoMovieVector3[]) | null
+  > {
     return prepareHumanSoftRim(this.resolved, subject, name);
   }
 
@@ -529,7 +540,11 @@ export class AutoMovieMotionHumanPerformance
     subject: string,
     person: string,
     side: AutoMovieHumanSide,
-  ): ReturnType<typeof prepareHumanSoftGripLoad> {
+  ): IAutoMovieResult<
+    (t: number) => IAutoMovieVector3,
+    IAutoMovieMotionError,
+    ((t: number) => IAutoMovieVector3) | null
+  > {
     return prepareHumanSoftGripLoad(this.resolved, subject, person, side);
   }
 

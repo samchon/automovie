@@ -1,8 +1,10 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanVariationProfile,
+  IAutoMovieMotionHumanVariationProfiled,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -184,7 +186,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function between(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IBetween,
-  ): ReturnType<typeof drawHumanVariationBetween> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IQuantified, IAutoMovieMotionError, null> {
     return drawHumanVariationBetween(context, props);
   }
 
@@ -201,7 +203,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function choice(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IChoice,
-  ): ReturnType<typeof chooseHumanVariation> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IQuantified, IAutoMovieMotionError, null> {
     return chooseHumanVariation(context, props);
   }
 
@@ -232,7 +234,11 @@ export namespace AutoMovieMotionHumanVariation {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IStrikeDraw,
   ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ITangent, IAutoMovieMotionError, null> {
-    const source: ReturnType<typeof motionHumanVariation> = motionHumanVariation(
+    const source: IAutoMovieResult<
+      IAutoMovieMotionHumanVariation.ISource | undefined,
+      IAutoMovieMotionError,
+      null
+    > = motionHumanVariation(
       context,
       props.manner,
     );
@@ -264,7 +270,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function offset(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IOffset,
-  ): ReturnType<typeof varyHumanOffset> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IOffsetted, IAutoMovieMotionError, null> {
     return varyHumanOffset(context, props);
   }
 
@@ -298,7 +304,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function fault(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IFaultProps,
-  ): ReturnType<typeof varyHumanFault> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return varyHumanFault(context, props);
   }
 
@@ -328,7 +334,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function submovements(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.ISubmovements,
-  ): ReturnType<typeof varyHumanSubmovements> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IMovement, IAutoMovieMotionError, null> {
     return varyHumanSubmovements(context, props);
   }
 
@@ -353,7 +359,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function coordination(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.ICoordination,
-  ): ReturnType<typeof varyHumanCoordination> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null> {
     return varyHumanCoordination(context, props);
   }
 
@@ -377,7 +383,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function accuracy(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IAccuracy,
-  ): ReturnType<typeof varyHumanAccuracy> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IAccurate, IAutoMovieMotionError, null> {
     return varyHumanAccuracy(context, props);
   }
 
@@ -397,7 +403,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function transport(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.IAccuracy,
-  ): ReturnType<typeof varyHumanTransport> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IAccurate, IAutoMovieMotionError, null> {
     return varyHumanTransport(context, props);
   }
 
@@ -488,7 +494,7 @@ export namespace AutoMovieMotionHumanVariation {
   export function profile(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariationProfile,
-  ): ReturnType<typeof variationProfile> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null> {
     return variationProfile(context, props);
   }
 }

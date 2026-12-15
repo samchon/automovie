@@ -2,6 +2,7 @@ import {
   AutoMovieCoreMotionChain,
   type IAutoMovieCoreKernelError,
   type IAutoMovieCoreMotionChainHinges,
+  type IAutoMovieCoreMotionChainWave,
   type IAutoMovieCoreMotionChainWaveTransverse,
 } from "@automovie/core";
 import type {
@@ -81,7 +82,11 @@ export namespace AutoMovieMotionFish {
    */
   export function bodyTail(
     props: IBodyTail,
-  ): ReturnType<typeof AutoMovieCoreMotionChain.wave> {
+  ): IAutoMovieResult<
+    IAutoMovieCoreMotionChainWave.IPrepared,
+    IAutoMovieCoreKernelError<IAutoMovieCoreMotionChainWave.RefusalKind>,
+    null
+  > {
     return bodyTailImplementation(props);
   }
 

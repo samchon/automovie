@@ -1,7 +1,12 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRepeat,
+  IAutoMovieMotionHumanRepeatJoint,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanRepeatJointOrbit } from "../../../../internal/repeat-placement/prepareHumanRepeatJointOrbit";
@@ -63,7 +68,9 @@ export namespace AutoMovieMotionHumanRepeat {
    * @returns The midcycle and quarter-cycle offset tables in degrees, or
    *   `parameter` findings for a share outside [-1, 1].
    */
-  export function jointOrbit(props: IJointOrbit): ReturnType<typeof prepareHumanRepeatJointOrbit> {
+  export function jointOrbit(
+    props: IJointOrbit,
+  ): IAutoMovieResult<IAutoMovieMotionHumanRepeatJoint, IAutoMovieMotionError, null> {
     return prepareHumanRepeatJointOrbit(props);
   }
 
@@ -116,7 +123,11 @@ export namespace AutoMovieMotionHumanRepeat {
   export function of<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
-  ): ReturnType<typeof prepareHumanRepeatedStroke> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanRepeatedStroke(context, props);
   }
 
@@ -148,7 +159,7 @@ export namespace AutoMovieMotionHumanRepeat {
   export function length(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.ILength,
-  ): ReturnType<typeof readHumanRepeatLength> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return readHumanRepeatLength(context, props);
   }
 
@@ -171,7 +182,7 @@ export namespace AutoMovieMotionHumanRepeat {
   export function start(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.IStart,
-  ): ReturnType<typeof readHumanRepeatStart> {
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     return readHumanRepeatStart(context, props);
   }
 }

@@ -1,4 +1,8 @@
-import { AutoMovieCoreMotionHop } from "@automovie/core";
+import {
+  AutoMovieCoreMotionHop,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import { hop as hopImplementation } from "../../../internal/nonhuman-locomotion/frog";
 
@@ -29,7 +33,11 @@ export namespace AutoMovieMotionFrog {
    */
   export function hop(
     props: IHop,
-  ): ReturnType<typeof AutoMovieCoreMotionHop.prepare> {
+  ): IAutoMovieResult<
+    AutoMovieCoreMotionHop.IPlan,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionHop.RefusalKind>,
+    null
+  > {
     return hopImplementation(props);
   }
 }

@@ -1,14 +1,19 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
+  IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -84,7 +89,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function handBack<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IHandBack<Instant>,
-  ): ReturnType<typeof gripHandBack<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return gripHandBack<Instant>(context, props);
   }
 
@@ -101,7 +106,7 @@ export namespace AutoMovieMotionHumanGrip {
    */
   export function preparePickUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  ): ReturnType<typeof preparePickupMotion> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
     return preparePickupMotion(context, width, planGrip);
   }
 
@@ -284,7 +289,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function on<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<Instant>,
-  ): ReturnType<typeof gripOn<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return gripOn<Instant>(context, props);
   }
 
@@ -318,7 +323,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function together<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.ITogether<Instant>,
-  ): ReturnType<typeof gripTogether<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return gripTogether<Instant>(context, props);
   }
 
@@ -376,7 +381,11 @@ export namespace AutoMovieMotionHumanGrip {
   export function prepareAt(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
-  ): ReturnType<typeof prepareGripAt> {
+  ): IAutoMovieResult<
+    (t: number) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>,
+    IAutoMovieMotionError,
+    null
+  > {
     return prepareGripAt(context, props);
   }
 
@@ -427,7 +436,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function freedom(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IFreedom,
-  ): ReturnType<typeof gripFreedom> {
+  ): IAutoMovieResult<IAutoMovieMotionContactFreedom, IAutoMovieMotionError, null> {
     return gripFreedom(context, props);
   }
 
@@ -458,7 +467,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function width(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IWidth,
-  ): ReturnType<typeof gripWidth> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return gripWidth(context, props);
   }
 
@@ -478,9 +487,10 @@ export namespace AutoMovieMotionHumanGrip {
    * @see https://box2d.org/doc_version_2_4/classb2_prismatic_joint.html
    */
   export function measureSlide(
-    context: Parameters<typeof gripMeasureSlide>[0],
+    context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset"> &
+      Partial<Pick<IAutoMovieMotionHumanActionContext, "subject">>,
     props: IAutoMovieMotionHumanGrip.IMeasureSlide,
-  ): ReturnType<typeof gripMeasureSlide> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanGrip.ISlideMeasurement, IAutoMovieMotionError, null> {
     return gripMeasureSlide(context, props);
   }
 
@@ -564,7 +574,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function drive<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IDrive<Instant>,
-  ): ReturnType<typeof prepareGripDrive<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareGripDrive(context, props);
   }
 
@@ -584,7 +594,11 @@ export namespace AutoMovieMotionHumanGrip {
   export function driveTool<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IToolDrive<Instant>,
-  ): ReturnType<typeof gripDriveTool> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return gripDriveTool(context, props);
   }
 
@@ -624,7 +638,11 @@ export namespace AutoMovieMotionHumanGrip {
   export function operate(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanOperate.IParams,
-  ): ReturnType<typeof prepareGripOperate> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanGrip.IOperation,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanGrip.IOperation | null
+  > {
     return prepareGripOperate(context, props);
   }
 
@@ -688,7 +706,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function soft<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.ISoft<Instant>,
-  ): ReturnType<typeof gripSoft> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return gripSoft<Instant>(context, props);
   }
 }

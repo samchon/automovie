@@ -1,12 +1,15 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_BEARING } from "../../../../internal/foot-support/HUMAN_FOOT_BEARING";
@@ -67,7 +70,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function bounceDuration({
     count,
     rate,
-  }: Pick<IAutoMovieMotionHumanFoot.IBounceByCount, "count"> & Pick<IAutoMovieMotionHumanFoot.IBounce, "rate">): ReturnType<typeof footBounceDuration> {
+  }: Pick<IAutoMovieMotionHumanFoot.IBounceByCount, "count"> & Pick<IAutoMovieMotionHumanFoot.IBounce, "rate">): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return footBounceDuration(count, rate);
   }
 
@@ -95,7 +98,7 @@ export namespace AutoMovieMotionHumanFoot {
     props:
       | IAutoMovieMotionHumanFoot.IBounce<Instant>
       | IAutoMovieMotionHumanFoot.IBounceByCount<Instant>,
-  ): ReturnType<typeof footBounce<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return footBounce<Instant>(context, props);
   }
 
@@ -128,7 +131,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function pedal<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IPedal<Instant>,
-  ): ReturnType<typeof prepareHumanFootPedal<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanFootPedal(context, props);
   }
 
@@ -153,7 +156,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function slide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.ISlide<Instant>,
-  ): ReturnType<typeof footSlide<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return footSlide<Instant>(context, props);
   }
 
@@ -262,7 +265,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function plant<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IPlant<Instant>,
-  ): ReturnType<typeof footPlant<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return footPlant<Instant>(context, props);
   }
 
@@ -288,7 +291,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function keep<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IKeep<Instant>,
-  ): ReturnType<typeof footKeep<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return footKeep<Instant>(context, props);
   }
 
@@ -332,7 +335,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function rock<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IRock<Instant>,
-  ): ReturnType<typeof footRock<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return footRock<Instant>(context, props);
   }
 
@@ -381,7 +384,7 @@ export namespace AutoMovieMotionHumanFoot {
   export function pivot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFoot.IPivot<Instant>,
-  ): ReturnType<typeof footPivot<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return footPivot<Instant>(context, props);
   }
 }

@@ -1,12 +1,15 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -338,7 +341,7 @@ export namespace AutoMovieMotionHumanPose {
   export function keys<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IKeys<Instant>,
-  ): ReturnType<typeof poseKeysResult<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return poseKeysResult(context, props);
   }
 
@@ -367,7 +370,11 @@ export namespace AutoMovieMotionHumanPose {
   export function exercise<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IExercise<Instant>,
-  ): ReturnType<typeof poseExercise<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return poseExercise<Instant>(context, props);
   }
 
@@ -437,7 +444,7 @@ export namespace AutoMovieMotionHumanPose {
   export function prepareRest(
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
-  ): ReturnType<typeof posePrepareRest> {
+  ): IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => number, IAutoMovieMotionError, null> {
     return posePrepareRest(context, props);
   }
 
@@ -475,7 +482,7 @@ export namespace AutoMovieMotionHumanPose {
   export function add<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IAdd<Instant>,
-  ): ReturnType<typeof poseAdd<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return poseAdd<Instant>(context, props);
   }
 
@@ -520,7 +527,7 @@ export namespace AutoMovieMotionHumanPose {
   export function root<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IRoot<Instant>,
-  ): ReturnType<typeof poseRoot<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return poseRoot<Instant>(context, props);
   }
 
@@ -596,7 +603,7 @@ export namespace AutoMovieMotionHumanPose {
   export function fit(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPose.IFit,
-  ): ReturnType<typeof fitAuthoredHumanPose> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPose.IFitted, IAutoMovieMotionError, null> {
     return fitAuthoredHumanPose(context, props);
   }
 }

@@ -71,7 +71,7 @@ export namespace AutoMovieMotionHumanStep {
     request: IAutoMovieMotionHumanProxemics.Band | number,
     self: IAutoMovieBodyMeasure,
     other: IAutoMovieBodyMeasure = self,
-  ): ReturnType<typeof humanGap> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return humanGap(request, self, other);
   }
 
@@ -139,7 +139,11 @@ export namespace AutoMovieMotionHumanStep {
   export function over<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IOver<Instant>,
-  ): ReturnType<typeof prepareStepOverPrepare<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareStepOverPrepare(context, props);
   }
 
@@ -161,7 +165,7 @@ export namespace AutoMovieMotionHumanStep {
   export function measureOver(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IMeasureOver,
-  ): ReturnType<typeof measureStepOver> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanStep.IOverMeasure, IAutoMovieMotionError, null> {
     return measureStepOver(context, props);
   }
 
@@ -188,7 +192,7 @@ export namespace AutoMovieMotionHumanStep {
   export function cross<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ICross<Instant>,
-  ): ReturnType<typeof prepareStepCross<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareStepCross(context, props);
   }
 
@@ -212,7 +216,7 @@ export namespace AutoMovieMotionHumanStep {
   export function follow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IFollowPartner<Instant>,
-  ): ReturnType<typeof prepareStepFollow> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareStepFollow(context, props);
   }
 
@@ -239,7 +243,7 @@ export namespace AutoMovieMotionHumanStep {
   export function lunge<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILunge<Instant>,
-  ): ReturnType<typeof prepareStepLunge<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareStepLunge(context, props);
   }
 
@@ -340,7 +344,11 @@ export namespace AutoMovieMotionHumanStep {
   export function approach(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanApproach.IParams,
-  ): ReturnType<typeof stepApproach> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanStep.IGaitPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanStep.IGaitPart | null
+  > {
     return stepApproach(context, props);
   }
 
@@ -377,7 +385,7 @@ export namespace AutoMovieMotionHumanStep {
   export function toward<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IToward<Instant>,
-  ): ReturnType<typeof stepToward<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return stepToward<Instant>(context, props);
   }
 
@@ -421,7 +429,11 @@ export namespace AutoMovieMotionHumanStep {
   export function capture<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ICapture<Instant>,
-  ): ReturnType<typeof stepCapture<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return stepCapture<Instant>(context, props);
   }
 
@@ -454,7 +466,7 @@ export namespace AutoMovieMotionHumanStep {
   export function stance(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IStanceProps,
-  ): ReturnType<typeof stepStance> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanStep.IStance, IAutoMovieMotionError, null> {
     return stepStance(context, props);
   }
 
@@ -514,7 +526,11 @@ export namespace AutoMovieMotionHumanStep {
   export function shuffle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
-  ): ReturnType<typeof stepShuffleResult<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return stepShuffleResult<Instant>(context, props);
   }
 
@@ -541,7 +557,7 @@ export namespace AutoMovieMotionHumanStep {
   export function climbing(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IClimbing,
-  ): ReturnType<typeof measureStairClimb> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanStep.IClimbed, IAutoMovieMotionError, null> {
     return measureStairClimb(context, props);
   }
 
@@ -606,7 +622,11 @@ export namespace AutoMovieMotionHumanStep {
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IClimb<Instant>,
-  ): ReturnType<typeof prepareStairClimb<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareStairClimb(context, props);
   }
 
@@ -690,7 +710,7 @@ export namespace AutoMovieMotionHumanStep {
   export function slip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ISlip<Instant>,
-  ): ReturnType<typeof stepSlip<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return stepSlip<Instant>(context, props);
   }
 
@@ -760,7 +780,11 @@ export namespace AutoMovieMotionHumanStep {
   export function board<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IBoard<Instant>,
-  ): ReturnType<typeof prepareStepBoard<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareStepBoard(context, props);
   }
 
@@ -783,7 +807,7 @@ export namespace AutoMovieMotionHumanStep {
   export function dock<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.IDock<Instant>,
-  ): ReturnType<typeof prepareStepDock<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanStep.IPreparedDock<Instant>, IAutoMovieMotionError, null> {
     return prepareStepDock(context, props);
   }
 }

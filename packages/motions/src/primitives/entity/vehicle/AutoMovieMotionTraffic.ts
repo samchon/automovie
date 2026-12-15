@@ -1,5 +1,11 @@
-import { AutoMovieCoreMotionTraffic } from "@automovie/core";
-import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+import {
+  AutoMovieCoreMotionTraffic,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
+import type {
+  IAutoMovieMotionTrajectory,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { street as streetImplementation } from "../../../internal/nonhuman-transport/traffic";
 
@@ -24,7 +30,11 @@ export namespace AutoMovieMotionTraffic {
   }
 
   /** Per-vehicle drives or the traffic kernel's first refusal. */
-  export type IResult = ReturnType<typeof AutoMovieCoreMotionTraffic.prepare>;
+  export type IResult = IAutoMovieResult<
+    AutoMovieCoreMotionTraffic.IDrive[],
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionTraffic.RefusalKind>,
+    null
+  >;
 
   /**
    * Stage traffic on the routes of existing lane trajectories.

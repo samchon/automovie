@@ -11,13 +11,12 @@ import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { prepareHumanClosedCollarCourse as course } from "../hands/prepareHumanClosedCollarCourse";
-import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
 
 /** Lower a closed rigid collar over a stationary head and wear it at release. */
 export function prepareHumanReachClosedCollar<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IThread<Instant>,
-  times: IHumanThreadMeasure,
+  times: IAutoMovieMotionHumanReach.IThreadMeasure,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { phases, garment, held }: typeof props = props;
   const prepared = course(context, props, "prepare");

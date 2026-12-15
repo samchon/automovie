@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLongTool,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanUseTool,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { toolCycles } from "../../../../internal/tool/toolCycles";
@@ -41,7 +44,11 @@ export namespace AutoMovieMotionHumanTool {
   export function cycles(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanUseTool.IParams,
-  ): ReturnType<typeof toolCycles> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return toolCycles(context, props);
   }
 
@@ -71,7 +78,7 @@ export namespace AutoMovieMotionHumanTool {
   export function twoHanded(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLongTool.IParams,
-  ): ReturnType<typeof toolTwoHanded> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return toolTwoHanded(context, props);
   }
 }

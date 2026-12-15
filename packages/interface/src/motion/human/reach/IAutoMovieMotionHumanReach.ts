@@ -849,6 +849,20 @@ export namespace IAutoMovieMotionHumanReach {
   }
 
   /**
+   * `measureThread`'s recommended instants, in seconds from the action's start.
+   */
+  export interface IThreadMeasure {
+    /** The limb reaches the opening. */
+    opening: number;
+
+    /** The limb has cleared the opening. */
+    clear: number;
+
+    /** The threading ends. */
+    end: number;
+  }
+
+  /**
    * The clock and contact frame for an open-palm reach and return.
    */
   export interface IOpenPalmReturn<Instant extends string> {
@@ -967,6 +981,21 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** Donning releases here. Removal marks the retained carry here. */
     release: Instant;
+  }
+
+  /**
+   * `measureOverHead`'s recommended instants, in seconds from the action's
+   * start.
+   */
+  export interface IOverHeadMeasure {
+    /** The prop is lifted above the head. */
+    lifted: number;
+
+    /** Donning seats the shell here. Removal closes both grips here. */
+    placed: number;
+
+    /** Donning releases here. Removal marks the retained carry here. */
+    release: number;
   }
 
   /** `wrap`'s inputs. */

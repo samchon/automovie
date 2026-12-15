@@ -1,6 +1,8 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGesture,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { gesturePrepareStroke } from "../../../../internal/gesture/gesturePrepareStroke";
@@ -24,7 +26,7 @@ export namespace AutoMovieMotionHumanGesture {
   export function prepareStroke(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGesture.IParams,
-  ): ReturnType<typeof gesturePrepareStroke> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanGesture.IPreparedStroke, IAutoMovieMotionError, null> {
     return gesturePrepareStroke(context, props);
   }
 }

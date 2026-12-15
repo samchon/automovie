@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -51,7 +52,11 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function assistedTransferBody(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
-  ): ReturnType<typeof prepareAssistedTransferRole> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareAssistedTransferRole(context);
   }
 
@@ -63,7 +68,11 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function borne(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
-  ): ReturnType<typeof humanCarriedBorne> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanCarriedBorne(context);
   }
 
@@ -75,7 +84,11 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function bearing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBearing>,
-  ): ReturnType<typeof humanCarriedBearing> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanCarriedBearing(context);
   }
 
@@ -92,7 +105,11 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function reactToCue(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGroup.IReaction>,
-  ): ReturnType<typeof prepareGroupReaction> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareGroupReaction(context);
   }
 
@@ -115,7 +132,7 @@ export namespace AutoMovieMotionHumanGroup {
   export function create(
     input: IAutoMovieMotionHumanEnsemble.IInput,
     read?: IAutoMovieMotionHumanFormation.Reader,
-  ): ReturnType<typeof humanEnsembleMembersResolve> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanEnsemble.IEnsemble, IAutoMovieMotionError, null> {
     return humanEnsembleMembersResolve(input, read);
   }
 
@@ -153,7 +170,7 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function station(
     props: IAutoMovieMotionHumanGroup.IStationProps,
-  ): ReturnType<typeof groupStation> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanFormation.IStation, IAutoMovieMotionError, null> {
     return groupStation(props);
   }
 
@@ -221,7 +238,7 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function queue(
     props: IAutoMovieMotionHumanGroup.IQueue,
-  ): ReturnType<typeof groupQueue> {
+  ): IAutoMovieResult<readonly IAutoMovieMotionHumanGroup.IMove[], IAutoMovieMotionError, null> {
     return groupQueue(props);
   }
 
@@ -240,7 +257,7 @@ export namespace AutoMovieMotionHumanGroup {
    */
   export function wave(
     props: IAutoMovieMotionHumanGroup.IWave,
-  ): ReturnType<typeof groupWave> {
+  ): IAutoMovieResult<readonly IAutoMovieMotionHumanGroup.IRaised[], IAutoMovieMotionError, null> {
     return groupWave(props);
   }
 

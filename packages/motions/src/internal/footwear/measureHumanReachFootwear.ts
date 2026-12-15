@@ -1,11 +1,11 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
-import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
 import { measureWardrobeFoot } from "./measureWardrobeFoot";
 import { readHumanReachFootwear as footwear } from "./readHumanReachFootwear";
 
@@ -13,7 +13,7 @@ import { readHumanReachFootwear as footwear } from "./readHumanReachFootwear";
 export function measureHumanReachFootwear(
   context: IAutoMovieMotionHumanActionContext,
   props: HumanThreadInput,
-): IAutoMovieResult<IHumanThreadMeasure, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanReach.IThreadMeasure, IAutoMovieMotionError, null> {
   const bound = footwear(context, props);
   if (!bound.success) return bound;
   const { context: staged, foot, hand, remove } = bound.value;

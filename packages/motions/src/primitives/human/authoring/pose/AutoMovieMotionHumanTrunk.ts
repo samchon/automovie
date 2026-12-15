@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -187,7 +188,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function lean<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ILean<Instant>,
-  ): ReturnType<typeof prepareAuthoredHumanTrunkLean<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareAuthoredHumanTrunkLean<Instant>(context, props);
   }
 
@@ -243,7 +244,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function within(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IWithin,
-  ): ReturnType<typeof prepareHumanTrunkWithinReach> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanTrunkWithinReach(context, props);
   }
 
@@ -278,7 +279,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function turn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ITurn<Instant>,
-  ): ReturnType<typeof prepareAuthoredHumanTrunkTurn<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareAuthoredHumanTrunkTurn<Instant>(context, props);
   }
 
@@ -334,7 +335,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function crouch<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ICrouch<Instant>,
-  ): ReturnType<typeof prepareAuthoredHumanTrunkCrouch<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareAuthoredHumanTrunkCrouch<Instant>(context, props);
   }
 
@@ -424,7 +425,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function head<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IHead<Instant>,
-  ): ReturnType<typeof prepareAuthoredHumanHeadPlacement<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareAuthoredHumanHeadPlacement<Instant>(context, props);
   }
 
@@ -456,7 +457,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function bow<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.IBow<Instant>,
-  ): ReturnType<typeof prepareAuthoredHumanTrunkBow<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareAuthoredHumanTrunkBow<Instant>(context, props);
   }
 
@@ -488,7 +489,7 @@ export namespace AutoMovieMotionHumanTrunk {
   export function counterbalance<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrunk.ICounterbalance<Instant>,
-  ): ReturnType<typeof prepareAuthoredHumanTrunkCounterbalance<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareAuthoredHumanTrunkCounterbalance<Instant>(context, props);
   }
 }

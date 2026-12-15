@@ -1,5 +1,6 @@
 import { AutoMovieCoreRigidCarrierSample } from "@automovie/core";
 import type {
+  IAutoMovieAffordance,
   IAutoMovieConstraintError,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -178,7 +179,7 @@ export namespace AutoMovieMotionHumanObject {
     model: IAutoMovieMotionHumanObject.ISpanModel,
     span: string,
     props: IAutoMovieMotionHumanObject.ICord,
-  ): ReturnType<typeof createHumanObjectCord> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanProp, IAutoMovieMotionError, null> {
     return createHumanObjectCord(model, span, props);
   }
 
@@ -351,7 +352,7 @@ export namespace AutoMovieMotionHumanObject {
   export function site(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanObject.ISite,
-  ): ReturnType<typeof readHumanObjectSite> {
+  ): IAutoMovieResult<IAutoMovieAffordance, IAutoMovieMotionError, null> {
     return readHumanObjectSite(context, props);
   }
 

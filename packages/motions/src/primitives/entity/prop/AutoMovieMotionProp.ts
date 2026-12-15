@@ -4,9 +4,11 @@ import {
   AutoMovieCorePhysicalProjectile,
   AutoMovieCorePhysicalProp,
   AutoMovieCoreWind,
+  type IAutoMovieCoreKernelError,
 } from "@automovie/core";
 import type {
   IAutoMovieEntity,
+  IAutoMovieGeometryError,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBilliards,
@@ -213,7 +215,11 @@ export namespace AutoMovieMotionProp {
    */
   export function fracture<Link extends string>(
     props: IFracture<Link>,
-  ): ReturnType<typeof fractureImplementation<Link>> {
+  ): IAutoMovieResult<
+    IFracturePlan,
+    IAutoMovieMotionProp.IError<"time" | "entity" | "geometry"> | IAutoMovieGeometryError,
+    IFracturePlacement | null
+  > {
     return fractureImplementation<Link>(props);
   }
 
@@ -394,7 +400,11 @@ export namespace AutoMovieMotionProp {
    */
   export function vegetation(
     props: IVegetation,
-  ): ReturnType<typeof AutoMovieCoreWind.sway> {
+  ): IAutoMovieResult<
+    (t: number) => AutoMovieCoreWind.IBend,
+    IAutoMovieCoreKernelError<AutoMovieCoreWind.RefusalKind>,
+    null
+  > {
     return vegetationImplementation(props);
   }
 
@@ -564,7 +574,7 @@ export namespace AutoMovieMotionProp {
    */
   export function toppled(
     props: IAutoMovieMotionHumanBowling.IReadPinfall,
-  ): ReturnType<typeof toppledImplementation> {
+  ): IAutoMovieResult<string[], IAutoMovieMotionError, string[] | null> {
     return toppledImplementation(props);
   }
 
@@ -583,7 +593,11 @@ export namespace AutoMovieMotionProp {
    */
   export function pocketed(
     props: IAutoMovieMotionHumanBilliards.IReadPocketed,
-  ): ReturnType<typeof pocketedImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrecisionDeck.IPocketed[],
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrecisionDeck.IPocketed[] | null
+  > {
     return pocketedImplementation(props);
   }
 
@@ -604,7 +618,7 @@ export namespace AutoMovieMotionProp {
    */
   export function goals(
     props: IAutoMovieMotionHumanWaterPolo.IGoal,
-  ): ReturnType<typeof goalsImplementation> {
+  ): IAutoMovieResult<readonly IAutoMovieMotionHumanWaterPolo.ICue[], IAutoMovieMotionError, null> {
     return goalsImplementation(props);
   }
 

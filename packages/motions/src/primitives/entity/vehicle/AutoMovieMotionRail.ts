@@ -142,7 +142,11 @@ export namespace AutoMovieMotionRail {
    */
   export function cableCar<Link extends string>(
     props: ICableCar<Link>,
-  ): ReturnType<typeof cableCarImplementation<Link>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionEntityPlan<Link>,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal | "head">,
+    null
+  > {
     return cableCarImplementation<Link>(props);
   }
 }

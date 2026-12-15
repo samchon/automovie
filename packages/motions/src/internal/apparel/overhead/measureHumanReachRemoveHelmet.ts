@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,7 +13,6 @@ import type {
 import { AutoMovieMotionHumanHandFrame } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
 import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
-import type { IHumanOverHeadMeasure } from "./IHumanOverHeadMeasure";
 import type { RigidOverHeadInput } from "./RigidOverHeadInput";
 import {
   prepareHumanHelmetRemovalRoute as prepareRoute,
@@ -22,7 +22,7 @@ import {
 export function measureHumanReachRemoveHelmet(
   context: IAutoMovieMotionHumanActionContext,
   props: RigidOverHeadInput,
-): IAutoMovieResult<IHumanOverHeadMeasure, IAutoMovieMotionError, null> {
+): IAutoMovieResult<IAutoMovieMotionHumanReach.IOverHeadMeasure, IAutoMovieMotionError, null> {
   const prepared = prepareRoute(context, props);
   if (!prepared.success) return prepared;
   const { seated, raised, brace, hold } = prepared.value;

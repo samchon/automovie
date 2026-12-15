@@ -1,4 +1,8 @@
-import { AutoMovieCoreMotionJet } from "@automovie/core";
+import {
+  AutoMovieCoreMotionJet,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import { pulse as pulseImplementation } from "../../../internal/nonhuman-propulsion/jellyfish-motion/pulse";
 
@@ -26,7 +30,11 @@ export namespace AutoMovieMotionJellyfish {
    */
   export function pulse(
     props: IPulse,
-  ): ReturnType<typeof AutoMovieCoreMotionJet.prepare> {
+  ): IAutoMovieResult<
+    AutoMovieCoreMotionJet.IPlan,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionJet.RefusalKind>,
+    null
+  > {
     return pulseImplementation(props);
   }
 }

@@ -1,9 +1,14 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGuard,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
@@ -34,6 +39,12 @@ import {
  * with any stature.
  */
 export namespace AutoMovieMotionHumanGuard {
+  /** The stance's admitted tracks and the action second they reach. */
+  export interface IPreparedPrefix extends IAutoMovieMotionHumanPreparedPart {
+    /** The action second the admitted tracks reach. */
+    end: number;
+  }
+
   /**
    * Prepare a step phrase in the entry's guard stance, including the held
    * guard and the exchange of support between the near and far feet.
@@ -48,7 +59,11 @@ export namespace AutoMovieMotionHumanGuard {
    */
   export function prepareStep(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
-  ): ReturnType<typeof prepareHumanGuardStep> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanAuthoring.IPrepare,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanAuthoring.IPrepare | null
+  > {
     return prepareHumanGuardStep(context);
   }
 
@@ -99,7 +114,11 @@ export namespace AutoMovieMotionHumanGuard {
   export function take<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.ITake<Instant>,
-  ): ReturnType<typeof prepareHumanGuardTake<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IPreparedPrefix | null
+  > {
     return prepareHumanGuardTake(context, props);
   }
 
@@ -140,7 +159,7 @@ export namespace AutoMovieMotionHumanGuard {
   export function hold<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.IHold<Instant>,
-  ): ReturnType<typeof prepareHumanGuardHold<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanGuardHold<Instant>(context, props);
   }
 
@@ -235,7 +254,7 @@ export namespace AutoMovieMotionHumanGuard {
   export function delivery(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.IDelivery,
-  ): ReturnType<typeof readHumanGuardDeliverySecond> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return readHumanGuardDeliverySecond(context, props);
   }
 
@@ -264,7 +283,7 @@ export namespace AutoMovieMotionHumanGuard {
   export function advance(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.IAdvance,
-  ): ReturnType<typeof readHumanGuardAdvance> {
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return readHumanGuardAdvance(context, props);
   }
 }

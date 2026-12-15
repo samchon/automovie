@@ -1,8 +1,10 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieMotionHumanLexiconBladeParams,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
@@ -40,7 +42,7 @@ export namespace AutoMovieMotionHumanWeapon {
   export function stageBlade(
     context: IAutoMovieMotionHumanActionContext,
     staging: StagedBlade,
-  ): ReturnType<typeof weaponStageBlade> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
     return weaponStageBlade(context, staging);
   }
 
@@ -111,7 +113,11 @@ export namespace AutoMovieMotionHumanWeapon {
   export function feint(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IFeint,
-  ): ReturnType<typeof weaponFeint> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPhases<"start" | "delivery" | "shown" | "end">,
+    IAutoMovieMotionError,
+    null
+  > {
     return weaponFeint(context, props);
   }
 
@@ -230,7 +236,11 @@ export namespace AutoMovieMotionHumanWeapon {
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWeapon.IStrike<Instant>,
-  ): ReturnType<typeof weaponStrike<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return weaponStrike<Instant>(context, props);
   }
 

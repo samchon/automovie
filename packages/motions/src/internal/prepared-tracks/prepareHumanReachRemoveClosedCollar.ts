@@ -13,7 +13,6 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareHumanClosedCollarRemovalCourse as course,
 } from "../apparel/hands/prepareHumanClosedCollarRemovalCourse";
-import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
 import { certifyLift } from "./prepare-human-reach-remove-closed-collar/certifyLift";
 import { prepareLiftWrist } from "./prepare-human-reach-remove-closed-collar/prepareLiftWrist";
 
@@ -21,7 +20,7 @@ import { prepareLiftWrist } from "./prepare-human-reach-remove-closed-collar/pre
 export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanReach.IThread<Instant>,
-  times: IHumanThreadMeasure,
+  times: IAutoMovieMotionHumanReach.IThreadMeasure,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const { garment, phases, held }: typeof props = props;
   const prepared = course(context, props, times.opening);

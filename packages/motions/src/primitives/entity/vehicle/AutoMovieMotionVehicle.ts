@@ -1,8 +1,10 @@
 import type { AutoMovieCoreGroundImprint } from "@automovie/core";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionInterval,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieResult,
   IAutoMovieVector3,
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
@@ -203,7 +205,7 @@ export namespace AutoMovieMotionVehicle {
    */
   export function imprint<Link extends string>(
     props: IImprint<Link>,
-  ): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
+  ): IAutoMovieResult<AutoMovieCoreGroundImprint.IPrepared, IAutoMovieConstraintError, null> {
     return imprintImplementation<Link>(props);
   }
 

@@ -144,7 +144,7 @@ export namespace AutoMovieMotionHumanMeeting {
   export function share(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IShare,
-  ): ReturnType<typeof prepareHumanMeetingShare> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanMeeting.IShared, IAutoMovieMotionError, null> {
     return prepareHumanMeetingShare(context, props);
   }
 
@@ -242,7 +242,11 @@ export namespace AutoMovieMotionHumanMeeting {
     props:
       | IAutoMovieMotionHumanMeeting.ILink<Instant>
       | IAutoMovieMotionHumanMeeting.ILinkPairPart,
-  ): ReturnType<typeof readHumanMeetingLinkPart<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return readHumanMeetingLinkPart<Instant>(context, props);
   }
 
@@ -305,7 +309,7 @@ export namespace AutoMovieMotionHumanMeeting {
   export function wait(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanMeeting.IWait,
-  ): ReturnType<typeof readHumanMeetingWaitSecond> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return readHumanMeetingWaitSecond(context, props);
   }
 
@@ -378,7 +382,7 @@ export namespace AutoMovieMotionHumanMeeting {
     props:
       | IAutoMovieMotionHumanMeeting.IMesh
       | IAutoMovieMotionHumanMeeting.IGroupMesh,
-  ): ReturnType<typeof prepareHumanMeetingMesh> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanMeeting.IMeshed, IAutoMovieMotionError, null> {
     return prepareHumanMeetingMesh(context, props);
   }
 }

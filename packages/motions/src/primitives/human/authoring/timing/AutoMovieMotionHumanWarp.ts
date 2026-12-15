@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanWarp,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanWarpEffector } from "../../../../internal/pose-warp/prepareHumanWarpEffector";
@@ -31,6 +34,12 @@ import { prepareHumanWarpRoot } from "../../../../internal/pose-warp/prepareHuma
  * 2024). Preparation reuses each key's sampled posture and accepted limb fit.
  */
 export namespace AutoMovieMotionHumanWarp {
+  /** Only the certified effector track through the last admitted action second. */
+  export interface IPreparedPrefix extends IAutoMovieMotionHumanPreparedPart {
+    /** The last admitted action second. */
+    end: number;
+  }
+
   /**
    * The whole motion, carried rigidly by its root, aligned to a target by an
    * instant.
@@ -65,7 +74,7 @@ export namespace AutoMovieMotionHumanWarp {
   export function root<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWarp.IRoot<Instant>,
-  ): ReturnType<typeof prepareHumanWarpRoot<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanWarpRoot(context, props);
   }
 
@@ -107,7 +116,11 @@ export namespace AutoMovieMotionHumanWarp {
   export function effector<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWarp.IEffector<Instant>,
-  ): ReturnType<typeof prepareHumanWarpEffector<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IPreparedPrefix | null
+  > {
     return prepareHumanWarpEffector(context, props);
   }
 }

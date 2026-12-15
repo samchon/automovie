@@ -1,12 +1,16 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { HUMAN_TRACE_AMPLITUDE } from "../../../../internal/trace-timing/HUMAN_TRACE_AMPLITUDE";
@@ -97,7 +101,7 @@ export namespace AutoMovieMotionHumanTrace {
   export function swipe<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: ISwipe<Instant>,
-  ): ReturnType<typeof traceSwipe> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return traceSwipe<Instant>(context, props);
   }
 
@@ -146,7 +150,7 @@ export namespace AutoMovieMotionHumanTrace {
       path: IAutoMovieMotionHumanTracePolyline;
       speed: number;
     },
-  ): ReturnType<typeof traceTool> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return traceTool<Instant>(context, props);
   }
 
@@ -237,7 +241,7 @@ export namespace AutoMovieMotionHumanTrace {
   export function along<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.IAlong<Instant>,
-  ): ReturnType<typeof traceAlong> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return traceAlong<Instant>(context, props);
   }
 
@@ -268,7 +272,7 @@ export namespace AutoMovieMotionHumanTrace {
   export function start(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.IStart,
-  ): ReturnType<typeof traceStart> {
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     return traceStart(context, props);
   }
 
@@ -308,7 +312,7 @@ export namespace AutoMovieMotionHumanTrace {
   export function length(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.ILength,
-  ): ReturnType<typeof traceLength> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return traceLength(context, props);
   }
 }

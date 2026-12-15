@@ -1,4 +1,7 @@
-import { AutoMovieCoreWaterSurface } from "@automovie/core";
+import {
+  AutoMovieCoreWaterSurface,
+  type IAutoMovieCoreKernelError,
+} from "@automovie/core";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFluidDomain,
@@ -35,7 +38,11 @@ export namespace AutoMovieMotionWave {
    */
   export function ocean(
     surface: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
-  ): ReturnType<typeof AutoMovieCoreWaterSurface.prepare> {
+  ): IAutoMovieResult<
+    AutoMovieCoreWaterSurface.IPrepared,
+    IAutoMovieCoreKernelError<AutoMovieCoreWaterSurface.RefusalKind>,
+    null
+  > {
     return oceanImplementation(surface);
   }
 

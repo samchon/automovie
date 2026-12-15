@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
@@ -8,6 +9,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -86,7 +88,7 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
   export function beatFigure(
     context: IAutoMovieMotionHumanActionContext,
     props: IBeatFigure,
-  ): ReturnType<typeof prepareHumanBeatFigure> {
+  ): IAutoMovieResult<IBeatFigurePlan, IAutoMovieMotionError, IBeatFigurePlan | null> {
     return prepareHumanBeatFigure(context, props);
   }
 
@@ -141,7 +143,7 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
   export function bowHair(
     context: IAutoMovieMotionHumanActionContext,
     props: IBowHair,
-  ): ReturnType<typeof prepareHumanBowHair> {
+  ): IAutoMovieResult<IBowHairPlan, IAutoMovieMotionError, null> {
     return prepareHumanBowHair(context, props);
   }
 
@@ -193,7 +195,11 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
   export function stickStroke(
     context: IAutoMovieMotionHumanActionContext,
     props: IStickStroke,
-  ): ReturnType<typeof prepareHumanStickStroke> {
+  ): IAutoMovieResult<
+    IStickStrokePlan,
+    IAutoMovieMotionError,
+    Pick<IStickStrokePlan, "phases"> | null
+  > {
     return prepareHumanStickStroke(context, props);
   }
 }

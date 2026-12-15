@@ -1,7 +1,9 @@
 import {
   AutoMovieCoreMotionCrowd,
+  type IAutoMovieCoreKernelError,
   type IAutoMovieCoreMotionPlan,
 } from "@automovie/core";
+import type { IAutoMovieResult } from "@automovie/interface";
 
 import { birds as birdsImplementation } from "../../../internal/nonhuman-propulsion/flock-motion/birds";
 import { plan as planImplementation } from "../../../internal/nonhuman-propulsion/flock-motion/plan";
@@ -11,7 +13,11 @@ import { swarm as swarmImplementation } from "../../../internal/nonhuman-propuls
 /** Three-dimensional group actions with one world frame plan per animal. */
 export namespace AutoMovieMotionFlock {
   /** The group and its collective steering measurements, or a flock refusal. */
-  export type IResult = ReturnType<typeof AutoMovieCoreMotionCrowd.flock>;
+  export type IResult = IAutoMovieResult<
+    AutoMovieCoreMotionCrowd.IFlockPlan,
+    IAutoMovieCoreKernelError<AutoMovieCoreMotionCrowd.FlockRefusal>,
+    null
+  >;
 
   /** A flock following a guide along a prepared course. */
   export interface IBirds extends Omit<

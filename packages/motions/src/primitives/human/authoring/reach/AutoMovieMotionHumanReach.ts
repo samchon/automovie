@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanPlaceOverHead,
@@ -13,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../../../../internal/action-channels/HUMAN_CHANNEL_ORDER";
+import type { IHumanPlan } from "../../../../internal/action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../../../internal/action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../../../internal/action-preparation/prepareHumanPlan";
 import { prepareHumanReachThread } from "../../../../internal/action-preparation/prepareHumanReachThread";
@@ -187,7 +189,7 @@ export namespace AutoMovieMotionHumanReach {
   export function trajectory(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ITracedGoal,
-  ): ReturnType<typeof prepareHumanTracedArmTrajectory> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
     return prepareHumanTracedArmTrajectory(context, props);
   }
 
@@ -216,7 +218,7 @@ export namespace AutoMovieMotionHumanReach {
   export function meet<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IMeet<Instant>,
-  ): ReturnType<typeof reachMeet<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return reachMeet<Instant>(context, props);
   }
 
@@ -248,7 +250,11 @@ export namespace AutoMovieMotionHumanReach {
   export function face<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IFace<Instant>,
-  ): ReturnType<typeof prepareHumanReachFace<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanReachFace(context, props);
   }
 
@@ -259,14 +265,16 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareFaceTask(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
   ): IAutoMovieResult<IPreparedFaceTask, IAutoMovieMotionError, Omit<IPreparedFaceTask, "decisive"> | null> {
-    const result: ReturnType<typeof handToFace.plan> = handToFace.plan(context);
-    const action: typeof result.value = result.value;
+    const result: IAutoMovieResult<
+      IAutoMovieMotionHumanActionPlan,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanActionPlan | null
+    > = handToFace.plan(context);
+    const action: IAutoMovieMotionHumanActionPlan | null = result.value;
     if (action === null) return noHumanMotionValue(result);
-    const prepared: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-      result,
-      context,
-    );
-    const motion: typeof prepared.value = prepared.value;
+    const prepared: IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> =
+      placeHumanActionResult(result, context);
+    const motion: IHumanPlan | null = prepared.value;
     if (motion === null) return noHumanMotionValue(prepared);
     const value: Omit<IPreparedFaceTask, "decisive"> = {
       end: motion.end,
@@ -340,7 +348,11 @@ export namespace AutoMovieMotionHumanReach {
   export function thread<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IThread<Instant>,
-  ): ReturnType<typeof prepareHumanReachThread<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanReachThread(context, props);
   }
 
@@ -358,7 +370,7 @@ export namespace AutoMovieMotionHumanReach {
   export function measureThread(
     context: IAutoMovieMotionHumanActionContext,
     props: HumanThreadInput,
-  ): ReturnType<typeof measureHumanReachThread> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanReach.IThreadMeasure, IAutoMovieMotionError, null> {
     return measureHumanReachThread(context, props);
   }
 
@@ -374,7 +386,7 @@ export namespace AutoMovieMotionHumanReach {
    */
   export function measureThreadOpening(
     rim: readonly IAutoMovieVector3[],
-  ): ReturnType<typeof measureHumanThreadOpening> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanReach.IThreadOpening, IAutoMovieMotionError, null> {
     return measureHumanThreadOpening(rim);
   }
 
@@ -408,7 +420,11 @@ export namespace AutoMovieMotionHumanReach {
   export function openPalmReturn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IOpenPalmReturn<Instant>,
-  ): ReturnType<typeof prepareHumanOpenPalmReturn<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareHumanOpenPalmReturn(context, props);
   }
 
@@ -441,7 +457,7 @@ export namespace AutoMovieMotionHumanReach {
     props:
       | IAutoMovieMotionHumanReach.IOverHead<Instant>
       | IAutoMovieMotionHumanPlaceOverHead.IReach<Instant>,
-  ): ReturnType<typeof prepareHumanReachOverHead<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanReachOverHead(context, props);
   }
 
@@ -460,7 +476,7 @@ export namespace AutoMovieMotionHumanReach {
   export function measureOverHead(
     context: IAutoMovieMotionHumanActionContext,
     props: HumanOverHeadInput,
-  ): ReturnType<typeof measureHumanReachOverHead> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanReach.IOverHeadMeasure, IAutoMovieMotionError, null> {
     return measureHumanReachOverHead(context, props);
   }
 
@@ -488,7 +504,7 @@ export namespace AutoMovieMotionHumanReach {
   export function wrap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IWrap<Instant>,
-  ): ReturnType<typeof reachWrap<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return reachWrap<Instant>(context, props);
   }
 
@@ -535,7 +551,7 @@ export namespace AutoMovieMotionHumanReach {
   export function point<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IPoint<Instant>,
-  ): ReturnType<typeof reachPoint<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return reachPoint<Instant>(context, props);
   }
 
@@ -635,7 +651,7 @@ export namespace AutoMovieMotionHumanReach {
   export function arm<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IArm<Instant>,
-  ): ReturnType<typeof reachArm<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return reachArm<Instant>(context, props);
   }
 
@@ -643,7 +659,7 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareArm<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IArm<Instant>,
-  ): ReturnType<typeof reachPrepareArm<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanReach.IPreparedArm, IAutoMovieMotionError, null> {
     return reachPrepareArm<Instant>(context, props);
   }
 
@@ -665,7 +681,11 @@ export namespace AutoMovieMotionHumanReach {
   export function both<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IBoth<Instant>,
-  ): ReturnType<typeof reachBoth<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return reachBoth<Instant>(context, props);
   }
 
@@ -689,7 +709,7 @@ export namespace AutoMovieMotionHumanReach {
   export function side(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ISide,
-  ): ReturnType<typeof reachSide> {
+  ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, AutoMovieHumanSide | null> {
     return reachSide(context, props);
   }
 
@@ -736,7 +756,7 @@ export namespace AutoMovieMotionHumanReach {
   export function leg<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.ILeg<Instant> | IAutoMovieMotionHumanReach.ILegAnkleCross<Instant>,
-  ): ReturnType<typeof reachLeg<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return "type" in props
       ? prepareHumanReachAnkleCross(context, props)
       : reachLeg(context, props);
@@ -802,7 +822,7 @@ export namespace AutoMovieMotionHumanReach {
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IStrike<Instant>,
-  ): ReturnType<typeof reachStrike<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return reachStrike<Instant>(context, props);
   }
 
@@ -837,7 +857,7 @@ export namespace AutoMovieMotionHumanReach {
   export function redirect<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IRedirect<Instant>,
-  ): ReturnType<typeof reachRedirect<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return reachRedirect<Instant>(context, props);
   }
 

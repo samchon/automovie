@@ -1,7 +1,9 @@
 import type { AutoMovieCoreGroundImprint } from "@automovie/core";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionLegged,
   IAutoMovieMotionLeggedMoved,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -242,7 +244,7 @@ export namespace AutoMovieMotionLegged {
     Link extends string,
   >(
     props: IImprint<Gait, Effector, Link>,
-  ): ReturnType<typeof AutoMovieCoreGroundImprint.prepare> {
+  ): IAutoMovieResult<AutoMovieCoreGroundImprint.IPrepared, IAutoMovieConstraintError, null> {
     return imprintImplementation<Gait, Effector, Link>(props);
   }
 

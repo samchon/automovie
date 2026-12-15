@@ -195,7 +195,7 @@ export namespace AutoMovieMotionHumanForce {
   export function respond<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IRespond<Instant>,
-  ): ReturnType<typeof prepareAuthoredHumanForceResponse<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareAuthoredHumanForceResponse<Instant>(context, props);
   }
 
@@ -218,7 +218,11 @@ export namespace AutoMovieMotionHumanForce {
   export function response(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IResponseProps,
-  ): ReturnType<typeof readAuthoredHumanForceResponse> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanForce.IResponse,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanForce.IResponse | null
+  > {
     return readAuthoredHumanForceResponse(context, props);
   }
 
@@ -249,7 +253,11 @@ export namespace AutoMovieMotionHumanForce {
   export function pivot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPivot<Instant>,
-  ): ReturnType<typeof prepareAuthoredHumanForcePivot<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareAuthoredHumanForcePivot<Instant>(context, props);
   }
 
