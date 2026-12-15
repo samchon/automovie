@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidMeshCreate } from "./solidMeshCreate";
 import { solidMeshFace } from "./solidMeshFace";
@@ -33,6 +33,65 @@ function face(orientation: 1 | -1, inverted?: boolean): IAutoMovieSolidMesh.IFac
 }
 
 describe("solidMeshFace", (): void => {
+  test("reads a reusable jet once per untrimmed sample without retaining derivatives", (): void => {
+    const mesh: IAutoMovieSolidMesh.IMesh = solidMeshCreate();
+    const input: IAutoMovieSolidMesh.IFace = face(1);
+    let calls: number = 0;
+    let secondOrder: number = 0;
+    const jet: IAutoMovieSolidSurface.IJet = {
+      p: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0],
+      get uu(): AutoMovieVector3Tuple {
+        ++secondOrder;
+        return [0, 0, 0];
+      },
+      uv: [0, 0, 0], vv: [0, 0, 0],
+    };
+    input.surface.jet = (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+      ++calls;
+      jet.p[0] = u;
+      jet.p[1] = v;
+      return { success: true, value: jet };
+    };
+    assert.ok(solidMeshFace(mesh, input).success);
+    assert.equal(calls, 9);
+    assert.equal(secondOrder, 0);
+    jet.p[0] = 100;
+    assert.ok(Math.abs(areas(mesh).reduce((a: number, b: number): number => a + b, 0) - 1) <= 1e-12);
+  });
+
+  test("rejects a singular untrimmed chart even with a point reader", (): void => {
+    const input: IAutoMovieSolidMesh.IFace = face(1);
+    input.surface.point = (u: number, v: number): ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =>
+      ({ success: true, value: [u, v, 0] });
+    const read: IAutoMovieSolidSurface["jet"] = input.surface.jet;
+    input.surface.jet = (u: number, v: number): ReturnType<typeof read> => {
+      const sample: ReturnType<typeof read> = read(u, v);
+      if (sample.success && u === 0.5 && v === 0.5) sample.value.v = sample.value.u;
+      return sample;
+    };
+    const mesh: IAutoMovieSolidMesh.IMesh = solidMeshCreate();
+    const result: ReturnType<typeof solidMeshFace> = solidMeshFace(mesh, input);
+    assert.ok(!result.success);
+    assert.match(result.errors[0]!.reason, /regular representable chart jets/);
+    assert.equal(mesh.positions.length, 0);
+  });
+
+  test("skips directed lookups for fresh vertices after synchronizing the ledger", (): void => {
+    const mesh: IAutoMovieSolidMesh.IMesh = solidMeshCreate();
+    let reads: number = 0;
+    mesh.ledger!.directed = new class extends Map<string, number> {
+      public override get(key: string): number | undefined {
+        ++reads;
+        return super.get(key);
+      }
+    }();
+    assert.ok(solidMeshFace(mesh, face(1)).success);
+    assert.equal(reads, 0);
+    const corners: number = mesh.indices.length;
+    assert.ok(solidMeshFace(mesh, face(-1)).success);
+    assert.equal(reads, corners);
+  });
+
   test("tiles an untrimmed plane face with triangles wound by its orientation", (): void => {
     for (const { input, sign } of [
       { input: face(1), sign: 1 },

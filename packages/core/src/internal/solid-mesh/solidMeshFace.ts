@@ -43,9 +43,8 @@ export function solidMeshFace(
     active.set(edge.b, prepared.chart.get(edge.b)!);
   }
   for (const id of prepared.interior) active.set(id, prepared.chart.get(id)!);
-  const { occupied, directed }: IAutoMovieSolidMesh.ILedger = solidMeshIncidence(
-    mesh,
-  );
+  const [{ occupied, directed }, largest]: ReturnType<typeof solidMeshIncidence> =
+    solidMeshIncidence(mesh);
 
   const planned: IAutoMovieSolidMeshPlan.IResult =
     solidMeshPlanTriangulate(
@@ -192,14 +191,18 @@ export function solidMeshFace(
     for (let corner: number = 0; corner < 3; corner++) {
       const a: number = triangle[corner]!;
       const b: number = triangle[(corner + 1) % 3]!;
-      const key: string = positive ? `${a}/${b}` : `${b}/${a}`;
-      if ((directed.get(key) ?? 0) !== 0 || own.has(edgeKey(a, b)))
+      const key: number | string = edgeKey(a, b);
+      if (
+        own.has(key) ||
+        (a <= largest && b <= largest &&
+          (directed.get(positive ? `${a}/${b}` : `${b}/${a}`) ?? 0) !== 0)
+      )
         return refuseGeometry(
           "mesh",
           "published global edge already has this directed incidence",
           { path, value: { a, b } },
         );
-      own.add(edgeKey(a, b));
+      own.add(key);
     }
   for (const id of added)
     if (!prepared.samples.has(id))

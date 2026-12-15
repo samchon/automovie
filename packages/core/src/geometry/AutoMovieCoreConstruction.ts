@@ -708,8 +708,9 @@ export namespace AutoMovieCoreConstruction {
   /**
    * Prepare a trimmed face's sampling grid without changing any mesh buffer.
    *
-   * Surface jets are queried in station-major order and copied before the next
-   * query can reuse a returned vector. Metric-margin corner selection is
+   * Each station-major jet supplies the regularity check and metric before
+   * the next query can reuse its vectors. Untrimmed grids retain only the
+   * sampled positions. Metric-margin corner selection is
    * retained, but a cell touching any trim segment's conservative chart
    * bounding box is left for residual triangulation. Original domain
    * authorities prevent unshared subdivision, while an exactly consumed full

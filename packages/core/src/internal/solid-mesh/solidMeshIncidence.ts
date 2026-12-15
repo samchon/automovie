@@ -6,11 +6,12 @@ import type { IAutoMovieSolidMesh } from "@automovie/interface";
  * The mesh's ledger keeps what it read: it finds the first index where the
  * buffer differs from its copy (a checkpoint restore truncates it), takes back
  * the triangles read from there, and reads the buffer's triangles from there.
- * Only changed triangles cost string keys.
+ * Only changed triangles cost string keys. Track the largest index during
+ * the same scan so a face can exclude new vertices from prior incidence.
  */
 export function solidMeshIncidence(
   mesh: IAutoMovieSolidMesh.IMesh,
-): IAutoMovieSolidMesh.ILedger {
+): [ledger: IAutoMovieSolidMesh.ILedger, largest: number] {
   const ledger: IAutoMovieSolidMesh.ILedger = mesh.ledger ?? {
     seen: [],
     occupied: new Set(),
@@ -21,7 +22,11 @@ export function solidMeshIncidence(
     ledger;
   const common: number = Math.min(seen.length, mesh.indices.length);
   let same: number = 0;
-  while (same < common && seen[same] === mesh.indices[same]) ++same;
+  let largest: number = -1;
+  while (same < common && seen[same] === mesh.indices[same]) {
+    if (seen[same]! > largest) largest = seen[same]!;
+    ++same;
+  }
   same -= same % 3;
   for (let index: number = same; index < seen.length; index += 3)
     for (let corner: number = 0; corner < 3; corner++) {
@@ -50,7 +55,10 @@ export function solidMeshIncidence(
       const key: string = `${a}/${b}`;
       directed.set(key, (directed.get(key) ?? 0) + 1);
     }
-  for (let index: number = same; index < mesh.indices.length; index++)
-    seen.push(mesh.indices[index]!);
-  return ledger;
+  for (let index: number = same; index < mesh.indices.length; index++) {
+    const vertex: number = mesh.indices[index]!;
+    if (vertex > largest) largest = vertex;
+    seen.push(vertex);
+  }
+  return [ledger, largest];
 }

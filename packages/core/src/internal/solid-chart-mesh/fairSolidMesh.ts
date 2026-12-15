@@ -240,10 +240,11 @@ export function fairSolidMesh(
   const first: number[] = ring(freeList, (w: number): boolean => !!inFree[w]);
   for (const v of first) inFirst[v] = 1;
   const inRows = (w: number): boolean => !!inFree[w] || !!inFirst[w];
-  const second: number[] = ring([...freeList, ...first], inRows);
+  const rows: number[] = [...freeList, ...first];
+  const second: number[] = ring(rows, inRows);
   if (
     second.length === 0 ||
-    [...freeList, ...first].some(
+    rows.some(
       (v: number): boolean => !neighbours.has(v),
     )
   )
@@ -254,7 +255,7 @@ export function fairSolidMesh(
     );
 
   // Dense local numbering: the regions' vertices first, then the first ring, then the second.
-  const order: number[] = [...freeList, ...first, ...second];
+  const order: number[] = [...rows, ...second];
   const index: Int32Array = new Int32Array(count).fill(-1);
   order.forEach((v: number, i: number): void => {
     index[v] = i;
@@ -265,12 +266,18 @@ export function fairSolidMesh(
 
   // The umbrella's rows at the regions and their first ring: each vertex's neighbours along the mesh's edges, all weighted one.
   const start: Int32Array = new Int32Array(nRows + 1);
-  const columns: number[] = [];
+  let size: number = 0;
   for (let i: number = 0; i < nRows; ++i) {
-    for (const w of neighbours.get(order[i]!)!) columns.push(index[w]!);
-    start[i + 1] = columns.length;
+    size += neighbours.get(order[i]!)!.length;
+    if (size > 0x7fffffff)
+      return refuseGeometry("mesh", "fairing adjacency exceeds signed 32-bit row offsets");
+    start[i + 1] = size;
   }
-  const column: Int32Array = Int32Array.from(columns);
+  const column: Int32Array = new Int32Array(size);
+  for (let i: number = 0; i < nRows; ++i) {
+    let offset: number = start[i]!;
+    for (const w of neighbours.get(order[i]!)!) column[offset++] = index[w]!;
+  }
 
   // The energy's operator on a displacement zero off the regions, `U^T U` at their vertices with `U` read at the rows, and its
   // diagonal for a Jacobi preconditioner: the valence squared plus one for every neighbour that is a row.
