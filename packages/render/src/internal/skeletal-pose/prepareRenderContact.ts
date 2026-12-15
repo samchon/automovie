@@ -723,9 +723,30 @@ export function prepareRenderContact(
           start <= existingEnd + MERGE_GAP_FLOATS &&
           end >= existing.start - MERGE_GAP_FLOATS
         ) {
-          const mergedStart: number =
+          let mergedStart: number =
             start < existing.start ? start : existing.start;
-          const mergedEnd: number = end > existingEnd ? end : existingEnd;
+          let mergedEnd: number = end > existingEnd ? end : existingEnd;
+          // Absorb any other range now overlapping or within MERGE_GAP_FLOATS
+          // so `updateRanges` remains strictly disjoint with zero duplicate
+          // `gl.bufferSubData` uploads when an intermediate vertex bridges two sites.
+          let absorbed: boolean = true;
+          while (absorbed) {
+            absorbed = false;
+            for (let j: number = ranges.length - 1; j > r; --j) {
+              const other: THREE.BufferAttribute["updateRanges"][number] =
+                ranges[j]!;
+              const otherEnd: number = other.start + other.count;
+              if (
+                other.start <= mergedEnd + MERGE_GAP_FLOATS &&
+                otherEnd >= mergedStart - MERGE_GAP_FLOATS
+              ) {
+                if (other.start < mergedStart) mergedStart = other.start;
+                if (otherEnd > mergedEnd) mergedEnd = otherEnd;
+                ranges.splice(j, 1);
+                absorbed = true;
+              }
+            }
+          }
           existing.start = mergedStart;
           existing.count = mergedEnd - mergedStart;
           return;
