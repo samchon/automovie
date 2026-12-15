@@ -1,10 +1,6 @@
-import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieComposition,
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanAudit,
-  IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion as IAutoMovieMotionHumanAuditMotionType,
   IAutoMovieMotionHumanAuditTiming,
   IAutoMovieMotionHumanBody,
@@ -19,17 +15,11 @@ import {
   type AutoMovieMotionHumanChain,
 } from "@automovie/motions";
 
-import { describeHumanMotionAudit } from "../../../../packages/motions/src/internal/human-motion-verdict/describeHumanMotionAudit";
-import { runHumanMotionAudit } from "../../../../packages/motions/src/internal/human-motion-verdict/runHumanMotionAudit";
-import { readHumanAuditSampleTimes } from "../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditSampleTimes";
 import { motionHumanFrame } from "./motionHumanFrame";
 
 /**
- * Shared readers for action-law tests: build a trained performance, remember
- * its displayed frames, locate an event, measure adjacent-frame travel and
- * return complaints from a whole audit or a stated condition. A condition can
- * build its label only on failure. Callers gather these complaints into their
- * own assertions.
+ * Build a trained performance, cache its displayed frames and locate events
+ * for physical support measurements.
  *
  * Measures of one film share its actual FK frames, checked on first read for
  * nonempty bones, finite world positions and finite unit local and world
@@ -182,97 +172,5 @@ export namespace motionHumanLaw {
       if (found !== undefined) return segment.offset + found.time;
     }
     throw new Error(`${subject} has no event ${name}`);
-  }
-
-  /**
-   * The farthest a bone's joint centre travels between two neighbouring
-   * instants of the grid, over the whole film.
-   *
-   * @param film The film.
-   * @param subject The subject.
-   * @param bone The bone.
-   * @param rate Grid samples per second.
-   * @returns Metres per grid interval, the start of the interval and the bone.
-   */
-  export function travel(
-    film: IFilm,
-    subject: string,
-    bone: AutoMovieHumanoidBone,
-    rate: number = 24,
-  ): IAutoMovieMotionHumanAuditMeasure {
-    const times: number[] = readHumanAuditSampleTimes(0, film.end, rate);
-    const read = film.bones(subject);
-    const slot: number = AutoMovieCoreBoneIndex[bone];
-    function at(t: number): IAutoMovieVector3 {
-      return read(t)[slot]!.worldPosition;
-    }
-    let worst: IAutoMovieMotionHumanAuditMeasure = {
-      value: 0,
-      time: 0,
-      where: bone,
-    };
-    for (let i: number = 0; i + 1 < times.length; i++) {
-      const a: IAutoMovieVector3 = at(times[i]!);
-      const b: IAutoMovieVector3 = at(times[i + 1]!);
-      const value: number = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-      if (value > worst.value) worst = { value, time: times[i]!, where: bone };
-    }
-    return worst;
-  }
-
-  /**
-   * The generic audit of a subject, as complaints.
-   *
-   * @param film The film.
-   * @param label What the complaints are prefixed with.
-   * @param subject The subject.
-   * @param body Their body.
-   * @param options The audit's options.
-   * @returns Empty when clean, otherwise one prefixed summary with at most four
-   *   deepest pair examples.
-   */
-  export function audit(
-    film: IAutoMovieMotionHumanAuditMotionType,
-    label: string,
-    subject: string,
-    body: IAutoMovieMotionHumanBody,
-    options: IAutoMovieMotionHumanAudit.IOptions = {},
-  ): string[] {
-    const report: IAutoMovieMotionHumanAudit.IReport =
-      runHumanMotionAudit(film, subject, body, options);
-    return report.findings.length === 0
-      ? []
-      : [
-          `${label}: ${describeHumanMotionAudit(report)}${
-            report.pairs.length === 0
-              ? ""
-              : ` [${report.pairs
-                  .slice(0, 4)
-                  .map(
-                    (
-                      p: IAutoMovieMotionHumanAudit.IReport["pairs"][number],
-                    ): string =>
-                      `${p.a} in ${p.b} ${(p.depth * 1000).toFixed(1)} mm at ${p.time.toFixed(2)} s`,
-                  )
-                  .join(", ")}]`
-          }`,
-        ];
-  }
-
-  /**
-   * A complaint when a condition does not hold. The label may be given as a
-   * function, so a label that resolves poses or formats numbers only to
-   * describe a failure is built only when the condition fails.
-   *
-   * @param label What is expected, with its measured numbers, or what builds
-   *   it.
-   * @param holds Whether it holds.
-   * @returns The label when it does not hold; empty when it does.
-   */
-  export function expect(
-    label: string | (() => string),
-    holds: boolean,
-  ): string[] {
-    return holds ? [] : [typeof label === "string" ? label : label()];
   }
 }

@@ -1,8 +1,5 @@
 import { AutoMovieCoreRenderMeasure } from "@automovie/core";
-import {
-  AutoMovieHumanPreparedSkin,
-  type AutoMovieHumanParametricShape,
-} from "@automovie/human";
+import type { IWarmArchiveParametricMetrics, IWarmArchiveWebGL2Report } from "@automovie/config";
 import type {
   IAutoMovieExpression,
   IAutoMovieHumanPreparedSkin,
@@ -28,11 +25,11 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import type { IPreparedMeshBuffers } from "../../../../packages/human/src/internal/skin-rig/archive/IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "../../../../packages/human/src/internal/skin-rig/archive/readPreparedMeshBuffers";
+import type { AutoMovieHumanParametricShape } from "../../../skeleton/body/AutoMovieHumanParametricShape";
+import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import type { IPreparedMeshBuffers } from "../../skin-rig/archive/IPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "../../skin-rig/archive/readPreparedMeshBuffers";
 import type { IWarmArchiveParametricDriver } from "./IWarmArchiveParametricDriver";
-import type { IWarmArchiveParametricMetrics } from "./IWarmArchiveParametricMetrics";
-import type { IWarmArchiveWebGL2Report } from "./IWarmArchiveWebGL2Report";
 
 const MAX_DECODE_BYTES: number = 1024 * 1024 * 1024;
 const APPLY_SHAPE_STEPS: number = 10;

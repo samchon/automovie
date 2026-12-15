@@ -1,3 +1,4 @@
+import type { IWarmArchiveParametricMetrics, IWarmArchiveWebGL2Report } from "@automovie/config";
 import { existsSync, statSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -65,85 +66,10 @@ interface IPlaywrightModule {
 }
 
 interface INodeSpecBridge {
-  readonly AutoMovieHumanF1: {
-    masterLod(): unknown;
-  };
-  readonly AutoMovieHumanPreparedSkin: {
-    readonly version: number;
-    specIdentity(spec: Record<string, unknown>): string;
-  };
-  readonly f1SpecimenDigest: () => string;
-  readonly humanCaptureSkinOptions: (pose: string) => Record<string, unknown>;
-  readonly serializeHumanMasterLodProfile: (
-    profile: unknown,
-  ) => Record<string, unknown>;
-}
-
-interface IParametricMetrics {
-  readonly calibrationMs: number;
-  readonly prepareMs: number;
-  readonly neutralIdentityExact: boolean;
-  readonly evaluateAvgMs: number;
-  readonly evaluateMaxMs: number;
-  readonly applyShapeAvgMs: number;
-  readonly applyShapeMaxMs: number;
-  readonly applyShapeAllStepsMaxMs: number;
-  readonly cpuTotalAvgMs: number;
-  readonly cpuTotalMaxMs: number;
-  readonly cpuAllStepsMaxMs: number;
-  readonly gpuSubmitAvgMs: number;
-  readonly gpuSubmitMaxMs: number;
-  readonly firstStepEndToEndMs: number;
-  readonly steadyEndToEndAvgMs: number;
-  readonly steadyEndToEndMaxMs: number;
-  readonly allStepsEndToEndMaxMs: number;
-  readonly readbackMs: number;
-  readonly maxDisplacementM: number;
-  readonly postEditGpuError: number;
-  readonly restoreIdentityExact: boolean;
-  readonly restoreCpuMaxErrorM: number;
-  readonly restoreGpuVsCpuErrorM: number;
-  readonly restoreVsInitialGpuErrorM: number;
-  readonly memoryGeometriesStep1: number;
-  readonly memoryGeometriesStepLast: number;
-  readonly memoryTexturesStep1: number;
-  readonly memoryTexturesStepLast: number;
-}
-
-interface IWarmReport {
-  readonly archiveBytes: number;
-  readonly decodeMs: number;
-  readonly prepareMs: number;
-  readonly instantiateMs: number;
-  readonly pieceCount: number;
-  readonly bodyVertices: number;
-  readonly morphTargetCount: number;
-  readonly preparedMorphBytes: number;
-  readonly groupMorphBytes: number;
-  readonly inventoryMorphBytes: number;
-  readonly glErrorCount: number;
-  readonly litNonEmptyPixels: number;
-  readonly cullingExactFallbacks: number;
-  readonly initialReadbackMs: number;
-  readonly maxInitialGpuError: number;
-  readonly applyPoseAvgMs: number;
-  readonly applyPoseMaxMs: number;
-  readonly applyShapeCpuAvgMs: number;
-  readonly applyShapeCpuMaxMs: number;
-  readonly applyShapeGpuSubmitAvgMs: number;
-  readonly applyShapeGpuSubmitMaxMs: number;
-  readonly applyShapeFirstStepMs: number;
-  readonly applyShapeFrameAvgMs: number;
-  readonly applyShapeFrameMaxMs: number;
-  readonly applyShapeAllStepsMaxMs: number;
-  readonly applyShapeReadbackMs: number;
-  readonly maxPostApplyShapeGpuError: number;
-  readonly memoryGeometriesStep0: number;
-  readonly memoryGeometriesStepLast: number;
-  readonly memoryTexturesStep0: number;
-  readonly memoryTexturesStepLast: number;
-  readonly lazyGettersPreserved: boolean;
-  readonly parametric: IParametricMetrics | null;
+  readWarmArchiveIdentity(
+    revision: string,
+    pose: string,
+  ): { version: number; canonicalIdentity: string };
 }
 
 interface IGateResult {
@@ -172,21 +98,9 @@ async function loadSpecBridge(
   esbuild: IEsbuildModule,
   workDir: string,
 ): Promise<INodeSpecBridge> {
-  const bridgeSource: string = [
-    `export { AutoMovieHumanF1 } from "../packages/human/src/generation/f1/AutoMovieHumanF1";`,
-    `export { AutoMovieHumanPreparedSkin } from "../packages/human/src/skeleton/skin/AutoMovieHumanPreparedSkin";`,
-    `export { f1SpecimenDigest } from "../packages/human/src/executable/f1SpecimenDigest";`,
-    `export { humanCaptureSkinOptions } from "../packages/human/src/capture/humanCaptureSkinOptions";`,
-    `export { serializeHumanMasterLodProfile } from "../packages/human/src/executable/serializeHumanMasterLodProfile";`,
-  ].join("\n");
   const built: IEsbuildBuildResult = await esbuild.build({
     absWorkingDir: testRoot,
-    stdin: {
-      contents: bridgeSource,
-      resolveDir: testRoot,
-      loader: "ts",
-      sourcefile: "verify-human-warm-webgl2-spec-bridge.ts",
-    },
+    entryPoints: ["../packages/human/src/internal/test/skin-rig/readWarmArchiveIdentity.ts"],
     bundle: true,
     platform: "node",
     format: "cjs",
@@ -307,141 +221,9 @@ async function bundleBrowserAcceptanceScript(
   testRoot: string,
   esbuild: IEsbuildModule,
 ): Promise<string> {
-  const browserSource: string = `
-import { AutoMovieHumanParametricShape } from "@automovie/human";
-import type {
-  IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanSegmentFrame,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
-
-import { AutoMovieHumanF1 } from "../packages/human/src/generation/f1/AutoMovieHumanF1";
-import { AutoMovieHumanF1NativeCalibration } from "../packages/human/src/generation/f1/AutoMovieHumanF1NativeCalibration";
-import { humanConicLoftPart } from "../packages/human/src/internal/conic/conic-loft/humanConicLoftPart";
-import type { IHumanJawRig } from "../packages/human/src/internal/skin-rig/IHumanJawRig";
-import { deriveHumanJawRig } from "../packages/human/src/internal/skin-rig/deriveHumanJawRig";
-import type { IWarmArchiveParametricDriver } from "./src/internal/skin/IWarmArchiveParametricDriver";
-import type { IWarmArchiveWebGL2Report } from "./src/internal/skin/IWarmArchiveWebGL2Report";
-import { checkWarmArchiveWebGL2 } from "./src/internal/skin/checkWarmArchiveWebGL2";
-
-const f1ParametricDriver: IWarmArchiveParametricDriver = {
-  prepare(preparedSkin: IAutoMovieHumanPreparedSkin) {
-    const calStart: number = performance.now();
-    const originalAssembly: IAutoMovieHumanF1.IAssembly =
-      AutoMovieHumanF1.assemble();
-    const calibrationOriginals: Map<string, IAutoMovieViewPart> = new Map<
-      string,
-      IAutoMovieViewPart
-    >();
-    const registerFamily = (family: IAutoMovieHumanConicLoft.IFamily): void => {
-      calibrationOriginals.set(
-        family.name,
-        humanConicLoftPart(family, [...family.knots]),
-      );
-    };
-    registerFamily(originalAssembly.body.trunk);
-    registerFamily(originalAssembly.body.arm);
-    registerFamily(originalAssembly.body.leg);
-    registerFamily(originalAssembly.body.hand);
-    registerFamily(originalAssembly.body.breast);
-    registerFamily(originalAssembly.body.nose);
-    for (const digit of originalAssembly.digits) {
-      if (digit.knuckle) registerFamily(digit.family);
-    }
-    const zeroFields: IAutoMovieHumanF1NativeLaw.IFields =
-      AutoMovieHumanF1NativeCalibration.reference(
-        originalAssembly,
-        calibrationOriginals,
-      );
-    const eyeFrame: IAutoMovieHumanSegmentFrame | undefined =
-      originalAssembly.frames.get("eye");
-    if (eyeFrame === undefined)
-      throw new Error("F1 assembly is missing eye frame for jaw rig derivation.");
-    const jawRig: IHumanJawRig = deriveHumanJawRig(
-      eyeFrame.origin,
-      preparedSkin.mouth,
-    );
-    const master: AutoMovieHumanParametricShape.IInput["master"] =
-      AutoMovieHumanParametricShape.masterFromPreparedSkin(preparedSkin);
-    const calibrationMs: number = performance.now() - calStart;
-
-    const prepStart: number = performance.now();
-    const evaluator: AutoMovieHumanParametricShape.IEvaluator =
-      AutoMovieHumanParametricShape.prepare({
-        master,
-        native: {
-          original: originalAssembly,
-          zero: zeroFields,
-        },
-        skeleton: {
-          baseFrames: originalAssembly.frames,
-          jaw: jawRig,
-          skeletonId: preparedSkin.skeleton.id,
-        },
-      });
-    const prepareMs: number = performance.now() - prepStart;
-
-    return {
-      calibrationMs,
-      prepareMs,
-      evaluateNeutral: (): AutoMovieHumanParametricShape.IFrame =>
-        evaluator.evaluate({ nativeFields: zeroFields }),
-      evaluateStep: (
-        step: number,
-        totalSteps: number,
-      ): AutoMovieHumanParametricShape.IFrame => {
-        const fraction: number = step / Math.max(1, totalSteps);
-        const editedFields: IAutoMovieHumanF1NativeLaw.IFields = {
-          ...zeroFields,
-          wall: {
-            ...zeroFields.wall,
-            omphalionWall: {
-              depth: zeroFields.wall.omphalionWall.depth,
-              breadth:
-                zeroFields.wall.omphalionWall.breadth * (1 + 0.12 * fraction),
-            },
-          },
-          arm: {
-            ...zeroFields.arm,
-            upperArm: {
-              depth: zeroFields.arm.upperArm.depth,
-              breadth: zeroFields.arm.upperArm.breadth * (1 + 0.1 * fraction),
-            },
-          },
-          lengths: {
-            ...zeroFields.lengths,
-            pelvisToThorax:
-              zeroFields.lengths.pelvisToThorax * (1 + 0.05 * fraction),
-          },
-        };
-        return evaluator.evaluate({ nativeFields: editedFields });
-      },
-    };
-  },
-};
-
-export function runWarmF1WebGL2Acceptance(
-  archiveUrl: string,
-  expectedIdentity: string,
-): Promise<IWarmArchiveWebGL2Report> {
-  return checkWarmArchiveWebGL2(
-    archiveUrl,
-    expectedIdentity,
-    f1ParametricDriver,
-  );
-}
-`;
   const built: IEsbuildBuildResult = await esbuild.build({
     absWorkingDir: testRoot,
-    stdin: {
-      contents: browserSource,
-      resolveDir: testRoot,
-      loader: "ts",
-      sourcefile: "verify-human-warm-webgl2-browser.ts",
-    },
+    entryPoints: ["../packages/human/src/internal/test/skin-rig/runWarmF1WebGL2Acceptance.ts"],
     platform: "browser",
     format: "iife",
     globalName: "WarmF1Acceptance",
@@ -474,20 +256,10 @@ async function main(): Promise<void> {
       esbuild,
       workDir,
     );
-    const spec: Record<string, unknown> = {
-      revision: F1_REVISION,
-      ...bridge.serializeHumanMasterLodProfile(
-        bridge.AutoMovieHumanF1.masterLod(),
-      ),
-      ...bridge.humanCaptureSkinOptions(F1_POSE),
-      specimenDigest: bridge.f1SpecimenDigest(),
-    };
-    const wire: Record<string, unknown> = JSON.parse(
-      JSON.stringify(spec),
-    ) as Record<string, unknown>;
-    const canonicalIdentity: string =
-      bridge.AutoMovieHumanPreparedSkin.specIdentity(wire);
-    const version: number = bridge.AutoMovieHumanPreparedSkin.version;
+    const { version, canonicalIdentity } = bridge.readWarmArchiveIdentity(
+      F1_REVISION,
+      F1_POSE,
+    );
 
     const resolved = resolveWarmArchivePath(
       repoRoot,
@@ -530,11 +302,11 @@ async function main(): Promise<void> {
         await page.goto(WARM_PAGE_URL);
         await page.addScriptTag({ content: browserScript });
 
-        const report: IWarmReport = await page.evaluate<IWarmReport>(
+        const report: IWarmArchiveWebGL2Report = await page.evaluate<IWarmArchiveWebGL2Report>(
           `WarmF1Acceptance.runWarmF1WebGL2Acceptance(${JSON.stringify(WARM_ARCHIVE_URL)}, ${JSON.stringify(resolved.identity)})`,
         );
 
-        const p: IParametricMetrics | null = report.parametric;
+        const p: IWarmArchiveParametricMetrics | null = report.parametric;
         if (p === null)
           throw new Error("Real-F1 warm acceptance returned null parametric metrics.");
 

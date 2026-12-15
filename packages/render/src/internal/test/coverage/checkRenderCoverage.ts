@@ -1,17 +1,17 @@
 import type { IAutoMovieMaterial, IAutoMovieLightShadow, IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieRenderMaterial } from "../../../../packages/render/src/scene/material/AutoMovieRenderMaterial";
-import { AutoMovieRenderSceneShadow } from "../../../../packages/render/src/scene/lighting/AutoMovieRenderSceneShadow";
-import { AutoMovieRenderPreparedModel } from "../../../../packages/render/src/scene/mesh/AutoMovieRenderPreparedModel";
-import { AutoMovieRenderFormationCycle } from "../../../../packages/render/src/scene/formation/AutoMovieRenderFormationCycle";
+import { AutoMovieRenderMaterial } from "../../../scene/material/AutoMovieRenderMaterial";
+import { AutoMovieRenderSceneShadow } from "../../../scene/lighting/AutoMovieRenderSceneShadow";
+import { AutoMovieRenderPreparedModel } from "../../../scene/mesh/AutoMovieRenderPreparedModel";
+import { AutoMovieRenderFormationCycle } from "../../../scene/formation/AutoMovieRenderFormationCycle";
 import * as THREE from "three";
 
-import { buildLight } from "../../../../packages/render/src/internal/environment-lighting/buildLight";
-import { applySceneLightState } from "../../../../packages/render/src/internal/environment-lighting/applySceneLightState";
-import { createFilmIndirectStage } from "../../../../packages/render/src/internal/film-compositing/createFilmIndirectStage";
-import { disposeFilmIndirectStage } from "../../../../packages/render/src/internal/film-compositing/disposeFilmIndirectStage";
-import { occludeFilmIndirectStage } from "../../../../packages/render/src/internal/film-compositing/occludeFilmIndirectStage";
-import { exactPaletteMaterial } from "../../../../packages/render/src/internal/formation-instancing/exactPaletteMaterial";
-import type { PosedSkinnedMesh } from "../../../../packages/render/src/internal/skeletal-pose/PosedSkinnedMesh";
+import { buildLight } from "../../environment-lighting/buildLight";
+import { applySceneLightState } from "../../environment-lighting/applySceneLightState";
+import { createFilmIndirectStage } from "../../film-compositing/createFilmIndirectStage";
+import { disposeFilmIndirectStage } from "../../film-compositing/disposeFilmIndirectStage";
+import { occludeFilmIndirectStage } from "../../film-compositing/occludeFilmIndirectStage";
+import { exactPaletteMaterial } from "../../formation-instancing/exactPaletteMaterial";
+import type { PosedSkinnedMesh } from "../../skeletal-pose/PosedSkinnedMesh";
 
 /** Sample interiors on either side of the UV split, away from filtered edges. */
 export function checkRenderCoverage(): string[] {

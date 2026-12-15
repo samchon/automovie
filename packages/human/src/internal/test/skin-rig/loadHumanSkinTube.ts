@@ -1,11 +1,11 @@
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
-import { loadHumanCaptureSkin } from "../../../../packages/human/src/capture/loadHumanCaptureSkin";
-import type { IHumanSkinPreparationSpec } from "../../../../packages/human/src/internal/skin-rig/archive/IHumanSkinPreparationSpec";
-import { createHumanSkinTubeFace } from "../../../../packages/human/src/internal/test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../../../../packages/human/src/internal/test/skin-rig/createHumanSkinTubeFrames";
-import { createHumanSkinTubeMesh } from "../../../../packages/human/src/internal/test/skin-rig/createHumanSkinTubeMesh";
-import { createSyntheticHumanConstructionParams } from "../../../../packages/human/src/internal/test/skin-rig/createSyntheticHumanConstructionParams";
+import { loadHumanCaptureSkin } from "../../../capture/loadHumanCaptureSkin";
+import type { IHumanSkinPreparationSpec } from "../../skin-rig/archive/IHumanSkinPreparationSpec";
+import { createHumanSkinTubeFace } from "./createHumanSkinTubeFace";
+import { createHumanSkinTubeFrames } from "./createHumanSkinTubeFrames";
+import { createHumanSkinTubeMesh } from "./createHumanSkinTubeMesh";
+import { createSyntheticHumanConstructionParams } from "./createSyntheticHumanConstructionParams";
 
 /**
  * Prepare a named synthetic skin through the browser's capture host.

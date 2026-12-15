@@ -346,7 +346,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     const script: string = (
       await build({
         entryPoints: [
-          path.resolve(__dirname, "../../internal/skin/loadHumanSkinTube.ts"),
+          path.join(root, "src/internal/test/skin-rig/loadHumanSkinTube.ts"),
         ],
         platform: "browser",
         format: "iife",

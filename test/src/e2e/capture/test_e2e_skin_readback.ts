@@ -1,3 +1,4 @@
+import type { IWarmArchiveWebGL2Report } from "@automovie/config";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -5,7 +6,7 @@ import * as path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 
 import type { ISparseMorphWebGL2Report } from "../../internal/skin/ISparseMorphWebGL2Report";
-import type { IWarmArchiveWebGL2Report } from "../../internal/skin/IWarmArchiveWebGL2Report";
+import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 
 const WARM_MAX_ARCHIVE_BYTES: number = 15 * 1024 * 1024;
 const WARM_PAGE_URL: string = "http://127.0.0.1/__automovie_warm_skin.html";
@@ -149,9 +150,9 @@ export async function test_e2e_skin_readback(): Promise<void> {
     const warmScript: string = (
       await build({
         entryPoints: [
-          path.resolve(
-            __dirname,
-            "../../internal/skin/checkWarmArchiveWebGL2.ts",
+          path.join(
+            repositoryRoot(),
+            "packages/human/src/internal/test/skin-rig/checkWarmArchiveWebGL2.ts",
           ),
         ],
         platform: "browser",

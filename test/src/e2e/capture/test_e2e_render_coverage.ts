@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import * as path from "node:path";
 import { chromium, type Browser, type Page } from "playwright";
 
+import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
+
 /** Compare WebGL2 fragment coverage and transmission on the same software GPU. */
 export async function test_e2e_render_coverage(): Promise<void> {
   const content: string = (await build({
-    entryPoints: [path.resolve(__dirname, "../../internal/coverage/checkRenderCoverage.ts")],
+    entryPoints: [path.join(repositoryRoot(), "packages/render/src/internal/test/coverage/checkRenderCoverage.ts")],
     platform: "browser",
     format: "iife",
     globalName: "Coverage",

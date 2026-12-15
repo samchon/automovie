@@ -1,4 +1,4 @@
-import type { AutoMovieHumanParametricShape } from "@automovie/human";
+import type { AutoMovieHumanParametricShape } from "../../../skeleton/body/AutoMovieHumanParametricShape";
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
 /**

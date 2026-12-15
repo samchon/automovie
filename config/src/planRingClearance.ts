@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+interface IPlanPoint {
+  readonly x: number;
+  readonly z: number;
+}
 
 /**
  * The least plan (XZ) distance from segment a-b to any edge of a closed ring,
@@ -6,14 +9,14 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * floor, hole, flight and obstacle edges, independently of the planner.
  */
 export function planRingClearance(
-  ring: readonly IAutoMovieVector3[],
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
+  ring: readonly IPlanPoint[],
+  a: IPlanPoint,
+  b: IPlanPoint,
 ): number {
   let least: number = Infinity;
   for (let index: number = 0; index < ring.length; ++index) {
-    const c: IAutoMovieVector3 = ring[index]!;
-    const d: IAutoMovieVector3 = ring[(index + 1) % ring.length]!;
+    const c: IPlanPoint = ring[index]!;
+    const d: IPlanPoint = ring[(index + 1) % ring.length]!;
     if (crosses(a, b, c, d)) return 0;
     least = Math.min(
       least,
@@ -27,9 +30,9 @@ export function planRingClearance(
 }
 
 function pointSegment(
-  p: IAutoMovieVector3,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
+  p: IPlanPoint,
+  a: IPlanPoint,
+  b: IPlanPoint,
 ): number {
   const dx: number = b.x - a.x;
   const dz: number = b.z - a.z;
@@ -42,10 +45,10 @@ function pointSegment(
 }
 
 function crosses(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  c: IAutoMovieVector3,
-  d: IAutoMovieVector3,
+  a: IPlanPoint,
+  b: IPlanPoint,
+  c: IPlanPoint,
+  d: IPlanPoint,
 ): boolean {
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
@@ -54,9 +57,9 @@ function crosses(
  * Twice the signed area of triangle p, q, r in plan.
  */
 function side(
-  p: IAutoMovieVector3,
-  q: IAutoMovieVector3,
-  r: IAutoMovieVector3,
+  p: IPlanPoint,
+  q: IPlanPoint,
+  r: IPlanPoint,
 ): number {
   return (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
 }
