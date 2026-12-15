@@ -217,3 +217,96 @@ test("work-count guard: non-obstructed tongue contact checks admissibility once 
   assert.equal(base.fastCalls, base.vertexCount);
   assert.equal(doubled.fastCalls, doubled.vertexCount);
 });
+
+test("cached Cramer 3x3 inverse matches non-identity matrices and rejects singular skin matrices", (): void => {
+  const tongue: IAutoMovieMesh = {
+    positions: [0, 0, 0, 0.01, 0, 0, 0.015, 0, 0, 0.01, 0, 0.001],
+    normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+    indices: [0, 3, 1, 1, 3, 2],
+    uvs: null,
+    skin: null,
+  };
+  const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
+    prepareHumanSkinTargetShape({
+      positions: tongue.positions,
+      indices: tongue.indices!,
+      normals: tongue.normals!,
+    });
+  // Invertible non-identity 3x3 row-major matrix repeated per vertex:
+  // [[2, 0.25, -0.1], [0.15, 1.5, 0.2], [-0.05, 0.1, 1.25]]
+  const rowMajor: readonly number[] = [
+    2, 0.25, -0.1,
+    0.15, 1.5, 0.2,
+    -0.05, 0.1, 1.25,
+  ];
+  const matrices: Float64Array = new Float64Array(36);
+  for (let v: number = 0; v < 4; ++v)
+    for (let k: number = 0; k < 9; ++k) matrices[9 * v + k] = rowMajor[k]!;
+  const posed: Float64Array = Float64Array.from(tongue.positions);
+  const target: ReturnType<typeof fitHumanTongueContact> =
+    fitHumanTongueContact({
+      tongue,
+      name: "contact",
+      original: undefined,
+      carried: posed.slice(),
+      teeth: undefined,
+      tip: true,
+      posed,
+      vertices: [0, 1, 2, 3],
+      matrices,
+      point: [0.01, 0, 0],
+      target: [0.02, 0.005, 0],
+      radius: 0.01,
+      shape,
+      query: (p: readonly number[]): IAutoMovieSignedMeshQueryHit => ({
+        distance: Math.abs(0.04 - p[0]!),
+        signedDistance: 0.04 - p[0]!,
+        normal: [-1, 0, 0],
+        point: [0.04, p[1]!, p[2]!],
+        triangle: 0,
+        feature: "face",
+        boundary: false,
+      }),
+    });
+  // Forward-multiply stored rest-frame shift by M and verify it reproduces `posed - rest`.
+  for (let v: number = 0; v < 4; ++v) {
+    const sx: number = target.positions[3 * v]!;
+    const sy: number = target.positions[3 * v + 1]!;
+    const sz: number = target.positions[3 * v + 2]!;
+    const fx: number = rowMajor[0]! * sx + rowMajor[1]! * sy + rowMajor[2]! * sz;
+    const fy: number = rowMajor[3]! * sx + rowMajor[4]! * sy + rowMajor[5]! * sz;
+    const fz: number = rowMajor[6]! * sx + rowMajor[7]! * sy + rowMajor[8]! * sz;
+    assert.ok(Math.abs(fx - (posed[3 * v]! - tongue.positions[3 * v]!)) <= 1e-12);
+    assert.ok(Math.abs(fy - (posed[3 * v + 1]! - tongue.positions[3 * v + 1]!)) <= 1e-12);
+    assert.ok(Math.abs(fz - (posed[3 * v + 2]! - tongue.positions[3 * v + 2]!)) <= 1e-12);
+  }
+  // Singular matrix at vertex 1 must throw via the exact Math.hypot fallback.
+  const singular: Float64Array = matrices.slice();
+  singular.fill(0, 9, 18);
+  assert.throws((): void => {
+    fitHumanTongueContact({
+      tongue,
+      name: "contact",
+      original: undefined,
+      carried: Float64Array.from(tongue.positions),
+      teeth: undefined,
+      tip: true,
+      posed: Float64Array.from(tongue.positions),
+      vertices: [0, 1, 2, 3],
+      matrices: singular,
+      point: [0.01, 0, 0],
+      target: [0.02, 0.005, 0],
+      radius: 0.01,
+      shape,
+      query: (p: readonly number[]): IAutoMovieSignedMeshQueryHit => ({
+        distance: Math.abs(0.04 - p[0]!),
+        signedDistance: 0.04 - p[0]!,
+        normal: [-1, 0, 0],
+        point: [0.04, p[1]!, p[2]!],
+        triangle: 0,
+        feature: "face",
+        boundary: false,
+      }),
+    });
+  }, /Singular tongue skin at vertex 1/);
+});

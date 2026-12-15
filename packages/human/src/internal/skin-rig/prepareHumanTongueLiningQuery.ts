@@ -27,6 +27,7 @@ export function prepareHumanTongueLiningQuery(
     readonly key: object;
     readonly restPositions: ArrayLike<number>;
   },
+  deferRefit: boolean = false,
 ): IHumanTongueLiningQuery {
   let topology: IOpenSheetTopology | undefined =
     topologyCache === undefined
@@ -66,11 +67,11 @@ export function prepareHumanTongueLiningQuery(
   }: IOpenSheetTopology = topology;
 
   // Reusable per-pose geometric buffers refitted in O(F) per viseme.
-  // Per-triangle layout (28 doubles):
+  // Per-triangle layout (26 doubles):
   // [0..2] a, [3..5] b, [6..8] c, [9..11] ab, [12..14] ac,
   // [15..17] unit normal, [18] aa, [19] bb, [20] abac, [21] det,
-  // [22..24] bc (c - b), [25] len2_ab, [26] len2_bc, [27] len2_ca
-  const TRI_STRIDE: number = 28;
+  // [22..24] bc (c - b), [25] len2_bc
+  const TRI_STRIDE: number = 26;
   const triData: Float64Array = new Float64Array(TRI_STRIDE * triCount);
   const triBounds: Float64Array = new Float64Array(6 * triCount);
   const nodeBounds: Float64Array = new Float64Array(6 * totalNodes);
@@ -177,9 +178,7 @@ export function prepareHumanTongueLiningQuery(
       triData[dOff + 22] = bcx;
       triData[dOff + 23] = bcy;
       triData[dOff + 24] = bcz;
-      triData[dOff + 25] = aa;
-      triData[dOff + 26] = len2BC;
-      triData[dOff + 27] = bb;
+      triData[dOff + 25] = len2BC;
 
       const bo: number = 6 * t;
       triBounds[bo] = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx;
@@ -263,12 +262,24 @@ export function prepareHumanTongueLiningQuery(
       } else {
         const lb: number = 6 * nodeLeft[id]!;
         const rb: number = 6 * nodeRight[id]!;
-        nodeBounds[bo] = Math.min(nodeBounds[lb]!, nodeBounds[rb]!);
-        nodeBounds[bo + 1] = Math.min(nodeBounds[lb + 1]!, nodeBounds[rb + 1]!);
-        nodeBounds[bo + 2] = Math.min(nodeBounds[lb + 2]!, nodeBounds[rb + 2]!);
-        nodeBounds[bo + 3] = Math.max(nodeBounds[lb + 3]!, nodeBounds[rb + 3]!);
-        nodeBounds[bo + 4] = Math.max(nodeBounds[lb + 4]!, nodeBounds[rb + 4]!);
-        nodeBounds[bo + 5] = Math.max(nodeBounds[lb + 5]!, nodeBounds[rb + 5]!);
+        const l0: number = nodeBounds[lb]!;
+        const r0: number = nodeBounds[rb]!;
+        nodeBounds[bo] = l0 < r0 ? l0 : r0;
+        const l1: number = nodeBounds[lb + 1]!;
+        const r1: number = nodeBounds[rb + 1]!;
+        nodeBounds[bo + 1] = l1 < r1 ? l1 : r1;
+        const l2: number = nodeBounds[lb + 2]!;
+        const r2: number = nodeBounds[rb + 2]!;
+        nodeBounds[bo + 2] = l2 < r2 ? l2 : r2;
+        const l3: number = nodeBounds[lb + 3]!;
+        const r3: number = nodeBounds[rb + 3]!;
+        nodeBounds[bo + 3] = l3 > r3 ? l3 : r3;
+        const l4: number = nodeBounds[lb + 4]!;
+        const r4: number = nodeBounds[rb + 4]!;
+        nodeBounds[bo + 4] = l4 > r4 ? l4 : r4;
+        const l5: number = nodeBounds[lb + 5]!;
+        const r5: number = nodeBounds[rb + 5]!;
+        nodeBounds[bo + 5] = l5 > r5 ? l5 : r5;
       }
     }
   }
@@ -333,7 +344,10 @@ export function prepareHumanTongueLiningQuery(
     const nx: number = triData[dOff + 15]!;
     const ny: number = triData[dOff + 16]!;
     const nz: number = triData[dOff + 17]!;
-    const offset: number = (px - ax) * nx + (py - ay) * ny + (pz - az) * nz;
+    const pax: number = px - ax;
+    const pay: number = py - ay;
+    const paz: number = pz - az;
+    const offset: number = pax * nx + pay * ny + paz * nz;
     const offset2: number = offset * offset;
     // Every point on the triangle lies in its plane, so `d^2 >= offset^2`.
     // Guarded margin avoids dropping any exact boundary tie under FP rounding.
@@ -359,9 +373,8 @@ export function prepareHumanTongueLiningQuery(
     const u: number = (dab * bb - dac * abac) / det;
     const w: number = (dac * aa - dab * abac) / det;
     if (u > 0 && w > 0 && u + w < 1) {
-      const distance2: number = offset * offset;
-      if (distance2 < bestDist2 || (distance2 === bestDist2 && t < bestTri)) {
-        bestDist2 = distance2;
+      if (offset2 < bestDist2 || (offset2 === bestDist2 && t < bestTri)) {
+        bestDist2 = offset2;
         bestTri = t;
         bestFeature = "face";
         bestBoundary = false;
@@ -376,172 +389,109 @@ export function prepareHumanTongueLiningQuery(
       return;
     }
 
+    // Segment 0: a -> b
+    const ratio0: number = Math.max(
+      0,
+      Math.min(1, (pax * abx + pay * aby + paz * abz) / aa),
+    );
+    let cpx: number = ax + ratio0 * abx;
+    let cpy: number = ay + ratio0 * aby;
+    let cpz: number = az + ratio0 * abz;
+    const d0x: number = px - cpx;
+    const d0y: number = py - cpy;
+    const d0z: number = pz - cpz;
+    let nearest: number = d0x * d0x + d0y * d0y + d0z * d0z;
+    let winSeg: number = 0;
+    let winRatio: number = ratio0;
+
+    // Segment 1: b -> c
     const bx: number = triData[dOff + 3]!;
     const by: number = triData[dOff + 4]!;
     const bz: number = triData[dOff + 5]!;
-    const cx: number = triData[dOff + 6]!;
-    const cy: number = triData[dOff + 7]!;
-    const cz: number = triData[dOff + 8]!;
     const bcx: number = triData[dOff + 22]!;
     const bcy: number = triData[dOff + 23]!;
     const bcz: number = triData[dOff + 24]!;
-    const base: number = 3 * t;
-
-    let nearest: number = Infinity;
-    let cpx: number = 0;
-    let cpy: number = 0;
-    let cpz: number = 0;
-    let fnx: number = nx;
-    let fny: number = ny;
-    let fnz: number = nz;
-    let feature: IAutoMovieSignedMeshQueryHit["feature"] = "edge";
-    let boundary: boolean = false;
-
-    // Segment 0: a -> b
-    {
-      const ratio: number = Math.max(
-        0,
-        Math.min(
-          1,
-          ((px - ax) * abx + (py - ay) * aby + (pz - az) * abz) /
-            triData[dOff + 25]!,
-        ),
-      );
-      const rx: number = ax + ratio * abx;
-      const ry: number = ay + ratio * aby;
-      const rz: number = az + ratio * abz;
-      const dx: number = px - rx;
-      const dy: number = py - ry;
-      const dz: number = pz - rz;
-      const d2: number = dx * dx + dy * dy + dz * dz;
-      if (d2 < nearest) {
-        nearest = d2;
-        cpx = rx;
-        cpy = ry;
-        cpz = rz;
-        if (ratio === 0) {
-          const w0: number = triWelded[base]!;
-          fnx = vertexNormalRaw[3 * w0]!;
-          fny = vertexNormalRaw[3 * w0 + 1]!;
-          fnz = vertexNormalRaw[3 * w0 + 2]!;
-          feature = "vertex";
-          boundary = isRimVertex[w0] === 1;
-        } else if (ratio === 1) {
-          const w1: number = triWelded[base + 1]!;
-          fnx = vertexNormalRaw[3 * w1]!;
-          fny = vertexNormalRaw[3 * w1 + 1]!;
-          fnz = vertexNormalRaw[3 * w1 + 2]!;
-          feature = "vertex";
-          boundary = isRimVertex[w1] === 1;
-        } else {
-          const e0: number = triEdge[base]!;
-          fnx = edgeNormalRaw[3 * e0]!;
-          fny = edgeNormalRaw[3 * e0 + 1]!;
-          fnz = edgeNormalRaw[3 * e0 + 2]!;
-          feature = "edge";
-          boundary = isRimEdge[e0] === 1;
-        }
-      }
-    }
-
-    // Segment 1: b -> c
-    {
-      const ratio: number = Math.max(
-        0,
-        Math.min(
-          1,
-          ((px - bx) * bcx + (py - by) * bcy + (pz - bz) * bcz) /
-            triData[dOff + 26]!,
-        ),
-      );
-      const rx: number = bx + ratio * bcx;
-      const ry: number = by + ratio * bcy;
-      const rz: number = bz + ratio * bcz;
-      const dx: number = px - rx;
-      const dy: number = py - ry;
-      const dz: number = pz - rz;
-      const d2: number = dx * dx + dy * dy + dz * dz;
-      if (d2 < nearest) {
-        nearest = d2;
-        cpx = rx;
-        cpy = ry;
-        cpz = rz;
-        if (ratio === 0) {
-          const w1: number = triWelded[base + 1]!;
-          fnx = vertexNormalRaw[3 * w1]!;
-          fny = vertexNormalRaw[3 * w1 + 1]!;
-          fnz = vertexNormalRaw[3 * w1 + 2]!;
-          feature = "vertex";
-          boundary = isRimVertex[w1] === 1;
-        } else if (ratio === 1) {
-          const w2: number = triWelded[base + 2]!;
-          fnx = vertexNormalRaw[3 * w2]!;
-          fny = vertexNormalRaw[3 * w2 + 1]!;
-          fnz = vertexNormalRaw[3 * w2 + 2]!;
-          feature = "vertex";
-          boundary = isRimVertex[w2] === 1;
-        } else {
-          const e1: number = triEdge[base + 1]!;
-          fnx = edgeNormalRaw[3 * e1]!;
-          fny = edgeNormalRaw[3 * e1 + 1]!;
-          fnz = edgeNormalRaw[3 * e1 + 2]!;
-          feature = "edge";
-          boundary = isRimEdge[e1] === 1;
-        }
-      }
+    const ratio1: number = Math.max(
+      0,
+      Math.min(
+        1,
+        ((px - bx) * bcx + (py - by) * bcy + (pz - bz) * bcz) /
+          triData[dOff + 25]!,
+      ),
+    );
+    const r1x: number = bx + ratio1 * bcx;
+    const r1y: number = by + ratio1 * bcy;
+    const r1z: number = bz + ratio1 * bcz;
+    const d1x: number = px - r1x;
+    const d1y: number = py - r1y;
+    const d1z: number = pz - r1z;
+    const d1: number = d1x * d1x + d1y * d1y + d1z * d1z;
+    if (d1 < nearest) {
+      nearest = d1;
+      cpx = r1x;
+      cpy = r1y;
+      cpz = r1z;
+      winSeg = 1;
+      winRatio = ratio1;
     }
 
     // Segment 2: c -> a
-    {
-      const cax: number = -acx;
-      const cay: number = -acy;
-      const caz: number = -acz;
-      const ratio: number = Math.max(
-        0,
-        Math.min(
-          1,
-          ((px - cx) * cax + (py - cy) * cay + (pz - cz) * caz) /
-            triData[dOff + 27]!,
-        ),
-      );
-      const rx: number = cx + ratio * cax;
-      const ry: number = cy + ratio * cay;
-      const rz: number = cz + ratio * caz;
-      const dx: number = px - rx;
-      const dy: number = py - ry;
-      const dz: number = pz - rz;
-      const d2: number = dx * dx + dy * dy + dz * dz;
-      if (d2 < nearest) {
-        nearest = d2;
-        cpx = rx;
-        cpy = ry;
-        cpz = rz;
-        if (ratio === 0) {
-          const w2: number = triWelded[base + 2]!;
-          fnx = vertexNormalRaw[3 * w2]!;
-          fny = vertexNormalRaw[3 * w2 + 1]!;
-          fnz = vertexNormalRaw[3 * w2 + 2]!;
-          feature = "vertex";
-          boundary = isRimVertex[w2] === 1;
-        } else if (ratio === 1) {
-          const w0: number = triWelded[base]!;
-          fnx = vertexNormalRaw[3 * w0]!;
-          fny = vertexNormalRaw[3 * w0 + 1]!;
-          fnz = vertexNormalRaw[3 * w0 + 2]!;
-          feature = "vertex";
-          boundary = isRimVertex[w0] === 1;
-        } else {
-          const e2: number = triEdge[base + 2]!;
-          fnx = edgeNormalRaw[3 * e2]!;
-          fny = edgeNormalRaw[3 * e2 + 1]!;
-          fnz = edgeNormalRaw[3 * e2 + 2]!;
-          feature = "edge";
-          boundary = isRimEdge[e2] === 1;
-        }
-      }
+    const cx: number = triData[dOff + 6]!;
+    const cy: number = triData[dOff + 7]!;
+    const cz: number = triData[dOff + 8]!;
+    const cax: number = -acx;
+    const cay: number = -acy;
+    const caz: number = -acz;
+    const ratio2: number = Math.max(
+      0,
+      Math.min(1, ((px - cx) * cax + (py - cy) * cay + (pz - cz) * caz) / bb),
+    );
+    const r2x: number = cx + ratio2 * cax;
+    const r2y: number = cy + ratio2 * cay;
+    const r2z: number = cz + ratio2 * caz;
+    const d2x: number = px - r2x;
+    const d2y: number = py - r2y;
+    const d2z: number = pz - r2z;
+    const d2: number = d2x * d2x + d2y * d2y + d2z * d2z;
+    if (d2 < nearest) {
+      nearest = d2;
+      cpx = r2x;
+      cpy = r2y;
+      cpz = r2z;
+      winSeg = 2;
+      winRatio = ratio2;
     }
 
+    // Decode pseudonormal and rim flag only when this triangle beats `bestDist2`.
     if (nearest < bestDist2 || (nearest === bestDist2 && t < bestTri)) {
+      const base: number = 3 * t;
+      let fnx: number;
+      let fny: number;
+      let fnz: number;
+      let feature: IAutoMovieSignedMeshQueryHit["feature"];
+      let boundary: boolean;
+      if (winRatio === 0) {
+        const wIdx: number = triWelded[base + winSeg]!;
+        fnx = vertexNormalRaw[3 * wIdx]!;
+        fny = vertexNormalRaw[3 * wIdx + 1]!;
+        fnz = vertexNormalRaw[3 * wIdx + 2]!;
+        feature = "vertex";
+        boundary = isRimVertex[wIdx] === 1;
+      } else if (winRatio === 1) {
+        const wIdx: number = triWelded[base + (winSeg === 2 ? 0 : winSeg + 1)]!;
+        fnx = vertexNormalRaw[3 * wIdx]!;
+        fny = vertexNormalRaw[3 * wIdx + 1]!;
+        fnz = vertexNormalRaw[3 * wIdx + 2]!;
+        feature = "vertex";
+        boundary = isRimVertex[wIdx] === 1;
+      } else {
+        const eIdx: number = triEdge[base + winSeg]!;
+        fnx = edgeNormalRaw[3 * eIdx]!;
+        fny = edgeNormalRaw[3 * eIdx + 1]!;
+        fnz = edgeNormalRaw[3 * eIdx + 2]!;
+        feature = "edge";
+        boundary = isRimEdge[eIdx] === 1;
+      }
       bestDist2 = nearest;
       bestTri = t;
       bestFeature = feature;
@@ -556,8 +506,8 @@ export function prepareHumanTongueLiningQuery(
     }
   }
 
-  // Initialize once on rest positions so query is valid immediately.
-  refit(restPositions);
+  // Initialize once on rest positions unless the caller defers to its first `refit`.
+  if (!deferRefit) refit(restPositions);
 
   function searchNearest(px: number, py: number, pz: number): void {
     const ex: number = Math.max(

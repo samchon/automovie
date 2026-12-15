@@ -157,6 +157,8 @@ export function prepareHumanTongueContacts(
   const liningQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
     lining.positions,
     lining.indices!,
+    undefined,
+    true,
   );
   const targets: IAutoMovieMeshMorphTarget[] = [...(tongue.targets ?? [])];
   for (const [viseme, contact] of Object.entries(

@@ -50,7 +50,10 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
       if (input.teeth[i]! > carried[nearest]! && Math.abs(input.teeth[i + 2]!) < advance)
         crest = Math.max(crest, input.teeth[i + 1]! + clearance);
   // Scalar Cramer 3x3 solve matching `AutoMovieCoreSolidVector.solve3` bit-for-bit
-  // with zero per-vertex tuple allocations across consonant tongue contact baking.
+  // with zero per-vertex tuple allocations and cached `(x12, det)` across both
+  // position residual and posed-normal inverse calls.
+  const invCache: Float64Array = new Float64Array(4 * count);
+  const invCached: Uint8Array = new Uint8Array(count);
   function back(v: number, delta: readonly number[], out: number[]): void {
     const m: number = 9 * v;
     const c00: number = matrices[m]!;
@@ -65,16 +68,39 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
     const b0: number = delta[0]!;
     const b1: number = delta[1]!;
     const b2: number = delta[2]!;
-    const x12_0: number = c11 * c22 - c12 * c21;
-    const x12_1: number = c12 * c20 - c10 * c22;
-    const x12_2: number = c10 * c21 - c11 * c20;
-    const det: number = c00 * x12_0 + c01 * x12_1 + c02 * x12_2;
-    const size: number =
-      Math.hypot(c00, c01, c02) *
-      Math.hypot(c10, c11, c12) *
-      Math.hypot(c20, c21, c22);
-    if (Math.abs(det) <= 1e-14 * size)
-      throw new Error(`Singular tongue skin at vertex ${v}`);
+    const invOff: number = 4 * v;
+    let x12_0: number;
+    let x12_1: number;
+    let x12_2: number;
+    let det: number;
+    if (invCached[v] === 1) {
+      x12_0 = invCache[invOff]!;
+      x12_1 = invCache[invOff + 1]!;
+      x12_2 = invCache[invOff + 2]!;
+      det = invCache[invOff + 3]!;
+    } else {
+      x12_0 = c11 * c22 - c12 * c21;
+      x12_1 = c12 * c20 - c10 * c22;
+      x12_2 = c10 * c21 - c11 * c20;
+      det = c00 * x12_0 + c01 * x12_1 + c02 * x12_2;
+      const c0Sq: number = c00 * c00 + c01 * c01 + c02 * c02;
+      const c1Sq: number = c10 * c10 + c11 * c11 + c12 * c12;
+      const c2Sq: number = c20 * c20 + c21 * c21 + c22 * c22;
+      const prodSq: number = c0Sq * c1Sq * c2Sq;
+      if (!(prodSq > 0 && prodSq < 1e200 && det * det > 1e-26 * prodSq)) {
+        const size: number =
+          Math.hypot(c00, c01, c02) *
+          Math.hypot(c10, c11, c12) *
+          Math.hypot(c20, c21, c22);
+        if (Math.abs(det) <= 1e-14 * size)
+          throw new Error(`Singular tongue skin at vertex ${v}`);
+      }
+      invCache[invOff] = x12_0;
+      invCache[invOff + 1] = x12_1;
+      invCache[invOff + 2] = x12_2;
+      invCache[invOff + 3] = det;
+      invCached[v] = 1;
+    }
     const xb2_0: number = b1 * c22 - b2 * c21;
     const xb2_1: number = b2 * c20 - b0 * c22;
     const xb2_2: number = b0 * c21 - b1 * c20;
@@ -159,6 +185,7 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
     shift[i + 2] = p[2];
   }
   const heightFraction: number = Math.min(fraction, elevation);
+  const originalPositions: ArrayLike<number> | undefined = input.original?.positions;
   for (let v: number = 0; v < count; ++v) {
     const i: number = 3 * v;
     const sx: number = shift[i]!;
@@ -179,10 +206,18 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
     deltaScratch[1] = p[1] - posed[i + 1]!;
     deltaScratch[2] = p[2] - posed[i + 2]!;
     back(v, deltaScratch, solved);
-    for (let k: number = 0; k < 3; ++k) {
-      shift[i + k] = solved[k]! + (input.original?.positions[i + k] ?? 0);
-      posed[i + k] = p[k]!;
+    if (originalPositions !== undefined) {
+      shift[i] = solved[0]! + originalPositions[i]!;
+      shift[i + 1] = solved[1]! + originalPositions[i + 1]!;
+      shift[i + 2] = solved[2]! + originalPositions[i + 2]!;
+    } else {
+      shift[i] = solved[0]!;
+      shift[i + 1] = solved[1]!;
+      shift[i + 2] = solved[2]!;
     }
+    posed[i] = p[0];
+    posed[i + 1] = p[1];
+    posed[i + 2] = p[2];
   }
   const { positions, normals }: ReturnType<IHumanTongueContactFit["shape"]> = input.shape(
     shift,

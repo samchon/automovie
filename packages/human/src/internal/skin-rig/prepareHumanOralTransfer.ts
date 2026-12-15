@@ -205,11 +205,14 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
     }
   }
   const filteredShares: Float64Array = new Float64Array(size);
-  const normalizer: Float64Array = Float64Array.from(
-    density,
-    (d: number): number => d > 0 ? 0.5 / d : 0,
-  );
-  for (let j: number = 0; j < shares.length; ++j) shares[j]! *= normalizer[j]!;
+  const densityCount: number = density.length;
+  const normalizer: Float64Array = new Float64Array(densityCount);
+  for (let j: number = 0; j < densityCount; ++j) {
+    const d: number = density[j]!;
+    const inv: number = d > 0 ? 0.5 / d : 0;
+    normalizer[j] = inv;
+    shares[j] = shares[j]! * inv;
+  }
   for (let i: number = 0; i < size; ++i) {
     if (blend[i] === 0) continue;
     let share: number = 0;
@@ -222,8 +225,9 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
   // Pre-multiply grid cell offsets by 3 once and pack `nodes`/`blend` into
   // typed arrays so every channel `apply()` loop avoids boxed reads and multiplies.
   for (let k: number = 0; k < columns.length; ++k) columns[k] = 3 * columns[k]!;
-  const nodeIds: Int32Array = Int32Array.from(nodes);
-  const blendWeights: Float64Array = Float64Array.from(blend.slice(0, size));
+  const nodeIds: Int32Array = new Int32Array(nodes);
+  const blendWeights: Float64Array = new Float64Array(size);
+  for (let i: number = 0; i < size; ++i) blendWeights[i] = blend[i]!;
 
   const grid: Float64Array = new Float64Array(3 * density.length);
   const rigid: Float64Array = new Float64Array(3 * size);
@@ -231,15 +235,12 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
   const turned: number[] = [0, 0, 0];
   function apply(shift: Float64Array, turn?: (p: readonly number[], out: number[]) => void): void {
     grid.fill(0);
-    for (let i: number = 0; i < size; ++i) {
-      const v: number = nodeIds[i]!;
-      const vOff: number = 3 * v;
-      const rOff: number = 3 * i;
-      const ai: number = area[i]!;
-      let t0: number;
-      let t1: number;
-      let t2: number;
-      if (turn !== undefined) {
+    if (turn !== undefined) {
+      for (let i: number = 0; i < size; ++i) {
+        const v: number = nodeIds[i]!;
+        const vOff: number = 3 * v;
+        const rOff: number = 3 * i;
+        const ai: number = area[i]!;
         point[0] = positions[vOff]!;
         point[1] = positions[vOff + 1]!;
         point[2] = positions[vOff + 2]!;
@@ -251,25 +252,36 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
         rigid[rOff] = d0;
         rigid[rOff + 1] = d1;
         rigid[rOff + 2] = d2;
-        t0 = ai * (shift[vOff]! - jw * d0);
-        t1 = ai * (shift[vOff + 1]! - jw * d1);
-        t2 = ai * (shift[vOff + 2]! - jw * d2);
-      } else {
-        rigid[rOff] = 0;
-        rigid[rOff + 1] = 0;
-        rigid[rOff + 2] = 0;
-        t0 = ai * shift[vOff]!;
-        t1 = ai * shift[vOff + 1]!;
-        t2 = ai * shift[vOff + 2]!;
+        const t0: number = ai * (shift[vOff]! - jw * d0);
+        const t1: number = ai * (shift[vOff + 1]! - jw * d1);
+        const t2: number = ai * (shift[vOff + 2]! - jw * d2);
+        if (t0 === 0 && t1 === 0 && t2 === 0) continue;
+        const kEnd: number = count * (i + 1);
+        for (let k: number = count * i; k < kEnd; ++k) {
+          const j: number = columns[k]!;
+          const f: number = basis[k]!;
+          grid[j] = grid[j]! + f * t0;
+          grid[j + 1] = grid[j + 1]! + f * t1;
+          grid[j + 2] = grid[j + 2]! + f * t2;
+        }
       }
-      if (t0 === 0 && t1 === 0 && t2 === 0) continue;
-      const kEnd: number = count * (i + 1);
-      for (let k: number = count * i; k < kEnd; ++k) {
-        const j: number = columns[k]!;
-        const f: number = basis[k]!;
-        grid[j] = grid[j]! + f * t0;
-        grid[j + 1] = grid[j + 1]! + f * t1;
-        grid[j + 2] = grid[j + 2]! + f * t2;
+    } else {
+      for (let i: number = 0; i < size; ++i) {
+        const v: number = nodeIds[i]!;
+        const vOff: number = 3 * v;
+        const ai: number = area[i]!;
+        const t0: number = ai * shift[vOff]!;
+        const t1: number = ai * shift[vOff + 1]!;
+        const t2: number = ai * shift[vOff + 2]!;
+        if (t0 === 0 && t1 === 0 && t2 === 0) continue;
+        const kEnd: number = count * (i + 1);
+        for (let k: number = count * i; k < kEnd; ++k) {
+          const j: number = columns[k]!;
+          const f: number = basis[k]!;
+          grid[j] = grid[j]! + f * t0;
+          grid[j + 1] = grid[j + 1]! + f * t1;
+          grid[j + 2] = grid[j + 2]! + f * t2;
+        }
       }
     }
     for (let j: number = 0; j < normalizer.length; ++j) {
@@ -279,27 +291,50 @@ export function prepareHumanOralTransfer(input: IHumanOralTransferInput): IHuman
       grid[j3 + 1] = grid[j3 + 1]! * f;
       grid[j3 + 2] = grid[j3 + 2]! * f;
     }
-    for (let i: number = 0; i < size; ++i) {
-      const weight: number = blendWeights[i]!;
-      if (weight === 0) continue;
-      const v: number = nodeIds[i]!;
-      const vOff: number = 3 * v;
-      const rOff: number = 3 * i;
-      const share: number = filteredShares[i]!;
-      let x: number = share * rigid[rOff]!;
-      let y: number = share * rigid[rOff + 1]!;
-      let z: number = share * rigid[rOff + 2]!;
-      const kEnd: number = count * (i + 1);
-      for (let k: number = count * i; k < kEnd; ++k) {
-        const j: number = columns[k]!;
-        const f: number = basis[k]!;
-        x += f * grid[j]!;
-        y += f * grid[j + 1]!;
-        z += f * grid[j + 2]!;
+    if (turn !== undefined) {
+      for (let i: number = 0; i < size; ++i) {
+        const weight: number = blendWeights[i]!;
+        if (weight === 0) continue;
+        const v: number = nodeIds[i]!;
+        const vOff: number = 3 * v;
+        const rOff: number = 3 * i;
+        const share: number = filteredShares[i]!;
+        let x: number = share * rigid[rOff]!;
+        let y: number = share * rigid[rOff + 1]!;
+        let z: number = share * rigid[rOff + 2]!;
+        const kEnd: number = count * (i + 1);
+        for (let k: number = count * i; k < kEnd; ++k) {
+          const j: number = columns[k]!;
+          const f: number = basis[k]!;
+          x += f * grid[j]!;
+          y += f * grid[j + 1]!;
+          z += f * grid[j + 2]!;
+        }
+        shift[vOff] = shift[vOff]! + weight * (x - shift[vOff]!);
+        shift[vOff + 1] = shift[vOff + 1]! + weight * (y - shift[vOff + 1]!);
+        shift[vOff + 2] = shift[vOff + 2]! + weight * (z - shift[vOff + 2]!);
       }
-      shift[vOff] = shift[vOff]! + weight * (x - shift[vOff]!);
-      shift[vOff + 1] = shift[vOff + 1]! + weight * (y - shift[vOff + 1]!);
-      shift[vOff + 2] = shift[vOff + 2]! + weight * (z - shift[vOff + 2]!);
+    } else {
+      for (let i: number = 0; i < size; ++i) {
+        const weight: number = blendWeights[i]!;
+        if (weight === 0) continue;
+        const v: number = nodeIds[i]!;
+        const vOff: number = 3 * v;
+        let x: number = 0;
+        let y: number = 0;
+        let z: number = 0;
+        const kEnd: number = count * (i + 1);
+        for (let k: number = count * i; k < kEnd; ++k) {
+          const j: number = columns[k]!;
+          const f: number = basis[k]!;
+          x += f * grid[j]!;
+          y += f * grid[j + 1]!;
+          z += f * grid[j + 2]!;
+        }
+        shift[vOff] = shift[vOff]! + weight * (x - shift[vOff]!);
+        shift[vOff + 1] = shift[vOff + 1]! + weight * (y - shift[vOff + 1]!);
+        shift[vOff + 2] = shift[vOff + 2]! + weight * (z - shift[vOff + 2]!);
+      }
     }
   }
   function bind(write: (vertex: number, share: number) => void): void {

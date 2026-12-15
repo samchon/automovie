@@ -389,5 +389,20 @@ describe("prepareHumanTongueLiningQuery", (): void => {
     assert.throws((): void => {
       prepareHumanTongueLiningQuery(basePositions, [0, 1, 99]);
     });
+
+    // `deferRefit = true` skips the initial rest refit and matches eager refit after `refit(posed)`.
+    const deferredPosed: Float64Array = Float64Array.from([
+      0, 0, 0.25,
+      1, 0, 0.25,
+      1, 1, 0.25,
+      0, 1, 0.25,
+    ]);
+    const deferred: ReturnType<typeof prepareHumanTongueLiningQuery> =
+      prepareHumanTongueLiningQuery(basePositions, rawIndices, undefined, true);
+    deferred.refit(deferredPosed);
+    const hitDeferred: ReturnType<typeof deferred.query> = deferred.query([
+      0.5, 0.5, 0.75,
+    ]);
+    assert.deepEqual(hitDeferred, hit2b);
   });
 });
