@@ -177,6 +177,32 @@ export function preparePutDownPlan(
   warnings.push(...(refitted?.warnings ?? []));
   if (refitted?.success === false) return warnings.length === 0 ? refitted : { ...refitted, warnings };
   const primary: IPutDownWrist = refitted?.value ?? first;
+  // The arm keeps the configuration it carried the prop in.
+  const reference: IAutoMovieHumanLimbReference = prepareHumanLimbReference(
+    side === "left" ? "leftArm" : "rightArm",
+  )(context.entry.pose);
+  const reaches: ReturnType<
+    ReturnType<typeof prepareReachable>
+  > = prepareReachable(context, side)(bottom);
+  const closed: IAutoMovieMotionHumanPosture["joints"] =
+    prepareHumanGripFingers(side)(context.entry.pose);
+  const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
+    side,
+    "flat",
+  );
+  const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
+    side,
+    "relaxed",
+  );
+  const openAt: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape({ entry: closed, open: flat, closed: flat }, 1);
+  const returnShape: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape({ entry: flat, open: relaxed, closed: relaxed }, 1);
+  const feet: IAutoMovieMotionHumanEntryState.ISupport[] =
+    context.entry.supports.filter(
+      (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+        s.part === "leftFoot" || s.part === "rightFoot",
+    );
   const preferred: ReturnType<typeof planAt> = planAt(primary, [...warnings]);
   if (
     preferred.success || primary.alternatives === undefined ||
@@ -200,10 +226,6 @@ export function preparePutDownPlan(
     const { offset, bend, on, onto, attitude, chosen }: IPutDownWrist =
       laid;
 
-    // The arm keeps the configuration it carried the prop in.
-    const reference: IAutoMovieHumanLimbReference = prepareHumanLimbReference(
-      side === "left" ? "leftArm" : "rightArm",
-    )(context.entry.pose);
     const rotation: IAutoMovieQuaternion = chosen.rotation;
     const place: IAutoMovieVector3 = chosen.point;
 
@@ -288,9 +310,6 @@ export function preparePutDownPlan(
     const opened: number = down + opening.value;
     const duration: number = opened + back;
     const free: number = travel.free === undefined ? down : travel.free.carry;
-    const reaches: ReturnType<
-      ReturnType<typeof prepareReachable>
-    > = prepareReachable(context, side)(bottom);
     const admitStop: ReturnType<typeof prepareReachableStrikingRoll> | undefined =
       tool === undefined || targets.length === 0
         ? undefined
@@ -393,27 +412,8 @@ export function preparePutDownPlan(
     const returned: ReturnType<typeof prepareMotionIntervalProgress> =
       prepareMotionIntervalProgress(duration - back, duration);
     const planted: number = displacement === undefined ? down : opened;
-    const closed: IAutoMovieMotionHumanPosture["joints"] =
-      prepareHumanGripFingers(side)(context.entry.pose);
-    const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
-      side,
-      "flat",
-    );
-    const relaxed: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
-      side,
-      "relaxed",
-    );
-    const openAt: ReturnType<typeof preparePrehensionShape> =
-      preparePrehensionShape({ entry: closed, open: flat, closed: flat }, 1);
-    const returnShape: ReturnType<typeof preparePrehensionShape> =
-      preparePrehensionShape({ entry: flat, open: relaxed, closed: relaxed }, 1);
     const part: IAutoMovieMotionHumanContactWindow["part"] =
       side === "left" ? "leftHand" : "rightHand";
-    const feet: IAutoMovieMotionHumanEntryState.ISupport[] =
-      context.entry.supports.filter(
-        (s: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-          s.part === "leftFoot" || s.part === "rightFoot",
-      );
     const mounted: ReturnType<typeof preparePutDownTargetSeated> | undefined = onto === undefined
       ? undefined
       : preparePutDownTargetSeated(context, onto, rested);
