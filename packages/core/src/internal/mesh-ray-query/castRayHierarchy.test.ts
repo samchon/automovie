@@ -27,6 +27,26 @@ const EMPTY: IRayHierarchy = {
 };
 
 describe("castRayHierarchy", (): void => {
+  test("box and triangle tests consume one snapshot of the six ray coordinates", (): void => {
+    const ray: IAutoMovieMeshRayCaster = castRayHierarchy(TWIN);
+    let reads: number = 0;
+    function counted(coordinates: number[]): number[] {
+      return new Proxy(coordinates, {
+        get(target: number[], key: string | symbol, receiver: unknown): unknown {
+          if (key === "0" || key === "1" || key === "2") ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+    }
+    const origin: number[] = counted([0.25, 0.25, 2]);
+    const direction: number[] = counted([0, 0, -2]);
+    assert.equal(ray.nearest(origin, direction, 2), 2);
+    assert.equal(reads, 6);
+    direction[2] = 2;
+    assert.equal(ray.blocked(origin, direction, 2), false);
+    assert.equal(reads, 12);
+  });
+
   test("reports the travel and the lowest tied ordinal", (): void => {
     const ray: IAutoMovieMeshRayCaster = castRayHierarchy(TWIN);
     assert.deepEqual(ray.nearestHit([0.25, 0.25, 2], [0, 0, -1], Infinity), {

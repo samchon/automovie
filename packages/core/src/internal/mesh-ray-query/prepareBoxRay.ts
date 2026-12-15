@@ -1,4 +1,3 @@
-import { powBinary64 } from "../binary64/binary64Operations";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import type { IPreparedBoxRay } from "./IPreparedBoxRay";
 import { slabTravel } from "./slabTravel";
@@ -14,41 +13,38 @@ export function prepareBoxRay(
   minimum?: number,
 ): IPreparedBoxRay {
   const minimumTravel: number = minimum === undefined ? 0 : minimum;
+  const vx: number = direction[0]!;
+  const vy: number = direction[1]!;
+  const vz: number = direction[2]!;
   if (
     origin.length !== 3 ||
     direction.length !== 3 ||
-    (direction[0] === 0 && direction[1] === 0 && direction[2] === 0) ||
+    (vx === 0 && vy === 0 && vz === 0) ||
     minimumTravel < 0 ||
     minimumTravel > maximum
   )
     throw new Error(
       "A ray needs a three-coordinate origin, a nonzero direction and 0 <= minimum <= maximum.",
     );
-  const length: number = Math.hypot(
-    direction[0]!,
-    direction[1]!,
-    direction[2]!,
-  );
+  const length: number = Math.hypot(vx, vy, vz);
   const ox: number = origin[0]!;
   const oy: number = origin[1]!;
   const oz: number = origin[2]!;
-  let dx: number = direction[0]! / length;
-  let dy: number = direction[1]! / length;
-  let dz: number = direction[2]! / length;
-  if (
-    overflowsBinary64(length) ||
-    length < powBinary64(2, -1022)
-  ) {
+  let dx: number = vx / length;
+  let dy: number = vy / length;
+  let dz: number = vz / length;
+  const exceptional: boolean = overflowsBinary64(length) || length < 2.2250738585072014e-308;
+  if (exceptional) {
     // Binary64's smallest normal marks a representation regime, not an
     // admitted direction range: scale so one component has magnitude one.
     const scale: number = Math.max(
-      Math.abs(direction[0]!),
-      Math.abs(direction[1]!),
-      Math.abs(direction[2]!),
+      Math.abs(vx),
+      Math.abs(vy),
+      Math.abs(vz),
     );
-    const x: number = direction[0]! / scale;
-    const y: number = direction[1]! / scale;
-    const z: number = direction[2]! / scale;
+    const x: number = vx / scale;
+    const y: number = vy / scale;
+    const z: number = vz / scale;
     const scaledLength: number = Math.hypot(x, y, z);
     dx = x / scaledLength;
     dy = y / scaledLength;
@@ -96,5 +92,5 @@ export function prepareBoxRay(
     const start: number = Math.max(minimumTravel, near * (1 - guard));
     return start <= far * (1 + guard) ? start : null;
   }
-  return { dx, dy, dz, entry };
+  return { ox, oy, oz, vx, vy, vz, length: exceptional ? null : length, dx, dy, dz, entry };
 }

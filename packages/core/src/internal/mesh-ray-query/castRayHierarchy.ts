@@ -8,6 +8,7 @@ import type {
 import { powBinary64 } from "../binary64/binary64Operations";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { assertRayTrial } from "./assertRayTrial";
+import type { IPreparedBoxRay } from "./IPreparedBoxRay";
 import { prepareBoxRay } from "./prepareBoxRay";
 
 /** Share leaf tests across visibility, nearest and exhaustive queries. */
@@ -27,7 +28,8 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
     hits?: IAutoMovieDetailedMeshRayHit[],
   ): IAutoMovieMeshRayHit | IAutoMovieDetailedMeshRayHit | null {
     const minimumTravel: number = minimum === undefined ? 0 : minimum;
-    const { dx, dy, dz, entry } = prepareBoxRay(origin, direction, maximum, minimum);
+    const ray: IPreparedBoxRay = prepareBoxRay(origin, direction, maximum, minimum);
+    const { dx, dy, dz, entry }: IPreparedBoxRay = ray;
     const excluded: ReadonlySet<number> | undefined =
       options?.excludedTriangles;
     if (excluded !== undefined)
@@ -49,15 +51,23 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
       : Math.abs(dy) > Math.abs(dz) ? 1 : 2;
     const x: number = (z + 1) % 3;
     const y: number = (z + 2) % 3;
-    const ox: number = origin[x]!;
-    const oy: number = origin[y]!;
-    const oz: number = origin[z]!;
-    const scale: number = powBinary64(2, Math.min(1023, -Math.floor(Math.log2(Math.abs(direction[z]!)))));
-    const sx: number = direction[x]! * scale;
-    const sy: number = direction[y]! * scale;
-    const sz: number = direction[z]! * scale;
+    const ox: number = x === 0 ? ray.ox : x === 1 ? ray.oy : ray.oz;
+    const oy: number = y === 0 ? ray.ox : y === 1 ? ray.oy : ray.oz;
+    const oz: number = z === 0 ? ray.ox : z === 1 ? ray.oy : ray.oz;
+    const dominant: number = z === 0 ? ray.vx : z === 1 ? ray.vy : ray.vz;
+    const magnitude: number = Math.abs(dominant);
+    // Unit camera rays already have a dominant component in [1/sqrt(3), 1].
+    const scale: number = magnitude >= 0.5 && magnitude <= 1
+      ? 1
+      : powBinary64(2, Math.min(1023, -Math.floor(Math.log2(magnitude))));
+    const sx: number = (x === 0 ? ray.vx : x === 1 ? ray.vy : ray.vz) * scale;
+    const sy: number = (y === 0 ? ray.vx : y === 1 ? ray.vy : ray.vz) * scale;
+    const sz: number = dominant * scale;
     const normalZ: number = z === 0 ? dx : z === 1 ? dy : dz;
-    const determinantFloor: number = 1e-18 * Math.abs(sz) * Math.hypot(sx, sy, sz);
+    const scaledLength: number = ray.length === null
+      ? Math.hypot(sx, sy, sz)
+      : ray.length * scale;
+    const determinantFloor: number = 1e-18 * Math.abs(sz) * scaledLength;
     let best: number = maximum;
     let bestTriangle: number = Infinity;
     let bestA: number = 0;
