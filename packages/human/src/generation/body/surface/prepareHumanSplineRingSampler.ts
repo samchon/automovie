@@ -3,6 +3,7 @@ import {
   AutoMovieCoreLoftCoefficientSource,
   AutoMovieCoreLoftFrameSource,
   AutoMovieCoreLoftPoint,
+  AutoMovieCoreLoftReliefCompose,
   AutoMovieCoreLoftSection,
   AutoMovieCoreLoftSectionNative,
   AutoMovieCoreLoftViewRead,
@@ -34,13 +35,14 @@ import type { IHumanSplineRingSampler } from "./IHumanSplineRingSampler";
  * time so un-relieved wall stations never re-read chain metadata:
  * - When `directSource` and `directAxis` are supplied (the direct continuous
  *   view-source path retained by `AutoMovieCoreViewLoft.create`), solves each
- *   un-relieved conic chain ring in-place using precomputed `cos/sin` tables
+ *   conic chain ring in-place using precomputed `cos/sin` tables
  *   with zero per-phase heap allocations.
  * - For bare uniform periodic cubic B-spline chains without explicit section
  *   sources, evaluates the Hermite control row once into a reusable scratch
  *   buffer and writes world points directly via the precomputed 4-point
  *   periodic B-spline weights.
- * - Stations inside a relief span, inside a cap, or on non-admitted sections
+ * - Apply relief once per new point with a station-bound reader.
+ * - Stations inside a cap or on non-admitted sections
  *   fall back cleanly to `AutoMovieCoreLoftPoint.sampler`.
  */
 export function prepareHumanSplineRingSampler(
@@ -86,6 +88,37 @@ export function prepareHumanSplineRingSampler(
       if (station >= reliefStarts[r]! && station <= reliefEnds[r]!) return true;
     }
     return false;
+  }
+
+  function finishRing(
+    out: Float64Array,
+    station: number,
+    existingCoarse: Float64Array | undefined,
+    stride: number,
+  ): Float64Array {
+    if (!hasReliefAt(station)) return out;
+    const apply: ((
+      point: AutoMovieVector3Tuple,
+      phase: number,
+    ) => IAutoMovieResult<null, IAutoMovieGeometryError>) | null =
+      AutoMovieCoreLoftReliefCompose.preparePointStation(reliefs, station);
+    if (apply === null) return out;
+    const point: AutoMovieVector3Tuple = [0, 0, 0];
+    for (let j: number = 0; j < phaseCount; ++j) {
+      // Coarse entries are already in world space with relief applied.
+      if (existingCoarse !== undefined && stride > 1 && j % stride === 0)
+        continue;
+      const offset: number = 3 * j;
+      point[0] = out[offset]!;
+      point[1] = out[offset + 1]!;
+      point[2] = out[offset + 2]!;
+      if (!apply(point, phaseAngles[j]!).success)
+        return sampleFallback(station, existingCoarse, stride);
+      out[offset] = point[0];
+      out[offset + 1] = point[1];
+      out[offset + 2] = point[2];
+    }
+    return out;
   }
 
   function sampleFallback(
@@ -159,7 +192,6 @@ export function prepareHumanSplineRingSampler(
         if (
           station < minY ||
           station > maxY ||
-          hasReliefAt(station) ||
           AutoMovieCoreLoftCapSource.at(chain, station) !== null
         ) {
           return sampleFallback(station, existingCoarse, stride);
@@ -198,6 +230,10 @@ export function prepareHumanSplineRingSampler(
         const vz: number = frame.v[2];
         const out: Float64Array = new Float64Array(3 * phaseCount);
         const useStride: boolean = existingCoarse !== undefined && stride > 1;
+        // The native point reader solves at the phase wrapped into the
+        // section's own turn. At a relief window even a rounding change in
+        // this reduction can perturb a downstream intersection seed.
+        const relieved: boolean = hasReliefAt(station);
         let cursor: number = 0;
 
         for (let j: number = 0; j < phaseCount; ++j) {
@@ -241,8 +277,9 @@ export function prepareHumanSplineRingSampler(
           const arc: IAutoMovieViewChain.IArc = arcs[index]!;
           if (p > arc.span[1])
             return sampleFallback(station, existingCoarse, stride);
-          const dx: number = cosPhi[j]!;
-          const dy: number = sinPhi[j]!;
+          const wrapped: boolean = relieved && p !== phi;
+          const dx: number = wrapped ? Math.cos(p) : cosPhi[j]!;
+          const dy: number = wrapped ? Math.sin(p) : sinPhi[j]!;
           const p0x: number = arc.start[0];
           const p0y: number = arc.start[1];
           const ax: number = arc.control[0];
@@ -328,7 +365,7 @@ export function prepareHumanSplineRingSampler(
           out[off + 1] = oy + bestX * uy + bestY * vy;
           out[off + 2] = oz + bestX * uz + bestY * vz;
         }
-        return out;
+        return finishRing(out, station, existingCoarse, stride);
       },
     };
   }
@@ -396,7 +433,6 @@ export function prepareHumanSplineRingSampler(
       if (
         station < minY ||
         station > maxY ||
-        hasReliefAt(station) ||
         AutoMovieCoreLoftCapSource.at(chain, station) !== null
       ) {
         return sampleFallback(station, existingCoarse, stride);
@@ -513,7 +549,7 @@ export function prepareHumanSplineRingSampler(
         out[off + 1] = oy + lx * uy + lz * vy;
         out[off + 2] = oz + lx * uz + lz * vz;
       }
-      return out;
+      return finishRing(out, station, existingCoarse, stride);
     },
   };
 }

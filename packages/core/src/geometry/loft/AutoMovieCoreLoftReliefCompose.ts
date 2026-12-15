@@ -34,6 +34,23 @@ export namespace AutoMovieCoreLoftReliefCompose {
     return implementation.point(p, reliefs, s, t, collapsed);
   }
 
+  /**
+   * Bind the active reliefs at one station in millimetres.
+   *
+   * Apply the reader to each fresh world point and phase in radians. A null
+   * reader means the whole ring is outside all displacement windows.
+   */
+  export function preparePointStation(
+    reliefs: readonly IAutoMovieLoftRelief[],
+    station: number,
+    collapsed: boolean = false,
+  ): ((
+    point: AutoMovieVector3Tuple,
+    phase: number,
+  ) => IAutoMovieResult<null, IAutoMovieGeometryError>) | null {
+    return implementation.prepareReliefPointStation(reliefs, station, collapsed);
+  }
+
   /** Add relief value/phase data to fresh p/t vectors without station2. */
   export function phase(
     value: IPhaseValue,

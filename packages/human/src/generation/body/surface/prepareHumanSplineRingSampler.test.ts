@@ -131,6 +131,12 @@ describe("prepareHumanSplineRingSampler", (): void => {
           (2 * Math.PI * j) / coarseCount,
         );
         const off: number = 3 * j;
+        if (s === 45)
+          for (let axis: number = 0; axis < 3; ++axis)
+            assert.ok(
+              Object.is(fastCoarse[off + axis], expected[axis]),
+              `relief phase reduction changed coordinate ${axis} at ${j}`,
+            );
         assert.ok(
           Math.hypot(
             fastCoarse[off]! - expected[0],
@@ -260,6 +266,11 @@ describe("prepareHumanSplineRingSampler", (): void => {
       unRelieved.length,
       "direct fast path must invoke directAxis.at exactly once per un-relieved ring",
     );
+
+    axisCalls = 0;
+    for (const station of [40, 50, 45, 40]) directSampler.sample(station);
+    assert.equal(axisCalls, 4);
+    assert.equal(reliefPropReads, 0);
 
     // Bare spline chain (without section source): verify basis and order are read
     // once at prepare time with zero re-reads during sampling.
