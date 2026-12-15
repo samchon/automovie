@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
+import { qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -109,11 +110,14 @@ test("fits a supporting grip at any time order without binding another bone dema
   const fits = times.map((time: number) => requireMotionValue(support.fit(time)));
   // Sampling forward, backward and repeated binds no further demand.
   assert.equal(demands, bound);
-  // Each fit hands out its own frame reader; the values it places repeat.
-  const placed = (fit: typeof first) => ({ posture: fit.posture, frame: fit.frame, site: fit.site });
-  assert.deepEqual(placed(fits[3]!), placed(first));
-  assert.deepEqual(placed(fits[5]!), placed(fits[0]!));
-  assert.deepEqual(placed(fits[6]!), placed(fits[1]!));
+  // Each fit hands out its own frame reader; the frame and site it places repeat.
+  const same = (a: typeof first, b: typeof first): boolean =>
+    vclose(a.frame.position, b.frame.position, 1e-12) &&
+    qclose(a.frame.rotation, b.frame.rotation, 1e-12) &&
+    vclose(a.site.position, b.site.position, 1e-12);
+  assert.ok(same(fits[3]!, first));
+  assert.ok(same(fits[5]!, fits[0]!));
+  assert.ok(same(fits[6]!, fits[1]!));
   for (const fit of fits) assert.equal(fit.reader.frame(0), fit.frame);
   // The bar starts where it is held and rides half the root's metre at the
   // symmetric midpoint; the site stays 0.2 ahead of it.

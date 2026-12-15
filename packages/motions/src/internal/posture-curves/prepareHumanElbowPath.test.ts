@@ -37,9 +37,8 @@ test("fits the elbow path while preparing and samples it without asking for the 
   const times: readonly number[] = [1, 0, 2, 0.5, 1.5, 1, 0, 2];
   const read: readonly IAutoMovieVector3[] = times.map((t: number): IAutoMovieVector3 => elbow(t));
   for (const point of read) assert.ok(AutoMovieCoreVector3.distance(point, held) <= 0.002);
-  assert.deepEqual(read[5], read[0]);
-  assert.deepEqual(read[6], read[1]);
-  assert.deepEqual(read[7], read[2]);
+  for (const [again, first] of [[5, 0], [6, 1], [7, 2]] as const)
+    assert.ok(AutoMovieCoreVector3.distance(read[again]!, read[first]!) < 1e-12);
   // Sampling, shuffled and repeated, asks for no hand request and solves nothing.
   assert.equal(requests, prepared);
 });

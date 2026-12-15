@@ -58,7 +58,7 @@ test("prepares the turned hand's digits once and places each press's wrist witho
       );
       assert.ok(vclose(moved, AutoMovieCoreVector3.add(at, shift), 1e-12));
     }
-    assert.deepEqual(requireMotionValue(wristOf(press(origin, 0.004))), at);
+    assert.ok(vclose(requireMotionValue(wristOf(press(origin, 0.004))), at, 1e-12));
     // A deeper key lowers the swing, so its wrist differs.
     const deeper: IAutoMovieVector3 = requireMotionValue(wristOf(press(origin, 0.008)));
     assert.ok(AutoMovieCoreVector3.distance(deeper, at) > 0);

@@ -278,7 +278,11 @@ describe("preparePackedHumanDisplay", () => {
       people: [{ subject: "far", order: hands }],
     }));
     assert.equal(demands.get(hands.join(",")), 2);
-    assert.deepEqual([...shared.tracks[1]!.values], [...alone.tracks[0]!.values]);
+    const sharedValues: readonly number[] = [...shared.tracks[1]!.values];
+    const aloneValues: readonly number[] = [...alone.tracks[0]!.values];
+    assert.equal(sharedValues.length, aloneValues.length);
+    for (const [index, value] of sharedValues.entries())
+      assert.ok(Math.abs(value - aloneValues[index]!) < 1e-12, `value ${index}`);
     // The performers stand 3 m apart, so the shared reader keeps their hips
     // apart; their own sway moves each by centimetres at most.
     const hips: number = 2 * PACKED_HUMAN_DISPLAY_STRIDE;

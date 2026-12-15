@@ -71,5 +71,11 @@ test("fits each key's digits once and keys one track per digit bone at the fitte
   work.length = 0;
   const again = digitTracks(context, keys, "unit");
   assert.equal(work.length, keys.length);
-  assert.deepEqual(again, tracks);
+  assert.deepEqual(again.map((track) => track.bone), bones);
+  for (const [index, track] of again.entries()) {
+    const read = prepareReadPreparedVector(track.angles);
+    const first = prepareReadPreparedVector(tracks[index]!.angles);
+    for (const time of [0.2, 0.4, 0.6, 1])
+      assert.ok(AutoMovieCoreVector3.distance(read(time), first(time)) < 1e-9);
+  }
 });

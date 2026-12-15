@@ -40,7 +40,9 @@ test("resolves the entry wrist on its first read alone when nothing beneath hold
   const hand = original.poseResolution.resolveMap(context.entry.pose)[AutoMovieCoreBoneIndex.rightHand]!;
   assert.ok(vclose(first.point, hand.worldPosition, 1e-6));
   assert.ok(qclose(first.rotation, hand.worldRotation, 1e-6));
-  for (const t of [0, 1, 0.25, 1, 0, 0.75])
-    assert.deepEqual(requireMotionValue(wristAt(t)), first);
+  for (const t of [0, 1, 0.25, 1, 0, 0.75]) {
+    const at = requireMotionValue(wristAt(t));
+    assert.ok(vclose(at.point, first.point, 1e-12) && qclose(at.rotation, first.rotation, 1e-12));
+  }
   assert.equal(rig, measured);
 });

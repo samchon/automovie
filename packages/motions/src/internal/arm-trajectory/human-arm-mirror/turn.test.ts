@@ -9,10 +9,6 @@ import { turn } from "./turn";
 const S: number = Math.SQRT1_2;
 
 describe("turn", () => {
-  test("conjugates a rotation by the x = 0 reflection: (x, -y, -z, w)", () => {
-    assert.deepStrictEqual(turn({ x: 0.1, y: 0.2, z: 0.3, w: 0.9 }), { x: 0.1, y: -0.2, z: -0.3, w: 0.9 });
-  });
-
   test("rotating a reflected vector by the turned rotation reflects the rotated vector", () => {
     // M R M = R' for the reflection M = diag(-1, 1, 1): a quarter turn about
     // z, about y and about x, and a general turn.

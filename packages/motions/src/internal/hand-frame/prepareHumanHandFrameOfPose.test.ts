@@ -65,7 +65,7 @@ test("binds a hand surface's bone demand once and reads each later pose without 
     tip(pose);
   }
   assert.ok(!vclose(wrist(entry).point, wrist(bent).point, 1e-3));
-  assert.deepEqual(tip(bent), tip(bent));
+  assert.ok(!vclose(tip(entry).point, tip(bent).point, 1e-3));
   assert.equal(demands, bound);
   assert.equal(full, measured);
 });

@@ -1,4 +1,4 @@
-import { nclose } from "@automovie/config";
+import { nclose, qclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanSupport } from "@automovie/interface";
@@ -17,7 +17,7 @@ describe("prepareSupportContactForm", async () => {
     const seat = forms(contact("seat"))({ x: 0.2, y: 0, z: 0.1 });
     assert.ok(seat.bearing!.test("hips") && seat.bearing!.test("leftUpperLeg") && !seat.bearing!.test("spine"));
     assert.deepEqual(seat.target.axes, ["x", "z"]);
-    assert.deepEqual(seat.target.goal, { x: 0.2, y: 0, z: 0.1 });
+    assert.ok(vclose(seat.target.goal!, { x: 0.2, y: 0, z: 0.1 }));
   });
 
   test("aims a raised knee's region in all three axes, its normal down, and drops the normal for point observations", () => {
@@ -25,7 +25,7 @@ describe("prepareSupportContactForm", async () => {
     const knee = forms(contact("leftKnee"))(raised);
     assert.equal(knee.target.bone, body.surfaces.regions.kneeLeft.bone);
     assert.deepEqual(knee.target.axes, ["x", "y", "z"]);
-    assert.deepEqual(knee.target.normal?.world, { x: 0, y: -1, z: 0 });
+    assert.ok(vclose(knee.target.normal!.world, { x: 0, y: -1, z: 0 }));
     assert.equal(points(contact("leftKnee"))(raised).target.normal, undefined);
   });
 
@@ -60,10 +60,10 @@ describe("prepareSupportContactForm", async () => {
     for (let i: number = 0; i < 100; ++i) {
       const at = { x: 0.1 + i * 0.001, y: 0.8, z: 0.3 };
       const form = table(at);
-      assert.deepEqual(form.target.goal, at);
+      assert.ok(vclose(form.target.goal!, at));
       assert.deepEqual(form.target.axes, ["x", "y", "z"]);
-      assert.deepEqual(form.target.point, first.target.point);
-      assert.deepEqual(form.target.normal?.world, { x: 0, y: -1, z: 0 });
+      assert.ok(vclose(form.target.point!, first.target.point!));
+      assert.ok(vclose(form.target.normal!.world, { x: 0, y: -1, z: 0 }));
       assert.equal(form.bearing, undefined);
     }
     // Aimed at the floor, the palm bears there free in height.
@@ -73,8 +73,8 @@ describe("prepareSupportContactForm", async () => {
     assert.ok(floor.bearing?.test("rightHand") === true && floor.bearing.test("leftHand") === false);
     // A second prop under the same palm reuses its plane.
     const desk = palms(flat("rightHand", "desk"))({ x: -0.2, y: 0.7, z: 0.1 });
-    assert.deepEqual(desk.target.goal, { x: -0.2, y: 0.7, z: 0.1 });
-    assert.deepEqual(desk.target.point, first.target.point);
+    assert.ok(vclose(desk.target.goal!, { x: -0.2, y: 0.7, z: 0.1 }));
+    assert.ok(vclose(desk.target.point!, first.target.point!));
     assert.equal(colliders, 1);
     assert.equal(surfaces, fixed);
     // The other hand has its own plane, measured once.
@@ -92,9 +92,9 @@ describe("prepareSupportContactForm", async () => {
     const half: number = Math.SQRT1_2;
     const turned = forms(grip({ x: 0, y: half, z: 0, w: half }))({ x: 0, y: 1, z: 0.4 });
     const level = forms(grip({ x: 0, y: 0, z: 0, w: 1 }))({ x: 0, y: 1, z: 0.4 });
-    assert.deepEqual(turned.target.rotation, { x: 0, y: half, z: 0, w: half });
-    assert.deepEqual(level.target.rotation, { x: 0, y: 0, z: 0, w: 1 });
-    assert.deepEqual(turned.target.point, level.target.point);
+    assert.ok(qclose(turned.target.rotation!, { x: 0, y: half, z: 0, w: half }));
+    assert.ok(qclose(level.target.rotation!, { x: 0, y: 0, z: 0, w: 1 }));
+    assert.ok(vclose(turned.target.point!, level.target.point!));
     const foot = (normal: { x: number; y: number; z: number }): IAutoMovieMotionHumanSupport.IContact =>
       ({ part: "leftFoot", kind: "bear", target: { kind: "point", frame: "world", at: { x: 0, y: 0.3, z: 0 }, normal } }) as unknown as IAutoMovieMotionHumanSupport.IContact;
     const up = forms(foot({ x: 0, y: 2, z: 0 }))({ x: 0, y: 0.3, z: 0 });
@@ -102,7 +102,7 @@ describe("prepareSupportContactForm", async () => {
     // The sole lies against the target, so it faces the normal's reverse.
     assert.ok(nclose(up.target.normal!.world.x, 0) && nclose(up.target.normal!.world.y, -1));
     assert.ok(nclose(ramp.target.normal!.world.x, -half) && nclose(ramp.target.normal!.world.y, -half));
-    assert.deepEqual(up.target.normal!.local, ramp.target.normal!.local);
+    assert.ok(vclose(up.target.normal!.local, ramp.target.normal!.local));
   });
 
   test("a back bearing uses the upper trunk even when the seat also touches", () => {

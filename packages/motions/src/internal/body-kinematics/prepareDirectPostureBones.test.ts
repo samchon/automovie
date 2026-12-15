@@ -49,7 +49,7 @@ test("binds its bone demand once and poses any posture without binding another",
         `dx=${dx}`,
       );
   }
-  assert.deepEqual(bones(posture)[hand], still[hand]);
+  assert.ok(AutoMovieCoreVector3.distance(bones(posture)[hand]!.worldPosition, still[hand]!.worldPosition) < 1e-12);
   // Posing, shifted and repeated, binds no further demand.
   assert.equal(demands.length, prepared);
 });

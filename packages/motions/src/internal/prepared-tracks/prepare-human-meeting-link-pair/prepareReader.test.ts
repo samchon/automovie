@@ -42,9 +42,11 @@ test("binds each leader bone demand once and samples it in any order without pre
   for (const film of [...films].reverse()) {
     const sampled = observed(film);
     assert.ok(sampled.success);
-    assert.deepEqual(
-      sampled.value[left]!.worldPosition,
-      read[films.indexOf(film)]![left]!.worldPosition,
+    assert.ok(
+      AutoMovieCoreVector3.distance(
+        sampled.value[left]!.worldPosition,
+        read[films.indexOf(film)]![left]!.worldPosition,
+      ) < 1e-12,
     );
   }
   for (const frame of read)

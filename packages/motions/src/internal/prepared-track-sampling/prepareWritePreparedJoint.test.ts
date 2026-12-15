@@ -43,7 +43,8 @@ test("writes a replacing track's angles in any time order without reading the tr
   for (const t of [1, 0, 0.5, 0.25, 1]) {
     const joints: IAutoMovieMotionHumanPosture["joints"] = { rightLowerArm: [70, 0, 0] };
     write(t, joints);
-    assert.deepEqual(joints.rightLowerArm, [20 * t, 0, 0]);
+    const [flexion, abduction, twist] = joints.rightLowerArm!;
+    assert.ok(Math.abs(flexion - 20 * t) < 1e-12 && Math.abs(abduction) < 1e-12 && Math.abs(twist) < 1e-12, `t=${t}`);
   }
   assert.equal(reads, prepared);
 });

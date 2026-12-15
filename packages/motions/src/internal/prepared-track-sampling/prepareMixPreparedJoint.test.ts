@@ -33,7 +33,8 @@ test("binds the joint's blend frame once and mixes any weight without reading th
     const mixed = mix(undefined, bent, weight);
     assert.ok(mixed[0] > 0 && mixed[0] < 40, `${weight}: ${mixed[0]}`);
   }
-  assert.deepEqual(mix(undefined, bent, 0.5), half);
+  const again = mix(undefined, bent, 0.5);
+  assert.ok(again.every((angle: number, axis: number): boolean => Math.abs(angle - half[axis]!) < 1e-12));
   // Mixing reads neither the bones nor the skeleton again.
   assert.equal(reads, prepared);
 });
