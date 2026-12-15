@@ -243,6 +243,15 @@ export function preparePart(
   const value: IOperateDrivePart = {
     prop: at.subject,
     contact: contactId,
+    ...(kind === "hinge" && contact.kind === "handle" &&
+      (contact.grip === "hook" || contact.grip === "power" ||
+        (contact.grip === undefined && contact.symmetry === "round")) &&
+      contact.aperture !== undefined
+      ? {
+          gripRadius: contact.aperture / 2,
+          ...(contact.length === undefined ? {} : { gripLength: contact.length }),
+        }
+      : {}),
     articulation,
     base,
     amount,

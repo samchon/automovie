@@ -14,6 +14,7 @@ import {
 } from "../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
+import { fitHumanHandleAxis } from "./fitHumanHandleAxis";
 import type {
   IHumanHandTargetEmitter as ITargetEmitter,
 } from "./IHumanHandTargetEmitter";
@@ -45,13 +46,24 @@ export function prepareHumanHandMovingTarget(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   options: IAutoMovieMotionHumanTarget.IHand = {},
+  gripRadius?: number,
+  gripLength?: number,
 ): IHumanHandTargetPrepareMovingResult {
   const fixed: IAutoMovieMotionHumanTarget.IHand = structuredClone(options);
   const surface: IAutoMovieMotionHumanHand.Surface = fixed.surface ?? "palm";
   const shape: IAutoMovieMotionHumanHand.Shape = fixed.shape ?? "relaxed";
-  const local: IAutoMovieMotionHumanHand.IFrame = structuredClone(
+  const socket: IAutoMovieMotionHumanHand.IFrame = structuredClone(
     humanHandPrepareOffset(body, side, surface, shape)(),
   );
+  // The grip socket is the centre of a stock handle. Keep its skin
+  // contact fixed when the articulated handle has another radius.
+  const local: IAutoMovieMotionHumanHand.IFrame =
+    surface !== "grip" || gripRadius === undefined
+      ? socket
+      : {
+          ...socket,
+          point: fitHumanHandleAxis(body, side, socket, gripRadius, gripLength),
+        };
   const orient: ReturnType<typeof prepareOriented> = prepareOriented(
     prepareHumanHandAlignment(local),
   );
@@ -62,6 +74,7 @@ export function prepareHumanHandMovingTarget(
     side,
     surface,
     shape,
+    local.point,
   );
   const assemble: ReturnType<typeof prepareAssembleHumanHandTarget> =
     prepareAssembleHumanHandTarget(body, side, fixed, surface, shape, emit);
@@ -82,6 +95,7 @@ export function prepareHumanHandMovingTarget(
     };
   };
   return {
+    emit,
     frame,
     target: (
       posture: IPosture,
@@ -130,6 +144,7 @@ type HumanHandTargetPrepareMovingPlace = "point" | "normal";
  * The record of `IHumanHandTargetPrepareMovingResult`'s site.
  */
 type IHumanHandTargetPrepareMovingResult = {
+  emit: ITargetEmitter;
   frame: (
     posture: IPosture,
     normal: IAutoMovieVector3,

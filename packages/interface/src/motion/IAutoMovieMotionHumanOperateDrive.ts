@@ -51,6 +51,12 @@ export namespace IAutoMovieMotionHumanOperateDrive {
     /** The contact the hand takes. */
     contact: string;
 
+    /** Radius in metres of a round or hooked handle with a declared diameter. */
+    gripRadius?: number;
+
+    /** Length in metres of the handle axis centred on the contact. */
+    gripLength?: number;
+
     /** The articulation the contact moves with. */
     articulation: string;
 

@@ -132,6 +132,7 @@ import { resolveHumanoidSurfaceMedian } from "../internal/humanoid-surfaces/reso
 import { resolveHumanoidSurfaceMirrored } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceMirrored";
 import { resolveHumanoidSurfaceRayed } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceRayed";
 import { resolveHumanoidSurfaceTwin } from "../internal/humanoid-surfaces/resolveHumanoidSurfaceTwin";
+import { GRIP_RADIUS } from "../internal/humanoid-surfaces/GRIP_RADIUS";
 import { resolveHumanoidSurfaces } from "../internal/humanoid-surfaces/resolveHumanoidSurfaces";
 import { prepareAddJointMotions as prepareAddJointMotionsOwner } from "../internal/joint-motions/prepareAddJointMotions";
 import type { IClamp } from "../internal/joint-rom/IClamp";
@@ -1088,6 +1089,9 @@ export namespace AutoMovieCoreKinematics {
    * of the body against itself (`AutoMovieCoreFilmTolerance.SELF`).
    */
   export const HUMANOID_SKIN_GIVE: number = HUMANOID_SKIN_GIVEOwner;
+
+  /** Radius in metres from the skin at the middle knuckle to either stock grip socket. */
+  export const HUMANOID_GRIP_RADIUS: number = GRIP_RADIUS;
 
   /**
    * The three bones of a handed digit, from the hand outward.
