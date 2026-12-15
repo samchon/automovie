@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
+import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import { addRenderShaderPatch } from "./addRenderShaderPatch";
 import { readMaterialShaderPatches } from "./readMaterialShaderPatches";
 
@@ -11,6 +12,87 @@ function patch(key: string): IAutoMovieRenderMaterialShaderPatch {
 }
 
 describe("addRenderShaderPatch", (): void => {
+  test("keeps all compiled tables and the previous patch when a replacement throws", (): void => {
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const renderers: THREE.WebGLRenderer[] = [
+      {} as THREE.WebGLRenderer,
+      {} as THREE.WebGLRenderer,
+    ];
+    const failure: Error = new Error("rejected revision");
+    const original: IAutoMovieRenderMaterialShaderPatch = {
+      key: "shade",
+      apply(shader: IAutoMovieRenderMaterialShaderSource): void {
+        shader.uniforms.tint = { value: 7 };
+      },
+    };
+    try {
+      addRenderShaderPatch(material, original);
+      const tables: Array<Record<string, THREE.IUniform>> = renderers.map(
+        (renderer: THREE.WebGLRenderer): Record<string, THREE.IUniform> => {
+          const shader: THREE.WebGLProgramParametersWithUniforms = {
+            vertexShader: "", fragmentShader: "", uniforms: {},
+          } as THREE.WebGLProgramParametersWithUniforms;
+          shader.uniforms.gain = { value: 1 };
+          shader.uniforms.depth = { value: 2 };
+          material.onBeforeCompile(shader, renderer);
+          return shader.uniforms;
+        },
+      );
+      const before: Array<Record<string, THREE.IUniform>> = tables.map(
+        (table: Record<string, THREE.IUniform>): Record<string, THREE.IUniform> => ({ ...table }),
+      );
+      const sequence: readonly IAutoMovieRenderMaterialShaderPatch[] = readMaterialShaderPatches(material);
+      const version: number = material.version;
+      const cacheKey: () => string = material.customProgramCacheKey;
+      const compile: THREE.MeshBasicMaterial["onBeforeCompile"] = material.onBeforeCompile;
+      let calls: number = 0;
+      assert.throws(
+        (): void => addRenderShaderPatch(material, {
+          key: "shade", revision: "broken",
+          apply(shader: IAutoMovieRenderMaterialShaderSource): void {
+            shader.uniforms.gain!.value = 9;
+            delete shader.uniforms.depth;
+            shader.uniforms.partial = { value: 3 };
+            if (++calls === 2) throw failure;
+          },
+        }),
+        (error: unknown): boolean => error === failure,
+      );
+      assert.equal(calls, 2);
+      assert.equal(material.version, version);
+      assert.equal(material.customProgramCacheKey, cacheKey);
+      assert.equal(material.customProgramCacheKey(), "shade");
+      assert.equal(material.onBeforeCompile, compile);
+      assert.equal(readMaterialShaderPatches(material), sequence);
+      assert.equal(sequence[0], original);
+      for (const [index, table] of tables.entries()) {
+        assert.equal(table.gain, before[index]!.gain);
+        assert.equal(table.gain!.value, 1);
+        assert.equal(table.depth, before[index]!.depth);
+        assert.equal(table.tint, before[index]!.tint);
+        assert.equal(table.tint!.value, 7);
+        assert.equal(Object.hasOwn(table, "partial"), false);
+      }
+      addRenderShaderPatch(material, {
+        key: "shade", revision: "recovered",
+        apply(shader: IAutoMovieRenderMaterialShaderSource): void {
+          shader.uniforms.gain!.value = 4;
+          shader.uniforms.next = { value: 5 };
+        },
+      });
+      for (const [index, table] of tables.entries()) {
+        assert.equal(table.gain, before[index]!.gain);
+        assert.equal(table.gain!.value, 4);
+        assert.equal(table.depth, before[index]!.depth);
+        assert.equal(table.next!.value, 5);
+        assert.equal(Object.hasOwn(table, "tint"), false);
+      }
+      assert.equal(renderers.length, calls);
+    } finally {
+      material.dispose();
+    }
+  });
+
   test("rebinds a returning revision on the last table of each renderer", (): void => {
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
     const left: THREE.WebGLRenderer = {} as THREE.WebGLRenderer;

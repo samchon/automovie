@@ -23,18 +23,35 @@ export function addRenderShaderPatch(
   ];
   const key: string = patches.map(shaderPatchKey).join("+");
   // On A -> B -> cached A, WebGLRenderer.getProgram keeps B's table.
-  // Replace the patch cells on each renderer's latest table.
+  // Stage every renderer before publishing any changes. A later patch can throw
+  // even after an earlier renderer accepted the entire sequence.
+  const publish: Array<() => void> = [];
   for (const binding of SHADER_BINDINGS.get(material) ?? []) {
     const uniforms: IAutoMovieRenderMaterialShaderSource["uniforms"] | undefined =
       binding.uniforms.deref();
     if (uniforms === undefined || binding.renderer.deref() === undefined) continue;
-    for (const name of binding.added) delete uniforms[name];
-    binding.added = bindShaderUniforms({
+    const staged: IAutoMovieRenderMaterialShaderSource["uniforms"] = { ...uniforms };
+    for (const name of binding.added) delete staged[name];
+    // Isolate writes to existing cells without cloning textures or other GPU resources.
+    for (const [name, cell] of Object.entries(staged)) staged[name] = { ...cell };
+    const retained: IAutoMovieRenderMaterialShaderSource["uniforms"] = { ...staged };
+    const added: string[] = bindShaderUniforms({
       vertexShader: binding.vertexShader,
       fragmentShader: binding.fragmentShader,
-      uniforms,
+      uniforms: staged,
     }, patches);
+    publish.push((): void => {
+      for (const name of Object.keys(uniforms))
+        if (!Object.hasOwn(staged, name)) delete uniforms[name];
+      for (const [name, cell] of Object.entries(staged)) {
+        if (cell !== retained[name]) uniforms[name] = cell;
+        else if (!Object.is(uniforms[name]!.value, cell.value))
+          uniforms[name]!.value = cell.value;
+      }
+      binding.added = added;
+    });
   }
+  for (const commit of publish) commit();
   MATERIAL_SHADER_PATCHES.set(material, patches);
   material.onBeforeCompile = compileRenderShaderPatches;
   material.customProgramCacheKey = (): string => key;
