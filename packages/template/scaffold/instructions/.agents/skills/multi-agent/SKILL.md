@@ -7,4 +7,4 @@ description: Checks worker departures and resumes unfinished production work.
 
 | Read | To |
 | --- | --- |
-| [Continuing](continuing.md) | Check departures and resume unfinished work |
+| [Continuing](continuing.md) | Resume a Claude Code subagent that stopped mid-task |
