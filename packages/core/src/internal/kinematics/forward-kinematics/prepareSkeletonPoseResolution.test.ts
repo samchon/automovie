@@ -279,6 +279,128 @@ describe("prepareSkeletonPoseResolution", () => {
     );
   });
 
+  /**
+   * The rig snapshots the skeleton once, so later demands, readings, overlays
+   * and samples never read it again. Each sample admits every authored angle
+   * of a reachable joint exactly once; an unreachable record may be skipped.
+   * A reading and an overlay take their source angles once, then answer from
+   * the snapshot.
+   */
+  test("prepares the skeleton once and reads each authored angle once per sample", () => {
+    function watched<T extends object>(value: T, read: (key: string) => void): T {
+      const out: T = {} as T;
+      for (const [key, field] of Object.entries(value))
+        Object.defineProperty(out, key, {
+          enumerable: true,
+          get: (): unknown => {
+            read(key);
+            return field;
+          },
+        });
+      return out;
+    }
+    let rigReads: number = 0;
+    const plain: IAutoMovieSkeleton = backbone();
+    plain.bones.push(link("leftHand", "hips", transform(-1)));
+    const skeleton: IAutoMovieSkeleton = watched(
+      {
+        ...plain,
+        bones: plain.bones.map(
+          (bone: IAutoMovieBone): IAutoMovieBone =>
+            watched(bone, (): void => {
+              ++rigReads;
+            }),
+        ),
+      },
+      (): void => {
+        ++rigReads;
+      },
+    );
+    const rig = prepareSkeletonPoseResolution(skeleton);
+    assert.ok(rigReads > 0, "preparation reads the skeleton");
+    rigReads = 0;
+
+    const angles: Map<string, number> = new Map();
+    function counted(
+      bone: AutoMovieHumanoidBone,
+      values: Partial<Omit<IAutoMovieJointPose, "bone">>,
+      tag: string = bone,
+    ): IAutoMovieJointPose {
+      return watched(joint(bone, values), (key: string): void => {
+        if (key === "bone") return;
+        const name: string = `${tag}.${key}`;
+        angles.set(name, (angles.get(name) ?? 0) + 1);
+      });
+    }
+    function reads(tag: string, key: string): number {
+      return angles.get(`${tag}.${key}`) ?? 0;
+    }
+    const keys = ["flexion", "abduction", "twist"] as const;
+    function at(twist: number): IAutoMoviePose {
+      return {
+        skeleton: "backbone",
+        joints: [
+          counted("spine", { twist }),
+          counted("leftFoot", { flexion: 10 }),
+        ],
+        root: transform(3),
+      };
+    }
+    const demand = rig.prepareBones(["head"]);
+    const ends = rig.prepareBones(["leftHand", "head"]);
+    const overlay = rig.preparePose(at(90), ["head"]);
+    const { head } = BONE_INDEX;
+    // Spine twists of +-90 degrees swing the 2 m head offset to -+z; zero
+    // leaves it along +x. The root stands at x = 3 and the spine at y = 2.
+    for (const [twist, x, z] of [
+      [90, 3, -2],
+      [-90, 3, 2],
+      [0, 5, 0],
+      [90, 3, -2],
+    ] as const) {
+      const sample: IAutoMoviePose = at(twist);
+      for (const [name, read] of [
+        ["resolveMap", () => rig.resolveMap(sample)[head]],
+        ["resolve", () => rig.resolve(sample)[2]],
+        ["demand", () => demand.resolve(sample)[0]],
+        ["ends", () => ends.map(sample)[head]],
+      ] as const) {
+        angles.clear();
+        position(read()?.worldPosition, x, 2, z);
+        for (const key of keys) {
+          assert.equal(reads("spine", key), 1, `${name} spine.${key}`);
+          assert.ok(reads("leftFoot", key) <= 1, `${name} leftFoot.${key}`);
+        }
+      }
+      angles.clear();
+      const reading = rig.read(sample);
+      for (const key of keys) assert.equal(reads("spine", key), 1, `read spine.${key}`);
+      angles.clear();
+      const row: number = reading.index("head");
+      position(demand.read(reading)[head]?.worldPosition, x, 2, z);
+      position(ends.read(reading)[head]?.worldPosition, x, 2, z);
+      position(reading.position(row, { x: 0, y: 0, z: 0 }), x, 2, z);
+      position(reading.bone(row).worldPosition, x, 2, z);
+      assert.equal(angles.size, 0, "a reading answers from its snapshot");
+
+      // The overlay's source holds a +90 degree spine twist. An edit replaces it.
+      const edit: IAutoMovieJointPose = counted("spine", { twist }, "edit");
+      position(overlay.resolve([edit])[0]?.worldPosition, x, 2, z);
+      position(overlay.resolve([])[0]?.worldPosition, 3, 2, -2);
+      for (const key of keys) {
+        assert.equal(reads("edit", key), 1, `overlay edit.${key}`);
+        assert.equal(reads("spine", key), 0, `overlay source spine.${key}`);
+      }
+    }
+    assert.equal(rigReads, 0, "no demand, reading, overlay or sample rereads the skeleton");
+
+    // A changed rest needs a new rig; the prepared one keeps its snapshot.
+    plain.bones[0]!.rest.translation.x = 4;
+    const neutral: IAutoMoviePose = { skeleton: "backbone", joints: [], root: null };
+    position(prepareSkeletonPoseResolution(plain).resolveMap(neutral)[head]?.worldPosition, 4, 2, 0);
+    position(rig.resolveMap(neutral)[head]?.worldPosition, 2, 2, 0);
+  });
+
   test("skips unreachable bones and resolves an empty rootless rig", () => {
     const unreachable = link("leftHand", "leftUpperArm", transform(4));
     const skeleton = backbone();

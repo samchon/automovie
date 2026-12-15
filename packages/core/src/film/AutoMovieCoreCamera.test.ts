@@ -1392,6 +1392,67 @@ describe("AutoMovieCoreCamera.prepareResolveCameraAt", (): void => {
       }
   });
 
+  /**
+   * Preparation owns copies of the authored clip. Samples in any order read no
+   * clip or track field again, so a later edit to the authored keys leaves the
+   * reader unchanged until the clip is prepared again.
+   */
+  test("reads the authored clip only while preparing and samples from its own copies", (): void => {
+    let reads: number = 0;
+    function watched<T extends object>(value: T): T {
+      const out: T = {} as T;
+      for (const [key, field] of Object.entries(value))
+        Object.defineProperty(out, key, {
+          enumerable: true,
+          get: (): unknown => {
+            ++reads;
+            return field;
+          },
+        });
+      return out;
+    }
+    const live: IAutoMovieCamera = camera();
+    const times: number[] = [1.5, -0.25, 0, 2, 1, 0.25, -2, 1.25, 4, 0.1, 1.5];
+    for (const mode of ["step", "linear", "cubicspline"] as const)
+      for (const loop of ["none", "repeat", "mirror"] as const) {
+        const authored: IAutoMovieClip = move(mode, loop, [0.25, 1.5, 2]);
+        reads = 0;
+        const read: ReturnType<typeof prepareResolveCameraAt> =
+          AutoMovieCoreCamera.prepareResolveCameraAt(
+            live.transform,
+            watched({ ...authored, tracks: authored.tracks.map(watched) }),
+            live.id,
+          );
+        assert.ok(reads > 0, "preparation reads the clip");
+        reads = 0;
+        const full: ReturnType<typeof AutoMovieCoreSequence.prepareSampleClip> =
+          AutoMovieCoreSequence.prepareSampleClip(move(mode, loop, [0.25, 1.5, 2]));
+        const before: IAutoMovieResolvedCamera[] = times.map(read);
+        assert.equal(reads, 0, `${mode} ${loop} samples reread the clip`);
+        for (const [i, t] of times.entries()) {
+          const sample: IAutoMovieSampledChannel[] = full.sample(t);
+          assert.ok(vclose(before[i]!.position, {
+            x: sample[2]!.value[0]!,
+            y: sample[2]!.value[1]!,
+            z: sample[2]!.value[2]!,
+          }, 0), `${mode} ${loop} position at ${t}`);
+        }
+        for (const track of authored.tracks) {
+          track.values.fill(99);
+          track.times.reverse();
+        }
+        assert.deepEqual(times.map(read), before, `${mode} ${loop} keeps its copies`);
+        assert.equal(reads, 0);
+        for (const track of authored.tracks) track.times.reverse();
+        // Every edited key holds 99, so a linear or step reader holds 99 too.
+        const edited: IAutoMovieResolvedCamera =
+          AutoMovieCoreCamera.prepareResolveCameraAt(live.transform, authored, live.id)(1);
+        assert.notDeepEqual(edited.position, before[4]!.position);
+        if (mode !== "cubicspline")
+          assert.ok(vclose(edited.position, { x: 99, y: 99, z: 99 }, 0));
+      }
+  });
+
   test("borrows missing components and still normalizes a non-null clip with no matches", (): void => {
     const base: IAutoMovieCamera["transform"] = camera().transform;
     const clip: IAutoMovieClip = move("linear", "none");

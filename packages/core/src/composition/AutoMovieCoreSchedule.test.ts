@@ -50,6 +50,61 @@ describe("AutoMovieCoreSchedule.prepareAdvanceGrid", (): void => {
     ]);
     assert.match(refused.errors[0]!.reason, /negative/);
   });
+
+  /**
+   * The gallop asks steps 1, 2, 4, ... until one fails, then halves the last
+   * doubling. With k certified instants after `at`, it asks floor(log2 k) + 2
+   * gallop bounds and at most floor(log2 k) halving bounds, one bound for
+   * k = 0. Certifying through the grid end asks ceil(log2(end - at)) + 1. The
+   * count depends on k alone while the last doubling stays inside the grid, so
+   * the instants beyond it cost nothing, and the answer matches a scan of every
+   * instant.
+   */
+  test("asks a logarithmic number of bounds independent of the grid beyond the answer", (): void => {
+    let calls: number = 0;
+    function travel(from: number, to: number): number {
+      ++calls;
+      return to - from;
+    }
+    function scan(at: number, end: number, margin: number): number {
+      if (margin <= 0) return at + 1;
+      for (let j: number = at + 1; j <= end; ++j)
+        if (!(j - at < margin)) return j;
+      return end + 1;
+    }
+    function bound(certified: number): number {
+      return certified === 0 ? 1 : 2 * Math.floor(Math.log2(certified)) + 2;
+    }
+    const near: ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid> =
+      AutoMovieCoreSchedule.prepareAdvanceGrid(128, travel);
+    const far: ReturnType<typeof AutoMovieCoreSchedule.prepareAdvanceGrid> =
+      AutoMovieCoreSchedule.prepareAdvanceGrid(1_000_000, travel);
+    for (const margin of [37, 0.5, 5, 1.5, 1, 20, 5])
+      for (const at of [0, 7, 0]) {
+        const answers: number[] = [];
+        const counts: number[] = [];
+        for (const [advance, end] of [[near, 128], [far, 1_000_000], [near, 128]] as const) {
+          calls = 0;
+          const got: ReturnType<typeof advance> = advance(at, margin);
+          assert.ok(got.success);
+          assert.equal(got.value, scan(at, end, margin), `margin ${margin} from ${at}`);
+          answers.push(got.value);
+          counts.push(calls);
+        }
+        const certified: number = answers[0]! - at - 1;
+        assert.ok(counts[0]! <= bound(certified), `${counts[0]} bounds for ${certified}`);
+        assert.deepEqual(counts, [counts[0], counts[0], counts[0]], "unread instants cost nothing");
+      }
+    for (const [advance, end] of [[near, 128], [far, 1_000_000]] as const) {
+      calls = 0;
+      assert.deepEqual(advance(0, Infinity), { success: true, value: end + 1 });
+      assert.ok(calls <= Math.ceil(Math.log2(end)) + 1, `${calls} bounds to the end ${end}`);
+    }
+    calls = 0;
+    assert.deepEqual(far(5, 0), { success: true, value: 6 });
+    assert.deepEqual(far(1_000_000, 5), { success: true, value: 1_000_001 });
+    assert.equal(calls, 0, "no margin and the grid end need no bound");
+  });
 });
 
 describe("AutoMovieCoreSchedule.checkLegality", (): void => {
@@ -194,6 +249,82 @@ describe("AutoMovieCoreSchedule.prepareEvaluate", (): void => {
         { a: "reach", b: "dodge" },
       ), "halfway through the turn the nod starts");
     assert.deepEqual(evaluate(2), expected(2, [], { a: "nod", b: "dodge" }), "after everything the later index wins a shared end");
+  });
+
+  /**
+   * Preparation places every entry's subject once. Samples read the entry
+   * spans but never the schedule's entry list or a subject name again, in any
+   * order. Renaming a subject needs a new preparation and moves its state.
+   */
+  test("places subjects once and samples in any order without reading them again", (): void => {
+    let subjects: number = 0;
+    let lists: number = 0;
+    function entry(
+      index: number,
+      subject: string,
+      start: number,
+      end: number,
+      state?: string,
+    ): IAutoMovieScheduleEntry {
+      return {
+        index,
+        get subject(): string {
+          ++subjects;
+          return subject;
+        },
+        intent: { subject, capability: "act" },
+        start,
+        end,
+        ...(state === undefined ? {} : { state }),
+      };
+    }
+    function schedule(nodder: string): IAutoMovieSchedule {
+      const entries: IAutoMovieScheduleEntry[] = [
+        entry(0, "a", 0, 1, "reach"),
+        entry(1, "b", 0.5, 0.75, "dodge"),
+        entry(2, "b", 0.75, 1),
+        entry(3, "a", 1, 1.5, "turn"),
+        entry(4, nodder, 1.25, 1.5, "nod"),
+      ];
+      return {
+        get entries(): IAutoMovieScheduleEntry[] {
+          ++lists;
+          return entries;
+        },
+        end: 1.5,
+      };
+    }
+    function read(
+      instant: IAutoMovieEvaluateSchedule.IInstant,
+    ): [number[][], Record<string, unknown>] {
+      return [
+        instant.active.map(
+          ({ entry: { index }, local, ratio }: IAutoMovieEvaluateSchedule.IActive): number[] =>
+            [index, local, ratio],
+        ),
+        instant.states,
+      ];
+    }
+    const evaluate: ReturnType<typeof AutoMovieCoreSchedule.prepareEvaluate> =
+      AutoMovieCoreSchedule.prepareEvaluate(schedule("a"));
+    assert.equal(lists, 1);
+    assert.ok(subjects >= 5, "every entry's subject is placed");
+    subjects = 0;
+    lists = 0;
+    const answers: Record<number, [number[][], Record<string, unknown>]> = {
+      0: [[[0, 0, 0]], {}],
+      1: [[[3, 0, 0]], { a: "reach", b: "dodge" }],
+      1.25: [[[3, 0.25, 0.5], [4, 0, 0]], { a: "reach", b: "dodge" }],
+      2: [[], { a: "nod", b: "dodge" }],
+    };
+    for (const t of [2, 1, 1.25, 0, 1.25, 2, 1, 0])
+      assert.deepEqual(read(evaluate(t)), answers[t], `at ${t} s`);
+    assert.equal(subjects, 0, "samples reuse the placed subjects");
+    assert.equal(lists, 0, "samples reuse the captured entries");
+    assert.deepEqual(
+      read(AutoMovieCoreSchedule.prepareEvaluate(schedule("c"))(2)),
+      [[], { a: "turn", b: "dodge", c: "nod" }],
+    );
   });
 });
 
