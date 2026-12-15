@@ -27,6 +27,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -38,7 +39,6 @@ import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../../action-placement/human-s
 import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { prepareHumanArmMoveMove } from "../../arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../../arm-targeting/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
 import { trajectoryArmAtPace } from "../../arm-trajectory/trajectoryArmAtPace";
 import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
 import type { IPreparedBall } from "../../ballStrike/human-ball/IPreparedBall";
@@ -80,6 +80,7 @@ import { prepareCatchChestward } from "./prepareCatchChestward";
 import { prepareCatchClock } from "./prepareCatchClock";
 import { prepareCatchGave } from "./prepareCatchGave";
 import { prepareCatchPocketPoint } from "./prepareCatchPocketPoint";
+import { catchGloveOrigin } from "./catchGloveOrigin";
 
 /**
  * Prepare a fitted reception and carry the ball into the hold.
@@ -243,7 +244,38 @@ export function planCatchObject(
       fix: "stand on the throw's path, or aim the throw at the catcher",
     }, context.offset + contact, meet), { warnings });
 
-  const travel: number = prepareHumanTimingAimed(2 * radius)(distance);
+  const sides: AutoMovieHumanSide[] =
+    (context.params.hands ?? "two") === "two"
+      ? ["left", "right"]
+      : [AutoMovieMotionHumanDominance.hand(context, context.params.hand)];
+  const pocketRead: ReturnType<typeof prepareCatchGlovePocket> | undefined =
+    context.params.glove === undefined
+      ? undefined
+      : prepareCatchGlovePocket(context, context.params.glove, sides);
+  if (pocketRead?.success === false) return withContactWarnings(pocketRead, { warnings });
+  const pocket: IAutoMovieVector3 | undefined = pocketRead?.value;
+  // Time the longer approach in the carrier frame. The arm already has
+  // a displayed pose at entry, often well below the receiving shoulder.
+  const readHands: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    sides.map((side): AutoMovieHumanoidBone => `${side}Hand`),
+  );
+  const entryHands: IAutoMovieResolvedBones = readHands(context.entry.pose);
+  const receiving: IAutoMovieVector3 = carried(meet, 0, context.entry.posture);
+  let approach: number = distance;
+  for (const side of sides) {
+    const hand: IAutoMovieResolvedBone = entryHands[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
+    const palm: IAutoMovieVector3 = humanHandPrepareOffset(body, side, "palm", "relaxed")().point;
+    const start: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      hand.worldPosition,
+      AutoMovieCoreQuaternion.rotateVector(
+        hand.worldRotation,
+        pocket === undefined ? palm : AutoMovieCoreVector3.add(palm, pocket),
+      ),
+    );
+    approach = Math.max(approach, AutoMovieCoreVector3.distance(start, receiving));
+  }
+  const travel: number = prepareHumanTimingAimed(2 * radius)(approach);
   // The give's length and time, this catcher's at this catch.
   const giveLength: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: CATCH_GIVE });
@@ -309,16 +341,6 @@ export function planCatchObject(
     origin: ZERO,
     yaw: spherical ? standing.yaw : frame.yaw,
   })(LEFT);
-  const sides: AutoMovieHumanSide[] =
-    (context.params.hands ?? "two") === "two"
-      ? ["left", "right"]
-      : [AutoMovieMotionHumanDominance.hand(context, context.params.hand)];
-  const pocketRead: ReturnType<typeof prepareCatchGlovePocket> | undefined =
-    context.params.glove === undefined
-      ? undefined
-      : prepareCatchGlovePocket(context, context.params.glove, sides);
-  if (pocketRead?.success === false) return withContactWarnings(pocketRead, { warnings });
-  const pocket: IAutoMovieVector3 | undefined = pocketRead?.value;
   const resolveBefore = prepareResolveHumanPosture(body);
   const reachingFrom: IAutoMovieMotionHumanPosture | undefined =
     reach <= 0 ? undefined : prepared === undefined
@@ -328,10 +350,9 @@ export function planCatchObject(
     reachingFrom === undefined
       ? context.entry.pose
       : resolveBefore(reachingFrom).pose;
-  const entryBones: IAutoMovieResolvedBones = preparePoseBones(
-    body,
-    sides.map((side): AutoMovieHumanoidBone => `${side}Hand`),
-  )(reachPose);
+  const entryBones: IAutoMovieResolvedBones = reachingFrom === undefined
+    ? entryHands
+    : readHands(reachPose);
   const pocketPoint = prepareCatchPocketPoint(pocket);
   const chestward = prepareCatchChestward(body, sides, radius);
   // Two palms side by side on the side the ball arrives into, thumbs
@@ -716,11 +737,14 @@ export function planCatchObject(
       sides.length !== 2 || spherical
         ? undefined
         : prepareHumanPalmOnSpherePlace(radius + support, turning(side));
-    // The palm target a pocketed catch is corrected through.
-    const corrected =
-      pocket === undefined
-        ? undefined
-        : prepareHumanArmTargetTarget(body, side, "palm", "relaxed");
+    // Roll the hand around the pocket itself. A palm target corrected
+    // before fitting moves the pocket again when the wrist turns.
+    const pocketOffset: IAutoMovieVector3 | undefined = pocket === undefined
+      ? undefined
+      : AutoMovieCoreVector3.add(
+          humanHandPrepareOffset(body, side, "palm", shape)().point,
+          pocket,
+        );
     return (values: readonly number[]): ICatchGrip => {
       const moved: IHumanPalmOnSpherePlace =
         place === undefined ? at : place(at, values[0]!, values[1]!);
@@ -740,7 +764,7 @@ export function planCatchObject(
         outward,
         reach: radius + support,
         prepared,
-        corrected,
+        pocketOffset,
         meeting0: prepared(standing, meet).rotation,
       };
     };
@@ -752,7 +776,7 @@ export function planCatchObject(
     outward,
     reach,
     prepared,
-    corrected,
+    pocketOffset,
     meeting0,
   }: ICatchGrip): (
     posture: IAutoMovieMotionHumanPosture,
@@ -783,11 +807,7 @@ export function planCatchObject(
       );
       const target: IAutoMovieMotionHumanArmTarget.ITarget =
         rotation === undefined ? placed : { ...placed, rotation };
-      if (corrected === undefined) return target;
-      return corrected({
-        ...target,
-        point: pocketPoint(back, target.rotation),
-      });
+      return pocketOffset === undefined ? target : { ...target, offset: pocketOffset };
     };
   }
   // A hand's move at the family's values. The chest-catch finish of two
@@ -898,11 +918,12 @@ export function planCatchObject(
       sides.length === 2
         ? finished(side, shape, chestward(standing), finger)
         : undefined;
-    const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    const palm: IAutoMovieMotionHumanArmTarget.IOrigin =
       prepareHumanArmTargetOrigin(body, side, "palm")(entryBones, {
         origin: (reachingFrom ?? context.entry.posture).root,
         yaw: (reachingFrom ?? context.entry.posture).yaw,
       });
+    const origin: IAutoMovieMotionHumanArmTarget.IOrigin = catchGloveOrigin(palm, pocket);
     return (values: readonly number[]): IAutoMovieMotionHumanPrimitive => {
       const held: ICatchGrip = grip(values);
       const aimed = prepareAimed(held);
@@ -1195,7 +1216,7 @@ export function planCatchObject(
   const traces: readonly AutoMovieHumanSide[] = spherical ? ["left"] : sides;
   for (const side of traces) {
     composed = trajectoryArmAtPace(
-      { body, entry: spherical ? context.entry : { pose: before(side) } },
+      { body, entry: { pose: spherical ? reachPose : before(side) } },
       composed,
       side,
       span,

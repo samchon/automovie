@@ -31,16 +31,7 @@ export function prepareUseToolTarget(
   posture: IAutoMovieMotionHumanPosture,
   t: number,
 ) => IAutoMovieMotionHumanArmTarget.ITarget {
-  const { cycle, amplitude, ready, recover, edge, phaseAt, bend } = prepared;
-
-  // The bend at each knot, solved once on the entry's trunk.
-  const solved: IAutoMovieVector3[] = Array.from(
-    { length: KNOTS },
-    (_: unknown, j: number): IAutoMovieVector3 => {
-      const at: ReturnType<IToolTargetInput["cycle"]> = cycle(j / KNOTS);
-      return bend(at, j === 0);
-    },
-  );
+  const { cycle, amplitude, ready, recover, edge, phaseAt, bends: solved } = prepared;
   const h: number = 1 / KNOTS;
   const times: number[] = solved.map(
     (_: IAutoMovieVector3, j: number): number => j * h,

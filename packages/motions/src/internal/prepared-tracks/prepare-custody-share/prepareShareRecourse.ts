@@ -1,20 +1,27 @@
-import { AutoMovieCoreRigidTransform } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
-import type { IShareHolder } from "./IShareHolder";
 import type { IShareReachKey } from "./IShareReachKey";
 import type { IShareRecourse } from "./IShareRecourse";
+import { nearestShareWrist } from "./nearestShareWrist";
 import { prepareShareLean } from "./prepareShareLean";
 import { prepareShareReach } from "./prepareShareReach";
 
@@ -30,9 +37,28 @@ export function prepareShareRecourse({
     props.recourse ?? (Array.isArray(defaults?.value)
       ? defaults.value as readonly IAutoMovieMotionHumanDefault.Recourse[] : []);
   if (ladder.length === 0) return initial;
+  const shoulders: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body, ["leftUpperArm", "rightUpperArm"],
+  );
   const keys: readonly IShareReachKey[] = setup.local.flatMap(
     (holder: typeof setup.local[number], index: number): IShareReachKey[] => {
       const times: readonly number[] = holder.times;
+      const { site, side } = holder;
+      const axis: IAutoMovieVector3 | undefined =
+        props.approach === "together" && !holder.startsHeld &&
+        holder.freedom === undefined && site.symmetry === "round" &&
+        (site.grip ?? "power") === "power"
+          ? AutoMovieCoreQuaternion.rotateVector(site.frame.rotation, { x: 1, y: 0, z: 0 })
+          : undefined;
+      function target(time: number): IAutoMovieRigidTransform {
+        const { frame, pose } = setup.at(time);
+        const { wrist, contact } = bindings[index]!;
+        const placed: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(frame)(wrist);
+        return axis === undefined ? placed : nearestShareWrist(
+          placed, contact, AutoMovieCoreQuaternion.rotateVector(frame.rotation, axis),
+          shoulders(pose)[AutoMovieCoreBoneIndex[`${side}UpperArm`]]!.worldPosition,
+        );
+      }
       return times.map((time: number, i: number): IShareReachKey => ({
         side: holder.side,
         time,
@@ -42,9 +68,7 @@ export function prepareShareRecourse({
           effector: { type: "hand", side: holder.side, surface: "wrist" },
           target: {
             type: "world",
-            transform: AutoMovieCoreRigidTransform.prepareCompose(setup.at(time).frame)(
-              bindings[index]!.wrist,
-            ),
+            transform: target(time),
           },
           align: "frame",
           track: "frozen",
@@ -52,28 +76,50 @@ export function prepareShareRecourse({
       }));
     },
   );
-  const requested: number = Number(
-    initial.errors[0]?.axis.match(/^holders\[(\d+)\]/)?.[1],
-  );
-  const side: AutoMovieHumanSide = setup.local.find(
-    (holder: IShareHolder): boolean => holder.index === requested,
-  )?.side ?? setup.local[0]!.side;
-  const needs: readonly IShareReachKey[] = keys.filter(
-    (key: IShareReachKey): boolean => key.side === side,
-  );
+  // Which hand reports first depends on inspection order. A lower grip
+  // can determine the squat even when the upper one reports first.
+  const needs = new Map<AutoMovieHumanSide, IShareReachKey[]>();
+  for (const key of keys) {
+    if (!needs.has(key.side)) needs.set(key.side, []);
+    needs.get(key.side)!.push(key);
+  }
   for (const rung of ladder) {
-    const prepared: ReturnType<typeof prepareShareReach> = rung === "lean"
-      ? prepareShareLean(context, keys)
-      : prepareShareReach(context, props.phases.end, needs, side, rung);
-    if (!prepared.success) {
-      if (prepared.errors.every(({ kind }) => kind === "reach")) continue;
-      return prepared;
+    if (rung === "lean") {
+      const result: ReturnType<typeof admit> = admit(prepareShareLean(context, keys));
+      if (result !== undefined) return result;
+      continue;
     }
-    const body: IAutoMovieMotionHumanPreparedPart = prepared.value;
-    if (body.tracks.length === 0) continue;
+    for (const [side, goals] of needs) {
+      const prepared: ReturnType<typeof prepareShareReach> = prepareShareReach(
+        context, props.phases.end, goals, side, rung,
+      );
+      const result: ReturnType<typeof admit> = admit(prepared);
+      if (result !== undefined) return result;
+      if (needs.size < 2 || !ladder.includes("lean") || !prepared.success ||
+          prepared.value.tracks.length === 0) continue;
+      const leaned: ReturnType<typeof prepareShareLean> = prepareShareLean(
+        AutoMovieMotionHumanAuthoring.over(context, [prepared.value]),
+        keys,
+      );
+      const combined: ReturnType<typeof admit> = admit(
+        withContactWarnings(leaned, prepared), [prepared.value],
+      );
+      if (combined !== undefined) return combined;
+    }
+  }
+  return initial;
+
+  function admit(
+    prepared: ReturnType<typeof prepareShareReach>,
+    beneath: readonly IAutoMovieMotionHumanPreparedPart[] = [],
+  ): ReturnType<typeof hands> | undefined {
+    if (!prepared.success)
+      return prepared.errors.every(({ kind }) => kind === "reach") ? undefined : prepared;
+    if (prepared.value.tracks.length === 0) return undefined;
+    const parts: IAutoMovieMotionHumanPreparedPart[] = [...beneath, prepared.value];
     const adjusted: ReturnType<typeof prepareHumanBeneathObservation> =
       prepareHumanBeneathObservation(
-        AutoMovieMotionHumanAuthoring.over(context, [body]),
+        AutoMovieMotionHumanAuthoring.over(context, parts),
         props.phases.end,
       );
     const poses: ReturnType<typeof prepareKeys> = prepareKeys(adjusted);
@@ -88,15 +134,14 @@ export function prepareShareRecourse({
       ? {}
       : { warnings };
     if (!alternative.success) {
-      if (alternative.errors.every(({ kind }) => kind === "reach")) continue;
+      if (alternative.errors.every(({ kind }) => kind === "reach")) return undefined;
       return { ...alternative, ...metadata };
     }
     const value: readonly IAutoMovieMotionHumanPreparedPart[] = [
-      body,
+      ...parts,
       ...alternative.value,
       ...(defaults === undefined ? [] : [prepareHumanPart({ defaults: [defaults.use] })]),
     ];
     return { ...alternative, value, ...metadata };
   }
-  return initial;
 }

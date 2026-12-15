@@ -125,6 +125,10 @@ export function prepareTrajectory(
             ...target,
             limits: [
               ...(target.limits ?? []),
+              ...(work?.grip === undefined ? [] : [{
+                contact: work.grip,
+                bound: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,
+              }]),
               // Use the same bound at the knots as the continuous face check.
               {
                 contact: target.contact,

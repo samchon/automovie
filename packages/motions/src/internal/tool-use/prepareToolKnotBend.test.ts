@@ -9,6 +9,7 @@ import type {
 import type { IToolGripPose } from "./IToolGripPose";
 import type { IToolWork } from "./IToolWork";
 import { prepareToolKnotBend } from "./prepareToolKnotBend";
+import { prepareToolKnots } from "./prepareToolKnots";
 import { prepareUseToolCycle } from "./prepareUseToolCycle";
 import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { useToolPose } from "./useToolPose";
@@ -109,14 +110,14 @@ function prepareSaw(retain: boolean): ISaw {
     forward: FORWARD,
     left: { x: 1, y: 0, z: 0 },
   });
+  const bend = prepareToolKnotBend(goalAt, counting(calls, "knots"), retain ? fit : undefined);
   const target = prepareUseToolTarget({
     cycle,
     amplitude: (): number => 1,
     ready: 0.5,
     recover: 3.5,
-    edge: cycle(0.5),
+    ...prepareToolKnots(cycle, bend),
     phaseAt: (t: number): number => (Math.min(Math.max(t, 0.5), 3.5) - 0.5) % 1,
-    bend: prepareToolKnotBend(goalAt, counting(calls, "knots"), retain ? fit : undefined),
   });
   return { calls, target };
 }

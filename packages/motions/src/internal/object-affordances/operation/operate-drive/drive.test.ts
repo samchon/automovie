@@ -92,6 +92,26 @@ function nested(): void {
       "knob",
     ));
   if (part === undefined) throw new Error("Expected nested latch");
+  const rounded: IAutoMovieMotionHumanPropReader = {
+    ...reader,
+    prop: {
+      ...reader.prop,
+      affordances: [hinge, latch, { ...grip, symmetry: "round" }, unrelated],
+    },
+  };
+  const swinging = requireMotionValue(operateDrivePreparePart(
+    { offset: 0, prop: (): IAutoMovieMotionHumanPropReader => rounded },
+    { kind: "prop", subject: "door", point: grip.id },
+    90,
+    "hinge",
+  ));
+  assert.ok(swinging?.around !== undefined);
+  const turned: IAutoMovieMotionHumanOperateDrive.IPart = swinging.around(90);
+  for (const ratio of [1, 0, 1]) {
+    const actual = requireMotionValue(turned.place(ratio, 0));
+    assert.ok(vclose(actual.point, requireMotionValue(swinging.place(ratio, 0)).point, ROUNDING));
+    assert.ok(vclose(actual.normal, { x: ratio, y: 0, z: 1 - ratio }, ROUNDING));
+  }
   const jam: IAutoMovieArchetypeError = {
     domain: "archetype", archetype: "door", kind: "articulation", severity: "error",
     axis: "hinge", path: "door.hinge", value: 90, feasible: null,

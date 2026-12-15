@@ -10,7 +10,7 @@ import { prepareTrajectory } from "./prepare-tool-playback/prepareTrajectory";
 import { prepareUnderTool } from "./prepare-tool-playback/prepareUnderTool";
 
 /**
- * Prepare a placed stirring arm from its actual work poses and a free approach
+ * Prepare a placed working arm from its actual work poses and a free approach
  * and return, with one continuous trajectory through both joins. A tool outside
  * that scope keeps its authored posture phases.
  */

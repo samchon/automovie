@@ -1,4 +1,4 @@
-import { AutoMovieCoreAffordanceArticulation } from "@automovie/core";
+import { AutoMovieCoreAffordanceArticulation, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   AutoMovieAffordanceKind,
   IAutoMovieAffordance,
@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../../../perform/AutoMovieMotionHumanObject";
@@ -231,6 +232,14 @@ export function preparePart(
       value: operateDriveContactFrame(shown, contact.value),
     };
   }
+  function placement(normal: IAutoMovieVector3): IOperateDrivePart["place"] {
+    return (ratio: number, t?: number): ReturnType<IOperateDrivePart["place"]> => {
+      const current: ReturnType<typeof read> = read(ratio, t);
+      if (!current.success)
+        return { ...current, value: current.value === null ? null : operateDriveSurface(current.value, normal) };
+      return { ...current, value: operateDriveSurface(current.value, normal) };
+    };
+  }
   const value: IOperateDrivePart = {
     prop: at.subject,
     contact: contactId,
@@ -239,12 +248,16 @@ export function preparePart(
     amount,
     ...(line === undefined ? {} : { line }),
     frame: read,
-    place: (ratio: number, t?: number): ReturnType<IOperateDrivePart["place"]> => {
-      const contact: ReturnType<typeof read> = read(ratio, t);
-      if (!contact.success)
-        return { ...contact, value: contact.value === null ? null : operateDriveSurface(contact.value) };
-      return { ...contact, value: operateDriveSurface(contact.value) };
-    },
+    place: placement({ x: 0, y: 1, z: 0 }),
   };
+  if (kind === "hinge" && contact.kind === "handle" && contact.symmetry === "round" &&
+      (contact.grip === undefined || contact.grip === "power")) {
+    const spin: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    value.around = (degrees: number): IAutoMovieMotionHumanOperateDrive.IPart => ({
+      ...value,
+      place: placement(AutoMovieCoreQuaternion.rotateVector(spin(degrees), { x: 0, y: 1, z: 0 })),
+    });
+  }
   return { ...binding, value, ...(warnings === undefined ? {} : { warnings }) };
 }

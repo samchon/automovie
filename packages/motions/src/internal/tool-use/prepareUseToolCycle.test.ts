@@ -5,6 +5,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPreparedToolCycle } from "./IPreparedToolCycle";
 import type { IToolGripPose } from "./IToolGripPose";
+import { prepareToolKnots } from "./prepareToolKnots";
 import { prepareUseToolCycle } from "./prepareUseToolCycle";
 
 const BASE: Omit<IPreparedToolCycle, "kind"> = {
@@ -72,4 +73,22 @@ test("hammer winds back at mid-stroke and a screwdriver turns both ways", () => 
   driver(0.25, 0.5);
   driver(0.75, 2);
   assert.deepEqual(angles, [-70, -35, 15, -60]);
+});
+
+test("the hammer retraces its grip arc with three independent bend solves", () => {
+  const hammer: ReturnType<typeof prepareUseToolCycle> = prepareUseToolCycle({
+    ...BASE,
+    kind: "hammer",
+    turn: (degrees: number): IToolGripPose => ({
+      grip: { x: degrees, y: 0, z: 0 }, rotation: BASE.pose.rotation,
+    }),
+  });
+  let calls: number = 0;
+  const { knots, bends } = prepareToolKnots(hammer, ({ grip }) => {
+    ++calls;
+    return grip;
+  }, true);
+  assert.equal(calls, 3);
+  assert.deepEqual(knots[3], hammer(0.75));
+  assert.equal(bends[3], bends[1]);
 });

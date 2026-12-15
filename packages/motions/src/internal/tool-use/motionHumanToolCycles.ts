@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanBody,
@@ -25,6 +26,9 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { mapPreparedHumanPlan } from "../action-preparation/mapPreparedHumanPlan";
 import { prepareHumanArmMoveMove } from "../arm-motion-phrases/prepareHumanArmMoveMove";
+import { prepareHumanArmObservationArcs } from "../arm-observation/prepareHumanArmObservationArcs";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
 import { ENVELOPE } from "../arm-trajectory/human-arm-trajectory-model/ENVELOPE";
@@ -69,8 +73,10 @@ import { prepareSameFrame } from "./prepare-tool-playback/prepareSameFrame";
 import { prepareHumanToolTurn } from "./prepareHumanToolTurn";
 import { prepareHumanToolWork } from "./prepareHumanToolWork";
 import { prepareToolKnotBend } from "./prepareToolKnotBend";
+import { prepareToolKnots } from "./prepareToolKnots";
 import { prepareToolPlayback } from "./prepareToolPlayback";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
+import { KNOTS } from "./prepare-use-tool-target/KNOTS";
 import { prepareUseToolCycle } from "./prepareUseToolCycle";
 import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { useToolClock } from "./useToolClock";
@@ -285,7 +291,9 @@ export function motionHumanToolCycles(
     forward,
     left,
   });
-  const edge: ReturnType<typeof cycle> = cycle(0.5);
+  const knotBend: ReturnType<typeof prepareToolKnotBend> =
+    prepareToolKnotBend(goalAt, bendOf, sawFit);
+  const { knots, bends, edge } = prepareToolKnots(cycle, knotBend, kind === "hammer");
 
   // The clock: reach, the cycles, return.
   const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
@@ -321,7 +329,8 @@ export function motionHumanToolCycles(
   // working point's travel by wrist translation plus its arc about the wrist.
   // Minimum-jerk transport peaks at 15/8 of its mean speed.
   let travel: number = aimed;
-  if (kind === "stir") {
+  let minimumPeriod: number | undefined;
+  if (kind === "stir" || kind === "screwdriver") {
     const entry: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       humanFrameTurn(yaw),
       origin.rotation,
@@ -332,13 +341,44 @@ export function motionHumanToolCycles(
     );
     const arc: number = AutoMovieCoreVector3.length(contact) *
       AutoMovieCoreQuaternion.angle(entry, edge.rotation);
-    travel = Math.max(aimed, UNIT * (translation + arc) / ENVELOPE);
+    // A fixed work point can still move the elbow and the fingertips.
+    // Reserve the longest quarter's time on the shared clock before
+    // fixing the contact instants. The placed path still checks each span.
+    const project: ReturnType<typeof prepareProjectHumanLimb> =
+      prepareProjectHumanLimb(body, side === "left" ? "leftArm" : "rightArm");
+    const angles: ReturnType<typeof prepareHumanArmAnglesAngles> = prepareHumanArmAnglesAngles(side);
+    const arms: IAutoMovieMotionHumanArmClearance.IArm[] = knots.map(
+      (at: IToolGripPose, index: number): IAutoMovieMotionHumanArmClearance.IArm =>
+        angles(project(context.entry.pose, {
+          ...placed(at.grip, at.rotation),
+          bend: bends[index]!,
+          contact: gripOffset,
+        }, ["left", "right"]).pose),
+    );
+    const arcs: ReturnType<typeof prepareHumanArmObservationArcs> =
+      prepareHumanArmObservationArcs(body, side, true);
+    function seconds(
+      from: IAutoMovieMotionHumanArmClearance.IArm,
+      to: IAutoMovieMotionHumanArmClearance.IArm,
+    ): number {
+      const { peak, tip }: ReturnType<typeof arcs> = arcs(context.entry.pose, from, to);
+      return Math.max(peak, UNIT * tip) / ENVELOPE;
+    }
+    travel = Math.max(
+      aimed,
+      UNIT * (translation + arc) / ENVELOPE / modifiers.tempo,
+      seconds(angles(context.entry.pose), arms[KNOTS / 2]!) / modifiers.tempo,
+    );
+    minimumPeriod = KNOTS * Math.max(...arms.map(
+      (from, index: number): number => seconds(from, arms[(index + 1) % KNOTS]!),
+    ));
   }
   const timed: ReturnType<typeof useToolClock> = useToolClock(
     {
       kind,
       work,
       travel,
+      minimumPeriod,
       cycles,
       modifiers,
     },
@@ -398,8 +438,7 @@ export function motionHumanToolCycles(
     recover,
     edge,
     phaseAt,
-    // Both fits use the same bound entry posture and trunk.
-    bend: prepareToolKnotBend(goalAt, bendOf, sawFit),
+    bends,
   });
 
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
@@ -552,10 +591,8 @@ export function motionHumanToolCycles(
   };
 
   if (context.carrier === undefined) {
-    // The placed face certificate covers the round, fixed-angle stir.
-    // A hammer changes its working angle at impact, a driver needs its
-    // axial roll and a saw puts its teeth along a line. Those tools keep
-    // their orientation-dependent re-aim and share the fixed bend setup.
+    // The driver rotates around its tip. Keep the grip and tip as
+    // separate material constraints throughout the turn.
     const workFace: IAutoMovieVector3 | undefined =
       kind === "stir"
         ? AutoMovieCoreQuaternion.rotateVector(edge.rotation, face.point)
@@ -581,7 +618,9 @@ export function motionHumanToolCycles(
               },
             },
           }
-        : {}),
+        : kind === "screwdriver"
+          ? { work: { contact, grip: gripOffset, speed: 0, face: (): IAutoMovieVector3 => on } }
+          : {}),
     });
     return { ...movement, value: playback };
   }
