@@ -1,4 +1,4 @@
-import { AutoMovieTemplateScaffold } from "@automovie/template";
+import { AutoMovieCliScaffold } from "automovie";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -21,13 +21,13 @@ import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
  * Every SDK name in the authored and installed instructions resolves to a
  * public declaration of a package under `packages/`.
  *
- * The template depends on no SDK package, so only a check that reads the
+ * The CLI has no SDK runtime dependencies, so only a check that reads the
  * installed text beside every package's source can see a citation an SDK
  * rename left stale (#5032 shipped one).
  *
  * Scenarios:
  *
- * 1. The instruction files `AutoMovieTemplateScaffold.create` installs for a
+ * 1. The instruction files `AutoMovieCliScaffold.create` installs for a
  *    production, a workspace root and a workspace member cite owners and
  *    `Owner.member` paths.
  * 2. References removed by installation still cite the public SDK. Each
@@ -116,18 +116,18 @@ function citedNames(packages: string): Map<string, string> {
     "workspace",
     "workspace-production",
   ] as const) {
-    const files: Record<string, string> = AutoMovieTemplateScaffold.create({
+    const files: Record<string, string> = AutoMovieCliScaffold.create({
       kind,
       name: "instructions",
     });
     for (const [file, text] of Object.entries(files)) {
-      if (!AutoMovieTemplateScaffold.isInstruction(file)) continue;
+      if (!AutoMovieCliScaffold.isInstruction(file)) continue;
       collect(text, `${kind}:${file}`);
     }
   }
   assert.ok(cited.size !== 0, "the instructions cite no SDK name");
   for (const layer of ["scaffold", "generated/skills"]) {
-    const directory: string = path.join(packages, "template", layer);
+    const directory: string = path.join(packages, "cli", layer);
     for (const file of fs.readdirSync(directory, {
       recursive: true,
       encoding: "utf8",

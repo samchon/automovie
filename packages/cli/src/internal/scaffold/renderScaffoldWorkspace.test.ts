@@ -18,7 +18,7 @@ describe("renderScaffoldWorkspace", (): void => {
       path.join(os.tmpdir(), "automovie-render-workspace-"),
     );
     try {
-      write(root, "package.json", { name: "@automovie/template", version: "1.2.3" });
+      write(root, "package.json", { name: "automovie", version: "1.2.3" });
       write(root, "generated/pnpm-workspace.json", {
         automovie: ["@automovie/core", "@automovie/motions"],
         catalogs: { default: { yaml: "^2.0.0" } },

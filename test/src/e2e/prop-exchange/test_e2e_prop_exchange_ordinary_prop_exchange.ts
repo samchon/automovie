@@ -261,7 +261,7 @@ export async function test_e2e_prop_exchange_ordinary_prop_exchange(): Promise<v
 /**
  * The exports of the scaffold's `ordinary-prop-exchange.ts` instruction this
  * scenario reads. The instruction imports the packages a production installs,
- * which `@automovie/template` does not depend on, so its own declarations do
+ * which `automovie` does not depend on, so its own declarations do
  * not resolve in this program.
  */
 interface IOrdinaryPropExchangeModule {
@@ -302,7 +302,7 @@ const POSITION_ERROR: number = 1e-6;
 async function loadOrdinaryPropExchange(): Promise<IOrdinaryPropExchangeModule> {
   const samplePath: string = path.resolve(
     __dirname,
-    "../../../../packages/template/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange.ts",
+    "../../../../packages/cli/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange.ts",
   );
   const { outputFiles } = await build({
     stdin: {

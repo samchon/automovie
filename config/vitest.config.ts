@@ -19,8 +19,8 @@ interface IManifest {
  * package's run, so a suite that imports `@automovie/core` transforms its
  * whole source tree again, and that transform dominates most runs. A reached
  * workspace package that ships only its code is bundled once per run instead.
- * A package with a bin or files beside its sources, such as the CLI or the
- * template's scaffold, locates them from its own folder and stays inlined.
+ * A package with a bin or files beside its sources, such as the CLI with its
+ * scaffold, locates them from its own folder and stays inlined.
  * This package's own entry carries the lint and build configs with
  * their tooling, so it stays inlined too. The libraries a bundled package
  * depends on are bundled beside it, so a test that imports `three` receives

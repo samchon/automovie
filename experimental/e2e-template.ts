@@ -51,16 +51,11 @@ function checkStandaloneLauncher(
   archives: ReadonlyMap<string, string>,
 ): void {
   const launcher: string | undefined = archives.get("automovie");
-  const template: string | undefined = archives.get("@automovie/template");
-  assert.ok(launcher && template);
+  assert.ok(launcher);
   fs.mkdirSync(directory);
   fs.writeFileSync(
     path.join(directory, "package.json"),
     JSON.stringify({ private: true, dependencies: { automovie: launcher } }),
-  );
-  fs.writeFileSync(
-    path.join(directory, "pnpm-workspace.yaml"),
-    workspaceOverrides(new Map([["@automovie/template", template]])),
   );
   pnpm(directory, ["install", "--ignore-scripts", "--no-frozen-lockfile"]);
   // Isolate module lookup from the checkout's pnpm shim and global packages.

@@ -10,7 +10,7 @@ node_modules/
 packages/motions/media/
 packages/human/media/
 packages/archetypes/media/
-packages/template/generated/
+packages/cli/generated/
 lib/
 dist/
 

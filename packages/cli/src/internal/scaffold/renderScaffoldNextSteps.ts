@@ -1,4 +1,4 @@
-import { type IAutoMovieTemplateScaffoldProps } from "@automovie/template";
+import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliScaffoldProps";
 
 /**
  * Describe how to use the installed scaffold. A target that already held the
@@ -14,7 +14,7 @@ import { type IAutoMovieTemplateScaffoldProps } from "@automovie/template";
  */
 export function renderScaffoldNextSteps(
   directory: string,
-  kind: IAutoMovieTemplateScaffoldProps["kind"],
+  kind: IAutoMovieCliScaffoldProps["kind"],
   installed: boolean,
 ): string {
   const install: string = installed

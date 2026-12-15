@@ -11,7 +11,6 @@ import * as interfaces from "@automovie/interface";
 import * as motions from "@automovie/motions";
 import * as recovery from "@automovie/recovery";
 import * as render from "@automovie/render";
-import * as template from "@automovie/template";
 import * as viewer from "@automovie/viewer";
 import * as cli from "automovie";
 
@@ -36,6 +35,5 @@ export const typeCoverage = {
   motions,
   recovery,
   render,
-  template,
   viewer,
 };

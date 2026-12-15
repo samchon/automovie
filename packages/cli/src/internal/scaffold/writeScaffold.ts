@@ -1,11 +1,10 @@
-import {
-  AutoMovieTemplateScaffold,
-  type IAutoMovieTemplateScaffoldProps,
-} from "@automovie/template";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliScaffoldProps";
 import { completeScaffoldCatalogs } from "./completeScaffoldCatalogs";
+import { createScaffold } from "./createScaffold";
+import { isScaffoldInstruction } from "./isScaffoldInstruction";
 import { removeUnshippedInstructions } from "./removeUnshippedInstructions";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
 
@@ -26,7 +25,7 @@ import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
  */
 export function writeScaffold(
   directory: string,
-  props: IAutoMovieTemplateScaffoldProps,
+  props: IAutoMovieCliScaffoldProps,
   force: boolean,
   workspaceFile?: string,
 ): string {
@@ -38,7 +37,7 @@ export function writeScaffold(
     throw new Error(
       `${directory} is not empty; pass --force to write into it, keeping its existing files except AutoMovie's AGENTS.md and .agents/.`,
     );
-  const files: Record<string, string> = AutoMovieTemplateScaffold.create(props);
+  const files: Record<string, string> = createScaffold(props);
   if (workspaceFile !== undefined) completeScaffoldCatalogs(workspaceFile);
   const removed: string[] = removeUnshippedInstructions(directory, files);
   const written: string[] = [];
@@ -46,7 +45,7 @@ export function writeScaffold(
   for (const [relative, content] of Object.entries(files)) {
     const file: string = path.join(directory, relative);
     if (
-      AutoMovieTemplateScaffold.isInstruction(relative) === false &&
+      isScaffoldInstruction(relative) === false &&
       fs.existsSync(file)
     ) {
       if (relative === "pnpm-workspace.yaml" && completeScaffoldCatalogs(file))

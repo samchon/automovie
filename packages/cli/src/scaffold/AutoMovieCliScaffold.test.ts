@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, test } from "vitest";
 
-import { AutoMovieTemplateScaffold } from "./AutoMovieTemplateScaffold";
+import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
 
 /**
  * Every relative Markdown link in the agents' instructions reaches a file, and
@@ -20,16 +20,16 @@ import { AutoMovieTemplateScaffold } from "./AutoMovieTemplateScaffold";
  *
  * Scenarios:
  *
- * 1. The files `AutoMovieTemplateScaffold.create` returns for a production
+ * 1. The files `AutoMovieCliScaffold.create` returns for a production
  *    and for a workspace with one member production under `movies/shorts/` hold
  *    no broken link. Every installed skill page is reachable from `AGENTS.md`
  *    and no chain of links leads back to a page already on it.
  */
-describe("AutoMovieTemplateScaffold.create", (): void => {
+describe("AutoMovieCliScaffold.create", (): void => {
   test("installs instructions with no broken link, unreachable page or cycle in a production", (): void => {
     assert.deepEqual(
       instructionNavigation(
-        AutoMovieTemplateScaffold.create({ kind: "production", name: "links" }),
+        AutoMovieCliScaffold.create({ kind: "production", name: "links" }),
       ),
       [],
     );
@@ -37,10 +37,10 @@ describe("AutoMovieTemplateScaffold.create", (): void => {
 
   test("installs instructions with no broken link, unreachable page or cycle in a workspace and its member", (): void => {
     const workspace: Record<string, string> = {
-      ...AutoMovieTemplateScaffold.create({ kind: "workspace", name: "links" }),
+      ...AutoMovieCliScaffold.create({ kind: "workspace", name: "links" }),
     };
     for (const [file, text] of Object.entries(
-      AutoMovieTemplateScaffold.create({
+      AutoMovieCliScaffold.create({
         kind: "workspace-production",
         name: "member",
       }),

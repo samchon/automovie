@@ -1,5 +1,5 @@
 /** Choose the files and metadata for a new installation. */
-export interface IAutoMovieTemplateScaffoldProps {
+export interface IAutoMovieCliScaffoldProps {
   /**
    * `production` supplies a standalone project. `workspace` supplies the root
    * and shared catalogs. `workspace-production` supplies one child at

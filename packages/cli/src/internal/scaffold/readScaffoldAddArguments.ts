@@ -1,6 +1,5 @@
-import { AutoMovieTemplateScaffold } from "@automovie/template";
-
 import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
+import { assertScaffoldProjectName } from "./assertScaffoldProjectName";
 import { readNameOption } from "./readNameOption";
 
 /** Admit a workspace production installation request. */
@@ -40,7 +39,7 @@ export function readScaffoldAddArguments(
   const directory: string = parts[1]!;
   let admitted: string;
   try {
-    admitted = AutoMovieTemplateScaffold.assertProjectName(directory);
+    admitted = assertScaffoldProjectName(directory);
   } catch (cause) {
     throw new Error(
       `add needs one portable directory name after ${family}/; received ${JSON.stringify(directory)}.`,

@@ -1,7 +1,8 @@
-import { AutoMovieTemplateScaffold } from "@automovie/template";
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+
+import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
 
 /**
  * Complete a workspace file's missing catalog entries atomically.
@@ -16,7 +17,7 @@ import * as path from "node:path";
 export function completeScaffoldCatalogs(file: string): boolean {
   const target: string = fs.realpathSync(file);
   const source: string = fs.readFileSync(target, "utf8");
-  const next: string = AutoMovieTemplateScaffold.renderWorkspace({
+  const next: string = renderScaffoldWorkspace({
     type: "complete",
     directory: path.dirname(file),
     source,

@@ -1,10 +1,10 @@
-import { AutoMovieTemplateScaffold } from "@automovie/template";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { AutoMovieCliScaffold } from "../../scaffold";
 import { completeScaffoldCatalogs } from "./completeScaffoldCatalogs";
 
 describe("completeScaffoldCatalogs", () => {
@@ -14,7 +14,7 @@ describe("completeScaffoldCatalogs", () => {
       const file: string = path.join(root, "pnpm-workspace.yaml");
       const source: string = "packages:\n  - movies/*/*\n";
       fs.writeFileSync(file, source);
-      const completed: string = AutoMovieTemplateScaffold.renderWorkspace({ type: "complete", directory: root, source });
+      const completed: string = AutoMovieCliScaffold.renderWorkspace({ type: "complete", directory: root, source });
       assert.notEqual(completed, source);
 
       assert.equal(completeScaffoldCatalogs(file), true);

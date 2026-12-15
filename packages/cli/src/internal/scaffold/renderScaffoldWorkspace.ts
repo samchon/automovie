@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { IAutoMovieTemplateWorkspaceRequest } from "../../scaffold/IAutoMovieTemplateWorkspaceRequest";
+import type { IAutoMovieCliWorkspaceRequest } from "../../scaffold/IAutoMovieCliWorkspaceRequest";
 import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
 import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 
@@ -12,7 +12,7 @@ import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
  * caller that only checks a name or an instruction path never loads it.
  */
 export function renderScaffoldWorkspace(
-  workspace: IAutoMovieTemplateWorkspaceRequest.Input,
+  workspace: IAutoMovieCliWorkspaceRequest.Input,
   packageRoot: string = SCAFFOLD_PACKAGE_ROOT,
 ): string {
   const settings: IScaffoldSettings = JSON.parse(

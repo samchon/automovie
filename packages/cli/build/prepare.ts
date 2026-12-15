@@ -1,4 +1,4 @@
-// Prepare what `AutoMovieTemplateScaffold.create` reads from `generated`, which git
+// Prepare what `AutoMovieCliScaffold.create` reads from `generated`, which git
 // ignores and the package publishes:
 //
 // - `generated/skills`: the repository skill items the scaffold's `$<name>`
@@ -6,7 +6,7 @@
 // - `generated/pnpm-workspace.json`: the default-catalog ranges of the
 //   scaffold's third-party dependencies, read from the repository's own
 //   pnpm-workspace.yaml, with its build policy for those dependencies. The
-//   `automovie` catalog lists names only; its range is the template's own
+//   `automovie` catalog lists names only; its range is the CLI's own
 //   version, read at creation.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";

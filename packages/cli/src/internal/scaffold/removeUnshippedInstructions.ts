@@ -1,12 +1,13 @@
-import { AutoMovieTemplateScaffold } from "@automovie/template";
 import * as fs from "node:fs";
 import * as path from "node:path";
+
+import { isScaffoldInstruction } from "./isScaffoldInstruction";
 
 /**
  * Remove every file under an installation's `.agents/` that its scaffold does
  * not ship, and the folders that leaves empty.
  *
- * AutoMovie owns `AGENTS.md` and `.agents/` (`AutoMovieTemplateScaffold.isInstruction`),
+ * AutoMovie owns `AGENTS.md` and `.agents/` (`isScaffoldInstruction`),
  * so a reinstall leaves `.agents/` holding exactly the installed version's
  * instructions. A scaffold that ships no instructions, a workspace
  * production's, removes nothing. The removal runs before the scaffold is
@@ -14,7 +15,7 @@ import * as path from "node:path";
  * on a case-insensitive file system instead of removed under its old name.
  *
  * @param directory The installation directory.
- * @param files The scaffold `AutoMovieTemplateScaffold.create` returned for it.
+ * @param files The scaffold `createScaffold` returned for it.
  * @returns The removed files relative to the installation, with forward
  *   slashes.
  */
@@ -24,8 +25,7 @@ export function removeUnshippedInstructions(
 ): string[] {
   const root: string = path.join(directory, ".agents");
   if (
-    Object.keys(files).some(AutoMovieTemplateScaffold.isInstruction) ===
-      false ||
+    Object.keys(files).some(isScaffoldInstruction) === false ||
     fs.existsSync(root) === false
   )
     return [];

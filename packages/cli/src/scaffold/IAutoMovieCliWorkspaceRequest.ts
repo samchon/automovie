@@ -1,5 +1,5 @@
 /** The settings text and path context used to complete existing pnpm catalogs. */
-export interface IAutoMovieTemplateWorkspaceRequest {
+export interface IAutoMovieCliWorkspaceRequest {
   /** Directory against which relative links in the YAML resolve. */
   directory: string;
 
@@ -8,7 +8,7 @@ export interface IAutoMovieTemplateWorkspaceRequest {
 }
 
 /** The workspace settings operations. */
-export namespace IAutoMovieTemplateWorkspaceRequest {
+export namespace IAutoMovieCliWorkspaceRequest {
   /** Render the settings of a new installation. */
   export interface ICreate {
     /** Discriminates new settings from catalog completion. */
@@ -22,7 +22,7 @@ export namespace IAutoMovieTemplateWorkspaceRequest {
   }
 
   /** Complete the catalogs of an existing workspace file. */
-  export interface IComplete extends IAutoMovieTemplateWorkspaceRequest {
+  export interface IComplete extends IAutoMovieCliWorkspaceRequest {
     /** Discriminates catalog completion from new settings. */
     type: "complete";
   }

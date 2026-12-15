@@ -13,7 +13,7 @@
   },
   "include": [
     "src",
-    "../packages/template/build/*.ts",
+    "../packages/cli/build/*.ts",
     "../config/src/**/*.test.ts",
     "../config/src/**/*.test.tsx",
     "../gallery/src/**/*.test.ts",

@@ -22,7 +22,6 @@
     "@automovie/motions": "workspace:^",
     "@automovie/recovery": "workspace:^",
     "@automovie/render": "workspace:^",
-    "@automovie/template": "workspace:^",
     "@automovie/viewer": "workspace:^",
     "@nestia/e2e": "catalog:samchon",
     "automovie": "workspace:^",

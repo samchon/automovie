@@ -1,20 +1,20 @@
-import { type IAutoMovieTemplateScaffoldProps, AutoMovieTemplateScaffold } from "@automovie/template";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { type IAutoMovieCliScaffoldProps, AutoMovieCliScaffold } from "../../scaffold";
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
 import { writeScaffold } from "./writeScaffold";
 
-const PRODUCTION: IAutoMovieTemplateScaffoldProps = { kind: "production", name: "demo-film" };
+const PRODUCTION: IAutoMovieCliScaffoldProps = { kind: "production", name: "demo-film" };
 
 describe("writeScaffold", () => {
   test("writes every scaffold file into a missing directory and reports them in code-unit order before the next steps", () => {
     withRoot((root: string): void => {
       const directory: string = path.join(root, "film");
-      const files: Record<string, string> = AutoMovieTemplateScaffold.create(PRODUCTION);
+      const files: Record<string, string> = AutoMovieCliScaffold.create(PRODUCTION);
       const report: string = writeScaffold(directory, PRODUCTION, false);
       for (const [relative, content] of Object.entries(files))
         assert.equal(fs.readFileSync(path.join(directory, relative), "utf8"), content, relative);
@@ -47,14 +47,14 @@ describe("writeScaffold", () => {
 
   test("with force replaces the shipped instructions, removes those this version no longer ships and keeps every other existing file", () => {
     withRoot((root: string): void => {
-      const files: Record<string, string> = AutoMovieTemplateScaffold.create(PRODUCTION);
+      const files: Record<string, string> = AutoMovieCliScaffold.create(PRODUCTION);
       const relatives: string[] = Object.keys(files);
       const instruction: string | undefined = relatives.find((relative: string): boolean =>
-        AutoMovieTemplateScaffold.isInstruction(relative),
+        AutoMovieCliScaffold.isInstruction(relative),
       );
       const owned: string | undefined = relatives.find(
         (relative: string): boolean =>
-          AutoMovieTemplateScaffold.isInstruction(relative) === false && relative !== "pnpm-workspace.yaml",
+          AutoMovieCliScaffold.isInstruction(relative) === false && relative !== "pnpm-workspace.yaml",
       );
       assert.ok(instruction !== undefined && owned !== undefined);
       // A page an earlier version shipped, alone in its folder.
@@ -82,7 +82,7 @@ describe("writeScaffold", () => {
 
   test("replaces a case-only instruction rename before writing the new page", (): void => {
     withRoot((root: string): void => {
-      const files: Record<string, string> = AutoMovieTemplateScaffold.create(PRODUCTION);
+      const files: Record<string, string> = AutoMovieCliScaffold.create(PRODUCTION);
       const page: string | undefined = Object.keys(files).find(
         (relative: string): boolean => relative.startsWith(".agents/skills/") && relative.endsWith("/SKILL.md"),
       );
@@ -125,7 +125,7 @@ describe("writeScaffold", () => {
 
   test("with force removes nothing from a workspace production, which ships no instructions", () => {
     withRoot((root: string): void => {
-      const props: IAutoMovieTemplateScaffoldProps = { kind: "workspace-production", name: "demo-film" };
+      const props: IAutoMovieCliScaffoldProps = { kind: "workspace-production", name: "demo-film" };
       const local: string = path.join(root, ".agents", "skills", "notes.md");
       fs.mkdirSync(path.dirname(local), { recursive: true });
       fs.writeFileSync(local, "mine");
@@ -138,7 +138,7 @@ describe("writeScaffold", () => {
 
   test("with force completes an existing workspace file's catalogs and lists it as written", () => {
     withRoot((root: string): void => {
-      const props: IAutoMovieTemplateScaffoldProps = { kind: "workspace", name: "demo-workspace" };
+      const props: IAutoMovieCliScaffoldProps = { kind: "workspace", name: "demo-workspace" };
       const file: string = path.join(root, "pnpm-workspace.yaml");
       const source: string = "packages:\n  - movies/*/*\n";
       fs.writeFileSync(file, source);
@@ -146,7 +146,7 @@ describe("writeScaffold", () => {
       const report: string = writeScaffold(root, props, true);
       assert.equal(
         fs.readFileSync(file, "utf8"),
-        AutoMovieTemplateScaffold.renderWorkspace({ type: "complete", directory: root, source }),
+        AutoMovieCliScaffold.renderWorkspace({ type: "complete", directory: root, source }),
       );
       assert.ok(report.includes("\n  pnpm-workspace.yaml"));
       assert.equal(report.includes("Kept"), false);

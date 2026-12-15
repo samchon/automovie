@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { IAutoMovieTemplateScaffoldProps } from "../../scaffold/IAutoMovieTemplateScaffoldProps";
+import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliScaffoldProps";
 import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
 import { assertScaffoldProjectName } from "./assertScaffoldProjectName";
 import { listFiles } from "./listFiles";
@@ -11,7 +11,7 @@ import { sharedSkillPath } from "./sharedSkillPath";
 
 /** Assemble the shipped scaffold texts for the requested installation. */
 export function createScaffold(
-  props: IAutoMovieTemplateScaffoldProps,
+  props: IAutoMovieCliScaffoldProps,
   packageRoot: string = SCAFFOLD_PACKAGE_ROOT,
 ): Record<string, string> {
   const name: string = assertScaffoldProjectName(props.name);
