@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClinch,
   IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanLexiconStageFightParams,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { clinch as prepareClinch } from "../../../internal/clinch/clinch";
@@ -40,7 +43,11 @@ export namespace AutoMovieMotionHumanGrappling {
    */
   export function grapple(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGrapple.IParams>,
-  ): ReturnType<typeof stageGrapple> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return stageGrapple(context);
   }
 
@@ -79,7 +86,11 @@ export namespace AutoMovieMotionHumanGrappling {
    */
   export function clinch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClinch.IParams>,
-  ): ReturnType<typeof prepareClinch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareClinch(context);
   }
 
@@ -101,7 +112,11 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["headlock"]
     >,
-  ): ReturnType<typeof prepareClinch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareClinch({
       ...context,
       params: { ...context.params, grip: "headlock" },
@@ -124,7 +139,11 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["restrain"]
     >,
-  ): ReturnType<typeof prepareClinch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareClinch({
       ...context,
       params: { ...context.params, hold: 3 },
@@ -151,7 +170,11 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["grab"]
     >,
-  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return AutoMovieMotionHumanTouch.touch({
       ...context,
       params: {
@@ -182,7 +205,11 @@ export namespace AutoMovieMotionHumanGrappling {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["hairPull"]
     >,
-  ): ReturnType<typeof AutoMovieMotionHumanTouch.touch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return AutoMovieMotionHumanTouch.touch({
       ...context,
       params: {

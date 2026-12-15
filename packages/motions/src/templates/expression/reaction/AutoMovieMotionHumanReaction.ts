@@ -1,12 +1,15 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlinch,
   IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanKnockdown,
   IAutoMovieMotionHumanLexiconStageFightParams,
   IAutoMovieMotionHumanPerturb,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStagger,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -86,7 +89,11 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function slipOnIce(
     context: IAutoMovieMotionHumanActionContext<IIceSlip>,
-  ): ReturnType<typeof slipOnIceImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return slipOnIceImplementation(context);
   }
 
@@ -106,7 +113,11 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function balanceRecovery(
     context: IAutoMovieMotionHumanActionContext<IBalanceRecovery>,
-  ): ReturnType<typeof balanceRecoveryImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return balanceRecoveryImplementation(context);
   }
 
@@ -135,7 +146,11 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function flinch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
-  ): ReturnType<typeof flinchImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return flinchImplementation(context);
   }
 
@@ -164,7 +179,11 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function knockdown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKnockdown.IParams>,
-  ): ReturnType<typeof knockdownImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return knockdownImplementation(context);
   }
 
@@ -194,7 +213,11 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function perturb(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-  ): ReturnType<typeof preparePerturb> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return preparePerturb(context);
   }
 
@@ -225,7 +248,11 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function stagger(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,
-  ): ReturnType<typeof prepareStagger> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareStagger(context);
   }
 
@@ -244,7 +271,11 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["shoved"]
     >,
-  ): ReturnType<typeof prepareStagger> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareStagger({
       ...context,
       params: { ...context.params, speed: 0.8 },
@@ -274,7 +305,11 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function give(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
-  ): ReturnType<typeof giveImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return giveImplementation(context);
   }
 
@@ -291,7 +326,11 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["slapped"]
     >,
-  ): ReturnType<typeof giveImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return giveImplementation({
       ...context,
       params: { ...context.params, part: "head", way: "away" },
@@ -311,7 +350,11 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["grabbed"]
     >,
-  ): ReturnType<typeof giveImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return giveImplementation({
       ...context,
       params: { ...context.params, part: "trunk", way: "toward" },
@@ -331,7 +374,11 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["leanBack"]
     >,
-  ): ReturnType<typeof giveImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return giveImplementation({
       ...context,
       params: { ...context.params, part: "trunk", way: "away" },
@@ -351,7 +398,11 @@ export namespace AutoMovieMotionHumanReaction {
    */
   export function startle(
     context: IAutoMovieMotionHumanActionContext<IStartle>,
-  ): ReturnType<typeof flinchImplementation> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return flinchImplementation({
       ...context,
       params: { ...context.params, intensity: 1 },
@@ -376,7 +427,11 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["duck"]
     >,
-  ): ReturnType<typeof AutoMovieMotionHumanEveryday.crouch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return AutoMovieMotionHumanEveryday.crouch({
       ...context,
       params: { ...context.params, depth: "partial", hold: 0.3 },
@@ -401,7 +456,11 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["diveForCover"]
     >,
-  ): ReturnType<typeof AutoMovieMotionHumanFloor.lieDown> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return AutoMovieMotionHumanFloor.lieDown({
       ...context,
       params: { ...context.params, kind: "prone", hold: 3 },
@@ -424,7 +483,11 @@ export namespace AutoMovieMotionHumanReaction {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconStageFightParams["dodge"]
     >,
-  ): ReturnType<typeof AutoMovieMotionHumanStrike.step> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return AutoMovieMotionHumanStrike.step({
       ...context,
       params: { ...context.params, direction: "right", steps: 1 },

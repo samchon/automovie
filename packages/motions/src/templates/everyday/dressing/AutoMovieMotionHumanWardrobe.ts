@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionHumanDressPartner,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaceOverHead,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPresentHand,
   IAutoMovieMotionHumanSlipRing,
@@ -68,7 +69,7 @@ export namespace AutoMovieMotionHumanWardrobe {
   export function prepareJacketSeat(
     context: IAutoMovieMotionHumanActionContext,
     props: IJacketOn,
-  ): ReturnType<typeof prepareWardrobeJacketSeat> {
+  ): IAutoMovieResult<IPreparedJacketSeat, IAutoMovieMotionError, null> {
     return prepareWardrobeJacketSeat(context, props);
   }
 
@@ -87,7 +88,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function jacketOn(
     context: IAutoMovieMotionHumanActionContext<IJacketOn>,
-  ): ReturnType<typeof prepareWardrobeJacketOn> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareWardrobeJacketOn(context);
   }
 
@@ -99,7 +104,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function bindPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
-  ): ReturnType<typeof prepareBindPartner> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareBindPartner(context);
   }
 
@@ -111,7 +120,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function coatPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
-  ): ReturnType<typeof prepareCoatPartner> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCoatPartner(context);
   }
 
@@ -123,7 +136,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function dressPartner(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
-  ): ReturnType<typeof prepareDressPartner> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareDressPartner(context);
   }
 
@@ -136,7 +153,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function presentHand(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
-  ): ReturnType<typeof preparePresentHand> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return preparePresentHand(context);
   }
 
@@ -148,7 +169,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function slipRing(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
-  ): ReturnType<typeof prepareSlipRing> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareSlipRing(context);
   }
 
@@ -160,7 +185,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function tipHat(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
-  ): ReturnType<typeof prepareTipHat> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareTipHat(context);
   }
 
@@ -177,7 +206,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function dressHat(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
-  ): ReturnType<typeof wardrobeDressHat> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return wardrobeDressHat(context);
   }
 
@@ -191,7 +224,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function dressGlasses(
     context: IAutoMovieMotionHumanActionContext<IDressRow>,
-  ): ReturnType<typeof wardrobeDressGlasses> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return wardrobeDressGlasses(context);
   }
 
@@ -241,7 +278,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function dressHelmet(
     context: IAutoMovieMotionHumanActionContext<IHelmet>,
-  ): ReturnType<typeof prepareWardrobeDressHelmet> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareWardrobeDressHelmet(context);
   }
 
@@ -264,7 +305,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function placeOverHead(
     context: IAutoMovieMotionHumanActionContext<IPlaceOverHead>,
-  ): ReturnType<typeof prepareWardrobePlaceOverHead> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareWardrobePlaceOverHead(context);
   }
 
@@ -325,7 +370,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function thread(
     context: IAutoMovieMotionHumanActionContext<IThread>,
-  ): ReturnType<typeof prepareWardrobeThread> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareWardrobeThread(context);
   }
 
@@ -358,7 +407,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function dress(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
-  ): ReturnType<typeof prepareWardrobeHeadwear> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareWardrobeHeadwear(context);
   }
 
@@ -385,7 +438,11 @@ export namespace AutoMovieMotionHumanWardrobe {
    */
   export function wardrobe(
     context: IAutoMovieMotionHumanActionContext<IZip>,
-  ): ReturnType<typeof prepareWardrobeZip> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareWardrobeZip(context);
   }
 }

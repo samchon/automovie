@@ -1,5 +1,8 @@
 import type {
+  IAutoMovieComposition,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanScene,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -26,7 +29,7 @@ export namespace AutoMovieMotionHumanScene {
     chain: Chain,
     props: IAutoMovieMotionHumanScene.IMountedPropDisplay,
     anchor?: string,
-  ): ReturnType<typeof sceneMountedPropDisplay<Chain>> {
+  ): IAutoMovieResult<Chain, IAutoMovieMotionError, null> {
     return sceneMountedPropDisplay(chain, props, anchor);
   }
 
@@ -43,7 +46,7 @@ export namespace AutoMovieMotionHumanScene {
     displaying: AutoMovieMotionHumanChainCore,
     responding: AutoMovieMotionHumanChainCore,
     props: IAutoMovieMotionHumanScene.IPropCueResponse,
-  ): ReturnType<typeof scenePropCueResponse> {
+  ): IAutoMovieResult<IAutoMovieComposition, IAutoMovieMotionError, null> {
     return scenePropCueResponse(displaying, responding, props);
   }
 

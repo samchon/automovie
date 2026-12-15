@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanConversation,
+  IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { planGroupGlances } from "../../../internal/gaze/planGroupGlances";
@@ -31,7 +34,11 @@ export namespace AutoMovieMotionHumanConversation {
     props: Omit<IAutoMovieMotionHumanLook.IGlances, "partner" | "release"> & {
       partner: string;
     },
-  ): ReturnType<typeof planConversationGaze> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanGaze.ILayer[],
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanGaze.ILayer[] | null
+  > {
     return planConversationGaze(props);
   }
 
@@ -46,7 +53,11 @@ export namespace AutoMovieMotionHumanConversation {
    */
   export function groupGaze(
     props: IAutoMovieMotionHumanConversation.IGroupGaze,
-  ): ReturnType<typeof planGroupGlances> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanGaze.ILayer[],
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanGaze.ILayer[] | null
+  > {
     return planGroupGlances(props);
   }
 
@@ -65,7 +76,7 @@ export namespace AutoMovieMotionHumanConversation {
    */
   export function share(
     props: IAutoMovieMotionHumanLook.IShare,
-  ): ReturnType<typeof readHumanGazeShare> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return readHumanGazeShare(props);
   }
 }
