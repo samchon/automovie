@@ -183,7 +183,8 @@ export function prepareHumanGloveStalls({
       return undefined;
     },
     certifyPassage(tracks, read, clear): readonly IAutoMovieMotionError[] | undefined {
-      const ranges = prepareHumanGloveJointBounds(body, tracks);
+      const ranges: ReturnType<typeof prepareHumanGloveJointBounds> =
+        prepareHumanGloveJointBounds(body, tracks);
       const travellers = new Map<AutoMovieHumanoidBone, ReturnType<typeof prepareTravelHumanBone>>();
       for (const { bone } of probes)
         if (!travellers.has(bone))
@@ -238,9 +239,16 @@ export function prepareHumanGloveStalls({
                 ),
               ),
           );
+          const finest: number = Math.min(HUMAN_KEY_FINEST, last.time - first.time) / 2;
           let end: number = last.time;
           for (;;) {
-            const withinRange: boolean = ranges(start, end);
+            // At the motion grid limit, refine only the joint proof. Keep
+            // the cloth interval and its full travel envelope unchanged.
+            let blocked: AutoMovieHumanoidBone | undefined;
+            const withinRange: boolean = ranges(
+              start, end, end - start <= finest,
+              (bone: AutoMovieHumanoidBone): void => { blocked = bone; },
+            );
             if (withinRange) {
               const drift: number = cloth * ((end - start) / (last.time - first.time));
               const travel = new Map<AutoMovieHumanoidBone, IHumanTravel>();
@@ -280,10 +288,11 @@ export function prepareHumanGloveStalls({
             }
             const split: number = start + (end - start) / 2;
             if (split <= start || split >= end ||
-              (!withinRange && end - start <= Math.min(HUMAN_KEY_FINEST, last.time - first.time) / 2))
+              (!withinRange && end - start <= finest))
               return [refuse(start, withinRange
                 ? "the displayed glove passage lacks certified clearance"
-                : "the glove passage could not keep its prepared joints within the displayed range", offset + start)];
+                : "the glove passage could not keep its prepared joints within the displayed range" +
+                  (blocked === undefined ? "" : ` (${blocked}, ${start} to ${end} s)`), offset + start)];
             end = split;
           }
           start = end;

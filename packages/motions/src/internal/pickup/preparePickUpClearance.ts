@@ -149,7 +149,8 @@ export function preparePickUpClearance(
       if (hit === undefined) inspected.set(time, bones[hand]!);
       return { success: true, value: { time, at, posture: observed.value, bones, hit } };
     }
-    for (let check = checks.next(); check !== undefined; check = checks.next()) {
+    for (let check: ReturnType<typeof checks.nextWithRepairs> = checks.nextWithRepairs(closed);
+      check !== undefined; check = checks.nextWithRepairs(closed)) {
       if (inspected.has(check.time)) continue;
       const first: ReturnType<typeof inspect> = inspect(check.time);
       if (!first.success) return first;

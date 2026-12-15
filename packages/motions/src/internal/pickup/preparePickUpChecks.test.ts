@@ -80,3 +80,34 @@ test("reopening a free approach retains all interior clearance obligations", () 
     if (site.tried) visited.push(site.time);
   assert.deepEqual(visited, [0.25, 0.5, 0.75]);
 });
+
+test("repairs the first added approach probes while bounding later subdivision", (): void => {
+  const checks: ReturnType<typeof preparePickUpChecks> = preparePickUpChecks([0.25, 0.5, 0.75, 1, 1.1]);
+  const span: ReturnType<typeof checks.approach> = checks.approach(arm, 1, 0.5);
+  checks.changed(span.start, 0.5, span.end, arm);
+  const original: Set<number> = new Set(checks.times);
+  const added: number[] = [...checks.probes].filter(
+    (time: number): boolean => 0 < time && time < 1 && !original.has(time),
+  ).sort((a: number, b: number): number => a - b);
+  assert.ok(added.length > 0);
+  const seen: number[] = [];
+  for (let check: ReturnType<typeof checks.nextWithRepairs> = checks.nextWithRepairs(1);
+    check !== undefined; check = checks.nextWithRepairs(1)) {
+    if (!original.has(check.time)) seen.push(check.time);
+  }
+  assert.deepEqual(seen, added);
+  const peak: number = added[0]!;
+  const interval: ReturnType<typeof checks.approach> = checks.approach(arm, 1, peak);
+  assert.ok(interval.sites.includes(peak));
+  const before: number[] = [...checks.times];
+  checks.changed(interval.start, peak, interval.end, arm);
+  let retried: number = 0;
+  for (let check: ReturnType<typeof checks.nextWithRepairs> = checks.nextWithRepairs(1);
+    check !== undefined; check = checks.nextWithRepairs(1))
+    if (check.time === peak && check.tried) ++retried;
+  assert.equal(retried, 1);
+  assert.deepEqual(checks.times, before);
+  assert.ok([...checks.probes].some((time: number): boolean =>
+    0 < time && time < 1 && !before.includes(time),
+  ));
+});

@@ -17,6 +17,7 @@ export function preparePickUpChecks(instants: readonly number[]) {
   let index: number = 0;
   let refined: boolean = false;
   let approachGrid: number[] | undefined;
+  let promoted: boolean = false;
   let closure: { time: number; start: number } | undefined;
   function subdivide(): void {
     if (refined) return;
@@ -69,6 +70,27 @@ export function preparePickUpChecks(instants: readonly number[]) {
     }
     return undefined;
   }
+  // The first correction can add a knot or a flank between the original
+  // checks. Give that finite set the same repair opportunities as the
+  // initial approach. Keep points created by this pass for the final
+  // independent check so subdivision cannot feed itself indefinitely.
+  function nextWithRepairs(closed: number): ReturnType<typeof next> {
+    const pending: ReturnType<typeof next> = next();
+    if (pending !== undefined || promoted || probes.size === 0) return pending;
+    promoted = true;
+    const sites: Set<number> = new Set(times);
+    for (const time of probes)
+      if (0 < time && time < closed) sites.add(time);
+    if (sites.size === times.length) return undefined;
+    const stop: number = times.indexOf(closed);
+    closure ??= { time: closed, start: times[stop - 1] ?? 0 };
+    const ordered: number[] = [...sites].sort((a: number, b: number): number => a - b);
+    times.splice(0, times.length, ...ordered);
+    if (approachGrid !== undefined)
+      approachGrid = ordered.filter((time: number): boolean => time < closed);
+    index = 0;
+    return next();
+  }
   function interior(start: number, end: number): number[] {
     return [...repaired].filter((at: number): boolean => start < at && at < end);
   }
@@ -94,5 +116,5 @@ export function preparePickUpChecks(instants: readonly number[]) {
     probes.add(start + (time - start) / 2);
     if (time < end) probes.add(time + (end - time) / 2);
   }
-  return { next, approach, interior, changed, probes, times };
+  return { next, nextWithRepairs, approach, interior, changed, probes, times };
 }

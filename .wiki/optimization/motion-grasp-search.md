@@ -266,6 +266,55 @@ finish omitted digit goals on the first full pose read. The wrist,
 reference and all demanded key readings remain available immediately.
 No cached fit crosses a new pickup, a new handle or a settlement pass.
 
+## Pickup repair and glove passage
+
+At `b8aba7fb0b` the [motion unit job](https://github.com/samchon/automovie/actions/runs/49477447984/job/152312394761)
+reported a left forearm crossing the upper leg at 0.22873218321334313 s
+while lifting the top die from a stack. The overlap beyond the skin
+allowance was 7.508 mm. The failure came from the last repaired-span
+verification. Its extra grid included knots and excursion flanks that the
+earlier clearance loop had never visited. A separate failure exhausted
+the candidates before reaching that verification.
+
+The [profile](https://github.com/samchon/automovie/actions/runs/49477447920)
+artifact `16850129711` recorded merge revision `d607256816`. The first
+pickup approach diagnostic in each of 100 affected takes identified
+50 playback or rate refusals, 36 exhausted candidate sets and 14
+final probe collisions. All 100 composition digests and full diagnostic
+strings matched artifact `16843656884` by take ID. Four sled takes hit the
+120-second limit. These observations precede the repair below.
+
+As in the MoveIt midpoint check above, inspect a changed span between
+its keys. After the ordinary pickup sweep, take one snapshot of the
+extra positive times strictly before closure. Merge them into the
+ordered approach grid and reconsider the new sites. Retain the old
+closure flank and all previously repaired anchors. A new fit still
+checks the displayed arm rates and invalidates only changed intervals.
+Further knots stay in the mandatory final verification. This bounds
+the repair queue even if every correction introduces another midpoint.
+The original held-wrist comparison, collision limit and post-composition
+verification still apply. The 86 earlier refusals have no new trial
+from this change.
+
+The patterned glove failed its joint-range check before the cloth
+separation query could certify the interval. The old message did not
+identify the joint. A failed interval bound alone cannot distinguish an
+out-of-range endpoint from a conservative sweep. At the finest motion
+interval, subdivide the unresolved joint's proof only. Every child must
+pass the same interval bound. If either endpoint or an interior split
+point fails projection, refuse immediately. Also refuse if no split is
+representable or the budget of 64 extra splits per joint runs out.
+This budget limits proof work and never authorizes acceptance. Report
+the first unresolved bone and interval. The original motion keys,
+cloth travel envelope, fingertip clearances and mesh queries are unchanged.
+
+The [FCL conservative advancement traversal](https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/narrowphase/detail/traversal/distance/shape_conservative_advancement_traversal_node-inl.h#L75-L95)
+also separates motion bounds from geometric separation. Here a smaller
+joint proof never shortens the cloth's required clearance interval.
+The new checks cover a single finite pickup promotion, retained final
+probes, a certified two-sided subdivision, rejected point-only samples
+and an invalid finger endpoint. Runtime confirmation remains pending.
+
 ## Verification scope
 
 The fixed-target tests count wrist construction, reach classifications,
