@@ -1,11 +1,16 @@
 import { writeFileSync } from "node:fs";
-import { isMainThread, workerData } from "node:worker_threads";
+import {
+  isMainThread,
+  workerData,
+  type ResourceLimits,
+} from "node:worker_threads";
 
 import type { IHumanSkinContactRunner } from "./IHumanSkinContactRunner";
 import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerDispatch";
 import type { IHumanSkinContactWorkerPool } from "./IHumanSkinContactWorkerPool";
 import { createHumanSkinContactWorkerPool } from "./createHumanSkinContactWorkerPool";
 import { resolveContactWorkerCount } from "./resolveContactWorkerCount";
+import { resolveContactWorkerResourceLimits } from "./resolveContactWorkerResourceLimits";
 import { runHumanSkinContactWorker } from "./runHumanSkinContactWorker";
 
 /**
@@ -70,12 +75,15 @@ export async function runHumanSkinChild(
     input.timeoutMs === undefined
       ? undefined
       : Math.min(input.timeoutMs, MAX_CONTACT_BATCH_TIMEOUT_MS);
+  const resourceLimits: ResourceLimits | undefined =
+    resolveContactWorkerResourceLimits(process.availableMemory(), workerCount);
   const pool: IHumanSkinContactWorkerPool | undefined =
     createDispatch !== undefined && workerCount >= 1
       ? await createHumanSkinContactWorkerPool({
           workerCount,
           workerScript: bundleFilename,
           timeoutMs: batchTimeoutMs,
+          ...(resourceLimits === undefined ? {} : { resourceLimits }),
           createFallbackDispatch: createDispatch,
         })
       : undefined;

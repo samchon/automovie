@@ -26,6 +26,14 @@ describe("loadProductionEsbuild", (): void => {
     assert.equal(typeof esbuild.build, "function");
   });
 
+  test("accepts a relative production root path", (): void => {
+    const cliRoot: string = path.resolve(__dirname, "..", "..", "..");
+    const relativeCliRoot: string = path.relative(process.cwd(), cliRoot);
+    const esbuild: typeof import("esbuild") =
+      loadProductionEsbuild(relativeCliRoot);
+    assert.equal(typeof esbuild.build, "function");
+  });
+
   test("refuses a production root with neither esbuild nor vite", (): void => {
     const root: string = fs.mkdtempSync(
       path.join(os.tmpdir(), "automovie-esbuild-missing-"),

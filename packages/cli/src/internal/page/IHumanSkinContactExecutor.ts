@@ -9,6 +9,11 @@ import type { IHumanSkinContactSampleResult } from "./IHumanSkinContactSampleRes
  * Deterministic contact executor supplied by the CLI `worker_threads` pool to
  * `prepareHumanSkinArchive`, structurally matching `@automovie/human`'s
  * `IHumanContactExecutor` without creating a package dependency on `human`.
+ *
+ * `positions` and `normals` passed within one `runContact` session are treated
+ * as immutable for the duration of that session so `fitRegions` and
+ * `withBakeContext` share one packed `SharedArrayBuffer` view; all cached
+ * source and shared-buffer references are released when `runContact` settles.
  */
 export interface IHumanSkinContactExecutor {
   fitRegions(

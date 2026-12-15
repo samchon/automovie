@@ -1,9 +1,7 @@
 import * as path from "node:path";
 
 import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
-import type { IHumanSkinMemoryStore } from "../page/IHumanSkinMemoryStore";
 import { createHumanSkinCachePlugin } from "../page/createHumanSkinCachePlugin";
-import { createHumanSkinMemoryStore } from "../page/createHumanSkinMemoryStore";
 import { createMotionTrackPlugin } from "../page/createMotionTrackPlugin";
 import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
 import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
@@ -24,15 +22,16 @@ export async function serveInspectorPage(
       script: (specifier: string): string =>
         `import { AutoMovieViewerInspector } from "@automovie/viewer";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieViewerInspector.mountPage({\n  root: document.getElementById("root"),\n  subjects: subjects(${JSON.stringify(props.props ?? null)}),\n  location: window.location,\n  history: window.history,\n  captureCommand: ${JSON.stringify(props.captureCommand)},\n});\n`,
     });
-  const skinArchives: IHumanSkinMemoryStore = createHumanSkinMemoryStore();
   try {
     const port: number = props.port ?? (await findAvailableLoopbackPort());
     const server: Awaited<ReturnType<IVite["createServer"]>> =
       await vite.createServer({
         ...planProductionPageViteConfig(page),
         plugins: [
+          // The inspector is a long-lived dev server where out-of-band disk
+          // deletions, truncations or external rebuilds must take effect
+          // immediately; keep disk authoritative instead of caching in RAM.
           createHumanSkinCachePlugin(props.root, port, {
-            skinArchives,
             modulePath: path.resolve(props.root, props.module),
           }),
           createMotionTrackPlugin(props.root, port),
@@ -50,13 +49,11 @@ export async function serveInspectorPage(
     return {
       url: `http://127.0.0.1:${port}/${page.entry}`,
       close: async (): Promise<void> => {
-        skinArchives.clear();
         await server.close();
         page.remove();
       },
     };
   } catch (error) {
-    skinArchives.clear();
     page.remove();
     throw error;
   }

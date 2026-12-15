@@ -1,3 +1,5 @@
+import type { ResourceLimits } from "node:worker_threads";
+
 import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerDispatch";
 
 /** Configuration for `createHumanSkinContactWorkerPool`. */
@@ -15,6 +17,11 @@ export interface IHumanSkinContactWorkerPoolOptions {
   readonly startupTimeoutMs?: number;
   /** Maximum milliseconds to wait for one synchronous batch wave. */
   readonly timeoutMs?: number;
+  /**
+   * Optional V8 isolate `resourceLimits` forwarded to each compute worker.
+   * Keeps `execArgv: []` safe while bounding aggregate worker heap usage.
+   */
+  readonly resourceLimits?: ResourceLimits;
   /** Pure in-process dispatcher used when `workerCount === 0`. */
   readonly createFallbackDispatch: () => IHumanSkinContactWorkerDispatch;
 }

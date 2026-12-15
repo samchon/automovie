@@ -299,4 +299,58 @@ describe("runHumanSkinPreparation", () => {
       });
     },
   );
+
+  test(
+    "normalizes relative and absolute roots to the same bundleCache entry",
+    async () => {
+      await withRoot(async (_root: string, output: string): Promise<void> => {
+        const second: string = path.join(path.dirname(output), "norm-second");
+        const packageRoot: string = path.resolve(__dirname, "..", "..", "..");
+        const relativePackageRoot: string = path.relative(
+          process.cwd(),
+          packageRoot,
+        );
+        const relativeEntry: string = path
+          .relative(packageRoot, fixture)
+          .split(path.sep)
+          .join("/");
+        const bundleCache: Map<string, string> = new Map();
+        let buildCalls: number = 0;
+        const countingEsbuild: typeof import("esbuild") = {
+          ...esbuild,
+          build: ((options: Parameters<typeof esbuild.build>[0]) => {
+            ++buildCalls;
+            return esbuild.build(options);
+          }) as typeof esbuild.build,
+        };
+        const specA = { subject: "norm-a", resolution: 1 };
+        const specB = { subject: "norm-b", resolution: 2 };
+        const first: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+          root: relativePackageRoot,
+          entry: relativeEntry,
+          spec: specA,
+          output,
+          esbuild: countingEsbuild,
+          timeoutMs: 60_000,
+          bundleCache,
+          stderr: (): void => undefined,
+        });
+        const again: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+          root: packageRoot,
+          entry: fixture,
+          spec: specB,
+          output: second,
+          esbuild: countingEsbuild,
+          timeoutMs: 60_000,
+          bundleCache,
+          stderr: (): void => undefined,
+        });
+        assert.equal(buildCalls, 1);
+        assert.equal(first.success, true);
+        assert.equal(again.success, true);
+        assert.deepEqual(fs.readFileSync(output), expectedArchive(specA));
+        assert.deepEqual(fs.readFileSync(second), expectedArchive(specB));
+      });
+    },
+  );
 });

@@ -13,11 +13,15 @@ import { loadProductionDependency } from "../production/imports/loadProductionDe
  * callers treat Node-side preparation as a clean capability refusal.
  */
 export function loadProductionEsbuild(root: string): typeof import("esbuild") {
+  const resolvedRoot: string = path.resolve(root);
   try {
-    return loadProductionDependency<typeof import("esbuild")>(root, "esbuild");
+    return loadProductionDependency<typeof import("esbuild")>(
+      resolvedRoot,
+      "esbuild",
+    );
   } catch (directError) {
     const fromRoot: NodeJS.Require = createRequire(
-      path.join(root, "package.json"),
+      path.join(resolvedRoot, "package.json"),
     );
     let vitePackage: string;
     try {

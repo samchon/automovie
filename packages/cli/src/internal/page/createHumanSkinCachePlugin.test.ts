@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
+import { createRequire } from "node:module";
 import * as net from "node:net";
 import * as http from "node:http";
 import * as os from "node:os";
@@ -435,8 +436,11 @@ describe("createHumanSkinCachePlugin", () => {
             ["bad identity", { identity: `sha256:${"z".repeat(64)}` }],
             ["no entry", { entry: undefined }],
             ["empty entry", { entry: "" }],
+            ["dot directory entry", { entry: "." }],
+            ["directory entry", { entry: "src" }],
             ["no spec", { spec: undefined }],
             ["escaping entry", { entry: "../outside.ts" }],
+            ["windows escaping entry", { entry: "..\\outside.ts" }],
           ];
           for (const [name, fields] of cases) {
             const body: string =
@@ -1138,12 +1142,249 @@ describe("createHumanSkinCachePlugin", () => {
           assert.equal(sibling.status, 200);
           assert.equal(seenEntries[1], entryPath);
 
+          const windowsSibling: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ entry: ".\\prepare.ts", replace: true }),
+          });
+          assert.equal(windowsSibling.status, 200);
+          assert.equal(seenEntries[2], entryPath);
+
+          const parentDirEntry: string = path.join(
+            root,
+            "packages",
+            "human",
+            "src",
+            "parentPrepare.ts",
+          );
+          fs.writeFileSync(parentDirEntry, "export {};\n");
+          const windowsParent: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({
+              entry: "..\\parentPrepare.ts",
+              replace: true,
+            }),
+          });
+          assert.equal(windowsParent.status, 200);
+          assert.equal(seenEntries[3], parentDirEntry);
+
           const escaping: IReply = await server.request("POST", PREPARE, {
             headers: writeHeaders(server.port),
             body: prepareBody({ entry: "../../../../../outside.ts", replace: true }),
           });
           assert.equal(escaping.status, 400);
+
+          const windowsEscaping: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({
+              entry: "..\\..\\..\\..\\..\\outside.ts",
+              replace: true,
+            }),
+          });
+          assert.equal(windowsEscaping.status, 400);
         } finally {
+          await server.close();
+        }
+      });
+    });
+
+    test("rejects symlinked files and directories whose realpath escapes root", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const outside: string = fs.mkdtempSync(
+          path.join(os.tmpdir(), "automovie-skin-outside-"),
+        );
+        try {
+          const secretFile: string = path.join(outside, "secret.ts");
+          fs.writeFileSync(secretFile, "export {};\n");
+          const srcDir: string = path.join(root, "src");
+          fs.mkdirSync(srcDir, { recursive: true });
+          const subjectPath: string = path.join(srcDir, "subjects.ts");
+          fs.writeFileSync(subjectPath, "export const subjects = () => ({});\n");
+          const linkedDir: string = path.join(srcDir, "linked");
+          fs.symlinkSync(
+            outside,
+            linkedDir,
+            process.platform === "win32" ? "junction" : "dir",
+          );
+          let hasFileSymlink: boolean = false;
+          const linkedFile: string = path.join(srcDir, "secret-link.ts");
+          try {
+            fs.symlinkSync(secretFile, linkedFile, "file");
+            hasFileSymlink = true;
+          } catch (error) {
+            // Unprivileged Windows hosts without Developer Mode refuse file symlinks.
+            if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+          }
+
+          let prepareCalls: number = 0;
+          const server: IServer = await startServer(root, {
+            modulePath: subjectPath,
+            prepare: async (): Promise<never> => {
+              ++prepareCalls;
+              throw new Error("escaping symlink must never reach prepare");
+            },
+          });
+          try {
+            for (const entry of [
+              "src/linked/secret.ts",
+              "src/linked/nonexistent.ts",
+              "./linked/secret.ts",
+              ...(hasFileSymlink
+                ? ["src/secret-link.ts", "./secret-link.ts"]
+                : []),
+            ]) {
+              const reply: IReply = await server.request("POST", PREPARE, {
+                headers: writeHeaders(server.port),
+                body: prepareBody({ entry }),
+              });
+              assert.equal(reply.status, 400, entry);
+            }
+            assert.equal(prepareCalls, 0);
+          } finally {
+            await server.close();
+          }
+        } finally {
+          fs.rmSync(outside, { recursive: true, force: true });
+        }
+      });
+    });
+
+    test("resolves subpackage esbuild from a monorepo root and evicts bundleCache on replace", async () => {
+      await withRoot(async (monoRoot: string): Promise<void> => {
+        // Monorepo root has no esbuild or vite; the nested subpackage provides esbuild.
+        fs.writeFileSync(
+          path.join(monoRoot, "package.json"),
+          JSON.stringify({ name: "monorepo-root", private: true }),
+        );
+        const subPkg: string = path.join(monoRoot, "packages", "sub");
+        const subExec: string = path.join(subPkg, "src", "executable");
+        const esbuildShimDir: string = path.join(
+          subPkg,
+          "node_modules",
+          "esbuild",
+        );
+        fs.mkdirSync(subExec, { recursive: true });
+        fs.mkdirSync(esbuildShimDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(subPkg, "package.json"),
+          JSON.stringify({ name: "sub-pkg", private: true }),
+        );
+        const realEsbuildPath: string = createRequire(
+          path.join(PACKAGE, "package.json"),
+        ).resolve("esbuild");
+        fs.writeFileSync(
+          path.join(esbuildShimDir, "package.json"),
+          JSON.stringify({ name: "esbuild", main: "index.js" }),
+        );
+        fs.writeFileSync(
+          path.join(esbuildShimDir, "index.js"),
+          `module.exports = require(${JSON.stringify(realEsbuildPath)});\n`,
+        );
+        const subjectPath: string = path.join(subExec, "subjects.ts");
+        const entryPath: string = path.join(subExec, "prepare.ts");
+        fs.writeFileSync(subjectPath, "export const subjects = () => ({});\n");
+        fs.writeFileSync(
+          entryPath,
+          `export { prepareHumanSkinArchive } from ${JSON.stringify(fixture.split(path.sep).join("/"))};\n`,
+        );
+
+        const spec = { subject: "monorepo-sub", resolution: 1 };
+        const identity: string = `sha256:${createHash("sha256")
+          .update(JSON.stringify(spec))
+          .digest("hex")}`;
+        const bundleCache: Map<string, string> = new Map();
+        const observedPrepareEntries: string[] = [];
+        const relativeRoot: string = path.relative(process.cwd(), monoRoot);
+        const server: IServer = await startServer(relativeRoot, {
+          modulePath: path.relative(monoRoot, subjectPath),
+          bundleCache,
+          onPrepare: (request: IHumanSkinPrepareRequest): void => {
+            observedPrepareEntries.push(request.entry);
+          },
+        });
+        try {
+          const first: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity,
+              entry: "src/executable/prepare.ts",
+              spec,
+            }),
+          });
+          assert.equal(first.status, 200, first.body.toString("utf8"));
+          assert.equal(observedPrepareEntries.length, 1);
+          assert.equal(observedPrepareEntries[0], entryPath);
+          assert.equal(bundleCache.size, 1);
+          const cachedKey: string = Array.from(bundleCache.keys())[0]!;
+          assert.equal(cachedKey, `${path.resolve(subPkg)}\0${entryPath}`);
+
+          // A second spec hits the same bundleCache entry (size stays 1) while
+          // still counting as a second real default runner invocation (count = 2).
+          const secondSpec = { subject: "monorepo-sub-2", resolution: 2 };
+          const secondIdentity: string = `sha256:${createHash("sha256")
+            .update(JSON.stringify(secondSpec))
+            .digest("hex")}`;
+          const second: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity: secondIdentity,
+              entry: "src/executable/prepare.ts",
+              spec: secondSpec,
+            }),
+          });
+          assert.equal(second.status, 200, second.body.toString("utf8"));
+          assert.equal(observedPrepareEntries.length, 2);
+          assert.equal(bundleCache.size, 1);
+
+          // Disk short-circuit hit must not invoke the runner (count stays 2).
+          const hit: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity,
+              entry: "src/executable/prepare.ts",
+              spec,
+            }),
+          });
+          assert.equal(hit.status, 200);
+          assert.equal(observedPrepareEntries.length, 2);
+
+          // Seed a sentinel value to confirm replace: true evicts and re-bundles.
+          bundleCache.set(cachedKey, "stale-sentinel");
+          const replaced: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity,
+              entry: "src/executable/prepare.ts",
+              spec,
+              replace: true,
+            }),
+          });
+          assert.equal(replaced.status, 200, replaced.body.toString("utf8"));
+          assert.equal(observedPrepareEntries.length, 3);
+          assert.notEqual(bundleCache.get(cachedKey), "stale-sentinel");
+
+          // A run failing before bundleCache insertion still counts as a real invocation.
+          const failSpec = { subject: "monorepo-fail", resolution: 3 };
+          const failIdentity: string = `sha256:${createHash("sha256")
+            .update(JSON.stringify(failSpec))
+            .digest("hex")}`;
+          const failed: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              version: VERSION,
+              identity: failIdentity,
+              entry: "src/executable/missing.ts",
+              spec: failSpec,
+            }),
+          });
+          assert.equal(failed.status, 501);
+          assert.equal(observedPrepareEntries.length, 4);
+          assert.equal(bundleCache.size, 1);
+        } finally {
+          bundleCache.clear();
           await server.close();
         }
       });

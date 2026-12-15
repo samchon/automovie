@@ -95,33 +95,44 @@ export async function createHumanSkinContactWorkerPool(
   const timeoutMs: number = options.timeoutMs ?? DEFAULT_BATCH_TIMEOUT_MS;
   const startupTimeoutMs: number = options.startupTimeoutMs ?? timeoutMs;
   const control: Int32Array<SharedArrayBuffer> = new Int32Array(
-    new SharedArrayBuffer(16),
+    new SharedArrayBuffer(20),
   );
   const requestPorts: MessagePort[] = [];
   const replyPorts: MessagePort[] = [];
   const fatalChannel: MessageChannel = new MessageChannel();
 
   let monitor: Worker | undefined;
+  let monitorExited: boolean = false;
   let started: boolean = false;
   let closing: boolean = false;
   let closed: boolean = false;
   let terminalError: Error | undefined;
   let closePromise: Promise<void> | undefined;
   let nextBatchId: number = 1;
+  let contactDepth: number = 0;
   let lastSharedPositionsSource: ArrayLike<number> | undefined;
   let lastSharedPositions: Float64Array<SharedArrayBuffer> | undefined;
   let lastSharedNormalsSource: ArrayLike<number> | undefined;
   let lastSharedNormals: Float64Array<SharedArrayBuffer> | undefined;
 
-  function ensureClosing(): Promise<void> {
-    closing = true;
-    closed = true;
+  function clearSharedGeometryCache(): void {
     lastSharedPositionsSource = undefined;
     lastSharedPositions = undefined;
     lastSharedNormalsSource = undefined;
     lastSharedNormals = undefined;
+  }
+
+  function ensureClosing(): Promise<void> {
+    // Publish closing state atomically before notifying monitor or workers
+    // (pbrt-v3 ParallelCleanup 13d871faae88; godot WorkerThreadPool::finish
+    // 7c97c297793c) so orderly teardown exits never race into CTRL_FATAL.
+    Atomics.store(control, CTRL_CLOSING, 1);
+    closing = true;
+    closed = true;
+    clearSharedGeometryCache();
     closePromise ??= terminatePool(
       monitor,
+      (): boolean => monitorExited,
       requestPorts,
       replyPorts,
       fatalChannel.port1,
@@ -168,6 +179,12 @@ export async function createHumanSkinContactWorkerPool(
       }
     }
     const chosen: string | undefined = detail ?? monitorDetail;
+    if (failedWorker === workerCount)
+      return new Error(
+        chosen !== undefined
+          ? `Contact worker monitor crashed: ${chosen}`
+          : "Contact worker monitor exited unexpectedly.",
+      );
     return new Error(
       chosen !== undefined
         ? `Contact worker ${failedWorker} crashed: ${chosen}`
@@ -176,16 +193,19 @@ export async function createHumanSkinContactWorkerPool(
   }
 
   function assertUsable(): void {
-    if (terminalError === undefined) {
-      const fatal: Error | undefined = readFatalWorkerError();
-      if (fatal !== undefined) poison(fatal);
-    }
     if (terminalError !== undefined)
       throw new Error(
         `Contact worker pool is unusable after prior failure: ${terminalError.message}`,
       );
     if (closed || closing)
       throw new Error("Contact worker pool is already closed.");
+    const fatal: Error | undefined = readFatalWorkerError();
+    if (fatal !== undefined) {
+      poison(fatal);
+      throw new Error(
+        `Contact worker pool is unusable after prior failure: ${terminalError!.message}`,
+      );
+    }
   }
 
   try {
@@ -203,24 +223,35 @@ export async function createHumanSkinContactWorkerPool(
     // native or V8 OOM worker death still fires worker "error"/"exit" and
     // notifies `CTRL_FATAL`/`CTRL_PENDING` while the main thread blocks in
     // synchronous `Atomics.wait`.
-    monitor = new Worker(MONITOR_WORKER_SOURCE, {
-      eval: true,
-      execArgv: [],
-      workerData: {
-        workerCount,
-        workerScript: options.workerScript,
-        eval: options.eval === true,
-        control: control.buffer,
-        fatalPort: fatalChannel.port2,
-        requestPorts: workerRequestPorts,
-        replyPorts: workerReplyPorts,
-      },
-      transferList: [
-        fatalChannel.port2,
-        ...workerRequestPorts,
-        ...workerReplyPorts,
-      ],
-    });
+    try {
+      monitor = new Worker(MONITOR_WORKER_SOURCE, {
+        eval: true,
+        execArgv: [],
+        resourceLimits: { maxOldGenerationSizeMb: MONITOR_MAX_OLD_GEN_MIB },
+        workerData: {
+          workerCount,
+          workerScript: options.workerScript,
+          eval: options.eval === true,
+          control: control.buffer,
+          fatalPort: fatalChannel.port2,
+          requestPorts: workerRequestPorts,
+          replyPorts: workerReplyPorts,
+          ...(options.resourceLimits === undefined
+            ? {}
+            : { resourceLimits: options.resourceLimits }),
+        },
+        transferList: [
+          fatalChannel.port2,
+          ...workerRequestPorts,
+          ...workerReplyPorts,
+        ],
+      });
+    } catch (spawnError: unknown) {
+      fatalChannel.port2.close();
+      for (const port of workerRequestPorts) port.close();
+      for (const port of workerReplyPorts) port.close();
+      throw spawnError;
+    }
     monitor.on("error", (error: unknown): void => {
       if (closing) return;
       poison(
@@ -230,6 +261,7 @@ export async function createHumanSkinContactWorkerPool(
       );
     });
     monitor.on("exit", (code: number): void => {
+      monitorExited = true;
       if (closing) return;
       poison(
         new Error(
@@ -433,17 +465,17 @@ export async function createHumanSkinContactWorkerPool(
         sharedPositionsFor(context.positions),
         context.normals === null ? null : sharedNormalsFor(context.normals),
       );
-      broadcastAll((batchId: number) => ({
-        type: "init-bake",
-        batchId,
-        context: sharedContext,
-      }));
       let result: T | undefined;
       let runError: unknown;
       let failed: boolean = false;
       let cleanupError: unknown;
       let cleanupFailed: boolean = false;
       try {
+        broadcastAll((batchId: number) => ({
+          type: "init-bake",
+          batchId,
+          context: sharedContext,
+        }));
         result = run(
           (
             requests: readonly IHumanSkinContactSampleRequest[],
@@ -510,7 +542,12 @@ export async function createHumanSkinContactWorkerPool(
     workerCount,
     runContact<T>(run: (exec: IHumanSkinContactExecutor) => T): T {
       assertUsable();
-      return run(executor);
+      ++contactDepth;
+      try {
+        return run(executor);
+      } finally {
+        if (--contactDepth === 0) clearSharedGeometryCache();
+      }
     },
     async close(): Promise<void> {
       await ensureClosing();
@@ -521,6 +558,8 @@ export async function createHumanSkinContactWorkerPool(
 const CTRL_PENDING: number = 0;
 const CTRL_FAILED: number = 1;
 const CTRL_FATAL: number = 3;
+const CTRL_CLOSING: number = 4;
+const MONITOR_MAX_OLD_GEN_MIB: number = 64;
 const DEFAULT_BATCH_TIMEOUT_MS: number = 15 * 60_000;
 const WAIT_SLICE_MS: number = 1_000;
 
@@ -655,10 +694,47 @@ function awaitMonitorReady(
 /** Close all ports and terminate the monitor and every compute worker cleanly. */
 async function terminatePool(
   monitor: Worker | undefined,
+  isMonitorExited: () => boolean,
   requestPorts: readonly MessagePort[],
   replyPorts: readonly MessagePort[],
   fatalPort: MessagePort,
 ): Promise<void> {
+  let monitorWait: Promise<boolean> | undefined;
+  if (monitor !== undefined && !isMonitorExited()) {
+    monitorWait = new Promise<boolean>((resolve: (done: boolean) => void): void => {
+      const timer: NodeJS.Timeout = setTimeout((): void => {
+        cleanup();
+        resolve(false);
+      }, MONITOR_CLOSE_GRACE_MS);
+      const onMessage = (message: unknown): void => {
+        if (
+          typeof message === "object" &&
+          message !== null &&
+          (message as { type?: unknown }).type === "closed"
+        ) {
+          cleanup();
+          resolve(true);
+        }
+      };
+      const onExit = (): void => {
+        cleanup();
+        resolve(true);
+      };
+      const cleanup = (): void => {
+        clearTimeout(timer);
+        monitor.off("message", onMessage);
+        monitor.off("exit", onExit);
+      };
+      monitor.on("message", onMessage);
+      monitor.once("exit", onExit);
+      try {
+        monitor.postMessage({ type: "shutdown" });
+      } catch {
+        cleanup();
+        resolve(false);
+      }
+    });
+  }
   for (const port of requestPorts) {
     try {
       port.postMessage({ type: "shutdown" });
@@ -670,39 +746,7 @@ async function terminatePool(
   for (const port of replyPorts) port.close();
   fatalPort.close();
   if (monitor === undefined) return;
-  await new Promise<boolean>((resolve: (done: boolean) => void): void => {
-    const timer: NodeJS.Timeout = setTimeout((): void => {
-      cleanup();
-      resolve(false);
-    }, MONITOR_CLOSE_GRACE_MS);
-    const onMessage = (message: unknown): void => {
-      if (
-        typeof message === "object" &&
-        message !== null &&
-        (message as { type?: unknown }).type === "closed"
-      ) {
-        cleanup();
-        resolve(true);
-      }
-    };
-    const onExit = (): void => {
-      cleanup();
-      resolve(true);
-    };
-    const cleanup = (): void => {
-      clearTimeout(timer);
-      monitor.off("message", onMessage);
-      monitor.off("exit", onExit);
-    };
-    monitor.on("message", onMessage);
-    monitor.once("exit", onExit);
-    try {
-      monitor.postMessage({ type: "shutdown" });
-    } catch {
-      cleanup();
-      resolve(false);
-    }
-  });
+  if (monitorWait !== undefined) await monitorWait;
   await monitor.terminate();
 }
 
@@ -719,6 +763,7 @@ const MONITOR_WORKER_SOURCE: string = [
   `const CTRL_PENDING = 0;`,
   `const CTRL_FAILED = 1;`,
   `const CTRL_FATAL = 3;`,
+  `const CTRL_CLOSING = 4;`,
   `const fatalPort = workerData.fatalPort;`,
   `const workers = [];`,
   `let readyCount = 0;`,
@@ -727,12 +772,40 @@ const MONITOR_WORKER_SOURCE: string = [
   `function formatError(error) {`,
   `  return error instanceof Error ? (error.stack || error.message) : String(error);`,
   `}`,
+  `function isClosing() {`,
+  `  return closing || Atomics.load(control, CTRL_CLOSING) !== 0;`,
+  `}`,
+  `function reportMonitorFatal(reason) {`,
+  `  if (isClosing()) return;`,
+  `  try { fatalPort.postMessage({ workerId: workerData.workerCount, error: reason }); } catch {}`,
+  `  Atomics.compareExchange(control, CTRL_FATAL, 0, workerData.workerCount + 1);`,
+  `  Atomics.store(control, CTRL_FAILED, 1);`,
+  `  Atomics.store(control, CTRL_PENDING, 0);`,
+  `  Atomics.notify(control, CTRL_PENDING);`,
+  `}`,
+  `const onMonitorException = (error) => {`,
+  `  reportMonitorFatal(formatError(error));`,
+  `  process.exit(1);`,
+  `};`,
+  `const onMonitorRejection = (reason) => {`,
+  `  reportMonitorFatal(formatError(reason));`,
+  `  process.exit(1);`,
+  `};`,
+  `const onMonitorExit = (code) => {`,
+  `  if (!isClosing()) reportMonitorFatal("exited unexpectedly with code " + code);`,
+  `};`,
+  `process.on("uncaughtException", onMonitorException);`,
+  `process.on("unhandledRejection", onMonitorRejection);`,
+  `process.on("exit", onMonitorExit);`,
   `function shutdownChildren() {`,
   `  closing = true;`,
+  `  process.off("uncaughtException", onMonitorException);`,
+  `  process.off("unhandledRejection", onMonitorRejection);`,
+  `  process.off("exit", onMonitorExit);`,
   `  return Promise.all(workers.map((worker) => worker.terminate().catch(() => undefined)));`,
   `}`,
   `function reportRuntimeFatal(workerId, reason) {`,
-  `  if (closing) return;`,
+  `  if (isClosing()) return;`,
   `  try { fatalPort.postMessage({ workerId, error: reason }); } catch {}`,
   `  Atomics.compareExchange(control, CTRL_FATAL, 0, workerId + 1);`,
   `  Atomics.store(control, CTRL_FAILED, 1);`,
@@ -740,7 +813,7 @@ const MONITOR_WORKER_SOURCE: string = [
   `  Atomics.notify(control, CTRL_PENDING);`,
   `}`,
   `function failStartup(reason) {`,
-  `  if (closing) return;`,
+  `  if (isClosing()) return;`,
   `  shutdownChildren().finally(() => {`,
   `    try { parentPort.postMessage({ type: "startup-error", error: reason }); } catch {}`,
   `    fatalPort.close();`,
@@ -763,6 +836,7 @@ const MONITOR_WORKER_SOURCE: string = [
   `    const worker = new Worker(workerData.workerScript, {`,
   `      eval: workerData.eval === true,`,
   `      execArgv: [],`,
+  `      ...(workerData.resourceLimits ? { resourceLimits: workerData.resourceLimits } : {}),`,
   `      workerData: {`,
   `        kind: "automovie-human-contact-worker",`,
   `        workerId: w,`,
@@ -773,7 +847,7 @@ const MONITOR_WORKER_SOURCE: string = [
   `      transferList: [requestPort, replyPort],`,
   `    });`,
   `    worker.on("message", (msg) => {`,
-  `      if (!started && !closing && typeof msg === "object" && msg !== null && msg.type === "ready") {`,
+  `      if (!started && !isClosing() && typeof msg === "object" && msg !== null && msg.type === "ready") {`,
   `        if (++readyCount === workerData.workerCount) {`,
   `          started = true;`,
   `          parentPort.postMessage({ type: "ready" });`,
@@ -781,13 +855,13 @@ const MONITOR_WORKER_SOURCE: string = [
   `      }`,
   `    });`,
   `    worker.on("error", (error) => {`,
-  `      if (closing) return;`,
+  `      if (isClosing()) return;`,
   `      const text = formatError(error);`,
   `      if (!started) failStartup("Contact worker " + w + " error: " + text);`,
   `      else reportRuntimeFatal(w, text);`,
   `    });`,
   `    worker.on("exit", (code) => {`,
-  `      if (closing) return;`,
+  `      if (isClosing()) return;`,
   `      if (!started) failStartup("Contact worker " + w + " exited before ready (code " + code + ").");`,
   `      else reportRuntimeFatal(w, "exited unexpectedly with code " + code);`,
   `    });`,

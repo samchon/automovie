@@ -45,7 +45,7 @@ const F1_POSE: string = "body-closeups";
 const HUMAN_PREPARE_ENTRY: string = "src/executable/prepareHumanSkinArchive.ts";
 
 /** Shim filename placed inside the isolated temp cache root for `createHumanSkinCachePlugin`. */
-const CACHE_SHIM_ENTRY: string = "prepareHumanSkinArchive.ts";
+const CACHE_SHIM_ENTRY: string = "./prepareHumanSkinArchive.ts";
 
 /** Structured stage line prefix emitted by `prepareHumanSkinArchive` on stderr. */
 const STAGE_PREFIX: string = "human.skin.stage ";
@@ -143,7 +143,10 @@ interface IHumanSkinCachePluginOptions {
   readonly skinArchives?: IHumanSkinMemoryStore;
   readonly modulePath?: string;
   readonly reuseBundles?: boolean;
+  readonly bundleCache?: Map<string, string>;
+  readonly stderr?: (chunk: string) => void;
   readonly prepareTimeoutMs?: number;
+  readonly onPrepare?: (request: IHumanSkinPrepareRequest) => void;
   readonly prepare?: (
     request: IHumanSkinPrepareRequest,
   ) => Promise<IHumanSkinPrepareOutcome>;
@@ -162,21 +165,27 @@ interface IDecodedMesh {
   readonly contact?: { readonly pairs: readonly unknown[] };
 }
 
+interface IDecodedSkinPart {
+  readonly name: string;
+  readonly mesh: IDecodedMesh;
+}
+
 interface IDecodedSkinInstance {
   readonly stats: {
     readonly bindPreparations: number;
     readonly anatomyGenerations: number;
   };
   patch(patch: {
-    readonly joints: readonly {
+    readonly joints?: readonly {
       readonly bone: string;
       readonly flexion: number;
       readonly abduction: number;
       readonly twist: number;
     }[];
-    readonly expressionWeights: Readonly<Record<string, number>>;
+    readonly expressionWeights?: Readonly<Record<string, number>>;
   }): { readonly success: boolean };
   positions(): Float64Array;
+  partPositions(name: string): Float64Array;
   dispose(): void;
 }
 
@@ -184,8 +193,8 @@ interface IDecodedPreparedSkin {
   readonly stages: readonly unknown[];
   readonly coordinates: readonly number[];
   readonly bodyMesh: IDecodedMesh;
-  readonly eyeMeshes: readonly unknown[];
-  readonly mouthMeshes: readonly unknown[];
+  readonly eyeMeshes: readonly IDecodedSkinPart[];
+  readonly mouthMeshes: readonly IDecodedSkinPart[];
   instantiate(): IDecodedSkinInstance;
 }
 
@@ -268,11 +277,18 @@ interface ISkinMetrics {
   readonly unboxedPositions: boolean;
   readonly unboxedNormals: boolean;
   readonly unboxedIndices: boolean;
+  readonly unboxedParts: boolean;
+  readonly lazyGettersPreserved: boolean;
+}
+
+interface IPosedReference {
+  readonly body: Float64Array;
+  readonly parts: Readonly<Record<string, Float64Array>>;
 }
 
 interface ISkinInspection {
   readonly metrics: ISkinMetrics;
-  readonly posedPositions: Float64Array | null;
+  readonly posedPositions: IPosedReference | null;
   readonly issues: string[];
 }
 
@@ -725,36 +741,69 @@ function createStageCollector(label: string): IStageCollector {
   return { onStderr, flush, stages, stderrLines };
 }
 
-/** Verify decoded archive structure, unboxed buffers, and CPU posing parity. */
+/** Verify decoded archive structure, unboxed buffers on all parts, lazy-getter retention, and CPU posing parity. */
 function inspectDecodedSkin(
   bridge: IWorkspaceBridge,
   label: string,
   skin: IDecodedPreparedSkin,
-  referencePositions?: Float64Array | null,
+  referencePositions?: IPosedReference | null,
 ): ISkinInspection {
   const issues: string[] = [];
   if (skin.stages.length !== 0)
     issues.push(
       `${label}: expected decoded skin.stages.length === 0, got ${skin.stages.length}`,
     );
-  const buffers: IPreparedMeshBuffers | undefined =
-    bridge.readPreparedMeshBuffers(skin.bodyMesh);
-  const unboxedPositions: boolean = buffers?.positions instanceof Float32Array;
-  const unboxedNormals: boolean = buffers?.normals instanceof Float32Array;
-  const unboxedIndices: boolean =
-    buffers?.indices instanceof Uint16Array ||
-    buffers?.indices instanceof Uint32Array;
-  if (!unboxedPositions)
-    issues.push(`${label}: decoded bodyMesh missing unboxed Float32 positions`);
-  if (!unboxedNormals)
-    issues.push(`${label}: decoded bodyMesh missing unboxed Float32 normals`);
-  if (!unboxedIndices)
-    issues.push(`${label}: decoded bodyMesh missing unboxed typed indices`);
+  const checkMeshBuffers = (
+    partLabel: string,
+    mesh: IDecodedMesh,
+  ): {
+    readonly positions: boolean;
+    readonly normals: boolean;
+    readonly indices: boolean;
+    readonly buffers: IPreparedMeshBuffers | undefined;
+  } => {
+    const buffers: IPreparedMeshBuffers | undefined =
+      bridge.readPreparedMeshBuffers(mesh);
+    const positions: boolean = buffers?.positions instanceof Float32Array;
+    const normals: boolean = buffers?.normals instanceof Float32Array;
+    const indices: boolean =
+      buffers?.indices instanceof Uint16Array ||
+      buffers?.indices instanceof Uint32Array;
+    if (!positions)
+      issues.push(
+        `${label}: decoded ${partLabel} missing unboxed Float32 positions`,
+      );
+    if (!normals)
+      issues.push(
+        `${label}: decoded ${partLabel} missing unboxed Float32 normals`,
+      );
+    if (!indices)
+      issues.push(
+        `${label}: decoded ${partLabel} missing unboxed typed indices`,
+      );
+    return { positions, normals, indices, buffers };
+  };
+
+  const bodyCheck = checkMeshBuffers("bodyMesh", skin.bodyMesh);
+  const unboxedPositions: boolean = bodyCheck.positions;
+  const unboxedNormals: boolean = bodyCheck.normals;
+  const unboxedIndices: boolean = bodyCheck.indices;
+  let unboxedParts: boolean = true;
+  for (const eye of skin.eyeMeshes) {
+    const check = checkMeshBuffers(`eyeMesh(${eye.name})`, eye.mesh);
+    if (!check.positions || !check.normals || !check.indices)
+      unboxedParts = false;
+  }
+  for (const part of skin.mouthMeshes) {
+    const check = checkMeshBuffers(`mouthMesh(${part.name})`, part.mesh);
+    if (!check.positions || !check.normals || !check.indices)
+      unboxedParts = false;
+  }
 
   const positionCount: number =
-    buffers?.positions?.length ?? skin.bodyMesh.positions.length;
+    bodyCheck.buffers?.positions?.length ?? skin.bodyMesh.positions.length;
   const indexCount: number =
-    buffers?.indices?.length ?? skin.bodyMesh.indices?.length ?? 0;
+    bodyCheck.buffers?.indices?.length ?? skin.bodyMesh.indices?.length ?? 0;
   const bodyVertices: number = positionCount / 3;
   const bodyTriangles: number = indexCount / 3;
   const targets: readonly { readonly name: string }[] =
@@ -774,7 +823,32 @@ function inspectDecodedSkin(
   if (contactPairCount === 0)
     issues.push(`${label}: expected contact pairs on F1`);
 
-  let posedPositions: Float64Array | null = null;
+  const compareArray = (
+    partLabel: string,
+    actual: Float64Array,
+    expected: Float64Array | undefined,
+  ): void => {
+    if (expected === undefined) return;
+    if (expected.length !== actual.length) {
+      issues.push(
+        `${label}: ${partLabel} position count ${actual.length} !== cold ${expected.length}`,
+      );
+      return;
+    }
+    for (let i: number = 0; i < actual.length; ++i) {
+      if (!Object.is(actual[i], expected[i])) {
+        issues.push(
+          `${label}: ${partLabel} position mismatch at index ${i} (${actual[i]} vs ${expected[i]})`,
+        );
+        return;
+      }
+    }
+  };
+
+  let posedPositions: IPosedReference | null = null;
+  const mouthNames: Set<string> = new Set(
+    skin.mouthMeshes.map((part: IDecodedSkinPart): string => part.name),
+  );
   const instance: IDecodedSkinInstance = skin.instantiate();
   try {
     const update: { readonly success: boolean } = instance.patch({
@@ -792,31 +866,75 @@ function inspectDecodedSkin(
         `${label}: expected anatomyGenerations === 0, got ${instance.stats.anatomyGenerations}`,
       );
     const livePositions: Float64Array = instance.positions();
-    if (livePositions.length !== positionCount) {
+    const bodySnapshot: Float64Array | null =
+      livePositions.length === positionCount
+        ? Float64Array.from(livePositions)
+        : null;
+    if (bodySnapshot === null) {
       issues.push(
         `${label}: posed positions length ${livePositions.length} !== ${positionCount}`,
       );
     } else {
-      posedPositions = Float64Array.from(livePositions);
-      if (referencePositions !== undefined && referencePositions !== null) {
-        if (referencePositions.length !== posedPositions.length) {
-          issues.push(
-            `${label}: posed position count ${posedPositions.length} !== cold ${referencePositions.length}`,
-          );
-        } else {
-          for (let i: number = 0; i < posedPositions.length; ++i) {
-            if (!Object.is(posedPositions[i], referencePositions[i])) {
-              issues.push(
-                `${label}: posed position mismatch at index ${i} (${posedPositions[i]} vs ${referencePositions[i]})`,
-              );
-              break;
-            }
-          }
-        }
-      }
+      compareArray("body", bodySnapshot, referencePositions?.body);
+    }
+    const parts: Record<string, Float64Array> = {};
+    for (const partName of ["mouth.tongue", "mouth.teeth.lower"]) {
+      if (!mouthNames.has(partName)) continue;
+      const partLive: Float64Array = Float64Array.from(
+        instance.partPositions(partName),
+      );
+      parts[`jaw:${partName}`] = partLive;
+      compareArray(
+        `jaw:${partName}`,
+        partLive,
+        referencePositions?.parts[`jaw:${partName}`],
+      );
+    }
+    // Exercise consonant visemes on tongue contact/strain deformation as well.
+    const visemeUpdate: { readonly success: boolean } = instance.patch({
+      expressionWeights: {
+        jawOpen: 0.25,
+        viseme_DD: 0.7,
+        viseme_kk: 0.5,
+        viseme_TH: 0.6,
+      },
+    });
+    if (!visemeUpdate.success)
+      issues.push(`${label}: consonant viseme instance.patch returned success=false`);
+    if (mouthNames.has("mouth.tongue")) {
+      const tongueViseme: Float64Array = Float64Array.from(
+        instance.partPositions("mouth.tongue"),
+      );
+      parts["viseme:mouth.tongue"] = tongueViseme;
+      compareArray(
+        "viseme:mouth.tongue",
+        tongueViseme,
+        referencePositions?.parts["viseme:mouth.tongue"],
+      );
+    }
+    if (bodySnapshot !== null) {
+      posedPositions = { body: bodySnapshot, parts };
     }
   } finally {
     instance.dispose();
+  }
+
+  // Confirm CPU posing never materialized boxed number[] arrays on decoded meshes.
+  const lazyGetterActive = (mesh: IDecodedMesh): boolean =>
+    typeof Object.getOwnPropertyDescriptor(mesh, "positions")?.get ===
+    "function";
+  let lazyGettersPreserved: boolean = lazyGetterActive(skin.bodyMesh);
+  if (!lazyGettersPreserved)
+    issues.push(
+      `${label}: bodyMesh lazy positions getter was materialized during CPU posing`,
+    );
+  for (const part of skin.mouthMeshes) {
+    if (!lazyGetterActive(part.mesh)) {
+      lazyGettersPreserved = false;
+      issues.push(
+        `${label}: mouthMesh(${part.name}) lazy positions getter was materialized during CPU posing`,
+      );
+    }
   }
 
   return {
@@ -832,6 +950,8 @@ function inspectDecodedSkin(
       unboxedPositions,
       unboxedNormals,
       unboxedIndices,
+      unboxedParts,
+      lazyGettersPreserved,
     },
     posedPositions,
     issues,
@@ -885,26 +1005,9 @@ async function main(): Promise<void> {
     );
     const humanEsbuild: IEsbuildModule =
       bridge.loadProductionEsbuild(humanRoot);
-
-    const specimenDigest: string = bridge.f1SpecimenDigest();
-    const rawSpec: Record<string, unknown> = {
-      revision: F1_REVISION,
-      ...bridge.serializeHumanMasterLodProfile(
-        bridge.AutoMovieHumanF1.masterLod(),
-      ),
-      ...bridge.humanCaptureSkinOptions(F1_POSE),
-      specimenDigest,
-    };
-    const wireSpec: Record<string, unknown> = JSON.parse(
-      JSON.stringify(rawSpec),
-    ) as Record<string, unknown>;
     const preparedSkinVersion: number =
       bridge.AutoMovieHumanPreparedSkin.version;
     const versionTag: string = `v${preparedSkinVersion}`;
-    const specIdentity: string =
-      bridge.AutoMovieHumanPreparedSkin.specIdentity(wireSpec);
-    const specHash: string = specIdentity.slice("sha256:".length);
-    const archiveRoute: string = `/__automovie/human-skin/${versionTag}/${specHash}`;
     const prepareRoute: string = "/__automovie/human-skin/prepare";
 
     const parallelism: number = os.availableParallelism();
@@ -917,39 +1020,82 @@ async function main(): Promise<void> {
     const multiWorkerCount: number = Math.max(2, resolvedAutoWorkers);
     const workerCounts: readonly number[] = [0, 1, multiWorkerCount];
 
+    // Isolated temp cache host with a local esbuild forwarder so the real
+    // default prepareRunner (`loadProductionEsbuild`, `resolvePrepareEntry`
+    // with `modulePath`, `bundleCache`, and `runHumanSkinPreparation`) runs
+    // end-to-end without touching repository caches.
     const cacheRoot: string = path.join(workDir, "cache-host");
-    await mkdir(cacheRoot, { recursive: true });
-    const cacheShimFile: string = path.join(cacheRoot, CACHE_SHIM_ENTRY);
+    const cacheSrcDir: string = path.join(cacheRoot, "src");
+    const cacheEsbuildDir: string = path.join(
+      cacheRoot,
+      "node_modules",
+      "esbuild",
+    );
+    await mkdir(cacheSrcDir, { recursive: true });
+    await mkdir(cacheEsbuildDir, { recursive: true });
+    await writeFile(
+      path.join(cacheRoot, "package.json"),
+      JSON.stringify({ name: "automovie-verify-human-host", private: true }),
+      "utf8",
+    );
+    const humanRequire: NodeJS.Require = createRequire(
+      path.join(humanRoot, "package.json"),
+    );
+    const humanEsbuildPath: string = createRequire(
+      humanRequire.resolve("vite/package.json"),
+    ).resolve("esbuild");
+    await writeFile(
+      path.join(cacheEsbuildDir, "package.json"),
+      JSON.stringify({ name: "esbuild", main: "index.js" }),
+      "utf8",
+    );
+    await writeFile(
+      path.join(cacheEsbuildDir, "index.js"),
+      `module.exports = require(${JSON.stringify(humanEsbuildPath)});\n`,
+      "utf8",
+    );
+    const cacheSubjectFile: string = path.join(cacheSrcDir, "subjects.ts");
+    const cacheShimFile: string = path.join(
+      cacheSrcDir,
+      "prepareHumanSkinArchive.ts",
+    );
+    await writeFile(
+      cacheSubjectFile,
+      `export const subjects = () => ({});\n`,
+      "utf8",
+    );
     await writeFile(
       cacheShimFile,
       `export { prepareHumanSkinArchive } from ${JSON.stringify(humanPrepareEntry.split(path.sep).join("/"))};\n`,
       "utf8",
     );
-    const cacheStoreFile: string = path.join(
-      cacheRoot,
-      "node_modules",
-      ".cache",
-      "automovie",
-      "human-skin",
-      versionTag,
-      specHash,
-    );
 
-    // Host-owned compiled bundle cache starts empty before cold measurement.
-    const bundleCache: Map<string, string> = new Map<string, string>();
+    // Host-owned compiled bundle caches start empty before cold measurement.
+    const coldBundleCache: Map<string, string> = new Map<string, string>();
+    const parityBundleCache: Map<string, string> = new Map<string, string>();
     const integrityIssues: string[] = [];
 
     // -----------------------------------------------------------------------
-    // 1. Cold actual load through real CLI cache plugin + preparation child.
+    // 1. Cold actual load through real CLI cache plugin default prepareRunner.
+    //    No static specimen or table digests are computed before `coldStart`
+    //    (hyperfine `src/benchmark/mod.rs:215-265`, `c51615249805`).
     // -----------------------------------------------------------------------
     const coldStages: IStageCollector = createStageCollector(
       `cold-w${resolvedAutoWorkers}`,
     );
+    let specimenDigest: string = "";
+    let rawSpec: Record<string, unknown> = {};
+    let wireSpec: Record<string, unknown> = {};
+    let specIdentity: string = "";
+    let specHash: string = "";
+    let archiveRoute: string = "";
+    let cacheStoreFile: string = "";
     let coldPrepareInvocations: number = 0;
+    const coldPrepareEntries: string[] = [];
     let coldArchive: Buffer | null = null;
     let coldSha256: string | null = null;
     let coldTrailerSha256: string | null = null;
-    let coldPosedPositions: Float64Array | null = null;
+    let coldPosedPositions: IPosedReference | null = null;
     let skinMetrics: ISkinMetrics | null = null;
     let coldMetrics: IColdMetrics = {
       ok: false,
@@ -969,7 +1115,7 @@ async function main(): Promise<void> {
     };
 
     process.stderr.write(
-      `[verify-human] starting cold F1 load (${versionTag} ${specIdentity}, autoWorkers=${resolvedAutoWorkers})\n`,
+      `[verify-human] starting cold F1 load (${versionTag}, autoWorkers=${resolvedAutoWorkers})\n`,
     );
     const coldMemoryStore: IHumanSkinMemoryStore =
       bridge.createHumanSkinMemoryStore();
@@ -978,29 +1124,13 @@ async function main(): Promise<void> {
       cacheRoot,
       {
         skinArchives: coldMemoryStore,
-        reuseBundles: true,
+        modulePath: cacheSubjectFile,
+        bundleCache: coldBundleCache,
         prepareTimeoutMs: PREPARE_TIMEOUT_MS,
-        prepare: async (
-          request: IHumanSkinPrepareRequest,
-        ): Promise<IHumanSkinPrepareOutcome> => {
+        stderr: coldStages.onStderr,
+        onPrepare: (request: IHumanSkinPrepareRequest): void => {
           ++coldPrepareInvocations;
-          if (path.resolve(request.entry) !== path.resolve(cacheShimFile)) {
-            return {
-              success: false,
-              type: "run",
-              message: `unexpected cache prepare entry ${request.entry}`,
-            };
-          }
-          return bridge.runHumanSkinPreparation({
-            root: humanRoot,
-            entry: humanPrepareEntry,
-            spec: request.spec,
-            output: request.output,
-            esbuild: humanEsbuild,
-            timeoutMs: PREPARE_TIMEOUT_MS,
-            bundleCache,
-            stderr: coldStages.onStderr,
-          });
+          coldPrepareEntries.push(path.resolve(request.entry));
         },
       },
     );
@@ -1019,17 +1149,35 @@ async function main(): Promise<void> {
       try {
         const coldStart: number = performance.now();
 
+        // Compute specimen digest, spec payload, and specIdentity inside the
+        // timed cold measurement so first-call digest caches are never pre-warmed.
         const hashStart: number = performance.now();
-        const coldWire: Record<string, unknown> = JSON.parse(
-          JSON.stringify(rawSpec),
-        ) as Record<string, unknown>;
-        const coldIdentity: string =
-          bridge.AutoMovieHumanPreparedSkin.specIdentity(coldWire);
+        specimenDigest = bridge.f1SpecimenDigest();
+        rawSpec = {
+          revision: F1_REVISION,
+          ...bridge.serializeHumanMasterLodProfile(
+            bridge.AutoMovieHumanF1.masterLod(),
+          ),
+          ...bridge.humanCaptureSkinOptions(F1_POSE),
+          specimenDigest,
+        };
+        wireSpec = JSON.parse(JSON.stringify(rawSpec)) as Record<
+          string,
+          unknown
+        >;
+        specIdentity = bridge.AutoMovieHumanPreparedSkin.specIdentity(wireSpec);
         hashMs = roundMs(performance.now() - hashStart);
-        if (coldIdentity !== specIdentity)
-          throw new Error(
-            `cold spec identity drifted: ${coldIdentity} !== ${specIdentity}`,
-          );
+        specHash = specIdentity.slice("sha256:".length);
+        archiveRoute = `/__automovie/human-skin/${versionTag}/${specHash}`;
+        cacheStoreFile = path.join(
+          cacheRoot,
+          "node_modules",
+          ".cache",
+          "automovie",
+          "human-skin",
+          versionTag,
+          specHash,
+        );
 
         const missStart: number = performance.now();
         const missReply: IHttpReply = await coldServer.request(
@@ -1050,9 +1198,9 @@ async function main(): Promise<void> {
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               version: versionTag,
-              identity: coldIdentity,
+              identity: specIdentity,
               entry: CACHE_SHIM_ENTRY,
-              spec: coldWire,
+              spec: wireSpec,
             }),
           },
         );
@@ -1076,13 +1224,24 @@ async function main(): Promise<void> {
           throw new Error(
             `expected cold POST /prepare source "prepared", got ${JSON.stringify(prepareJson.source)}`,
           );
-        if (prepareJson.identity !== coldIdentity)
+        if (prepareJson.identity !== specIdentity)
           throw new Error(
-            `cold POST /prepare identity mismatch: ${String(prepareJson.identity)} !== ${coldIdentity}`,
+            `cold POST /prepare identity mismatch: ${String(prepareJson.identity)} !== ${specIdentity}`,
           );
         if (coldPrepareInvocations !== 1)
           throw new Error(
             `expected 1 cold prepare invocation, got ${coldPrepareInvocations}`,
+          );
+        if (
+          coldPrepareEntries.length !== 1 ||
+          coldPrepareEntries[0] !== path.resolve(cacheShimFile)
+        )
+          throw new Error(
+            `unexpected cold prepare entry ${JSON.stringify(coldPrepareEntries)}`,
+          );
+        if (coldBundleCache.size !== 1)
+          throw new Error(
+            `expected 1 cold bundleCache entry, got ${coldBundleCache.size}`,
           );
 
         const downloadStart: number = performance.now();
@@ -1115,7 +1274,7 @@ async function main(): Promise<void> {
         const decodeStart: number = performance.now();
         coldSkin = bridge.AutoMovieHumanPreparedSkin.decode(
           coldArchive,
-          coldIdentity,
+          specIdentity,
           MAX_DECODE_BYTES,
         );
         decodeMs = roundMs(performance.now() - decodeStart);
@@ -1179,8 +1338,36 @@ async function main(): Promise<void> {
         error: coldError,
       };
     } finally {
+      coldBundleCache.clear();
       coldMemoryStore.clear();
       await coldServer.close();
+    }
+
+    // If cold failed before computing specIdentity, derive spec inputs now so
+    // the 0/1/N parity loop and report still have complete spec metadata.
+    if (specIdentity.length === 0) {
+      specimenDigest = bridge.f1SpecimenDigest();
+      rawSpec = {
+        revision: F1_REVISION,
+        ...bridge.serializeHumanMasterLodProfile(
+          bridge.AutoMovieHumanF1.masterLod(),
+        ),
+        ...bridge.humanCaptureSkinOptions(F1_POSE),
+        specimenDigest,
+      };
+      wireSpec = JSON.parse(JSON.stringify(rawSpec)) as Record<string, unknown>;
+      specIdentity = bridge.AutoMovieHumanPreparedSkin.specIdentity(wireSpec);
+      specHash = specIdentity.slice("sha256:".length);
+      archiveRoute = `/__automovie/human-skin/${versionTag}/${specHash}`;
+      cacheStoreFile = path.join(
+        cacheRoot,
+        "node_modules",
+        ".cache",
+        "automovie",
+        "human-skin",
+        versionTag,
+        specHash,
+      );
     }
 
     // -----------------------------------------------------------------------
@@ -1223,7 +1410,7 @@ async function main(): Promise<void> {
         cacheRoot,
         {
           skinArchives: warmMemoryStore,
-          reuseBundles: true,
+          modulePath: cacheSubjectFile,
           prepareTimeoutMs: PREPARE_TIMEOUT_MS,
           prepare: async (): Promise<IHumanSkinPrepareOutcome> => {
             ++warmPrepareInvocations;
@@ -1493,7 +1680,7 @@ async function main(): Promise<void> {
             esbuild: humanEsbuild,
             timeoutMs: PREPARE_TIMEOUT_MS,
             workers,
-            bundleCache,
+            bundleCache: parityBundleCache,
             stderr: collector.onStderr,
           });
         const elapsedMs: number = roundMs(performance.now() - start);
@@ -1630,6 +1817,7 @@ async function main(): Promise<void> {
         name: "cold-load",
         passed:
           coldMetrics.ok &&
+          coldMetrics.prepareInvocations === 1 &&
           coldMetrics.diskCacheMatchesHttp === true &&
           coldMetrics.totalMs !== null &&
           coldMetrics.totalMs <= COLD_MAX_MS,
@@ -1640,11 +1828,13 @@ async function main(): Promise<void> {
         limit: `<= ${COLD_MAX_MS} ms`,
         detail:
           coldMetrics.error ??
-          (coldMetrics.diskCacheMatchesHttp !== true
-            ? "disk cache archive missing or mismatched after cold prepare"
-            : coldMetrics.totalMs !== null && coldMetrics.totalMs > COLD_MAX_MS
-              ? `cold actual load ${coldMetrics.totalMs} ms exceeded ${COLD_MAX_MS} ms`
-              : null),
+          (coldMetrics.prepareInvocations !== 1
+            ? `expected 1 cold prepare invocation, got ${coldMetrics.prepareInvocations}`
+            : coldMetrics.diskCacheMatchesHttp !== true
+              ? "disk cache archive missing or mismatched after cold prepare"
+              : coldMetrics.totalMs !== null && coldMetrics.totalMs > COLD_MAX_MS
+                ? `cold actual load ${coldMetrics.totalMs} ms exceeded ${COLD_MAX_MS} ms`
+                : null),
       },
       {
         name: "archive-size",

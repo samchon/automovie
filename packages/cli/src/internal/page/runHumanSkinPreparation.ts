@@ -27,8 +27,9 @@ export async function runHumanSkinPreparation(
     `prepare-${process.pid}-${randomUUID()}.cjs`,
   );
   let text: string;
-  const entryFile: string = path.resolve(props.root, props.entry);
-  const cacheKey: string = `${props.root}\0${entryFile}`;
+  const resolvedRoot: string = path.resolve(props.root);
+  const entryFile: string = path.resolve(resolvedRoot, props.entry);
+  const cacheKey: string = `${resolvedRoot}\0${entryFile}`;
   const cached: string | undefined = props.bundleCache?.get(cacheKey);
   if (cached !== undefined) {
     text = cached;
@@ -36,10 +37,10 @@ export async function runHumanSkinPreparation(
     try {
       const result: import("esbuild").BuildResult<{ write: false }> =
         await props.esbuild.build({
-          absWorkingDir: props.root,
+          absWorkingDir: resolvedRoot,
           stdin: {
             contents: harnessSource(entryFile),
-            resolveDir: props.root,
+            resolveDir: resolvedRoot,
             loader: "ts",
             sourcefile: "prepare-human-skin.ts",
           },

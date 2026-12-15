@@ -42,7 +42,12 @@ export function runHumanSkinContactWorker(
   let inFlightBatchId: number | null = null;
 
   function reportFatal(reason: string): void {
-    if (shuttingDown || fatalReported) return;
+    if (
+      shuttingDown ||
+      fatalReported ||
+      Atomics.load(control, CTRL_CLOSING) !== 0
+    )
+      return;
     fatalReported = true;
     try {
       replyPort.postMessage({
@@ -147,6 +152,7 @@ const CTRL_PENDING: number = 0;
 const CTRL_FAILED: number = 1;
 const CTRL_READY: number = 2;
 const CTRL_FATAL: number = 3;
+const CTRL_CLOSING: number = 4;
 
 function formatWorkerError(error: unknown): string {
   return error instanceof Error ? (error.stack ?? error.message) : String(error);

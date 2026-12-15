@@ -16,6 +16,7 @@ import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerD
 import type { IHumanSkinContactWorkerPool } from "./IHumanSkinContactWorkerPool";
 import { createHumanSkinContactWorkerPool } from "./createHumanSkinContactWorkerPool";
 import { resolveContactWorkerCount } from "./resolveContactWorkerCount";
+import { resolveContactWorkerResourceLimits } from "./resolveContactWorkerResourceLimits";
 
 /** Pure in-process dispatcher matching the bundled worker script bitwise. */
 function createSyntheticDispatch(): IHumanSkinContactWorkerDispatch {
@@ -86,8 +87,15 @@ function createSyntheticDispatch(): IHumanSkinContactWorkerDispatch {
   };
 }
 
-/** Bundle a self-contained CJS worker script in memory for real `worker_threads` tests. */
-async function buildWorkerScript(): Promise<string> {
+let cachedWorkerScript: Promise<string> | undefined;
+
+/** Bundle a self-contained CJS worker script once per suite for real `worker_threads` tests. */
+function buildWorkerScript(): Promise<string> {
+  cachedWorkerScript ??= compileWorkerScript();
+  return cachedWorkerScript;
+}
+
+async function compileWorkerScript(): Promise<string> {
   const runnerPath: string = JSON.stringify(
     path.join(__dirname, "runHumanSkinContactWorker").split(path.sep).join("/"),
   );
@@ -98,13 +106,33 @@ async function buildWorkerScript(): Promise<string> {
       loader: "ts",
       sourcefile: "contact-worker-test.ts",
       contents: [
+        `import { resourceLimits, workerData } from "node:worker_threads";`,
         `import { AutoMovieCoreMath } from "@automovie/core";`,
         `import { runHumanSkinContactWorker } from ${runnerPath};`,
         `runHumanSkinContactWorker(() => {`,
         `  let basePositions: ArrayLike<number> | null = null;`,
+        `  let clearBakeCount: number = 0;`,
         `  return {`,
         `    fitRegions(input) {`,
         `      return input.tasks.map((task) => {`,
+        `        if (task.samples === 9998) {`,
+        `          return {`,
+        `            centres: [0, 0, 0],`,
+        `            alphas: [1],`,
+        `            betas: [0, 0, 0],`,
+        `            radius: clearBakeCount,`,
+        `            bounds: [0, 0, 0, 0, 0, 0],`,
+        `          };`,
+        `        }`,
+        `        if (task.samples === 9999) {`,
+        `          return {`,
+        `            centres: [0, 0, 0],`,
+        `            alphas: [1],`,
+        `            betas: [0, 0, 0],`,
+        `            radius: resourceLimits.maxOldGenerationSizeMb ?? -1,`,
+        `            bounds: [0, 0, 0, 0, 0, 0],`,
+        `          };`,
+        `        }`,
         `        const v = task.vertices[0]!;`,
         `        const radius = AutoMovieCoreMath.pow(input.positions[3 * v]! + input.positions[3 * v + 1]! + 1, 1.35);`,
         `        return {`,
@@ -116,7 +144,11 @@ async function buildWorkerScript(): Promise<string> {
         `        };`,
         `      });`,
         `    },`,
-        `    initBake(context) { basePositions = context.positions; },`,
+        `    initBake(context) {`,
+        `      const id = (workerData as { workerId?: number } | null)?.workerId ?? 0;`,
+        `      if (context.clearance === -2 && id === 1) throw new Error("worker 1 init-bake rejected");`,
+        `      basePositions = context.positions;`,
+        `    },`,
         `    sampleWave(requests) {`,
         `      if (basePositions === null) throw new Error("missing bake context");`,
         `      return requests.map((request) => {`,
@@ -161,7 +193,10 @@ async function buildWorkerScript(): Promise<string> {
         `        };`,
         `      });`,
         `    },`,
-        `    clearBake() { basePositions = null; },`,
+        `    clearBake() {`,
+        `      if (basePositions !== null) ++clearBakeCount;`,
+        `      basePositions = null;`,
+        `    },`,
         `  };`,
         `});`,
       ].join("\n"),
@@ -662,5 +697,310 @@ describe("createHumanSkinContactWorkerPool", (): void => {
       await pool.close();
       await pool.close();
     }
+  });
+
+  test("releases shared geometry cache on runContact exit so in-place mutations never serve stale data", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const mib: number = 1024 * 1024;
+    // Pure resource-limit table bounds (zero allocation).
+    assert.equal(resolveContactWorkerResourceLimits(400 * mib, 2), undefined);
+    assert.equal(resolveContactWorkerResourceLimits(1024 * mib, 0), undefined);
+    assert.equal(resolveContactWorkerResourceLimits(2048 * mib, 4), undefined);
+    assert.deepEqual(resolveContactWorkerResourceLimits(5500 * mib, 4), {
+      maxOldGenerationSizeMb: 880,
+    });
+    assert.deepEqual(resolveContactWorkerResourceLimits(4096 * mib, 1), {
+      maxOldGenerationSizeMb: 1638,
+    });
+
+    const createCountingArray = (
+      backing: number[],
+    ): { readonly view: ArrayLike<number>; reads: number } => {
+      const state: { readonly view: ArrayLike<number>; reads: number } = {
+        reads: 0,
+        view: {
+          get length(): number {
+            return backing.length;
+          },
+          get 0(): number {
+            ++state.reads;
+            return backing[0]!;
+          },
+          get 1(): number {
+            return backing[1]!;
+          },
+          get 2(): number {
+            return backing[2]!;
+          },
+          get 3(): number {
+            return backing[3]!;
+          },
+          get 4(): number {
+            return backing[4]!;
+          },
+          get 5(): number {
+            return backing[5]!;
+          },
+        } as ArrayLike<number>,
+      };
+      return state;
+    };
+
+    const tasks: IHumanSkinContactFieldTask[] = [
+      {
+        region: 0,
+        vertices: new Int32Array([0]),
+        segment: null,
+        joined: [false, false],
+        samples: 1,
+      },
+      {
+        region: 1,
+        vertices: new Int32Array([1]),
+        segment: null,
+        joined: [false, false],
+        samples: 1,
+      },
+    ];
+    const requests: IHumanSkinContactSampleRequest[] = [
+      { jobIndex: 0, angle: 0.25 },
+      { jobIndex: 1, angle: 0.5 },
+    ];
+
+    for (const workerCount of [0, 1, 2]) {
+      const backingPositions: number[] = [0.1, 0.2, -0.1, 0.3, 0.4, -0.2];
+      const backingNormals: number[] = [1, 0, 0, 0, 1, 0];
+      const posCounter = createCountingArray(backingPositions);
+      const normCounter = createCountingArray(backingNormals);
+      const context: IHumanSkinContactBakeContext = {
+        positions: posCounter.view,
+        normals: normCounter.view,
+        indices: null,
+        skin: {
+          joints: ["hips"],
+          boneIndices: new Uint16Array(8),
+          weights: new Float32Array(8),
+          method: "linear",
+        },
+        regions: [],
+        carriers: [],
+        vertexRegions: new Int8Array(2),
+        clearance: 0.001,
+        skeleton: { id: "reuse-test", bones: [] },
+        restBones: [],
+        jointAxes: {},
+        restFrames: {},
+        jobs: [],
+      };
+      const pool: IHumanSkinContactWorkerPool =
+        await createHumanSkinContactWorkerPool({
+          workerCount,
+          workerScript,
+          eval: true,
+          timeoutMs: 15_000,
+          createFallbackDispatch: createSyntheticDispatch,
+        });
+      try {
+        // Session 1: fitRegions + withBakeContext share one pack when workerCount >= 1.
+        const first = pool.runContact((executor) => {
+          const fields = executor.fitRegions({
+            positions: posCounter.view,
+            normals: normCounter.view,
+            tasks,
+          });
+          const samples = executor.withBakeContext(context, (sampleWave) =>
+            sampleWave(requests),
+          );
+          return { fields, samples };
+        });
+        assert.equal(
+          first.fields[0]!.radius,
+          AutoMovieCoreMath.pow(0.1 + 0.2 + 1, 1.35),
+        );
+        if (workerCount >= 1) {
+          assert.equal(posCounter.reads, 1);
+          assert.equal(normCounter.reads, 1);
+        }
+
+        // Mutate the same backing arrays in place between runContact sessions.
+        backingPositions[0] = 0.75;
+        backingPositions[1] = 0.5;
+        backingNormals[0] = 0;
+        backingNormals[1] = 1;
+
+        // A throwing session must also clear the cached shared buffers in finally.
+        assert.throws((): void => {
+          pool.runContact((executor): void => {
+            executor.fitRegions({
+              positions: posCounter.view,
+              normals: normCounter.view,
+              tasks,
+            });
+            throw new Error("abort session");
+          });
+        }, /abort session/u);
+
+        backingPositions[0] = 1.25;
+        const second = pool.runContact((executor) => {
+          const fields = executor.fitRegions({
+            positions: posCounter.view,
+            normals: normCounter.view,
+            tasks,
+          });
+          const samples = executor.withBakeContext(context, (sampleWave) =>
+            sampleWave(requests),
+          );
+          return { fields, samples };
+        });
+        const expectedRadius: number = AutoMovieCoreMath.pow(
+          1.25 + 0.5 + 1,
+          1.35,
+        );
+        const expectedMag: number = AutoMovieCoreMath.pow(
+          0.25 + 1.25 + 0.5 + 1,
+          1.65,
+        );
+        assert.equal(second.fields[0]!.radius, expectedRadius);
+        assert.equal(second.samples[0]!.shifts[0], expectedMag);
+        if (workerCount >= 1) {
+          assert.equal(posCounter.reads, 3);
+          assert.equal(normCounter.reads, 3);
+        }
+      } finally {
+        await pool.close();
+      }
+    }
+  });
+
+  test("partial init-bake failure clears healthy sibling worker bake context", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        timeoutMs: 15_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    const context: IHumanSkinContactBakeContext = {
+      positions: [0, 0, 0, 1, 0, 0],
+      normals: [1, 0, 0, 1, 0, 0],
+      indices: null,
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(8),
+        weights: new Float32Array(8),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(2),
+      clearance: -2,
+      skeleton: { id: "partial-init-bake", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+    try {
+      assert.throws((): void => {
+        pool.runContact((executor): void => {
+          executor.withBakeContext(context, (sampleWave) =>
+            sampleWave([{ jobIndex: 0, angle: 0.2 }]),
+          );
+        });
+      }, /worker 1 init-bake rejected/u);
+      // Confirm worker 0 ran clearBake during finally and the pool stays usable.
+      const clearCounts = pool.runContact((executor) =>
+        executor.fitRegions({
+          positions: context.positions,
+          normals: context.normals!,
+          tasks: [
+            {
+              region: 0,
+              vertices: new Int32Array([0]),
+              segment: null,
+              joined: [false, false],
+              samples: 9998,
+            },
+            {
+              region: 1,
+              vertices: new Int32Array([1]),
+              segment: null,
+              joined: [false, false],
+              samples: 9998,
+            },
+          ],
+        }),
+      );
+      assert.equal(clearCounts[0]!.radius, 1);
+      assert.equal(clearCounts[1]!.radius, 0);
+    } finally {
+      await pool.close();
+    }
+  });
+
+  test("clean shutdown writes no spurious fatal state, preserves closed error and propagates resourceLimits", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        timeoutMs: 15_000,
+        resourceLimits: { maxOldGenerationSizeMb: 256 },
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    try {
+      const limits = pool.runContact((executor) =>
+        executor.fitRegions({
+          positions: [0, 0, 0, 1, 0, 0],
+          normals: [1, 0, 0, 1, 0, 0],
+          tasks: [
+            {
+              region: 0,
+              vertices: new Int32Array([0]),
+              segment: null,
+              joined: [false, false],
+              samples: 9999,
+            },
+            {
+              region: 1,
+              vertices: new Int32Array([1]),
+              segment: null,
+              joined: [false, false],
+              samples: 9999,
+            },
+          ],
+        }),
+      );
+      assert.equal(limits[0]!.radius, 256);
+      assert.equal(limits[1]!.radius, 256);
+    } finally {
+      await pool.close();
+      await pool.close();
+    }
+    assert.throws(
+      (): void => {
+        pool.runContact((): void => undefined);
+      },
+      (error: unknown): boolean =>
+        error instanceof Error &&
+        /Contact worker pool is already closed/u.test(error.message) &&
+        !/unusable after prior failure/u.test(error.message),
+    );
+  });
+
+  test("startup failure rejects cleanly and settles teardown without stalling", async (): Promise<void> => {
+    await assert.rejects(
+      createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript: 'throw new Error("worker boot failure");',
+        eval: true,
+        startupTimeoutMs: 5_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      }),
+      /worker boot failure/u,
+    );
   });
 });

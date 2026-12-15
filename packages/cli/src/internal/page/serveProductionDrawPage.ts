@@ -41,20 +41,22 @@ export async function serveProductionDrawPage(
       script: (specifier: string): string =>
         `import { AutoMovieRenderDraw } from "@automovie/render";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieRenderDraw.installAutoMovieDraw(subjects);\n`,
     });
+  // Host-owned prepared-skin and bundle reuse: created with the server,
+  // released by the returned handle's close or startup failure, never shared
+  // beyond this invocation.
+  const skinArchives: IHumanSkinMemoryStore | undefined =
+    props.reuseSkinArchives === true ? createHumanSkinMemoryStore() : undefined;
+  const bundleCache: Map<string, string> = new Map();
   try {
     const served: (() => void) | undefined = props.begin?.("vite-serve");
     const port: number = await findAvailableLoopbackPort();
     const transport: IFrameTransport = createFrameTransport(port);
-    // Host-owned prepared-skin reuse: created with the server, released by
-    // the returned handle's close, never shared beyond this invocation.
-    const skinArchives: IHumanSkinMemoryStore | undefined =
-      props.reuseSkinArchives === true ? createHumanSkinMemoryStore() : undefined;
     const server: IViteDevServer = await vite.createServer({
       ...planProductionPageViteConfig(page),
       plugins: [
         createHumanSkinCachePlugin(props.root, port, {
           modulePath: path.resolve(props.root, props.module),
-          reuseBundles: true,
+          bundleCache,
           ...(skinArchives === undefined ? {} : { skinArchives }),
         }),
         createMotionTrackPlugin(props.root, port),
@@ -97,11 +99,14 @@ export async function serveProductionDrawPage(
       close: async (): Promise<void> => {
         transport.clear();
         skinArchives?.clear();
+        bundleCache.clear();
         await server.close();
         page.remove();
       },
     };
   } catch (error) {
+    skinArchives?.clear();
+    bundleCache.clear();
     page.remove();
     throw error;
   }

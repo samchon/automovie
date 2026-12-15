@@ -155,7 +155,7 @@ describe("serveInspectorPage", () => {
     });
   });
 
-  test("wires an in-memory skin archive store into the inspector plugin and clears it on close", async () => {
+  test("keeps the inspector skin store disk-authoritative across truncation and deletion", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const hash: string = "b".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 5);
@@ -208,10 +208,22 @@ describe("serveInspectorPage", () => {
         server.listen(0, "127.0.0.1", (): void => resolve(true));
       });
       const listenPort: number = (server.address() as net.AddressInfo).port;
-      const getArchive = (): Promise<{ status: number; body: Buffer }> =>
-        new Promise<{ status: number; body: Buffer }>(
+      const getArchive = (): Promise<{
+        status: number;
+        headers: http.IncomingHttpHeaders;
+        body: Buffer;
+      }> =>
+        new Promise<{
+          status: number;
+          headers: http.IncomingHttpHeaders;
+          body: Buffer;
+        }>(
           (
-            resolve: (reply: { status: number; body: Buffer }) => void,
+            resolve: (reply: {
+              status: number;
+              headers: http.IncomingHttpHeaders;
+              body: Buffer;
+            }) => void,
             reject: (error: unknown) => void,
           ): void => {
             const req: http.ClientRequest = http.request(
@@ -234,6 +246,7 @@ describe("serveInspectorPage", () => {
                 res.on("end", (): void =>
                   resolve({
                     status: res.statusCode!,
+                    headers: res.headers,
                     body: Buffer.concat(chunks),
                   }),
                 );
@@ -243,23 +256,27 @@ describe("serveInspectorPage", () => {
             req.end();
           },
         );
-      let pageClosed: boolean = false;
       try {
-        const first: { status: number; body: Buffer } = await getArchive();
+        const first = await getArchive();
         assert.equal(first.status, 200);
         assert.deepEqual(first.body, archive);
-        // Remove the disk file: a second GET must hit the inspector's memory store.
+        // Out-of-band truncation outside the byte budget must immediately answer 204 size.
+        fs.truncateSync(storedPath, 39);
+        const oversized = await getArchive();
+        assert.equal(oversized.status, 204);
+        assert.equal(oversized.headers["x-automovie-skin-refusal"], "size");
+        // Restoring a valid archive on disk is immediately observable.
+        const updated: Buffer = Buffer.alloc(72, 9);
+        fs.writeFileSync(storedPath, updated);
+        const refreshed = await getArchive();
+        assert.equal(refreshed.status, 200);
+        assert.deepEqual(refreshed.body, updated);
+        // Out-of-band deletion must immediately answer 204 without serving stale bytes.
         fs.rmSync(storedPath);
-        const warm: { status: number; body: Buffer } = await getArchive();
-        assert.equal(warm.status, 200);
-        assert.deepEqual(warm.body, archive);
-        await page.close();
-        pageClosed = true;
-        // After close, the memory store is cleared and the missing file returns 204.
-        const afterClose: { status: number; body: Buffer } = await getArchive();
-        assert.equal(afterClose.status, 204);
+        const missing = await getArchive();
+        assert.equal(missing.status, 204);
       } finally {
-        if (!pageClosed) await page.close();
+        await page.close();
         await new Promise<boolean>((resolve: (ok: boolean) => void): void => {
           server.close((): void => resolve(true));
         });

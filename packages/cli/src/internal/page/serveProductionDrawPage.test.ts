@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
+import * as http from "node:http";
+import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
@@ -184,6 +186,142 @@ describe("serveProductionDrawPage", () => {
       assert.deepEqual(calls, ["create", "close"]);
       const [config] = configs;
       assert.equal(fs.existsSync(path.join(config!.root, config!.optimizeDeps.entries[0]!)), false);
+    });
+  });
+
+  test("enables in-memory skin archive reuse only when reuseSkinArchives is true and clears it on close", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const hash: string = "c".repeat(64);
+      const archive: Buffer = Buffer.alloc(64, 17);
+      const storedPath: string = path.join(
+        root,
+        "node_modules",
+        ".cache",
+        "automovie",
+        "human-skin",
+        "v1",
+        hash,
+      );
+      const mountSkinGet = async (
+        reuseSkinArchives: boolean | undefined,
+      ): Promise<{
+        page: AutoMovieCliPage.IServeDrawPageHandle;
+        getArchive: () => Promise<{ status: number; body: Buffer }>;
+        closeHttp: () => Promise<void>;
+      }> => {
+        fs.mkdirSync(path.dirname(storedPath), { recursive: true });
+        fs.writeFileSync(storedPath, archive);
+        const { vite, configs } = recording();
+        const page: AutoMovieCliPage.IServeDrawPageHandle =
+          await serveProductionDrawPage({
+            root,
+            module: path.join("src", "index.ts"),
+            vite,
+            ...(reuseSkinArchives === undefined ? {} : { reuseSkinArchives }),
+          });
+        const config: IServerConfig = configs[0]!;
+        const skinPlugin = config.plugins.find(
+          (plugin): boolean => plugin.name === "automovie-human-skin",
+        );
+        assert.ok(skinPlugin !== undefined);
+        let handler:
+          | ((req: http.IncomingMessage, res: http.ServerResponse) => void)
+          | undefined;
+        skinPlugin.configureServer({
+          middlewares: {
+            use: (route: string, fn: unknown): void => {
+              if (route === "/__automovie/human-skin") {
+                handler = fn as (
+                  req: http.IncomingMessage,
+                  res: http.ServerResponse,
+                ) => void;
+              }
+            },
+          },
+        });
+        assert.ok(handler !== undefined);
+        const server: http.Server = http.createServer(
+          (req: http.IncomingMessage, res: http.ServerResponse): void => {
+            req.url = (req.url ?? "").replace(/^\/__automovie\/human-skin/u, "");
+            handler!(req, res);
+          },
+        );
+        await new Promise<boolean>((resolve: (ok: boolean) => void): void => {
+          server.listen(0, "127.0.0.1", (): void => resolve(true));
+        });
+        const listenPort: number = (server.address() as net.AddressInfo).port;
+        const getArchive = (): Promise<{ status: number; body: Buffer }> =>
+          new Promise<{ status: number; body: Buffer }>(
+            (
+              resolve: (reply: { status: number; body: Buffer }) => void,
+              reject: (error: unknown) => void,
+            ): void => {
+              const req: http.ClientRequest = http.request(
+                {
+                  host: "127.0.0.1",
+                  port: listenPort,
+                  method: "GET",
+                  path: `/__automovie/human-skin/v1/${hash}`,
+                  headers: {
+                    host: `127.0.0.1:${config.server.port}`,
+                    "sec-fetch-site": "same-origin",
+                    connection: "close",
+                  },
+                },
+                (res: http.IncomingMessage): void => {
+                  const chunks: Buffer[] = [];
+                  res.on("data", (chunk: Buffer): void => {
+                    chunks.push(chunk);
+                  });
+                  res.on("end", (): void =>
+                    resolve({
+                      status: res.statusCode!,
+                      body: Buffer.concat(chunks),
+                    }),
+                  );
+                },
+              );
+              req.on("error", reject);
+              req.end();
+            },
+          );
+        const closeHttp = (): Promise<void> =>
+          new Promise<boolean>((resolve: (ok: boolean) => void): void => {
+            server.close((): void => resolve(true));
+          }).then((): void => undefined);
+        return { page, getArchive, closeHttp };
+      };
+
+      // Default (opt-in omitted): disk remains authoritative after deletion.
+      const uncached = await mountSkinGet(undefined);
+      try {
+        assert.equal((await uncached.getArchive()).status, 200);
+        fs.rmSync(storedPath);
+        assert.equal((await uncached.getArchive()).status, 204);
+      } finally {
+        await uncached.page.close();
+        await uncached.closeHttp();
+      }
+
+      // Opt-in reuseSkinArchives: true serves from memory and clears on close.
+      const cached = await mountSkinGet(true);
+      let closedPage: boolean = false;
+      try {
+        const initial = await cached.getArchive();
+        assert.equal(initial.status, 200);
+        assert.deepEqual(initial.body, archive);
+        fs.rmSync(storedPath);
+        const warm = await cached.getArchive();
+        assert.equal(warm.status, 200);
+        assert.deepEqual(warm.body, archive);
+        await cached.page.close();
+        closedPage = true;
+        const afterClose = await cached.getArchive();
+        assert.equal(afterClose.status, 204);
+      } finally {
+        if (!closedPage) await cached.page.close();
+        await cached.closeHttp();
+      }
     });
   });
 });

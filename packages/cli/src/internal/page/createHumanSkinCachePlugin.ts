@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, open, rm, stat, type FileHandle } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  open,
+  realpath,
+  rm,
+  stat,
+  type FileHandle,
+} from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -13,6 +21,7 @@ import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
 import type { IHumanSkinCachePluginOptions } from "./IHumanSkinCachePluginOptions";
 import type { IHumanSkinCacheServer } from "./IHumanSkinCacheServer";
 import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
+import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
 import type { IHumanSkinPrepareRunner } from "./IHumanSkinPrepareRunner";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { publishHumanSkinArchive } from "./publishHumanSkinArchive";
@@ -36,34 +45,32 @@ export function createHumanSkinCachePlugin(
   port: number,
   options?: IHumanSkinCachePluginOptions,
 ): IHumanSkinCachePlugin {
+  const resolvedRoot: string = path.resolve(root);
   const host: string = `127.0.0.1:${port}`;
   const skinArchives = options?.skinArchives;
   const modulePath: string | undefined = options?.modulePath;
   const bundleCache: Map<string, string> | undefined =
-    options?.reuseBundles === true ? new Map<string, string>() : undefined;
+    options?.bundleCache ??
+    (options?.reuseBundles === true ? new Map<string, string>() : undefined);
+  const stderr: ((chunk: string) => void) | undefined = options?.stderr;
+  const onPrepare: ((request: IHumanSkinPrepareRequest) => void) | undefined =
+    options?.onPrepare;
   const timeoutMs: number =
     options?.prepareTimeoutMs ?? PREPARE_TIMEOUT_MS;
   const prepareRunner: IHumanSkinPrepareRunner =
     options?.prepare ??
     (async (request) => {
-      let esbuild: typeof import("esbuild");
-      try {
-        esbuild = loadProductionEsbuild(root);
-      } catch (error) {
-        return {
-          success: false,
-          type: "build",
-          message: messageOf(error),
-        };
-      }
+      const resolved = await resolvePrepareEsbuild(resolvedRoot, request.entry);
+      if (!resolved.success) return resolved;
       return runHumanSkinPreparation({
-        root,
+        root: resolved.buildRoot,
         entry: request.entry,
         spec: request.spec,
         output: request.output,
-        esbuild,
+        esbuild: resolved.esbuild,
         timeoutMs,
         ...(bundleCache === undefined ? {} : { bundleCache }),
+        ...(stderr === undefined ? {} : { stderr }),
       });
     });
   // One preparation per server at a time: a cold spike needs the machine's
@@ -124,7 +131,11 @@ export function createHumanSkinCachePlugin(
       res.end();
       return;
     }
-    const { folder, file } = resolveHumanSkinArchive(root, match[1]!, match[2]!);
+    const { folder, file } = resolveHumanSkinArchive(
+      resolvedRoot,
+      match[1]!,
+      match[2]!,
+    );
     if (req.method === "GET") {
       const key: string = `${match[1]}/${match[2]}`;
       const held: Uint8Array | undefined = skinArchives?.read(key);
@@ -244,7 +255,7 @@ export function createHumanSkinCachePlugin(
     if (!("spec" in record))
       return refuse(res, 400, "the preparation request holds no spec");
     const entryFile: string | null = await resolvePrepareEntry(
-      root,
+      resolvedRoot,
       entry,
       modulePath,
     );
@@ -252,7 +263,11 @@ export function createHumanSkinCachePlugin(
       return refuse(res, 400, "the preparation entry escapes the production");
     const replace: boolean = record.replace === true;
     const hash: string = identity.slice("sha256:".length);
-    const { folder, file } = resolveHumanSkinArchive(root, version, hash);
+    const { folder, file } = resolveHumanSkinArchive(
+      resolvedRoot,
+      version,
+      hash,
+    );
     const key: string = `${version}/${hash}`;
     // The archive may already be stored, by a previous page or process.
     if (!replace) {
@@ -343,15 +358,21 @@ export function createHumanSkinCachePlugin(
       const existing = await stat(file).catch((): null => null);
       if (existing !== null && acceptableHumanSkinArchiveSize(existing.size))
         return { success: true, identity, bytes: existing.size };
+    } else if (bundleCache !== undefined) {
+      evictBundleEntriesForFile(bundleCache, entryFile);
     }
     const staged: string = path.join(folder, randomUUID());
     try {
       await mkdir(folder, { recursive: true });
-      const outcome: IHumanSkinPrepareOutcome = await prepareRunner({
+      const request: IHumanSkinPrepareRequest = {
         entry: entryFile,
         spec,
         output: staged,
-      }).catch(
+      };
+      onPrepare?.(request);
+      const outcome: IHumanSkinPrepareOutcome = await prepareRunner(
+        request,
+      ).catch(
         (error: unknown): IHumanSkinPrepareOutcome => ({
           success: false,
           type: "run",
@@ -428,36 +449,172 @@ function messageOf(error: unknown): string {
 }
 
 /**
- * Resolve a preparation entry safely inside `root`. Supports sibling relative
- * paths (`./`, `../`) against `modulePath` and package-relative entries when a
- * subject module is served from a monorepo root, while rejecting every path
- * that escapes `root`.
+ * Remove cached bundles whose normalized key targets `entryFile` so a
+ * `replace: true` recovery rebuild never reuses a stale compiled bundle.
+ */
+function evictBundleEntriesForFile(
+  bundleCache: Map<string, string>,
+  entryFile: string,
+): void {
+  const suffix: string = `\0${path.resolve(entryFile)}`;
+  for (const key of bundleCache.keys()) {
+    if (key.endsWith(suffix)) bundleCache.delete(key);
+  }
+}
+
+/**
+ * Resolve `esbuild` and the matching package build root for `entryFile`
+ * without ever walking above `resolvedRoot`.
+ *
+ * When a subject inside a monorepo package (such as `packages/human`) is
+ * served from the monorepo root, the owning package declares `vite` or
+ * `esbuild` while the monorepo root may declare neither. Checking package
+ * directories from `path.dirname(entryFile)` up to `resolvedRoot` resolves
+ * the owning package's `esbuild` and sets it as `absWorkingDir` while keeping
+ * resolution strictly confined to `resolvedRoot`.
+ */
+async function resolvePrepareEsbuild(
+  resolvedRoot: string,
+  entryFile: string,
+): Promise<
+  | {
+      readonly success: true;
+      readonly esbuild: typeof import("esbuild");
+      readonly buildRoot: string;
+    }
+  | {
+      readonly success: false;
+      readonly type: "build";
+      readonly message: string;
+    }
+> {
+  const candidates: string[] = [];
+  let dir: string = path.dirname(path.resolve(resolvedRoot, entryFile));
+  while (isProductionCheckPathWithin(resolvedRoot, dir)) {
+    const pkgInfo = await stat(path.join(dir, "package.json")).catch(
+      (): null => null,
+    );
+    if (pkgInfo !== null && pkgInfo.isFile()) candidates.push(dir);
+    if (dir === resolvedRoot) break;
+    const parent: string = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  if (!candidates.includes(resolvedRoot)) candidates.push(resolvedRoot);
+
+  let firstError: unknown;
+  for (const candidateRoot of candidates) {
+    try {
+      const esbuild: typeof import("esbuild") =
+        loadProductionEsbuild(candidateRoot);
+      return { success: true, esbuild, buildRoot: candidateRoot };
+    } catch (error) {
+      firstError ??= error;
+    }
+  }
+  return {
+    success: false,
+    type: "build",
+    message: messageOf(firstError),
+  };
+}
+
+/**
+ * Verify that `candidate` lies strictly beneath `resolvedRoot` both lexically
+ * and after `realpath` resolution so symlinks (files, broken links, or parent
+ * directories) cannot redirect preparation outside the production root.
+ */
+async function verifyContainedEntryPath(
+  resolvedRoot: string,
+  realRoot: string,
+  candidate: string,
+): Promise<"file" | "missing" | "escape"> {
+  if (
+    candidate === resolvedRoot ||
+    !isProductionCheckPathWithin(resolvedRoot, candidate)
+  )
+    return "escape";
+  const linkInfo = await lstat(candidate).catch((): null => null);
+  if (linkInfo !== null) {
+    const targetInfo = await stat(candidate).catch((): null => null);
+    if (targetInfo === null || !targetInfo.isFile()) return "escape";
+    const realCandidate: string | null = await realpath(candidate).catch(
+      (): null => null,
+    );
+    if (
+      realCandidate === null ||
+      realCandidate === realRoot ||
+      !isProductionCheckPathWithin(realRoot, realCandidate)
+    )
+      return "escape";
+    return "file";
+  }
+  // Missing leaf file: confirm the nearest existing ancestor directory does
+  // not traverse a symlink outside `realRoot`.
+  let ancestor: string = path.dirname(candidate);
+  while (isProductionCheckPathWithin(resolvedRoot, ancestor)) {
+    const realAncestor: string | null = await realpath(ancestor).catch(
+      (): null => null,
+    );
+    if (realAncestor !== null) {
+      return isProductionCheckPathWithin(realRoot, realAncestor)
+        ? "missing"
+        : "escape";
+    }
+    if (ancestor === resolvedRoot) break;
+    const parent: string = path.dirname(ancestor);
+    if (parent === ancestor) break;
+    ancestor = parent;
+  }
+  return "escape";
+}
+
+/**
+ * Resolve a preparation entry safely inside `resolvedRoot`.
+ *
+ * Supports sibling relative paths (`./`, `../`, `.\`, `..\`) against
+ * `modulePath` and package-relative entries when a subject module is served
+ * from a monorepo root, while rejecting every path or symlink that escapes
+ * `resolvedRoot` or resolves to a directory.
  */
 async function resolvePrepareEntry(
-  root: string,
+  resolvedRoot: string,
   entry: string,
   modulePath: string | undefined,
 ): Promise<string | null> {
-  if (
-    modulePath !== undefined &&
-    (entry.startsWith("./") || entry.startsWith("../"))
-  ) {
-    const resolved: string = path.resolve(path.dirname(modulePath), entry);
-    return isProductionCheckPathWithin(root, resolved) ? resolved : null;
+  const realRoot: string = await realpath(resolvedRoot).catch(
+    (): string => resolvedRoot,
+  );
+  const normalizedEntry: string = entry.replace(/\\/gu, "/");
+  const isDotRelative: boolean =
+    normalizedEntry.startsWith("./") || normalizedEntry.startsWith("../");
+  let resolvedModuleDir: string | undefined;
+  if (modulePath !== undefined) {
+    const candidateModule: string = path.resolve(resolvedRoot, modulePath);
+    const moduleState: "file" | "missing" | "escape" =
+      await verifyContainedEntryPath(resolvedRoot, realRoot, candidateModule);
+    if (moduleState !== "escape")
+      resolvedModuleDir = path.dirname(candidateModule);
   }
-  const fromRoot: string = path.resolve(root, entry);
-  if (!isProductionCheckPathWithin(root, fromRoot)) return null;
-  if (modulePath === undefined) return fromRoot;
-  const atRoot = await stat(fromRoot).catch((): null => null);
-  if (atRoot !== null && atRoot.isFile()) return fromRoot;
-  const resolvedRoot: string = path.resolve(root);
-  let dir: string = path.dirname(modulePath);
+  if (resolvedModuleDir !== undefined && isDotRelative) {
+    const resolved: string = path.resolve(resolvedModuleDir, normalizedEntry);
+    const state: "file" | "missing" | "escape" =
+      await verifyContainedEntryPath(resolvedRoot, realRoot, resolved);
+    return state === "escape" ? null : resolved;
+  }
+  const fromRoot: string = path.resolve(resolvedRoot, normalizedEntry);
+  const rootState: "file" | "missing" | "escape" =
+    await verifyContainedEntryPath(resolvedRoot, realRoot, fromRoot);
+  if (rootState === "escape") return null;
+  if (rootState === "file" || resolvedModuleDir === undefined) return fromRoot;
+  let dir: string = resolvedModuleDir;
   while (isProductionCheckPathWithin(resolvedRoot, dir)) {
-    const candidate: string = path.resolve(dir, entry);
-    if (isProductionCheckPathWithin(resolvedRoot, candidate)) {
-      const info = await stat(candidate).catch((): null => null);
-      if (info !== null && info.isFile()) return candidate;
-    }
+    const candidate: string = path.resolve(dir, normalizedEntry);
+    const candidateState: "file" | "missing" | "escape" =
+      await verifyContainedEntryPath(resolvedRoot, realRoot, candidate);
+    if (candidateState === "escape") return null;
+    if (candidateState === "file") return candidate;
+    if (dir === resolvedRoot) break;
     const parent: string = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
