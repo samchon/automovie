@@ -52,7 +52,9 @@ export function reconstructMetaballs(
         let maximum: number = 0;
         const p: Point = [0, 0, 0];
         for (let i: number = 0; i < mesh.indices.length; i += 3) {
-          p[0] = p[1] = p[2] = 0;
+          p[0] = 0;
+          p[1] = 0;
+          p[2] = 0;
           for (let j: number = 0; j < 3; ++j)
             for (let k: number = 0; k < 3; ++k)
               p[k] = p[k]! + mesh.positions[3 * mesh.indices[i + j]! + k]! / 3;

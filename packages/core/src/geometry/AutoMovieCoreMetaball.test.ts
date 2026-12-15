@@ -52,6 +52,33 @@ function closed(
 }
 
 describe("AutoMovieCoreMetaball", () => {
+  test("never re-reads source coefficients during point or extraction queries", (): void => {
+    let reads: number = 0;
+    let strength: number = 8;
+    const source: IAutoMovieMetaball.IBall = {
+      id: "support", center: [0, 0, 0], radius: 1,
+      get strength(): number {
+        ++reads;
+        return strength;
+      },
+    };
+    const initial: AutoMovieCoreMetaball.IPrepared = field(source);
+    strength = 4;
+    const edited: AutoMovieCoreMetaball.IPrepared = field(source);
+    assert.equal(reads, 2);
+    for (const prepared of [initial, edited, edited, initial]) {
+      const expected: number = prepared === initial ? 8 : 4;
+      assert.equal(prepared.density([0, 0, 0]), expected);
+      assert.equal(prepared.sample([0, 0, 0]).density, expected);
+      assert.equal(prepared.density([1, 0, 0]), 0);
+      const limited: ReturnType<typeof prepared.extract> =
+        prepared.extract({ spacing: 0.25, maxEvaluations: 2 });
+      assert.ok(!limited.success);
+      assert.match(limited.errors[0]!.message, /interval subdivision/);
+    }
+    assert.equal(reads, 2);
+  });
+
   test("keeps density-only reads identical across hierarchy changes and edits", (): void => {
     for (const count of [12, 13, 27]) {
       const balls: IAutoMovieMetaball.IBall[] = Array.from({ length: count },

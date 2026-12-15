@@ -62,7 +62,8 @@ describe("extractMetaball", (): void => {
       const root: IAutoMovieMeshQueryHierarchy<IMetaballSupport> =
         buildMeshQueryHierarchy(balls);
       for (const remaining of [-1, 0]) {
-        reads = derivatives = 0;
+        reads = 0;
+        derivatives = 0;
         const result: ReturnType<typeof extractMetaball> = extractMetaball(root, balls, {
           spacing: 0.25,
           maxEvaluations: 2 * count + remaining,
