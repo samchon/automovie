@@ -31,11 +31,17 @@ export interface IWarmArchiveParametricMetrics {
   /** Worst single-step milliseconds spent in `applyShape` across steady-state drag steps (`step >= 2`). */
   readonly applyShapeMaxMs: number;
 
+  /** Worst single-step milliseconds spent in `applyShape` across ALL drag steps (`1..N`, including first-step detach). */
+  readonly applyShapeAllStepsMaxMs: number;
+
   /** Average milliseconds spent in CPU `evaluate + applyShape + applyPose` across steady-state steps (`step >= 2`). */
   readonly cpuTotalAvgMs: number;
 
   /** Worst single-step milliseconds spent in CPU `evaluate + applyShape + applyPose` across steady-state steps (`step >= 2`). */
   readonly cpuTotalMaxMs: number;
+
+  /** Worst single-step milliseconds spent in CPU `evaluate + applyShape + applyPose` across ALL drag steps (`1..N`). */
+  readonly cpuAllStepsMaxMs: number;
 
   /** Average milliseconds spent in WebGL2 GPU submission (`renderer.render` consuming the edited frame) across steady-state steps (`step >= 2`). */
   readonly gpuSubmitAvgMs: number;

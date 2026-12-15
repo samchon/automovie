@@ -11,7 +11,7 @@ const MAX_ARCHIVE_AND_VRAM_BYTES: number = 15 * 1024 * 1024;
 /** Maximum GPU-vs-CPU vertex error allowed in metres (`<= 1e-6 m`). */
 const MAX_GPU_ERROR_M: number = 1e-6;
 
-/** Maximum steady-state interactive edit frame duration allowed (60 fps = 16.6 ms). */
+/** Maximum per-step real-time interactive frame duration allowed (60 fps = 16.6 ms each, not average). */
 const MAX_FRAME_MS: number = 16.6;
 
 /** Minimum real geometric displacement required to confirm slider edits are not a no-op (5 mm). */
@@ -87,8 +87,10 @@ interface IParametricMetrics {
   readonly evaluateMaxMs: number;
   readonly applyShapeAvgMs: number;
   readonly applyShapeMaxMs: number;
+  readonly applyShapeAllStepsMaxMs: number;
   readonly cpuTotalAvgMs: number;
   readonly cpuTotalMaxMs: number;
+  readonly cpuAllStepsMaxMs: number;
   readonly gpuSubmitAvgMs: number;
   readonly gpuSubmitMaxMs: number;
   readonly firstStepEndToEndMs: number;
@@ -597,10 +599,16 @@ async function main(): Promise<void> {
             limit: "invariant",
           },
           {
-            name: "standalone-applyShape-steady-frame-ms",
-            passed: report.applyShapeFrameAvgMs <= MAX_FRAME_MS,
-            measured: `avg=${report.applyShapeFrameAvgMs.toFixed(3)} ms, max=${report.applyShapeFrameMaxMs.toFixed(3)} ms (cpuAvg=${report.applyShapeCpuAvgMs.toFixed(3)}, gpuSubmitAvg=${report.applyShapeGpuSubmitAvgMs.toFixed(3)}, firstStep=${report.applyShapeFirstStepMs.toFixed(3)})`,
-            limit: `avg <= ${MAX_FRAME_MS} ms`,
+            name: "warm-playback-each-frame-ms",
+            passed: report.applyPoseMaxMs <= MAX_FRAME_MS,
+            measured: `max=${report.applyPoseMaxMs.toFixed(3)} ms, avg=${report.applyPoseAvgMs.toFixed(3)} ms`,
+            limit: `each frame <= ${MAX_FRAME_MS} ms`,
+          },
+          {
+            name: "standalone-applyShape-each-step-ms",
+            passed: report.applyShapeAllStepsMaxMs <= MAX_FRAME_MS,
+            measured: `allStepsMax=${report.applyShapeAllStepsMaxMs.toFixed(3)} ms, steadyMax=${report.applyShapeFrameMaxMs.toFixed(3)} ms, steadyAvg=${report.applyShapeFrameAvgMs.toFixed(3)} ms (cpuMax=${report.applyShapeCpuMaxMs.toFixed(3)}/avg=${report.applyShapeCpuAvgMs.toFixed(3)}, gpuSubmitMax=${report.applyShapeGpuSubmitMaxMs.toFixed(3)}/avg=${report.applyShapeGpuSubmitAvgMs.toFixed(3)}, firstStep=${report.applyShapeFirstStepMs.toFixed(3)})`,
+            limit: `each step <= ${MAX_FRAME_MS} ms`,
           },
           {
             name: "parametric-neutral-identity",
@@ -639,10 +647,22 @@ async function main(): Promise<void> {
             limit: "invariant",
           },
           {
-            name: "parametric-end-to-end-steady-frame-ms",
-            passed: p.steadyEndToEndAvgMs <= MAX_FRAME_MS,
-            measured: `avg=${p.steadyEndToEndAvgMs.toFixed(3)} ms, steadyMax=${p.steadyEndToEndMaxMs.toFixed(3)} ms, allStepsMax=${p.allStepsEndToEndMaxMs.toFixed(3)} ms (evalAvg=${p.evaluateAvgMs.toFixed(3)}/max=${p.evaluateMaxMs.toFixed(3)}, applyShapeAvg=${p.applyShapeAvgMs.toFixed(3)}/max=${p.applyShapeMaxMs.toFixed(3)}, cpuAvg=${p.cpuTotalAvgMs.toFixed(3)}/max=${p.cpuTotalMaxMs.toFixed(3)}, gpuSubmitAvg=${p.gpuSubmitAvgMs.toFixed(3)}/max=${p.gpuSubmitMaxMs.toFixed(3)}, firstStep=${p.firstStepEndToEndMs.toFixed(3)}, readback=${p.readbackMs.toFixed(3)})`,
-            limit: `steady avg <= ${MAX_FRAME_MS} ms`,
+            name: "parametric-evaluate-each-step-ms",
+            passed: p.evaluateMaxMs <= MAX_FRAME_MS,
+            measured: `max=${p.evaluateMaxMs.toFixed(3)} ms, avg=${p.evaluateAvgMs.toFixed(3)} ms`,
+            limit: `each step <= ${MAX_FRAME_MS} ms`,
+          },
+          {
+            name: "parametric-cpu-each-step-ms",
+            passed: p.cpuAllStepsMaxMs <= MAX_FRAME_MS,
+            measured: `allStepsMax=${p.cpuAllStepsMaxMs.toFixed(3)} ms, steadyMax=${p.cpuTotalMaxMs.toFixed(3)} ms, steadyAvg=${p.cpuTotalAvgMs.toFixed(3)} ms (applyShapeAllStepsMax=${p.applyShapeAllStepsMaxMs.toFixed(3)}, applyShapeSteadyMax=${p.applyShapeMaxMs.toFixed(3)}/avg=${p.applyShapeAvgMs.toFixed(3)})`,
+            limit: `each step <= ${MAX_FRAME_MS} ms`,
+          },
+          {
+            name: "parametric-end-to-end-each-step-ms",
+            passed: p.allStepsEndToEndMaxMs <= MAX_FRAME_MS,
+            measured: `allStepsMax=${p.allStepsEndToEndMaxMs.toFixed(3)} ms, steadyMax=${p.steadyEndToEndMaxMs.toFixed(3)} ms, steadyAvg=${p.steadyEndToEndAvgMs.toFixed(3)} ms (firstStep=${p.firstStepEndToEndMs.toFixed(3)}, gpuSubmitMax=${p.gpuSubmitMaxMs.toFixed(3)}/avg=${p.gpuSubmitAvgMs.toFixed(3)}, readback=${p.readbackMs.toFixed(3)})`,
+            limit: `each step <= ${MAX_FRAME_MS} ms`,
           },
         ];
 

@@ -498,8 +498,10 @@ export async function checkWarmArchiveWebGL2(
         let evaluateMaxMs: number = 0;
         let applyShapeSteadyTotalMs: number = 0;
         let applyShapeSteadyMaxMs: number = 0;
+        let applyShapeAllStepsMaxMs: number = 0;
         let cpuSteadyTotalMs: number = 0;
         let cpuSteadyMaxMs: number = 0;
+        let cpuAllStepsMaxMs: number = 0;
         let gpuSteadyTotalMs: number = 0;
         let gpuSteadyMaxMs: number = 0;
         let firstStepEndToEndMs: number = 0;
@@ -558,6 +560,9 @@ export async function checkWarmArchiveWebGL2(
 
           evaluateTotalMs += evalMs;
           if (evalMs > evaluateMaxMs) evaluateMaxMs = evalMs;
+          if (applyMs > applyShapeAllStepsMaxMs)
+            applyShapeAllStepsMaxMs = applyMs;
+          if (cpuMs > cpuAllStepsMaxMs) cpuAllStepsMaxMs = cpuMs;
           if (totalMs > allStepsEndToEndMaxMs) allStepsEndToEndMaxMs = totalMs;
 
           if (step === 1) {
@@ -693,8 +698,10 @@ export async function checkWarmArchiveWebGL2(
           evaluateMaxMs,
           applyShapeAvgMs: applyShapeSteadyTotalMs / steadyCount,
           applyShapeMaxMs: applyShapeSteadyMaxMs,
+          applyShapeAllStepsMaxMs,
           cpuTotalAvgMs: cpuSteadyTotalMs / steadyCount,
           cpuTotalMaxMs: cpuSteadyMaxMs,
+          cpuAllStepsMaxMs,
           gpuSubmitAvgMs: gpuSteadyTotalMs / steadyCount,
           gpuSubmitMaxMs: gpuSteadyMaxMs,
           firstStepEndToEndMs,

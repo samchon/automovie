@@ -208,7 +208,14 @@ export async function test_e2e_skin_readback(): Promise<void> {
         report.memoryGeometriesStep0,
       );
       assert.equal(report.memoryTexturesStepLast, report.memoryTexturesStep0);
-      assert.ok(report.applyShapeFrameAvgMs <= 16.6);
+      assert.ok(
+        report.applyPoseMaxMs <= 16.6,
+        `Warm playback worst frame ${report.applyPoseMaxMs.toFixed(3)} ms exceeded 16.6 ms`,
+      );
+      assert.ok(
+        report.applyShapeAllStepsMaxMs <= 16.6,
+        `Warm standalone applyShape worst step ${report.applyShapeAllStepsMaxMs.toFixed(3)} ms exceeded 16.6 ms`,
+      );
     } finally {
       await warmPage.close();
     }
