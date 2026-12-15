@@ -5314,8 +5314,11 @@ describe("reach thread glove stalls", () => {
     const read = AutoMovieMotionHumanEvaluator.prepareRead(body, prepared);
     for (const time of [phases.time("ready"), phases.time("opening"), phases.time("clear")]) {
       const posture: IAutoMovieMotionHumanPosture = read(time, [], undefined, entry.entry.posture);
-      assert.deepEqual(posture.joints.leftThumbProximal, [0, 0, 0]);
-      assert.deepEqual(posture.joints.leftThumbMetacarpal, [-25, 0, 0]);
+      const proximal: readonly [number, number, number] = posture.joints.leftThumbProximal!;
+      const base: readonly [number, number, number] = posture.joints.leftThumbMetacarpal!;
+      assert.ok(nclose(base[0], -25, 0));
+      for (const angle of [...proximal, base[1], base[2]])
+        assert.ok(nclose(angle, 0, 0) && !Object.is(angle, -0));
     }
     const display = motionActionContext.prepareDisplay(body);
     for (const time of [phases.time("clear"), phases.end]) {
