@@ -9,7 +9,7 @@ import type {
 
 import { prepareDirectPostureBones } from "../../body-kinematics/prepareDirectPostureBones";
 import type { IEnteringFrame } from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
-import { prepareEnteringFrame } from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
+import { prepareEnteringParts } from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringParts";
 import { prepareMotionHumanAuditProbes } from "../../collider-audit/prepareMotionHumanAuditProbes";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import type { IPartnerOverlap } from "./IPartnerOverlap";
@@ -40,7 +40,7 @@ export function preparePartnerOverlap(
   const requested: AutoMovieHumanoidBone[] = parts.map((part: Part): AutoMovieHumanoidBone => part.bone);
   const bones: ReturnType<typeof prepareDirectPostureBones> = prepareDirectPostureBones(body, requested);
   const place: ReturnType<typeof prepareHumanCollidersPlaced> = prepareHumanCollidersPlaced(body, requested);
-  const entering: ReturnType<typeof prepareEnteringFrame> = prepareEnteringFrame({ parts });
+  const entering: ReturnType<typeof prepareEnteringParts> = prepareEnteringParts(parts);
   function depths(part: Part): Depths {
     return prepareMotionHumanAuditProbes(part.shapes);
   }
