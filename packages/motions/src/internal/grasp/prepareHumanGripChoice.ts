@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/
 import { prepareHumanBendSearchStrainOf } from "../bend-search/prepareHumanBendSearchStrainOf";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -140,8 +141,9 @@ export function prepareHumanGripChoice(
   // on its own, even when the requested wrist came from a symmetric family.
   const representative: Map<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionHumanHand.IWrist> =
     new Map();
+  const fixedCourse: boolean = props.course === undefined || props.stances !== undefined;
   const wristAt: typeof raw =
-    turns.length > 1 && (props.course === undefined || props.stances !== undefined) &&
+    turns.length > 1 && fixedCourse &&
     props.demands === undefined && props.use === undefined
       ? prepareAxialGripTurns(target, raw, representative)
       : raw;
@@ -339,8 +341,10 @@ export function prepareHumanGripChoice(
     );
     const minReach: number = Math.abs(upperLen - lowerLen);
     const maxReach: number = upperLen + lowerLen;
-    const shoulder: IAutoMovieVector3 = preparePoseBones(body, [upperBone])(
-      prepareResolveHumanPosture(body, [upperBone])(posture).pose,
+    // Arm rotation changes the upper arm's orientation, never its origin.
+    // Only the placed root and the shoulder's ancestors locate that origin.
+    const shoulder: IAutoMovieVector3 = prepareDirectPostureBones(body, [upperBone])(
+      posture,
     )[upperIdx]!.worldPosition;
     const targetAxis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
       target.axis,
@@ -523,7 +527,7 @@ export function prepareHumanGripChoice(
   ): IAutoMovieMotionHumanGrasp.IReach {
     const all: readonly IHumanGraspPlacement[] = prepareHumanGraspPlacements(
       turns, triedTilts, wristAt, initial === undefined ? [] : [initial],
-      props.course === undefined && demands === undefined,
+      fixedCourse && demands === undefined,
     );
     if (priority === undefined || all.length <= 1)
       return rankPlacements(all, true);
@@ -535,7 +539,7 @@ export function prepareHumanGripChoice(
         Math.abs(((((placement.turn - thetaStar) % 360) + 540) % 360) - 180) <= 90
         ? 0 : 1;
     }
-    if (props.course === undefined) return rankPlacements(all, true, tier);
+    if (fixedCourse) return rankPlacements(all, true, tier);
     // A course callback can change live inputs. Finish the reach screen
     // in authored order before running any such callback.
     const prior: Map<IHumanGraspPlacement, 0 | 1 | 2> = new Map();

@@ -48,6 +48,7 @@ import type { IContactKey } from "./prepare-custody-push/IContactKey";
 import type { IPushCourse } from "./prepare-custody-push/IPushCourse";
 import { prepareCourse } from "./prepare-custody-push/prepareCourse";
 import { preparePushUnderlay } from "./prepare-custody-push/preparePushUnderlay";
+import { pushGripStops } from "./prepare-custody-push/pushGripStops";
 import { pushGripTimes } from "./prepare-custody-push/pushGripTimes";
 import { refinePushGrip } from "./prepare-custody-push/refinePushGrip";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
@@ -311,18 +312,19 @@ export function prepareCustodyPush<Instant extends string>(
     prop: (): IAutoMovieMotionHumanPropReader => stopped,
   };
   const hands: IAutoMovieMotionHumanPreparedPart[] = [];
+  const fitting: readonly IContactKey[] = pushGripStops(keys, observations, end);
   // Both hands rank against the same direct pose and planted feet. Prepare
   // each support only if some candidate reaches that key of the course.
   const supportAt: ReturnType<typeof prepareGraspStance> = prepareGraspStance(context.body);
   const stances: Map<IAutoMovieMotionHumanPosture, () => GraspStance> = new Map();
-  for (const { posture, pose } of keys) {
+  for (const { posture, pose } of fitting) {
     let stance: GraspStance | undefined;
     stances.set(posture, (): GraspStance => (stance ??= supportAt(posture, pose)));
   }
   // A wrist that reaches the opening bar can run out of rotation as the
   // walker turns. Carry each candidate in bar coordinates through the same
   // keys as the track, keeping each key's actual trunk and planted feet.
-  const remaining = keys.slice(1).map(({ frame, posture }: IContactKey) => ({
+  const remaining = fitting.slice(1).map(({ frame, posture }: IContactKey) => ({
     posture,
     place: AutoMovieCoreRigidTransform.prepareCompose(frame),
     point: AutoMovieCoreRigidTransform.preparePoint(frame),
@@ -453,7 +455,7 @@ export function prepareCustodyPush<Instant extends string>(
         limb: `${side}Arm`,
         input: input.name,
         pivot,
-        keys: [...approach, ...keys.map(reach)],
+        keys: [...approach, ...fitting.map(reach)],
         command: "AutoMovieMotionHumanCustody.push",
         ...(context.work === undefined ? {} : { work: context.work }),
       }, {
