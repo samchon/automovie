@@ -41,7 +41,8 @@ export function jet1(
   if (selected.kind === "span" && selected.span.kind === "native")
     return withSectionReading(read(selected.span.law, station), sectionJet1);
   const full: ReturnType<typeof jet> = jet(chain, station);
-  if (!full.success || full.value === null) return full;
+  if (!full.success) return full;
+  if (full.value === null) return { ...full, value: null };
   const readFull: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet> =
     full.value;
   return {

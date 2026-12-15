@@ -35,6 +35,7 @@ export function solidBodyMergeMerge(
   body: IAutoMovieSolidBody.IBody,
   input: IAutoMovieSolidBody.IMerge,
   profiler?: IRealizationProfiler,
+  precomputedAtlas?: IAutoMovieSolidBody.IAtlasResult,
 ): IAutoMovieResult<IAutoMovieSolidBody.IMerged, IAutoMovieGeometryError> {
   const op: "merge" | "diff" = input.kind === "merge" ? "merge" : "diff";
   const owner: string = input.name;
@@ -142,14 +143,17 @@ export function solidBodyMergeMerge(
     atlas: host,
     index,
   }: IAutoMovieSolidBody.IAtlasResult =
-    profiler === undefined
-      ? solidBodyMergeAtlas(body, known)
-      : profiler.measure(
-          `${op}.atlas`,
-          owner,
-          op,
-          (): IAutoMovieSolidBody.IAtlasResult => solidBodyMergeAtlas(body, known),
-        );
+    precomputedAtlas !== undefined
+      ? precomputedAtlas
+      : profiler === undefined
+        ? solidBodyMergeAtlas(body, known)
+        : profiler.measure(
+            `${op}.atlas`,
+            owner,
+            op,
+            (): IAutoMovieSolidBody.IAtlasResult =>
+              solidBodyMergeAtlas(body, known),
+          );
 
   /*
    * Existing merge/diff result before a new body face is appended.

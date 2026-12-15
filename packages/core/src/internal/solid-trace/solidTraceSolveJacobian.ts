@@ -10,19 +10,21 @@ import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVecto
  * The 4 by 4 Jacobian by rows: the meeting's three, then the parameter's.
  */
 export function solidTraceSolveJacobian(
-  a: IAutoMovieSolidSurface.IJet,
-  b: IAutoMovieSolidSurface.IJet,
+  a: Pick<IAutoMovieSolidSurface.IJet, "u" | "v">,
+  b: Pick<IAutoMovieSolidSurface.IJet, "u" | "v">,
   law: IAutoMovieSolidTraceLaw.ILaw,
   t: number,
 ): number[][] {
   const [gp, gphi]: [AutoMovieVector3Tuple, number] = law.grad(t);
   return [
-    ...[0, 1, 2].map((i: number): number[] => [
-      a.u[i]!,
-      a.v[i]!,
-      -b.u[i]!,
-      -b.v[i]!,
-    ]),
-    [AutoMovieCoreSolidVector.dot(gp, a.u), AutoMovieCoreSolidVector.dot(gp, a.v) + gphi, 0, 0],
+    [a.u[0], a.v[0], -b.u[0], -b.v[0]],
+    [a.u[1], a.v[1], -b.u[1], -b.v[1]],
+    [a.u[2], a.v[2], -b.u[2], -b.v[2]],
+    [
+      AutoMovieCoreSolidVector.dot(gp, a.u),
+      AutoMovieCoreSolidVector.dot(gp, a.v) + gphi,
+      0,
+      0,
+    ],
   ];
 }

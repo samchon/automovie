@@ -82,11 +82,12 @@ export function fairSolidMesh(
             cz + k,
           );
           if (entry === undefined) continue;
-          for (const s of entry)
-            if (
-              Math.hypot(x - s.p[0]!, y - s.p[1]!, z - s.p[2]!) < s.reach
-            )
-              return true;
+          for (const s of entry) {
+            const dx: number = x - s.p[0]!;
+            const dy: number = y - s.p[1]!;
+            const dz: number = z - s.p[2]!;
+            if (dx * dx + dy * dy + dz * dz < s.reach * s.reach) return true;
+          }
         }
       }
     }

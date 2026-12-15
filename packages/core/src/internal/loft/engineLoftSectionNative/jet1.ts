@@ -10,20 +10,19 @@ import type {
 
 import { AutoMovieCoreViewSectionField } from "../../../geometry/AutoMovieCoreViewSectionField";
 import { AutoMovieCoreViewSectionReading } from "../../../geometry/AutoMovieCoreViewSectionReading";
+import type { IChainReading1 } from "../../conic/engineViewChain/IChainReading1";
+import { jet1 as chainJet1 } from "../../conic/engineViewChain/jet1";
 import { evaluate1 } from "../../conic/engineViewSectionReading/evaluate1";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Direction } from "./Direction";
 import type { ISectionJet1 } from "./ISectionJet1";
-import type { Reader } from "./Reader";
 import { controls } from "./controls";
 import { declares } from "./declares";
 import { lists } from "./lists";
 import { locate } from "./locate";
-import { met } from "./met";
 import { towards } from "./towards";
 import { direction } from "./types/direction";
-import { reader } from "./types/reader";
 
 function cartesianJet1(
   at: Direction,
@@ -56,7 +55,14 @@ export function jet1(
   null
 > {
   if (declares(inputs)) {
-    const split: ReturnType<typeof lists> = lists(inputs.splits, inputs.pieces);
+    const split: IAutoMovieResult<
+      readonly (readonly (readonly IAutoMovieViewSectionField.IStationJet[])[])[] | undefined,
+      IAutoMovieGeometryError,
+      null
+    > = lists<IAutoMovieViewSectionField.IStationJet>(
+      inputs.splits,
+      inputs.pieces,
+    );
     if (!split.success)
       return mapGeometryFailureReason(
         split,
@@ -72,31 +78,32 @@ export function jet1(
         controlled,
         (reason: string): string => `Native split-quarter chain: ${reason}`,
       );
-    const read: IAutoMovieResult<Reader, IAutoMovieGeometryError, null> =
-      reader(controlled.value);
+    const read: ReturnType<typeof chainJet1> = chainJet1(controlled.value);
     if (!read.success)
       return mapGeometryFailureReason(
         read,
         (reason: string): string => `Native split-quarter chain: ${reason}`,
       );
+    const readChain1: (phi: number) => IChainReading1 | null = read.value;
     return {
       ...read,
       value(
         phi: number,
       ): IAutoMovieResult<ISectionJet1, IAutoMovieGeometryError, null> {
-        const at: IAutoMovieResult<
-          IAutoMovieViewChain.IReading,
-          IAutoMovieGeometryError,
-          null
-        > = met(read.value, phi);
-        if (!at.success) return at;
+        const at: IChainReading1 | null = readChain1(phi);
+        if (at === null)
+          return refuseGeometry(
+            "surface",
+            "The split-quarter chain has no admitted phase reading.",
+            { path: "$input.phase", value: phi },
+          );
         const axis: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> =
-          towards(at.value.point);
+          towards(at.point);
         if (!axis.success) return axis;
-        const radial: readonly number[] = at.value.radial;
+        const radial: readonly [number, number, number] = at.radial;
         return {
           ...axis,
-          value: cartesianJet1(axis.value, radial[0]!, radial[1]!, radial[2]!),
+          value: cartesianJet1(axis.value, radial[0], radial[1], radial[2]),
         };
       },
     };

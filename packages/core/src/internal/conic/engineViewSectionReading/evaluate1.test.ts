@@ -169,7 +169,13 @@ describe("demand-driven D0 and D1 conic evaluators", (): void => {
           inverted: true,
         },
       ],
-      mesh: { positions: [], indices: [], owners: [], uv: [], surfaces: [] },
+      mesh: {
+        positions: [],
+        coordinates: [],
+        indices: [],
+        owners: [],
+        surfaces: [],
+      },
     };
     const atlasResult: IAutoMovieSolidBody.IAtlasResult =
       solidBodyMergeAtlas(body);

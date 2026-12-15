@@ -1,14 +1,48 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieBlendCrossJet,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
   IAutoMovieSolidRail,
 } from "@automovie/interface";
 
-import { AutoMovieCoreSolidBlend } from "../../geometry/AutoMovieCoreSolidBlend";
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { solidBlendBasis } from "../solid-join/solidBlendBasis";
 import type { ISolidJoinNormalCheckFailure } from "./ISolidJoinNormalCheckFailure";
+
+function evalBlendRow(
+  row: readonly number[],
+  start: IAutoMovieBlendCrossJet,
+  end: IAutoMovieBlendCrossJet,
+): AutoMovieVector3Tuple {
+  const h0: number = row[0]!;
+  const h1: number = row[1]!;
+  const h2: number = row[2]!;
+  const h3: number = row[3]!;
+  const h4: number = row[4]!;
+  const h5: number = row[5]!;
+  return [
+    h0 * start.point[0] +
+      h1 * start.first[0] +
+      h2 * start.second[0] +
+      h3 * end.second[0] +
+      h4 * end.first[0] +
+      h5 * end.point[0],
+    h0 * start.point[1] +
+      h1 * start.first[1] +
+      h2 * start.second[1] +
+      h3 * end.second[1] +
+      h4 * end.first[1] +
+      h5 * end.point[1],
+    h0 * start.point[2] +
+      h1 * start.first[2] +
+      h2 * start.second[2] +
+      h3 * end.second[2] +
+      h4 * end.first[2] +
+      h5 * end.point[2],
+  ];
+}
 
 /**
  * Observe the join's original consecutive-normal dot predicate at its sampled
@@ -71,15 +105,25 @@ export function solidJoinNormalCheck(
     let previousFirst: AutoMovieVector3Tuple | null = null;
     for (let k: number = 0; k <= shares; k++) {
       const w: number = k / shares;
-      const along: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-        AutoMovieCoreSolidBlend.jet(after.start, after.end, w).point,
-        AutoMovieCoreSolidBlend.jet(before.start, before.end, w).point,
+      const basis: number[][] = solidBlendBasis(w);
+      const b0: readonly number[] = basis[0]!;
+      const b1: readonly number[] = basis[1]!;
+      const afterPoint: AutoMovieVector3Tuple = evalBlendRow(
+        b0,
+        after.start,
+        after.end,
       );
-      const first: AutoMovieVector3Tuple = AutoMovieCoreSolidBlend.jet(
-        c.start,
-        c.end,
-        w,
-      ).first;
+      const beforePoint: AutoMovieVector3Tuple = evalBlendRow(
+        b0,
+        before.start,
+        before.end,
+      );
+      const along: AutoMovieVector3Tuple = [
+        afterPoint[0] - beforePoint[0],
+        afterPoint[1] - beforePoint[1],
+        afterPoint[2] - beforePoint[2],
+      ];
+      const first: AutoMovieVector3Tuple = evalBlendRow(b1, c.start, c.end);
       const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
         along,
         first,

@@ -44,7 +44,8 @@ export function point(
       sectionPoint,
     );
   const full: ReturnType<typeof phase> = phase(chain, station);
-  if (!full.success || full.value === null) return full;
+  if (!full.success) return full;
+  if (full.value === null) return { ...full, value: null };
   const readPhase: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> =
     full.value;
   return {

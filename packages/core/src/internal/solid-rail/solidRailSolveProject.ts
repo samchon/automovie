@@ -6,7 +6,7 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 
 export function solidRailSolveProject(
-  j: IAutoMovieSolidSurface.IJet,
+  j: Pick<IAutoMovieSolidSurface.IJet, "u" | "v">,
   world: Readonly<AutoMovieVector3Tuple>,
 ): [number, number] | null {
   const d: [number, number] | null = AutoMovieCoreSolidVector.solve2(

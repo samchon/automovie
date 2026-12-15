@@ -41,7 +41,8 @@ export function point(
     )
   ) {
     const full: ReturnType<typeof capPhase> = capPhase(chain, station);
-    if (!full.success || full.value === null) return full;
+    if (!full.success) return full;
+    if (full.value === null) return { ...full, value: null };
     const readPhase: NonNullable<typeof full.value> = full.value;
     return {
       ...full,

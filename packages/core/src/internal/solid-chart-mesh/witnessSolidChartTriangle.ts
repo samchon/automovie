@@ -46,14 +46,21 @@ export function witnessSolidChartTriangle(
   const left: number = Math.min(a[0], b[0], probe[0]);
   const right: number = Math.max(a[0], b[0], probe[0]);
   const incident: Set<number> = new Set();
-  for (const boundary of edges) {
-    incident.add(boundary.a);
-    incident.add(boundary.b);
+  for (let i: number = 0; i < edges.length; ++i) {
+    const boundary: IAutoMovieSolidMeshConstraints.ISegment = edges[i]!;
+    const pa: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(
+      boundary.a,
+    );
+    if (pa !== undefined && pa[0] >= left && pa[0] <= right)
+      incident.add(boundary.a);
+    const pb: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(
+      boundary.b,
+    );
+    if (pb !== undefined && pb[0] >= left && pb[0] <= right)
+      incident.add(boundary.b);
   }
   for (const id of incident) {
-    const point: Readonly<AutoMovieVector2Tuple> | undefined = vertices.get(id);
-    // The segment pass reports missing endpoints in constraint order.
-    if (!point || point[0] < left || point[0] > right) continue;
+    const point: Readonly<AutoMovieVector2Tuple> = vertices.get(id)!;
     const shifts: number[] = solidChartImages(point[1], middle, period);
     for (const lift of shifts) {
       if (

@@ -29,7 +29,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidBody } from "../../geometry/AutoMovieCoreSolidBody";
-import { AutoMovieCoreSolidBodyMerge } from "../../geometry/AutoMovieCoreSolidBodyMerge";
 import { AutoMovieCoreSolidIntersection } from "../../geometry/AutoMovieCoreSolidIntersection";
 import { AutoMovieCoreSolidMeshWrite } from "../../geometry/AutoMovieCoreSolidMeshWrite";
 import { AutoMovieCoreSolidTrim } from "../../geometry/AutoMovieCoreSolidTrim";
@@ -649,10 +648,8 @@ export function realizeConstruction(
         ? {}
         : { interiorGuide: node.interiorGuide }),
     };
-    const attempted: ReturnType<typeof AutoMovieCoreSolidBodyMerge.merge> =
-      profiler === undefined
-        ? AutoMovieCoreSolidBodyMerge.merge(body, mergeInput)
-        : solidBodyMergeMerge(body, mergeInput, profiler);
+    const attempted: ReturnType<typeof solidBodyMergeMerge> =
+      solidBodyMergeMerge(body, mergeInput, profiler, { atlas, index });
     if (attempted.warnings !== undefined)
       for (const warning of attempted.warnings)
         report(node.name, "merge", warning.reason, [warning]);

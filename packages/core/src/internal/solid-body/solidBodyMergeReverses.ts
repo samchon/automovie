@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 
 /** Compare neighboring analytic normals on the mesh grid and its midpoints. */
 export function solidBodyMergeReverses(
@@ -22,11 +23,13 @@ export function solidBodyMergeReverses(
   for (let row: number = layers; row >= 0; --row) {
     const current: AutoMovieVector3Tuple[] = [];
     for (let column: number = 0; column < phases; ++column) {
-      const jet = surface.jet(
+      const jet: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+        surface,
         (length * row) / layers,
         (2 * Math.PI * column) / phases,
       );
       if (!jet.success) return jet;
+      if (jet.value === null) return { success: true, value: true };
       const normal: AutoMovieVector3Tuple | null = unit(
         cross(jet.value.u, jet.value.v),
       );
