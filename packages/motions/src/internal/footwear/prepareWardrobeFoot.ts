@@ -416,6 +416,8 @@ export function prepareWardrobeFoot(
   let raisedBounds: typeof crossBodyBounds = crossBodyBounds;
   let raisedFront: typeof crossBodyFront = crossBodyFront;
   let raisedArmRoom: typeof crossBodyArmRoom = crossBodyArmRoom;
+  let insertionRoom: ReturnType<typeof prepareWardrobeFootArmRoom> | undefined;
+  let insertionBones: ReturnType<typeof preparePoseBones> | undefined;
   const resolve = prepareResolveHumanPosture(body);
   const readBones = preparePoseBones(body);
   const gripPoint = humanHandPreparePoint(body, hand, "grip");
@@ -1514,14 +1516,27 @@ export function prepareWardrobeFoot(
       }
       const aimed = armGrip(at, requested, bend, constraint);
       if (fitHeld !== undefined && constraint !== undefined) {
+        // The rounded pull can satisfy the probe tolerance while a solid
+        // forearm still crosses the entering leg. Test that pair on the
+        // elbow circle before selecting the nearest feasible swivel.
+        const inserting: boolean = !remove && passTime <= time && time <= finish;
+        if (inserting) {
+          insertionRoom ??= prepareWardrobeFootArmRoom(body, hand, side);
+          if (checkMaterial === undefined)
+            insertionBones ??= preparePoseBones(body, [elbowBone, `${side}UpperLeg`, `${side}LowerLeg`]);
+        }
         const held = fitHeld(
           gripping(resolve(aimed).pose),
           aimed.limbs[limb]!,
           previousHeld,
-          checkMaterial === undefined
+          checkMaterial === undefined && !inserting
             ? undefined
             : (pose: IAutoMoviePose): boolean => {
-                const bones: IAutoMovieResolvedBones = readBones(pose);
+                const bones: IAutoMovieResolvedBones = checkMaterial === undefined
+                  ? insertionBones!(pose)
+                  : readBones(pose);
+                if (inserting && insertionRoom!(bones) < 0) return false;
+                if (checkMaterial === undefined) return true;
                 const shoePose: IAutoMovieRigidTransform =
                   pullContact === undefined
                     ? attached(bones, offset)

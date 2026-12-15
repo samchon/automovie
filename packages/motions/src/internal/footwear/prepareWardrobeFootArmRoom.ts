@@ -8,25 +8,27 @@ import type {
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 
-/** Bind the physical pairs used to choose a free transport's elbow guide. */
+/** Bind the free arm's obstacles or just the forearm against an inserting leg. */
 export function prepareWardrobeFootArmRoom(
   body: IAutoMovieMotionHumanBody,
   hand: AutoMovieHumanSide,
+  inserting?: AutoMovieHumanSide,
 ): (bones: IAutoMovieResolvedBones) => number {
   const { segments } = body.colliders;
   const { related } = body.tangle;
   const indexed = segments.map(({ bone }, index) => ({ bone, index }));
   const active = indexed.filter(
-    ({ bone }) =>
-      bone === `${hand}UpperArm` ||
-      bone === `${hand}LowerArm` ||
-      bone === `${hand}Hand` ||
-      (bone.startsWith(hand) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone)),
+    ({ bone }) => bone === `${hand}LowerArm` ||
+      (inserting === undefined && (
+        bone === `${hand}UpperArm` ||
+        bone === `${hand}Hand` ||
+        (bone.startsWith(hand) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone))
+      )),
   );
   const obstacles = indexed.filter(({ bone }) =>
-    /^(hips|spine|chest|upperChest|neck|head|(left|right)(UpperLeg|LowerLeg|Foot))$/.test(
-      bone,
-    ),
+    inserting === undefined
+      ? /^(hips|spine|chest|upperChest|neck|head|(left|right)(UpperLeg|LowerLeg|Foot))$/.test(bone)
+      : bone === `${inserting}UpperLeg` || bone === `${inserting}LowerLeg`,
   );
   const used = [...active, ...obstacles].map(({ index }) => index);
   const place = prepareHumanColliderPlacementPlace(
@@ -35,7 +37,7 @@ export function prepareWardrobeFootArmRoom(
   );
   const pairs = active.flatMap(({ index: arm }) =>
     obstacles.flatMap(({ index: other }) =>
-      related[arm]?.[other] === true
+      inserting === undefined && related[arm]?.[other] === true
         ? []
         : [
             {
