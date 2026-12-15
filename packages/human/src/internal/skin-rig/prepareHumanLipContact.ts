@@ -28,22 +28,38 @@ export function prepareHumanLipContact(
     return (z: number): number => humanMouthContactAt(mouth, z);
   const lateral = (v: number): number => 1000 * positions[3 * v + 2]!;
   const height = (v: number): number => 1000 * positions[3 * v + 1]!;
-  for (const rim of [upper, lower])
-    rim.sort((a: number, b: number): number => lateral(a) - lateral(b));
-  function read(rim: number[], z: number): number {
+  upper.sort((a: number, b: number): number => lateral(a) - lateral(b));
+  lower.sort((a: number, b: number): number => lateral(a) - lateral(b));
+  // Extract sorted rim coordinates once at prepare time so the returned
+  // evaluator never re-reads `positions` or `sides` on subsequent queries.
+  const upperZ: Float64Array = new Float64Array(upper.length);
+  const upperY: Float64Array = new Float64Array(upper.length);
+  for (let i: number = 0; i < upper.length; ++i) {
+    const v: number = upper[i]!;
+    upperZ[i] = lateral(v);
+    upperY[i] = height(v);
+  }
+  const lowerZ: Float64Array = new Float64Array(lower.length);
+  const lowerY: Float64Array = new Float64Array(lower.length);
+  for (let i: number = 0; i < lower.length; ++i) {
+    const v: number = lower[i]!;
+    lowerZ[i] = lateral(v);
+    lowerY[i] = height(v);
+  }
+  function read(zs: Float64Array, ys: Float64Array, z: number): number {
     let lo: number = 0;
-    let hi: number = rim.length - 1;
-    if (z <= lateral(rim[lo]!)) return height(rim[lo]!);
-    if (z >= lateral(rim[hi]!)) return height(rim[hi]!);
+    let hi: number = zs.length - 1;
+    if (z <= zs[lo]!) return ys[lo]!;
+    if (z >= zs[hi]!) return ys[hi]!;
     while (hi - lo > 1) {
       const mid: number = (lo + hi) >>> 1;
-      if (lateral(rim[mid]!) <= z) lo = mid;
+      if (zs[mid]! <= z) lo = mid;
       else hi = mid;
     }
-    const a: number = rim[lo]!;
-    const b: number = rim[hi]!;
-    const t: number = (z - lateral(a)) / (lateral(b) - lateral(a));
-    return (1 - t) * height(a) + t * height(b);
+    const za: number = zs[lo]!;
+    const zb: number = zs[hi]!;
+    const t: number = (z - za) / (zb - za);
+    return (1 - t) * ys[lo]! + t * ys[hi]!;
   }
-  return (z: number): number => (read(upper, z) + read(lower, z)) / 2;
+  return (z: number): number => (read(upperZ, upperY, z) + read(lowerZ, lowerY, z)) / 2;
 }

@@ -1,7 +1,6 @@
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
-import { humanMouthVestibuleWall } from "../head/mouth/humanMouthVestibuleWall";
 import { smoothstep5 } from "./smoothstep5";
 
 /**
@@ -24,13 +23,17 @@ export function prepareHumanLipCompression(
 ): (vertex: number, x: number, y: number, z: number) => number {
   const margin: number = HUMAN_MOUTH_PRIOR_MUCOSA / 1000;
   const start: number = mouth.edge[1] / 1000 - margin;
-  const width: number = mouth.vestibule.width / 1000;
+  const vestibuleX: number = mouth.vestibule.x;
+  const vestibuleSweep: number = mouth.vestibule.sweep;
+  const vestibuleWidthMm: number = mouth.vestibule.width;
+  const width: number = vestibuleWidthMm / 1000;
   const ceiling: number = (mouth.vestibule.y + mouth.vestibule.up) / 1000;
   const vertexCount: number = positions.length / 3;
   const depthReady: Uint8Array = new Uint8Array(vertexCount);
   const depths: Float64Array = new Float64Array(vertexCount);
   function envelope(z: number): number {
-    return humanMouthVestibuleWall(mouth, 1000 * z) / 1000 - margin;
+    const q: number = Math.min(1, Math.abs(1000 * z) / vestibuleWidthMm);
+    return (vestibuleX - vestibuleSweep * q * q) / 1000 - margin;
   }
   return (vertex: number, x: number, y: number, z: number): number => {
     if (y <= start || y >= ceiling || Math.abs(z) >= width) return 0;

@@ -428,3 +428,42 @@ test("work-count guard: repeated positions() queries at constant poseRevision re
     instance.dispose();
   }
 });
+
+test("closure-prepare guard: prepareHumanSelfContact.place() reads zero part-mesh fields after preparation", (): void => {
+  const base: IAutoMovieHumanPreparedSkin = prepareJawSkin();
+  let mouthMeshPositionsReads: number = 0;
+  const wrappedMouthMeshes: IAutoMovieHumanPreparedSkinMouthPart[] =
+    base.mouthMeshes.map(
+      (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieHumanPreparedSkinMouthPart => {
+        const rawMesh: IAutoMovieMesh = part.mesh;
+        const wrappedMesh: IAutoMovieMesh = new Proxy(rawMesh, {
+          get(target: IAutoMovieMesh, prop: string | symbol): unknown {
+            if (prop === "positions") ++mouthMeshPositionsReads;
+            return Reflect.get(target, prop);
+          },
+        });
+        return { ...part, mesh: wrappedMesh };
+      },
+    );
+  const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
+    ...base,
+    mouthMeshes: wrappedMouthMeshes,
+  });
+  const contact: IHumanSelfContact = prepareHumanSelfContact(skin);
+  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+  const readsBeforePlace: number = mouthMeshPositionsReads;
+  assert.ok(readsBeforePlace > 0);
+  try {
+    for (let k: number = 0; k < 5; ++k) {
+      assert.ok(
+        instance.patch({ expressionWeights: { jawOpen: k * 0.2 } }).success,
+      );
+      const placed: Float64Array = contact.place(instance);
+      assert.ok(placed.length > 0);
+    }
+    // `place(instance)` must use precomputed partNames/partLengths with zero part.mesh reads.
+    assert.equal(mouthMeshPositionsReads, readsBeforePlace);
+  } finally {
+    instance.dispose();
+  }
+});

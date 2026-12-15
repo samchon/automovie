@@ -32,19 +32,27 @@ export function prepareHumanSelfContact(
   ].map((part) => ({ name: part.name, mesh: part.mesh }));
   const meshPositionsLength = (mesh: IAutoMovieMesh): number =>
     (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length;
-  const bodyCount: number = meshPositionsLength(body) / 3;
-  const vertexCount: number = parts.reduce(
-    (sum: number, part): number => sum + meshPositionsLength(part.mesh) / 3,
-    bodyCount,
+  const bodyLength: number = meshPositionsLength(body);
+  const bodyCount: number = bodyLength / 3;
+  const partNames: readonly string[] = parts.map(
+    (part: { name: string; mesh: IAutoMovieMesh }): string => part.name,
   );
+  const partLengths: Int32Array = Int32Array.from(
+    parts,
+    (part: { name: string; mesh: IAutoMovieMesh }): number =>
+      meshPositionsLength(part.mesh),
+  );
+  let vertexCount: number = bodyCount;
+  for (let i: number = 0; i < partLengths.length; ++i)
+    vertexCount += partLengths[i]! / 3;
 
   const place = (instance: IAutoMovieHumanSkinInstance): Float64Array => {
     const positions: Float64Array = new Float64Array(3 * vertexCount);
     positions.set(instance.positions(), 0);
-    let at: number = 3 * bodyCount;
-    for (const part of parts) {
-      positions.set(instance.partPositions(part.name), at);
-      at += meshPositionsLength(part.mesh);
+    let at: number = bodyLength;
+    for (let i: number = 0; i < partNames.length; ++i) {
+      positions.set(instance.partPositions(partNames[i]!), at);
+      at += partLengths[i]!;
     }
     return positions;
   };

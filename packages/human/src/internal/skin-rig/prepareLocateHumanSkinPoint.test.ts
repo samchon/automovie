@@ -57,4 +57,71 @@ describe("prepareLocateHumanSkinPoint", (): void => {
     for (const v of [0, 2])
       assert.ok(nclose(edge.weights[edge.vertices.indexOf(v)]!, 0.5, 1e-13));
   });
+
+  test("closure-prepare guard: returned locate() performs zero index or coordinate reads after initial lazy build", (): void => {
+    const rawCoordinates: number[] = [
+      0, 0, 0,
+      0, 1, 0,
+      0, 0, 1,
+      0, 1, 1,
+      0, 5, 0,
+      0, 6, 0,
+      0, 5, 1,
+    ];
+    const rawIndices: number[] = [0, 1, 2, 1, 3, 2, 4, 5, 6];
+    let indexReads: number = 0;
+    let coordReads: number = 0;
+    const trackedIndices: ArrayLike<number> = new Proxy(rawIndices, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && Number.isInteger(Number(prop)))
+          ++indexReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const trackedCoords: ArrayLike<number> = new Proxy(rawCoordinates, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && Number.isInteger(Number(prop)))
+          ++coordReads;
+        return Reflect.get(target, prop);
+      },
+    });
+
+    const locate: ReturnType<typeof prepareLocateHumanSkinPoint> =
+      prepareLocateHumanSkinPoint({
+        owners: ["skin"],
+        coordinates: trackedCoords,
+        indices: trackedIndices,
+      });
+    assert.equal(indexReads, 0);
+    assert.equal(coordReads, 0);
+
+    // First query builds the frozen chart index once.
+    const first: IAutoMovieHumanSkinPoint = locate({
+      owner: "skin",
+      station: 0.25,
+      phase: 0.25,
+    });
+    assert.ok(nclose(first.weights[0], 0.5, 1e-12));
+    assert.ok(nclose(first.weights[1], 0.25, 1e-12));
+    assert.ok(nclose(first.weights[2], 0.25, 1e-12));
+    const idxAfterFirst: number = indexReads;
+    const coordAfterFirst: number = coordReads;
+    assert.ok(idxAfterFirst > 0 && coordAfterFirst > 0);
+
+    // Subsequent exact-vertex and off-vertex queries must never touch raw mesh arrays again.
+    for (let k: number = 0; k < 20; ++k) {
+      const s: number = k % 2 === 0 ? 0 : 0.1 + k * 0.03;
+      const ph: number = k % 2 === 0 ? 0 : 0.15 + k * 0.02;
+      const pt: IAutoMovieHumanSkinPoint = locate({
+        owner: "skin",
+        station: s,
+        phase: ph,
+      });
+      assert.ok(
+        nclose(pt.weights[0] + pt.weights[1] + pt.weights[2], 1, 1e-12),
+      );
+    }
+    assert.equal(indexReads, idxAfterFirst);
+    assert.equal(coordReads, coordAfterFirst);
+  });
 });
