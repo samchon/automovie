@@ -46,6 +46,19 @@ const basis: IAutoMovieLoftSectionSourceFamily = { kind: "basis", order: 1, rows
 const family = chain({}, [layer(0), layer(5), { ...layer(10), sectionSource: bind(layer(10), basis) }]);
 
 describe("owner", () => {
+  test("looks for an exact endpoint only in the station bracket", () => {
+    let reads: number = 0;
+    const layers = Array.from({ length: 1025 }, (_: unknown, y: number) => ({
+      ...layer(y),
+      get y(): number {
+        ++reads;
+        return y;
+      },
+    }));
+    assert.equal(admitted(owner(chain({}, layers), 700.5)), null);
+    assert.ok(reads <= 16, `station reads: ${reads}`);
+  });
+
   test("finds no owner on a chain without spans, endpoints or a native source", () => {
     assert.equal(admitted(owner(chain({}), 3)), null);
   });

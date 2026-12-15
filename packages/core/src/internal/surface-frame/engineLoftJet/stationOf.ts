@@ -52,10 +52,8 @@ export function stationOf(
     s,
   );
   if (!admitted.success) return admitted;
-  const [lo, hi]: ReturnType<typeof readLoftChainLayerBracket> = readLoftChainLayerBracket(
-    chain,
-    s,
-  );
+  const bracket: [number, number] = readLoftChainLayerBracket(chain, s);
+  const [lo, hi] = bracket;
   const a: IAutoMovieLoftChain.ILayer = chain.layers[lo]!;
   const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
   const H: number = b.y - a.y;
@@ -67,6 +65,7 @@ export function stationOf(
     const prepared1: ReturnType<typeof prepareSectionJet1> = prepareSectionJet1(
       chain,
       s,
+      bracket,
     );
     if (!prepared1.success) return prepared1;
     native1 = prepared1.value;
@@ -75,6 +74,7 @@ export function stationOf(
     const prepared: ReturnType<typeof prepareSectionJet> = prepareSectionJet(
       chain,
       s,
+      bracket,
     );
     if (!prepared.success) return prepared;
     native = prepared.value;
@@ -82,51 +82,53 @@ export function stationOf(
   }
   const hasNative: boolean = native !== null || native1 !== null;
   const orders: readonly (0 | 1 | 2)[] = maxOrder === 1 ? [0, 1] : [0, 1, 2];
-  const w: number[][] = orders.map((order: 0 | 1 | 2): number[] =>
-    AutoMovieCoreStationHermite.weights(u, H, order, true),
-  );
-
-  // Section coefficients and plane up to the requested station derivative order.
-  const source: IAutoMovieLoftCoefficientSource.IControls | null =
-    !hasNative ? controls(chain, s) : null;
-  const coefficientWeights: number[][] =
-    hasNative
-      ? []
-      : source === null
-        ? w
-        : orders.map((order: 0 | 1 | 2): number[] =>
-            readCoefficientWeights(source, order),
-          );
-  const ca: IAutoMovieStationHermite.IEnd = source?.a ?? {
-    value: a.coefficients,
-    slope: a.slopes,
-    curvature: a.curvatures!,
-  };
-  const cb: IAutoMovieStationHermite.IEnd = source?.b ?? {
-    value: b.coefficients,
-    slope: b.slopes,
-    curvature: b.curvatures!,
-  };
-  const n: number = chain.order;
-  const lazy: boolean =
-    !hasNative &&
-    chain.basis === "spline" &&
-    n > 0 &&
-    a.coefficients.length === 2 * n &&
-    b.coefficients.length === 2 * n &&
-    liftFits(a, n) &&
-    liftFits(b, n);
-  const c: number[][] = coefficientWeights.map((x: number[]): number[] =>
-    lazy
-      ? new Array<number>(2 * n)
-      : AutoMovieCoreStationHermite.combine(ca, cb, x),
-  );
   const frame: ReturnType<typeof readActualFrame> = readActualFrame(a, b, s);
   if (!frame.success)
     return preparedWarnings === undefined ? frame : {
       ...frame, warnings: [...preparedWarnings, ...(frame.warnings ?? [])],
     };
   const actual: typeof frame.value = frame.value;
+  const w: number[][] = hasNative && actual !== null ? [] : orders.map((order: 0 | 1 | 2): number[] =>
+    AutoMovieCoreStationHermite.weights(u, H, order, true),
+  );
+
+  // Section coefficients and plane up to the requested station derivative order.
+  const n: number = chain.order;
+  let section: IStation["controls"] = null;
+  let lazy: boolean = false;
+  if (!hasNative) {
+    const source: IAutoMovieLoftCoefficientSource.IControls | null =
+      controls(chain, s);
+    const coefficientWeights: number[][] =
+      source === null
+          ? w
+          : orders.map((order: 0 | 1 | 2): number[] =>
+              readCoefficientWeights(source, order),
+            );
+    const ca: IAutoMovieStationHermite.IEnd = source?.a ?? {
+      value: a.coefficients,
+      slope: a.slopes,
+      curvature: a.curvatures!,
+    };
+    const cb: IAutoMovieStationHermite.IEnd = source?.b ?? {
+      value: b.coefficients,
+      slope: b.slopes,
+      curvature: b.curvatures!,
+    };
+    lazy =
+      chain.basis === "spline" &&
+      n > 0 &&
+      a.coefficients.length === 2 * n &&
+      b.coefficients.length === 2 * n &&
+      liftFits(a, n) &&
+      liftFits(b, n);
+    const c: number[][] = coefficientWeights.map((x: number[]): number[] =>
+      lazy
+        ? new Array<number>(2 * n)
+        : AutoMovieCoreStationHermite.combine(ca, cb, x),
+    );
+    section = { a: ca, b: cb, weights: coefficientWeights, c };
+  }
   let f: number[][];
   if (actual !== null) {
     const actualRows: readonly IAutoMovieViewAxisJet.IJet["value"][] =
@@ -150,10 +152,7 @@ export function stationOf(
     );
   }
   const station: IStation = {
-    controls:
-      !hasNative
-        ? { a: ca, b: cb, weights: coefficientWeights, c }
-        : null,
+    controls: section,
     native,
     ...(native1 !== null ? { native1 } : {}),
     f,
