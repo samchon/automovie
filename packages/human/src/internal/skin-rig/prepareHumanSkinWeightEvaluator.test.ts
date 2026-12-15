@@ -67,7 +67,262 @@ test("menton-inion skull-base ramp keeps medial trapezius free of head weight an
   );
 });
 
-test("zero-allocation slot weight kernel matches evaluator within 1e-12 across owners and bilateral mirrors", (): void => {
+function smoothstep5Reference(t: number): number {
+  const u: number = t < 0 ? 0 : t > 1 ? 1 : t;
+  return u * u * u * (u * (u * 6 - 15) + 10);
+}
+
+test("analytic expectations anchor representative owners, midline split, reflected pairs and discarded mass", (): void => {
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> =
+    createHumanSkinTubeFrames();
+  const face = createHumanSkinTubeFace();
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames,
+    deriveHumanJawRig(frames.get("eye")!.origin, face.mouth),
+  );
+  const evaluate = prepareHumanSkinWeightEvaluator(rig, face.mouth);
+
+  const expectExact = (
+    label: string,
+    actual: IAutoMovieHumanSkinWeightBinding,
+    expectedJoints: readonly [
+      AutoMovieSkinJoint,
+      AutoMovieSkinJoint,
+      AutoMovieSkinJoint,
+      AutoMovieSkinJoint,
+    ],
+    expectedWeights: readonly [number, number, number, number],
+    expectedDiscarded: number,
+  ): void => {
+    assert.deepEqual(actual.joints, expectedJoints, `${label}: joints`);
+    for (let k: number = 0; k < 4; ++k)
+      assert.ok(
+        Math.abs(actual.weights[k]! - expectedWeights[k]!) <= 1e-12,
+        `${label}: slot ${k} got ${actual.weights[k]} vs ${expectedWeights[k]}`,
+      );
+    assert.ok(
+      Math.abs(actual.discardedMass - expectedDiscarded) <= 1e-12,
+      `${label}: discardedMass got ${actual.discardedMass} vs ${expectedDiscarded}`,
+    );
+  };
+
+  // Rigid cranial/ocular owners and mirrors.
+  expectExact(
+    "eye.globe",
+    evaluate("eye.globe", [0.09, 1.58, 0.032]),
+    ["rightEye", "rightEye", "rightEye", "rightEye"],
+    [1, 0, 0, 0],
+    0,
+  );
+  expectExact(
+    "eye.globe.mirror",
+    evaluate("eye.globe.mirror", [0.09, 1.58, -0.032]),
+    ["leftEye", "leftEye", "leftEye", "leftEye"],
+    [1, 0, 0, 0],
+    0,
+  );
+  expectExact(
+    "auricle",
+    evaluate("auricle", [0, 1.55, 0.075]),
+    ["head", "head", "head", "head"],
+    [1, 0, 0, 0],
+    0,
+  );
+  expectExact(
+    "auricle.mirror",
+    evaluate("auricle.mirror", [0, 1.55, -0.075]),
+    ["head", "head", "head", "head"],
+    [1, 0, 0, 0],
+    0,
+  );
+
+  // Digit MCP/PIP/DIP exact 50/50 crossovers and mirrored digit.
+  const indexP: AutoMovieVector3Tuple = rig.jointPositions.get("rightIndexProximal")!;
+  const indexI: AutoMovieVector3Tuple = rig.jointPositions.get("rightIndexIntermediate")!;
+  const indexD: AutoMovieVector3Tuple = rig.jointPositions.get("rightIndexDistal")!;
+  const thumbP: AutoMovieVector3Tuple = rig.jointPositions.get("rightThumbProximal")!;
+  expectExact(
+    "finger.index at MCP",
+    evaluate("finger.index", indexP),
+    ["rightHand", "rightIndexProximal", "rightHand", "rightHand"],
+    [0.5, 0.5, 0, 0],
+    0,
+  );
+  expectExact(
+    "finger.index at PIP",
+    evaluate("finger.index", indexI),
+    ["rightIndexIntermediate", "rightIndexProximal", "rightIndexIntermediate", "rightIndexIntermediate"],
+    [0.5, 0.5, 0, 0],
+    0,
+  );
+  expectExact(
+    "finger.index at DIP",
+    evaluate("finger.index", indexD),
+    ["rightIndexDistal", "rightIndexIntermediate", "rightIndexDistal", "rightIndexDistal"],
+    [0.5, 0.5, 0, 0],
+    0,
+  );
+  expectExact(
+    "finger.index.mirror at DIP",
+    evaluate("finger.index.mirror", [indexD[0], indexD[1], -indexD[2]]),
+    ["leftIndexDistal", "leftIndexIntermediate", "leftIndexDistal", "leftIndexDistal"],
+    [0.5, 0.5, 0, 0],
+    0,
+  );
+  expectExact(
+    "finger.thumb at MCP",
+    evaluate("finger.thumb", thumbP),
+    ["rightThumbMetacarpal", "rightThumbProximal", "rightThumbMetacarpal", "rightThumbMetacarpal"],
+    [0.5, 0.5, 0, 0],
+    0,
+  );
+
+  // Hand wrist crossover and mid-forearm boundary.
+  const lowerArm: AutoMovieVector3Tuple = rig.jointPositions.get("rightLowerArm")!;
+  const hand: AutoMovieVector3Tuple = rig.jointPositions.get("rightHand")!;
+  expectExact(
+    "hand proximal of wrist",
+    evaluate("hand", [
+      0.5 * (lowerArm[0] + hand[0]),
+      0.5 * (lowerArm[1] + hand[1]),
+      0.5 * (lowerArm[2] + hand[2]),
+    ]),
+    ["rightLowerArm", "rightLowerArm", "rightLowerArm", "rightLowerArm"],
+    [1, 0, 0, 0],
+    0,
+  );
+  const atWristRight: IAutoMovieHumanSkinWeightBinding = evaluate("hand", hand);
+  const atWristLeft: IAutoMovieHumanSkinWeightBinding = evaluate("hand.mirror", [
+    hand[0],
+    hand[1],
+    -hand[2],
+  ]);
+  const weightOf = (
+    binding: IAutoMovieHumanSkinWeightBinding,
+    joint: AutoMovieSkinJoint,
+  ): number => {
+    let sum: number = 0;
+    for (let k: number = 0; k < 4; ++k)
+      if (binding.joints[k] === joint) sum += binding.weights[k]!;
+    return sum;
+  };
+  assert.ok(Math.abs(weightOf(atWristRight, "rightLowerArm") - 0.5) <= 1e-12);
+  assert.ok(Math.abs(weightOf(atWristLeft, "leftLowerArm") - 0.5) <= 1e-12);
+
+  // Foot ball crossover and mirrored foot.
+  const toes: AutoMovieVector3Tuple = rig.jointPositions.get("rightToes")!;
+  expectExact(
+    "foot at ball",
+    evaluate("foot", toes),
+    ["rightFoot", "rightToes", "rightFoot", "rightFoot"],
+    [0.5, 0.5, 0, 0],
+    0,
+  );
+  expectExact(
+    "foot.mirror at ball",
+    evaluate("foot.mirror", [toes[0], toes[1], -toes[2]]),
+    ["leftFoot", "leftToes", "leftFoot", "leftFoot"],
+    [0.5, 0.5, 0, 0],
+    0,
+  );
+
+  // Breast pure axial crossover at u = 0.66 with zero arm bleed.
+  const pelvis: AutoMovieVector3Tuple = rig.jointPositions.get("hips")!;
+  const chest: AutoMovieVector3Tuple = rig.jointPositions.get("chest")!;
+  const neck: AutoMovieVector3Tuple = rig.jointPositions.get("neck")!;
+  const trunkSpan: number = Math.max(0.1, neck[1] - pelvis[1]);
+  expectExact(
+    "breast axial crossover",
+    evaluate("breast", [chest[0], pelvis[1] + 0.66 * trunkSpan, 0.09]),
+    ["chest", "upperChest", "chest", "chest"],
+    [0.5, 0.5, 0, 0],
+    0,
+  );
+
+  // Distal arm shaft exact twist ramp and mirrored arm.
+  const upperArm: AutoMovieVector3Tuple = rig.jointPositions.get("rightUpperArm")!;
+  const midHumerus: AutoMovieVector3Tuple = [
+    0.5 * (upperArm[0] + lowerArm[0]),
+    0.5 * (upperArm[1] + lowerArm[1]),
+    0.5 * (upperArm[2] + lowerArm[2]),
+  ];
+  const uaTwistDistal: number = smoothstep5Reference((0.5 - (0.22 - 0.3)) / 0.6);
+  expectExact(
+    "arm mid-humerus",
+    evaluate("arm", midHumerus),
+    ["rightUpperArm", "rightUpperArmTwist", "rightUpperArm", "rightUpperArm"],
+    [uaTwistDistal, 1 - uaTwistDistal, 0, 0],
+    0,
+  );
+  expectExact(
+    "arm.mirror mid-humerus",
+    evaluate("arm.mirror", [midHumerus[0], midHumerus[1], -midHumerus[2]]),
+    ["leftUpperArm", "leftUpperArmTwist", "leftUpperArm", "leftUpperArm"],
+    [uaTwistDistal, 1 - uaTwistDistal, 0, 0],
+    0,
+  );
+
+  // Distal leg shaft and mirrored leg.
+  const lowerLeg: AutoMovieVector3Tuple = rig.jointPositions.get("rightLowerLeg")!;
+  const foot: AutoMovieVector3Tuple = rig.jointPositions.get("rightFoot")!;
+  const midShin: AutoMovieVector3Tuple = [
+    0.5 * (lowerLeg[0] + foot[0]),
+    0.5 * (lowerLeg[1] + foot[1]),
+    0.5 * (lowerLeg[2] + foot[2]),
+  ];
+  expectExact(
+    "leg mid-shin",
+    evaluate("leg", midShin),
+    ["rightLowerLeg", "rightLowerLeg", "rightLowerLeg", "rightLowerLeg"],
+    [1, 0, 0, 0],
+    0,
+  );
+  expectExact(
+    "leg.mirror mid-shin",
+    evaluate("leg.mirror", [midShin[0], midShin[1], -midShin[2]]),
+    ["leftLowerLeg", "leftLowerLeg", "leftLowerLeg", "leftLowerLeg"],
+    [1, 0, 0, 0],
+    0,
+  );
+
+  // Mouth lining above (maxilla -> head) and below (mandible -> jaw) occlusal plane.
+  const mouthX: number = face.mouth.front / 1000;
+  const mouthContactY: number = face.mouth.contact[0]! / 1000;
+  expectExact(
+    "mouth.sac above occlusal plane",
+    evaluate("mouth.sac", [mouthX, mouthContactY + 0.015, 0]),
+    ["head", "head", "head", "head"],
+    [1, 0, 0, 0],
+    0,
+  );
+  expectExact(
+    "mouth.sac below occlusal plane",
+    evaluate("mouth.sac", [mouthX, mouthContactY - 0.015, 0]),
+    ["jaw", "jaw", "jaw", "jaw"],
+    [1, 0, 0, 0],
+    0,
+  );
+
+  // Exact midline (z = 0) on "leg" at ul.t = 0.30 produces 5 nonzero influences
+  // (4 symmetric leg weights + hips), anchoring bilateral 50/50 split, code-unit
+  // tie order and nonzero discardedMass = 1 - smoothstep5(8 / 11).
+  const upperLeg: AutoMovieVector3Tuple = rig.jointPositions.get("rightUpperLeg")!;
+  const abx: number = lowerLeg[0] - upperLeg[0];
+  const aby: number = lowerLeg[1] - upperLeg[1];
+  const abz: number = lowerLeg[2] - upperLeg[2];
+  const abLenSq: number = abx * abx + aby * aby + abz * abz;
+  const midlineY: number = upperLeg[1] + (0.3 * abLenSq + upperLeg[2] * abz) / aby;
+  const expectedLeg: number = smoothstep5Reference((0.3 - (0.25 - 0.11)) / 0.22);
+  expectExact(
+    "leg midline 5-joint truncation",
+    evaluate("leg", [upperLeg[0], midlineY, 0]),
+    ["leftUpperLeg", "leftUpperLegTwist", "rightUpperLeg", "rightUpperLegTwist"],
+    [0.25, 0.25, 0.25, 0.25],
+    1 - expectedLeg,
+  );
+});
+
+test("palette-remapped slot kernel matches single-point evaluator across owners and bilateral mirrors", (): void => {
   const frames: Map<string, IAutoMovieHumanSegmentFrame> =
     createHumanSkinTubeFrames();
   const face = createHumanSkinTubeFace();
