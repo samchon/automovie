@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import { shareHumanBodySkinWeights } from "../body-rig/shareHumanBodySkinWeights";
 import { HUMAN_BODY_WEIGHTS_HM08 } from "./HUMAN_BODY_WEIGHTS_HM08";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
@@ -337,4 +338,72 @@ test("flat CSR denseRowsCsr and slot sharing match Map denseRows bit-for-bit acr
   assert.deepEqual(csrOutBones, mapOutBones);
   for (let i: number = 0; i < 48; ++i)
     assert.ok(Math.abs(csrOutWeights[i]! - mapOutWeights[i]!) <= 1e-14);
+});
+
+test("exact mirror cache deduplicates bilateral twins without reusing perturbed asymmetric vertices", (): void => {
+  const data: typeof HUMAN_BODY_WEIGHTS_HM08 = HUMAN_BODY_WEIGHTS_HM08;
+  const vertices: Float32Array = new Float32Array(
+    Uint8Array.from(Buffer.from(data.positions, "base64")).buffer,
+  );
+  const triangles: Uint16Array = new Uint16Array(
+    Uint8Array.from(Buffer.from(data.indices, "base64")).buffer,
+  );
+  const landmarks: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
+  for (const joint of data.palette) landmarks.set(joint, data.landmarks[joint]!);
+  const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
+    AutoMovieCoreGeometry.createSignedMeshQuery(
+      {
+        positions: Array.from(vertices),
+        indices: Array.from(triangles),
+        normals: null,
+        uvs: null,
+        skin: null,
+      },
+      { boundary: "open" },
+    );
+  const knee: number[] = Array.from(vertices.slice(3 * 4584, 3 * 4585));
+  const n: number[] = nearest(knee).normal;
+  // v0: right knee, v1: exact left mirror twin (hits cache),
+  // v2: perturbed left knee (misses cache and evaluates independently).
+  const perturbed: number[] = [knee[0]! + 0.008, knee[1]!, -knee[2]!];
+  const counts: Record<string, number>[] = [];
+  const binding: IHumanBodyWeightBinding = {
+    positions: [...knee, knee[0]!, knee[1]!, -knee[2]!, ...perturbed],
+    normals: [...n, n[0]!, n[1]!, -n[2]!, n[0]!, n[1]!, -n[2]!],
+    indices: [],
+    coincident: Int32Array.of(0, 1, 2),
+    jointPositions: landmarks,
+    palette: data.palette,
+    paletteIndex: new Map(
+      data.palette.map(
+        (joint: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [
+          joint,
+          i,
+        ],
+      ),
+    ),
+    boneIndices: new Array<number>(12).fill(0),
+    weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+  };
+  transferHumanBodyWeights(
+    binding,
+    undefined,
+    (entry: IHumanSkinSubStageProfile): void => {
+    if (entry.subStage === "vertexQuery" && entry.counts !== undefined)
+      counts.push(entry.counts);
+  });
+  assert.equal(counts.length, 1);
+  assert.equal(counts[0]!.mirrorCacheHits, 1);
+  assert.equal(counts[0]!.signedMeshCalls, 2);
+  // Exact left twin matches right knee with reflected joint names bit-for-bit.
+  assert.equal(data.palette[binding.boneIndices[0]!], "rightUpperLeg");
+  assert.equal(data.palette[binding.boneIndices[4]!], "leftUpperLeg");
+  assert.equal(binding.weights[4], binding.weights[0]);
+  assert.equal(binding.weights[5], binding.weights[1]);
+  // Perturbed vertex evaluated independently (does not blindly copy twin weight).
+  assert.equal(data.palette[binding.boneIndices[8]!], "leftUpperLeg");
+  assert.ok(
+    binding.weights[8] !== binding.weights[4] ||
+      binding.weights[9] !== binding.weights[5],
+  );
 });

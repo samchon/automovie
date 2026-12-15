@@ -1,4 +1,3 @@
-import { AutoMovieCoreSolidVector as Vector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
@@ -50,29 +49,41 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
     for (let i: number = 0; i < input.teeth.length; i += 3)
       if (input.teeth[i]! > carried[nearest]! && Math.abs(input.teeth[i + 2]!) < advance)
         crest = Math.max(crest, input.teeth[i + 1]! + clearance);
-  const c0: AutoMovieVector3Tuple = [0, 0, 0];
-  const c1: AutoMovieVector3Tuple = [0, 0, 0];
-  const c2: AutoMovieVector3Tuple = [0, 0, 0];
-  const rhs: AutoMovieVector3Tuple = [0, 0, 0];
+  // Scalar Cramer 3x3 solve matching `AutoMovieCoreSolidVector.solve3` bit-for-bit
+  // with zero per-vertex tuple allocations across consonant tongue contact baking.
   function back(v: number, delta: readonly number[], out: number[]): void {
     const m: number = 9 * v;
-    c0[0] = matrices[m]!;
-    c0[1] = matrices[m + 3]!;
-    c0[2] = matrices[m + 6]!;
-    c1[0] = matrices[m + 1]!;
-    c1[1] = matrices[m + 4]!;
-    c1[2] = matrices[m + 7]!;
-    c2[0] = matrices[m + 2]!;
-    c2[1] = matrices[m + 5]!;
-    c2[2] = matrices[m + 8]!;
-    rhs[0] = delta[0]!;
-    rhs[1] = delta[1]!;
-    rhs[2] = delta[2]!;
-    const solved: AutoMovieVector3Tuple | null = Vector.solve3(c0, c1, c2, rhs);
-    if (solved === null) throw new Error(`Singular tongue skin at vertex ${v}`);
-    out[0] = solved[0];
-    out[1] = solved[1];
-    out[2] = solved[2];
+    const c00: number = matrices[m]!;
+    const c01: number = matrices[m + 3]!;
+    const c02: number = matrices[m + 6]!;
+    const c10: number = matrices[m + 1]!;
+    const c11: number = matrices[m + 4]!;
+    const c12: number = matrices[m + 7]!;
+    const c20: number = matrices[m + 2]!;
+    const c21: number = matrices[m + 5]!;
+    const c22: number = matrices[m + 8]!;
+    const b0: number = delta[0]!;
+    const b1: number = delta[1]!;
+    const b2: number = delta[2]!;
+    const x12_0: number = c11 * c22 - c12 * c21;
+    const x12_1: number = c12 * c20 - c10 * c22;
+    const x12_2: number = c10 * c21 - c11 * c20;
+    const det: number = c00 * x12_0 + c01 * x12_1 + c02 * x12_2;
+    const size: number =
+      Math.hypot(c00, c01, c02) *
+      Math.hypot(c10, c11, c12) *
+      Math.hypot(c20, c21, c22);
+    if (Math.abs(det) <= 1e-14 * size)
+      throw new Error(`Singular tongue skin at vertex ${v}`);
+    const xb2_0: number = b1 * c22 - b2 * c21;
+    const xb2_1: number = b2 * c20 - b0 * c22;
+    const xb2_2: number = b0 * c21 - b1 * c20;
+    const x1b_0: number = c11 * b2 - c12 * b1;
+    const x1b_1: number = c12 * b0 - c10 * b2;
+    const x1b_2: number = c10 * b1 - c11 * b0;
+    out[0] = (b0 * x12_0 + b1 * x12_1 + b2 * x12_2) / det;
+    out[1] = (c00 * xb2_0 + c01 * xb2_1 + c02 * xb2_2) / det;
+    out[2] = (c00 * x1b_0 + c01 * x1b_1 + c02 * x1b_2) / det;
   }
   const shift: Float64Array = new Float64Array(posed.length);
   const solved: number[] = [0, 0, 0];

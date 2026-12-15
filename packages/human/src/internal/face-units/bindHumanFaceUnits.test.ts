@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { eigenSymmetric3x3 } from "./eigenSymmetric3x3";
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
@@ -195,5 +196,270 @@ describe("bindHumanFaceUnits", (): void => {
       assert.ok(error <= 1e-7, `border point ${v} misses its foot by ${error} m`);
     }
     assert.equal(sawNegativeWeight, true);
+  });
+
+  test("compact cell BVH matches independent brute-force 33-NN MLS across fissure classes, ties and static regions", (): void => {
+    const n: number = 6;
+    const spacing: number = 0.003;
+    const units: IHumanFaceUnits = plane(n, spacing);
+    // Split the patch into upper/lower mouth and upper/lower lid regions,
+    // leaving the last column of vertices unmoved by any target.
+    const stride: number = n + 1;
+    const movingIndices: number[] = [];
+    for (let i: number = 0; i <= n; ++i) {
+      for (let j: number = 0; j <= n; ++j) {
+        const v: number = i * stride + j;
+        if (i >= 3) units.jaw[v] = 1;
+        if (j <= 2) units.upperLid[v] = 1;
+        else if (j >= 4) units.lowerLid[v] = 1;
+        if (j < n) movingIndices.push(v);
+      }
+    }
+    units.targets = [
+      {
+        name: "partial",
+        pack: "faceunits01",
+        indices: Uint16Array.from(movingIndices),
+        deltas: new Float32Array(3 * movingIndices.length).fill(0.001),
+      },
+    ];
+    const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      units,
+      Float64Array.from(units.positions),
+      1,
+    );
+
+    // Independently construct all 1 mm quad samples matching the spec.
+    const samplePos: number[][] = [];
+    const sampleCorners: number[][] = [];
+    const sampleShares: number[][] = [];
+    const sampleMask: number[] = [];
+    const sampleMoves: boolean[] = [];
+    const movingBase: Uint8Array = new Uint8Array(units.vertexCount);
+    for (const idx of movingIndices) movingBase[idx] = 1;
+    const movingSub: Uint8Array = new Uint8Array(subdivision.vertexCount);
+    for (let v: number = 0; v < subdivision.vertexCount; ++v) {
+      for (
+        let k: number = subdivision.stencilStarts[v]!;
+        k < subdivision.stencilStarts[v + 1]!;
+        ++k
+      ) {
+        if (movingBase[subdivision.stencilSources[k]!] === 1) {
+          movingSub[v] = 1;
+          break;
+        }
+      }
+    }
+    const quadCount: number = subdivision.quads.length / 4;
+    for (let q: number = 0; q < quadCount; ++q) {
+      const c: number[] = [
+        subdivision.quads[4 * q]!,
+        subdivision.quads[4 * q + 1]!,
+        subdivision.quads[4 * q + 2]!,
+        subdivision.quads[4 * q + 3]!,
+      ];
+      const p: number[][] = c.map((u: number): number[] => [
+        subdivision.positions[3 * u]!,
+        subdivision.positions[3 * u + 1]!,
+        subdivision.positions[3 * u + 2]!,
+      ]);
+      const maxEdge: number = Math.max(
+        Math.hypot(p[0]![0]! - p[1]![0]!, p[0]![1]! - p[1]![1]!, p[0]![2]! - p[1]![2]!),
+        Math.hypot(p[1]![0]! - p[2]![0]!, p[1]![1]! - p[2]![1]!, p[1]![2]! - p[2]![2]!),
+        Math.hypot(p[2]![0]! - p[3]![0]!, p[2]![1]! - p[3]![1]!, p[2]![2]! - p[3]![2]!),
+        Math.hypot(p[3]![0]! - p[0]![0]!, p[3]![1]! - p[0]![1]!, p[3]![2]! - p[0]![2]!),
+      );
+      const nDiv: number = Math.max(1, Math.ceil(maxEdge / 0.001));
+      const parentPoly: number = subdivision.parents[q]!;
+      let mask: number = 0;
+      for (
+        let k: number = units.polygonStarts[parentPoly]!;
+        k < units.polygonStarts[parentPoly + 1]!;
+        ++k
+      ) {
+        const u: number = units.polygons[k]!;
+        mask |= units.jaw[u]! >= 0.5 ? 2 : 1;
+        if (units.upperLid[u]! > units.lowerLid[u]!) mask |= 4;
+        if (units.lowerLid[u]! > units.upperLid[u]!) mask |= 8;
+      }
+      for (let i: number = 0; i <= nDiv; ++i) {
+        const u: number = i / nDiv;
+        for (let j: number = 0; j <= nDiv; ++j) {
+          const v: number = j / nDiv;
+          const w: number[] = [
+            (1 - u) * (1 - v),
+            u * (1 - v),
+            u * v,
+            (1 - u) * v,
+          ];
+          const pos: number[] = [0, 0, 0];
+          let moves: boolean = false;
+          for (let k: number = 0; k < 4; ++k) {
+            if (w[k] === 0) continue;
+            pos[0] = pos[0]! + w[k]! * p[k]![0]!;
+            pos[1] = pos[1]! + w[k]! * p[k]![1]!;
+            pos[2] = pos[2]! + w[k]! * p[k]![2]!;
+            if (movingSub[c[k]!] === 1) moves = true;
+          }
+          samplePos.push(pos);
+          sampleCorners.push(c);
+          sampleShares.push(w);
+          sampleMask.push(mask);
+          sampleMoves.push(moves);
+        }
+      }
+    }
+
+    // Query points spanning all fissure classes, exact on-sample tie, distant
+    // off-surface point, and far-right static border.
+    const onSample: readonly number[] = samplePos[25]!;
+    const queries: readonly { pt: readonly number[]; cls: number }[] = [
+      { pt: place(0.0045, 0.0045, 0.0012), cls: 0 },
+      { pt: place(0.0075, 0.006, 0.0018), cls: 1 },
+      { pt: place(0.0115, 0.006, 0.0018), cls: 3 },
+      { pt: place(0.009, 0.004, 0.0025), cls: 4 },
+      { pt: place(0.009, 0.013, 0.0025), cls: 8 },
+      { pt: place(0.006, 0.003, 0.0015), cls: 1 | 4 },
+      { pt: place(0.014, 0.014, 0.0015), cls: 3 | 8 },
+      { pt: onSample, cls: 0 },
+      { pt: place(-0.004, 0.008, 0.012), cls: 0 },
+    ];
+    const points: number[] = queries.flatMap(
+      (q: { pt: readonly number[]; cls: number }): number[] => [...q.pt],
+    );
+    const classes: Uint8Array = Uint8Array.from(
+      queries.map((q: { pt: readonly number[]; cls: number }): number => q.cls),
+    );
+    const binding: IHumanFaceUnitsBinding = bindHumanFaceUnits(
+      units,
+      subdivision,
+      points,
+      Int32Array.from({ length: queries.length }, (_, i: number): number => i),
+      classes,
+    );
+
+    const admitted = (c: number, a: number): boolean => {
+      if ((c & 1) !== 0 && (a & ((c & 2) !== 0 ? 2 : 1)) === 0) return false;
+      if ((c & 4) !== 0 && (a & 12) === 8) return false;
+      if ((c & 8) !== 0 && (a & 12) === 4) return false;
+      return true;
+    };
+
+    for (let qi: number = 0; qi < queries.length; ++qi) {
+      const { pt, cls }: { pt: readonly number[]; cls: number } = queries[qi]!;
+      const ranked: { s: number; dSq: number }[] = [];
+      for (let s: number = 0; s < samplePos.length; ++s) {
+        if (!admitted(cls, sampleMask[s]!)) continue;
+        const sp: number[] = samplePos[s]!;
+        const dx: number = sp[0]! - pt[0]!;
+        const dy: number = sp[1]! - pt[1]!;
+        const dz: number = sp[2]! - pt[2]!;
+        ranked.push({ s, dSq: dx * dx + dy * dy + dz * dz });
+      }
+      ranked.sort(
+        (a: { s: number; dSq: number }, b: { s: number; dSq: number }): number =>
+          a.dSq !== b.dSq ? a.dSq - b.dSq : a.s - b.s,
+      );
+      const expected: Map<number, number> = new Map();
+      const addExpected = (s: number, w: number): void => {
+        if (w === 0) return;
+        const c: number[] = sampleCorners[s]!;
+        const sh: number[] = sampleShares[s]!;
+        for (let k: number = 0; k < 4; ++k) {
+          if (sh[k] === 0) continue;
+          expected.set(c[k]!, (expected.get(c[k]!) ?? 0) + w * sh[k]!);
+        }
+      };
+      if (
+        ranked.length > 32 &&
+        ranked.slice(0, 32).some((r: { s: number; dSq: number }): boolean => sampleMoves[r.s]!)
+      ) {
+        if (ranked[0]!.dSq <= 1e-18) {
+          let on: number = 0;
+          while (on < 32 && ranked[on]!.dSq <= 1e-18) ++on;
+          for (let q: number = 0; q < on; ++q) addExpected(ranked[q]!.s, 1 / on);
+        } else {
+          const radius: number = Math.sqrt(ranked[32]!.dSq);
+          const renka: number[] = [];
+          let total: number = 0;
+          for (let q: number = 0; q < 32; ++q) {
+            const d: number = Math.sqrt(ranked[q]!.dSq);
+            const x: number = Math.max(0, radius - d) / (radius * d);
+            const xx: number = x * x;
+            renka.push(xx);
+            total += xx;
+          }
+          const cPos: number[] = [0, 0, 0];
+          for (let q: number = 0; q < 32; ++q) {
+            const sp: number[] = samplePos[ranked[q]!.s]!;
+            for (let a: number = 0; a < 3; ++a)
+              cPos[a] = cPos[a]! + (renka[q]! * sp[a]!) / total;
+          }
+          let c00: number = 0;
+          let c01: number = 0;
+          let c02: number = 0;
+          let c11: number = 0;
+          let c12: number = 0;
+          let c22: number = 0;
+          const share: number[] = renka.map((w: number): number => w / total);
+          for (let q: number = 0; q < 32; ++q) {
+            const w: number = renka[q]!;
+            const sp: number[] = samplePos[ranked[q]!.s]!;
+            const dx: number = sp[0]! - cPos[0]!;
+            const dy: number = sp[1]! - cPos[1]!;
+            const dz: number = sp[2]! - cPos[2]!;
+            c00 += w * dx * dx;
+            c01 += w * dx * dy;
+            c02 += w * dx * dz;
+            c11 += w * dy * dy;
+            c12 += w * dy * dz;
+            c22 += w * dz * dz;
+          }
+          const vals: Float64Array = new Float64Array(3);
+          const vecs: Float64Array = new Float64Array(9);
+          eigenSymmetric3x3(c00, c01, c02, c11, c12, c22, vals, vecs, true);
+          let spread: number = 0;
+          for (let q: number = 0; q < 32; ++q) spread += ranked[q]!.dSq;
+          spread = Math.sqrt(spread / 32);
+          for (let k: number = 0; k < 2; ++k) {
+            const variance: number = vals[k]!;
+            if ((Math.sqrt(variance) * radius) / spread < 0.01) continue;
+            const ax: number = vecs[3 * k]!;
+            const ay: number = vecs[3 * k + 1]!;
+            const az: number = vecs[3 * k + 2]!;
+            const moment: number =
+              ax * (cPos[0]! - pt[0]!) +
+              ay * (cPos[1]! - pt[1]!) +
+              az * (cPos[2]! - pt[2]!);
+            for (let q: number = 0; q < 32; ++q) {
+              const sp: number[] = samplePos[ranked[q]!.s]!;
+              const along: number =
+                ax * (sp[0]! - cPos[0]!) +
+                ay * (sp[1]! - cPos[1]!) +
+                az * (sp[2]! - cPos[2]!);
+              share[q] = share[q]! - (renka[q]! * (moment / variance)) * along;
+            }
+          }
+          for (let q: number = 0; q < 32; ++q) addExpected(ranked[q]!.s, share[q]!);
+        }
+      }
+
+      const expSources: number[] = [...expected.keys()].sort(
+        (a: number, b: number): number => a - b,
+      );
+      const start: number = binding.starts[qi]!;
+      const end: number = binding.starts[qi + 1]!;
+      const actualSources: number[] = Array.from(binding.sources.subarray(start, end));
+      assert.deepEqual(actualSources, expSources, `query ${qi} (class ${cls}) sources mismatch`);
+      for (let k: number = 0; k < expSources.length; ++k) {
+        const diff: number = Math.abs(
+          binding.weights[start + k]! - expected.get(expSources[k]!)!,
+        );
+        assert.ok(
+          diff <= 1e-12,
+          `query ${qi} (class ${cls}) source ${expSources[k]!} diff ${diff}`,
+        );
+      }
+    }
   });
 });

@@ -144,4 +144,40 @@ describe("prepareHumanTongueLiningQuery", (): void => {
       }
     }
   });
+
+  test("rejects disconnected vertex fans and non-manifold shared edges", (): void => {
+    // Two disjoint triangles meeting only at welded vertex 0 (bowtie pinch).
+    const bowtiePositions: Float64Array = Float64Array.from([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+      0, 0, 0,
+      -1, 0, 0,
+      0, -1, 0,
+    ]);
+    assert.throws(
+      (): void => {
+        prepareHumanTongueLiningQuery(bowtiePositions, [0, 1, 2, 3, 4, 5]);
+      },
+      /disconnected surface fans/,
+    );
+
+    // Three triangles sharing directed/undirected edge (0, 1).
+    const threeFanPositions: Float64Array = Float64Array.from([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+      0, -1, 0,
+      0, 0, 1,
+    ]);
+    assert.throws(
+      (): void => {
+        prepareHumanTongueLiningQuery(
+          threeFanPositions,
+          [0, 1, 2, 1, 0, 3, 0, 1, 4],
+        );
+      },
+      /singly or oppositely paired edges/,
+    );
+  });
 });

@@ -67,10 +67,13 @@ export function truncateAndNormalizeWeights(
     kept[2]?.[0] ?? primary,
     kept[3]?.[0] ?? primary,
   ];
-  const w0: number = (kept[0]?.[1] ?? 0) / keptSum;
-  const w1: number = (kept[1]?.[1] ?? 0) / keptSum;
-  const w2: number = (kept[2]?.[1] ?? 0) / keptSum;
-  const w3: number = Math.max(0, 1 - w0 - w1 - w2);
+  const keptCount: number = kept.length;
+  const w0: number = keptCount === 1 ? 1 : kept[0]![1] / keptSum;
+  const w1: number = keptCount > 1 ? kept[1]![1] / keptSum : 0;
+  const w2: number = keptCount > 2 ? kept[2]![1] / keptSum : 0;
+  // Keep unused padding slots strictly zero so IEEE-754 rounding residue
+  // never leaks into an inactive slot when fewer than four joints survive.
+  const w3: number = keptCount === 4 ? Math.max(0, 1 - w0 - w1 - w2) : 0;
   return {
     joints,
     weights: [w0, w1, w2, w3],

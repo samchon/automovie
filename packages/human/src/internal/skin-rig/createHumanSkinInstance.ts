@@ -171,15 +171,23 @@ export function createHumanSkinInstance(
           // frame to its posed frame about the rest origin.
           const posed: IAutoMovieResolvedBone = cachedBones[index]!;
           const turn: IAutoMovieQuaternion = mulQuat(posed.worldRotation, inverse);
+          const qx: number = turn.x;
+          const qy: number = turn.y;
+          const qz: number = turn.z;
+          const qw: number = turn.w;
+          const wx: number = posed.worldPosition.x;
+          const wy: number = posed.worldPosition.y;
+          const wz: number = posed.worldPosition.z;
           for (let v: number = 0; v < local.length; v += 3) {
-            const p: IAutoMovieVector3 = rotatePoint(turn, {
-              x: local[v]!,
-              y: local[v + 1]!,
-              z: local[v + 2]!,
-            });
-            out[v] = posed.worldPosition.x + p.x;
-            out[v + 1] = posed.worldPosition.y + p.y;
-            out[v + 2] = posed.worldPosition.z + p.z;
+            const px: number = local[v]!;
+            const py: number = local[v + 1]!;
+            const pz: number = local[v + 2]!;
+            const tx: number = 2 * (qy * pz - qz * py);
+            const ty: number = 2 * (qz * px - qx * pz);
+            const tz: number = 2 * (qx * py - qy * px);
+            out[v] = wx + (px + qw * tx + (qy * tz - qz * ty));
+            out[v + 1] = wy + (py + qw * ty + (qz * tx - qx * tz));
+            out[v + 2] = wz + (pz + qw * tz + (qx * ty - qy * tx));
           }
         },
       };
@@ -669,17 +677,6 @@ function validatePoseAdmission(
     }
   }
   return null;
-}
-
-function rotatePoint(q: IAutoMovieQuaternion, p: IAutoMovieVector3): IAutoMovieVector3 {
-  const tx: number = 2 * (q.y * p.z - q.z * p.y);
-  const ty: number = 2 * (q.z * p.x - q.x * p.z);
-  const tz: number = 2 * (q.x * p.y - q.y * p.x);
-  return {
-    x: p.x + q.w * tx + (q.y * tz - q.z * ty),
-    y: p.y + q.w * ty + (q.z * tx - q.x * tz),
-    z: p.z + q.w * tz + (q.x * ty - q.y * tx),
-  };
 }
 
 function mulQuat(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): IAutoMovieQuaternion {

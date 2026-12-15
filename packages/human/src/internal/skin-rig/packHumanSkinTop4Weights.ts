@@ -70,10 +70,12 @@ export function packHumanSkinTop4Weights(
   const discardedMass: number = Math.max(0, (totalAll - keptSum) / totalAll);
 
   const primary: number = entrySlots[0]!;
-  const w0: number = entryWeights[0]! / keptSum;
-  const w1: number = (keptCount > 1 ? entryWeights[1]! : 0) / keptSum;
-  const w2: number = (keptCount > 2 ? entryWeights[2]! : 0) / keptSum;
-  const w3: number = Math.max(0, 1 - w0 - w1 - w2);
+  const w0: number = keptCount === 1 ? 1 : entryWeights[0]! / keptSum;
+  const w1: number = keptCount > 1 ? entryWeights[1]! / keptSum : 0;
+  const w2: number = keptCount > 2 ? entryWeights[2]! / keptSum : 0;
+  // Keep unused padding slots strictly zero so IEEE-754 rounding residue
+  // (e.g. 2^-54 at 0.5 / (0.5 - 2^-54) crossovers) never leaks into slot 3.
+  const w3: number = keptCount === 4 ? Math.max(0, 1 - w0 - w1 - w2) : 0;
   outBoneIndices[outOff] = primary;
   outBoneIndices[outOff + 1] = keptCount > 1 ? entrySlots[1]! : primary;
   outBoneIndices[outOff + 2] = keptCount > 2 ? entrySlots[2]! : primary;

@@ -146,4 +146,75 @@ describe("truncateAndNormalizeWeights", (): void => {
       assert.ok(Math.abs(discarded - expected.discardedMass) <= 1e-12);
     }
   });
+
+  test("keeps unused padding slots strictly zero under IEEE-754 rounding residue", (): void => {
+    const palette: AutoMovieSkinJoint[] = [
+      "hips",
+      "rightIndexProximal",
+      "rightIndexIntermediate",
+      "rightIndexDistal",
+    ];
+    const paletteIndex: Map<AutoMovieSkinJoint, number> = new Map(
+      palette.map((j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i]),
+    );
+    const tables: IHumanSkinSlotTables = prepareHumanSkinSlotTables(
+      palette,
+      paletteIndex,
+      "hips",
+    );
+    const accumulated: Float64Array = new Float64Array(palette.length);
+    const used: Int32Array = new Int32Array(palette.length);
+    const entrySlots: Int32Array = new Int32Array(palette.length);
+    const entryWeights: Float64Array = new Float64Array(palette.length);
+    const outBones: number[] = [0, 0, 0, 0];
+    const outWeights: number[] = [0, 0, 0, 0];
+
+    // 0.5 + (0.5 - 2^-54) rounds to 1.0 in binary64, so 1 - w0 - w1 = 2^-54 > 0.
+    // Slot 2 and slot 3 are inactive padding and must remain exact 0.
+    const twoRows: readonly (readonly [AutoMovieSkinJoint, number])[] = [
+      ["rightIndexProximal", 0.5],
+      ["rightIndexIntermediate", 0.5 - 5.551115123125783e-17],
+    ];
+    const truncTwo: ReturnType<typeof truncateAndNormalizeWeights> =
+      truncateAndNormalizeWeights(twoRows, "hips");
+    assert.equal(truncTwo.weights[2], 0);
+    assert.equal(truncTwo.weights[3], 0);
+    assert.ok(truncTwo.weights[0] >= truncTwo.weights[1]);
+    assert.ok(Math.abs(truncTwo.weights[0] + truncTwo.weights[1] - 1) <= 1e-15);
+
+    let usedCount: number = 0;
+    for (const [joint, w] of twoRows) {
+      const slot: number = paletteIndex.get(joint)!;
+      used[usedCount++] = slot;
+      accumulated[slot] = w;
+    }
+    packHumanSkinTop4Weights(
+      accumulated,
+      used,
+      usedCount,
+      tables,
+      entrySlots,
+      entryWeights,
+      outBones,
+      outWeights,
+      0,
+    );
+    assert.equal(outWeights[0], truncTwo.weights[0]);
+    assert.equal(outWeights[1], truncTwo.weights[1]);
+    assert.equal(outWeights[2], 0);
+    assert.equal(outWeights[3], 0);
+
+    // Three equal influences: slot 3 is inactive padding and must stay exact 0.
+    const threeRows: readonly (readonly [AutoMovieSkinJoint, number])[] = [
+      ["rightIndexProximal", 1 / 3],
+      ["rightIndexIntermediate", 1 / 3],
+      ["rightIndexDistal", 1 / 3],
+    ];
+    const truncThree: ReturnType<typeof truncateAndNormalizeWeights> =
+      truncateAndNormalizeWeights(threeRows, "hips");
+    assert.equal(truncThree.weights[3], 0);
+    assert.ok(
+      Math.abs(truncThree.weights[0] + truncThree.weights[1] + truncThree.weights[2] - 1) <= 1e-15,
+    );
+  });
 });

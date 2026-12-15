@@ -4,15 +4,18 @@ import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   AutoMovieViseme,
+  IAutoMovieAngleRange,
   IAutoMovieHelperBone,
   IAutoMovieHelperPose,
+  IAutoMovieHelperSlide,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSkinWeightBinding,
+  IAutoMovieHumanTongueMotion,
   IAutoMovieHumanTonguePose,
   IAutoMovieHumanTongueRest,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTonguePosePrepare } from "../head/tongue-pose/humanTonguePosePrepare";
 import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "./HUMAN_VISEME_TONGUE_CONTACTS";
@@ -62,47 +65,218 @@ export function solveHumanVisemeTongues(input: {
   counts?: { signBoxes: number; lmIterations: number; reachCalls: number };
 }): IHumanVisemeTongue[] {
   const { rig, tongue, mouth, counts }: typeof input = input;
-  const read: (pose: IAutoMovieHumanTonguePose) => IAutoMovieHelperPose[] =
-    humanTonguePosePrepare({
-      skeleton: { id: "tongue", bones: [], helpers: rig.helpers },
-      tongueMotions: rig.motions,
-    });
   const locals: ReturnType<typeof AutoMovieCoreSkinning.prepareHelperLocals> =
     AutoMovieCoreSkinning.prepareHelperLocals(rig.helpers);
 
-  // Each joint's world frame under a jaw frame and the helpers' poses.
-  function place(
-    jaw: { position: readonly number[]; rotation: AutoMovieQuaternionTuple },
-    helpers: readonly IAutoMovieHelperPose[],
-  ): Map<AutoMovieSkinJoint, IFrame> {
-    const local: ReturnType<typeof locals> = locals({ helpers: [...helpers] });
-    const frames: Map<AutoMovieSkinJoint, IFrame> = new Map([
-      ["jaw", { position: [...jaw.position], rotation: jaw.rotation }],
-    ]);
-    rig.helpers.forEach((helper: IAutoMovieHelperBone, i: number): void => {
-      const parent: IFrame = frames.get(helper.parent)!;
-      const { translation: t, rotation: r }: typeof local[number] = local[i]!;
-      const offset: AutoMovieVector3Tuple = humanSkeletonMathRotate(
-        parent.rotation,
-        [t.x, t.y, t.z],
-      );
-      frames.set(helper.bone, {
-        position: [
-          parent.position[0]! + offset[0],
-          parent.position[1]! + offset[1],
-          parent.position[2]! + offset[2],
-        ],
-        rotation: humanSkeletonMathMultiply(parent.rotation, [
-          r.x,
-          r.y,
-          r.z,
-          r.w,
-        ]),
-      });
-    });
-    return frames;
+  // Pre-compile helper hierarchy, bounds and tongue motion terms into flat
+  // typed arrays so `reach()` performs zero Map, Set, Object.fromEntries or
+  // tuple allocations across all ~9,300 Levenberg-Marquardt evaluations while
+  // matching `humanTonguePosePrepare` + `prepareHelperLocals` bit-for-bit.
+  const helperCount: number = rig.helpers.length;
+  const frameCount: number = helperCount + 1;
+  const frameIndexOf: Map<AutoMovieSkinJoint, number> = new Map([["jaw", 0]]);
+  const parentFrameIdx: Int32Array = new Int32Array(helperCount);
+  const flexHasRange: Uint8Array = new Uint8Array(helperCount);
+  const flexMin: Float64Array = new Float64Array(helperCount);
+  const flexMax: Float64Array = new Float64Array(helperCount);
+  const abdHasRange: Uint8Array = new Uint8Array(helperCount);
+  const abdMin: Float64Array = new Float64Array(helperCount);
+  const abdMax: Float64Array = new Float64Array(helperCount);
+  const twistHasRange: Uint8Array = new Uint8Array(helperCount);
+  const twistMin: Float64Array = new Float64Array(helperCount);
+  const twistMax: Float64Array = new Float64Array(helperCount);
+  const slideHasRange: Uint8Array = new Uint8Array(helperCount);
+  const slideMinX: Float64Array = new Float64Array(helperCount);
+  const slideMaxX: Float64Array = new Float64Array(helperCount);
+  const slideMinY: Float64Array = new Float64Array(helperCount);
+  const slideMaxY: Float64Array = new Float64Array(helperCount);
+  const slideMinZ: Float64Array = new Float64Array(helperCount);
+  const slideMaxZ: Float64Array = new Float64Array(helperCount);
+
+  interface IMutableHelperPose {
+    bone: IAutoMovieHelperPose["bone"];
+    flexion: number | null;
+    abduction: number | null;
+    twist: number | null;
+    translation: IAutoMovieVector3 | null;
   }
-  const rest: Map<AutoMovieSkinJoint, IFrame> = place(input.jaw, []);
+  const reusableHelperPoses: IMutableHelperPose[] = new Array<IMutableHelperPose>(
+    helperCount,
+  );
+  const reusableSlideVecs: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
+    helperCount,
+  );
+
+  for (let i: number = 0; i < helperCount; ++i) {
+    const helper: IAutoMovieHelperBone = rig.helpers[i]!;
+    frameIndexOf.set(helper.bone, i + 1);
+    parentFrameIdx[i] = frameIndexOf.get(helper.parent)!;
+    const fRange: IAutoMovieAngleRange | null = helper.constraint.flexion;
+    if (fRange !== null) {
+      flexHasRange[i] = 1;
+      flexMin[i] = fRange.min;
+      flexMax[i] = fRange.max;
+    }
+    const aRange: IAutoMovieAngleRange | null = helper.constraint.abduction;
+    if (aRange !== null) {
+      abdHasRange[i] = 1;
+      abdMin[i] = aRange.min;
+      abdMax[i] = aRange.max;
+    }
+    const tRange: IAutoMovieAngleRange | null = helper.constraint.twist;
+    if (tRange !== null) {
+      twistHasRange[i] = 1;
+      twistMin[i] = tRange.min;
+      twistMax[i] = tRange.max;
+    }
+    const sRange: IAutoMovieHelperSlide | null = helper.slide ?? null;
+    if (sRange !== null) {
+      slideHasRange[i] = 1;
+      slideMinX[i] = sRange.min.x;
+      slideMaxX[i] = sRange.max.x;
+      slideMinY[i] = sRange.min.y;
+      slideMaxY[i] = sRange.max.y;
+      slideMinZ[i] = sRange.min.z;
+      slideMaxZ[i] = sRange.max.z;
+    }
+    reusableSlideVecs[i] = { x: 0, y: 0, z: 0 };
+    reusableHelperPoses[i] = {
+      bone: helper.bone,
+      flexion: null,
+      abduction: null,
+      twist: null,
+      translation: null,
+    };
+  }
+
+  const fieldIdOf: Map<keyof IAutoMovieHumanTonguePose, number> = new Map();
+  let fieldTotal: number = 0;
+  function getFieldId(field: keyof IAutoMovieHumanTonguePose): number {
+    const existing: number | undefined = fieldIdOf.get(field);
+    if (existing !== undefined) return existing;
+    const id: number = fieldTotal++;
+    fieldIdOf.set(field, id);
+    return id;
+  }
+  const compiledMotionHelper: Int32Array = new Int32Array(rig.motions.length);
+  const compiledMotionField: Int32Array = new Int32Array(rig.motions.length);
+  const compiledMotionDir: Int8Array = new Int8Array(rig.motions.length);
+  const compiledMotionFlex: Float64Array = new Float64Array(rig.motions.length);
+  const compiledMotionAbd: Float64Array = new Float64Array(rig.motions.length);
+  const compiledMotionTwist: Float64Array = new Float64Array(rig.motions.length);
+  const compiledMotionTx: Float64Array = new Float64Array(rig.motions.length);
+  const compiledMotionTy: Float64Array = new Float64Array(rig.motions.length);
+  const compiledMotionTz: Float64Array = new Float64Array(rig.motions.length);
+  let compiledMotionCount: number = 0;
+  for (let m: number = 0; m < rig.motions.length; ++m) {
+    const motion: IAutoMovieHumanTongueMotion = rig.motions[m]!;
+    const fIdx: number | undefined = frameIndexOf.get(motion.joint);
+    if (fIdx === undefined || fIdx === 0) continue;
+    const dst: number = compiledMotionCount++;
+    compiledMotionHelper[dst] = fIdx - 1;
+    compiledMotionField[dst] = getFieldId(motion.field);
+    compiledMotionDir[dst] = motion.direction;
+    compiledMotionFlex[dst] = motion.flexion;
+    compiledMotionAbd[dst] = motion.abduction;
+    compiledMotionTwist[dst] = motion.twist;
+    if (motion.translation !== undefined && motion.translation !== null) {
+      compiledMotionTx[dst] = motion.translation.x;
+      compiledMotionTy[dst] = motion.translation.y;
+      compiledMotionTz[dst] = motion.translation.z;
+    }
+  }
+
+  const fieldVals: Float64Array = new Float64Array(Math.max(1, fieldTotal + 4));
+  const hMoved: Uint8Array = new Uint8Array(helperCount);
+  const hFlex: Float64Array = new Float64Array(helperCount);
+  const hAbd: Float64Array = new Float64Array(helperCount);
+  const hTwist: Float64Array = new Float64Array(helperCount);
+  const hTx: Float64Array = new Float64Array(helperCount);
+  const hTy: Float64Array = new Float64Array(helperCount);
+  const hTz: Float64Array = new Float64Array(helperCount);
+  const activeHelperPoses: IAutoMovieHelperPose[] = [];
+  const helperPoseBox: { helpers: IAutoMovieHelperPose[] } = {
+    helpers: activeHelperPoses,
+  };
+
+  // Flat world frame arrays indexed by frameIndexOf (0 = jaw, 1..H = helpers).
+  const framePx: Float64Array = new Float64Array(frameCount);
+  const framePy: Float64Array = new Float64Array(frameCount);
+  const framePz: Float64Array = new Float64Array(frameCount);
+  const frameQx: Float64Array = new Float64Array(frameCount);
+  const frameQy: Float64Array = new Float64Array(frameCount);
+  const frameQz: Float64Array = new Float64Array(frameCount);
+  const frameQw: Float64Array = new Float64Array(frameCount);
+
+  // Evaluate world frames into flat arrays, matching `humanSkeletonMathRotate`
+  // and `humanSkeletonMathMultiply` bit-for-bit with zero heap allocations.
+  function placeFlat(
+    jawPx: number,
+    jawPy: number,
+    jawPz: number,
+    jawQx: number,
+    jawQy: number,
+    jawQz: number,
+    jawQw: number,
+  ): void {
+    const local: ReturnType<typeof locals> = locals(helperPoseBox);
+    framePx[0] = jawPx;
+    framePy[0] = jawPy;
+    framePz[0] = jawPz;
+    frameQx[0] = jawQx;
+    frameQy[0] = jawQy;
+    frameQz[0] = jawQz;
+    frameQw[0] = jawQw;
+    for (let i: number = 0; i < helperCount; ++i) {
+      const pIdx: number = parentFrameIdx[i]!;
+      const pqx: number = frameQx[pIdx]!;
+      const pqy: number = frameQy[pIdx]!;
+      const pqz: number = frameQz[pIdx]!;
+      const pqw: number = frameQw[pIdx]!;
+      const loc: (typeof local)[number] = local[i]!;
+      const tx: number = loc.translation.x;
+      const ty: number = loc.translation.y;
+      const tz: number = loc.translation.z;
+      // Exact expansion of humanSkeletonMathRotate(parent.rotation, [tx, ty, tz]).
+      const ax: number = pqw * tx + pqy * tz - pqz * ty;
+      const ay: number = pqw * ty - pqx * tz + pqz * tx;
+      const az: number = pqw * tz + pqx * ty - pqy * tx;
+      const aw: number = 0 - pqx * tx - pqy * ty - pqz * tz;
+      const ox: number = aw * -pqx + ax * pqw + ay * -pqz - az * -pqy;
+      const oy: number = aw * -pqy - ax * -pqz + ay * pqw + az * -pqx;
+      const oz: number = aw * -pqz + ax * -pqy - ay * -pqx + az * pqw;
+      const dst: number = i + 1;
+      framePx[dst] = framePx[pIdx]! + ox;
+      framePy[dst] = framePy[pIdx]! + oy;
+      framePz[dst] = framePz[pIdx]! + oz;
+      const rx: number = loc.rotation.x;
+      const ry: number = loc.rotation.y;
+      const rz: number = loc.rotation.z;
+      const rw: number = loc.rotation.w;
+      frameQx[dst] = pqw * rx + pqx * rw + pqy * rz - pqz * ry;
+      frameQy[dst] = pqw * ry - pqx * rz + pqy * rw + pqz * rx;
+      frameQz[dst] = pqw * rz + pqx * ry - pqy * rx + pqz * rw;
+      frameQw[dst] = pqw * rw - pqx * rx - pqy * ry - pqz * rz;
+    }
+  }
+
+  activeHelperPoses.length = 0;
+  placeFlat(
+    input.jaw.position[0]!,
+    input.jaw.position[1]!,
+    input.jaw.position[2]!,
+    input.jaw.rotation[0],
+    input.jaw.rotation[1],
+    input.jaw.rotation[2],
+    input.jaw.rotation[3],
+  );
+  const restPx: Float64Array = framePx.slice();
+  const restPy: Float64Array = framePy.slice();
+  const restPz: Float64Array = framePz.slice();
+  const restQx: Float64Array = frameQx.slice();
+  const restQy: Float64Array = frameQy.slice();
+  const restQz: Float64Array = frameQz.slice();
+  const restQw: Float64Array = frameQw.slice();
 
   // The tongue's points at rest, metres, and their weights.
   const { points, places }: ReturnType<typeof humanVisemeTongueLandmarks> =
@@ -134,10 +308,17 @@ export function solveHumanVisemeTongues(input: {
       (m: IHumanJawRig.IMotion): boolean => m.channel === `viseme_${viseme}`,
     );
     const turn: AutoMovieQuaternionTuple = motion?.rotation ?? [0, 0, 0, 1];
-    const jaw: IFrame = {
-      position: input.jaw.position,
-      rotation: humanSkeletonMathMultiply(turn, input.jaw.rotation),
-    };
+    const jawRot: AutoMovieQuaternionTuple = humanSkeletonMathMultiply(
+      turn,
+      input.jaw.rotation,
+    );
+    const jawPx: number = input.jaw.position[0]!;
+    const jawPy: number = input.jaw.position[1]!;
+    const jawPz: number = input.jaw.position[2]!;
+    const jawQx: number = jawRot[0];
+    const jawQy: number = jawRot[1];
+    const jawQz: number = jawRot[2];
+    const jawQw: number = jawRot[3];
     // The lower mouth parts' slide, R^-1 r, added before the skinning.
     const slide: AutoMovieVector3Tuple = humanSkeletonMathRotate(
       [-turn[0], -turn[1], -turn[2], turn[3]],
@@ -154,77 +335,177 @@ export function solveHumanVisemeTongues(input: {
       contact.point === "tip"
         ? ["protrusion", "height", "tipElevation", "curl"]
         : ["height", "protrusion"];
+    const activeFieldIds: Int32Array = Int32Array.from(
+      fields.map((field: keyof IAutoMovieHumanTonguePose): number =>
+        getFieldId(field),
+      ),
+    );
     function pose(values: readonly number[]): IAutoMovieHumanTonguePose {
       return Object.fromEntries(
-        fields.map((field: keyof IAutoMovieHumanTonguePose, k: number): [string, number] =>
-          [field, values[k]!],
+        fields.map(
+          (field: keyof IAutoMovieHumanTonguePose, k: number): [string, number] => [
+            field,
+            values[k]!,
+          ],
         ),
       );
     }
-    // Only the posed frames vary during the solve.
-    const offsets: AutoMovieVector3Tuple[] = binding.joints.map(
-      (joint: AutoMovieSkinJoint, k: number): AutoMovieVector3Tuple => {
-        if (binding.weights[k] === 0) return [0, 0, 0];
-        const from: IFrame = rest.get(joint)!;
-        return humanSkeletonMathRotate(
-          [
-            -from.rotation[0],
-            -from.rotation[1],
-            -from.rotation[2],
-            from.rotation[3],
-          ],
-          [
-            moved[0] - from.position[0]!,
-            moved[1] - from.position[1]!,
-            moved[2] - from.position[2]!,
-          ],
-        );
-      },
+    // Pre-pack active binding influences into flat arrays for zero-alloc skinning.
+    const activeBindCount: number = binding.joints.reduce(
+      (acc: number, _: AutoMovieSkinJoint, k: number): number =>
+        acc + (binding.weights[k] === 0 ? 0 : 1),
+      0,
     );
-    function reach(values: readonly number[]): AutoMovieVector3Tuple {
-      if (counts !== undefined) counts.reachCalls += 1;
-      const frames: Map<AutoMovieSkinJoint, IFrame> = place(
-        jaw,
-        read(pose(values)),
+    const bindFrameIdx: Int32Array = new Int32Array(activeBindCount);
+    const bindWeight: Float64Array = new Float64Array(activeBindCount);
+    const bindOffX: Float64Array = new Float64Array(activeBindCount);
+    const bindOffY: Float64Array = new Float64Array(activeBindCount);
+    const bindOffZ: Float64Array = new Float64Array(activeBindCount);
+    let bCursor: number = 0;
+    for (let k: number = 0; k < binding.joints.length; ++k) {
+      const w: number = binding.weights[k]!;
+      if (w === 0) continue;
+      const fIdx: number = frameIndexOf.get(binding.joints[k]!)!;
+      const off: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+        [-restQx[fIdx]!, -restQy[fIdx]!, -restQz[fIdx]!, restQw[fIdx]!],
+        [
+          moved[0] - restPx[fIdx]!,
+          moved[1] - restPy[fIdx]!,
+          moved[2] - restPz[fIdx]!,
+        ],
       );
-      const out: AutoMovieVector3Tuple = [0, 0, 0];
-      binding.joints.forEach((joint: AutoMovieSkinJoint, k: number): void => {
-        const w: number = binding.weights[k]!;
-        if (w === 0) return;
-        const to: IFrame = frames.get(joint)!;
-        const turned: AutoMovieVector3Tuple = humanSkeletonMathRotate(to.rotation, offsets[k]!);
-        for (let a: number = 0; a < 3; ++a)
-          out[a] = out[a]! + w * (turned[a]! + to.position[a]!);
-      });
-      return out;
+      bindFrameIdx[bCursor] = fIdx;
+      bindWeight[bCursor] = w;
+      bindOffX[bCursor] = off[0];
+      bindOffY[bCursor] = off[1];
+      bindOffZ[bCursor] = off[2];
+      ++bCursor;
     }
+
+    const reachOut: AutoMovieVector3Tuple = [0, 0, 0];
+    function reachInto(values: readonly number[]): void {
+      if (counts !== undefined) counts.reachCalls += 1;
+      for (let k: number = 0; k < activeFieldIds.length; ++k)
+        fieldVals[activeFieldIds[k]!] = values[k]!;
+      hMoved.fill(0);
+      hFlex.fill(0);
+      hAbd.fill(0);
+      hTwist.fill(0);
+      hTx.fill(0);
+      hTy.fill(0);
+      hTz.fill(0);
+      for (let m: number = 0; m < compiledMotionCount; ++m) {
+        const fv: number = fieldVals[compiledMotionField[m]!]!;
+        if (Math.sign(fv) !== compiledMotionDir[m]!) continue;
+        const w: number = Math.abs(fv);
+        if (w === 0) continue;
+        const h: number = compiledMotionHelper[m]!;
+        hMoved[h] = 1;
+        hFlex[h] = hFlex[h]! + w * compiledMotionFlex[m]!;
+        hAbd[h] = hAbd[h]! + w * compiledMotionAbd[m]!;
+        hTwist[h] = hTwist[h]! + w * compiledMotionTwist[m]!;
+        hTx[h] = hTx[h]! + w * compiledMotionTx[m]!;
+        hTy[h] = hTy[h]! + w * compiledMotionTy[m]!;
+        hTz[h] = hTz[h]! + w * compiledMotionTz[m]!;
+      }
+      for (let k: number = 0; k < activeFieldIds.length; ++k)
+        fieldVals[activeFieldIds[k]!] = 0;
+      activeHelperPoses.length = 0;
+      for (let h: number = 0; h < helperCount; ++h) {
+        if (hMoved[h] === 0) continue;
+        const hp: IMutableHelperPose = reusableHelperPoses[h]!;
+        const f: number = hFlex[h]!;
+        hp.flexion =
+          f === 0
+            ? null
+            : flexHasRange[h] === 1
+              ? Math.min(flexMax[h]!, Math.max(flexMin[h]!, f))
+              : 0;
+        const a: number = hAbd[h]!;
+        hp.abduction =
+          a === 0
+            ? null
+            : abdHasRange[h] === 1
+              ? Math.min(abdMax[h]!, Math.max(abdMin[h]!, a))
+              : 0;
+        const t: number = hTwist[h]!;
+        hp.twist =
+          t === 0
+            ? null
+            : twistHasRange[h] === 1
+              ? Math.min(twistMax[h]!, Math.max(twistMin[h]!, t))
+              : 0;
+        const tx: number = hTx[h]!;
+        const ty: number = hTy[h]!;
+        const tz: number = hTz[h]!;
+        if (tx === 0 && ty === 0 && tz === 0) {
+          hp.translation = null;
+        } else if (slideHasRange[h] === 0) {
+          hp.translation = null;
+        } else {
+          const sv: IAutoMovieVector3 = reusableSlideVecs[h]!;
+          sv.x = Math.min(slideMaxX[h]!, Math.max(slideMinX[h]!, tx));
+          sv.y = Math.min(slideMaxY[h]!, Math.max(slideMinY[h]!, ty));
+          sv.z = Math.min(slideMaxZ[h]!, Math.max(slideMinZ[h]!, tz));
+          hp.translation = sv;
+        }
+        activeHelperPoses.push(hp);
+      }
+      placeFlat(jawPx, jawPy, jawPz, jawQx, jawQy, jawQz, jawQw);
+      let oxSum: number = 0;
+      let oySum: number = 0;
+      let ozSum: number = 0;
+      for (let k: number = 0; k < activeBindCount; ++k) {
+        const fIdx: number = bindFrameIdx[k]!;
+        const w: number = bindWeight[k]!;
+        const vx: number = bindOffX[k]!;
+        const vy: number = bindOffY[k]!;
+        const vz: number = bindOffZ[k]!;
+        const qx: number = frameQx[fIdx]!;
+        const qy: number = frameQy[fIdx]!;
+        const qz: number = frameQz[fIdx]!;
+        const qw: number = frameQw[fIdx]!;
+        const ax: number = qw * vx + qy * vz - qz * vy;
+        const ay: number = qw * vy - qx * vz + qz * vx;
+        const az: number = qw * vz + qx * vy - qy * vx;
+        const aw: number = 0 - qx * vx - qy * vy - qz * vz;
+        const rx: number = aw * -qx + ax * qw + ay * -qz - az * -qy;
+        const ry: number = aw * -qy - ax * -qz + ay * qw + az * -qx;
+        const rz: number = aw * -qz + ax * -qy - ay * -qx + az * qw;
+        oxSum += w * (rx + framePx[fIdx]!);
+        oySum += w * (ry + framePy[fIdx]!);
+        ozSum += w * (rz + framePz[fIdx]!);
+      }
+      reachOut[0] = oxSum;
+      reachOut[1] = oySum;
+      reachOut[2] = ozSum;
+    }
+
     const target: AutoMovieVector3Tuple = places[contact.place];
+    const targetX: number = target[0];
+    const targetY: number = target[1];
     const values: number[] = solveSignedControls(
       fields.length,
       (x: readonly number[]): number[] => {
-        const p: AutoMovieVector3Tuple = reach(x);
-        return [
-          p[0] - target[0],
-          p[1] - target[1],
-          ...x.map((v: number): number => EFFORT * v),
-        ];
+        reachInto(x);
+        const res: number[] = new Array<number>(2 + x.length);
+        res[0] = reachOut[0] - targetX;
+        res[1] = reachOut[1] - targetY;
+        for (let k: number = 0; k < x.length; ++k) res[2 + k] = EFFORT * x[k]!;
+        return res;
       },
       counts,
     );
+    reachInto(values);
     solved.push({
       viseme,
       pose: pose(values),
       contact,
       target,
-      reached: reach(values),
+      reached: [reachOut[0], reachOut[1], reachOut[2]],
     });
   }
   return solved;
-}
-
-interface IFrame {
-  position: readonly number[];
-  rotation: AutoMovieQuaternionTuple;
 }
 
 /**
@@ -262,15 +543,13 @@ function solveSignedControls(
         ),
       );
     }
+  const signedScratch: number[] = new Array<number>(n);
   for (let mask: number = 0; mask < AutoMovieCoreMath.pow(2, n); ++mask) {
     if (counts !== undefined) counts.signBoxes += 1;
     const sign: number[] = Array.from(
       { length: n },
       (_: unknown, k: number): number => mask & (1 << k) ? -1 : 1,
     );
-    function signed(x: readonly number[]): number[] {
-      return x.map((value: number, k: number): number => sign[k]! * value);
-    }
     const [values, cost]: [number[], number] = levenbergMarquardt(
       origin,
       residual,
@@ -278,12 +557,15 @@ function solveSignedControls(
       sign.map(
         (s: number, k: number): number[] => derivatives[2 * k + Number(s < 0)]!,
       ),
-      (x: readonly number[]): number[] => f(signed(x)),
+      (x: readonly number[]): number[] => {
+        for (let k: number = 0; k < n; ++k) signedScratch[k] = sign[k]! * x[k]!;
+        return f(signedScratch);
+      },
       counts,
     );
     if (cost < best) {
       best = cost;
-      result = signed(values);
+      result = values.map((value: number, k: number): number => sign[k]! * value);
     }
   }
   return result;

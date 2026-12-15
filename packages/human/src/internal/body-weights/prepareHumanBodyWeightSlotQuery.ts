@@ -1,8 +1,7 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
-  IAutoMovieMesh,
 } from "@automovie/interface";
 
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
@@ -54,7 +53,7 @@ export function prepareHumanBodyWeightSlotQuery(
     slots,
     weights,
   } = decodeHumanBodyWeightSource(source);
-  const positions: number[] = new Array<number>(original.length);
+  const positions: Float64Array = new Float64Array(original.length);
   const src: AutoMovieVector3Tuple = [0, 0, 0];
   const mapped: number[] = [];
   for (let i: number = 0; i < original.length; i += 3) {
@@ -79,10 +78,60 @@ export function prepareHumanBodyWeightSlotQuery(
     });
   }
   const tMesh: number = onSubStage === undefined ? 0 : performance.now();
-  const mesh: IAutoMovieMesh = AutoMovieCoreGeometry.meshOf(positions, indices);
+  // Area-weighted unit vertex normals directly into Float64Array, matching
+  // AutoMovieCoreGeometry.meshOf bit-for-bit with zero per-triangle/per-vertex
+  // JS array or object allocations.
+  const normals: Float64Array = new Float64Array(positions.length);
+  for (let index: number = 0; index + 2 < indices.length; index += 3) {
+    const a: number = indices[index]! * 3;
+    const b: number = indices[index + 1]! * 3;
+    const c: number = indices[index + 2]! * 3;
+    const ux: number = positions[b]! - positions[a]!;
+    const uy: number = positions[b + 1]! - positions[a + 1]!;
+    const uz: number = positions[b + 2]! - positions[a + 2]!;
+    const vx: number = positions[c]! - positions[a]!;
+    const vy: number = positions[c + 1]! - positions[a + 1]!;
+    const vz: number = positions[c + 2]! - positions[a + 2]!;
+    const nx: number = uy * vz - uz * vy;
+    const ny: number = uz * vx - ux * vz;
+    const nz: number = ux * vy - uy * vx;
+    normals[a] = normals[a]! + nx;
+    normals[a + 1] = normals[a + 1]! + ny;
+    normals[a + 2] = normals[a + 2]! + nz;
+    normals[b] = normals[b]! + nx;
+    normals[b + 1] = normals[b + 1]! + ny;
+    normals[b + 2] = normals[b + 2]! + nz;
+    normals[c] = normals[c]! + nx;
+    normals[c + 1] = normals[c + 1]! + ny;
+    normals[c + 2] = normals[c + 2]! + nz;
+  }
+  const HIGH_SCALE: number = AutoMovieCoreMath.pow(2, 511);
+  const LOW_SCALE: number = AutoMovieCoreMath.pow(2, -511);
+  for (let index: number = 0; index < normals.length; index += 3) {
+    let nx: number = normals[index]!;
+    let ny: number = normals[index + 1]!;
+    let nz: number = normals[index + 2]!;
+    const largest: number = Math.max(Math.abs(nx), Math.abs(ny), Math.abs(nz));
+    if (largest > 0 && (largest < LOW_SCALE || largest > HIGH_SCALE)) {
+      nx /= largest;
+      ny /= largest;
+      nz /= largest;
+    }
+    const len: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (len === 0) {
+      normals[index] = 0;
+      normals[index + 1] = 0;
+      normals[index + 2] = 0;
+    } else {
+      const inv: number = 1 / len;
+      normals[index] = nx * inv;
+      normals[index + 1] = ny * inv;
+      normals[index + 2] = nz * inv;
+    }
+  }
   const surfaceQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
-    mesh.positions,
-    mesh.indices!,
+    positions,
+    indices,
   );
   if (onSubStage !== undefined) {
     onSubStage({
@@ -95,7 +144,6 @@ export function prepareHumanBodyWeightSlotQuery(
       },
     });
   }
-  const normals: number[] = mesh.normals!;
   function affinity(vertex: number, normal: AutoMovieVector3Tuple): number {
     const i: number = 3 * vertex;
     const dot: number =
@@ -129,7 +177,7 @@ export function prepareHumanBodyWeightSlotQuery(
     row: IHumanBodyWeightSlotScratch,
     normal: AutoMovieVector3Tuple,
   ) => void = prepareHumanBodyWeightSampleKernel<IHumanBodyWeightSlotScratch>(
-    mesh.positions,
+    positions,
     add,
     affinity,
   );

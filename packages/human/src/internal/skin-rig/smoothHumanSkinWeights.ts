@@ -147,23 +147,89 @@ export function smoothHumanSkinWeights(
 
   // Dilate the active set around seam transitions so shoulder/hip collars
   // have smooth boundary support on both sides without pulling rigid mid-shafts.
+  // Build flat CSR adjacency over unpinned canonical nodes once and run a
+  // `dilateRings`-hop BFS instead of rescanning every mesh triangle per ring.
   const dilateRings: number = Math.min(
     12,
     Math.max(4, Math.round(iterations / 3)),
   );
-  for (let r: number = 0; r < dilateRings; ++r) {
-    const nextActive: Uint8Array = activeMask.slice();
-    for (let i: number = 0; i < indices.length; i += 3) {
-      const ua: number = canon[indices[i]!]!;
-      const ub: number = canon[indices[i + 1]!]!;
-      const uc: number = canon[indices[i + 2]!]!;
-      if (activeMask[ua] === 1 || activeMask[ub] === 1 || activeMask[uc] === 1) {
-        if (nodePinned[ua] === 0) nextActive[ua] = 1;
-        if (nodePinned[ub] === 0) nextActive[ub] = 1;
-        if (nodePinned[uc] === 0) nextActive[uc] = 1;
+  const unpinnedDeg: Int32Array = new Int32Array(nodeCount);
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const ua: number = canon[indices[i]!]!;
+    const ub: number = canon[indices[i + 1]!]!;
+    const uc: number = canon[indices[i + 2]!]!;
+    const pa: boolean = nodePinned[ua] === 0;
+    const pb: boolean = nodePinned[ub] === 0;
+    const pc: boolean = nodePinned[uc] === 0;
+    if (pa && pb && ua !== ub) {
+      unpinnedDeg[ua] = unpinnedDeg[ua]! + 1;
+      unpinnedDeg[ub] = unpinnedDeg[ub]! + 1;
+    }
+    if (pb && pc && ub !== uc) {
+      unpinnedDeg[ub] = unpinnedDeg[ub]! + 1;
+      unpinnedDeg[uc] = unpinnedDeg[uc]! + 1;
+    }
+    if (pc && pa && uc !== ua) {
+      unpinnedDeg[uc] = unpinnedDeg[uc]! + 1;
+      unpinnedDeg[ua] = unpinnedDeg[ua]! + 1;
+    }
+  }
+  const unpinnedOff: Int32Array = new Int32Array(nodeCount + 1);
+  for (let u: number = 0; u < nodeCount; ++u)
+    unpinnedOff[u + 1] = unpinnedOff[u]! + unpinnedDeg[u]!;
+  const unpinnedAdj: Int32Array = new Int32Array(unpinnedOff[nodeCount]!);
+  const unpinnedCur: Int32Array = unpinnedOff.slice(0, nodeCount);
+  for (let i: number = 0; i < indices.length; i += 3) {
+    const ua: number = canon[indices[i]!]!;
+    const ub: number = canon[indices[i + 1]!]!;
+    const uc: number = canon[indices[i + 2]!]!;
+    const pa: boolean = nodePinned[ua] === 0;
+    const pb: boolean = nodePinned[ub] === 0;
+    const pc: boolean = nodePinned[uc] === 0;
+    if (pa && pb && ua !== ub) {
+      const ca: number = unpinnedCur[ua]!;
+      unpinnedCur[ua] = ca + 1;
+      unpinnedAdj[ca] = ub;
+      const cb: number = unpinnedCur[ub]!;
+      unpinnedCur[ub] = cb + 1;
+      unpinnedAdj[cb] = ua;
+    }
+    if (pb && pc && ub !== uc) {
+      const cb: number = unpinnedCur[ub]!;
+      unpinnedCur[ub] = cb + 1;
+      unpinnedAdj[cb] = uc;
+      const cc: number = unpinnedCur[uc]!;
+      unpinnedCur[uc] = cc + 1;
+      unpinnedAdj[cc] = ub;
+    }
+    if (pc && pa && uc !== ua) {
+      const cc: number = unpinnedCur[uc]!;
+      unpinnedCur[uc] = cc + 1;
+      unpinnedAdj[cc] = ua;
+      const ca: number = unpinnedCur[ua]!;
+      unpinnedCur[ua] = ca + 1;
+      unpinnedAdj[ca] = uc;
+    }
+  }
+  const bfsQueue: Int32Array = new Int32Array(nodeCount);
+  let qHead: number = 0;
+  let qTail: number = 0;
+  for (let u: number = 0; u < nodeCount; ++u) {
+    if (activeMask[u] === 1) bfsQueue[qTail++] = u;
+  }
+  for (let r: number = 0; r < dilateRings && qHead < qTail; ++r) {
+    const waveEnd: number = qTail;
+    while (qHead < waveEnd) {
+      const u: number = bfsQueue[qHead++]!;
+      const end: number = unpinnedOff[u + 1]!;
+      for (let k: number = unpinnedOff[u]!; k < end; ++k) {
+        const nb: number = unpinnedAdj[k]!;
+        if (activeMask[nb] === 0) {
+          activeMask[nb] = 1;
+          bfsQueue[qTail++] = nb;
+        }
       }
     }
-    activeMask.set(nextActive);
   }
 
   // Assign compact IDs 0..subCount-1 to active nodes + their 1-ring boundary neighbors.

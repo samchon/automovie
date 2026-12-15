@@ -28,15 +28,56 @@ export function prepareHumanHarmonicField(
   profile?: IHumanHarmonicProfile,
 ): IHumanHarmonicField | null {
   const vertexCount: number = positions.length / 3;
-  // Cotangent weights of the edges touching a free node, summed per edge.
-  const edges: Map<number, number> = new Map();
+  // Flat open-addressed edge table preserving exact insertion order without
+  // Map boxing overhead across triangle scans.
+  let eCap: number = 256;
+  let eMask: number = eCap - 1;
+  let eSlots: Int32Array = new Int32Array(eCap).fill(-1);
+  let eArrCap: number = 128;
+  let edgeA: Int32Array = new Int32Array(eArrCap);
+  let edgeB: Int32Array = new Int32Array(eArrCap);
+  let edgeW: Float64Array = new Float64Array(eArrCap);
+  let edgeTotal: number = 0;
+
+  function hashEdge(a: number, b: number): number {
+    return Math.imul(a, 0x9e3779b1) ^ Math.imul(b, 0x85ebca6b);
+  }
+  function growEdges(): void {
+    const next: number = eArrCap * 2;
+    const na: Int32Array = new Int32Array(next);
+    na.set(edgeA);
+    edgeA = na;
+    const nb: Int32Array = new Int32Array(next);
+    nb.set(edgeB);
+    edgeB = nb;
+    const nw: Float64Array = new Float64Array(next);
+    nw.set(edgeW);
+    edgeW = nw;
+    eArrCap = next;
+  }
+  function rehashEdges(): void {
+    eCap <<= 1;
+    eMask = eCap - 1;
+    eSlots = new Int32Array(eCap).fill(-1);
+    for (let id: number = 0; id < edgeTotal; ++id) {
+      let slot: number = hashEdge(edgeA[id]!, edgeB[id]!) & eMask;
+      while (eSlots[slot] !== -1) slot = (slot + 1) & eMask;
+      eSlots[slot] = id;
+    }
+  }
   function corner(o: number, a: number, b: number): number {
-    const ux: number = positions[3 * a]! - positions[3 * o]!;
-    const uy: number = positions[3 * a + 1]! - positions[3 * o + 1]!;
-    const uz: number = positions[3 * a + 2]! - positions[3 * o + 2]!;
-    const vx: number = positions[3 * b]! - positions[3 * o]!;
-    const vy: number = positions[3 * b + 1]! - positions[3 * o + 1]!;
-    const vz: number = positions[3 * b + 2]! - positions[3 * o + 2]!;
+    const o3: number = 3 * o;
+    const a3: number = 3 * a;
+    const b3: number = 3 * b;
+    const ox: number = positions[o3]!;
+    const oy: number = positions[o3 + 1]!;
+    const oz: number = positions[o3 + 2]!;
+    const ux: number = positions[a3]! - ox;
+    const uy: number = positions[a3 + 1]! - oy;
+    const uz: number = positions[a3 + 2]! - oz;
+    const vx: number = positions[b3]! - ox;
+    const vy: number = positions[b3 + 1]! - oy;
+    const vz: number = positions[b3 + 2]! - oz;
     const cross: number = Math.hypot(
       uy * vz - uz * vy,
       uz * vx - ux * vz,
@@ -45,8 +86,27 @@ export function prepareHumanHarmonicField(
     return cross > 0 ? (ux * vx + uy * vy + uz * vz) / cross : 0;
   }
   function add(a: number, b: number, w: number): void {
-    const key: number = a < b ? a * vertexCount + b : b * vertexCount + a;
-    edges.set(key, (edges.get(key) ?? 0) + w);
+    const lo: number = a < b ? a : b;
+    const hi: number = a < b ? b : a;
+    if (edgeTotal * 2 >= eCap) rehashEdges();
+    let slot: number = hashEdge(lo, hi) & eMask;
+    for (;;) {
+      const id: number = eSlots[slot]!;
+      if (id === -1) {
+        const nid: number = edgeTotal++;
+        if (nid >= eArrCap) growEdges();
+        edgeA[nid] = lo;
+        edgeB[nid] = hi;
+        edgeW[nid] = w;
+        eSlots[slot] = nid;
+        return;
+      }
+      if (edgeA[id] === lo && edgeB[id] === hi) {
+        edgeW[id] = edgeW[id]! + w;
+        return;
+      }
+      slot = (slot + 1) & eMask;
+    }
   }
   for (let t: number = 0; t < indices.length; t += 3) {
     const a: number = indices[t]!;
@@ -60,51 +120,78 @@ export function prepareHumanHarmonicField(
     if (free[nc] || free[na]) add(nc, na, 0.5 * corner(b, c, a));
     if (free[na] || free[nb]) add(na, nb, 0.5 * corner(c, a, b));
   }
+  eSlots = new Int32Array(0);
 
-  // The free nodes' unknowns, their degrees and their free neighbours.
+  // Assign unknowns and count interior vs boundary adjacencies in exact edge insertion order.
   const unknown: Int32Array = new Int32Array(vertexCount).fill(-1);
   const nodes: number[] = [];
-  const degree: number[] = [];
-  const count: number[] = [];
-  function registerEndpoint(node: number, w: number): void {
+  const degreeList: number[] = [];
+  const freeCountList: number[] = [];
+  const boundCountList: number[] = [];
+  function registerEndpoint(node: number, otherFree: boolean, w: number): void {
     if (free[node] === 0) return;
     if (unknown[node] === -1) {
       unknown[node] = nodes.length;
       nodes.push(node);
-      degree.push(0);
-      count.push(0);
+      degreeList.push(0);
+      freeCountList.push(0);
+      boundCountList.push(0);
     }
     const i: number = unknown[node]!;
-    degree[i] = degree[i]! + w;
-    count[i] = count[i]! + 1;
+    degreeList[i] = degreeList[i]! + w;
+    if (otherFree) freeCountList[i] = freeCountList[i]! + 1;
+    else boundCountList[i] = boundCountList[i]! + 1;
   }
-  for (const [key, w] of edges) {
+  for (let id: number = 0; id < edgeTotal; ++id) {
+    const w: number = edgeW[id]!;
     if (w <= 0) continue;
-    registerEndpoint(Math.floor(key / vertexCount), w);
-    registerEndpoint(key % vertexCount, w);
+    const a: number = edgeA[id]!;
+    const b: number = edgeB[id]!;
+    registerEndpoint(a, free[b] === 1, w);
+    registerEndpoint(b, free[a] === 1, w);
   }
   const n: number = nodes.length;
   if (n === 0) return null;
-  const offsets: Int32Array = new Int32Array(n + 1);
-  for (let i: number = 0; i < n; ++i) offsets[i + 1] = offsets[i]! + count[i]!;
+  const degree: Float64Array = Float64Array.from(degreeList);
+  const freeOffsets: Int32Array = new Int32Array(n + 1);
+  const boundOffsets: Int32Array = new Int32Array(n + 1);
+  for (let i: number = 0; i < n; ++i) {
+    freeOffsets[i + 1] = freeOffsets[i]! + freeCountList[i]!;
+    boundOffsets[i + 1] = boundOffsets[i]! + boundCountList[i]!;
+  }
+  const totalFreeEdges: number = freeOffsets[n]!;
+  const totalBoundEdges: number = boundOffsets[n]!;
   if (profile !== undefined) {
     profile.patches += 1;
     profile.unknowns += n;
-    profile.edges += offsets[n]!;
+    profile.edges += totalFreeEdges + totalBoundEdges;
   }
-  // A free neighbour by its unknown; a bound one by its node, as -1 - node.
-  const neighbour: Int32Array = new Int32Array(offsets[n]!);
-  const weight: Float64Array = new Float64Array(offsets[n]!);
-  const cursor: Int32Array = offsets.slice(0, n);
+  // Split interior CSR (used in every CG iteration without branch checks) from
+  // boundary CSR (used only when assembling RHS vectors).
+  const freeNeighbour: Int32Array = new Int32Array(totalFreeEdges);
+  const freeWeight: Float64Array = new Float64Array(totalFreeEdges);
+  const boundVertex: Int32Array = new Int32Array(totalBoundEdges);
+  const boundWeight: Float64Array = new Float64Array(totalBoundEdges);
+  const freeCursor: Int32Array = freeOffsets.slice(0, n);
+  const boundCursor: Int32Array = boundOffsets.slice(0, n);
   function put(i: number, j: number, w: number): void {
-    neighbour[cursor[i]!] = free[j] === 1 ? unknown[j]! : -1 - (fixed?.get(j) ?? j);
-    weight[cursor[i]!] = w;
-    cursor[i] = cursor[i]! + 1;
+    if (free[j] === 1) {
+      const pos: number = freeCursor[i]!;
+      freeNeighbour[pos] = unknown[j]!;
+      freeWeight[pos] = w;
+      freeCursor[i] = pos + 1;
+    } else {
+      const pos: number = boundCursor[i]!;
+      boundVertex[pos] = fixed?.get(j) ?? j;
+      boundWeight[pos] = w;
+      boundCursor[i] = pos + 1;
+    }
   }
-  for (const [key, w] of edges) {
+  for (let id: number = 0; id < edgeTotal; ++id) {
+    const w: number = edgeW[id]!;
     if (w <= 0) continue;
-    const a: number = Math.floor(key / vertexCount);
-    const b: number = key % vertexCount;
+    const a: number = edgeA[id]!;
+    const b: number = edgeB[id]!;
     if (free[a] === 1) put(unknown[a]!, b, w);
     if (free[b] === 1) put(unknown[b]!, a, w);
   }
@@ -112,18 +199,10 @@ export function prepareHumanHarmonicField(
   function boundary(
     visit: (i: number, vertex: number, weight: number) => void,
   ): void {
-    for (let i: number = 0; i < n; ++i)
-      for (let e: number = offsets[i]!; e < offsets[i + 1]!; ++e)
-        if (neighbour[e]! < 0) visit(i, -1 - neighbour[e]!, weight[e]!);
-  }
-  function apply(p: Float64Array, out: Float64Array): void {
     for (let i: number = 0; i < n; ++i) {
-      let s: number = degree[i]! * p[i]!;
-      for (let e: number = offsets[i]!; e < offsets[i + 1]!; ++e) {
-        const j: number = neighbour[e]!;
-        if (j >= 0) s -= weight[e]! * p[j]!;
-      }
-      out[i] = s;
+      const end: number = boundOffsets[i + 1]!;
+      for (let e: number = boundOffsets[i]!; e < end; ++e)
+        visit(i, boundVertex[e]!, boundWeight[e]!);
     }
   }
   // Reusable internal CG scratch buffers per prepared field; each `solve()`
@@ -151,9 +230,17 @@ export function prepareHumanHarmonicField(
     let iterations: number = 0;
     for (let iteration: number = 0; iteration < n; ++iteration) {
       iterations = iteration + 1;
-      apply(p, q);
+      // Fused SpMV `q = A p` and inner product `p . q` over interior-only CSR.
       let pq: number = 0;
-      for (let i: number = 0; i < n; ++i) pq += p[i]! * q[i]!;
+      for (let i: number = 0; i < n; ++i) {
+        const pi: number = p[i]!;
+        let s: number = degree[i]! * pi;
+        const end: number = freeOffsets[i + 1]!;
+        for (let e: number = freeOffsets[i]!; e < end; ++e)
+          s -= freeWeight[e]! * p[freeNeighbour[e]!]!;
+        q[i] = s;
+        pq += pi * s;
+      }
       if (!(pq > 0)) break;
       const alpha: number = rz / pq;
       let rr: number = 0;

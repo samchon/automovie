@@ -150,10 +150,7 @@ export function prepareHumanTongueLiningQuery(
     }
   }
 
-  const links: Map<number, Set<number>>[] = Array.from(
-    { length: weldedCount },
-    (): Map<number, Set<number>> => new Map(),
-  );
+  const vTriCount: Int32Array = new Int32Array(weldedCount);
   const restCentroids: Float64Array = new Float64Array(3 * triCount);
   for (let t: number = 0; t < triCount; ++t) {
     const base: number = 3 * t;
@@ -172,17 +169,9 @@ export function prepareHumanTongueLiningQuery(
     triEdge[base] = registerEdge(w0, w1);
     triEdge[base + 1] = registerEdge(w1, w2);
     triEdge[base + 2] = registerEdge(w2, w0);
-
-    // Record vertex links to verify single-fan manifoldness once.
-    const l0: Map<number, Set<number>> = links[w0]!;
-    l0.set(w1, (l0.get(w1) ?? new Set<number>()).add(w2));
-    l0.set(w2, (l0.get(w2) ?? new Set<number>()).add(w1));
-    const l1: Map<number, Set<number>> = links[w1]!;
-    l1.set(w2, (l1.get(w2) ?? new Set<number>()).add(w0));
-    l1.set(w0, (l1.get(w0) ?? new Set<number>()).add(w2));
-    const l2: Map<number, Set<number>> = links[w2]!;
-    l2.set(w0, (l2.get(w0) ?? new Set<number>()).add(w1));
-    l2.set(w1, (l2.get(w1) ?? new Set<number>()).add(w0));
+    vTriCount[w0] = vTriCount[w0]! + 1;
+    vTriCount[w1] = vTriCount[w1]! + 1;
+    vTriCount[w2] = vTriCount[w2]! + 1;
 
     const x0: number = restPositions[3 * s0]!;
     const y0: number = restPositions[3 * s0 + 1]!;
@@ -217,18 +206,70 @@ export function prepareHumanTongueLiningQuery(
       isRimVertex[edgeHigh[e]!] = 1;
     }
   }
+  // Verify single-fan manifoldness at every welded vertex in O(F) flat CSR
+  // with union-find over each vertex's opposite link edges (zero Map/Set).
+  const vTriStarts: Int32Array = new Int32Array(weldedCount + 1);
+  for (let w: number = 0; w < weldedCount; ++w)
+    vTriStarts[w + 1] = vTriStarts[w]! + vTriCount[w]!;
+  const vTriCursor: Int32Array = vTriStarts.slice(0, weldedCount);
+  const linkU: Int32Array = new Int32Array(3 * triCount);
+  const linkV: Int32Array = new Int32Array(3 * triCount);
+  for (let t: number = 0; t < triCount; ++t) {
+    const base: number = 3 * t;
+    const w0: number = triWelded[base]!;
+    const w1: number = triWelded[base + 1]!;
+    const w2: number = triWelded[base + 2]!;
+    const p0: number = vTriCursor[w0]!;
+    vTriCursor[w0] = p0 + 1;
+    linkU[p0] = w1;
+    linkV[p0] = w2;
+    const p1: number = vTriCursor[w1]!;
+    vTriCursor[w1] = p1 + 1;
+    linkU[p1] = w2;
+    linkV[p1] = w0;
+    const p2: number = vTriCursor[w2]!;
+    vTriCursor[w2] = p2 + 1;
+    linkU[p2] = w0;
+    linkV[p2] = w1;
+  }
+  const linkParent: Int32Array = new Int32Array(weldedCount);
+  const linkStamp: Int32Array = new Int32Array(weldedCount);
   for (let w: number = 0; w < weldedCount; ++w) {
-    const link: Map<number, Set<number>> = links[w]!;
-    if (link.size === 0) continue;
-    const visited: Set<number> = new Set();
-    const pending: number[] = [link.keys().next().value!];
-    while (pending.length > 0) {
-      const next: number = pending.pop()!;
-      if (visited.has(next)) continue;
-      visited.add(next);
-      for (const nb of link.get(next)!) pending.push(nb);
+    const start: number = vTriStarts[w]!;
+    const end: number = vTriStarts[w + 1]!;
+    if (start === end) continue;
+    const mark: number = w + 1;
+    let distinct: number = 0;
+    let unions: number = 0;
+    for (let e: number = start; e < end; ++e) {
+      let u: number = linkU[e]!;
+      if (linkStamp[u] !== mark) {
+        linkStamp[u] = mark;
+        linkParent[u] = u;
+        ++distinct;
+      } else {
+        while (linkParent[u] !== u) {
+          linkParent[u] = linkParent[linkParent[u]!]!;
+          u = linkParent[u]!;
+        }
+      }
+      let v: number = linkV[e]!;
+      if (linkStamp[v] !== mark) {
+        linkStamp[v] = mark;
+        linkParent[v] = v;
+        ++distinct;
+      } else {
+        while (linkParent[v] !== v) {
+          linkParent[v] = linkParent[linkParent[v]!]!;
+          v = linkParent[v]!;
+        }
+      }
+      if (u !== v) {
+        linkParent[u] = v;
+        ++unions;
+      }
     }
-    if (visited.size !== link.size)
+    if (unions !== distinct - 1)
       throw new Error(
         "A signed mesh vertex cannot join disconnected surface fans.",
       );
