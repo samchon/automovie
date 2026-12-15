@@ -1,6 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanTrunk,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -45,7 +49,11 @@ export namespace AutoMovieMotionHumanBalance {
   export function lateralShift(
     context: IAutoMovieMotionHumanActionContext,
     by: number,
-  ): ReturnType<typeof prepareHumanBalanceLateralShift> {
+  ): IAutoMovieResult<
+    Required<Pick<IAutoMovieMotionHumanTrunk.ILean, "toward" | "shift">>,
+    IAutoMovieMotionError,
+    null
+  > {
     return prepareHumanBalanceLateralShift(context, by);
   }
 
@@ -143,7 +151,7 @@ export namespace AutoMovieMotionHumanBalance {
   export function poise(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBalance.IPoise,
-  ): ReturnType<typeof prepareHumanBalancePoise> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBalance.IPoised, IAutoMovieMotionError, null> {
     return prepareHumanBalancePoise(context, props);
   }
 
@@ -218,7 +226,7 @@ export namespace AutoMovieMotionHumanBalance {
     props:
       | IAutoMovieMotionHumanBalance.IKeep<Instant>
       | IAutoMovieMotionHumanBalance.IKeepWindow,
-  ): ReturnType<typeof prepareHumanBalanceKeep<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanBalanceKeep<Instant>(context, props);
   }
 
@@ -267,7 +275,7 @@ export namespace AutoMovieMotionHumanBalance {
   export function leanInto<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBalance.ILeanInto<Instant>,
-  ): ReturnType<typeof prepareHumanBalanceLeanInto<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareHumanBalanceLeanInto<Instant>(context, props);
   }
 }

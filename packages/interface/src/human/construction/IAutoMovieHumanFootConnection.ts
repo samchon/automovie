@@ -1,5 +1,5 @@
 import type { IAutoMovieLoftSectionFrame } from "../../construction/assembly/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
+import type { IAutoMovieViewAxisJet } from "../../construction/chart/IAutoMovieViewAxisJet";
 import type { AutoMovieScalarJet2 } from "../../geometry/primitive/AutoMovieScalarJet2";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanFootSource } from "./IAutoMovieHumanFootSource";
@@ -38,9 +38,7 @@ export namespace IAutoMovieHumanFootConnection {
    * Actual optional frame capability obtained from the public source-axis
    * contract.
    */
-  export type FrameJet = NonNullable<
-    ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>>
-  >;
+  export type FrameJet = IAutoMovieViewAxisJet.IJet;
 
   /** Two actual parent crossings at the child's across place, in world mm. */
   export interface IChord {

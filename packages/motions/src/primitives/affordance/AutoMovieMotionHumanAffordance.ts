@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTravelLeaf,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -20,9 +21,19 @@ export namespace AutoMovieMotionHumanAffordance {
    */
   export function openDoor(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelLeaf.IParams>,
-  ): ReturnType<typeof humanTravelLeafOpenDoor> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const prepared: IAutoMovieResult<
-      ReturnType<typeof humanTravelLeafOpenDoor>, IAutoMovieMotionError, null
+      IAutoMovieResult<
+        IAutoMovieMotionHumanPrepared,
+        IAutoMovieMotionError,
+        IAutoMovieMotionHumanPrepared | null
+      >,
+      IAutoMovieMotionError,
+      null
     > = readHumanValidation(context, () => humanTravelLeafOpenDoor(context));
     return prepared.success ? prepared.value : prepared;
   }
@@ -40,7 +51,11 @@ export namespace AutoMovieMotionHumanAffordance {
    */
   export function operate(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
-  ): ReturnType<typeof affordanceOperate> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return affordanceOperate(context);
   }
 }

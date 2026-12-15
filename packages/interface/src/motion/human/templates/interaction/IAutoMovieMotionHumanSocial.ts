@@ -8,6 +8,12 @@ import type { IAutoMovieMotionMeeting } from "../../../schedule/IAutoMovieMotion
  * rows a film uses.
  */
 export namespace IAutoMovieMotionHumanSocial {
+  /** The shared parameters of `bump`. */
+  export interface IBump {
+    /** Film seconds the fists meet no earlier than and part at. */
+    window?: IAutoMovieMotionMeeting.IWindow;
+  }
+
   /** The shared parameters of `toast`. */
   export interface IToast {
     /** Each role's held glass, by its prop id; mimed with fists when absent. */

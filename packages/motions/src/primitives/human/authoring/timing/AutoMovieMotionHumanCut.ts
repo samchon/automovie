@@ -1,5 +1,9 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCut,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanCutRow } from "../../../../internal/action-cuts/prepareHumanCutRow";
@@ -65,7 +69,7 @@ export namespace AutoMovieMotionHumanCut {
    */
   export function row(
     props: IAutoMovieMotionHumanCut.IRow,
-  ): ReturnType<typeof prepareHumanCutRow> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanInterruptRow, IAutoMovieMotionError, null> {
     return prepareHumanCutRow(props);
   }
 
@@ -85,7 +89,11 @@ export namespace AutoMovieMotionHumanCut {
    */
   export function table(
     props: IAutoMovieMotionHumanCut.ITable,
-  ): ReturnType<typeof prepareHumanCutTable> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanActionLaw["interrupts"],
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanActionLaw["interrupts"] | null
+  > {
     return prepareHumanCutTable(props);
   }
 
@@ -111,7 +119,7 @@ export namespace AutoMovieMotionHumanCut {
    */
   export function phase(
     props: IAutoMovieMotionHumanCut.IPhase,
-  ): ReturnType<typeof prepareHumanPhaseCut> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanCut.IRow, IAutoMovieMotionError, null> {
     return prepareHumanPhaseCut(props);
   }
 }

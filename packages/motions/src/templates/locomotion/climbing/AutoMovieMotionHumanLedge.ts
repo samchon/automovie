@@ -1,8 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExerciseKey,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { ledgeClimbUp } from "../../../internal/ledge/ledgeClimbUp";
@@ -145,7 +148,11 @@ export namespace AutoMovieMotionHumanLedge {
    */
   export function hang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
-  ): ReturnType<typeof ledgeHang> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return ledgeHang(context);
   }
 
@@ -168,7 +175,11 @@ export namespace AutoMovieMotionHumanLedge {
    */
   export function shimmy(
     context: IAutoMovieMotionHumanActionContext<IShimmy>,
-  ): ReturnType<typeof ledgeShimmy> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return ledgeShimmy(context);
   }
 
@@ -190,7 +201,11 @@ export namespace AutoMovieMotionHumanLedge {
    */
   export function mantle(
     context: IAutoMovieMotionHumanActionContext<IAscent>,
-  ): ReturnType<typeof ledgeMantle> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return ledgeMantle(context);
   }
 
@@ -208,7 +223,11 @@ export namespace AutoMovieMotionHumanLedge {
    */
   export function climbUp(
     context: IAutoMovieMotionHumanActionContext<IAscent>,
-  ): ReturnType<typeof ledgeClimbUp> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return ledgeClimbUp(context);
   }
 
@@ -228,7 +247,11 @@ export namespace AutoMovieMotionHumanLedge {
    */
   export function dropDown(
     context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanLadderTreeClimb.IBranchDrop>,
-  ): ReturnType<typeof ledgeDropDown> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return ledgeDropDown(context);
   }
 }

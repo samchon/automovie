@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCrossingVault,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { checkHumanCrossing } from "../../../../internal/terrain/checkHumanCrossing";
@@ -32,7 +34,11 @@ export namespace AutoMovieMotionHumanCrossing {
    */
   export function prepareVault(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault>,
-  ): ReturnType<typeof prepareCrossingVault> {
+  ): IAutoMovieResult<
+    AutoMovieMotionHumanCrossing.IPreparedVault,
+    IAutoMovieMotionError,
+    AutoMovieMotionHumanCrossing.IPreparedVault | null
+  > {
     return prepareCrossingVault(context);
   }
 
@@ -50,7 +56,7 @@ export namespace AutoMovieMotionHumanCrossing {
   export function clear(
     context: IAutoMovieMotionHumanActionContext,
     props: ICrossingAdmission,
-  ): ReturnType<typeof checkHumanCrossing> {
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
     return checkHumanCrossing(context, props);
   }
 

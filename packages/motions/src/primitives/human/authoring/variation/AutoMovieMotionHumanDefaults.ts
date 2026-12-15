@@ -1,8 +1,11 @@
 import { AutoMovieCoreRomTolerance } from "@automovie/core";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanDefaultProvisional,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { defaultsNumber } from "../../../../internal/defaults/defaultsNumber";
@@ -1012,7 +1015,7 @@ export namespace AutoMovieMotionHumanDefaults {
   export function override(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDefault.IOverrides,
-  ): ReturnType<typeof defaultsOverride> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return defaultsOverride(context, props);
   }
 }

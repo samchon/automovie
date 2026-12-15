@@ -8,7 +8,9 @@ import type {
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanLogRoll,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanRide,
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieMotionHumanSeated,
@@ -90,6 +92,7 @@ import { prepareBaseSeatedRide } from "../../../../internal/rider-placement/ridi
 import { point as seatedPoint } from "../../../../internal/seated-placement/seated/point";
 import { measureBaseSwim } from "../../../../internal/surface-swim/measureBaseSwim";
 import { prepareBaseSwim } from "../../../../internal/surface-swim/prepareBaseSwim";
+import type { IBaseHangingSwingPlan } from "../../../../internal/suspension-exercise/IBaseHangingSwingPlan";
 import { measureBaseHangingSwing } from "../../../../internal/suspension-exercise/measureBaseHangingSwing";
 import { prepareBaseHangingSwingPlan } from "../../../../internal/suspension-exercise/prepareBaseHangingSwingPlan";
 import { prepareBaseCarEntry } from "../../../../internal/vehicle-transfers/prepareBaseCarEntry";
@@ -272,7 +275,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IEntered,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    const admitted: ReturnType<typeof admitStandingEntry> = context.carrier === undefined
+    const admitted: IAutoMovieResult<undefined, IAutoMovieMotionError, null> = context.carrier === undefined
       ? admitStandingEntry(context)
       : { success: true, value: undefined };
     if (!admitted.success) return admitted;
@@ -293,7 +296,7 @@ export namespace AutoMovieMotionHumanBase {
   export function requireStationarySeatAndFeet(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStationarySeatAndFeet,
-  ): ReturnType<typeof baseRequireStationarySeatAndFeet> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return baseRequireStationarySeatAndFeet(context, props);
   }
 
@@ -320,7 +323,11 @@ export namespace AutoMovieMotionHumanBase {
   export function sitDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISitDown<Instant>,
-  ): ReturnType<typeof baseSitDown<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return baseSitDown<Instant>(context, props);
   }
 
@@ -341,7 +348,11 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSit.IParams,
     timing?: IAutoMovieMotionHumanBase.ISeatClock,
-  ): ReturnType<typeof basePrepareSeating> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanBase.IPreparedSeating,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanBase.ISeatingPrefix | null
+  > {
     return basePrepareSeating(context, props, timing);
   }
 
@@ -363,7 +374,7 @@ export namespace AutoMovieMotionHumanBase {
   export function measureSit(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSit,
-  ): ReturnType<typeof humanSeatingMeasure> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBase.ISitMeasure, IAutoMovieMotionError, null> {
     return humanSeatingMeasure(context, props);
   }
 
@@ -388,7 +399,7 @@ export namespace AutoMovieMotionHumanBase {
   export function standUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStandUp<Instant>,
-  ): ReturnType<typeof baseStandUp<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseStandUp<Instant>(context, props);
   }
 
@@ -411,7 +422,7 @@ export namespace AutoMovieMotionHumanBase {
   export function measureRise(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureManner,
-  ): ReturnType<typeof baseMeasureRise> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBase.IRiseMeasure, IAutoMovieMotionError, null> {
     return baseMeasureRise(context, props);
   }
 
@@ -445,7 +456,11 @@ export namespace AutoMovieMotionHumanBase {
   export function kneelDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IKneelDown<Instant>,
-  ): ReturnType<typeof prepareBaseKneelDown<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareBaseKneelDown(context, props);
   }
 
@@ -465,7 +480,11 @@ export namespace AutoMovieMotionHumanBase {
   export function prepareKneelTransition(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanKneel.IParams,
-  ): ReturnType<typeof prepareKneelTransitionPart> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanBase.IPreparedKneelTransition,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanBase.IPreparedKneelTransition | null
+  > {
     return prepareKneelTransitionPart(context, props);
   }
 
@@ -484,7 +503,7 @@ export namespace AutoMovieMotionHumanBase {
   export function measureKneel(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureKneel,
-  ): ReturnType<typeof measureBaseKneel> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBase.IKneelMeasure, IAutoMovieMotionError, null> {
     return measureBaseKneel(context, props);
   }
 
@@ -508,7 +527,7 @@ export namespace AutoMovieMotionHumanBase {
   export function scoot<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IScoot<Instant>,
-  ): ReturnType<typeof baseScoot<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseScoot<Instant>(context, props);
   }
 
@@ -533,7 +552,7 @@ export namespace AutoMovieMotionHumanBase {
   export function measureScoot(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureScoot,
-  ): ReturnType<typeof baseMeasureScoot> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBase.IScootMeasure, IAutoMovieMotionError, null> {
     return baseMeasureScoot(context, props);
   }
 
@@ -587,7 +606,7 @@ export namespace AutoMovieMotionHumanBase {
   export function lower<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILower<Instant>,
-  ): ReturnType<typeof baseLower<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseLower<Instant>(context, props);
   }
 
@@ -605,7 +624,7 @@ export namespace AutoMovieMotionHumanBase {
   export function dip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IDip<Instant>,
-  ): ReturnType<typeof baseDip> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseDip<Instant>(context, props);
   }
 
@@ -638,7 +657,11 @@ export namespace AutoMovieMotionHumanBase {
   export function footwork<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
-  ): ReturnType<typeof baseFootwork<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end: number }) | null
+  > {
     return baseFootwork<Instant>(context, props);
   }
 
@@ -667,7 +690,7 @@ export namespace AutoMovieMotionHumanBase {
   export function fly<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IFly<Instant>,
-  ): ReturnType<typeof baseFly> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseFly<Instant>(context, props);
   }
 
@@ -691,7 +714,11 @@ export namespace AutoMovieMotionHumanBase {
   export function lap<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILap<Instant>,
-  ): ReturnType<typeof baseLap<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end: number }) | null
+  > {
     return baseLap<Instant>(context, props);
   }
 
@@ -708,7 +735,11 @@ export namespace AutoMovieMotionHumanBase {
   export function nestle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.INestle<Instant>,
-  ): ReturnType<typeof baseNestle<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return baseNestle<Instant>(context, props);
   }
 
@@ -755,7 +786,7 @@ export namespace AutoMovieMotionHumanBase {
   export function stand(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStand<string>,
-  ): ReturnType<typeof baseStand> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseStand(context, props);
   }
 
@@ -771,7 +802,7 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function standEntry(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof readStandEntry> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
     return readStandEntry(context);
   }
 
@@ -817,7 +848,7 @@ export namespace AutoMovieMotionHumanBase {
   export function seat(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
-  ): ReturnType<typeof baseSeat> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseSeat(context, props);
   }
 
@@ -849,7 +880,7 @@ export namespace AutoMovieMotionHumanBase {
   export function kneel(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
-  ): ReturnType<typeof baseKneel> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseKneel(context, props);
   }
 
@@ -882,7 +913,7 @@ export namespace AutoMovieMotionHumanBase {
   export function lie(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
-  ): ReturnType<typeof baseLie> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseLie(context, props);
   }
 
@@ -950,7 +981,11 @@ export namespace AutoMovieMotionHumanBase {
   export function ride(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRide<string>,
-  ): ReturnType<typeof baseRide> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return baseRide(context, props);
   }
 
@@ -1015,7 +1050,7 @@ export namespace AutoMovieMotionHumanBase {
   export function settle(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISettle<string>,
-  ): ReturnType<typeof baseSettle> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseSettle(context, props);
   }
 
@@ -1095,7 +1130,11 @@ export namespace AutoMovieMotionHumanBase {
   export function hang(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IHang<string>,
-  ): ReturnType<typeof baseHang> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return baseHang(context, props);
   }
 
@@ -1117,7 +1156,11 @@ export namespace AutoMovieMotionHumanBase {
   export function prepareRopeTraverse(
     context: IAutoMovieMotionHumanActionContext,
     route: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
-  ): ReturnType<typeof prepareBaseRopeTraverse> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanBase.IPreparedRopeTraverse,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanBase.IPreparedRopeTraverse | null
+  > {
     return prepareBaseRopeTraverse(context, route);
   }
 
@@ -1168,7 +1211,11 @@ export namespace AutoMovieMotionHumanBase {
   export function route(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRouteMeasure,
-  ): ReturnType<typeof baseRoute> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanBase.IRouted,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanBase.IRouted | null
+  > {
     return baseRoute(context, props);
   }
 
@@ -1222,7 +1269,11 @@ export namespace AutoMovieMotionHumanBase {
   export function travel<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITravel<Instant>,
-  ): ReturnType<typeof baseTravel<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return baseTravel<Instant>(context, props);
   }
 
@@ -1274,7 +1325,7 @@ export namespace AutoMovieMotionHumanBase {
   export function lieDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieDown<Instant>,
-  ): ReturnType<typeof baseLieDown<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseLieDown<Instant>(context, props);
   }
 
@@ -1308,7 +1359,11 @@ export namespace AutoMovieMotionHumanBase {
   export function lieOn<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieOn<Instant>,
-  ): ReturnType<typeof baseLieOn<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end: number }) | null
+  > {
     return baseLieOn<Instant>(context, props);
   }
 
@@ -1336,7 +1391,7 @@ export namespace AutoMovieMotionHumanBase {
   export function roll<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRoll<Instant>,
-  ): ReturnType<typeof baseRoll<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseRoll<Instant>(context, props);
   }
 
@@ -1358,7 +1413,11 @@ export namespace AutoMovieMotionHumanBase {
   export function prepareLogRoll(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanLogRoll,
-  ): ReturnType<typeof prepareBaseLogRoll> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanLogRoll.IPrepared,
+    IAutoMovieMotionError,
+    Pick<IAutoMovieMotionHumanLogRoll.IPrepared, "phases" | "base"> | null
+  > {
     return prepareBaseLogRoll(context, props);
   }
 
@@ -1397,7 +1456,11 @@ export namespace AutoMovieMotionHumanBase {
   export function crawl(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCrawl.IParams,
-  ): ReturnType<typeof prepareHumanCrawl> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart & { end: number },
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end: number }) | null
+  > {
     return prepareHumanCrawl(context, props);
   }
 
@@ -1444,7 +1507,7 @@ export namespace AutoMovieMotionHumanBase {
   export function crabWalk<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
-  ): ReturnType<typeof baseCrabWalk<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return baseCrabWalk<Instant>(context, props);
   }
 
@@ -1463,7 +1526,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCrabWalk.IParams,
     timing: IAutoMovieMotionHumanBase.ICrabWalkTiming,
-  ): ReturnType<typeof prepareTimedCrabWalk> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedCrabWalk, IAutoMovieMotionError, null> {
     return prepareTimedCrabWalk(context, props, timing);
   }
 
@@ -1481,7 +1544,7 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function floorRiseEntry(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof readFloorRiseEntry> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBase.RiseEntry, IAutoMovieMotionError, null> {
     return readFloorRiseEntry(context);
   }
 
@@ -1534,7 +1597,11 @@ export namespace AutoMovieMotionHumanBase {
   export function getUp<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
-  ): ReturnType<typeof baseGetUp<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end: number }) | null
+  > {
     return baseGetUp(context, props);
   }
 
@@ -1568,7 +1635,11 @@ export namespace AutoMovieMotionHumanBase {
   export function carEntry(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTravelCar.IParams,
-  ): ReturnType<typeof prepareBaseCarEntry> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanBase.IPreparedCarEntry,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanBase.ICarEntryFallback | null
+  > {
     return prepareBaseCarEntry(context, props);
   }
 
@@ -1600,7 +1671,11 @@ export namespace AutoMovieMotionHumanBase {
   export function seatedRide(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRide.IParams,
-  ): ReturnType<typeof prepareBaseSeatedRide> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanBase.IPreparedSeatedRide,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanBase.IPreparedSeatedRide | null
+  > {
     return prepareBaseSeatedRide(context, props);
   }
 
@@ -1619,7 +1694,11 @@ export namespace AutoMovieMotionHumanBase {
   export function support(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupportStances,
-  ): ReturnType<typeof baseSupport>;
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart & { end?: number },
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end?: number }) | null
+  >;
 
   /**
    * Bear the body on any of its parts, each over its own window, through keyed
@@ -1670,11 +1749,19 @@ export namespace AutoMovieMotionHumanBase {
   export function support<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupport<Instant>,
-  ): ReturnType<typeof baseSupport<Instant>>;
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart & { end?: number },
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end?: number }) | null
+  >;
   export function support<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupport<Instant> | IAutoMovieMotionHumanBase.ISupportStances,
-  ): ReturnType<typeof baseSupport<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart & { end?: number },
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end?: number }) | null
+  > {
     return baseSupport<Instant>(context, props);
   }
 
@@ -1701,7 +1788,7 @@ export namespace AutoMovieMotionHumanBase {
   export function crawlDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrawlDown<Instant>,
-  ): ReturnType<typeof prepareBaseCrawlDescent<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareBaseCrawlDescent(context, props);
   }
 
@@ -1722,7 +1809,7 @@ export namespace AutoMovieMotionHumanBase {
   export function tumble<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITumble<Instant>,
-  ): ReturnType<typeof prepareBaseTumble> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareBaseTumble(context, props);
   }
 
@@ -1762,7 +1849,11 @@ export namespace AutoMovieMotionHumanBase {
   export function slide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISlide<Instant>,
-  ): ReturnType<typeof prepareBaseBodySlide<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareBaseBodySlide(context, props);
   }
 
@@ -1782,7 +1873,11 @@ export namespace AutoMovieMotionHumanBase {
   export function glide<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGlide<Instant>,
-  ): ReturnType<typeof baseGlide<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end: number }) | null
+  > {
     return baseGlide(context, props);
   }
 
@@ -1815,7 +1910,11 @@ export namespace AutoMovieMotionHumanBase {
   export function coast<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICoast<Instant>,
-  ): ReturnType<typeof prepareBaseFreeCoast<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end: number }) | null
+  > {
     return prepareBaseFreeCoast(context, props);
   }
 
@@ -1833,7 +1932,7 @@ export namespace AutoMovieMotionHumanBase {
   export function pump<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IPump<Instant>,
-  ): ReturnType<typeof basePump> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return basePump<Instant>(context, props);
   }
 
@@ -1863,7 +1962,7 @@ export namespace AutoMovieMotionHumanBase {
   export function swing<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwing<Instant>,
-  ): ReturnType<typeof prepareBaseHangingSwing> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareBaseHangingSwing(context, props);
   }
 
@@ -1893,13 +1992,17 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwing,
   ): IAutoMovieResult<IPreparedSwing, IAutoMovieMotionError, null> {
-    const swing: ReturnType<typeof prepareBaseHangingSwingPlan> = prepareBaseHangingSwingPlan(
+    const swing: IAutoMovieResult<
+      IBaseHangingSwingPlan,
+      IAutoMovieMotionError,
+      null
+    > = prepareBaseHangingSwingPlan(
       context,
       props,
       0,
     );
     if (!swing.success) return swing;
-    const planned: typeof swing.value = swing.value;
+    const planned: IBaseHangingSwingPlan = swing.value;
     return {
       ...swing,
       value: {
@@ -1931,7 +2034,7 @@ export namespace AutoMovieMotionHumanBase {
   export function measureSwing(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwing,
-  ): ReturnType<typeof measureBaseHangingSwing> {
+  ): IAutoMovieMotionHumanBase.ISwingMeasure {
     return measureBaseHangingSwing(context, props);
   }
 
@@ -1961,7 +2064,11 @@ export namespace AutoMovieMotionHumanBase {
   export function climb<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IClimb<Instant>,
-  ): ReturnType<typeof prepareBaseClimb<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    (IAutoMovieMotionHumanPreparedPart & { end: number }) | null
+  > {
     return prepareBaseClimb(context, props);
   }
 
@@ -1991,7 +2098,7 @@ export namespace AutoMovieMotionHumanBase {
    */
   export function ropeTranslation(
     props: IAutoMovieMotionHumanBase.IRopeTranslation,
-  ): ReturnType<typeof prepareBaseRopeTranslation> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanProp.IMotion, IAutoMovieMotionError, null> {
     return prepareBaseRopeTranslation(props);
   }
 
@@ -2034,7 +2141,11 @@ export namespace AutoMovieMotionHumanBase {
   export function swim<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwim<Instant>,
-  ): ReturnType<typeof prepareBaseSwim<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return prepareBaseSwim(context, props);
   }
 

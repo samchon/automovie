@@ -1,3 +1,4 @@
+import type { IAutoMovieLoftSectionFrame } from "../../construction/assembly/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieLoftViewSource } from "../../construction/chart/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
@@ -66,7 +67,7 @@ export namespace IAutoMovieHumanHandParent {
   }
 
   /** Original normal-plane frame, before any skin or mesh. */
-  export type Frame = ReturnType<IAutoMovieViewPart["axis"]["at"]>;
+  export type Frame = IAutoMovieLoftSectionFrame;
 
   /** One element of `stations` of `IOutput`. */
   export interface IOutputStation {

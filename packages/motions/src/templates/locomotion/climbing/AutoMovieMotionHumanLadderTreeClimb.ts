@@ -1,8 +1,11 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBaseClimbBranches,
   IAutoMovieMotionHumanBaseClimbLadder,
   IAutoMovieMotionHumanClimbLadder,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { ladderTreeClimbClimbLadder } from "../../../internal/ladder-tree-climb/ladderTreeClimbClimbLadder";
@@ -49,7 +52,11 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    */
   export function dropFromBranch(
     context: IAutoMovieMotionHumanActionContext<IBranchDrop>,
-  ): ReturnType<typeof ladderTreeClimbDropFromBranch> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return ladderTreeClimbDropFromBranch(context);
   }
 
@@ -105,7 +112,11 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    */
   export function climbLadderAccess(
     context: IAutoMovieMotionHumanActionContext<ILadderAccess>,
-  ): ReturnType<typeof ladderTreeClimbClimbLadderAccess> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return ladderTreeClimbClimbLadderAccess(context);
   }
 
@@ -125,7 +136,11 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    */
   export function climbLadder(
     context: IAutoMovieMotionHumanActionContext<ILadderClimb>,
-  ): ReturnType<typeof ladderTreeClimbClimbLadder> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return ladderTreeClimbClimbLadder(context);
   }
 
@@ -145,7 +160,11 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    */
   export function climbTree(
     context: IAutoMovieMotionHumanActionContext<ITreeClimb>,
-  ): ReturnType<typeof ladderTreeClimbClimbTree> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return ladderTreeClimbClimbTree(context);
   }
 }

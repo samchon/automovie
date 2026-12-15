@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPlatformDive,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSalto,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
@@ -128,7 +129,11 @@ export namespace AutoMovieMotionHumanAerial {
    */
   export function canopyDescent(
     context: IAutoMovieMotionHumanActionContext<ICanopyDescent>,
-  ): ReturnType<typeof aerialCanopyDescent> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return aerialCanopyDescent(context);
   }
 
@@ -155,27 +160,46 @@ export namespace AutoMovieMotionHumanAerial {
   export function jump(
     context: IAutoMovieMotionHumanActionContext<IJump>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const solved: ReturnType<typeof solve> = solve(context);
+    const solved: IAutoMovieResult<
+      IAutoMovieMotionHumanFlight.ISolved,
+      IAutoMovieMotionError,
+      null
+    > = solve(context);
     if (!solved.success) return solved;
-    const clock: ReturnType<typeof sequence> = sequence(
+    const clock: IAutoMovieResult<
+      IAutoMovieMotionHumanPhases<Instant>,
+      IAutoMovieMotionError,
+      null
+    > = sequence(
       context,
       solved.value.duration,
     );
     if (!clock.success) return withContactWarnings(clock, solved);
     const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
-    const propelled: ReturnType<typeof AutoMovieMotionHumanFlight.velocityFromPush> =
-      AutoMovieMotionHumanFlight.velocityFromPush(
+    const propelled: IAutoMovieResult<
+      IAutoMovieVector3,
+      IAutoMovieMotionError,
+      null
+    > = AutoMovieMotionHumanFlight.velocityFromPush(
         solved.value,
         phases.time("flight"),
       );
     if (!propelled.success) return withContactWarnings(propelled, solved, clock);
-    const launched: ReturnType<typeof push> = push(
+    const launched: IAutoMovieResult<
+      IAutoMovieMotionHumanFlight.IPreparedTakeoff,
+      IAutoMovieMotionError,
+      null
+    > = push(
       context,
       phases,
       propelled.value,
     );
     if (!launched.success) return withContactWarnings(launched, solved, clock, propelled);
-    const moved: ReturnType<typeof AutoMovieMotionHumanFlight.arc> = AutoMovieMotionHumanFlight.arc(
+    const moved: IAutoMovieResult<
+      IAutoMovieMotionHumanPreparedPart,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPreparedPart | null
+    > = AutoMovieMotionHumanFlight.arc(
       AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),
       { phases, start: "flight", end: "end", velocity: propelled.value },
     );
@@ -217,20 +241,35 @@ export namespace AutoMovieMotionHumanAerial {
     context: IAutoMovieMotionHumanActionContext<ISalto>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
     const p: ISalto = context.params;
-    const solved: ReturnType<typeof solve> = solve(context);
+    const solved: IAutoMovieResult<
+      IAutoMovieMotionHumanFlight.ISolved,
+      IAutoMovieMotionError,
+      null
+    > = solve(context);
     if (!solved.success) return solved;
-    const initial: ReturnType<typeof sequence> = sequence(
+    const initial: IAutoMovieResult<
+      IAutoMovieMotionHumanPhases<Instant>,
+      IAutoMovieMotionError,
+      null
+    > = sequence(
       context,
       solved.value.duration,
     );
     if (!initial.success) return withContactWarnings(initial, solved);
     const phases: IAutoMovieMotionHumanPhases<Instant> = initial.value;
     const release: number = phases.time("flight");
-    const propelled: ReturnType<typeof AutoMovieMotionHumanFlight.velocityFromPush> =
-      AutoMovieMotionHumanFlight.velocityFromPush(solved.value, release);
+    const propelled: IAutoMovieResult<
+      IAutoMovieVector3,
+      IAutoMovieMotionError,
+      null
+    > = AutoMovieMotionHumanFlight.velocityFromPush(solved.value, release);
     if (!propelled.success) return withContactWarnings(propelled, solved, initial);
     let velocity: IAutoMovieVector3 = propelled.value;
-    let launched: ReturnType<typeof push> = push(context, phases, velocity);
+    let launched: IAutoMovieResult<
+      IAutoMovieMotionHumanFlight.IPreparedTakeoff,
+      IAutoMovieMotionError,
+      null
+    > = push(context, phases, velocity);
     if (!launched.success) return withContactWarnings(launched, solved, initial, propelled);
     // A shaped horizontal salto reopens into the standing leg pose, changing
     // both the touchdown drop and the terminal COM-to-root offset relative to
@@ -341,7 +380,11 @@ export namespace AutoMovieMotionHumanAerial {
             (target.z + terminalCentre.z - origin.z) / landingDuration;
           if (Math.hypot(vx - velocity.x, vz - velocity.z) <= 1e-4) break;
           const nextVelocity: IAutoMovieVector3 = { x: vx, y: vy, z: vz };
-          const relaunched: ReturnType<typeof push> = push(
+          const relaunched: IAutoMovieResult<
+            IAutoMovieMotionHumanFlight.IPreparedTakeoff,
+            IAutoMovieMotionError,
+            null
+          > = push(
             context,
             phases,
             nextVelocity,
@@ -352,8 +395,11 @@ export namespace AutoMovieMotionHumanAerial {
         }
       }
     }
-    const rotation: ReturnType<typeof AutoMovieMotionHumanFlight.prepareRotate> =
-      AutoMovieMotionHumanFlight.prepareRotate(
+    const rotation: IAutoMovieResult<
+      IAutoMovieMotionHumanFlight.IPreparedRotate,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPreparedPart | null
+    > = AutoMovieMotionHumanFlight.prepareRotate(
         AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),
         {
           release,
@@ -369,7 +415,11 @@ export namespace AutoMovieMotionHumanAerial {
       return withContactWarnings(launched.value.compose({
         phases, parts: [rotation],
       }), solved, initial, propelled);
-    const clock: ReturnType<typeof sequence> = sequence(
+    const clock: IAutoMovieResult<
+      IAutoMovieMotionHumanPhases<Instant>,
+      IAutoMovieMotionError,
+      null
+    > = sequence(
       context,
       rotation.value.measure.duration,
     );
@@ -407,7 +457,11 @@ export namespace AutoMovieMotionHumanAerial {
    */
   export function dive(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlatformDive.IParams>,
-  ): ReturnType<typeof aerialPlatformDive> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return aerialPlatformDive(context);
   }
 
@@ -428,15 +482,22 @@ export namespace AutoMovieMotionHumanAerial {
   export function land(
     context: IAutoMovieMotionHumanActionContext<ILand>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"absorb">> =
-      AutoMovieMotionHumanPhases.sequenceResult<"absorb">(context, {
+    const clock: IAutoMovieResult<
+      IAutoMovieMotionHumanPhases<"start" | "absorb" | "end">,
+      IAutoMovieMotionError,
+      null
+    > = AutoMovieMotionHumanPhases.sequenceResult<"absorb">(context, {
         phases: [
           { name: "absorb", length: context.params.recover, event: false },
         ],
       });
     if (!clock.success) return clock;
     const phases: IAutoMovieMotionHumanPhases<"start" | "absorb" | "end"> = clock.value;
-    const landed: ReturnType<typeof AutoMovieMotionHumanFlight.land> = AutoMovieMotionHumanFlight.land(context, {
+    const landed: IAutoMovieResult<
+      IAutoMovieMotionHumanPreparedPart,
+      IAutoMovieMotionError,
+      null
+    > = AutoMovieMotionHumanFlight.land(context, {
         phases,
         time: "start",
         end: "end",
@@ -464,7 +525,7 @@ export namespace AutoMovieMotionHumanAerial {
    */
   function solve(
     context: IAutoMovieMotionHumanActionContext<IJump>,
-  ): ReturnType<typeof AutoMovieMotionHumanFlight.solve> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.ISolved, IAutoMovieMotionError, null> {
     const to: IAutoMovieMotionFrameTarget | undefined = context.params.to;
     return AutoMovieMotionHumanFlight.solve(context, {
       ...(to === undefined
@@ -499,7 +560,11 @@ export namespace AutoMovieMotionHumanAerial {
     context: IAutoMovieMotionHumanActionContext<IJump>,
     phases: IAutoMovieMotionHumanPhases<Instant>,
     velocity: IAutoMovieMotionHumanFlight.ISolved["velocity"],
-  ): ReturnType<typeof AutoMovieMotionHumanFlight.prepareTakeoff> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanFlight.IPreparedTakeoff,
+    IAutoMovieMotionError,
+    null
+  > {
     return AutoMovieMotionHumanFlight.prepareTakeoff(context, {
       phases,
       start: "start",

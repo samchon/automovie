@@ -1,9 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -32,7 +36,7 @@ export namespace AutoMovieMotionHumanClearance {
    */
   export function prepareCrownOpening(
     props: IPrepareHumanClearanceCrownOpeningProps,
-  ): ReturnType<typeof prepareHumanClearanceCrownOpening> {
+  ): IAutoMovieResult<(t: number) => number, IAutoMovieMotionError, null> {
     return prepareHumanClearanceCrownOpening(props);
   }
 
@@ -111,7 +115,14 @@ export namespace AutoMovieMotionHumanClearance {
   export function prepareQuery(
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanClearance.IQuery, "parts" | "subjects">,
-  ): ReturnType<typeof prepareHumanClearanceQuery> {
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieResult<
+    readonly IAutoMovieMotionHumanClearance.IDistance[],
+    IAutoMovieMotionError,
+    readonly IAutoMovieMotionHumanClearance.IDistance[] | null
+  > {
     return prepareHumanClearanceQuery(context, props);
   }
 
@@ -169,7 +180,7 @@ export namespace AutoMovieMotionHumanClearance {
   export function keep<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanClearance.IKeep<Instant>,
-  ): ReturnType<typeof prepareKeepHumanClearance<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareKeepHumanClearance(context, props);
   }
 

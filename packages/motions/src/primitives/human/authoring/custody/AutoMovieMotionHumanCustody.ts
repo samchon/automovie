@@ -4,14 +4,17 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyPaced,
   IAutoMovieMotionHumanCustodyPushed,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPutDown,
   IAutoMoviePhysicalShapeSphere,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -85,7 +88,11 @@ export namespace AutoMovieMotionHumanCustody {
     prop: string,
     site: string,
     side: AutoMovieHumanSide,
-  ): ReturnType<typeof custodyPreparePalmGrip> {
+  ): IAutoMovieResult<
+    (palm: IAutoMovieQuaternion) => IAutoMovieQuaternion,
+    IAutoMovieMotionError,
+    null
+  > {
     return custodyPreparePalmGrip(context, prop, site, side);
   }
 
@@ -96,7 +103,7 @@ export namespace AutoMovieMotionHumanCustody {
     frame: IAutoMovieMotionHumanCustody.IWristReleaseFrame,
     target: IAutoMovieVector3,
     speed: number,
-  ): ReturnType<typeof custodyWristLaunchDirection> {
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return custodyWristLaunchDirection(frame, target, speed);
   }
 
@@ -126,7 +133,11 @@ export namespace AutoMovieMotionHumanCustody {
   export function wristRelease(
     context: IAutoMovieMotionHumanActionContext,
     { prop, side, landmark, point, time }: IAutoMovieMotionHumanCustody.IWristRelease,
-  ): ReturnType<typeof custodyWristRelease> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanCustody.IWristReleaseFrame,
+    IAutoMovieMotionError,
+    null
+  > {
     return custodyWristRelease(context, prop, side, landmark, point, time);
   }
 
@@ -152,7 +163,7 @@ export namespace AutoMovieMotionHumanCustody {
    */
   export function preparePutDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-  ): ReturnType<typeof custodyPreparePutDown> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
     return custodyPreparePutDown(context);
   }
 
@@ -176,7 +187,7 @@ export namespace AutoMovieMotionHumanCustody {
    */
   export function preparePutDownAperture(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCustody.IPutDownAperture>,
-  ): ReturnType<typeof custodyPreparePutDownAperture> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepare, IAutoMovieMotionError, null> {
     return custodyPreparePutDownAperture(context);
   }
 
@@ -193,7 +204,11 @@ export namespace AutoMovieMotionHumanCustody {
   export function prepareSelectivePlacement(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ISelectivePlacement,
-  ): ReturnType<typeof custodyPrepareSelectivePlacement> {
+  ): IAutoMovieResult<
+    Pick<IAutoMovieMotionHumanAuthoring.IPrepare, "phases" | "base">,
+    IAutoMovieMotionError,
+    null
+  > {
     return custodyPrepareSelectivePlacement(context, props);
   }
 
@@ -216,7 +231,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function cradle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICradle<Instant>,
-  ): ReturnType<typeof prepareCustodyCradle<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareCustodyCradle(context, props);
   }
 
@@ -251,7 +266,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function strike<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IStrike<Instant>,
-  ): ReturnType<typeof custodyStrike<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyStrike<Instant>(context, props);
   }
 
@@ -280,7 +295,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function bend<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IBendPole<Instant>,
-  ): ReturnType<typeof prepareCustodyBend<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareCustodyBend(context, props);
   }
 
@@ -304,7 +319,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function seize<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ISeize<Instant>,
-  ): ReturnType<typeof custodySeize<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodySeize<Instant>(context, props);
   }
 
@@ -327,7 +342,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function cede<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICede<Instant>,
-  ): ReturnType<typeof custodyCede<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyCede<Instant>(context, props);
   }
 
@@ -345,7 +360,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function depth(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IDepth,
-  ): ReturnType<typeof custodyDepth> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return custodyDepth(context, props);
   }
 
@@ -388,7 +403,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function share<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IShare<Instant>,
-  ): ReturnType<typeof prepareCustodyShareResult<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareCustodyShareResult(context, props);
   }
 
@@ -449,7 +464,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function push<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPush<Instant>,
-  ): ReturnType<typeof prepareCustodyPush<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareCustodyPush(context, props);
   }
 
@@ -471,7 +486,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function press(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPress,
-  ): ReturnType<typeof custodyPress> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanCustody.IPreparedPress, IAutoMovieMotionError, null> {
     return custodyPress(context, props);
   }
 
@@ -521,7 +536,11 @@ export namespace AutoMovieMotionHumanCustody {
   export function toss<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IToss<Instant>,
-  ): ReturnType<typeof custodyToss<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return custodyToss<Instant>(context, props);
   }
 
@@ -559,7 +578,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function juggle<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IJuggle<Instant>,
-  ): ReturnType<typeof prepareCustodyJuggle<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareCustodyJuggle(context, props, ballistic);
   }
 
@@ -642,7 +661,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function held(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IHeld,
-  ): ReturnType<typeof custodyHeld> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanCustody.ICustody | null, IAutoMovieMotionError, null> {
     return custodyHeld(context, props);
   }
 
@@ -666,7 +685,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function mass(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMass,
-  ): ReturnType<typeof custodyMass> {
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     return custodyMass(context, props);
   }
 
@@ -703,7 +722,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function prepareCarry<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ICarry<Instant>,
-  ): ReturnType<typeof prepareCustodyCarry<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return prepareCustodyCarry(context, props);
   }
 
@@ -732,7 +751,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function place<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IPlace<Instant>,
-  ): ReturnType<typeof custodyPlace<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyPlace<Instant>(context, props);
   }
 
@@ -793,7 +812,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function give<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IGive<Instant>,
-  ): ReturnType<typeof custodyGive<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyGive<Instant>(context, props);
   }
 
@@ -835,7 +854,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function receive<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IReceive<Instant>,
-  ): ReturnType<typeof custodyReceive<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyReceive<Instant>(context, props);
   }
 
@@ -882,7 +901,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function move<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMove<Instant>,
-  ): ReturnType<typeof custodyMove<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyMove<Instant>(context, props);
   }
 
@@ -901,7 +920,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function mount<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IMount<Instant>,
-  ): ReturnType<typeof custodyMount<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyMount(context, props);
   }
 
@@ -984,7 +1003,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function regrip<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.IRegrip<Instant>,
-  ): ReturnType<typeof custodyRegrip<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyRegrip<Instant>(context, props);
   }
 
@@ -1064,7 +1083,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function prepareLaunch<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILaunch<Instant>,
-  ): ReturnType<typeof custodyLaunch> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyLaunch(context, props);
   }
 
@@ -1100,7 +1119,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function loose<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ILoose<Instant>,
-  ): ReturnType<typeof custodyLoose<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyLoose<Instant>(context, props);
   }
 
@@ -1131,7 +1150,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function tool(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCustody.ITool,
-  ): ReturnType<typeof custodyTool> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return custodyTool(context, props);
   }
 

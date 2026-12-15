@@ -302,7 +302,11 @@ export namespace AutoMovieMotionHumanBend {
   export function prepareSolveKeys(
     props: IFixed,
     keys: readonly ISolveKey[],
-  ): ReturnType<typeof prepareHumanBendSolveKeys> {
+  ): IAutoMovieResult<
+    (t: number) => IAutoMovieVector3 | undefined,
+    IAutoMovieMotionError,
+    ((t: number) => IAutoMovieVector3 | undefined) | null
+  > {
     return prepareHumanBendSolveKeys(props, keys, prepareArm);
   }
 

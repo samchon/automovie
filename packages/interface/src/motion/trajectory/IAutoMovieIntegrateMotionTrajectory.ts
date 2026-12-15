@@ -105,7 +105,9 @@ export namespace IAutoMovieIntegrateMotionTrajectory {
   > extends Omit<IFixedProps, "f"> {
     /** The rate or findings at the attempted time and state. */
     rate: (
-      ...args: Parameters<IProps["f"]>
+      t: number,
+      x: readonly number[],
+      q: IAutoMovieQuaternion | null,
     ) => IAutoMovieResult<IRate, Finding, null>;
   }
 

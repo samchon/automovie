@@ -172,7 +172,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rollerSkate(
     context: IAutoMovieMotionHumanActionContext<IRollerSkate>,
-  ): ReturnType<typeof vehicleRidingRollerSkate> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return vehicleRidingRollerSkate(context);
   }
 
@@ -185,7 +189,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function unicycle(
     context: IAutoMovieMotionHumanActionContext<IUnicycle>,
-  ): ReturnType<typeof vehicleRidingUnicycle> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return vehicleRidingUnicycle(context);
   }
 
@@ -199,7 +207,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function windsurf(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-  ): ReturnType<typeof vehicleRidingWindsurf> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return vehicleRidingWindsurf(context);
   }
 
@@ -213,7 +225,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function kitesurf(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-  ): ReturnType<typeof vehicleRidingKitesurf> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return vehicleRidingKitesurf(context);
   }
 
@@ -227,7 +243,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function waterSki(
     context: IAutoMovieMotionHumanActionContext<IWaterGlide>,
-  ): ReturnType<typeof vehicleRidingWaterSki> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return vehicleRidingWaterSki(context);
   }
 
@@ -240,7 +260,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rideElephant(
     context: IAutoMovieMotionHumanActionContext<ISeatRide>,
-  ): ReturnType<typeof vehicleRidingRideElephant> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return vehicleRidingRideElephant(context);
   }
 
@@ -255,7 +279,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rideMechanicalBull(
     context: IAutoMovieMotionHumanActionContext<IMechanicalBull>,
-  ): ReturnType<typeof vehicleRidingRideMechanicalBull> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return vehicleRidingRideMechanicalBull(context);
   }
 
@@ -271,7 +299,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rideMotorcycle(
     context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
-  ): ReturnType<typeof vehicleRidingRideMotorcycle> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return vehicleRidingRideMotorcycle(context);
   }
 
@@ -285,7 +317,11 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rideScooter(
     context: IAutoMovieMotionHumanActionContext<IHandlebarRide>,
-  ): ReturnType<typeof vehicleRidingRideScooter> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return vehicleRidingRideScooter(context);
   }
 
@@ -307,8 +343,16 @@ export namespace AutoMovieMotionHumanVehicleRiding {
    */
   export function rideSeated(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const fitted: ReturnType<typeof AutoMovieMotionHumanBase.seatedRide> = AutoMovieMotionHumanBase.seatedRide(
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    const fitted: IAutoMovieResult<
+      IAutoMovieMotionHumanBase.IPreparedSeatedRide,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanBase.IPreparedSeatedRide | null
+    > = AutoMovieMotionHumanBase.seatedRide(
       context,
       context.params,
     );

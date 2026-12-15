@@ -1,9 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
@@ -51,7 +53,7 @@ export namespace AutoMovieMotionHumanEntry {
   export function base(
     context: IAutoMovieMotionHumanActionContext,
     kinds: readonly IAutoMovieMotionHumanBase.Kind[],
-  ): ReturnType<typeof admitHumanEntryBase> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBase, IAutoMovieMotionError, null> {
     return admitHumanEntryBase(context, kinds);
   }
 
@@ -65,7 +67,7 @@ export namespace AutoMovieMotionHumanEntry {
   export function planted(
     context: IAutoMovieMotionHumanActionContext,
     sides: readonly AutoMovieHumanSide[] | undefined = undefined,
-  ): ReturnType<typeof admitHumanEntryPlanted> {
+  ): IAutoMovieResult<readonly AutoMovieHumanSide[], IAutoMovieMotionError, null> {
     return admitHumanEntryPlanted(context, sides);
   }
 
@@ -109,7 +111,7 @@ export namespace AutoMovieMotionHumanEntry {
   export function held(
     context: IAutoMovieMotionHumanActionContext,
     props: AutoMovieMotionHumanEntry.IHeld,
-  ): ReturnType<typeof admitHumanEntryHeld> {
+  ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
     return admitHumanEntryHeld(context, props);
   }
 
@@ -123,7 +125,7 @@ export namespace AutoMovieMotionHumanEntry {
   export function free(
     context: IAutoMovieMotionHumanActionContext,
     props: AutoMovieMotionHumanEntry.IFree,
-  ): ReturnType<typeof admitHumanEntryFreeHand> {
+  ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
     return admitHumanEntryFreeHand(context, props);
   }
 
@@ -137,7 +139,7 @@ export namespace AutoMovieMotionHumanEntry {
   export function partner(
     context: IAutoMovieMotionHumanActionContext,
     props: AutoMovieMotionHumanEntry.IPartner,
-  ): ReturnType<typeof requireHumanEntryPartner> {
+  ): IAutoMovieResult<string, IAutoMovieMotionError, null> {
     return requireHumanEntryPartner(context, props);
   }
 

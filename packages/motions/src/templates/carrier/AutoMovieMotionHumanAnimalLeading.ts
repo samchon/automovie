@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLeadAnimal,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareHumanAnimalLead } from "../../internal/animal-leading/prepareHumanAnimalLead";
@@ -25,7 +28,11 @@ export namespace AutoMovieMotionHumanAnimalLeading {
    */
   export function leadAnimal(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLeadAnimal>,
-  ): ReturnType<typeof prepareHumanAnimalLead> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanAnimalLead(context);
   }
 }

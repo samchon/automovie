@@ -1,3 +1,4 @@
+import type { IAutoMovieViewAxisJet } from "../../construction/chart/IAutoMovieViewAxisJet";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanFootSource } from "../construction/IAutoMovieHumanFootSource";
@@ -42,9 +43,7 @@ export namespace IAutoMovieHumanLegProximal {
   }
 
   /** The actual public axis's separately available frame derivatives. */
-  export type FrameJet = NonNullable<
-    ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>>
-  >;
+  export type FrameJet = IAutoMovieViewAxisJet.IJet;
 
   /** New proximal outward original, with its actual complete parent authority. */
   export interface IResult {

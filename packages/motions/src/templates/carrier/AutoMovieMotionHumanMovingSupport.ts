@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { movingSupportRide } from "../../internal/moving-support/movingSupportRide";
@@ -56,7 +59,11 @@ export namespace AutoMovieMotionHumanMovingSupport {
    */
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<ITransfer>,
-  ): ReturnType<typeof movingSupportSupportTransfer> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return movingSupportSupportTransfer(context);
   }
 
@@ -85,7 +92,11 @@ export namespace AutoMovieMotionHumanMovingSupport {
    */
   export function ride(
     context: IAutoMovieMotionHumanActionContext<IRide>,
-  ): ReturnType<typeof movingSupportRide> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return movingSupportRide(context);
   }
 }

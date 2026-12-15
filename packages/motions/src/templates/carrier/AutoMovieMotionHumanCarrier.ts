@@ -53,7 +53,11 @@ export namespace AutoMovieMotionHumanCarrier {
    */
   export function holdHandles(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHoldHandles>,
-  ): ReturnType<typeof HumanHoldHandles> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return HumanHoldHandles(context);
   }
 
@@ -77,7 +81,11 @@ export namespace AutoMovieMotionHumanCarrier {
    */
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupportTransfer>,
-  ): ReturnType<typeof carrierSupportTransfer> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return carrierSupportTransfer(context);
   }
 

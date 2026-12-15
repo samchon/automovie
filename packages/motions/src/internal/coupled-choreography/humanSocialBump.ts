@@ -1,19 +1,21 @@
-import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanSocial,
+} from "@automovie/interface";
 
 import type { HumanMutualPairRole } from "./HumanMutualPairRole";
-import type { IHumanSocialBumpParams } from "./IHumanSocialBumpParams";
 
 /**
  * A fist bump between two people: both perform `fistBump`. With `window`,
  * film seconds, the fists meet no earlier than its `from` and part at its
  * `to` (`motionMeeting.IWindow`).
  */
-export const humanSocialBump: IAutoMovieMotionHumanMutual<IHumanSocialBumpParams, HumanMutualPairRole> = {
+export const humanSocialBump: IAutoMovieMotionHumanMutual<IAutoMovieMotionHumanSocial.IBump, HumanMutualPairRole> = {
   name: "fistBump",
   roles: ["one", "other"],
   act: (
     role: HumanMutualPairRole,
-    params: IHumanSocialBumpParams,
+    params: IAutoMovieMotionHumanSocial.IBump,
     cast: Readonly<Record<HumanMutualPairRole, string>>,
   ): IAutoMovieMotionHumanMutual.IAct => ({
     name: "fistBump",

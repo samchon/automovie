@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTravelCar,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
@@ -27,7 +30,11 @@ export namespace AutoMovieMotionHumanCar {
    */
   export function getIn(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     const entry = AutoMovieMotionHumanBase.carEntry(context, context.params);
     if (!entry.success) return entry.value === null
       ? { ...entry, value: null }

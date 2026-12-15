@@ -1,7 +1,10 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { extendHumanAuthoringContext } from "../../../../internal/part-composition/extendHumanAuthoringContext";
@@ -28,8 +31,16 @@ import {
  * @example
  *   export function pressBell(
  *     context: IAutoMovieMotionHumanActionContext<{ bell: IAutoMovieMotionTarget }>,
- *   ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
- *     const timing: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"reach" | "press" | "release">> = AutoMovieMotionHumanPhases.sequenceResult(context, {
+ *   ): IAutoMovieResult<
+ *     IAutoMovieMotionHumanPrepared,
+ *     IAutoMovieMotionError,
+ *     IAutoMovieMotionHumanPrepared | null
+ *   > {
+ *     const timing: IAutoMovieResult<
+ *       IAutoMovieMotionHumanPhases<"start" | "reach" | "press" | "release" | "end">,
+ *       IAutoMovieMotionError,
+ *       null
+ *     > = AutoMovieMotionHumanPhases.sequenceResult(context, {
  *       phases: [
  *         { name: "reach", length: { type: "transport", reach: 0.5 }, event: false },
  *         { name: "press", length: 0.3, still: true },
@@ -37,8 +48,14 @@ import {
  *       ],
  *     });
  *     if (!timing.success) return timing;
- *     const phases: typeof timing.value = timing.value;
- *     const target: ReturnType<typeof AutoMovieMotionHumanFrame.of> = AutoMovieMotionHumanFrame.of(context, {
+ *     const phases: IAutoMovieMotionHumanPhases<
+ *       "start" | "reach" | "press" | "release" | "end"
+ *     > = timing.value;
+ *     const target: IAutoMovieResult<
+ *       IAutoMovieMotionFrameTarget,
+ *       IAutoMovieMotionError,
+ *       null
+ *     > = AutoMovieMotionHumanFrame.of(context, {
  *       target: context.params.bell,
  *       facing: "entry",
  *     });
@@ -122,7 +139,11 @@ export namespace AutoMovieMotionHumanAuthoring {
   export function prepareResult(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanAuthoring.IPrepareResult,
-  ): ReturnType<typeof prepareHumanAuthoringResult> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareHumanAuthoringResult(context, props);
   }
 

@@ -2,9 +2,11 @@ import type {
   AutoMovieHumanSex,
   AutoMovieHumanoidBone,
   IAutoMovieHumanBodyAnthropometry,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLimits,
   IAutoMoviePhysicalProfile,
+  IAutoMovieResult,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
@@ -41,7 +43,11 @@ export namespace AutoMovieMotionHumanBody {
     anthropometry?: IAutoMovieHumanBodyAnthropometry,
     sex?: AutoMovieHumanSex,
   ): IAutoMovieMotionHumanBody {
-    const prepared: ReturnType<typeof createResult> = createResult(
+    const prepared: IAutoMovieResult<
+      IAutoMovieMotionHumanBody,
+      IAutoMovieMotionError,
+      null
+    > = createResult(
       skeleton,
       profile,
       anthropometry,
@@ -66,7 +72,7 @@ export namespace AutoMovieMotionHumanBody {
     profile: IAutoMoviePhysicalProfile,
     anthropometry?: IAutoMovieHumanBodyAnthropometry,
     sex?: AutoMovieHumanSex,
-  ): ReturnType<typeof createHumanBody> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanBody, IAutoMovieMotionError, null> {
     return createHumanBody(skeleton, profile, anthropometry, sex);
   }
 

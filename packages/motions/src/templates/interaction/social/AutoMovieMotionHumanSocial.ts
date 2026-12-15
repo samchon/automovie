@@ -1,8 +1,16 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmWrestle,
   IAutoMovieMotionHumanCoupled,
+  IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanLexiconParams,
+  IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSocial,
+  IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionHumanTouch,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { hug as humanHug } from "../../../internal/coupled-choreography/hug";
@@ -54,7 +62,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["whisper"]
     >,
-  ): ReturnType<typeof humanSocialWhisper> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialWhisper(context);
   }
 
@@ -71,7 +83,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["cheekKiss"]
     >,
-  ): ReturnType<typeof humanSocialCheekKiss> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialCheekKiss(context);
   }
 
@@ -88,7 +104,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["foreheadKiss"]
     >,
-  ): ReturnType<typeof humanSocialForeheadKiss> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialForeheadKiss(context);
   }
 
@@ -107,7 +127,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["shoulderPat"]
     >,
-  ): ReturnType<typeof humanSocialShoulderPat> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialShoulderPat(context);
   }
 
@@ -124,7 +148,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["comfort"]
     >,
-  ): ReturnType<typeof humanSocialComfort> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialComfort(context);
   }
 
@@ -142,7 +170,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["fistBump"]
     >,
-  ): ReturnType<typeof humanSocialFistBump> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialFistBump(context);
   }
 
@@ -161,7 +193,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["lowFive"]
     >,
-  ): ReturnType<typeof humanSocialLowFive> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialLowFive(context);
   }
 
@@ -179,7 +215,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["pinkyPromise"]
     >,
-  ): ReturnType<typeof humanSocialPinkyPromise> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialPinkyPromise(context);
   }
 
@@ -198,7 +238,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["firmPress"]
     >,
-  ): ReturnType<typeof humanSocialFirmPress> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialFirmPress(context);
   }
 
@@ -218,7 +262,11 @@ export namespace AutoMovieMotionHumanSocial {
     context: IAutoMovieMotionHumanActionContext<
       IAutoMovieMotionHumanLexiconParams["social"]["flickOff"]
     >,
-  ): ReturnType<typeof humanSocialFlickOff> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanSocialFlickOff(context);
   }
 
@@ -231,7 +279,10 @@ export namespace AutoMovieMotionHumanSocial {
    * `touch`, which fits the arms and refuses an unreachable or obstructed
    * reach.
    */
-  export const hug: typeof humanHug = humanHug;
+  export const hug: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanTouch.IHold,
+    "one" | "other"
+  > = humanHug;
 
   /**
    * Two facing partners within arm's reach each rest the right palm on the
@@ -239,14 +290,20 @@ export namespace AutoMovieMotionHumanSocial {
    * their hands (Yahiro et al. 2026, https://doi.org/10.5100/jje.62.75).
    * Roles `one` and `other` both perform `touch`.
    */
-  export const shoulderClasp: typeof humanShoulderClasp = humanShoulderClasp;
+  export const shoulderClasp: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanTouch.IHold,
+    "one" | "other"
+  > = humanShoulderClasp;
 
   /**
    * A fist bump between two: roles `one` and `other` both perform
    * {@link fistBump}, registered as `fistBump`. With `window`, film seconds,
    * the fists meet no earlier than its `from` and part at its `to`.
    */
-  export const bump: typeof humanSocialBump = humanSocialBump;
+  export const bump: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanSocial.IBump,
+    "one" | "other"
+  > = humanSocialBump;
 
   /**
    * A toast: `host` and `guest` each bring the glass the right hand holds,
@@ -255,7 +312,10 @@ export namespace AutoMovieMotionHumanSocial {
    * the prop. Without `glasses` the toast is mimed and the fists meet;
    * `window` holds the clink over it as {@link bump}'s does.
    */
-  export const toast: typeof humanSocialToast = humanSocialToast;
+  export const toast: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanSocial.IToast,
+    "host" | "guest"
+  > = humanSocialToast;
 
   /**
    * A toast of four: `host` with `guest` and `third` with `fourth` clink at
@@ -263,22 +323,29 @@ export namespace AutoMovieMotionHumanSocial {
    * all four bring their glasses to that point (first pass: the four rims
    * overlap there).
    */
-  export const toastOfFour: typeof humanSocialToastOfFour =
-    humanSocialToastOfFour;
+  export const toastOfFour: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanSocial.IToastOfFour,
+    "host" | "guest" | "third" | "fourth"
+  > = humanSocialToastOfFour;
 
   /**
    * Rock, paper, scissors: roles `one` and `other` pump a fist three times on
    * one start (first pass: each performs `shakeFist` three times; the throw's
    * hand shape is not set).
    */
-  export const rockPaperScissors: typeof humanSocialRockPaperScissors =
-    humanSocialRockPaperScissors;
+  export const rockPaperScissors: IAutoMovieMotionHumanMutual<
+    object,
+    "one" | "other"
+  > = humanSocialRockPaperScissors;
 
   /**
    * Cast both seated roles of a tabletop bout. Each participant plays
    * {@link armWrestleRole}. Both actors share the authored clock, support faces and pin.
    */
-  export const armWrestle: typeof humanSocialArmWrestle = humanSocialArmWrestle;
+  export const armWrestle: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanSocial.IArmWrestle,
+    "one" | "other"
+  > = humanSocialArmWrestle;
 
   /**
    * Play one seated arm-wrestling role. Both elbows bear on the authored faces
@@ -291,7 +358,11 @@ export namespace AutoMovieMotionHumanSocial {
    */
   export function armWrestleRole(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanArmWrestle.IParams>,
-  ): ReturnType<typeof prepareArmWrestleRole> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareArmWrestleRole(context);
   }
 
@@ -300,8 +371,10 @@ export namespace AutoMovieMotionHumanSocial {
    * clasp through five small pumps at the handshake's 2.43 Hz (Tagne et al.
    * 2016); the thumbs' own play is not staged.
    */
-  export const thumbWrestle: typeof humanSocialThumbWrestle =
-    humanSocialThumbWrestle;
+  export const thumbWrestle: IAutoMovieMotionHumanMutual<
+    object,
+    "one" | "other"
+  > = humanSocialThumbWrestle;
 
   /**
    * One person carries another: the `bearer` performs `bearing` with the
@@ -310,7 +383,10 @@ export namespace AutoMovieMotionHumanSocial {
    * seconds, 2 when absent. A rescue, a piggyback, carrying a child or a
    * casualty.
    */
-  export const carry: typeof humanCoupledCarry = humanCoupledCarry;
+  export const carry: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanCoupled.ICarry,
+    "bearer" | "borne"
+  > = humanCoupledCarry;
 
   /**
    * Help someone up from the floor: the `helper` and the `helped` both
@@ -318,7 +394,10 @@ export namespace AutoMovieMotionHumanSocial {
    * wrist; the helped person rises through sitting and squatting to standing,
    * that hand bearing on the helper's palm until the feet bear alone.
    */
-  export const helpUp: typeof humanCoupledHelpUp = humanCoupledHelpUp;
+  export const helpUp: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanCoupled.IHelpUp,
+    IAutoMovieMotionHumanSupport.AssistRole
+  > = humanCoupledHelpUp;
 
   /**
    * One person walked between two helpers on their own feet, all three facing
@@ -327,8 +406,10 @@ export namespace AutoMovieMotionHumanSocial {
    * perform `supportingWalk`. All three walk at one shared speed for
    * `duration` seconds' distance (2 when absent).
    */
-  export const supportWalk: typeof humanCoupledSupportWalk =
-    humanCoupledSupportWalk;
+  export const supportWalk: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanCoupled.ISupportWalk,
+    "helper" | "second" | "helped"
+  > = humanCoupledSupportWalk;
 
   /**
    * The helped person's part of `supportWalk`: each arm drawn over its
@@ -358,7 +439,11 @@ export namespace AutoMovieMotionHumanSocial {
    */
   export function supportedWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoupled.ISupportedWalk>,
-  ): ReturnType<typeof humanCoupledSupportedWalk> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanCoupledSupportedWalk(context);
   }
 
@@ -388,7 +473,11 @@ export namespace AutoMovieMotionHumanSocial {
    */
   export function supportingWalk(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoupled.ISupportingWalk>,
-  ): ReturnType<typeof humanCoupledSupportingWalk> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return humanCoupledSupportingWalk(context);
   }
 
@@ -397,5 +486,8 @@ export namespace AutoMovieMotionHumanSocial {
    * `initiator` and the `receiver` each perform `grapple` with the scene, its
    * lead side, result and clock, and the other role as the partner.
    */
-  export const grappling: typeof humanCoupledGrappling = humanCoupledGrappling;
+  export const grappling: IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanGrapple.IScene,
+    IAutoMovieMotionHumanGrapple.Role
+  > = humanCoupledGrappling;
 }

@@ -1,6 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,7 +44,11 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function slideOnSurface(
     context: IAutoMovieMotionHumanActionContext<ISlide>,
-  ): ReturnType<typeof prepareTabletopMove> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareTabletopMove(context, "slide");
   }
 
@@ -52,7 +59,11 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function liftTwoHand(
     context: IAutoMovieMotionHumanActionContext<IVertical>,
-  ): ReturnType<typeof prepareTabletopMove> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareTabletopMove(context, "lift");
   }
 
@@ -63,7 +74,11 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function setDownTwoHand(
     context: IAutoMovieMotionHumanActionContext<IVertical>,
-  ): ReturnType<typeof prepareTabletopMove> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareTabletopMove(context, "lower");
   }
 
@@ -144,7 +159,11 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function carryHang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
-  ): ReturnType<typeof carryingCarryHang> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return carryingCarryHang(context);
   }
 
@@ -173,7 +192,11 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function turn(
     context: IAutoMovieMotionHumanActionContext<ITurn>,
-  ): ReturnType<typeof carryingTurn> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return carryingTurn(context);
   }
 
@@ -187,7 +210,11 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function carryBox(
     context: IAutoMovieMotionHumanActionContext<IRigidRow>,
-  ): ReturnType<typeof carryingCarryBox> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return carryingCarryBox(context);
   }
 
@@ -201,7 +228,11 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function carryTray(
     context: IAutoMovieMotionHumanActionContext<IRigidRow>,
-  ): ReturnType<typeof carryingCarryTray> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return carryingCarryTray(context);
   }
 
@@ -236,7 +267,11 @@ export namespace AutoMovieMotionHumanCarrying {
    */
   export function carry(
     context: IAutoMovieMotionHumanActionContext<IParams>,
-  ): ReturnType<typeof carryingCarry> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return carryingCarry(context);
   }
 }

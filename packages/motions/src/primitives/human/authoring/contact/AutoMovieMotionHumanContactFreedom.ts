@@ -65,7 +65,11 @@ export namespace AutoMovieMotionHumanContactFreedom {
    */
   export function prepareRotation(
     freedom?: IAutoMovieMotionContactFreedom,
-  ): ReturnType<typeof prepareResolvedContactFreedomRotation> {
+  ): IAutoMovieResult<
+    (asked: IAutoMovieQuaternion, hand: IAutoMovieQuaternion) => IAutoMovieQuaternion,
+    IAutoMovieMotionError,
+    null
+  > {
     return prepareResolvedContactFreedomRotation(freedom);
   }
 
@@ -82,7 +86,11 @@ export namespace AutoMovieMotionHumanContactFreedom {
     site: IAutoMovieVector3,
     asked: IAutoMovieQuaternion | undefined,
     freedom?: IAutoMovieMotionContactFreedom,
-  ): ReturnType<typeof prepareResolvedContactFreedomPoint> {
+  ): IAutoMovieResult<
+    (contact: IAutoMovieVector3, hand: IAutoMovieQuaternion) => IAutoMovieVector3,
+    IAutoMovieMotionError,
+    null
+  > {
     return prepareResolvedContactFreedomPoint(site, asked, freedom);
   }
 
@@ -97,7 +105,11 @@ export namespace AutoMovieMotionHumanContactFreedom {
    */
   export function turnAxis(
     freedom?: IAutoMovieMotionContactFreedom,
-  ): ReturnType<typeof readResolvedContactFreedomTurnAxis> {
+  ): IAutoMovieResult<
+    AutoMovieMotionHumanContactFreedom.ITurnAxis | undefined,
+    IAutoMovieMotionError,
+    null
+  > {
     return readResolvedContactFreedomTurnAxis(freedom);
   }
 
@@ -111,7 +123,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
    */
   export function residualAxes(
     freedom?: IAutoMovieMotionContactFreedom,
-  ): ReturnType<typeof readResolvedContactFreedomResidualAxes> {
+  ): IAutoMovieResult<readonly IAutoMovieVector3[] | undefined, IAutoMovieMotionError, null> {
     return readResolvedContactFreedomResidualAxes(freedom);
   }
 
@@ -125,7 +137,9 @@ export namespace AutoMovieMotionHumanContactFreedom {
    */
   export function prepareMirror(
     flip: (direction: IAutoMovieVector3) => IAutoMovieVector3,
-  ): ReturnType<typeof prepareResolvedContactFreedomMirror> {
+  ): (
+    freedom: IAutoMovieMotionContactFreedom,
+  ) => IAutoMovieResult<IAutoMovieMotionContactFreedom, IAutoMovieMotionError, null> {
     return prepareResolvedContactFreedomMirror(flip);
   }
 }

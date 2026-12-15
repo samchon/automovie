@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionFrame } from "../../construction/assembly/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieLoftViewSource } from "../../construction/chart/IAutoMovieLoftViewSource";
-import type { IAutoMovieViewAxis } from "../../construction/chart/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../construction/chart/IAutoMovieViewAxisJet";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 
@@ -37,9 +37,7 @@ export namespace IAutoMovieHumanHeadLipContact {
   }
 
   /** The actual axis owner's nullable analytic frame2 result. */
-  export type FrameJet = ReturnType<
-    NonNullable<IAutoMovieViewAxis.IAxis["jet"]>
-  >;
+  export type FrameJet = IAutoMovieViewAxisJet.IJet | null;
 
   /** One full native parent source, with explicit units and chart ownership. */
   export interface IContact {

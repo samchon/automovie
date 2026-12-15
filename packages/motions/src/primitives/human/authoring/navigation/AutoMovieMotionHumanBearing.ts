@@ -117,7 +117,11 @@ export namespace AutoMovieMotionHumanBearing {
   export function bear<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.IBear<Instant>,
-  ): ReturnType<typeof bearingBear<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return bearingBear<Instant>(context, props);
   }
 
@@ -243,7 +247,11 @@ export namespace AutoMovieMotionHumanBearing {
   export function couple<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBearing.ICouple<Instant>,
-  ): ReturnType<typeof motionHumanBearingCouple<Instant>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
     return motionHumanBearingCouple(context, props);
   }
 }

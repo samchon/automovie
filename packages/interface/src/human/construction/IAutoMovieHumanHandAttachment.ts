@@ -1,4 +1,6 @@
+import type { IAutoMovieLoftSectionFrame } from "../../construction/assembly/IAutoMovieLoftSectionFrame";
 import type { IAutoMovieLoftViewRead } from "../../construction/chart/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewAxisJet } from "../../construction/chart/IAutoMovieViewAxisJet";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
@@ -120,13 +122,13 @@ export namespace IAutoMovieHumanHandAttachment {
     /** Available physical source2, or the failure naming its actual absence. */
     jets: IAutoMovieResult<IAutoMovieLoftViewRead.IJets, IAutoMovieGeometryError, null>;
     /** Actual axis jets; absence remains absence. */
-    axisJet: ReturnType<NonNullable<IAutoMovieViewPart["axis"]["jet"]>> | null;
+    axisJet: IAutoMovieViewAxisJet.IJet | null;
     /** Positive means the point lies inside the actual parent section, mm. */
     margin: number;
   }
 
   /** The actual original section plane, before any loft or mesh. */
-  export type Frame = ReturnType<IAutoMovieViewPart["axis"]["at"]>;
+  export type Frame = IAutoMovieLoftSectionFrame;
 
   /**
    * A source-field boundary bracket; no absent parent coordinate becomes a

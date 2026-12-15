@@ -1,9 +1,13 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDuck,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { duckPrepareBowed } from "../../../../internal/duck/duckPrepareBowed";
@@ -97,7 +101,9 @@ export namespace AutoMovieMotionHumanDuck {
   export function prepareDepth(
     body: IAutoMovieMotionHumanBody,
     props: Pick<IAutoMovieMotionHumanDuck.IDepth, "posture" | "margin">,
-  ): ReturnType<typeof duckPrepareDepth> {
+  ): (
+    edge: IAutoMovieRigidTransform,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanDuck.IDuck, IAutoMovieMotionError, null> {
     return duckPrepareDepth(body, props);
   }
 
@@ -140,7 +146,7 @@ export namespace AutoMovieMotionHumanDuck {
   export function under<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDuck.IUnder<Instant>,
-  ): ReturnType<typeof duckUnder<Instant>> {
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return duckUnder<Instant>(context, props);
   }
 }

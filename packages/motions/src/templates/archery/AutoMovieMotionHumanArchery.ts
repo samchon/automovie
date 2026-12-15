@@ -1,7 +1,10 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionTarget,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { prepareArcheryDrawBow } from "../../internal/archery/human/prepareArcheryDrawBow";
@@ -177,7 +180,11 @@ export namespace AutoMovieMotionHumanArchery {
    */
   export function quiverDraw(
     context: IAutoMovieMotionHumanActionContext<IQuiverDraw>,
-  ): ReturnType<typeof prepareArcheryQuiverDraw> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareArcheryQuiverDraw(context);
   }
 
@@ -196,7 +203,11 @@ export namespace AutoMovieMotionHumanArchery {
    */
   export function nock(
     context: IAutoMovieMotionHumanActionContext<INock>,
-  ): ReturnType<typeof prepareArcheryNock> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareArcheryNock(context);
   }
 
@@ -218,7 +229,11 @@ export namespace AutoMovieMotionHumanArchery {
    */
   export function drawBow(
     context: IAutoMovieMotionHumanActionContext<IDrawBow>,
-  ): ReturnType<typeof prepareArcheryDrawBow> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareArcheryDrawBow(context);
   }
 
@@ -237,7 +252,11 @@ export namespace AutoMovieMotionHumanArchery {
    */
   export function loose(
     context: IAutoMovieMotionHumanActionContext<ILoose>,
-  ): ReturnType<typeof prepareArcheryLoose> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareArcheryLoose(context);
   }
 }

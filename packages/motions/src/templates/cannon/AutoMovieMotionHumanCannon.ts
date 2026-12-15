@@ -1,11 +1,14 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieChain,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionManner,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -420,7 +423,11 @@ export namespace AutoMovieMotionHumanCannon {
    */
   export function sponge(
     context: IAutoMovieMotionHumanActionContext<ISponge>,
-  ): ReturnType<typeof prepareCannonSponge> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCannonSponge(context);
   }
 
@@ -440,7 +447,11 @@ export namespace AutoMovieMotionHumanCannon {
    */
   export function load(
     context: IAutoMovieMotionHumanActionContext<ILoad>,
-  ): ReturnType<typeof prepareCannonLoad> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCannonLoad(context);
   }
 
@@ -459,7 +470,11 @@ export namespace AutoMovieMotionHumanCannon {
    */
   export function ram(
     context: IAutoMovieMotionHumanActionContext<IRam>,
-  ): ReturnType<typeof prepareCannonRam> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCannonRam(context);
   }
 
@@ -478,7 +493,11 @@ export namespace AutoMovieMotionHumanCannon {
    */
   export function prime(
     context: IAutoMovieMotionHumanActionContext<IPrime>,
-  ): ReturnType<typeof prepareCannonPrime> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCannonPrime(context);
   }
 
@@ -497,7 +516,11 @@ export namespace AutoMovieMotionHumanCannon {
    */
   export function point(
     context: IAutoMovieMotionHumanActionContext<IPoint>,
-  ): ReturnType<typeof prepareCannonPoint> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCannonPoint(context);
   }
 
@@ -518,7 +541,11 @@ export namespace AutoMovieMotionHumanCannon {
    */
   export function pullLanyard(
     context: IAutoMovieMotionHumanActionContext<IPullLanyard>,
-  ): ReturnType<typeof prepareCannonLanyardPull> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
     return prepareCannonLanyardPull(context);
   }
 

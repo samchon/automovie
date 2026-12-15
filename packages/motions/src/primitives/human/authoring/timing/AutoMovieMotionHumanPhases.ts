@@ -67,12 +67,17 @@ import { repeatHumanPhases } from "../../../../internal/phase-clock/repeatHumanP
  * the approach and the contact.
  *
  * @example
- *   const timing: ReturnType<typeof AutoMovieMotionHumanPhases.of> = AutoMovieMotionHumanPhases.of(context, {
+ *   const timing: IAutoMovieResult<
+ *     IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant>,
+ *     IAutoMovieMotionError,
+ *     null
+ *   > = AutoMovieMotionHumanPhases.of(context, {
  *     approach: { type: "transport", reach: 0.4 },
  *     hold: 0.5,
  *   });
  *   if (!timing.success) return timing;
- *   const phases: typeof timing.value = timing.value;
+ *   const phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant> =
+ *     timing.value;
  *   const contact: number = phases.time("contact"); // seconds from the start
  *   const halfway: number = phases.ratio("approach", "contact")(
  *     contact / 2,
@@ -109,7 +114,11 @@ export namespace AutoMovieMotionHumanPhases {
   export function of<Alias extends string = never>(
     context: IAutoMovieMotionHumanActionContext,
     spec: IAutoMovieMotionHumanPhases.ISpec<Alias>,
-  ): ReturnType<typeof prepareAuthoredHumanPhase<Alias>> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias>,
+    IAutoMovieMotionError,
+    null
+  > {
     return prepareAuthoredHumanPhase<Alias>(context, spec);
   }
 
@@ -256,7 +265,7 @@ export namespace AutoMovieMotionHumanPhases {
    */
   export function prepareProgress(
     props: Omit<IAutoMovieMotionHumanPhases.IProgress, "value">,
-  ): ReturnType<typeof prepareHumanPhaseProgress> {
+  ): IAutoMovieResult<(value: number) => number, IAutoMovieMotionError, null> {
     return prepareHumanPhaseProgress(props);
   }
 

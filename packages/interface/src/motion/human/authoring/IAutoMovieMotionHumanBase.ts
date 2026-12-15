@@ -909,6 +909,15 @@ export namespace IAutoMovieMotionHumanBase {
     base: IAutoMovieMotionHumanPreparedPart;
   }
 
+  /** The base part a refused car entry keeps, and its last second. */
+  export interface ICarEntryFallback {
+    /** Seconds through the end of the prepared base part. */
+    end: number;
+
+    /** The base part that carries the body from standing onto the seat. */
+    base: IAutoMovieMotionHumanPreparedPart;
+  }
+
   /** The phases and base of a seated ride on a moving support. */
   export interface IPreparedSeatedRide {
     /** The ride's clock: one fixed `riding` span from `start` to `end`. */

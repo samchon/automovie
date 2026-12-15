@@ -24,7 +24,11 @@ import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
 export function prepareBaseCarEntry(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTravelCar.IParams,
-): IAutoMovieResult<IAutoMovieMotionHumanBase.IPreparedCarEntry, IAutoMovieMotionError, ICarEntryFallback | null> {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanBase.IPreparedCarEntry,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBase.ICarEntryFallback | null
+> {
   const planned = readHumanValidation(context, () =>
     humanTravelCarGetIn.plan({ ...context, params: props }),
   );
@@ -64,9 +68,4 @@ export function prepareBaseCarEntry(
       : { ...timing, value: { base, end: motion.end } },
     result,
   );
-}
-
-interface ICarEntryFallback {
-  end: number;
-  base: IAutoMovieMotionHumanPreparedPart;
 }
