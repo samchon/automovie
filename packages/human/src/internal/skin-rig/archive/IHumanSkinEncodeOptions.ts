@@ -1,3 +1,5 @@
+import type { IHumanSkinSubStageProfile } from "../IHumanSkinSubStageProfile";
+
 /** Options controlling optional payload sections in a prepared skin archive. */
 export interface IHumanSkinEncodeOptions {
   /**
@@ -8,4 +10,11 @@ export interface IHumanSkinEncodeOptions {
    * material coordinates or surface locations.
    */
   readonly includeCoordinates?: boolean;
+
+  /**
+   * Optional bounded sub-stage profiling observer for archive packing
+   * (`planAndJson`, `writeTensors`, `digest`). Omission skips all timing and
+   * counter collection.
+   */
+  readonly onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }

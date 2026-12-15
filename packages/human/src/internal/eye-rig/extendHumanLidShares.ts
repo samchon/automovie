@@ -1,6 +1,7 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
+import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import type { IHumanLidRig } from "./IHumanLidRig";
 
@@ -24,6 +25,7 @@ export function extendHumanLidShares(
     "positions" | "indices" | "coordinates" | "owners"
   >,
   coincident: Int32Array,
+  harmonicProfile?: IHumanHarmonicProfile,
 ): void {
   const { positions, indices, coordinates, owners }: typeof mesh = mesh;
   // A fixed copy can appear after its host vertex in the weld order.
@@ -69,6 +71,7 @@ export function extendHumanLidShares(
     coincident,
     free,
     fixed,
+    harmonicProfile,
   );
   if (field === null) return;
   const { nodes, unknown, boundary, solve }: IHumanHarmonicField = field;

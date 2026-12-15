@@ -272,7 +272,12 @@ export function prepareHumanJawTargets(
     return out;
   }
 
-  const { jaw, positions, jawWeights, followers }: typeof input = input;
+  const { jaw, positions, jawWeights, followers, onSubStage, harmonicProfile }: typeof input = input;
+  const tStart: number = onSubStage === undefined ? 0 : performance.now();
+  const baseSolves: number = harmonicProfile?.solves ?? 0;
+  const baseIters: number = harmonicProfile?.iterations ?? 0;
+  let oralTransferApplies: number = 0;
+  let shapeCalls: number = 0;
   const rest: ArrayLike<number> = input.restPositions ?? positions;
   const { liningField, rimSides, mouth, lipContact }: typeof input = input;
   const { redistributeJaw }: typeof input = input;
@@ -529,6 +534,7 @@ export function prepareHumanJawTargets(
               carried[3 * v + a] = positions[3 * v + a]!;
           }
         }
+        if (onSubStage !== undefined) ++oralTransferApplies;
         transfer.apply(soft, placeTurn(1).apply);
         seal?.(soft);
       }
@@ -576,6 +582,7 @@ export function prepareHumanJawTargets(
     moved.sort((a: number, b: number): number => a - b);
     // The target's surface is the posed one, and its normals turn back by the
     // skinning's inverse (`prepareHumanSkinTargetShape`).
+    if (onSubStage !== undefined) ++shapeCalls;
     const stored: IHumanJawTargetShape = input.shape(shift, moved, {
       at: (v: number, out: number[]): void => {
         read(rest, v, point);
@@ -664,14 +671,33 @@ export function prepareHumanJawTargets(
           positions[i + 2]! + soft[i + 2]!,
         );
       }
+      if (onSubStage !== undefined) ++oralTransferApplies;
       field.apply(soft);
     }
     const moved: number[] = field ? vertices.filter((v: number): boolean => {
       const i: number = 3 * v;
       return Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >= SIGNIFICANT_SHIFT;
     }) : vertices;
+    if (onSubStage !== undefined) ++shapeCalls;
     face.push({ name: source.name, ...input.shape(soft, moved) });
     for (const v of vertices) soft.fill(0, 3 * v, 3 * v + 3);
+  }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceUnits",
+      subStage: "jawTargets",
+      milliseconds: performance.now() - tStart,
+      counts: {
+        articulationChannels: channels.length,
+        directFaceChannels: input.face?.length ?? 0,
+        articulationTargets: targets.length,
+        directFaceTargets: face.length,
+        oralTransferApplies,
+        harmonicSolves: (harmonicProfile?.solves ?? 0) - baseSolves,
+        harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - baseIters,
+        shapeCalls,
+      },
+    });
   }
   return { face, articulation: targets };
 }

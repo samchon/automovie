@@ -59,8 +59,9 @@ export function solveHumanVisemeTongues(input: {
   mouth: Pick<IAutoMovieHumanOralAnatomy, "edge" | "ridge" | "palate" | "cavity">;
   jaw: { position: readonly number[]; rotation: AutoMovieQuaternionTuple };
   jaws: readonly IHumanJawRig.IMotion[];
+  counts?: { signBoxes: number; lmIterations: number; reachCalls: number };
 }): IHumanVisemeTongue[] {
-  const { rig, tongue, mouth }: typeof input = input;
+  const { rig, tongue, mouth, counts }: typeof input = input;
   const read: (pose: IAutoMovieHumanTonguePose) => IAutoMovieHelperPose[] =
     humanTonguePosePrepare({
       skeleton: { id: "tongue", bones: [], helpers: rig.helpers },
@@ -181,6 +182,7 @@ export function solveHumanVisemeTongues(input: {
       },
     );
     function reach(values: readonly number[]): AutoMovieVector3Tuple {
+      if (counts !== undefined) counts.reachCalls += 1;
       const frames: Map<AutoMovieSkinJoint, IFrame> = place(
         jaw,
         read(pose(values)),
@@ -207,6 +209,7 @@ export function solveHumanVisemeTongues(input: {
           ...x.map((v: number): number => EFFORT * v),
         ];
       },
+      counts,
     );
     solved.push({
       viseme,
@@ -240,6 +243,7 @@ const EFFORT: number = 1e-4;
 function solveSignedControls(
   n: number,
   f: (x: readonly number[]) => number[],
+  counts?: { signBoxes: number; lmIterations: number; reachCalls: number },
 ): number[] {
   const origin: number[] = new Array<number>(n).fill(0);
   const residual: number[] = f(origin);
@@ -259,6 +263,7 @@ function solveSignedControls(
       );
     }
   for (let mask: number = 0; mask < AutoMovieCoreMath.pow(2, n); ++mask) {
+    if (counts !== undefined) counts.signBoxes += 1;
     const sign: number[] = Array.from(
       { length: n },
       (_: unknown, k: number): number => mask & (1 << k) ? -1 : 1,
@@ -274,6 +279,7 @@ function solveSignedControls(
         (s: number, k: number): number[] => derivatives[2 * k + Number(s < 0)]!,
       ),
       (x: readonly number[]): number[] => f(signed(x)),
+      counts,
     );
     if (cost < best) {
       best = cost;
@@ -299,6 +305,7 @@ function levenbergMarquardt(
   initial: number,
   first: number[][],
   f: (x: readonly number[]) => number[],
+  counts?: { signBoxes: number; lmIterations: number; reachCalls: number },
 ): [number[], number] {
   function clamp(v: number): number {
     return Math.max(0, Math.min(1, v));
@@ -309,6 +316,7 @@ function levenbergMarquardt(
   let c: number = initial;
   let lambda: number = 1e-3;
   for (let iteration: number = 0; iteration < 200; ++iteration) {
+    if (counts !== undefined) counts.lmIterations += 1;
     const columns: number[][] = x === origin ? first : [];
     for (let k: number = columns.length; k < n; ++k) {
       const up: number[] = [...x];

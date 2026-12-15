@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSkinSlotTables } from "../skin-rig/IHumanSkinSlotTables";
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import { packHumanSkinSlotWeights } from "../skin-rig/packHumanSkinSlotWeights";
 import { prepareHumanSkinSlotTables } from "../skin-rig/prepareHumanSkinSlotTables";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
@@ -30,9 +31,11 @@ import { appendHumanBodyWeightDenseRow } from "./appendHumanBodyWeightDenseRow";
 export function inpaintHumanBodyWeights(
   input: IHumanBodyWeightBinding,
   missing: readonly number[],
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
 ): void {
   const n: number = missing.length;
   if (n === 0) return;
+  const startTime: number = onSubStage === undefined ? 0 : performance.now();
   const {
     positions,
     indices,
@@ -412,5 +415,20 @@ export function inpaintHumanBodyWeights(
       weights,
       4 * v,
     );
+  }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "bodyTransfer",
+      subStage: "inpaint",
+      milliseconds: performance.now() - startTime,
+      counts: {
+        missingVertices: n,
+        activeVertices: activeCount,
+        triplets: tripLen,
+        csrEntries: csrLen,
+        boundaryJoints: solvedSlots.length,
+        factorEdges: edges.length,
+      },
+    });
   }
 }

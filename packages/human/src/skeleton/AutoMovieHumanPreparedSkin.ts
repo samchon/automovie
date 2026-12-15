@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
+import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanSkinEncodeOptions } from "../internal/skin-rig/archive/IHumanSkinEncodeOptions";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
@@ -27,6 +28,9 @@ export namespace AutoMovieHumanPreparedSkin {
 
   /** Options controlling optional payload sections in a prepared skin archive. */
   export type IEncodeOptions = IHumanSkinEncodeOptions;
+
+  /** Bounded opt-in sub-stage profiling entry for cold preparation and encoding. */
+  export type ISubStageProfile = IHumanSkinSubStageProfile;
 
   /** Partition stored preparations by this version before looking up an identity. */
   export const version: number = PREPARED_SKIN_VERSION;

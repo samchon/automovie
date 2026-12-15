@@ -5,8 +5,10 @@ import type {
 
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
+import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 import type { IHumanJawTargetRig } from "./IHumanJawTargetRig";
 import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
+import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import type { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 
 /** Face-unit donors and the recipient's material and joint binding. */
@@ -35,4 +37,6 @@ export interface IHumanJawTargetInput {
   lipContact?: (z: number) => number;
   followers: IHumanFaceUnitsFollowers | null;
   shape: ReturnType<typeof prepareHumanSkinTargetShape>;
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
+  harmonicProfile?: IHumanHarmonicProfile;
 }

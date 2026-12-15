@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSkinSlotTables } from "../skin-rig/IHumanSkinSlotTables";
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import { packHumanSkinSlotWeights } from "../skin-rig/packHumanSkinSlotWeights";
 import { prepareHumanSkinSlotTables } from "../skin-rig/prepareHumanSkinSlotTables";
 import { swapSkinJointSide } from "../skin-rig/swapSkinJointSide";
@@ -27,6 +28,7 @@ import { prepareHumanBodyWeightSlotQuery } from "./prepareHumanBodyWeightSlotQue
 export function transferHumanBodyWeights(
   input: IHumanBodyWeightBinding,
   enabled: readonly boolean[] = humanBodyTransferColumns(input.palette),
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
 ): void {
   const {
     positions,
@@ -76,12 +78,20 @@ export function transferHumanBodyWeights(
     paletteIndex,
     "hips",
   );
+  const queryCounts:
+    | { signedMeshCalls: number; kdSampleCalls: number }
+    | undefined =
+    onSubStage === undefined
+      ? undefined
+      : { signedMeshCalls: 0, kdSampleCalls: 0 };
   const query: ReturnType<typeof prepareHumanBodyWeightSlotQuery> =
     prepareHumanBodyWeightSlotQuery(
       HUMAN_BODY_WEIGHTS_HM08,
       input.jointPositions,
       Math.hypot(maxX - minX, maxY - minY, maxZ - minZ),
       sourceHeadSlot,
+      onSubStage,
+      queryCounts,
     );
   const rowScratch: IHumanBodyWeightSlotScratch = {
     values: new Float64Array(sourceCount),
@@ -96,9 +106,15 @@ export function transferHumanBodyWeights(
   const normal: AutoMovieVector3Tuple = [0, 0, 0];
   const missing: number[] = [];
   const largest: Float64Array = new Float64Array(5);
+  const tQuery: number = onSubStage === undefined ? 0 : performance.now();
+  let uniqueVertices: number = 0;
+  let eligibleVertices: number = 0;
+  let matchedVertices: number = 0;
+  let midlineVertices: number = 0;
 
   for (let v: number = 0; v < coincident.length; ++v) {
     if (coincident[v] !== v) continue;
+    if (onSubStage !== undefined) ++uniqueVertices;
     let eligible: boolean = true;
     let head: number = 0;
     const base4: number = 4 * v;
@@ -110,9 +126,11 @@ export function transferHumanBodyWeights(
       else eligible = false;
     }
     if (!eligible || head >= 1) continue;
+    if (onSubStage !== undefined) ++eligibleVertices;
     const pOff: number = 3 * v;
     const pz: number = positions[pOff + 2]!;
     const side: number = Math.sign(pz);
+    if (onSubStage !== undefined && side === 0) ++midlineVertices;
     const zDir: number = side < 0 ? -1 : 1;
     point[0] = positions[pOff]!;
     point[1] = positions[pOff + 1]!;
@@ -126,6 +144,7 @@ export function transferHumanBodyWeights(
       missing.push(v);
       continue;
     }
+    if (onSubStage !== undefined) ++matchedVertices;
     let mappedCount: number = 0;
     const rowValues: Float64Array = rowScratch.values;
     const rowUsed: Int32Array = rowScratch.used;
@@ -216,6 +235,23 @@ export function transferHumanBodyWeights(
       base4,
     );
   }
-  inpaintHumanBodyWeights(input, missing);
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "bodyTransfer",
+      subStage: "vertexQuery",
+      milliseconds: performance.now() - tQuery,
+      counts: {
+        totalVertices: coincident.length,
+        uniqueVertices,
+        eligibleVertices,
+        matchedVertices,
+        missingVertices: missing.length,
+        signedMeshCalls: queryCounts!.signedMeshCalls,
+        kdSampleCalls: queryCounts!.kdSampleCalls,
+        midlineVertices,
+      },
+    });
+  }
+  inpaintHumanBodyWeights(input, missing, onSubStage);
   // The consumer copies seam rows after it has split the helper families.
 }

@@ -73,7 +73,19 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
 export function prepareHumanLidTargets(
   input: IHumanLidTargetInput,
 ): IAutoMovieMeshMorphTarget[] {
-  const { rig, positions } = input;
+  const {
+    rig,
+    positions,
+    onSubStage,
+    harmonicProfile,
+  }: IHumanLidTargetInput = input;
+  const tStart: number = onSubStage === undefined ? 0 : performance.now();
+  const baseSolves: number = harmonicProfile?.solves ?? 0;
+  const baseIters: number = harmonicProfile?.iterations ?? 0;
+  let directTargets: number = 0;
+  let drivenTargets: number = 0;
+  let surfaceProjects: number = 0;
+  let surfaceExtends: number = 0;
   const vertexCount: number = positions.length / 3;
   const helpers: readonly IAutoMovieHelperBone[] = rig.helpers;
   const add: ReturnType<typeof AutoMovieCoreKinematics.prepareAddJointMotions> =
@@ -291,13 +303,16 @@ export function prepareHumanLidTargets(
           posed: [posed[0]!, posed[1]!, posed[2]!],
         });
       }
-      surface?.project(
-        samples,
-        radius,
-        closed ? 1 : closing / side.contact,
-        (upperAngle + lowerAngle) * Math.PI / 360,
-        direct,
-      );
+      if (surface !== undefined) {
+        if (onSubStage !== undefined) ++surfaceProjects;
+        surface.project(
+          samples,
+          radius,
+          closed ? 1 : closing / side.contact,
+          (upperAngle + lowerAngle) * Math.PI / 360,
+          direct,
+        );
+      }
 
       const moved: number[] = [];
       const back: number[] = [0, 0, 0];
@@ -352,6 +367,7 @@ export function prepareHumanLidTargets(
       for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
       targets.push(target);
       driven.push(target);
+      if (onSubStage !== undefined) ++drivenTargets;
       read.push(AutoMovieCoreSkinning.prepareMorphTargetWeights([target]));
     }
 
@@ -363,6 +379,7 @@ export function prepareHumanLidTargets(
       const name: string = `${channel}${suffix}`;
       const field: Map<number, AutoMovieVector3Tuple> = carried(name);
       if (surface !== undefined && field.size !== 0) {
+        if (onSubStage !== undefined) ++surfaceExtends;
         for (const [v, delta] of surface.extend(field)) {
           if (Math.hypot(delta[0], delta[1], delta[2]) > SIGNIFICANT_SHIFT) field.set(v, delta);
         }
@@ -382,6 +399,7 @@ export function prepareHumanLidTargets(
         };
         expressions.set(name, target);
         targets.push(target);
+        if (onSubStage !== undefined) ++directTargets;
       }
       for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
     }
@@ -521,6 +539,22 @@ export function prepareHumanLidTargets(
         curve: hat([angle(tight, side.lower)], 0, blinkLower),
       }],
     }, null, 0, [blink, squint]);
+  }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceUnits",
+      subStage: "lidTargets",
+      milliseconds: performance.now() - tStart,
+      counts: {
+        lidSides: rig.sides.length,
+        directTargets,
+        drivenTargets,
+        surfaceProjects,
+        surfaceExtends,
+        harmonicSolves: (harmonicProfile?.solves ?? 0) - baseSolves,
+        harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - baseIters,
+      },
+    });
   }
   return targets;
 }

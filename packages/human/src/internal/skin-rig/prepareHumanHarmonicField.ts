@@ -1,4 +1,5 @@
 import type { IHumanHarmonicField } from "./IHumanHarmonicField";
+import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
 
 /**
  * Prepare the skin's harmonic extension once for all scalar channels.
@@ -24,6 +25,7 @@ export function prepareHumanHarmonicField(
   coincident: Int32Array,
   free: Uint8Array,
   fixed?: ReadonlyMap<number, number>,
+  profile?: IHumanHarmonicProfile,
 ): IHumanHarmonicField | null {
   const vertexCount: number = positions.length / 3;
   // Cotangent weights of the edges touching a free node, summed per edge.
@@ -83,6 +85,11 @@ export function prepareHumanHarmonicField(
   if (n === 0) return null;
   const offsets: Int32Array = new Int32Array(n + 1);
   for (let i: number = 0; i < n; ++i) offsets[i + 1] = offsets[i]! + count[i]!;
+  if (profile !== undefined) {
+    profile.patches += 1;
+    profile.unknowns += n;
+    profile.edges += offsets[n]!;
+  }
   // A free neighbour by its unknown; a bound one by its node, as -1 - node.
   const neighbour: Int32Array = new Int32Array(offsets[n]!);
   const weight: Float64Array = new Float64Array(offsets[n]!);
@@ -118,6 +125,7 @@ export function prepareHumanHarmonicField(
     }
   }
   function solve(rhs: Float64Array): Float64Array {
+    if (profile !== undefined) profile.solves += 1;
     const x: Float64Array = new Float64Array(n);
     const r: Float64Array = rhs.slice();
     const z: Float64Array = new Float64Array(n);
@@ -132,6 +140,7 @@ export function prepareHumanHarmonicField(
     const q: Float64Array = new Float64Array(n);
     const tolerance: number = 1e-12 * scale;
     for (let iteration: number = 0; iteration < n; ++iteration) {
+      if (profile !== undefined) profile.iterations += 1;
       apply(p, q);
       let pq: number = 0;
       for (let i: number = 0; i < n; ++i) pq += p[i]! * q[i]!;

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import { HUMAN_FACE_UNITS_HM08 } from "./HUMAN_FACE_UNITS_HM08";
@@ -54,7 +55,11 @@ export function prepareHumanFaceUnitRegion(input: {
   rimSides: Int8Array;
   lipContact: (z: number) => number;
   landmarks: IAutoMovieHumanFaceLandmarks;
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }): IHumanFaceUnitsRegion {
+  const onSubStage: ((entry: IHumanSkinSubStageProfile) => void) | undefined =
+    input.onSubStage;
+  const tWarp: number = onSubStage === undefined ? 0 : performance.now();
   const units: IHumanFaceUnits = decodeHumanFaceUnits(HUMAN_FACE_UNITS_HM08);
   const metres = (p: readonly number[], side: 1 | -1): number[] => [
     p[0]! / 1000,
@@ -218,19 +223,46 @@ export function prepareHumanFaceUnitRegion(input: {
     vertices.push(v);
     classes.push(c);
   }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceBinding",
+      subStage: "tpsWarpAndClassify",
+      milliseconds: performance.now() - tWarp,
+      counts: {
+        hm08Vertices: units.vertexCount,
+        faceVertices: vertices.length,
+        liningVertices: lining.length,
+        rimVertices: rims.length,
+      },
+    });
+  }
   // Two subdivisions leave quads of about 2 mm, inside the binding's 32
   // closest samples, so what turns remain at their edges are averaged away.
+  const tSub: number = onSubStage === undefined ? 0 : performance.now();
   const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
     units,
     warped,
     2,
   );
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceBinding",
+      subStage: "subdivide",
+      milliseconds: performance.now() - tSub,
+      counts: {
+        subdividedVertices: subdivision.vertexCount,
+        subdividedQuads: subdivision.quads.length / 4,
+        stencilEntries: subdivision.stencilStarts[subdivision.vertexCount]!,
+      },
+    });
+  }
   const binding: IHumanFaceUnitsBinding = bindHumanFaceUnits(
     units,
     subdivision,
     input.positions,
     Int32Array.from(vertices),
     Uint8Array.from(classes),
+    onSubStage,
   );
   return {
     units,

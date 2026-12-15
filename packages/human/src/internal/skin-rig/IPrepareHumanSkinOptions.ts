@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanContactRunner } from "../self-contact/IHumanContactRunner";
+import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 /** Inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
@@ -37,6 +38,16 @@ export interface IPrepareHumanSkinOptions {
    * excluded from the next stage. Errors propagate. Cache hits run no stages.
    */
   onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
+
+  /**
+   * Optional bounded sub-stage profiling observer for cold preparation hot
+   * loops (`weights`, `weld`, `bodyTransfer`, `bodyWeights`, `faceBinding`,
+   * `lining`, `faceUnits`, `model`). Emits aggregated sub-stage timings and
+   * repeated-work counters only when supplied; observer work is excluded from
+   * parent stage clocks and function-valued options are omitted from content
+   * hashing.
+   */
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 
   /**
    * Report each operation as cold contact preparation enters it. Joint

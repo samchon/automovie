@@ -1,5 +1,6 @@
 import { AutoMovieCoreMath } from "@automovie/core";
 
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import type { IHumanFaceUnitsGrid } from "./IHumanFaceUnitsGrid";
@@ -98,7 +99,9 @@ export function bindHumanFaceUnits(
   points: ArrayLike<number>,
   vertices: Int32Array,
   classes: Uint8Array,
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
 ): IHumanFaceUnitsBinding {
+  const tSamples: number = onSubStage === undefined ? 0 : performance.now();
   const SPACING: number = 0.001;
   const NEIGHBOURS: number = 32;
   const TIE: number = 1e-18;
@@ -275,6 +278,24 @@ export function bindHumanFaceUnits(
       }
     }
   }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceBinding",
+      subStage: "bindSamples",
+      milliseconds: performance.now() - tSamples,
+      counts: {
+        quads: quadCount,
+        samples: sampleCount,
+      },
+    });
+  }
+  const tQuery: number = onSubStage === undefined ? 0 : performance.now();
+  let poolBuilds: number = 0;
+  let poolHits: number = 0;
+  let gatherCellsVisited: number = 0;
+  let gatherSamplesTested: number = 0;
+  let poolSortKeys: number = 0;
+  let eigenSolves: number = 0;
 
   // A power of two above every sample's index, so a distance in nanometres
   // times it plus the index stays an exact float64 below 2^53 for any
@@ -398,8 +419,10 @@ export function bindHumanFaceUnits(
     let size: number = 0;
 
     const visit = (i: number, j: number, k: number): void => {
+      if (onSubStage !== undefined) ++gatherCellsVisited;
       const key: number = (i * d1 + j) * d2 + k;
       const end: number = starts[key + 1]!;
+      if (onSubStage !== undefined) gatherSamplesTested += end - starts[key]!;
       for (let q: number = starts[key]!; q < end; ++q) {
         const s: number = items[q]!;
         const sOff: number = 3 * s;
@@ -491,7 +514,11 @@ export function bindHumanFaceUnits(
     const key: number =
       ((ix + 4096) * 8192 + (iy + 4096)) * 8192 + (iz + 4096);
     const known: IHumanFaceUnitsPool | null | undefined = grid.pools.get(key);
-    if (known !== undefined) return known;
+    if (known !== undefined) {
+      if (onSubStage !== undefined) ++poolHits;
+      return known;
+    }
+    if (onSubStage !== undefined) ++poolBuilds;
     const cx: number = grid.lo[0]! + (ix + 0.5) * cell;
     const cy: number = grid.lo[1]! + (iy + 0.5) * cell;
     const cz: number = grid.lo[2]! + (iz + 0.5) * cell;
@@ -517,6 +544,7 @@ export function bindHumanFaceUnits(
       if (fd <= limit)
         keys[kept++] = Math.floor(fd * 1e9) * sampleSpan + foundSamples[i]!;
     }
+    if (onSubStage !== undefined) poolSortKeys += kept;
     keys.sort();
     const members: Int32Array = new Int32Array(kept);
     const distances: Float64Array = new Float64Array(kept);
@@ -680,6 +708,7 @@ export function bindHumanFaceUnits(
         }
         // The covariance is positive semidefinite: its largest two eigenpairs
         // span the support's tangent plane.
+        if (onSubStage !== undefined) ++eigenSolves;
         eigenSymmetric3x3(
           c00,
           c01,
@@ -753,6 +782,24 @@ export function bindHumanFaceUnits(
     }
   }
   starts[count] = outLen;
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceBinding",
+      subStage: "bindQuery",
+      milliseconds: performance.now() - tQuery,
+      counts: {
+        vertices: count,
+        classGrids: grids.size,
+        poolBuilds,
+        poolHits,
+        gatherCellsVisited,
+        gatherSamplesTested,
+        poolSortKeys,
+        eigenSolves,
+        outputEntries: outLen,
+      },
+    });
+  }
   return {
     vertices,
     starts,

@@ -7,6 +7,7 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
+import type { IHumanSkinSubStageProfile } from "../IHumanSkinSubStageProfile";
 import type { IHumanSkinEncodeOptions } from "./IHumanSkinEncodeOptions";
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
@@ -40,6 +41,9 @@ export function encodeHumanSkin(
   const envelope: number = 8 + 32;
   if (!Number.isSafeInteger(maximumBytes) || maximumBytes < envelope)
     throw new Error("Prepared skin exceeds byte budget");
+  const onSubStage: ((entry: IHumanSkinSubStageProfile) => void) | undefined =
+    options?.onSubStage;
+  const tPlan: number = onSubStage === undefined ? 0 : performance.now();
   const bodyMesh: IAutoMovieMesh = unwrapMeshForEncode(prepared.bodyMesh);
   const eyeMeshes: IAutoMovieHumanPreparedSkinEye[] = prepared.eyeMeshes.map(
     (eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieHumanPreparedSkinEye => ({
@@ -136,6 +140,45 @@ export function encodeHumanSkin(
   const total: number = envelope + length + size;
   if (total > maximumBytes)
     throw new Error("Prepared skin exceeds byte budget");
+  if (onSubStage !== undefined) {
+    let u16NormTensors: number = 0;
+    let oct16Tensors: number = 0;
+    let snorm16Tensors: number = 0;
+    let colorTensors: number = 0;
+    let directCopyTensors: number = 0;
+    let scalarLoopTensors: number = 0;
+    for (const planned of entries) {
+      if (planned.encoding === "u16-norm") ++u16NormTensors;
+      else if (planned.encoding === "oct16") ++oct16Tensors;
+      else if (planned.encoding === "snorm16-2") ++snorm16Tensors;
+      else if (
+        planned.encoding === "u8-norm" ||
+        planned.encoding === "sparse-u8-rgb"
+      )
+        ++colorTensors;
+      else if (copiesMatching(planned.dtype, planned.field))
+        ++directCopyTensors;
+      else ++scalarLoopTensors;
+    }
+    onSubStage({
+      stage: "encode",
+      subStage: "planAndJson",
+      milliseconds: performance.now() - tPlan,
+      counts: {
+        tensors: entries.length,
+        headerBytes: length,
+        payloadBytes: size,
+        u16NormTensors,
+        oct16Tensors,
+        snorm16Tensors,
+        colorTensors,
+        directCopyTensors,
+        scalarLoopTensors,
+      },
+    });
+  }
+  const tWrite: number = onSubStage === undefined ? 0 : performance.now();
+  let totalElements: number = 0;
   const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(total);
   const view: DataView = new DataView(bytes.buffer);
   view.setBigUint64(0, BigInt(length), true);
@@ -143,6 +186,7 @@ export function encodeHumanSkin(
   bytes.fill(0x20, 8 + header.length, 8 + length);
   let offset: number = 8 + length;
   for (const planned of entries) {
+    if (onSubStage !== undefined) totalElements += planned.length;
     offset += (8 - (offset % 8)) % 8;
     const field: ArrayLike<number | null> = planned.field;
     const count: number = planned.length;
@@ -243,7 +287,31 @@ export function encodeHumanSkin(
       offset += element;
     }
   }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "encode",
+      subStage: "writeTensors",
+      milliseconds: performance.now() - tWrite,
+      counts: {
+        tensors: entries.length,
+        payloadBytes: size,
+        totalElements,
+      },
+    });
+  }
+  const tDigest: number = onSubStage === undefined ? 0 : performance.now();
   bytes.set(digestHumanSkinArchive(bytes.subarray(0, offset)), offset);
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "encode",
+      subStage: "digest",
+      milliseconds: performance.now() - tDigest,
+      counts: {
+        hashedBytes: offset,
+        sha256Blocks: Math.floor(offset / 64),
+      },
+    });
+  }
   return bytes;
 }
 

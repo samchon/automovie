@@ -5,6 +5,7 @@ import type {
 
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
+import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import { HUMAN_LID_LAW } from "./HUMAN_LID_LAW";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
@@ -38,6 +39,7 @@ export function prepareHumanLidSurface(
     "positions" | "indices" | "coordinates" | "owners">,
   boundary: ReadonlyMap<number, number>,
   coincident: Int32Array,
+  harmonicProfile?: IHumanHarmonicProfile,
 ): IHumanLidRig.ISide["surface"] {
   const margins: IHumanLidRig.ISide["margins"] = side.margins;
   if (margins === undefined || mesh.indices.length === 0) return undefined;
@@ -118,6 +120,7 @@ export function prepareHumanLidSurface(
     coincident,
     free,
     fixed,
+    harmonicProfile,
   );
   if (field !== null)
     for (const key of ["spread", "turn"] as const) {
@@ -137,6 +140,7 @@ export function prepareHumanLidSurface(
     coincident,
     skin,
     fixed,
+    harmonicProfile,
   );
   for (const v of face.keys())
     if (cheek === null || cheek.unknown[coincident[v]!]! < 0) face.delete(v);

@@ -6,6 +6,7 @@ import type {
   IAutoMovieSignedMeshQueryHit,
 } from "@automovie/interface";
 
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
@@ -27,11 +28,14 @@ export function prepareHumanBodyWeightSlotQuery(
   target: ReadonlyMap<AutoMovieSkinJoint, AutoMovieVector3Tuple>,
   diagonal: number,
   excludedSlot: number = -1,
+  onSubStage?: (entry: IHumanSkinSubStageProfile) => void,
+  queryCounts?: { signedMeshCalls: number; kdSampleCalls: number },
 ): (
   point: AutoMovieVector3Tuple,
   normal: AutoMovieVector3Tuple,
   scratch: IHumanBodyWeightSlotScratch,
 ) => boolean {
+  const t0: number = onSubStage === undefined ? 0 : performance.now();
   const from: AutoMovieVector3Tuple[] = [];
   const to: AutoMovieVector3Tuple[] = [];
   for (const bone of source.palette) {
@@ -61,9 +65,33 @@ export function prepareHumanBodyWeightSlotQuery(
     positions[i + 1] = mapped[1]!;
     positions[i + 2] = mapped[2]!;
   }
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "bodyTransfer",
+      subStage: "tpsAndDecode",
+      milliseconds: performance.now() - t0,
+      counts: {
+        landmarks: from.length,
+        donorVertices: original.length / 3,
+        donorTriangles: indices.length / 3,
+      },
+    });
+  }
+  const tMesh: number = onSubStage === undefined ? 0 : performance.now();
   const mesh: IAutoMovieMesh = AutoMovieCoreGeometry.meshOf(positions, indices);
   const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
     AutoMovieCoreGeometry.createSignedMeshQuery(mesh, { boundary: "open" });
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "bodyTransfer",
+      subStage: "signedMeshBuild",
+      milliseconds: performance.now() - tMesh,
+      counts: {
+        donorVertices: positions.length / 3,
+        donorTriangles: indices.length / 3,
+      },
+    });
+  }
   const normals: number[] = mesh.normals!;
   function affinity(vertex: number, normal: AutoMovieVector3Tuple): number {
     const i: number = 3 * vertex;
@@ -92,6 +120,7 @@ export function prepareHumanBodyWeightSlotQuery(
     }
     scratch.count = count;
   }
+  const tKd: number = onSubStage === undefined ? 0 : performance.now();
   const sample: (
     point: AutoMovieVector3Tuple,
     row: IHumanBodyWeightSlotScratch,
@@ -101,6 +130,16 @@ export function prepareHumanBodyWeightSlotQuery(
     add,
     affinity,
   );
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "bodyTransfer",
+      subStage: "kdTreeBuild",
+      milliseconds: performance.now() - tKd,
+      counts: {
+        donorVertices: positions.length / 3,
+      },
+    });
+  }
   return (
     point: AutoMovieVector3Tuple,
     normal: AutoMovieVector3Tuple,
@@ -110,6 +149,7 @@ export function prepareHumanBodyWeightSlotQuery(
     const used: Int32Array = scratch.used;
     for (let i: number = 0; i < scratch.count; ++i) values[used[i]!] = 0;
     scratch.count = 0;
+    if (queryCounts !== undefined) queryCounts.signedMeshCalls += 1;
     const hit: IAutoMovieSignedMeshQueryHit = nearest(point);
     if (
       hit.distance > limit ||
@@ -119,6 +159,7 @@ export function prepareHumanBodyWeightSlotQuery(
         cosine
     )
       return false;
+    if (queryCounts !== undefined) queryCounts.kdSampleCalls += 1;
     sample(point, scratch, normal);
     return scratch.count > 0;
   };
