@@ -309,7 +309,7 @@ describe("AutoMovieCoreSchedule.prepareEvaluate", (): void => {
     const evaluate: ReturnType<typeof AutoMovieCoreSchedule.prepareEvaluate> =
       AutoMovieCoreSchedule.prepareEvaluate(schedule("a"));
     assert.equal(lists, 1);
-    assert.ok(subjects >= 5, "every entry's subject is placed");
+    assert.equal(subjects, 5, "each entry's subject is placed once");
     subjects = 0;
     lists = 0;
     const answers: Record<number, [number[][], Record<string, unknown>]> = {
@@ -326,6 +326,125 @@ describe("AutoMovieCoreSchedule.prepareEvaluate", (): void => {
       read(AutoMovieCoreSchedule.prepareEvaluate(schedule("c"))(2)),
       [[], { a: "turn", b: "dodge", c: "nod" }],
     );
+  });
+
+  /**
+   * Preparation reads each entry's subject, start and end once. A sample reads
+   * no span again, checks the state of each entry already ended and may read a
+   * published state once more. The answer is the same however the entries are
+   * supplied and whatever order the times are read in.
+   *
+   * Schedule, by start: a [0, 10] long, b [1, 2], a [2, 3], c [3, 4], b [3, 5],
+   * b [4, 5], c [6, 7], a [8, 9]. The long entry stays active over every
+   * later start. Both b entries ending at 5 tie, so the later index wins. An
+   * entry whose end precedes its start ends without ever running, so the
+   * reader cannot stop at a future start before it.
+   */
+  test("captures spans once and evaluates long overlaps, ties and every order", (): void => {
+    let subjects: number = 0;
+    let spans: number = 0;
+    let states: number = 0;
+    function entry(
+      index: number,
+      subject: string,
+      start: number,
+      end: number,
+      state: string,
+    ): IAutoMovieScheduleEntry {
+      return {
+        index,
+        get subject(): string {
+          ++subjects;
+          return subject;
+        },
+        intent: { subject, capability: "act" },
+        get start(): number {
+          ++spans;
+          return start;
+        },
+        get end(): number {
+          ++spans;
+          return end;
+        },
+        get state(): string {
+          ++states;
+          return state;
+        },
+      };
+    }
+    const authored: [string, number, number, string][] = [
+      ["a", 0, 10, "long"],
+      ["b", 1, 2, "b1"],
+      ["a", 2, 3, "a2"],
+      ["c", 3, 4, "c3"],
+      ["b", 3, 5, "b4"],
+      ["b", 4, 5, "b5"],
+      ["c", 6, 7, "c6"],
+      ["a", 8, 9, "a8"],
+    ];
+    const ends: number[] = authored.map(([, , end]): number => end);
+    // Each time with its active [index, local, ratio] triples and states.
+    const answers: [number, number[][], Record<string, string>][] = [
+      [0.5, [[0, 0.5, 0.5 / 10]], {}],
+      [2.5, [[0, 2.5, 2.5 / 10], [2, 0.5, 0.5]], { b: "b1" }],
+      [4.5, [[0, 4.5, 4.5 / 10], [4, 1.5, 0.75], [5, 0.5, 0.5]], { a: "a2", b: "b1", c: "c3" }],
+      [5, [[0, 5, 5 / 10]], { a: "a2", b: "b5", c: "c3" }],
+      [7, [[0, 7, 7 / 10]], { a: "a2", b: "b5", c: "c6" }],
+      [9.5, [[0, 9.5, 9.5 / 10]], { a: "a8", b: "b5", c: "c6" }],
+    ];
+    for (const reversed of [false, true]) {
+      const indices: number[] = authored.map((_, index: number): number => index);
+      if (reversed) indices.reverse();
+      subjects = 0;
+      spans = 0;
+      const evaluate: ReturnType<typeof AutoMovieCoreSchedule.prepareEvaluate> =
+        AutoMovieCoreSchedule.prepareEvaluate({
+          entries: indices.map((index: number): IAutoMovieScheduleEntry => {
+            const [subject, start, end, state] = authored[index]!;
+            return entry(index, subject, start, end, state);
+          }),
+          end: 10,
+        });
+      assert.equal(subjects, authored.length, "one subject read per entry");
+      assert.equal(spans, 2 * authored.length, "one start and one end read per entry");
+      subjects = 0;
+      spans = 0;
+      for (const [t, active, expected] of [...answers].reverse().concat(answers)) {
+        states = 0;
+        const instant: IAutoMovieEvaluateSchedule.IInstant = evaluate(t);
+        const order: number[][] = reversed ? [...active].reverse() : active;
+        assert.deepEqual(
+          instant.active.map(
+            ({ entry: { index }, local, ratio }: IAutoMovieEvaluateSchedule.IActive): number[] =>
+              [index, local, ratio],
+          ),
+          order,
+          `${reversed ? "reversed" : "ordered"} active at ${t} s`,
+        );
+        assert.deepEqual(instant.states, expected, `${reversed ? "reversed" : "ordered"} states at ${t} s`);
+        // Every ended entry's state is checked; a published state may be read
+        // once more for its value.
+        const ended: number = ends.filter((end: number): boolean => end <= t).length;
+        const published: number = Object.keys(expected).length;
+        assert.ok(
+          ended <= states && states <= ended + published,
+          `${states} state reads for ${ended} ended entries at ${t} s`,
+        );
+      }
+      assert.equal(subjects, 0, "samples read no subject");
+      assert.equal(spans, 0, "samples read no span");
+    }
+
+    const backward: ReturnType<typeof AutoMovieCoreSchedule.prepareEvaluate> =
+      AutoMovieCoreSchedule.prepareEvaluate({
+        entries: [
+          entry(0, "a", 0, 1, "a0"),
+          entry(1, "b", 5, 1, "b-back"),
+          entry(2, "a", 6, 7, "a6"),
+        ],
+        end: 7,
+      });
+    assert.deepEqual(backward(2), { time: 2, active: [], states: { a: "a0", b: "b-back" } });
   });
 });
 
