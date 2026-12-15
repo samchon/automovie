@@ -1,10 +1,10 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
-  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanArmJacobian,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
@@ -59,30 +59,30 @@ export function prepareReadHumanArmTrajectorySiteError(
     const riding: number | undefined = site.on?.arm;
     const arms: number[] =
       riding !== undefined && riding !== a ? [a, riding] : [a];
-    const variables: IVariable[] = arms.flatMap((arm: number): IVariable[] =>
-      c.free[arm]!.map(
-        (coordinate: number, f: number): IVariable => ({
-          arm,
-          coordinate,
-          index: index(arm, k, f),
-        }),
-      ),
-    );
+    const variables: IVariables[] = arms.map((arm: number): IVariables => ({
+      arm,
+      coordinates: c.free[arm]!,
+      indices: c.free[arm]!.map((_: number, f: number): number => index(arm, k, f)),
+      resolve: prepareResolveHumanArmChain(c.setups[arm]!)(c.frames[arm]![k]!),
+    }));
     return (
       placed: IHumanArmTrajectoryModelEvaluation["placed"],
       x: readonly (readonly (readonly number[])[])[],
     ): IHumanArmTrajectorySiteErrorReading => {
-      const base: IValue = value(placed, x);
+      const base: IValue = value(placed);
       const idx: number[] = [];
       const excessRow: number[] = [];
       const offsetRows: number[][] = base.offsets.map((): number[] => []);
-      for (const variable of variables) {
-        const moved: IValue = value(placed, x, variable);
-        idx.push(variable.index);
-        excessRow.push((moved.excess - base.excess) / EPSILON);
-        moved.offsets.forEach((o: number, i: number): void => {
-          offsetRows[i]!.push((o - base.offsets[i]!) / EPSILON);
-        });
+      for (const { arm, coordinates, indices, resolve } of variables) {
+        const move: ReturnType<typeof resolve.prepareDifference> =
+          resolve.prepareDifference(x[arm]![k]!, placed[arm]![k]!);
+        for (let f: number = 0; f < coordinates.length; ++f) {
+          const moved: IValue = value(placed, arm, move(coordinates[f]!, EPSILON));
+          idx.push(indices[f]!);
+          excessRow.push((moved.excess - base.excess) / EPSILON);
+          for (let i: number = 0; i < moved.offsets.length; ++i)
+            offsetRows[i]!.push((moved.offsets[i]! - base.offsets[i]!) / EPSILON);
+        }
       }
       return {
         excess: base.excess,
@@ -111,12 +111,13 @@ interface IValue {
 }
 
 /**
- * A free coordinate of an arm at the waypoint, as the convex model indexes it.
+ * Free coordinates and their convex columns for one moving chain.
  */
-interface IVariable {
+interface IVariables {
   arm: number;
-  coordinate: number;
-  index: number;
+  coordinates: readonly number[];
+  indices: readonly number[];
+  resolve: ReturnType<ReturnType<typeof prepareResolveHumanArmChain>>;
 }
 
 /**
@@ -133,8 +134,8 @@ function prepareValue(
   site: IHumanArmTrajectoryModelSite,
 ) => (
   placed: IHumanArmTrajectoryModelEvaluation["placed"],
-  x: readonly (readonly (readonly number[])[])[],
-  variable?: IVariable,
+  arm?: number,
+  moved?: IAutoMovieMotionHumanArmJacobian.IChain,
 ) => IValue {
   const locatedAt: ReturnType<typeof humanArmTrajectoryPairsPrepareLocated> =
     humanArmTrajectoryPairsPrepareLocated(c, a);
@@ -143,8 +144,8 @@ function prepareValue(
     site: IHumanArmTrajectoryModelSite,
   ): ((
     placed: IHumanArmTrajectoryModelEvaluation["placed"],
-    x: readonly (readonly (readonly number[])[])[],
-    variable?: IVariable,
+    arm?: number,
+    moved?: IAutoMovieMotionHumanArmJacobian.IChain,
   ) => IValue) => {
     const located: ReturnType<typeof locatedAt> = locatedAt(k, site);
     const pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad> =
@@ -154,31 +155,13 @@ function prepareValue(
       site.on === undefined ? c.normals[a]![k] : undefined;
     const fixedAxes: readonly IAutoMovieVector3[] | undefined =
       fixedNormal === undefined ? undefined : humanArmTrajectoryPairsTangents(fixedNormal);
-    // The arms a step of one coordinate moves, each placed in its frame at
-    // the waypoint without surface probes.
-    const placing: ReturnType<ReturnType<typeof preparePlaceHumanArm>>[] =
-      [];
-    for (const arm of site.on === undefined ? [a] : [a, site.on.arm])
-      placing[arm] = preparePlaceHumanArm(
-        c.setups[arm]!,
-        false,
-      )(c.frames[arm]![k]!);
     return (
       placed: IHumanArmTrajectoryModelEvaluation["placed"],
-      x: readonly (readonly (readonly number[])[])[],
-      variable?: IVariable,
+      arm?: number,
+      moved?: IAutoMovieMotionHumanArmJacobian.IChain,
     ): IValue => {
-      let moved: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined;
-      if (variable !== undefined) {
-        const { arm, coordinate }: IVariable = variable;
-        const q: number[] = [...x[arm]![k]!];
-        q[coordinate] = q[coordinate]! + EPSILON;
-    // The site uses the chain frames. Its finite difference needs no
-    // surface probe positions or copies of the other waypoints.
-        moved = placing[arm]!(q);
-      }
-      function read(b: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
-        return b === variable?.arm && moved !== undefined
+      function read(b: number): IAutoMovieMotionHumanArmJacobian.IChain {
+        return b === arm && moved !== undefined
           ? moved
           : placed[b]![k]!;
       }

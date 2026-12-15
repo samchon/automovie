@@ -5,6 +5,7 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanArmJacobian,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -82,7 +83,7 @@ export function prepareLocated(
       const padOf: ReturnType<typeof humanArmTrajectoryPairsPreparePad> =
         humanArmTrajectoryPairsPreparePad(site.contact);
       return (placed: LocatedPlaced): IHumanArmTrajectoryPairsLocated => {
-        const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(a);
+        const own: IAutoMovieMotionHumanArmJacobian.IChain = placed(a);
         const pad: IAutoMovieVector3 = padOf(own);
         return { ...fixed, point: point(pad, own.hand), pad };
       };
@@ -93,7 +94,7 @@ export function prepareLocated(
         ? undefined
         : prepareRiddenShape(c.frames[on.arm]![k]!, where);
     return (placed: LocatedPlaced): IHumanArmTrajectoryPairsLocated => {
-      const theirs: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(on.arm);
+      const theirs: IAutoMovieMotionHumanArmJacobian.IChain = placed(on.arm);
       const [origin, turn]: [IAutoMovieVector3, IAutoMovieQuaternion] =
     on.owner === "upper"
       ? [theirs.shoulder, theirs.upper]
