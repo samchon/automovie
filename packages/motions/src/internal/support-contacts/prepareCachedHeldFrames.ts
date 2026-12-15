@@ -19,7 +19,7 @@ import type {
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import type { IHold } from "../body-kinematics/prepare-support-held-frames/IHold";
 import type { SurfacePoint } from "../body-kinematics/prepare-support-held-frames/SurfacePoint";
-import { prepareDatum } from "../body-kinematics/prepare-support-held-frames/prepareDatum";
+import { prepareHold } from "../body-kinematics/prepare-support-held-frames/prepareHold";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -49,6 +49,7 @@ export function prepareCachedHeldFrames(
 ) => IPrepareSupportHeldFramesHeldFrames[] {
   if (demand?.size === 0) return (): IPrepareSupportHeldFramesHeldFrames[] => [];
   const form: SupportContactForm = prepareSupportContactForm(body, false);
+  const hold: ReturnType<typeof prepareHold> = prepareHold(form);
   const activeLimbs: readonly AutoMovieHumanLimb[] =
     demand === undefined
       ? (["leftArm", "rightArm", "leftLeg", "rightLeg"] as const)
@@ -120,20 +121,7 @@ export function prepareCachedHeldFrames(
 
   return (a, b, limbs) => {
     if (limbs.length === 0) return [];
-    const holds: readonly IHold[] = limbs.map(
-      (held: IPrepareSupportHeldFramesHeld): IHold => {
-        const contact: ReturnType<ReturnType<SupportContactForm>> = form(
-          held.contact,
-        )(held.at);
-        return {
-          held,
-          target:
-            contact.bearing !== undefined
-              ? undefined
-              : prepareDatum(contact.target),
-        };
-      },
-    );
+    const holds: readonly IHold[] = limbs.map(hold);
     const departed: IAutoMoviePose = readPose(a);
     const arrived: IAutoMoviePose = a === b ? departed : readPose(b);
     const before: IAutoMovieResolvedBones = readBones(a, departed);

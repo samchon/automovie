@@ -73,6 +73,19 @@ export function prepareSupportKeySolved(
     prepareHumanFitVariablesVector(variables);
   const directFloor: ReturnType<typeof prepareDirectFloorSupport> =
     prepareDirectFloorSupport(body, variables, vector, pairs, bodyShapes);
+  const displayed: WeakMap<RegExp, boolean> = new WeakMap();
+  function bears(pattern: RegExp): boolean {
+    // Stateful expressions supplied by a custom form consume lastIndex.
+    const stable: boolean = !pattern.global && !pattern.sticky;
+    const known: boolean | undefined = stable ? displayed.get(pattern) : undefined;
+    if (known !== undefined) return known;
+    const found: boolean = body.colliders.segments.some(
+      ({ bone, shapes }: typeof body.colliders.segments[number]): boolean =>
+        pattern.test(bone) && shapes.length > 0,
+    );
+    if (stable) displayed.set(pattern, found);
+    return found;
+  }
   let pairedFloorReader: ReturnType<typeof preparePairedFloorSupport> | undefined;
   let raisedKneeReader: ReturnType<typeof prepareRaisedKneeSupport> | undefined;
   let seedOfReader: ReturnType<typeof prepareSupportSeed> | undefined;
@@ -115,8 +128,7 @@ export function prepareSupportKeySolved(
         : occurrence.offset + second;
     for (const [k, form] of forms.entries()) {
       const bearing: RegExp | undefined = form.bearing;
-      if (bearing !== undefined && !body.colliders.segments.some(({ bone, shapes }: typeof body.colliders.segments[number]): boolean =>
-        bearing.test(bone) && shapes.length > 0))
+      if (bearing !== undefined && !bears(bearing))
         return missing(contacts[k]!, points[k]!);
       floors.push(bearing === undefined ? undefined : floorIndex++);
     }

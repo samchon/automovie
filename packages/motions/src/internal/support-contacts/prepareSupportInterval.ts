@@ -117,9 +117,8 @@ export function prepareSupportInterval(
       if (limb.limb === "leftLeg") mask |= 1;
       else if (limb.limb === "rightLeg") mask |= 2;
     if (mask === 0) return null;
-    return keys === undefined
-      ? prepareSupportHeldLegs(body, frames)
-      : readers[mask]!;
+    readers[mask] ??= prepareSupportHeldLegs(body, frames);
+    return readers[mask];
   }
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
