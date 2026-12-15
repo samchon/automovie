@@ -137,6 +137,7 @@ export function solidJoinCompose(
     ) {
       activeScope.curvePoints.clear();
       activeScope.columns.clear();
+      activeScope.ribbons?.clear();
       activeScope.towardSides?.clear();
       activeScope.contacts?.clear();
     }
@@ -406,6 +407,25 @@ export function solidJoinCompose(
       if (activeScope.active) activeScope.columns.set(t, empty);
       return empty;
     }
+    // A clamp can leave a column unchanged. Only captured, private jets
+    // from the rail solver can establish identity across attempts.
+    const reuse = activeScope.active ? activeScope.ribbons : undefined;
+    const prior = reuse?.get(t);
+    const face = host.faces[r.hostFace]!;
+    if (
+      prior !== undefined &&
+      prior.part === jets.part &&
+      prior.host === jets.host &&
+      prior.orientation === face.orientation &&
+      Object.is(prior.column.rail.across[0], r.across[0]) &&
+      Object.is(prior.column.rail.across[1], r.across[1]) &&
+      Object.is(prior.column.rail.partAcross[0], r.partAcross[0]) &&
+      Object.is(prior.column.rail.partAcross[1], r.partAcross[1])
+    ) {
+      const reused = { ...sampled, value: { ...prior.column, rail: r } };
+      activeScope.columns.set(t, reused);
+      return reused;
+    }
     const ribbons =
       profiler === undefined
         ? solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets)
@@ -426,6 +446,13 @@ export function solidJoinCompose(
                 solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets),
             );
           })();
+    if (reuse !== undefined && ribbons.success && jets.part !== null && jets.host !== null)
+      reuse.set(t, {
+        part: jets.part,
+        host: jets.host,
+        orientation: face.orientation,
+        column: ribbons.value,
+      });
     const out: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> =
       sampled.warnings === undefined
         ? ribbons

@@ -265,6 +265,7 @@ describe("solidJoinClampCreate", () => {
     );
 
     let stepCalls: number = 0;
+    let hostWidth: number = 0.4;
     const result: IAutoMovieSolidJoin.IResult = solidJoinClampCreate(
       {
         part: cyl,
@@ -274,7 +275,7 @@ describe("solidJoinClampCreate", () => {
         tolerance: 1e-9,
         grazing: 0.01,
         curve: ringCurve,
-        width: { part: (): number => 0.4, host: (): number => 0.4 },
+        width: { part: (): number => 0.4, host: (): number => hostWidth },
         clamp: true,
         toward: (
           p: IAutoMovieSolidIntersection.IPoint,
@@ -307,8 +308,32 @@ describe("solidJoinClampCreate", () => {
           "merge",
           activeScope,
         );
-        if (stepCalls === 1)
+        if (stepCalls === 1) {
+          // Repeat the solve under the same callback identities. The host
+          // width can change even when its function has not.
+          const t: number = ringCurve.points[0]!.t;
+          const initial = activeScope.columns.get(t)?.value;
+          assert.ok(initial);
+          function repeat(): IAutoMovieSolidJoin.IColumn {
+            activeScope.columns.clear();
+            const next = solidJoinCompose(
+              given, "outside", false, undefined, undefined, "merge", activeScope,
+            );
+            assert.ok(next.join);
+            const column = activeScope.columns.get(t)?.value;
+            assert.ok(column);
+            return column;
+          }
+          const same = repeat();
+          assert.equal(same.start, initial.start);
+          assert.equal(same.end, initial.end);
+          hostWidth = 0.5;
+          const changed = repeat();
+          assert.notDeepEqual(changed.start.point, initial.start.point);
+          assert.notDeepEqual(changed.end.first, initial.end.first);
+          hostWidth = 0.4;
           return { join: null, faults: [0], diagnostics: composed.diagnostics };
+        }
         return composed;
       },
     );

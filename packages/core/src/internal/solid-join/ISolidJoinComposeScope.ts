@@ -35,4 +35,11 @@ export interface ISolidJoinComposeScope {
     ReturnType<NonNullable<IAutoMovieSolidJoin.IInput["toward"]>>
   >;
   readonly contacts?: Map<number, ISolidRailContactCache>;
+  /** Last solved ribbons during a clamp, keyed by the captured jets and directions. */
+  ribbons?: Map<number, {
+    readonly part: IAutoMovieSolidSurface.IJet;
+    readonly host: IAutoMovieSolidSurface.IJet;
+    readonly orientation: number;
+    readonly column: IAutoMovieSolidJoin.IColumn;
+  }>;
 }

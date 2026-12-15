@@ -66,8 +66,10 @@ export function solidJoinClampCreate(
       : undefined;
   const activeScope: ISolidJoinComposeScope =
     ownedScope !== undefined ? ownedScope : scope!;
+  const previous = activeScope.ribbons;
   try {
     if (curve === null || part === null) return compose(input, activeScope);
+    activeScope.ribbons = new Map();
     const n: number = curve.points.length;
     const start: number = curve.points[0]!.t;
     const reach: number = Math.max(2, Math.round(n / SOLID_JOIN_CLAMP_SPREAD));
@@ -105,8 +107,16 @@ export function solidJoinClampCreate(
       const coefficients: number[] = AutoMovieCoreSplineCurve.interpolate(
         factors.map((x: number): [number, number] => [x, 0]),
       );
+      // The part, host and lean read the same spline in succession. Only
+      // its coefficients are fixed. Both borrowed width laws still run.
+      let lastT: number | undefined;
+      let lastFactor: number = 0;
       function factor(t: number): number {
-        return AutoMovieCoreSplineCurve.evaluate(coefficients, n, t - start)[0];
+        if (!Object.is(lastT, t)) {
+          lastFactor = AutoMovieCoreSplineCurve.evaluate(coefficients, n, t - start)[0];
+          lastT = t;
+        }
+        return lastFactor;
       }
       activeScope.columns.clear();
       result = compose(
@@ -127,6 +137,7 @@ export function solidJoinClampCreate(
     }
     return result;
   } finally {
+    activeScope.ribbons = previous;
     if (ownedScope !== undefined) {
       ownedScope.active = false;
       ownedScope.part = undefined;
