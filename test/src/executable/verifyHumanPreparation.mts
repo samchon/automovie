@@ -255,9 +255,12 @@ interface IFixedF1TimingBreakdown {
   readonly parityZeroRigWallMs: number | null;
   readonly parityZeroRigUnprofiledOrContactMs: number | null;
   readonly coldStartupBeforeConstructionMs: number | null;
+  readonly coldConstructionInputsMs: number | null;
+  readonly coldRealizationMs: number | null;
+  readonly coldPiecesMs: number | null;
   readonly coldConstructionThroughMeshMs: number | null;
   readonly coldRigWallMs: number | null;
-  readonly coldArchiveEncodeAndChildTailMs: number | null;
+  readonly coldHostBundleSpawnEncodeTailMs: number | null;
   readonly coldPrepareHostMs: number | null;
   readonly coldTotalMs: number | null;
   readonly missingFields: readonly string[];
@@ -1201,6 +1204,14 @@ function summarizeFixedF1Timing(
     cold.stages,
     "construction",
   );
+  const coldRealizationStart: number | null = readStageElapsedMs(
+    cold.stages,
+    "realization",
+  );
+  const coldPiecesStart: number | null = readStageElapsedMs(
+    cold.stages,
+    "pieces",
+  );
   const coldPrepareStart: number | null = readStageElapsedMs(
     cold.stages,
     "prepare",
@@ -1211,6 +1222,18 @@ function summarizeFixedF1Timing(
   );
   const coldStartupBeforeConstructionMs: number | null =
     coldConstructionStart === null ? null : roundMs(coldConstructionStart);
+  const coldConstructionInputsMs: number | null =
+    coldConstructionStart !== null && coldRealizationStart !== null
+      ? roundMs(Math.max(0, coldRealizationStart - coldConstructionStart))
+      : null;
+  const coldRealizationMs: number | null =
+    coldRealizationStart !== null && coldPiecesStart !== null
+      ? roundMs(Math.max(0, coldPiecesStart - coldRealizationStart))
+      : null;
+  const coldPiecesMs: number | null =
+    coldPiecesStart !== null && coldPrepareStart !== null
+      ? roundMs(Math.max(0, coldPrepareStart - coldPiecesStart))
+      : null;
   const coldConstructionThroughMeshMs: number | null =
     coldConstructionStart !== null && coldPrepareStart !== null
       ? roundMs(Math.max(0, coldPrepareStart - coldConstructionStart))
@@ -1219,7 +1242,12 @@ function summarizeFixedF1Timing(
     coldPrepareStart !== null && coldEncodeStart !== null
       ? roundMs(Math.max(0, coldEncodeStart - coldPrepareStart))
       : null;
-  const coldArchiveEncodeAndChildTailMs: number | null =
+  // `cold.prepareHostMs` is parent-clock wall time (esbuild bundle + child
+  // spawn + CJS load + child work + file write + exit), whereas child stage
+  // `elapsedMs` starts inside `prepareHumanSkinArchive`. Subtracting child
+  // `encode` elapsedMs therefore captures bundle/spawn/load overhead plus
+  // archive encoding and child exit tail.
+  const coldHostBundleSpawnEncodeTailMs: number | null =
     coldEncodeStart !== null && cold.prepareHostMs !== null
       ? roundMs(Math.max(0, cold.prepareHostMs - coldEncodeStart))
       : null;
@@ -1238,9 +1266,12 @@ function summarizeFixedF1Timing(
     ["parityZeroRigWallMs", parityZeroRigWallMs],
     ["parityZeroRigUnprofiledOrContactMs", parityZeroRigUnprofiledOrContactMs],
     ["coldStartupBeforeConstructionMs", coldStartupBeforeConstructionMs],
+    ["coldConstructionInputsMs", coldConstructionInputsMs],
+    ["coldRealizationMs", coldRealizationMs],
+    ["coldPiecesMs", coldPiecesMs],
     ["coldConstructionThroughMeshMs", coldConstructionThroughMeshMs],
     ["coldRigWallMs", coldRigWallMs],
-    ["coldArchiveEncodeAndChildTailMs", coldArchiveEncodeAndChildTailMs],
+    ["coldHostBundleSpawnEncodeTailMs", coldHostBundleSpawnEncodeTailMs],
     ["coldPrepareHostMs", cold.prepareHostMs],
     ["coldTotalMs", cold.totalMs],
   ];
@@ -1265,9 +1296,12 @@ function summarizeFixedF1Timing(
     parityZeroRigWallMs,
     parityZeroRigUnprofiledOrContactMs,
     coldStartupBeforeConstructionMs,
+    coldConstructionInputsMs,
+    coldRealizationMs,
+    coldPiecesMs,
     coldConstructionThroughMeshMs,
     coldRigWallMs,
-    coldArchiveEncodeAndChildTailMs,
+    coldHostBundleSpawnEncodeTailMs,
     coldPrepareHostMs: cold.prepareHostMs,
     coldTotalMs: cold.totalMs,
     missingFields,
