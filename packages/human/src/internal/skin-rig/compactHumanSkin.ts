@@ -1,7 +1,6 @@
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMesh,
-  IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
 import type { IPreparedMeshBuffers } from "./archive/IPreparedMeshBuffers";
@@ -10,6 +9,7 @@ import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { skinOctahedralNormalDecode } from "./archive/skinOctahedralNormalDecode";
 import { skinOctahedralNormalEncode } from "./archive/skinOctahedralNormalEncode";
+import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 
 /**
  * Convert a freshly prepared skin's deformable arrays to their compact typed
@@ -84,8 +84,7 @@ function compactMesh(mesh: IAutoMovieMesh): void {
   }
   if (mesh.skin?.strain !== undefined)
     mesh.skin.strain.radii = f64(mesh.skin.strain.radii);
-  if (mesh.targets !== undefined)
-    for (const target of mesh.targets) compactTarget(target);
+  compactHumanSkinTargets(mesh.targets);
   if (mesh.contact !== undefined) {
     mesh.contact.vertexRegions = i8(mesh.contact.vertexRegions);
     for (const region of mesh.contact.regions) {
@@ -95,13 +94,6 @@ function compactMesh(mesh: IAutoMovieMesh): void {
       region.bounds = f64(region.bounds);
     }
   }
-}
-
-function compactTarget(target: IAutoMovieMeshMorphTarget): void {
-  target.positions = f32(target.positions);
-  if (target.normals !== null) target.normals = compactMorphNormals(target.normals);
-  if (target.indices !== undefined && target.indices !== null)
-    target.indices = u32(target.indices);
 }
 
 /** Snap unit base normals to octahedral `I16` fixed points into `Float32Array`; fall back to `F32`. */
@@ -138,24 +130,6 @@ function allUnitNormals(normals: ArrayLike<number>): boolean {
     if (Math.abs(len - 1) > 1e-4) return false;
   }
   return true;
-}
-
-/** Quantize morph normal deltas in `[-2, 2]` to `I16` steps (`2 / 32767`). */
-function compactMorphNormals(
-  normals: number[] | Float32Array,
-): Float32Array {
-  for (let i: number = 0; i < normals.length; ++i)
-    if (Math.abs(normals[i]!) > 2) return f32(normals);
-  const out: Float32Array = new Float32Array(normals.length);
-  for (let i: number = 0; i < normals.length; ++i) {
-    const q: number = Math.max(
-      -32767,
-      Math.min(32767, Math.round(normals[i]! * 16383.5)),
-    );
-    // Math.round can return -0, which has no distinct I16 representation.
-    out[i] = q === 0 ? 0 : q / 16383.5;
-  }
-  return out;
 }
 
 /** Quantize `[0, 1]` colour channels to normalized `U8` in `Float32Array`. */

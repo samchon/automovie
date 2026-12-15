@@ -61,7 +61,7 @@ export function quantizeSkinWeightRowU16(
       let smallestRem: number = 2;
       for (let k: number = 0; k < stride; ++k) {
         if (used[k] === 1 || floored[k]! <= 0) continue;
-        if (remainder[k]! < smallestRem) {
+        if (remainder[k]! <= smallestRem) {
           smallestRem = remainder[k]!;
           best = k;
         }

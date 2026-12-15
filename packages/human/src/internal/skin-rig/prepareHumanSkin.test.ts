@@ -1009,8 +1009,9 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
     // changed 16 quantized leg contacts by at most 0.061 micrometres.
     // Neither change moved a target outside contact. Carrying the face units
     // by degree-one moving least squares (#5089) changed only the targets.
-    // The compact archive hashes decoded octahedral I16 normals and
-    // normalized U16 weights after preparation. Position deltas use binary32.
+    // The compact archive hashes decoded integer-folded octahedral I16 normals
+    // and normalized U16 weights after preparation. Targets bake against those
+    // U16 weights and binary32 rest positions; position deltas use binary32.
     // Integer values hash exactly. Round normals and deltas to 1e-9 and weights
     // to 1e-7 before hashing.
     const rest: number[] = Array.from(createHumanSkinTubeMesh().positions);
@@ -1087,7 +1088,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       {
         vertices: 11128,
         normals:
-          "0e025459259788793a4875bc4a18951c3f72faa251808a295ee8bbcc81d71790",
+          "4c6ebdae0bc7764fdab1b0d46fec36b2001f988b3ded7708f267362ac8aa1b92",
         boneIndices:
           "3011584aafa9f2166dffbfefd9fb711754034f625a2484adedc4dc0bb0c41ea2",
         weights:
@@ -1095,7 +1096,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
         physical:
           "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
         targets:
-          "b9d701599c10ab416426d39148071b2e0ab1b3b275821bd070a4a384899eea55",
+          "f0915697e25a3284c45374d729f4534d5b22232425d7f1a37eb605bc9a899433",
       },
     );
   });

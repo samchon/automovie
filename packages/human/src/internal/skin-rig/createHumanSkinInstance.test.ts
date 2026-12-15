@@ -20,8 +20,11 @@ import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeF
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
 import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
+import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { restoreHumanSkin } from "./restoreHumanSkin";
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
+import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 
 let jawSkin: IAutoMovieHumanPreparedSkin | undefined;
 function prepareJawSkin(): IAutoMovieHumanPreparedSkin {
@@ -298,5 +301,100 @@ test("one expression table serves reconstruction and the final posed body", (): 
     assert.equal(reads, 1);
   } finally {
     instance.dispose();
+  }
+});
+
+test("reuses a prebuilt tongue strain operator with live reassigned targets and zero boxing", (): void => {
+  const face: ReturnType<typeof createHumanSkinTubeFace> =
+    createHumanSkinTubeFace();
+  const { tip, tipTop, molars, dorsum }: typeof face.mouth.tongue =
+    face.mouth.tongue;
+  const base: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
+    createHumanSkinTubeMesh(),
+    createHumanSkinTubeFrames(),
+    {
+      ...face,
+      contact: false,
+      correctives: false,
+      mouthPieces: [
+        {
+          name: "mouth.tongue",
+          positions: [
+            tip / 1000, tipTop / 1000, 0,
+            molars / 1000, dorsum / 1000, -0.002,
+            molars / 1000, dorsum / 1000, 0.002,
+          ],
+          indices: [0, 1, 2],
+        },
+      ],
+    },
+  );
+  const tonguePart: IAutoMovieHumanPreparedSkinMouthPart = base.mouthMeshes.find(
+    (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
+      part.name === "mouth.tongue",
+  )!;
+  const tongue: IAutoMovieMesh = tonguePart.mesh;
+  const originalStrain: NonNullable<IAutoMovieMesh["skin"]>["strain"] =
+    tongue.skin!.strain;
+  let strainReads: number = 0;
+  tongue.skin = {
+    ...tongue.skin!,
+    get strain(): NonNullable<IAutoMovieMesh["skin"]>["strain"] {
+      ++strainReads;
+      return originalStrain;
+    },
+  };
+  const prebuilt: AutoMovieCoreImplicitSkinning.IMeshContact =
+    AutoMovieCoreImplicitSkinning.prepareMeshContact(
+      viewPreparedMesh(tongue),
+      base.restBones,
+      base.skeleton.helpers,
+      base.jointAxes,
+    );
+  assert.ok(strainReads > 0);
+  // Reassign targets after prepareMeshContact, as cold consonant baking does.
+  const vertexCount: number =
+    readPreparedMeshBuffers(tongue)!.positions!.length / 3;
+  tongue.targets = [
+    ...(tongue.targets ?? []),
+    {
+      name: "cheekPuff",
+      positions: Array.from(
+        { length: 3 * vertexCount },
+        (_: unknown, k: number): number => (k % 3 === 1 ? 0.004 : 0),
+      ),
+      normals: null,
+    },
+  ];
+  compactHumanSkinTargets(tongue.targets);
+  const skin: IAutoMovieHumanPreparedSkin = restoreHumanSkin(base, prebuilt);
+  const readsAfterRestore: number = strainReads;
+  const first: IAutoMovieHumanSkinInstance = skin.instantiate();
+  const second: IAutoMovieHumanSkinInstance = skin.instantiate();
+  try {
+    const neutral: Float64Array = first.partPositions("mouth.tongue").slice();
+    for (const weight of [1, 0, 0.5, 1]) {
+      assert.ok(first.patch({ expressionWeights: { cheekPuff: weight } }).success);
+      assert.ok(second.patch({ expressionWeights: { cheekPuff: 1 - weight } }).success);
+      const placedFirst: Float64Array = first.partPositions("mouth.tongue");
+      const placedSecond: Float64Array = second.partPositions("mouth.tongue");
+      for (let i: number = 1; i < placedFirst.length; i += 3) {
+        assert.ok(
+          Math.abs(placedFirst[i]! - neutral[i]! - 0.004 * weight) <= 1e-6,
+        );
+        assert.ok(
+          Math.abs(placedSecond[i]! - neutral[i]! - 0.004 * (1 - weight)) <= 1e-6,
+        );
+      }
+    }
+    assert.equal(strainReads, readsAfterRestore);
+    assert.ok(readPreparedMeshBuffers(tongue)?.positions instanceof Float32Array);
+    assert.equal(
+      typeof Object.getOwnPropertyDescriptor(tongue, "positions")?.get,
+      "function",
+    );
+  } finally {
+    first.dispose();
+    second.dispose();
   }
 });

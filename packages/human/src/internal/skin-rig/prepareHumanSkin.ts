@@ -1,4 +1,7 @@
-import { AutoMovieCoreKinematics } from "@automovie/core";
+import {
+  AutoMovieCoreImplicitSkinning,
+  AutoMovieCoreKinematics,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSkinPreparationStageName,
   AutoMovieQuaternionTuple,
@@ -61,8 +64,11 @@ import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
+import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { buildHumanSkinCorrectives } from "./buildHumanSkinCorrectives";
 import { chainCoincidentHumanSkinVertices } from "./chainCoincidentHumanSkinVertices";
+import { compactHumanSkin } from "./compactHumanSkin";
+import { compactHumanSkinTargets } from "./compactHumanSkinTargets";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
@@ -71,13 +77,13 @@ import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { groupCoincidentHumanSkinVertices } from "./groupCoincidentHumanSkinVertices";
 import { humanVisemeJoints } from "./humanVisemeJoints";
-import { compactHumanSkin } from "./compactHumanSkin";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
+import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { smoothHumanSkinWeights } from "./smoothHumanSkinWeights";
@@ -948,7 +954,10 @@ export function prepareHumanSkin(
     );
   }
 
-  const prepared: IAutoMovieHumanPreparedSkin = restoreHumanSkin({
+  const data: Omit<
+    IAutoMovieHumanPreparedSkin,
+    "coordinate" | "locate" | "instantiate"
+  > = {
     revision,
     stages,
     skeleton,
@@ -973,11 +982,41 @@ export function prepareHumanSkin(
     mouth,
     constructionDiagnostics: options.diagnostics ?? [],
     pieceDiagnostics: options.pieceDiagnostics ?? {},
-  }, tongueRest);
-  // Quantize once, after the tongue's baked targets exist, so preparation
-  // output and the archived representation are identical bit for bit. Decoded
-  // skins already carry these representations; restore never re-quantizes.
-  compactHumanSkin(prepared);
+  };
+  // Quantize base mesh attributes before baking consonant tongue contacts so
+  // the single prepared strain operator, baked targets and decoded archives
+  // share the same Float32 rest geometry and octahedral normals.
+  compactHumanSkin(data);
+  const tongueMesh: IAutoMovieMesh | undefined = mouthMeshes.find(
+    (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
+      part.name === "mouth.tongue",
+  )?.mesh;
+  let tongueStrain: AutoMovieCoreImplicitSkinning.IMeshContact | undefined;
+  if (
+    tongueRest !== undefined &&
+    tongueMesh !== undefined &&
+    tongueMesh.skin?.strain !== undefined &&
+    mesh.owners.includes("mouth.sac")
+  ) {
+    tongueStrain = AutoMovieCoreImplicitSkinning.prepareMeshContact(
+      viewPreparedMesh(tongueMesh),
+      restBones,
+      skeleton.helpers,
+      rig.jointAxes,
+    );
+    prepareHumanTongueContacts(
+      data,
+      tongueRest.mouth,
+      tongueMesh,
+      tongueStrain.instantiatePositions(),
+      tongueRest.thickness,
+    );
+    compactHumanSkinTargets(tongueMesh.targets);
+  }
+  const prepared: IAutoMovieHumanPreparedSkin = restoreHumanSkin(
+    data,
+    tongueStrain,
+  );
   lap("model");
   return prepared;
 }

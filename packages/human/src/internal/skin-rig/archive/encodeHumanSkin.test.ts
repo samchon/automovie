@@ -368,10 +368,11 @@ describe("prepared skin archive", (): void => {
   });
 
   test("changes the archive version with prepared output", (): void => {
-    // Version 52 gives prepared and decoded I16 normal components the same zero.
+    // Version 53 verified in CI run 49408271926 (job 152076252136); version 54
+    // repins during batch verification after pre-compact tongue baking.
     assert.deepEqual(
       [Skin.version, createHash("sha256").update(bytes).digest("hex")],
-      [52, "3da3620737ba2dbf85f89fa0053c77a4c0704cdc3a9a1bc2a7d22c4a0d91b973"],
+      [53, "1fe510c1902fbd2becb8efff4c43eda7d9517402262532efb0fe8388078bb43a"],
     );
   });
 });

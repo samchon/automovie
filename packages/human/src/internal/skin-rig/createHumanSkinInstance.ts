@@ -41,6 +41,7 @@ import type {
 
 import { humanResultFailure } from "../result/humanResultFailure";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
+import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
@@ -199,7 +200,7 @@ export function createHumanSkinInstance(
       placement
         ? undefined
         : AutoMovieCoreSkinning.prepareSkinMeshInto(
-            mesh,
+            viewPreparedMesh(mesh),
             prepared.restBones,
             helpers,
             prepared.jointAxes,
@@ -313,7 +314,10 @@ export function createHumanSkinInstance(
       );
     } else {
       skinInto ??= AutoMovieCoreSkinning.prepareSkinMeshInto(
-        prepared.bodyMesh, prepared.restBones, helpers, prepared.jointAxes,
+        viewPreparedMesh(prepared.bodyMesh),
+        prepared.restBones,
+        helpers,
+        prepared.jointAxes,
       );
       skinInto(cachedBones, positionBuffer, cachedMorphs, cachedPlaced.helpers);
     }

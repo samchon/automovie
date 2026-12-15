@@ -4,6 +4,7 @@ import type {
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { pickHumanMouthLining } from "./pickHumanMouthLining";
 
 /**
@@ -11,10 +12,17 @@ import { pickHumanMouthLining } from "./pickHumanMouthLining";
  * Only the jaw corrective and speech targets can move this sheet there.
  * Reindex the sparse deltas before skinning, without posing the whole body.
  */
-export function humanSpeechLining(prepared: IAutoMovieHumanPreparedSkin): IAutoMovieMesh {
+export function humanSpeechLining(
+  prepared: Pick<
+    IAutoMovieHumanPreparedSkin,
+    "bodyMesh" | "coordinates" | "owners"
+  >,
+): IAutoMovieMesh {
   const { indices, vertices }: ReturnType<typeof pickHumanMouthLining> =
     pickHumanMouthLining(prepared);
   const body: IAutoMovieMesh = prepared.bodyMesh;
+  const bodyPositions: ArrayLike<number> =
+    readPreparedMeshBuffers(body)?.positions ?? body.positions;
   const local: Map<number, number> = new Map();
   vertices.forEach((v: number, i: number): void => {
     local.set(v, i);
@@ -51,12 +59,12 @@ export function humanSpeechLining(prepared: IAutoMovieHumanPreparedSkin): IAutoM
   }
   const stride: number =
     body.skin!.influences ??
-    (body.positions.length > 0
-      ? body.skin!.boneIndices.length / (body.positions.length / 3)
+    (bodyPositions.length > 0
+      ? body.skin!.boneIndices.length / (bodyPositions.length / 3)
       : 4);
   return {
     indices,
-    positions: gather(body.positions, 3),
+    positions: gather(bodyPositions, 3),
     normals: null,
     uvs: null,
     targets,

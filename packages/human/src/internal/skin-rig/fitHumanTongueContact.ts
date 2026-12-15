@@ -8,6 +8,7 @@ import type {
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
 import type { IHumanTongueContactFit } from "./IHumanTongueContactFit";
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { smoothstep5 } from "./smoothstep5";
 
 /**
@@ -23,7 +24,8 @@ import { smoothstep5 } from "./smoothstep5";
 export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovieMeshMorphTarget {
   const { tongue, carried, posed, matrices, point, target, radius }: IHumanTongueContactFit = input;
   const count: number = posed.length / 3;
-  const rest: number[] = tongue.positions;
+  const rest: ArrayLike<number> =
+    readPreparedMeshBuffers(tongue)?.positions ?? tongue.positions;
   let nearest: number = 0;
   let minimum: number = Infinity;
   let root: number = Infinity;

@@ -18,6 +18,9 @@ import type {
 import { HUMAN_VISEME_TONGUE_CONTACTS } from "./HUMAN_VISEME_TONGUE_CONTACTS";
 import type { IHumanTongueLiningQuery } from "./IHumanTongueLiningQuery";
 import type { IHumanVisemeTongueContact } from "./IHumanVisemeTongueContact";
+import type { IPreparedMeshBuffers } from "./archive/IPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
+import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { fitHumanTongueContact } from "./fitHumanTongueContact";
 import { humanSpeechLining } from "./humanSpeechLining";
 import { humanVisemeTongueLandmarks } from "./humanVisemeTongueLandmarks";
@@ -41,14 +44,26 @@ import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
  * @param radius Contact support in metres, one rest thickness of the tongue.
  */
 export function prepareHumanTongueContacts(
-  prepared: IAutoMovieHumanPreparedSkin,
+  prepared: Omit<
+    IAutoMovieHumanPreparedSkin,
+    "coordinate" | "locate" | "instantiate"
+  >,
   mouth: IAutoMovieHumanOralAnatomy,
   tongue: IAutoMovieMesh,
   project: AutoMovieCoreImplicitSkinning.IMeshPlacement,
   radius: number,
 ): void {
   const lining: IAutoMovieMesh = humanSpeechLining(prepared);
-  const { skeleton, model, jointAxes, restFrames, restBones }: IAutoMovieHumanPreparedSkin = prepared;
+  const {
+    skeleton,
+    model,
+    jointAxes,
+    restFrames,
+    restBones,
+  }: Omit<
+    IAutoMovieHumanPreparedSkin,
+    "coordinate" | "locate" | "instantiate"
+  > = prepared;
   const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> =
     AutoMovieCoreKinematics.prepareResolvePose(skeleton, jointAxes, restFrames);
   const express: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveExpressionJoints> =
@@ -71,15 +86,17 @@ export function prepareHumanTongueContacts(
     pose: IAutoMoviePose, bones: readonly IAutoMovieResolvedBone[], target: string | number,
     reconstruct?: AutoMovieCoreImplicitSkinning.IMeshPlacement,
   ) => Float64Array {
+    const meshPositions: ArrayLike<number> =
+      readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions;
     const skin: AutoMovieCoreImplicitSkinning.IMeshPlacement["skin"] = mesh === tongue
       ? project.skin
       : AutoMovieCoreSkinning.prepareSkinMeshInto(
-          mesh,
+          viewPreparedMesh(mesh),
           restBones,
           skeleton.helpers,
           jointAxes,
         );
-    const output: Float64Array = new Float64Array(mesh.positions.length);
+    const output: Float64Array = new Float64Array(meshPositions.length);
     const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
     const morph: ReturnType<typeof AutoMovieCoreSkinning.prepareMorphTargetWeights> =
       AutoMovieCoreSkinning.prepareMorphTargetWeights(targets);
@@ -109,16 +126,26 @@ export function prepareHumanTongueContacts(
   )?.mesh;
   const incisors: ReturnType<typeof reader> | undefined =
     lower === undefined ? undefined : reader(lower);
-  const carried: Float64Array = new Float64Array(tongue.positions.length);
+  const tongueBuffers: IPreparedMeshBuffers | undefined =
+    readPreparedMeshBuffers(tongue);
+  const tonguePositions: ArrayLike<number> =
+    tongueBuffers?.positions ?? tongue.positions;
+  const tongueNormals: ArrayLike<number> | null =
+    tongueBuffers?.normals ?? tongue.normals;
+  const tongueIndices: ArrayLike<number> | null =
+    tongueBuffers?.indices ?? tongue.indices;
+  if (tongueNormals === null || tongueIndices === null)
+    throw new Error("Tongue contact baking needs indexed tongue normals.");
+  const carried: Float64Array = new Float64Array(tonguePositions.length);
   const shape: ReturnType<typeof prepareHumanSkinTargetShape> = prepareHumanSkinTargetShape(
     {
-      positions: tongue.positions,
-      normals: tongue.normals!,
-      indices: tongue.indices!,
+      positions: tonguePositions,
+      normals: tongueNormals,
+      indices: tongueIndices,
     },
   );
   const vertices: number[] = Array.from(
-    { length: tongue.positions.length / 3 },
+    { length: tonguePositions.length / 3 },
     (_: unknown, i: number): number => i,
   );
   const matrices: Float64Array = new Float64Array(9 * vertices.length);

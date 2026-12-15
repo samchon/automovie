@@ -1,7 +1,9 @@
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSegmentFrame,
+  IAutoMovieHumanSkinInstance,
   IAutoMovieMesh,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -12,6 +14,8 @@ import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/AutoMovieH
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../../test/skin-rig/createHumanSkinTubeMesh";
+import { humanSpeechLining } from "../humanSpeechLining";
+import { pickHumanMouthLining } from "../pickHumanMouthLining";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_MESH_BUFFERS } from "./PREPARED_MESH_BUFFERS";
 import { attachPreparedMeshBuffers } from "./attachPreparedMeshBuffers";
@@ -410,5 +414,81 @@ describe("decodeHumanSkin zero-boxing and private prepared buffers", (): void =>
     assert.strictEqual(attached.indices, indices);
     assert.deepEqual(meshObject.indices, [0, 1, 2]);
     assert.equal(attached.indices, undefined);
+  });
+
+  test("keeps private typed buffers unboxed across CPU body, mouth, lining and tongue evaluation", (): void => {
+    const cold: IAutoMovieHumanPreparedSkin = Skin.prepare(
+      mesh,
+      frames,
+      options,
+    );
+    const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
+      bytes,
+      identity,
+      bytes.length,
+    );
+    const evaluate = (
+      skin: IAutoMovieHumanPreparedSkin,
+    ): {
+      body: Float64Array;
+      lower: Float64Array;
+      tongue: Float64Array;
+    } => {
+      pickHumanMouthLining(skin);
+      humanSpeechLining(skin);
+      const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+      try {
+        assert.ok(
+          instance.patch({
+            joints: [{ bone: "leftLowerArm", flexion: 60, abduction: 0, twist: 0 }],
+            expressionWeights: { jawOpen: 0.5, tongueOut: 1 },
+          }).success,
+        );
+        const body: Float64Array = instance.positions().slice();
+        instance.partPositions("eye.globe");
+        const lower: Float64Array = instance
+          .partPositions("mouth.teeth.lower")
+          .slice();
+        const tongue: Float64Array = instance
+          .partPositions("mouth.tongue")
+          .slice();
+        return { body, lower, tongue };
+      } finally {
+        instance.dispose();
+      }
+    };
+    const coldOut: ReturnType<typeof evaluate> = evaluate(cold);
+    const decodedOut: ReturnType<typeof evaluate> = evaluate(decoded);
+    assert.deepEqual(decodedOut.body, coldOut.body);
+    assert.deepEqual(decodedOut.lower, coldOut.lower);
+    assert.deepEqual(decodedOut.tongue, coldOut.tongue);
+    for (const skin of [cold, decoded]) {
+      const checked: readonly IAutoMovieMesh[] = [
+        skin.bodyMesh,
+        ...skin.mouthMeshes.map(
+          (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh => part.mesh,
+        ),
+      ];
+      for (const targetMesh of checked) {
+        const buffers: IPreparedMeshBuffers | undefined =
+          readPreparedMeshBuffers(targetMesh);
+        assert.ok(buffers !== undefined);
+        assert.ok(buffers.positions instanceof Float32Array);
+        assert.ok(buffers.normals instanceof Float32Array);
+        assert.ok(buffers.indices instanceof Uint16Array);
+        assert.equal(
+          typeof Object.getOwnPropertyDescriptor(targetMesh, "positions")?.get,
+          "function",
+        );
+        assert.equal(
+          typeof Object.getOwnPropertyDescriptor(targetMesh, "normals")?.get,
+          "function",
+        );
+        assert.equal(
+          typeof Object.getOwnPropertyDescriptor(targetMesh, "indices")?.get,
+          "function",
+        );
+      }
+    }
   });
 });

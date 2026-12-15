@@ -45,6 +45,8 @@ import { HUMAN_CAPTURE_VISEMES } from "../../../capture/viseme/HUMAN_CAPTURE_VIS
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 import { prepareHumanVisemeInspection } from "../../../capture/viseme/prepareHumanVisemeInspection";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/AutoMovieHumanPreparedSkin";
+import type { IPreparedMeshBuffers } from "../../skin-rig/archive/IPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "../../skin-rig/archive/readPreparedMeshBuffers";
 import { prepareHumanSkin } from "../../skin-rig/prepareHumanSkin";
 import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
 import { prepareHumanMouthLiningQuery } from "../../skin-rig/prepareHumanMouthLiningQuery";
@@ -789,6 +791,95 @@ describe("cutHumanMouth", (): void => {
             violations.push(
               `PP ${m.name}: ${m.value} ${m.unit} exceeds ${m.limit}`,
             );
+      assert.deepEqual(violations, []);
+    } finally {
+      speech.dispose();
+    }
+  });
+
+  test("cold and decoded cut-mouth skins match bit for bit on tongue poses and consonant contacts", (): void => {
+    const skin: IAutoMovieHumanPreparedSkin = prepareMouth();
+    const identity: string = "sha256:" + "b".repeat(64);
+    const encoded: Uint8Array = Skin.encode(skin, identity, 64 * 1024 * 1024);
+    const restored: IAutoMovieHumanPreparedSkin = Skin.decode(
+      encoded,
+      identity,
+      encoded.length,
+    );
+    assert.deepEqual(restored.model, skin.model);
+    assert.deepEqual(Skin.encode(restored, identity, encoded.length), encoded);
+    const coldTongue: IAutoMovieMesh = skin.mouthMeshes.find(
+      (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
+        part.name === "mouth.tongue",
+    )!.mesh;
+    assert.ok((coldTongue.targets?.length ?? 0) > 0);
+    for (const target of coldTongue.targets ?? []) {
+      assert.ok(target.positions instanceof Float32Array);
+      if (target.normals !== null)
+        assert.ok(target.normals instanceof Float32Array);
+    }
+    const cold: IAutoMovieHumanSkinInstance = skin.instantiate();
+    const decoded: IAutoMovieHumanSkinInstance = restored.instantiate();
+    try {
+      assert.deepEqual(
+        decoded.partPositions("mouth.tongue"),
+        cold.partPositions("mouth.tongue"),
+      );
+      assert.deepEqual(
+        decoded.partPositions("mouth.teeth.lower"),
+        cold.partPositions("mouth.teeth.lower"),
+      );
+      assert.deepEqual(decoded.positions(), cold.positions());
+      const poses: readonly Record<string, number>[] = [
+        { tongueOut: 1 },
+        { tongueOut: 0, viseme_DD: 1, viseme_kk: 0, viseme_TH: 0 },
+        { tongueOut: 0, viseme_DD: 0, viseme_kk: 1, viseme_TH: 0 },
+        { tongueOut: 0, viseme_DD: 0, viseme_kk: 0, viseme_TH: 1 },
+      ];
+      for (const expressionWeights of poses) {
+        assert.ok(cold.patch({ expressionWeights }).success);
+        assert.ok(decoded.patch({ expressionWeights }).success);
+        assert.deepEqual(
+          decoded.partPositions("mouth.tongue"),
+          cold.partPositions("mouth.tongue"),
+        );
+      }
+    } finally {
+      cold.dispose();
+      decoded.dispose();
+    }
+    const decodedMeshes: readonly IAutoMovieMesh[] = [
+      restored.bodyMesh,
+      ...restored.mouthMeshes
+        .filter(
+          (part: IAutoMovieHumanPreparedSkinMouthPart): boolean =>
+            part.name === "mouth.tongue" || part.name === "mouth.teeth.lower",
+        )
+        .map(
+          (part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh =>
+            part.mesh,
+        ),
+    ];
+    for (const decodedMesh of decodedMeshes) {
+      const buffers: IPreparedMeshBuffers | undefined =
+        readPreparedMeshBuffers(decodedMesh);
+      assert.ok(buffers?.positions instanceof Float32Array);
+      assert.equal(
+        typeof Object.getOwnPropertyDescriptor(decodedMesh, "positions")?.get,
+        "function",
+      );
+    }
+    const speech: ReturnType<typeof prepareHumanVisemeInspection> =
+      prepareHumanVisemeInspection(restored, made.mouth.mouth);
+    try {
+      const violations: string[] = [];
+      for (const viseme of ["PP", "DD", "kk", "TH"] as const)
+        for (const finding of speech.measure(viseme))
+          for (const m of finding.witness.measurements ?? [])
+            if (!(Number(m.value) <= Number(m.limit)))
+              violations.push(
+                `${viseme} ${m.name}: ${m.value} ${m.unit} exceeds ${m.limit}`,
+              );
       assert.deepEqual(violations, []);
     } finally {
       speech.dispose();
