@@ -1,3 +1,5 @@
+import type { IRealizationFamilyProfile } from "./IRealizationFamilyProfile";
+import type { IRealizationPhaseProfile } from "./IRealizationPhaseProfile";
 import type { IRealizationProfile } from "./IRealizationProfile";
 
 /**
@@ -10,8 +12,8 @@ import type { IRealizationProfile } from "./IRealizationProfile";
 export function createConstructionRealizationProfile(): IRealizationProfile {
   return {
     totalMs: 0,
-    phases: {},
-    families: {},
+    phases: Object.create(null) as Record<string, IRealizationPhaseProfile>,
+    families: Object.create(null) as Record<string, IRealizationFamilyProfile>,
     counters: {
       faces: 0,
       loftsCreated: 0,

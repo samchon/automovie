@@ -6,6 +6,7 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
   IAutoMovieConstructionTrim,
+  IAutoMovieConstructionView,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -13,6 +14,7 @@ import type {
 import { AutoMovieCoreConstruction } from "../../geometry/AutoMovieCoreConstruction";
 import { AutoMovieCoreViewLoft } from "../../geometry/AutoMovieCoreViewLoft";
 import { ConstructionShapes } from "../test/engine/construction/ConstructionShapes";
+import type { IRealizationProfiler } from "./IRealizationProfiler";
 import { createRealizationProfiler } from "./createRealizationProfiler";
 import { partConstructionViews } from "./partConstructionViews";
 
@@ -123,7 +125,10 @@ describe("realizeConstruction opt-in profiling", (): void => {
     let clock: number = 100;
     const profile: AutoMovieCoreConstruction.IRealizationProfile =
       AutoMovieCoreConstruction.createRealizationProfile();
-    const profiler = createRealizationProfiler(profile, (): number => clock);
+    const profiler: IRealizationProfiler = createRealizationProfiler(
+      profile,
+      (): number => clock,
+    );
 
     profiler.measure("outer", "body", "construction", (): void => {
       clock += 3;
@@ -237,11 +242,10 @@ describe("realizeConstruction opt-in profiling", (): void => {
 
   test("separates diff, trim, pre-loft reuse and skin-disabled realizations", (): void => {
     const diffRoot: IAutoMovieConstructionJoin = joinTree("diff", "cut.post");
-    const beamView = diffRoot.host as Extract<
-      IAutoMovieConstructionNode,
-      { readonly type: "view" }
-    >;
-    const beamPart = partConstructionViews(beamView, undefined);
+    const beamView: IAutoMovieConstructionView =
+      diffRoot.host as IAutoMovieConstructionView;
+    const beamPart: ReturnType<typeof partConstructionViews> =
+      partConstructionViews(beamView, undefined);
     assert.equal(beamPart.success, true);
     const beamLoft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(
       beamPart.value,
@@ -294,6 +298,88 @@ describe("realizeConstruction opt-in profiling", (): void => {
     assert.ok(
       Math.abs(
         sumExclusive(Object.values(trimProfile.phases)) - trimProfile.totalMs,
+      ) <= 1e-6,
+    );
+  });
+
+  test("retains __proto__ and Object.prototype property names in family and phase aggregates and JSON", (): void => {
+    let clock: number = 0;
+    const nullProtoProfile: AutoMovieCoreConstruction.IRealizationProfile =
+      AutoMovieCoreConstruction.createRealizationProfile();
+    const plainProfile: AutoMovieCoreConstruction.IRealizationProfile = {
+      totalMs: 0,
+      phases: {},
+      families: {},
+      counters: AutoMovieCoreConstruction.createRealizationProfile().counters,
+    };
+
+    for (const record of [nullProtoProfile, plainProfile]) {
+      const profiler: IRealizationProfiler = createRealizationProfiler(
+        record,
+        (): number => clock,
+      );
+      profiler.measure("__proto__", "__proto__", "construction", (): void => {
+        clock += 4;
+        profiler.measure("constructor", "toString", "leaf", (): void => {
+          clock += 6;
+        });
+      });
+
+      assert.equal(record.totalMs, 10);
+      assert.equal(
+        Object.prototype.hasOwnProperty.call(record.families, "__proto__"),
+        true,
+      );
+      assert.equal(
+        Object.prototype.hasOwnProperty.call(record.phases, "__proto__"),
+        true,
+      );
+      assert.equal(Object.keys(record.families).includes("__proto__"), true);
+      assert.equal(Object.keys(record.phases).includes("__proto__"), true);
+      assert.equal(record.families["__proto__"]!.exclusiveMs, 4);
+      assert.equal(record.families["toString"]!.exclusiveMs, 6);
+      assert.equal(sumExclusive(Object.values(record.families)), 10);
+      assert.equal(sumExclusive(Object.values(record.phases)), 10);
+      const encoded: string = JSON.stringify(record);
+      assert.equal(encoded.includes('"__proto__":{'), true);
+      assert.equal(encoded.includes('"toString":{'), true);
+    }
+
+    const protoBeam: IAutoMovieConstructionNode = ConstructionShapes.cylinder(
+      "__proto__",
+      {
+        origin: { x: -0.1, y: 0, z: 0 },
+        u: { x: 0, y: 0, z: 1 },
+        v: { x: 0, y: 1, z: 0 },
+      },
+      0.03,
+      0.2,
+    );
+    const realizedProfile: AutoMovieCoreConstruction.IRealizationProfile =
+      AutoMovieCoreConstruction.createRealizationProfile();
+    AutoMovieCoreConstruction.realize(
+      { name: "__proto__", root: protoBeam },
+      { chord: 0.005, skin: false, profile: realizedProfile },
+    );
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(
+        realizedProfile.families,
+        "__proto__",
+      ),
+      true,
+    );
+    assert.equal(
+      Object.keys(realizedProfile.families).includes("__proto__"),
+      true,
+    );
+    assert.equal(
+      JSON.stringify(realizedProfile.families).includes('"__proto__":{'),
+      true,
+    );
+    assert.ok(
+      Math.abs(
+        sumExclusive(Object.values(realizedProfile.families)) -
+          realizedProfile.totalMs,
       ) <= 1e-6,
     );
   });

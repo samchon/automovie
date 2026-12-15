@@ -5,6 +5,7 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
+import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidMeshFace } from "../solid-mesh/solidMeshFace";
 
@@ -33,7 +34,7 @@ export function solidBodyDraw(
       ),
       inverted: f.inverted,
     };
-    const result =
+    const result: ReturnType<typeof solidMeshFace> =
       profiler === undefined
         ? solidMeshFace(body.mesh, faceInput)
         : profiler.measure(
@@ -45,7 +46,7 @@ export function solidBodyDraw(
           );
     if (profiler !== undefined) {
       profiler.record.counters.meshFacesDrawn += 1;
-      const entry = profiler.family(f.surface.name);
+      const entry: IRealizationFamilyProfile = profiler.family(f.surface.name);
       entry.cycles = f.cycles.length;
       if (entry.stationsIn === 0) entry.stationsIn = f.stations.length;
       if (entry.stationsOut === 0) entry.stationsOut = f.stations.length;

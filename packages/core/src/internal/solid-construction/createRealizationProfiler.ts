@@ -30,7 +30,13 @@ export function createRealizationProfiler(
       current.calls += 1;
       return;
     }
-    map[phase] = { exclusiveMs, calls: 1 };
+    const created: IRealizationPhaseProfile = { exclusiveMs, calls: 1 };
+    Object.defineProperty(map, phase, {
+      value: created,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
   }
 
   /** Return or initialize the family record for `name`. */
@@ -47,7 +53,7 @@ export function createRealizationProfiler(
       family: name,
       kind,
       exclusiveMs: 0,
-      phases: {},
+      phases: Object.create(null) as Record<string, IRealizationPhaseProfile>,
       loftsCreated: 0,
       loftsReused: 0,
       stationsIn: 0,
@@ -66,7 +72,12 @@ export function createRealizationProfiler(
       normalCheckRibbonCalls: 0,
       clampSteps: 0,
     };
-    record.families[name] = created;
+    Object.defineProperty(record.families, name, {
+      value: created,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
     return created;
   }
 

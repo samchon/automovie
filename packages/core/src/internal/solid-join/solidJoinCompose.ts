@@ -18,6 +18,7 @@ import { solidRailExplain } from "../solid-rail/solidRailExplain";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
+import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import type { ISolidJoinCreateWidthsResult } from "./ISolidJoinCreateWidthsResult";
 import { SOLID_JOIN_FOLD_SHARES } from "./SOLID_JOIN_FOLD_SHARES";
@@ -153,7 +154,7 @@ export function solidJoinCompose(
     } else {
       const inNormal: boolean = profiler.inNormalCheck;
       profiler.record.counters.railExplainCalls += 1;
-      const entry = profiler.family(owner, op);
+      const entry: IRealizationFamilyProfile = profiler.family(owner, op);
       entry.railExplainCalls += 1;
       if (inNormal) {
         profiler.record.counters.normalCheckRailCalls += 1;
@@ -248,7 +249,7 @@ export function solidJoinCompose(
         : ((): ReturnType<typeof solidJoinRibbons> => {
             const inNormal: boolean = profiler.inNormalCheck;
             profiler.record.counters.ribbonCalls += 1;
-            const entry = profiler.family(owner, op);
+            const entry: IRealizationFamilyProfile = profiler.family(owner, op);
             entry.ribbonCalls += 1;
             if (inNormal) {
               profiler.record.counters.normalCheckRibbonCalls += 1;

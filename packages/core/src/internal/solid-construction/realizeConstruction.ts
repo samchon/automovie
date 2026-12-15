@@ -5,6 +5,7 @@ import type {
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
+  IAutoMovieConstructionPort,
   IAutoMovieConstructionRealization,
   IAutoMovieConstructionSharedLoop,
   IAutoMovieConstructionSource,
@@ -47,6 +48,7 @@ import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
+import type { IRealizationFamilyProfile } from "./IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "./IRealizationProfiler";
 import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
 import type { IRealizeConstructionRegion } from "./IRealizeConstructionRegion";
@@ -373,7 +375,10 @@ export function realizeConstruction(
           cycles: [],
         }) - 1;
       if (profiler !== undefined) {
-        const entry = profiler.family(node.name, "leaf");
+        const entry: IRealizationFamilyProfile = profiler.family(
+          node.name,
+          "leaf",
+        );
         entry.stationsIn = keptStations.length;
         entry.stationsOut = keptStations.length;
         entry.phasesIn = facePhases.length;
@@ -674,7 +679,7 @@ export function realizeConstruction(
             );
           } else {
             profiler.record.counters.contactPorts += 1;
-            const resolvedPort = port.value;
+            const resolvedPort: IAutoMovieConstructionPort = port.value;
             profiler.measure(`${op}.contactPort`, node.name, op, (): void =>
               constructionPortRealize(
                 resolvedPort,
@@ -947,7 +952,9 @@ export function realizeConstruction(
           face.stations = thinned.value;
           if (profiler !== undefined) {
             profiler.record.counters.gridFacesResampled += 1;
-            const entry = profiler.family(face.surface.name);
+            const entry: IRealizationFamilyProfile = profiler.family(
+              face.surface.name,
+            );
             entry.phasesOut = nextPhases.length;
             entry.stationsOut = thinned.value.length;
           }
