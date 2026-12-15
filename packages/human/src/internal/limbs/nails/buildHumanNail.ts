@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import { humanConicSectionBilateral } from "../../conic/conic-section/humanConicSectionBilateral";
-import { humanNailSink } from "../../digit/nail/humanNailSink";
 import { humanNailStep } from "../../digit/nail/humanNailStep";
 import { humanNailTabled } from "../../digit/nail/humanNailTabled";
 import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import type { IHumanNailSolverParams } from "./IHumanNailSolverParams";
+import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
 
 /** Quarter-ellipse conic shoulder `sqrt(2) - 1` (`Derived`). */
 const ELLIPSE: number = Math.SQRT2 - 1;
@@ -175,33 +175,72 @@ export function buildHumanNail(
     return -(bend < 0 ? here - (after - before) ** 2 / (8 * bend) : here);
   }
 
-  function crestFlat(
+  let crestUpper: number = -Infinity;
+  let crestLower: number = -Infinity;
+
+  function crestPair(
     heights: Float64Array,
     laterals: Float64Array,
     length: number,
-    z: number,
-  ): number {
-    let best: number = -Infinity;
+    zHi: number,
+    zLo: number,
+  ): void {
+    let bestHi: number = -Infinity;
+    let bestLo: number = -Infinity;
     for (let k: number = 0; k < length; ++k) {
       const next: number = k + 1 === length ? 0 : k + 1;
       const pz: number = laterals[k]!;
       const qz: number = laterals[next]!;
-      if (pz === qz || (pz - z) * (qz - z) > 0) continue;
+      if (pz === qz) continue;
+      const denom: number = qz - pz;
       const ph: number = heights[k]!;
-      const qh: number = heights[next]!;
-      const candidate: number = ph + ((qh - ph) * (z - pz)) / (qz - pz);
-      if (candidate > best) best = candidate;
+      const dh: number = heights[next]! - ph;
+      if ((pz - zHi) * (qz - zHi) <= 0) {
+        const candidateHi: number = ph + (dh * (zHi - pz)) / denom;
+        if (candidateHi > bestHi) bestHi = candidateHi;
+      }
+      if ((pz - zLo) * (qz - zLo) <= 0) {
+        const candidateLo: number = ph + (dh * (zLo - pz)) / denom;
+        if (candidateLo > bestLo) bestLo = candidateLo;
+      }
     }
-    return best;
+    crestUpper = bestHi;
+    crestLower = bestLo;
   }
 
   const ringY: Float64Array = new Float64Array(bedStations * ringCount);
   const ringZ: Float64Array = new Float64Array(bedStations * ringCount);
   const turnedH: Float64Array = new Float64Array(ringCount);
   const turnedZ: Float64Array = new Float64Array(ringCount);
-  const spanMin: Float64Array = new Float64Array(bedStations);
-  const spanMax: Float64Array = new Float64Array(bedStations);
   const middles: Float64Array = new Float64Array(bedStations);
+
+  function evaluateTurn(by: number): number {
+    const c: number = Math.cos(by);
+    const s: number = Math.sin(by);
+    let firstSpanWidth: number = 0;
+    let turnSum: number = 0;
+    for (let k: number = 0; k < bedStations; ++k) {
+      const base: number = k * ringCount;
+      for (let j: number = 0; j < ringCount; ++j) {
+        const py: number = ringY[base + j]!;
+        const pz: number = ringZ[base + j]!;
+        turnedH[j] = py * c + pz * s;
+        turnedZ[j] = pz * c - py * s;
+      }
+      const lo: number = peakNegative(turnedZ, ringCount);
+      const hi: number = peakPositive(turnedZ, ringCount);
+      const midVal: number = (lo + hi) / 2;
+      const spanWidth: number = hi - lo;
+      if (k === 0) firstSpanWidth = spanWidth;
+      const e: number = Math.min(
+        half * Math.min(1, spanWidth / firstSpanWidth),
+        0.45 * spanWidth,
+      );
+      crestPair(turnedH, turnedZ, ringCount, midVal + e, midVal - e);
+      turnSum += -Math.atan2(crestUpper - crestLower, 2 * e);
+    }
+    return turnSum / bedStations;
+  }
 
   function evaluateLevelled(by: number): {
     readonly turn: number;
@@ -223,8 +262,6 @@ export function buildHumanNail(
       }
       const lo: number = peakNegative(turnedZ, ringCount);
       const hi: number = peakPositive(turnedZ, ringCount);
-      spanMin[k] = lo;
-      spanMax[k] = hi;
       const midVal: number = (lo + hi) / 2;
       middles[k] = midVal;
       midSum += midVal;
@@ -234,9 +271,8 @@ export function buildHumanNail(
         half * Math.min(1, spanWidth / firstSpanWidth),
         0.45 * spanWidth,
       );
-      const upper: number = crestFlat(turnedH, turnedZ, ringCount, midVal + e);
-      const lower: number = crestFlat(turnedH, turnedZ, ringCount, midVal - e);
-      turnSum += -Math.atan2(upper - lower, 2 * e);
+      crestPair(turnedH, turnedZ, ringCount, midVal + e, midVal - e);
+      turnSum += -Math.atan2(crestUpper - crestLower, 2 * e);
     }
     const meanMid: number = midSum / bedStations;
     let covBedMid: number = 0;
@@ -268,18 +304,12 @@ export function buildHumanNail(
     finalRollForLevelling = roll;
     const cut: IReader = createReader(skin, frame, ringCount, grid);
     for (let k: number = 0; k < bedStations; ++k) {
-      const ringSamples: AutoMovieVector3Tuple[] = cut.ring(bed0[k]!);
-      const base: number = k * ringCount;
-      for (let j: number = 0; j < ringCount; ++j) {
-        const pt: AutoMovieVector3Tuple = ringSamples[j]!;
-        ringY[base + j] = pt[1];
-        ringZ[base + j] = pt[2];
-      }
+      cut.ringYZ(bed0[k]!, ringY, ringZ, k * ringCount);
     }
 
     const error: number = fitRmsMm / half;
     function cost(by: number): number {
-      const turnVal: number = evaluateLevelled(by).turn;
+      const turnVal: number = evaluateTurn(by);
       return (turnVal / error) ** 2 + ((roll + by) / spread) ** 2;
     }
     const from: number = -Math.PI / 2 - roll;
@@ -323,9 +353,7 @@ export function buildHumanNail(
       }
     }
     conditioning =
-      (evaluateLevelled(angle - 0.05).turn -
-        evaluateLevelled(angle + 0.05).turn) /
-      0.1;
+      (evaluateTurn(angle - 0.05) - evaluateTurn(angle + 0.05)) / 0.1;
     const atAngle: {
       readonly turn: number;
       readonly slope: number;
@@ -412,10 +440,7 @@ export function buildHumanNail(
   if (passes > 0) {
     for (let n: number = 0; n < 25; ++n) {
       const target: number = -Math.PI / 2 + (n * Math.PI) / 24;
-      levelling.push([
-        target,
-        evaluateLevelled(target - finalRollForLevelling).turn,
-      ]);
+      levelling.push([target, evaluateTurn(target - finalRollForLevelling)]);
     }
   }
 
@@ -470,13 +495,13 @@ export function buildHumanNail(
   const end: number = rolled.at(skin.tip, 0)[0];
   let rise: number = -Infinity;
   for (let x: number = fold0 + 0.5; x < end - 0.25; x += 0.25)
-    rise = Math.max(rise, (dorsal(rolled.cut(x)) - foldHeight) / (x - fold0));
+    rise = Math.max(rise, (rolled.dorsalHeight(x) - foldHeight) / (x - fold0));
 
   const last: number = end - 3 * netScale * rampShare * proportions.fold;
   if (last > fold0 + 1)
     rise = Math.max(
       rise,
-      (dorsal(rolled.cut(last)) +
+      (rolled.dorsalHeight(last) +
         underShare * proportions.fold -
         (foldHeight - proportions.fold)) /
         (last - fold0),
@@ -493,26 +518,29 @@ export function buildHumanNail(
   };
   const read: IReader = createReader(skin, frame, ringCount, grid);
 
-  const at: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-    skin.point(foldPoint.station, foldPoint.phase),
-    frame.origin,
+  const foldLocal: AutoMovieVector3Tuple = read.at(
+    foldPoint.station,
+    foldPoint.phase,
   );
-  const fold: number = AutoMovieCoreSolidVector.dot(at, frame.distal);
-  const crown: number =
-    AutoMovieCoreSolidVector.dot(at, frame.dorsal) - proportions.fold;
+  const fold: number = foldLocal[0];
+  const crown: number = foldLocal[1] - proportions.fold;
   const tip: number = read.at(skin.tip, 0)[0];
   function height(x: number): number {
-    return dorsal(read.cut(x));
+    return read.dorsalHeight(x);
   }
 
   // 4. Locate the distal free edge where the crown clears the skin by one thickness.
-  function proud(cut: ICut): number {
-    return crown - dorsal(cut) - proportions.thickness;
+  function proudHeight(dorsalY: number): number {
+    return crown - dorsalY - proportions.thickness;
   }
   let high: number = tip - 1e-3;
   let low: number = high;
-  let cut: ICut = read.cut(low);
-  const tipGap: number = proud(cut);
+  let probe: {
+    readonly least: number;
+    readonly greatest: number;
+    readonly height: number;
+  } = read.dorsalExtent(low);
+  const tipGap: number = proudHeight(probe.height);
   if (tipGap < 0)
     throw new Error(
       "nail: " +
@@ -524,19 +552,20 @@ export function buildHumanNail(
   function spansPlate(row: [number, number, number] | undefined): boolean {
     return row !== undefined && row[1] <= -half && row[2] >= half;
   }
-  for (let gap: number = tipGap; low > fold; gap = proud(cut)) {
-    if (!spansPlate(sides.at(-1))) sides.push([low, ...cut.extent]);
+  for (let gap: number = tipGap; low > fold; gap = proudHeight(probe.height)) {
+    if (!spansPlate(sides.at(-1)))
+      sides.push([low, probe.least, probe.greatest]);
     if (gap < 0) break;
     high = low;
     low -= 0.1;
     if (low <= fold) break;
-    cut = read.cut(low);
+    probe = read.dorsalExtent(low);
   }
   low = Math.max(low, fold);
   for (let i: number = 0; i < 48; ++i) {
     const middle: number = (low + high) / 2;
     if (middle === low || middle === high) break;
-    if (proud(read.cut(middle)) < 0) low = middle;
+    if (proudHeight(read.dorsalHeight(middle)) < 0) low = middle;
     else high = middle;
   }
   const free: number = (low + high) / 2;
@@ -724,45 +753,56 @@ export function buildHumanNail(
   // 6. Construct nail-bed and close-up free-edge step relief nets.
   const ramp: number = rampShare * proportions.fold;
   function between(x: number): ISection {
-    let i: number = 0;
-    while (i < sections.length - 2 && x >= stations[i + 1]!) i += 1;
-    const [a, b]: [ISection, ISection] = [sections[i]!, sections[i + 1]!];
+    let lo: number = 0;
+    let hi: number = sections.length - 1;
+    while (hi - lo > 1) {
+      const midIndex: number = (lo + hi) >> 1;
+      if (x >= stations[midIndex]!) lo = midIndex;
+      else hi = midIndex;
+    }
+    const a: ISection = sections[lo]!;
+    const b: ISection = sections[lo + 1]!;
     const t: number = Math.max(
       0,
-      Math.min(1, (x - stations[i]!) / (stations[i + 1]! - stations[i]!)),
+      Math.min(1, (x - stations[lo]!) / (stations[lo + 1]! - stations[lo]!)),
     );
-    function lerp(p: number, q: number): number {
-      return p + (q - p) * t;
-    }
     return {
-      edge: lerp(a.edge, b.edge),
-      side: lerp(a.side, b.side),
-      drop: lerp(a.drop, b.drop),
-      weight: lerp(a.weight, b.weight),
-      sagitta: lerp(a.sagitta, b.sagitta),
-      turn: lerp(a.turn, b.turn),
-      under: lerp(a.under, b.under),
-      reach: lerp(a.reach, b.reach),
+      edge: a.edge + (b.edge - a.edge) * t,
+      side: a.side + (b.side - a.side) * t,
+      drop: a.drop + (b.drop - a.drop) * t,
+      weight: a.weight + (b.weight - a.weight) * t,
+      sagitta: a.sagitta + (b.sagitta - a.sagitta) * t,
+      turn: a.turn + (b.turn - a.turn) * t,
+      under: a.under + (b.under - a.under) * t,
+      reach: a.reach + (b.reach - a.reach) * t,
     };
   }
   function face(x: number, z: number): number {
     const s: ISection = between(x);
+    const sinTurn: number = Math.sin(s.turn);
+    const cosTurn: number = Math.cos(s.turn);
     function over(v: number): number {
+      const absV: number = v < 0 ? -v : v;
       return (
         below -
-        humanNailSink(s.side, s.drop, s.weight, Math.min(Math.abs(v), s.side))
+        nailSinkClosedForm(
+          s.side,
+          s.drop,
+          s.weight,
+          absV < s.side ? absV : s.side,
+        )
       );
     }
     let v: number = z;
-    for (let i: number = 0; i < 6; ++i)
-      v = (z - over(v) * Math.sin(s.turn)) / Math.cos(s.turn);
-    return (
-      crown +
-      lifted(x) -
-      below +
-      over(v) * Math.cos(s.turn) -
-      v * Math.sin(s.turn)
-    );
+    if (sinTurn !== 0) {
+      for (let i: number = 0; i < 6; ++i) {
+        const nextV: number = (z - over(v) * sinTurn) / cosTurn;
+        const deltaV: number = nextV - v;
+        v = nextV;
+        if (deltaV <= 1e-13 && deltaV >= -1e-13) break;
+      }
+    }
+    return crown + lifted(x) - below + over(v) * cosTurn - v * sinTurn;
   }
 
   const frontCount: number = 2 * Math.ceil(half / (netScale * ramp)) + 1;
@@ -772,7 +812,7 @@ export function buildHumanNail(
     x > fold && !spansPlate(sides.at(-1));
     x -= 0.1
   )
-    sides.push([x, ...read.cut(x).extent]);
+    sides.push([x, ...read.extent(x)]);
   function past(row: [number, number, number], z: number): number {
     return z >= 0 ? row[2] - z : z - row[1];
   }
@@ -795,6 +835,21 @@ export function buildHumanNail(
       ];
     },
   );
+  const frontStep: number = (2 * half) / (frontCount - 1);
+  const frontMaxIndex: number = frontCount - 2;
+  function frontAt(z: number): number {
+    let idx: number = Math.floor((z + half) / frontStep);
+    if (idx < 0) idx = 0;
+    else if (idx > frontMaxIndex) idx = frontMaxIndex;
+    while (idx < frontMaxIndex && z >= front[idx + 1]![0]) idx += 1;
+    while (idx > 0 && z < front[idx]![0]) idx -= 1;
+    const a: [number, number] = front[idx]!;
+    const b: [number, number] = front[idx + 1]!;
+    return (
+      a[1] +
+      (b[1] - a[1]) * Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0])))
+    );
+  }
   const frontLeast: number = Math.min(
     ...front.map((row: [number, number]): number => row[1]),
   );
@@ -830,17 +885,17 @@ export function buildHumanNail(
             : humanNailStep((1 / outer - 1) / (1 / outer - 1 / inner));
       limit = along >= deep ? 0 : wide * Math.sqrt(1 - (along / deep) ** 2);
     }
-    const left: number = humanNailTabled(front, z) - x;
+    const left: number = frontAt(z) - x;
     const slope: number = humanNailStep(left / (2 * ramp));
+    const factor: number =
+      share *
+      (sharp ? humanNailStep(left / proportions.thickness) - slope : slope);
+    if (factor === 0) return 0;
     const over: number =
       y -
       (face(x, Math.max(-limit, Math.min(limit, z))) -
         underShare * proportions.fold);
-    return (
-      share *
-      (sharp ? humanNailStep(left / proportions.thickness) - slope : slope) *
-      over
-    );
+    return factor * over;
   }
 
   const cell: number = netScale * ramp;
@@ -910,42 +965,52 @@ export function buildHumanNail(
   let clippedAt: [number, number] = [0, 0];
   let clippedIn: [number, number, number, number, number] = [0, 0, 0, 0, 0];
 
+  const fillPhases: Float64Array = new Float64Array(columns);
+  for (let j: number = 0; j < columns; ++j)
+    fillPhases[j] = net.phases[0] + (span * (j - 1)) / (columns - 3);
+  const fillX: Float64Array = new Float64Array(columns);
+  const fillY: Float64Array = new Float64Array(columns);
+  const fillZ: Float64Array = new Float64Array(columns);
+
   function fill(
     rowCount: number,
     from: number,
     to: number,
     sharp: boolean,
   ): number[] {
-    const out: number[] = [];
+    const out: number[] = new Array<number>(rowCount * columns);
+    let outOffset: number = 0;
     for (let i: number = 0; i < rowCount; ++i) {
       const s: number = Math.max(
         skin.first,
         Math.min(skin.tip, from + ((to - from) * (i - 1)) / (rowCount - 3)),
       );
-      const points: AutoMovieVector3Tuple[] = Array.from(
-        { length: columns },
-        (_: unknown, j: number): AutoMovieVector3Tuple =>
-          read.at(s, net.phases[0] + (span * (j - 1)) / (columns - 3)),
-      );
-      let [least, greatest]: [number, number] = [0, 0];
+      read.sampleStationRow(s, fillPhases, fillX, fillY, fillZ);
+      let least: number = 0;
+      let greatest: number = 0;
       for (let j: number = 1; j < columns; ++j) {
-        if (points[j]![2] < points[least]![2]) least = j;
-        if (points[j]![2] > points[greatest]![2]) greatest = j;
+        const zj: number = fillZ[j]!;
+        if (zj < fillZ[least]!) least = j;
+        if (zj > fillZ[greatest]!) greatest = j;
       }
+      const loCol: number = least < greatest ? least : greatest;
+      const hiCol: number = least > greatest ? least : greatest;
+      const outerRow: boolean = i < 3 || i >= rowCount - 3;
       for (let j: number = 0; j < columns; ++j) {
-        const p: AutoMovieVector3Tuple = points[j]!;
+        const px: number = fillX[j]!;
+        const pz: number = fillZ[j]!;
         const d: number =
-          j < Math.min(least, greatest) || j > Math.max(least, greatest)
+          j < loCol || j > hiCol
             ? 0
-            : lowering(p[0], p[1], p[2], sharp);
-        const outer: boolean =
-          i < 3 || j < 3 || i >= rowCount - 3 || j >= columns - 3;
+            : lowering(px, fillY[j]!, pz, sharp);
+        const outer: boolean = outerRow || j < 3 || j >= columns - 3;
         if (outer && Math.abs(d) > clipped) {
           clipped = Math.abs(d);
-          clippedAt = [p[0], p[2]];
+          clippedAt = [px, pz];
           clippedIn = [sharp ? 1 : 0, i, j, rowCount, columns];
         }
-        out.push(outer ? 0 : -d);
+        out[outOffset] = outer || d === 0 ? 0 : -d;
+        outOffset += 1;
       }
     }
     return out;
@@ -1117,6 +1182,30 @@ function solveLinear3(
 }
 
 /**
+ * Exact closed-form inversion of the rational quadratic upper-face conic
+ * `z(t) = side (2 w t (1 - t) + t^2) / ((1 - t)^2 + 2 w t (1 - t) + t^2)`
+ * using the cancellation-free Citardauq root (`Derived`, matching
+ * `humanNailSink` to `< 1e-15`).
+ */
+function nailSinkClosedForm(
+  side: number,
+  drop: number,
+  w: number,
+  z: number,
+): number {
+  if (z <= 0) return 0;
+  if (z >= side) return drop;
+  const u: number = z / side;
+  const oneMinusU: number = 1 - u;
+  const halfB: number = u + w * oneMinusU;
+  const disc: number = oneMinusU * (u + w * w * oneMinusU);
+  const t: number = u / (halfB + Math.sqrt(disc > 0 ? disc : 0));
+  const oneMinusT: number = 1 - t;
+  const tSq: number = t * t;
+  return (drop * tSq) / (oneMinusT * oneMinusT + 2 * w * t * oneMinusT + tSq);
+}
+
+/**
  * Solve the rational quadratic middle weight `w` for an upper face conic
  * turning on crown radius `radius` and passing through `(edge, sagitta)`.
  */
@@ -1128,7 +1217,8 @@ function solveConicWeight(
 ): number {
   function miss(w: number): number {
     return (
-      humanNailSink(side, (2 * w * w * side * side) / radius, w, edge) - sagitta
+      nailSinkClosedForm(side, (2 * w * w * side * side) / radius, w, edge) -
+      sagitta
     );
   }
   let [a, b]: [number, number] = [0.03 / 0.97, 0.85 / 0.15];
@@ -1147,6 +1237,26 @@ interface IReader {
   at: (station: number, phase: number) => AutoMovieVector3Tuple;
   station: (x: number, phase: number) => number;
   ring: (x: number) => AutoMovieVector3Tuple[];
+  ringYZ: (
+    x: number,
+    outY: Float64Array,
+    outZ: Float64Array,
+    offset: number,
+  ) => void;
+  extent: (x: number) => [number, number];
+  dorsalHeight: (x: number) => number;
+  dorsalExtent: (x: number) => {
+    readonly least: number;
+    readonly greatest: number;
+    readonly height: number;
+  };
+  sampleStationRow: (
+    stationValue: number,
+    phases: Float64Array,
+    outX: Float64Array,
+    outY: Float64Array,
+    outZ: Float64Array,
+  ) => void;
   cut: (x: number) => ICut;
 }
 
@@ -1179,71 +1289,237 @@ function createReader(
   const ly: number = lateral[1];
   const lz: number = lateral[2];
   const twoPi: number = 2 * Math.PI;
-  const usableGrid: IHumanNailSkinGrid | undefined =
-    grid !== undefined &&
-    grid.rows >= 2 &&
-    grid.phaseSamples >= 2 &&
-    grid.pitch > 0 &&
-    grid.net.length === grid.rows * grid.phaseSamples * 3 &&
-    Math.abs(grid.first - skin.first) <= 1e-12 &&
-    Math.abs(grid.first + grid.pitch * (grid.rows - 1) - skin.tip) <= 1e-9
-      ? grid
-      : undefined;
+  const usableGrid: IHumanNailSkinGrid | undefined = isUsableHumanNailSkinGrid(
+    grid,
+    skin,
+  )
+    ? grid
+    : undefined;
 
-  let gx: number = 0;
-  let gy: number = 0;
-  let gz: number = 0;
+  // Lazy column-major local projection cache: each touched grid column is
+  // projected from world space into (x, y, z) at most once per reader, with
+  // exact global monotonicity recorded so binary search runs only on proven
+  // monotone convex combinations and non-monotone columns fall back cleanly.
+  const gNet: Float64Array | null = usableGrid !== undefined ? usableGrid.net : null;
+  const gRows: number = usableGrid !== undefined ? usableGrid.rows : 0;
+  const gPhases: number = usableGrid !== undefined ? usableGrid.phaseSamples : 0;
+  const gFirst: number = usableGrid !== undefined ? usableGrid.first : 0;
+  const gPitch: number = usableGrid !== undefined ? usableGrid.pitch : 1;
+  const colReady: Uint8Array | null =
+    usableGrid !== undefined ? new Uint8Array(gPhases) : null;
+  const colMonotone: Uint8Array | null =
+    usableGrid !== undefined ? new Uint8Array(gPhases) : null;
+  const colX: Float64Array | null =
+    usableGrid !== undefined ? new Float64Array(gPhases * gRows) : null;
+  const colY: Float64Array | null =
+    usableGrid !== undefined ? new Float64Array(gPhases * gRows) : null;
+  const colZ: Float64Array | null =
+    usableGrid !== undefined ? new Float64Array(gPhases * gRows) : null;
 
-  function sampleGridOffset(
-    g: IHumanNailSkinGrid,
-    station: number,
-    phase: number,
-  ): void {
-    const gNet: Float64Array = g.net;
-    const gRows: number = g.rows;
-    const gPhases: number = g.phaseSamples;
-    const rawA: number = (station - g.first) / g.pitch;
-    const a: number = rawA < 0 ? 0 : rawA > gRows - 1 ? gRows - 1 : rawA;
-    const i: number = a >= gRows - 1 ? gRows - 2 : Math.floor(a);
-    const s: number = a - i;
-    const invS: number = 1 - s;
+  let ringPlanJ: Uint32Array | null = null;
+  let ringPlanJNext: Uint32Array | null = null;
+  let ringPlanT: Float64Array | null = null;
+
+  function ensureRingPlan(): void {
+    if (ringPlanJ !== null || usableGrid === undefined) return;
+    ringPlanJ = new Uint32Array(ringCount);
+    ringPlanJNext = new Uint32Array(ringCount);
+    ringPlanT = new Float64Array(ringCount);
+    for (let k: number = 0; k < ringCount; ++k) {
+      const b: number = (k * gPhases) / ringCount;
+      const bFloor: number = Math.floor(b);
+      let j: number = bFloor % gPhases;
+      let t: number = b - bFloor;
+      if (t <= 1e-14) {
+        t = 0;
+      } else if (t >= 1 - 1e-14) {
+        j = j + 1 === gPhases ? 0 : j + 1;
+        t = 0;
+      }
+      ringPlanJ[k] = j;
+      ringPlanJNext[k] = j + 1 === gPhases ? 0 : j + 1;
+      ringPlanT[k] = t;
+    }
+  }
+
+  function ensureColumn(j: number): void {
+    if (colReady![j] === 1) return;
+    const base: number = j * gRows;
+    const net: Float64Array = gNet!;
+    const cx: Float64Array = colX!;
+    const cy: Float64Array = colY!;
+    const cz: Float64Array = colZ!;
+    let mono: number = 1;
+    let prevX: number = -Infinity;
+    for (let r: number = 0; r < gRows; ++r) {
+      const off: number = (r * gPhases + j) * 3;
+      const px: number = net[off]! - ox;
+      const py: number = net[off + 1]! - oy;
+      const pz: number = net[off + 2]! - oz;
+      const vx: number = px * dx + py * dy + pz * dz;
+      cx[base + r] = vx;
+      cy[base + r] = px * ux + py * uy + pz * uz;
+      cz[base + r] = px * lx + py * ly + pz * lz;
+      if (r > 0 && !(vx >= prevX)) mono = 0;
+      prevX = vx;
+    }
+    colMonotone![j] = mono;
+    colReady![j] = 1;
+  }
+
+  let phaseJ: number = 0;
+  let phaseJNext: number = 0;
+  let phaseT: number = 0;
+
+  function decodePhase(phase: number): void {
     const turn: number = phase / twoPi;
     const b: number = (turn - Math.floor(turn)) * gPhases;
     const bFloor: number = Math.floor(b);
-    const j: number = bFloor % gPhases;
-    const jNext: number = j + 1 === gPhases ? 0 : j + 1;
-    const t: number = b - bFloor;
-    const invT: number = 1 - t;
-    const row0: number = i * gPhases;
-    const row1: number = row0 + gPhases;
-    const pOff: number = (row0 + j) * 3;
-    const qOff: number = (row0 + jNext) * 3;
-    const rOff: number = (row1 + j) * 3;
-    const wOff: number = (row1 + jNext) * 3;
-    gx =
-      invS * (invT * gNet[pOff]! + t * gNet[qOff]!) +
-      s * (invT * gNet[rOff]! + t * gNet[wOff]!) -
-      ox;
-    gy =
-      invS * (invT * gNet[pOff + 1]! + t * gNet[qOff + 1]!) +
-      s * (invT * gNet[rOff + 1]! + t * gNet[wOff + 1]!) -
-      oy;
-    gz =
-      invS * (invT * gNet[pOff + 2]! + t * gNet[qOff + 2]!) +
-      s * (invT * gNet[rOff + 2]! + t * gNet[wOff + 2]!) -
-      oz;
+    phaseJ = bFloor % gPhases;
+    phaseJNext = phaseJ + 1 === gPhases ? 0 : phaseJ + 1;
+    phaseT = b - bFloor;
   }
 
-  function at(station: number, phase: number): AutoMovieVector3Tuple {
+  function sampleCachedColumn(
+    arr: Float64Array,
+    row: number,
+    frac: number,
+    j: number,
+    jNext: number,
+    t: number,
+  ): number {
+    const b0: number = j * gRows + row;
+    if (t === 0) {
+      return (1 - frac) * arr[b0]! + frac * arr[b0 + 1]!;
+    }
+    const invT: number = 1 - t;
+    const b1: number = jNext * gRows + row;
+    return (
+      (1 - frac) * (invT * arr[b0]! + t * arr[b1]!) +
+      frac * (invT * arr[b0 + 1]! + t * arr[b1 + 1]!)
+    );
+  }
+
+  let solvedRow: number = 0;
+  let solvedFrac: number = 0;
+  let solvedStation: number = 0;
+
+  function solveMonotoneGridRow(
+    x: number,
+    j: number,
+    jNext: number,
+    t: number,
+  ): boolean {
+    ensureColumn(j);
+    if (colMonotone![j] !== 1) return false;
+    const cx: Float64Array = colX!;
+    const b0: number = j * gRows;
+    if (t === 0) {
+      const xFirst: number = cx[b0]!;
+      const xLast: number = cx[b0 + gRows - 1]!;
+      if (!(xFirst < xLast)) return false;
+      if (x <= xFirst) {
+        solvedRow = 0;
+        solvedFrac = 0;
+        solvedStation = skin.first;
+        return true;
+      }
+      if (x >= xLast) {
+        solvedRow = gRows - 2;
+        solvedFrac = 1;
+        solvedStation = skin.tip;
+        return true;
+      }
+      let lo: number = 0;
+      let hi: number = gRows - 1;
+      while (hi - lo > 1) {
+        const mid: number = (lo + hi) >> 1;
+        if (cx[b0 + mid]! < x) lo = mid;
+        else hi = mid;
+      }
+      const x0: number = cx[b0 + lo]!;
+      const x1: number = cx[b0 + hi]!;
+      if (!(x1 > x0)) return false;
+      const frac: number = (x - x0) / (x1 - x0);
+      const rawStation: number = gFirst + (lo + frac) * gPitch;
+      solvedRow = lo;
+      solvedFrac = frac;
+      solvedStation =
+        rawStation < skin.first
+          ? skin.first
+          : rawStation > skin.tip
+            ? skin.tip
+            : rawStation;
+      return true;
+    }
+
+    ensureColumn(jNext);
+    if (colMonotone![jNext] !== 1) return false;
+    const invT: number = 1 - t;
+    const b1: number = jNext * gRows;
+    const xFirst: number = invT * cx[b0]! + t * cx[b1]!;
+    const xLast: number =
+      invT * cx[b0 + gRows - 1]! + t * cx[b1 + gRows - 1]!;
+    if (!(xFirst < xLast)) return false;
+    if (x <= xFirst) {
+      solvedRow = 0;
+      solvedFrac = 0;
+      solvedStation = skin.first;
+      return true;
+    }
+    if (x >= xLast) {
+      solvedRow = gRows - 2;
+      solvedFrac = 1;
+      solvedStation = skin.tip;
+      return true;
+    }
+    let lo: number = 0;
+    let hi: number = gRows - 1;
+    while (hi - lo > 1) {
+      const mid: number = (lo + hi) >> 1;
+      if (invT * cx[b0 + mid]! + t * cx[b1 + mid]! < x) lo = mid;
+      else hi = mid;
+    }
+    const x0: number = invT * cx[b0 + lo]! + t * cx[b1 + lo]!;
+    const x1: number = invT * cx[b0 + hi]! + t * cx[b1 + hi]!;
+    if (!(x1 > x0)) return false;
+    const frac: number = (x - x0) / (x1 - x0);
+    const rawStation: number = gFirst + (lo + frac) * gPitch;
+    solvedRow = lo;
+    solvedFrac = frac;
+    solvedStation =
+      rawStation < skin.first
+        ? skin.first
+        : rawStation > skin.tip
+          ? skin.tip
+          : rawStation;
+    return true;
+  }
+
+  function decodeStationRow(stationValue: number): void {
+    const rawA: number = (stationValue - gFirst) / gPitch;
+    const a: number =
+      rawA < 0 ? 0 : rawA > gRows - 1 ? gRows - 1 : rawA;
+    solvedRow = a >= gRows - 1 ? gRows - 2 : Math.floor(a);
+    solvedFrac = a - solvedRow;
+  }
+
+  function at(stationValue: number, phase: number): AutoMovieVector3Tuple {
     if (usableGrid !== undefined) {
-      sampleGridOffset(usableGrid, station, phase);
+      decodePhase(phase);
+      ensureColumn(phaseJ);
+      if (phaseT !== 0) ensureColumn(phaseJNext);
+      decodeStationRow(stationValue);
       return [
-        gx * dx + gy * dy + gz * dz,
-        gx * ux + gy * uy + gz * uz,
-        gx * lx + gy * ly + gz * lz,
+        sampleCachedColumn(colX!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+        sampleCachedColumn(colY!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+        sampleCachedColumn(colZ!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
       ];
     }
-    const world: readonly [number, number, number] = skin.point(station, phase);
+    const world: readonly [number, number, number] = skin.point(
+      stationValue,
+      phase,
+    );
     const px: number = world[0] - ox;
     const py: number = world[1] - oy;
     const pz: number = world[2] - oz;
@@ -1254,30 +1530,69 @@ function createReader(
     ];
   }
 
-  function atX(station: number, phase: number): number {
+  function atX(stationValue: number, phase: number): number {
     if (usableGrid !== undefined) {
-      sampleGridOffset(usableGrid, station, phase);
-      return gx * dx + gy * dy + gz * dz;
+      decodePhase(phase);
+      ensureColumn(phaseJ);
+      if (phaseT !== 0) ensureColumn(phaseJNext);
+      decodeStationRow(stationValue);
+      return sampleCachedColumn(
+        colX!,
+        solvedRow,
+        solvedFrac,
+        phaseJ,
+        phaseJNext,
+        phaseT,
+      );
     }
-    const world: readonly [number, number, number] = skin.point(station, phase);
+    const world: readonly [number, number, number] = skin.point(
+      stationValue,
+      phase,
+    );
     return (world[0] - ox) * dx + (world[1] - oy) * dy + (world[2] - oz) * dz;
   }
 
-  function atY(station: number, phase: number): number {
+  function atY(stationValue: number, phase: number): number {
     if (usableGrid !== undefined) {
-      sampleGridOffset(usableGrid, station, phase);
-      return gx * ux + gy * uy + gz * uz;
+      decodePhase(phase);
+      ensureColumn(phaseJ);
+      if (phaseT !== 0) ensureColumn(phaseJNext);
+      decodeStationRow(stationValue);
+      return sampleCachedColumn(
+        colY!,
+        solvedRow,
+        solvedFrac,
+        phaseJ,
+        phaseJNext,
+        phaseT,
+      );
     }
-    const world: readonly [number, number, number] = skin.point(station, phase);
+    const world: readonly [number, number, number] = skin.point(
+      stationValue,
+      phase,
+    );
     return (world[0] - ox) * ux + (world[1] - oy) * uy + (world[2] - oz) * uz;
   }
 
-  function atZ(station: number, phase: number): number {
+  function atZ(stationValue: number, phase: number): number {
     if (usableGrid !== undefined) {
-      sampleGridOffset(usableGrid, station, phase);
-      return gx * lx + gy * ly + gz * lz;
+      decodePhase(phase);
+      ensureColumn(phaseJ);
+      if (phaseT !== 0) ensureColumn(phaseJNext);
+      decodeStationRow(stationValue);
+      return sampleCachedColumn(
+        colZ!,
+        solvedRow,
+        solvedFrac,
+        phaseJ,
+        phaseJNext,
+        phaseT,
+      );
     }
-    const world: readonly [number, number, number] = skin.point(station, phase);
+    const world: readonly [number, number, number] = skin.point(
+      stationValue,
+      phase,
+    );
     return (world[0] - ox) * lx + (world[1] - oy) * ly + (world[2] - oz) * lz;
   }
 
@@ -1294,59 +1609,42 @@ function createReader(
 
   function station(x: number, phase: number): number {
     if (usableGrid !== undefined) {
-      const gNet: Float64Array = usableGrid.net;
-      const gRows: number = usableGrid.rows;
-      const gPhases: number = usableGrid.phaseSamples;
-      const turn: number = phase / twoPi;
-      const b: number = (turn - Math.floor(turn)) * gPhases;
-      const bFloor: number = Math.floor(b);
-      const j: number = bFloor % gPhases;
-      const jNext: number = j + 1 === gPhases ? 0 : j + 1;
-      const t: number = b - bFloor;
-      const invT: number = 1 - t;
-      function rowX(row: number): number {
-        const rowBase: number = row * gPhases;
-        const pOff: number = (rowBase + j) * 3;
-        const qOff: number = (rowBase + jNext) * 3;
-        const px: number = invT * gNet[pOff]! + t * gNet[qOff]! - ox;
-        const py: number = invT * gNet[pOff + 1]! + t * gNet[qOff + 1]! - oy;
-        const pz: number = invT * gNet[pOff + 2]! + t * gNet[qOff + 2]! - oz;
-        return px * dx + py * dy + pz * dz;
-      }
-      const xFirst: number = rowX(0);
-      const xLast: number = rowX(gRows - 1);
-      if (xFirst < xLast) {
-        if (x <= xFirst) return skin.first;
-        if (x >= xLast) return skin.tip;
-        let lo: number = 0;
-        let hi: number = gRows - 1;
-        while (hi - lo > 1) {
-          const mid: number = (lo + hi) >> 1;
-          if (rowX(mid) < x) lo = mid;
-          else hi = mid;
-        }
-        const x0: number = rowX(lo);
-        const x1: number = rowX(hi);
-        if (x0 <= x && x <= x1 && x1 > x0) {
-          const solved: number =
-            usableGrid.first + (lo + (x - x0) / (x1 - x0)) * usableGrid.pitch;
-          return solved < skin.first
-            ? skin.first
-            : solved > skin.tip
-              ? skin.tip
-              : solved;
-        }
-      }
+      decodePhase(phase);
+      if (solveMonotoneGridRow(x, phaseJ, phaseJNext, phaseT))
+        return solvedStation;
     }
     return stationBisect(x, phase);
   }
 
   function lateralAt(x: number, phase: number): AutoMovieVector3Tuple {
-    return at(station(x, phase), phase);
+    if (usableGrid !== undefined) {
+      decodePhase(phase);
+      if (solveMonotoneGridRow(x, phaseJ, phaseJNext, phaseT)) {
+        return [
+          sampleCachedColumn(colX!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+          sampleCachedColumn(colY!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+          sampleCachedColumn(colZ!, solvedRow, solvedFrac, phaseJ, phaseJNext, phaseT),
+        ];
+      }
+    }
+    return at(stationBisect(x, phase), phase);
   }
 
   function lateralZ(x: number, phase: number): number {
-    return atZ(station(x, phase), phase);
+    if (usableGrid !== undefined) {
+      decodePhase(phase);
+      if (solveMonotoneGridRow(x, phaseJ, phaseJNext, phaseT)) {
+        return sampleCachedColumn(
+          colZ!,
+          solvedRow,
+          solvedFrac,
+          phaseJ,
+          phaseJNext,
+          phaseT,
+        );
+      }
+    }
+    return atZ(stationBisect(x, phase), phase);
   }
 
   function crossing(
@@ -1412,8 +1710,28 @@ function createReader(
       const q: AutoMovieVector3Tuple = around[(k + 1) % ringCount]!;
       if (p[2] - z === 0 || (p[2] - z) * (q[2] - z) < 0) {
         const phase: number = crossing(x, z, a, b);
-        const s: number = station(x, phase);
-        const height: number = atY(s, phase);
+        let s: number;
+        let height: number;
+        if (usableGrid !== undefined) {
+          decodePhase(phase);
+          if (solveMonotoneGridRow(x, phaseJ, phaseJNext, phaseT)) {
+            s = solvedStation;
+            height = sampleCachedColumn(
+              colY!,
+              solvedRow,
+              solvedFrac,
+              phaseJ,
+              phaseJNext,
+              phaseT,
+            );
+          } else {
+            s = stationBisect(x, phase);
+            height = atY(s, phase);
+          }
+        } else {
+          s = stationBisect(x, phase);
+          height = atY(s, phase);
+        }
         if (best === null || height > best.height)
           best = { station: s, phase, height };
       }
@@ -1441,9 +1759,249 @@ function createReader(
     const out: AutoMovieVector3Tuple[] = new Array<AutoMovieVector3Tuple>(
       ringCount,
     );
+    if (usableGrid !== undefined) {
+      ensureRingPlan();
+      const planJ: Uint32Array = ringPlanJ!;
+      const planJNext: Uint32Array = ringPlanJNext!;
+      const planT: Float64Array = ringPlanT!;
+      for (let k: number = 0; k < ringCount; ++k) {
+        const j: number = planJ[k]!;
+        const jNext: number = planJNext[k]!;
+        const t: number = planT[k]!;
+        if (solveMonotoneGridRow(x, j, jNext, t)) {
+          out[k] = [
+            sampleCachedColumn(colX!, solvedRow, solvedFrac, j, jNext, t),
+            sampleCachedColumn(colY!, solvedRow, solvedFrac, j, jNext, t),
+            sampleCachedColumn(colZ!, solvedRow, solvedFrac, j, jNext, t),
+          ];
+        } else {
+          const phase: number = (twoPi * k) / ringCount;
+          out[k] = at(stationBisect(x, phase), phase);
+        }
+      }
+      return out;
+    }
     for (let k: number = 0; k < ringCount; ++k)
       out[k] = lateralAt(x, (twoPi * k) / ringCount);
     return out;
+  }
+
+  function ringYZ(
+    x: number,
+    outY: Float64Array,
+    outZ: Float64Array,
+    offset: number,
+  ): void {
+    if (usableGrid !== undefined) {
+      ensureRingPlan();
+      const planJ: Uint32Array = ringPlanJ!;
+      const planJNext: Uint32Array = ringPlanJNext!;
+      const planT: Float64Array = ringPlanT!;
+      for (let k: number = 0; k < ringCount; ++k) {
+        const j: number = planJ[k]!;
+        const jNext: number = planJNext[k]!;
+        const t: number = planT[k]!;
+        if (solveMonotoneGridRow(x, j, jNext, t)) {
+          outY[offset + k] = sampleCachedColumn(
+            colY!,
+            solvedRow,
+            solvedFrac,
+            j,
+            jNext,
+            t,
+          );
+          outZ[offset + k] = sampleCachedColumn(
+            colZ!,
+            solvedRow,
+            solvedFrac,
+            j,
+            jNext,
+            t,
+          );
+        } else {
+          const phase: number = (twoPi * k) / ringCount;
+          const pt: AutoMovieVector3Tuple = at(stationBisect(x, phase), phase);
+          outY[offset + k] = pt[1];
+          outZ[offset + k] = pt[2];
+        }
+      }
+      return;
+    }
+    for (let k: number = 0; k < ringCount; ++k) {
+      const pt: AutoMovieVector3Tuple = lateralAt(x, (twoPi * k) / ringCount);
+      outY[offset + k] = pt[1];
+      outZ[offset + k] = pt[2];
+    }
+  }
+
+  const ringZScratch: Float64Array = new Float64Array(ringCount);
+
+  function fillRingZ(x: number): [number, number] {
+    let least: number = Infinity;
+    let greatest: number = -Infinity;
+    if (usableGrid !== undefined) {
+      ensureRingPlan();
+      const planJ: Uint32Array = ringPlanJ!;
+      const planJNext: Uint32Array = ringPlanJNext!;
+      const planT: Float64Array = ringPlanT!;
+      for (let k: number = 0; k < ringCount; ++k) {
+        const j: number = planJ[k]!;
+        const jNext: number = planJNext[k]!;
+        const t: number = planT[k]!;
+        let zVal: number;
+        if (solveMonotoneGridRow(x, j, jNext, t)) {
+          zVal = sampleCachedColumn(colZ!, solvedRow, solvedFrac, j, jNext, t);
+        } else {
+          const phase: number = (twoPi * k) / ringCount;
+          zVal = atZ(stationBisect(x, phase), phase);
+        }
+        ringZScratch[k] = zVal;
+        if (zVal < least) least = zVal;
+        if (zVal > greatest) greatest = zVal;
+      }
+      return [least, greatest];
+    }
+    for (let k: number = 0; k < ringCount; ++k) {
+      const zVal: number = lateralZ(x, (twoPi * k) / ringCount);
+      ringZScratch[k] = zVal;
+      if (zVal < least) least = zVal;
+      if (zVal > greatest) greatest = zVal;
+    }
+    return [least, greatest];
+  }
+
+  function findHeightFromRingZ(
+    x: number,
+    zTarget: number,
+    least: number,
+    greatest: number,
+  ): number {
+    let bestHeight: number = -Infinity;
+    let foundAny: boolean = false;
+    for (let k: number = 0; k < ringCount; ++k) {
+      const pz: number = ringZScratch[k]!;
+      const qz: number = ringZScratch[k + 1 === ringCount ? 0 : k + 1]!;
+      if (pz - zTarget === 0 || (pz - zTarget) * (qz - zTarget) < 0) {
+        const a: number = (twoPi * k) / ringCount;
+        const b: number = (twoPi * (k + 1)) / ringCount;
+        const phase: number = crossing(x, zTarget, a, b);
+        let hVal: number;
+        if (usableGrid !== undefined) {
+          decodePhase(phase);
+          if (solveMonotoneGridRow(x, phaseJ, phaseJNext, phaseT)) {
+            hVal = sampleCachedColumn(
+              colY!,
+              solvedRow,
+              solvedFrac,
+              phaseJ,
+              phaseJNext,
+              phaseT,
+            );
+          } else {
+            hVal = atY(stationBisect(x, phase), phase);
+          }
+        } else {
+          hVal = atY(stationBisect(x, phase), phase);
+        }
+        if (!foundAny || hVal > bestHeight) {
+          bestHeight = hVal;
+          foundAny = true;
+        }
+      }
+    }
+    if (!foundAny)
+      throw new Error(
+        "nail: the skin has no dorsal point " +
+          x.toFixed(2) +
+          " mm along and " +
+          zTarget.toFixed(2) +
+          " mm aside; it spans " +
+          least.toFixed(2) +
+          " to " +
+          greatest.toFixed(2) +
+          " mm there",
+      );
+    return bestHeight;
+  }
+
+  function extent(x: number): [number, number] {
+    return fillRingZ(x);
+  }
+
+  function dorsalHeight(x: number): number {
+    const [least, greatest]: [number, number] = fillRingZ(x);
+    return findHeightFromRingZ(x, (least + greatest) / 2, least, greatest);
+  }
+
+  function dorsalExtent(x: number): {
+    readonly least: number;
+    readonly greatest: number;
+    readonly height: number;
+  } {
+    const [least, greatest]: [number, number] = fillRingZ(x);
+    return {
+      least,
+      greatest,
+      height: findHeightFromRingZ(x, (least + greatest) / 2, least, greatest),
+    };
+  }
+
+  let cachedRowPhases: Float64Array | null = null;
+  let cachedRowJ: Uint32Array | null = null;
+  let cachedRowJNext: Uint32Array | null = null;
+  let cachedRowT: Float64Array | null = null;
+
+  function sampleStationRow(
+    stationValue: number,
+    phases: Float64Array,
+    outX: Float64Array,
+    outY: Float64Array,
+    outZ: Float64Array,
+  ): void {
+    const len: number = phases.length;
+    if (usableGrid !== undefined) {
+      if (cachedRowPhases !== phases) {
+        cachedRowPhases = phases;
+        cachedRowJ = new Uint32Array(len);
+        cachedRowJNext = new Uint32Array(len);
+        cachedRowT = new Float64Array(len);
+        for (let k: number = 0; k < len; ++k) {
+          decodePhase(phases[k]!);
+          cachedRowJ[k] = phaseJ;
+          cachedRowJNext[k] = phaseJNext;
+          cachedRowT[k] = phaseT;
+          ensureColumn(phaseJ);
+          if (phaseT !== 0) ensureColumn(phaseJNext);
+        }
+      }
+      decodeStationRow(stationValue);
+      const rowIdx: number = solvedRow;
+      const rowFrac: number = solvedFrac;
+      const rJ: Uint32Array = cachedRowJ!;
+      const rJNext: Uint32Array = cachedRowJNext!;
+      const rT: Float64Array = cachedRowT!;
+      for (let k: number = 0; k < len; ++k) {
+        const j: number = rJ[k]!;
+        const jNext: number = rJNext[k]!;
+        const t: number = rT[k]!;
+        outX[k] = sampleCachedColumn(colX!, rowIdx, rowFrac, j, jNext, t);
+        outY[k] = sampleCachedColumn(colY!, rowIdx, rowFrac, j, jNext, t);
+        outZ[k] = sampleCachedColumn(colZ!, rowIdx, rowFrac, j, jNext, t);
+      }
+      return;
+    }
+    for (let k: number = 0; k < len; ++k) {
+      const world: readonly [number, number, number] = skin.point(
+        stationValue,
+        phases[k]!,
+      );
+      const px: number = world[0] - ox;
+      const py: number = world[1] - oy;
+      const pz: number = world[2] - oz;
+      outX[k] = px * dx + py * dy + pz * dz;
+      outY[k] = px * ux + py * uy + pz * uz;
+      outZ[k] = px * lx + py * ly + pz * lz;
+    }
   }
 
   function cut(x: number): ICut {
@@ -1464,5 +2022,16 @@ function createReader(
         find(x, samples, z),
     };
   }
-  return { lateral, at, station, ring, cut };
+  return {
+    lateral,
+    at,
+    station,
+    ring,
+    ringYZ,
+    extent,
+    dorsalHeight,
+    dorsalExtent,
+    sampleStationRow,
+    cut,
+  };
 }

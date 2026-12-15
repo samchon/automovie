@@ -21,6 +21,8 @@ import { buildHumanNail } from "./buildHumanNail";
 import { humanNailFoldHeightWithParams } from "./humanNailFoldHeightWithParams";
 import { humanNailNames } from "./humanNailNames";
 import { humanNailPlateSizeWithParams } from "./humanNailPlateSizeWithParams";
+import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
+import { sampleHumanNailSkinGrid } from "./sampleHumanNailSkinGrid";
 
 /**
  * Analytical synthetic digit skin: an elliptic cylinder (`a = 8 mm` lateral,
@@ -321,38 +323,16 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     };
     let baselineCalls: number = 0;
     let fastCalls: number = 0;
-    function makeBilinearSkin(onCall: () => void): IAutoMovieHumanNail.ISkin {
+    function makeBilinearSkin(
+      sourceGrid: IHumanNailSkinGrid,
+      onCall: () => void,
+    ): IAutoMovieHumanNail.ISkin {
       return {
-        first,
-        tip: analytic.tip,
+        first: sourceGrid.first,
+        tip: sourceGrid.first + sourceGrid.pitch * (sourceGrid.rows - 1),
         point(station: number, phase: number): AutoMovieVector3Tuple {
           onCall();
-          const rawA: number = (station - first) / pitch;
-          const a: number = rawA < 0 ? 0 : rawA > rows - 1 ? rows - 1 : rawA;
-          const i: number = a >= rows - 1 ? rows - 2 : Math.floor(a);
-          const s: number = a - i;
-          const invS: number = 1 - s;
-          const turn: number = phase / twoPi;
-          const b: number = (turn - Math.floor(turn)) * phaseSamples;
-          const bFloor: number = Math.floor(b);
-          const j: number = bFloor % phaseSamples;
-          const jNext: number = j + 1 === phaseSamples ? 0 : j + 1;
-          const t: number = b - bFloor;
-          const invT: number = 1 - t;
-          const row0: number = i * phaseSamples;
-          const row1: number = row0 + phaseSamples;
-          const pOff: number = (row0 + j) * 3;
-          const qOff: number = (row0 + jNext) * 3;
-          const rOff: number = (row1 + j) * 3;
-          const wOff: number = (row1 + jNext) * 3;
-          return [
-            invS * (invT * net[pOff]! + t * net[qOff]!) +
-              s * (invT * net[rOff]! + t * net[wOff]!),
-            invS * (invT * net[pOff + 1]! + t * net[qOff + 1]!) +
-              s * (invT * net[rOff + 1]! + t * net[wOff + 1]!),
-            invS * (invT * net[pOff + 2]! + t * net[qOff + 2]!) +
-              s * (invT * net[rOff + 2]! + t * net[wOff + 2]!),
-          ];
+          return sampleHumanNailSkinGrid(sourceGrid, station, phase);
         },
       };
     }
@@ -366,7 +346,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       "nail.base",
       "nailbed.base",
       frame,
-      makeBilinearSkin((): void => {
+      makeBilinearSkin(grid, (): void => {
         ++baselineCalls;
       }),
       SYNTHETIC_PROPORTIONS,
@@ -378,7 +358,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       "nail.fast",
       "nailbed.fast",
       frame,
-      makeBilinearSkin((): void => {
+      makeBilinearSkin(grid, (): void => {
         ++fastCalls;
       }),
       SYNTHETIC_PROPORTIONS,
@@ -389,9 +369,10 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     );
 
     assert.ok(baselineCalls > 10_000);
-    assert.ok(
-      fastCalls <= 2,
-      `expected grid fast path to bypass skin.point in createReader, got ${fastCalls}`,
+    assert.strictEqual(
+      fastCalls,
+      0,
+      `expected grid fast path to bypass skin.point completely, got ${fastCalls}`,
     );
     assert.ok(nclose(accelerated.readings.breadth, baseline.readings.breadth, 1e-6));
     assert.ok(nclose(accelerated.readings.width, baseline.readings.width, 1e-6));
@@ -423,18 +404,105 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     }
     assert.equal(accelerated.bed.heights.length, baseline.bed.heights.length);
     for (let k: number = 0; k < baseline.bed.heights.length; ++k) {
-      assert.ok(
-        nclose(accelerated.bed.heights[k]!, baseline.bed.heights[k]!, 1e-5),
-      );
+      const hFast: number = accelerated.bed.heights[k]!;
+      assert.strictEqual(Object.is(hFast, -0), false);
+      assert.ok(nclose(hFast, baseline.bed.heights[k]!, 1e-5));
+    }
+    for (let k: number = 0; k < accelerated.strip.heights.length; ++k) {
+      assert.strictEqual(Object.is(accelerated.strip.heights[k]!, -0), false);
     }
 
-    // Mismatched grid descriptor must fall back silently to skin.point bisection.
+    // Exact integer grid-to-ring divisibility (360 / 180 = 2) matches baseline tightly.
+    const exactPhases: number = 360;
+    const exactNet: Float64Array = new Float64Array(rows * exactPhases * 3);
+    for (let i: number = 0; i < rows; ++i) {
+      const s: number = i === rows - 1 ? analytic.tip : first + pitch * i;
+      const rowBase: number = i * exactPhases;
+      for (let j: number = 0; j < exactPhases; ++j) {
+        const pt: readonly [number, number, number] = analytic.point(
+          s,
+          (twoPi * j) / exactPhases,
+        );
+        const off: number = (rowBase + j) * 3;
+        exactNet[off] = pt[0];
+        exactNet[off + 1] = pt[1];
+        exactNet[off + 2] = pt[2];
+      }
+    }
+    const exactGrid: IHumanNailSkinGrid = {
+      net: exactNet,
+      rows,
+      phaseSamples: exactPhases,
+      first,
+      pitch,
+    };
+    const exactBase: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.exact.base",
+      "nailbed.exact.base",
+      frame,
+      makeBilinearSkin(exactGrid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+    );
+    const exactFast: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.exact.fast",
+      "nailbed.exact.fast",
+      frame,
+      makeBilinearSkin(exactGrid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+      exactGrid,
+    );
+    assert.ok(nclose(exactFast.readings.roll, exactBase.readings.roll, 1e-6));
+    assert.ok(nclose(exactFast.readings.pitch, exactBase.readings.pitch, 1e-6));
+    assert.equal(exactFast.bed.heights.length, exactBase.bed.heights.length);
+    for (let k: number = 0; k < exactBase.bed.heights.length; ++k) {
+      assert.ok(nclose(exactFast.bed.heights[k]!, exactBase.bed.heights[k]!, 1e-5));
+    }
+
+    // Mismatched or structurally invalid grid descriptors must fall back silently to skin.point bisection.
+    const validSkin: IAutoMovieHumanNail.ISkin = makeBilinearSkin(
+      grid,
+      (): void => {},
+    );
+    assert.strictEqual(isUsableHumanNailSkinGrid(grid, validSkin), true);
+    assert.strictEqual(
+      isUsableHumanNailSkinGrid({ ...grid, first: first + 2 }, validSkin),
+      false,
+    );
+    assert.strictEqual(
+      isUsableHumanNailSkinGrid({ ...grid, rows: 60.5 }, validSkin),
+      false,
+    );
+    assert.strictEqual(
+      isUsableHumanNailSkinGrid({ ...grid, phaseSamples: 143.5 }, validSkin),
+      false,
+    );
+    assert.strictEqual(
+      isUsableHumanNailSkinGrid({ ...grid, pitch: 0 }, validSkin),
+      false,
+    );
+    assert.strictEqual(
+      isUsableHumanNailSkinGrid({ ...grid, pitch: Infinity }, validSkin),
+      false,
+    );
+    assert.strictEqual(
+      isUsableHumanNailSkinGrid(
+        { ...grid, net: new Float64Array(grid.net.length - 3) },
+        validSkin,
+      ),
+      false,
+    );
     const mismatched: IHumanNailSkinGrid = { ...grid, first: first + 2 };
     const fallback: IAutoMovieHumanNail.INail = buildHumanNail(
       "nail.fallback",
       "nailbed.fallback",
       frame,
-      makeBilinearSkin((): void => {}),
+      makeBilinearSkin(grid, (): void => {}),
       SYNTHETIC_PROPORTIONS,
       0.7,
       0.4,
@@ -442,6 +510,102 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       mismatched,
     );
     assert.ok(nclose(fallback.readings.roll, baseline.readings.roll, 1e-12));
+
+    // Non-monotone distal columns (e.g. pitched tip curl where x peaks before tip)
+    // must automatically fall back to exact bisection and match grid-free skin.
+    const nonMonoNet: Float64Array = new Float64Array(net);
+    for (let j: number = 0; j < phaseSamples; ++j) {
+      // Perturb the penultimate row slightly beyond the tip along +X so xFirst < xLast
+      // still holds while the column is non-monotone near the distal cap.
+      const prevOff: number = ((rows - 2) * phaseSamples + j) * 3;
+      const lastOff: number = ((rows - 1) * phaseSamples + j) * 3;
+      nonMonoNet[prevOff] = nonMonoNet[lastOff]! + 0.35;
+    }
+    const nonMonoGrid: IHumanNailSkinGrid = {
+      net: nonMonoNet,
+      rows,
+      phaseSamples,
+      first,
+      pitch,
+    };
+    const nonMonoBase: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.nonmono.base",
+      "nailbed.nonmono.base",
+      frame,
+      makeBilinearSkin(nonMonoGrid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+    );
+    const nonMonoFast: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.nonmono.fast",
+      "nailbed.nonmono.fast",
+      frame,
+      makeBilinearSkin(nonMonoGrid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+      nonMonoGrid,
+    );
+    assert.ok(
+      nclose(nonMonoFast.readings.roll, nonMonoBase.readings.roll, 1e-8),
+    );
+    assert.ok(
+      nclose(nonMonoFast.readings.pitch, nonMonoBase.readings.pitch, 1e-8),
+    );
+    assert.equal(nonMonoFast.bed.heights.length, nonMonoBase.bed.heights.length);
+    for (let k: number = 0; k < nonMonoBase.bed.heights.length; ++k) {
+      assert.ok(
+        nclose(nonMonoFast.bed.heights[k]!, nonMonoBase.bed.heights[k]!, 1e-7),
+      );
+    }
+
+    // Mixed monotone + non-monotone columns in the same grid must fall back on
+    // affected columns while still matching grid-free skin tightly.
+    const mixedNet: Float64Array = new Float64Array(net);
+    for (let j: number = 0; j < 12; ++j) {
+      const prevOff: number = ((rows - 2) * phaseSamples + j) * 3;
+      const lastOff: number = ((rows - 1) * phaseSamples + j) * 3;
+      mixedNet[prevOff] = mixedNet[lastOff]! + 0.35;
+    }
+    const mixedGrid: IHumanNailSkinGrid = {
+      net: mixedNet,
+      rows,
+      phaseSamples,
+      first,
+      pitch,
+    };
+    const mixedBase: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.mixed.base",
+      "nailbed.mixed.base",
+      frame,
+      makeBilinearSkin(mixedGrid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+    );
+    const mixedFast: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.mixed.fast",
+      "nailbed.mixed.fast",
+      frame,
+      makeBilinearSkin(mixedGrid, (): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+      mixedGrid,
+    );
+    assert.ok(nclose(mixedFast.readings.roll, mixedBase.readings.roll, 1e-6));
+    assert.ok(nclose(mixedFast.readings.pitch, mixedBase.readings.pitch, 1e-6));
+    assert.equal(mixedFast.bed.heights.length, mixedBase.bed.heights.length);
+    for (let k: number = 0; k < mixedBase.bed.heights.length; ++k) {
+      assert.ok(
+        nclose(mixedFast.bed.heights[k]!, mixedBase.bed.heights[k]!, 1e-5),
+      );
+    }
   });
 
   test("applyHumanNailBed attaches reliefs and scales polar cap rings for close-up strips", () => {
