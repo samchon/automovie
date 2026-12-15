@@ -82,14 +82,20 @@ export function readHumanMouthInputs(
 
   /**
    * Solve the skin point at height `y` and lateral coordinate `z` via 2D
-   * Newton on `surface.jet`, returning the exact implicit constant-`z` slope
-   * `dx/dy = (x_s z_p - x_p z_s) / (y_s z_p - z_s y_p)` and the inverse
-   * Jacobian partials `(ds/dy, ds/dz, dp/dy, dp/dz)` from the converged 1-jet.
+   * safeguarded Chebyshev 2-jet Newton on `surface.jet`, returning the exact
+   * implicit constant-`z` slope `dx/dy` and inverse Jacobian partials.
+   *
+   * When `coarseScan` is true (used only during the coarse 0.2 mm bracket
+   * scan before polishing the winning 3-point stencil to `1e-10 mm`), accepts
+   * a cubically accurate `O(resid^3)` 2nd-order Taylor corrected projection
+   * whenever `hypot(dy, dz) < 1e-3 mm` so smooth scan points resolve in a
+   * single `surface.jet` evaluation.
    */
   function solveProject(
     y: number,
     z: number,
     seed: readonly [number, number],
+    coarseScan: boolean = false,
   ): IProjectedSample | null {
     let s: number = seed[0];
     let p: number = seed[1];
@@ -103,7 +109,8 @@ export function readHumanMouthInputs(
       const dy: number = j.p[1] - y;
       const dz: number = j.p[2] - z;
       const det: number = j.u[1] * j.v[2] - j.u[2] * j.v[1];
-      if (Math.hypot(dy, dz) < 1e-10) {
+      const resid: number = Math.hypot(dy, dz);
+      if (resid < 1e-10) {
         const dxdy: number =
           det !== 0 ? (j.u[0] * j.v[2] - j.v[0] * j.u[2]) / det : NaN;
         const dsdy: number = det !== 0 ? j.v[2] / det : NaN;
@@ -129,8 +136,57 @@ export function readHumanMouthInputs(
         };
       }
       if (det === 0) return null;
-      s -= (dy * j.v[2] - dz * j.v[1]) / det;
-      p -= (j.u[1] * dz - j.u[2] * dy) / det;
+      const ds1: number = -(dy * j.v[2] - dz * j.v[1]) / det;
+      const dp1: number = -(j.u[1] * dz - j.u[2] * dy) / det;
+      let ds: number = ds1;
+      let dp: number = dp1;
+      const hy: number =
+        j.uu[1] * ds1 * ds1 + 2 * j.uv[1] * ds1 * dp1 + j.vv[1] * dp1 * dp1;
+      const hz: number =
+        j.uu[2] * ds1 * ds1 + 2 * j.uv[2] * ds1 * dp1 + j.vv[2] * dp1 * dp1;
+      const ds2: number = (-0.5 * (hy * j.v[2] - hz * j.v[1])) / det;
+      const dp2: number = (-0.5 * (j.u[1] * hz - j.u[2] * hy)) / det;
+      if (
+        Number.isFinite(ds2) &&
+        Number.isFinite(dp2) &&
+        Math.hypot(ds2, dp2) <= 0.5 * Math.hypot(ds1, dp1)
+      ) {
+        ds = ds1 + ds2;
+        dp = dp1 + dp2;
+      }
+      if (
+        coarseScan &&
+        resid < 1e-3 &&
+        Number.isFinite(ds) &&
+        Number.isFinite(dp)
+      ) {
+        const xEst: number =
+          j.p[0] +
+          j.u[0] * ds +
+          j.v[0] * dp +
+          0.5 *
+            (j.uu[0] * ds * ds + 2 * j.uv[0] * ds * dp + j.vv[0] * dp * dp);
+        const dxdy: number = (j.u[0] * j.v[2] - j.v[0] * j.u[2]) / det;
+        return {
+          x: normalizeZero(xEst),
+          station: normalizeZero(s + ds),
+          phase: normalizeZero(p + dp),
+          dxdy: normalizeZero(dxdy),
+          det,
+          dsdy: j.v[2] / det,
+          dsdz: -j.v[1] / det,
+          dpdy: -j.u[2] / det,
+          dpdz: j.u[1] / det,
+          uu1: j.uu[1],
+          uu2: j.uu[2],
+          uv1: j.uv[1],
+          uv2: j.uv[2],
+          vv1: j.vv[1],
+          vv2: j.vv[2],
+        };
+      }
+      s += ds;
+      p += dp;
     }
     return null;
   }
@@ -161,6 +217,7 @@ export function readHumanMouthInputs(
     fallbackSeed: readonly [number, number],
     localSeedPhase: number,
     prevAnchor: IContinuationAnchor | null = null,
+    coarseScan: boolean = false,
   ): IProjectedSample {
     const dy: number = y - anchor.y;
     const dz: number = z - anchor.z;
@@ -253,7 +310,12 @@ export function readHumanMouthInputs(
       }
     }
 
-    const primary: IProjectedSample | null = solveProject(y, z, [sPred, pPred]);
+    const primary: IProjectedSample | null = solveProject(
+      y,
+      z,
+      [sPred, pPred],
+      coarseScan,
+    );
     if (
       primary !== null &&
       sameBranch(
@@ -367,7 +429,10 @@ export function readHumanMouthInputs(
   ): IScanSample {
     let prevAnchor: IContinuationAnchor | null = null;
     let anchor: IContinuationAnchor | null = null;
-    function sampleAt(y: number): IProjectedSample {
+    function sampleAt(
+      y: number,
+      coarseScan: boolean = false,
+    ): IProjectedSample {
       if (
         anchor === null &&
         initialStartSample !== null &&
@@ -386,6 +451,7 @@ export function readHumanMouthInputs(
               fallbackSeed,
               seedOf(y, z)[1],
               prevAnchor,
+              coarseScan,
             );
       prevAnchor = anchor;
       anchor = { y, z, sample: q };
@@ -396,7 +462,7 @@ export function readHumanMouthInputs(
     let bestIdx: number = 0;
     let bestScore: number = -Infinity;
     for (let y: number = startY; y <= endY; y += step) {
-      const sample: IProjectedSample = sampleAt(y);
+      const sample: IProjectedSample = sampleAt(y, true);
       const idx: number = scanned.length;
       scanned.push({ y: normalizeZero(y), sample });
       const score: number = sense * sample.x;
@@ -404,6 +470,42 @@ export function readHumanMouthInputs(
         bestScore = score;
         bestIdx = idx;
       }
+    }
+    const polished: Uint8Array = new Uint8Array(scanned.length);
+    function polishIndex(idx: number): void {
+      if (idx < 0 || idx >= scanned.length || polished[idx] === 1) return;
+      polished[idx] = 1;
+      const entry: IScanSample = scanned[idx]!;
+      const exact: IProjectedSample | null = solveProject(
+        entry.y,
+        z,
+        [entry.sample.station, entry.sample.phase],
+        false,
+      );
+      if (exact !== null) {
+        scanned[idx] = { y: entry.y, sample: exact };
+      }
+    }
+    // Polish the winning 3-point stencil to exact 1e-10 mm before slope
+    // root-finding (re-polishing the new neighbor if polishing shifts bestIdx).
+    polishIndex(bestIdx - 1);
+    polishIndex(bestIdx);
+    polishIndex(bestIdx + 1);
+    for (let pass: number = 0; pass < 2; ++pass) {
+      let updated: number = bestIdx;
+      let updatedScore: number = sense * scanned[bestIdx]!.sample.x;
+      for (const candidateIdx of [bestIdx - 1, bestIdx + 1]) {
+        if (candidateIdx < 0 || candidateIdx >= scanned.length) continue;
+        const sVal: number = sense * scanned[candidateIdx]!.sample.x;
+        if (sVal > updatedScore) {
+          updatedScore = sVal;
+          updated = candidateIdx;
+        }
+      }
+      bestIdx = updated;
+      bestScore = updatedScore;
+      polishIndex(bestIdx - 1);
+      polishIndex(bestIdx + 1);
     }
     const center: IScanSample = scanned[bestIdx]!;
     prevAnchor =

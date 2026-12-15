@@ -1,5 +1,7 @@
 import {
-  AutoMovieCoreLoftPoint,
+  AutoMovieCoreLoftFrameSource,
+  AutoMovieCoreLoftSectionSource,
+  AutoMovieCoreLoftViewSource,
   AutoMovieCoreViewChain,
   AutoMovieCoreViewLoft,
 } from "@automovie/core";
@@ -14,6 +16,7 @@ import type {
   IAutoMovieHumanConicSection,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftViewSource,
   IAutoMovieViewAxis,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
@@ -21,10 +24,11 @@ import type {
 
 import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicLoftResolver";
-import { humanCalibratedSection } from "../internal/result/humanCalibratedSection";
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
 import type { IHumanConstructionPhaseTimer } from "./IHumanConstructionPhaseTimer";
+import type { IHumanSplineRingSampler } from "./IHumanSplineRingSampler";
+import { prepareHumanSplineRingSampler } from "./prepareHumanSplineRingSampler";
 import { sampleHumanConicRing } from "./sampleHumanConicRing";
 
 /**
@@ -679,12 +683,12 @@ export namespace AutoMovieHumanRootMerge {
       }
     });
 
-    let cachedChain: IAutoMovieLoftChain | null = null;
-    function ensureChain(): IAutoMovieLoftChain {
-      if (cachedChain !== null) return cachedChain;
-      // Sampling only reads uniform `REGISTER_PHASES` via `AutoMovieCoreLoftPoint.sampler`,
-      // never `chain.phases`, so stripping `turn` avoids wasted phase-turn scans bit-identically.
-      const part: IAutoMovieViewPart = measureIf(
+    let cachedPart: IAutoMovieViewPart | null = null;
+    function ensurePart(): IAutoMovieViewPart {
+      if (cachedPart !== null) return cachedPart;
+      // Sampling only reads uniform `REGISTER_PHASES`, never `chain.phases`,
+      // so stripping `turn` avoids wasted phase-turn scans bit-identically.
+      cachedPart = measureIf(
         "rootMerge.register.partBuild",
         (): IAutoMovieViewPart =>
           AutoMovieHumanConicLoft.part(
@@ -693,14 +697,76 @@ export namespace AutoMovieHumanRootMerge {
             activeResolver ?? resolver,
           ),
       );
+      return cachedPart;
+    }
+
+    let cachedWallSampler: IHumanSplineRingSampler | null = null;
+    let cachedFullSampler: IHumanSplineRingSampler | null = null;
+    function ensureFullSampler(): IHumanSplineRingSampler {
+      if (cachedFullSampler !== null) return cachedFullSampler;
+      const part: IAutoMovieViewPart = ensurePart();
       const loft: IAutoMovieViewLoft.IResult = measureIf(
         "rootMerge.register.loftCreate",
         (): IAutoMovieViewLoft.IResult => AutoMovieCoreViewLoft.create(part),
       );
       if (loft.chain === null)
         throw new Error("root merge: " + parent.name + " does not loft");
-      cachedChain = loft.chain;
-      return cachedChain;
+      const direct: IAutoMovieLoftViewSource.IResult | null =
+        AutoMovieCoreLoftViewSource.create(part);
+      cachedFullSampler = prepareHumanSplineRingSampler(
+        loft.chain,
+        REGISTER_PHASES,
+        direct !== null && direct.success ? direct.value : undefined,
+        direct !== null && direct.success ? part.axis : undefined,
+      );
+      return cachedFullSampler;
+    }
+    function ensureWallSampler(): IHumanSplineRingSampler {
+      if (cachedFullSampler !== null) return cachedFullSampler;
+      if (cachedWallSampler !== null) return cachedWallSampler;
+      const part: IAutoMovieViewPart = ensurePart();
+      const direct: IAutoMovieLoftViewSource.IResult | null =
+        AutoMovieCoreLoftViewSource.create(part);
+      if (direct !== null && direct.success && stations.length >= 2) {
+        const firstS: number = stations[0]!;
+        const lastS: number = stations[stations.length - 1]!;
+        const zeroCoef: number[] = new Array<number>(2 * part.order).fill(0);
+        let lightChain: IAutoMovieLoftChain = {
+          name: part.name,
+          basis: "spline",
+          order: part.order,
+          rule: "polar",
+          samples: part.samples,
+          layers: [
+            {
+              y: firstS,
+              frame: part.axis.at(firstS),
+              coefficients: zeroCoef,
+              slopes: zeroCoef,
+            },
+            {
+              y: lastS,
+              frame: part.axis.at(lastS),
+              coefficients: zeroCoef,
+              slopes: zeroCoef,
+            },
+          ],
+          ...(part.reliefs === undefined ? {} : { reliefs: part.reliefs }),
+        };
+        lightChain = AutoMovieCoreLoftFrameSource.retain(lightChain, part.axis);
+        lightChain = AutoMovieCoreLoftSectionSource.retain(
+          lightChain,
+          direct.value,
+        );
+        cachedWallSampler = prepareHumanSplineRingSampler(
+          lightChain,
+          REGISTER_PHASES,
+          direct.value,
+          part.axis,
+        );
+        return cachedWallSampler;
+      }
+      return ensureFullSampler();
     }
 
     const ringCache: (Float64Array | undefined)[] = new Array<
@@ -729,25 +795,11 @@ export namespace AutoMovieHumanRootMerge {
           return direct;
         }
       }
-      const chain: IAutoMovieLoftChain = ensureChain();
+      const sampler: IHumanSplineRingSampler =
+        index < wallCount ? ensureWallSampler() : ensureFullSampler();
       const out: Float64Array = measureIf(
         "rootMerge.register.ringSample",
-        (): Float64Array => {
-          const point: (t: number) => AutoMovieVector3Tuple =
-            humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
-          const ring: Float64Array = new Float64Array(3 * REGISTER_PHASES);
-          const twoPi: number = 2 * Math.PI;
-          for (let k: number = 0; k < REGISTER_PHASES; ++k) {
-            const pt: AutoMovieVector3Tuple = point(
-              (twoPi * k) / REGISTER_PHASES,
-            );
-            const off: number = 3 * k;
-            ring[off] = pt[0];
-            ring[off + 1] = pt[1];
-            ring[off + 2] = pt[2];
-          }
-          return ring;
-        },
+        (): Float64Array => sampler.sample(s),
       );
       ringCache[index] = out;
       return out;

@@ -522,7 +522,8 @@ function tryProject(
     const vz: number = az0 * jet.v[0] + az1 * jet.v[1] + az2 * jet.v[2];
     // Require positive Jacobian orientation to stay on the anterior facial hemisphere.
     const determinant: number = uy * vz - uz * vy;
-    if (Math.hypot(dy, dz) < 1e-7) {
+    const resid: number = Math.hypot(dy, dz);
+    if (resid < 1e-7) {
       if (!(determinant > 0)) return null;
       return {
         chart: [station, phase],
@@ -541,8 +542,55 @@ function tryProject(
       };
     }
     if (!(determinant > 0)) return null;
-    station -= (dy * vz - dz * vy) / determinant;
-    phase -= (uy * dz - uz * dy) / determinant;
+    const ds1: number = -(dy * vz - dz * vy) / determinant;
+    const dp1: number = -(uy * dz - uz * dy) / determinant;
+    const uuY: number = ay0 * jet.uu[0] + ay1 * jet.uu[1] + ay2 * jet.uu[2];
+    const uvY: number = ay0 * jet.uv[0] + ay1 * jet.uv[1] + ay2 * jet.uv[2];
+    const vvY: number = ay0 * jet.vv[0] + ay1 * jet.vv[1] + ay2 * jet.vv[2];
+    const uuZ: number = az0 * jet.uu[0] + az1 * jet.uu[1] + az2 * jet.uu[2];
+    const uvZ: number = az0 * jet.uv[0] + az1 * jet.uv[1] + az2 * jet.uv[2];
+    const vvZ: number = az0 * jet.vv[0] + az1 * jet.vv[1] + az2 * jet.vv[2];
+    const hy: number = uuY * ds1 * ds1 + 2 * uvY * ds1 * dp1 + vvY * dp1 * dp1;
+    const hz: number = uuZ * ds1 * ds1 + 2 * uvZ * ds1 * dp1 + vvZ * dp1 * dp1;
+    const ds2: number = (-0.5 * (hy * vz - hz * vy)) / determinant;
+    const dp2: number = (-0.5 * (uy * hz - uz * hy)) / determinant;
+    const step1Norm: number = Math.hypot(ds1, dp1);
+    const step2Norm: number = Math.hypot(ds2, dp2);
+    let ds: number = ds1;
+    let dp: number = dp1;
+    if (
+      Number.isFinite(step2Norm) &&
+      step2Norm <= 0.5 * step1Norm
+    ) {
+      ds = ds1 + ds2;
+      dp = dp1 + dp2;
+      // When the first-order residual is already < 1e-3 mm and the quadratic
+      // curvature residual is < 1e-7 mm, the cubic Taylor remainder is O(1e-10)
+      // — well below the 1e-7 mm projection tolerance without a 2nd jet call.
+      if (
+        resid < 1e-3 &&
+        Math.hypot(hy, hz) < 1e-7 &&
+        step2Norm < 1e-7
+      ) {
+        return {
+          chart: [station + ds, phase + dp],
+          targetY,
+          targetZ,
+          dsdy: vz / determinant,
+          dsdz: -vy / determinant,
+          dpdy: -uz / determinant,
+          dpdz: uy / determinant,
+          uuY,
+          uvY,
+          vvY,
+          uuZ,
+          uvZ,
+          vvZ,
+        };
+      }
+    }
+    station += ds;
+    phase += dp;
   }
   return null;
 }

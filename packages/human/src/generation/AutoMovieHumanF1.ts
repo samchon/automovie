@@ -1,6 +1,9 @@
 import {
   AutoMovieCoreConstruction,
+  AutoMovieCoreLoftFrameSource,
   AutoMovieCoreLoftPoint,
+  AutoMovieCoreLoftSectionSource,
+  AutoMovieCoreLoftViewSource,
   AutoMovieCoreMath,
   AutoMovieCoreNaturalSpline,
   AutoMovieCoreViewLoft,
@@ -25,7 +28,9 @@ import type {
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
+  IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieLoftViewSource,
   IAutoMovieSolidSurface,
   IAutoMovieViewAxis,
   IAutoMovieViewLoft,
@@ -80,8 +85,10 @@ import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import type { IHumanConstructionClusterCache } from "./IHumanConstructionClusterCache";
 import type { IHumanConstructionPhaseTimer } from "./IHumanConstructionPhaseTimer";
 import type { IHumanConstructionProfile } from "./IHumanConstructionProfile";
+import type { IHumanSplineRingSampler } from "./IHumanSplineRingSampler";
 import { canShareHumanConicLoftResolver } from "./canShareHumanConicLoftResolver";
 import { createHumanConstructionPhaseTimer } from "./createHumanConstructionPhaseTimer";
+import { prepareHumanSplineRingSampler } from "./prepareHumanSplineRingSampler";
 import { sampleHumanConicRing } from "./sampleHumanConicRing";
 import { sliceHumanDomedStations } from "./sliceHumanDomedStations";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
@@ -1914,16 +1921,14 @@ export namespace AutoMovieHumanF1 {
           rings = measureIf(
             "leaf.swept.loftSample",
             (): (Float64Array | undefined)[] => {
+              const sweptSampler: IHumanSplineRingSampler =
+                prepareHumanSplineRingSampler(fallbackChain, phaseCount);
               const outRings: (Float64Array | undefined)[] = new Array<
                 Float64Array | undefined
               >(stations.length);
               for (let i: number = 0; i < stations.length; ++i) {
                 if (needsRing[i] === 0) continue;
-                outRings[i] = sampleFlatRing(
-                  fallbackChain,
-                  stations[i]!,
-                  phaseCount,
-                );
+                outRings[i] = sweptSampler.sample(stations[i]!);
               }
               return outRings;
             },
@@ -2092,21 +2097,81 @@ export namespace AutoMovieHumanF1 {
             resolver,
           ),
       );
-      const loft: IAutoMovieViewLoft.IResult = measureIf(
-        "leaf.folded.loftCreate",
-        (): IAutoMovieViewLoft.IResult =>
-          AutoMovieCoreViewLoft.create(probePart),
-      );
-      if (loft.chain === null)
+      // When every probed station lies strictly inside the wall (outside caps),
+      // retain the direct view-source chain directly instead of fitting full
+      // spline layers + surface via AutoMovieCoreViewLoft.create (~230 ms saved).
+      const [foldBottom, foldTop]: [
+        IAutoMovieHumanConicLoft.ITip | null,
+        IAutoMovieHumanConicLoft.ITip | null,
+      ] = family.tips ?? [null, null];
+      const allInWall: boolean =
+        stations.length >= 2 &&
+        (foldBottom === null || stations[0]! >= foldBottom.from) &&
+        (foldTop === null || stations[stations.length - 1]! <= foldTop.from);
+      const directProbe: IAutoMovieLoftViewSource.IResult | null = allInWall
+        ? AutoMovieCoreLoftViewSource.create(probePart)
+        : null;
+      let chain: IAutoMovieLoftChain | null = null;
+      let loft: IAutoMovieViewLoft.IResult | null = null;
+      let directSource: IAutoMovieLoftViewSource.ISource | undefined;
+      let loftBuilt: boolean = false;
+      if (directProbe !== null && directProbe.success) {
+        directSource = directProbe.value;
+        const firstS: number = stations[0]!;
+        const lastS: number = stations[stations.length - 1]!;
+        const zeroCoef: number[] = new Array<number>(2 * probePart.order).fill(
+          0,
+        );
+        let lightChain: IAutoMovieLoftChain = {
+          name: probePart.name,
+          basis: "spline",
+          order: probePart.order,
+          rule: "polar",
+          samples: probePart.samples,
+          layers: [
+            {
+              y: firstS,
+              frame: probePart.axis.at(firstS),
+              coefficients: zeroCoef,
+              slopes: zeroCoef,
+            },
+            {
+              y: lastS,
+              frame: probePart.axis.at(lastS),
+              coefficients: zeroCoef,
+              slopes: zeroCoef,
+            },
+          ],
+          ...(probePart.reliefs === undefined
+            ? {}
+            : { reliefs: probePart.reliefs }),
+        };
+        lightChain = AutoMovieCoreLoftFrameSource.retain(
+          lightChain,
+          probePart.axis,
+        );
+        lightChain = AutoMovieCoreLoftSectionSource.retain(
+          lightChain,
+          directSource,
+        );
+        chain = lightChain;
+      } else {
+        loftBuilt = true;
+        loft = measureIf(
+          "leaf.folded.loftCreate",
+          (): IAutoMovieViewLoft.IResult =>
+            AutoMovieCoreViewLoft.create(probePart),
+        );
+        chain = loft.chain;
+      }
+      if (chain === null)
         return {
           stations,
           probePart: null,
           probeLoft: null,
           unchanged: true,
-          loftBuilt: true,
+          loftBuilt,
         };
-      const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
-        loft.chain;
       const coarseCount: number = fold.phases;
       const fineCount: number = fold.fine;
       const windows: [number, number][] = fold.creases
@@ -2145,31 +2210,26 @@ export namespace AutoMovieHumanF1 {
         }
         return false;
       }
+      const coarseSampler: IHumanSplineRingSampler =
+        prepareHumanSplineRingSampler(
+          chain,
+          coarseCount,
+          directSource,
+          directSource === undefined ? undefined : probePart.axis,
+        );
+      const fineSampler: IHumanSplineRingSampler | null =
+        windows.length > 0
+          ? prepareHumanSplineRingSampler(
+              chain,
+              fineCount,
+              directSource,
+              directSource === undefined ? undefined : probePart.axis,
+            )
+          : null;
       function sampleFineRing(station: number): Float64Array {
         const coarse: Float64Array | undefined =
           coarseInWindows?.get(station);
-        if (coarse === undefined)
-          return sampleFlatRing(chain, station, fineCount);
-        const at: (phase: number) => number[] = humanCalibratedSection(
-          AutoMovieCoreLoftPoint.sampler(chain, station),
-        );
-        const outRing: Float64Array = new Float64Array(3 * fineCount);
-        const twoPi: number = 2 * Math.PI;
-        for (let j: number = 0; j < fineCount; ++j) {
-          const off: number = 3 * j;
-          if (j % fineStride === 0) {
-            const cOff: number = 3 * (j / fineStride);
-            outRing[off] = coarse[cOff]!;
-            outRing[off + 1] = coarse[cOff + 1]!;
-            outRing[off + 2] = coarse[cOff + 2]!;
-          } else {
-            const p: number[] = at((twoPi * j) / fineCount);
-            outRing[off] = p[0]!;
-            outRing[off + 1] = p[1]!;
-            outRing[off + 2] = p[2]!;
-          }
-        }
-        return outRing;
+        return fineSampler!.sample(station, coarse, fineStride);
       }
       function between(
         a: number,
@@ -2180,7 +2240,7 @@ export namespace AutoMovieHumanF1 {
       ): void {
         if (b - a <= minSplitSpan) return;
         const middle: number = (a + b) / 2;
-        const mid: Float64Array = sampleFlatRing(chain, middle, coarseCount);
+        const mid: Float64Array = coarseSampler.sample(middle);
         if (coarseInWindows !== null && inAnyWindow(middle))
           coarseInWindows.set(middle, mid);
         let off: boolean = false;
@@ -2202,23 +2262,6 @@ export namespace AutoMovieHumanF1 {
         out.push(middle);
         between(middle, mid, b, high, out);
       }
-      const [foldedBottom, foldedTop]: [
-        IAutoMovieHumanConicLoft.ITip | null,
-        IAutoMovieHumanConicLoft.ITip | null,
-      ] = family.tips ?? [null, null];
-      const foldedReliefs: readonly NonNullable<
-        IAutoMovieHumanConicLoft.IFamily["reliefs"]
-      >[number][] = family.reliefs ?? [];
-      const foldedDirectPath: IAutoMovieViewAxis.IAxis | null =
-        family.native === undefined ? AutoMovieHumanConicLoft.axis(family) : null;
-      function hasFoldReliefAt(station: number): boolean {
-        for (let r: number = 0; r < foldedReliefs.length; ++r) {
-          const span: { readonly start: number; readonly end: number } =
-            foldedReliefs[r]!.stations;
-          if (station >= span.start && station <= span.end) return true;
-        }
-        return false;
-      }
       const rings: (Float64Array | undefined)[] = new Array<
         Float64Array | undefined
       >(stations.length);
@@ -2226,22 +2269,7 @@ export namespace AutoMovieHumanF1 {
         let cached: Float64Array | undefined = rings[index];
         if (cached === undefined) {
           const s: number = stations[index]!;
-          const inWall: boolean =
-            (foldedBottom === null || s >= foldedBottom.from) &&
-            (foldedTop === null || s <= foldedTop.from);
-          if (
-            foldedDirectPath !== null &&
-            inWall &&
-            !hasFoldReliefAt(s)
-          ) {
-            const direct: Float64Array | null = sampleHumanConicRing(
-              resolver.resolve(s).input,
-              foldedDirectPath.at(s),
-              coarseCount,
-            );
-            if (direct !== null) cached = direct;
-          }
-          if (cached === undefined) cached = sampleFlatRing(chain, s, coarseCount);
+          cached = coarseSampler.sample(s);
           rings[index] = cached;
           if (coarseInWindows !== null && inAnyWindow(s))
             coarseInWindows.set(s, cached);
@@ -2277,7 +2305,7 @@ export namespace AutoMovieHumanF1 {
           probePart: unchanged ? probePart : null,
           probeLoft: unchanged ? loft : null,
           unchanged,
-          loftBuilt: true,
+          loftBuilt,
         };
       }
       function turned(
@@ -2353,7 +2381,7 @@ export namespace AutoMovieHumanF1 {
         probePart: unchanged ? probePart : null,
         probeLoft: unchanged ? loft : null,
         unchanged,
-        loftBuilt: true,
+        loftBuilt,
       };
     }
     function twin(
