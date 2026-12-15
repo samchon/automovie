@@ -1,8 +1,10 @@
+import { nclose } from "@automovie/config";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionPropWear,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -31,14 +33,32 @@ test("the admitted threading plan transfers its shoe to the foot at clearance", 
     get clear(): number { ++reads; return transfer; },
     get end(): number { ++reads; return end; },
   };
+  let colliderReads: number = 0;
+  const observed: typeof entry = {
+    ...entry,
+    body: {
+      ...body,
+      get colliders(): IAutoMovieMotionHumanBody["colliders"] {
+        ++colliderReads;
+        return body.colliders;
+      },
+    },
+  };
   const prepared: ReturnType<typeof prepareHumanReachFootwear> =
-    prepareHumanReachFootwear(entry, props, clock);
+    prepareHumanReachFootwear(observed, props, clock);
   // Two endpoint checks and one three-key placement across all routes.
   assert.ok(reads >= 3 && reads <= 5, `clock reads across candidate paths: ${reads}`);
   const placedReads: number = reads;
+  assert.ok(colliderReads > 0);
+  const placedColliders: number = colliderReads;
   const plan: IAutoMovieMotionHumanActionPlan = requireMotionValue(prepared);
   transfer = end;
-  assert.deepEqual(plan.wears, [{ prop: shoe.subject, bone: "rightFoot", start: clear / end }]);
+  assert.equal(plan.wears?.length, 1);
+  const wear: IAutoMovieMotionPropWear | undefined = plan.wears?.[0];
+  assert.ok(wear);
+  const { start, ...attachment }: IAutoMovieMotionPropWear = wear;
+  assert.deepEqual(attachment, { prop: shoe.subject, bone: "rightFoot" });
+  assert.ok(nclose(start, clear / end, 0));
   // Measure the displayed arm against the posed body throughout the approach,
   // insertion and withdrawal, including the off-grid custody boundaries.
   const display: ReturnType<typeof motionActionContext.prepareDisplay> =
@@ -62,8 +82,10 @@ test("the admitted threading plan transfers its shoe to the foot at clearance", 
     assert.equal(depth, 0, `arm penetration at ${time} s`);
   }
   assert.equal(reads, placedReads, "sampling must not read the placement clock again");
+  assert.equal(colliderReads, placedColliders, "posture reads must not rebind collision geometry");
   const changed: ReturnType<typeof prepareHumanReachFootwear> =
-    prepareHumanReachFootwear(entry, props, clock);
+    prepareHumanReachFootwear(observed, props, clock);
   assert.ok(!changed.success);
   assert.equal(changed.errors[0]?.axis, "times");
+  assert.equal(colliderReads, placedColliders, "a rejected clock needs no collision geometry");
 });

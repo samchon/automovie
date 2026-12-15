@@ -299,6 +299,9 @@ export function prepareWardrobeFoot(
   );
   const relaxedFingers: IAutoMovieMotionHumanPosture["joints"] | undefined =
     remove ? undefined : prepareHumanHandFingers(hand, "relaxed", 0)(1);
+  const releaseBones: readonly AutoMovieHumanoidBone[] = relaxedFingers === undefined
+    ? []
+    : Object.keys(relaxedFingers) as AutoMovieHumanoidBone[];
   const heldHeight: number | undefined =
     heldEntryShoe === undefined
       ? undefined
@@ -406,6 +409,11 @@ export function prepareWardrobeFoot(
     crossBodyFront === undefined
       ? undefined
       : prepareWardrobeFootArmRoom(body, hand);
+  // Same-side floor routes do not use these readers. Bind their collider
+  // sets once if a raised route needs them, independently of floor policy.
+  let raisedBounds: typeof crossBodyBounds = crossBodyBounds;
+  let raisedFront: typeof crossBodyFront = crossBodyFront;
+  let raisedArmRoom: typeof crossBodyArmRoom = crossBodyArmRoom;
   const resolve = prepareResolveHumanPosture(body);
   const readBones = preparePoseBones(body);
   const gripPoint = humanHandPreparePoint(body, hand, "grip");
@@ -691,12 +699,15 @@ export function prepareWardrobeFoot(
     passage: IWardrobeFootPassage,
     corrected: boolean = false,
   ): IAutoMovieResult<IWardrobeFootPreparation, IAutoMovieMotionError, null> {
-    const crossingBounds = crossBodyBounds ??
-      (passage.raised ? prepareWardrobeFootCrossing(context, hand) : undefined);
-    const bodyFront = crossBodyFront ??
-      (passage.raised ? prepareWardrobeFootFront(body) : undefined);
-    const armRoom = crossBodyArmRoom ??
-      (passage.raised ? prepareWardrobeFootArmRoom(body, hand) : undefined);
+    const crossingBounds: typeof crossBodyBounds = passage.raised
+      ? (raisedBounds ??= prepareWardrobeFootCrossing(context, hand))
+      : crossBodyBounds;
+    const bodyFront: typeof crossBodyFront = passage.raised
+      ? (raisedFront ??= prepareWardrobeFootFront(body))
+      : crossBodyFront;
+    const armRoom: typeof crossBodyArmRoom = passage.raised
+      ? (raisedArmRoom ??= prepareWardrobeFootArmRoom(body, hand))
+      : crossBodyArmRoom;
     const checkMaterial: ReturnType<typeof wardrobeFootMaterial> | undefined =
       round === undefined || passage.raised ? material : undefined;
     const natural: IAutoMovieMotionHumanActionPlan = passage.plan;
@@ -1313,9 +1324,7 @@ export function prepareWardrobeFoot(
       if (relaxedFingers !== undefined && t > finish) {
         const progress = recoveryProgress((t - finish) / (base.end - finish));
         const joints = { ...at.joints };
-        for (const bone of Object.keys(
-          relaxedFingers,
-        ) as AutoMovieHumanoidBone[]) {
+        for (const bone of releaseBones) {
           const relaxed = relaxedFingers[bone]!;
           const entered = joints[bone] ?? relaxed;
           joints[bone] = [
