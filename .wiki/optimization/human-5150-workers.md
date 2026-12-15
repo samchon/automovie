@@ -63,6 +63,6 @@ This page records the open-source references, parallel partitioning design, Node
    - `pnpm --filter @automovie/human test src/capture/loadHumanCaptureSkin.test.ts src/internal/self-contact/prepareHumanContactMirror.test.ts`
    - `pnpm --filter @automovie/core test src/internal/implicit-surface/prepareImplicitRegionIndex.test.ts`
 3. Owned CLI skin store E2E scenario and full F1 preparation/cold/warm/archive-size/0-1-N parity check (prepared for integrated batch verification):
-   - `pnpm --filter @automovie/test test -- --include test_integration_human_skin_store`
+   - `pnpm --filter @automovie/test test --include test_e2e_human_skin_store`
    - `node --experimental-strip-types test/src/executable/verifyHumanPreparation.mts`
 4. Unverified exit gates awaiting integrated batch execution: cold load `<= 25000 ms`, warm disk and memory loads `<= 2000 ms` with `0` prepare invocations, archive size `<= 15728640` bytes (`15 MiB`), 0/1/N worker archive byte and SHA-256 identity, unboxed body/eye/mouth buffers with preserved lazy getters, and jaw/tongueOut/consonant viseme CPU parity. Standalone F1 visual captures remain supervisor-owned.

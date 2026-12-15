@@ -16,7 +16,7 @@ Write no unit test for constants, lookup tables, presets, static switches, or tr
 
 Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Compare floating-point results within a stated tolerance, never by deep equality.
 
-Choose cases on both sides of each decision that can fail. Use the smallest typed fixture that exposes it. Keep the assertion that catches each defect when reducing cost. Exercise host processes, rendering and full simulations in the system checks that own them.
+Choose cases on both sides of each decision that can fail. Use the smallest typed fixture that exposes it. Keep the assertion that catches each defect when reducing cost. Reserve host processes, GPU rendering and full simulations for E2E tests.
 
 ## Work-count guards
 
@@ -27,5 +27,7 @@ Guard fixed preparation and bounded work deterministically. Require zero re-prep
 Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`. Import `describe`, `it` and `test` from `vitest`, `assert` from `node:assert/strict`, and shared pure helpers (`nclose`, `vclose`, `qclose`, `throwsError`) from `@automovie/config`.
 
 Build inputs in memory from typed declarations and deterministic builders. Keep fixtures shared across a package's suites in that package's `src/internal/test/`, never in `test/`. Keep cases independent, group equivalent variants in tables, and never replace globals or foreign methods.
+
+Test in-memory behavior in the package that owns it, even when it calls another package. Declare test-only imports in `devDependencies` and keep them out of runtime dependencies and public exports. For example, a unit test may use Three.js to inspect a camera or a posed mesh without drawing pixels.
 
 Each unit-tested package owns a `vitest.config.ts` re-exporting `config/vitest.config.ts` and a `"test": "vitest run"` script covering `src/**/*.test.{ts,tsx}`. Include unit suites and `src/internal/test/` in the no-emit test program, and exclude them from production emission, browser bundles, package exports and published files.

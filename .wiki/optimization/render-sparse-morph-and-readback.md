@@ -27,4 +27,4 @@ A single row reads only the piece's vertex count. Multiple rows read the full ta
 
 ## Verification still required
 
-Run the layout, inventory and readback suites together with the [WebGL2 integration case](../../test/src/integration/capture/test_integration_skin_readback.ts). Compare the inventory with the prepared model and the live group for identical geometry. The synthetic 60,000-vertex case cannot establish the [F1 memory, parity and visual targets](performance-5159.md#skin-preparation-and-rendering) on the actual master.
+Run the layout, inventory and readback suites together with the [WebGL2 E2E case](../../test/src/e2e/capture/test_e2e_skin_readback.ts). Compare the inventory with the prepared model and the live group for identical geometry. The synthetic 60,000-vertex case cannot establish the [F1 memory, parity and visual targets](performance-5159.md#skin-preparation-and-rendering) on the actual master.

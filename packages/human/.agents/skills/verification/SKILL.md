@@ -13,7 +13,7 @@ Keep F1-specific constants, fixtures, presets, helper logic and references out o
 
 Write unit tests beside general builders (`packages/human/src/**/*.test.ts` and `packages/core/src/**/*.test.ts`) to check universal mathematical, geometric and anatomical invariants: bilateral symmetry, continuity, monotonicity, clearance bounds, coordinate-frame maps, inverse round trips, domain refusals and polygon-man checks using synthetic or closed-form inputs independent of any single specimen. [Unit tests](../../../../../.agents/skills/development/testing/unit.md).
 
-Add no automated unit or integration tests that assert realistic skin geometry against specimen fixtures or captured images. Keep realistic skin shape verification in the viewer and tracked capture tools, shared core operator tests in `core` and polygon-man checks with their own owners.
+Add no unit or E2E tests that assert realistic skin geometry against specimen fixtures or captured images. Keep realistic skin shape verification in the viewer and tracked capture tools, shared core operator tests in `core` and polygon-man checks with their own owners.
 
 Run affected unit suites with `pnpm test <path>` from `packages/human` or `pnpm --filter @automovie/human test <path>` from the root. Verify canonical skeleton, placement or contact changes in affected `packages/motions/src` unit suites.
 

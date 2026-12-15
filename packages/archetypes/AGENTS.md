@@ -1,10 +1,10 @@
 # Archetypes
 
-`@automovie/archetypes` produces entities: seeded coarse geometry, affordances and motion data tables. Action laws for every entity belong to `motions` and universal motion machinery to `engine`; a producer plans no motion. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`@automovie/archetypes` produces seeded coarse geometry, affordances and motion data tables. Action laws for every entity belong to `motions` and universal motion machinery to `core`. A producer plans no motion. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
 
 ## Imports
 
-Depend at runtime only on `engine` and `interface`. Keep `render` and `three` imports in the checkout-only [subject module](src/executable/subjects.ts), outside the barrels; `package.json` excludes `src/executable` and `lib/executable` from publication.
+Depend at runtime only on `core` and `interface`. Restrict `@automovie/render` and `three` imports to the checkout-only [subject module](src/executable/subjects.ts), [unit tests](../../.agents/skills/development/testing/unit.md) and their fixtures. Keep these imports out of published barrels.
 
 ## Producers
 
