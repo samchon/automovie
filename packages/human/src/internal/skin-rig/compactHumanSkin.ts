@@ -142,12 +142,12 @@ function compactMeshNormals(normals: ArrayLike<number>): Float32Array {
 /** Whether every triple in a flat normal buffer has unit length within `1e-4`. */
 function allUnitNormals(normals: ArrayLike<number>): boolean {
   for (let i: number = 0; i < normals.length; i += 3) {
-    const len: number = Math.hypot(
-      normals[i]!,
-      normals[i + 1]!,
-      normals[i + 2]!,
-    );
-    if (Math.abs(len - 1) > 1e-4) return false;
+    const x: number = normals[i]!;
+    const y: number = normals[i + 1]!;
+    const z: number = normals[i + 2]!;
+    const len2: number = x * x + y * y + z * z;
+    if (len2 >= 0.99980002 && len2 <= 1.00019998) continue;
+    if (Math.abs(Math.hypot(x, y, z) - 1) > 1e-4) return false;
   }
   return true;
 }
@@ -173,12 +173,12 @@ function compactIndices(
   let fitsU16: boolean = true;
   for (let i: number = 0; i < indices.length; ++i) {
     const value: number = indices[i]!;
-    if (!Number.isInteger(value) || value < 0 || value > 65535) {
+    if ((value | 0) !== value || value < 0 || value > 65535) {
       fitsU16 = false;
       break;
     }
   }
-  if (fitsU16) return Uint16Array.from(indices);
+  if (fitsU16) return new Uint16Array(indices);
   return u32(indices);
 }
 
@@ -218,16 +218,16 @@ function isQuantizedU16Weights(
 }
 
 function f32(field: ArrayLike<number>): Float32Array {
-  return field instanceof Float32Array ? field : Float32Array.from(field);
+  return field instanceof Float32Array ? field : new Float32Array(field);
 }
 
 function f64(field: number[] | Float64Array): Float64Array {
-  return field instanceof Float64Array ? field : Float64Array.from(field);
+  return field instanceof Float64Array ? field : new Float64Array(field);
 }
 
 function u16(field: number[] | Uint16Array): Uint16Array {
   if (field instanceof Uint16Array) return field;
-  const copy: Uint16Array = Uint16Array.from(field);
+  const copy: Uint16Array = new Uint16Array(field);
   for (let i: number = 0; i < copy.length; ++i)
     if (copy[i] !== field[i]!) throw new Error("Skin bone index exceeds the compact range");
   return copy;
@@ -235,7 +235,7 @@ function u16(field: number[] | Uint16Array): Uint16Array {
 
 function u32(field: ArrayLike<number>): Uint32Array {
   if (field instanceof Uint32Array) return field;
-  const copy: Uint32Array = Uint32Array.from(field);
+  const copy: Uint32Array = new Uint32Array(field);
   for (let i: number = 0; i < copy.length; ++i)
     if (copy[i] !== field[i]!) throw new Error("Skin vertex index exceeds the compact range");
   return copy;
@@ -243,7 +243,7 @@ function u32(field: ArrayLike<number>): Uint32Array {
 
 function i8(field: number[] | Int8Array): Int8Array {
   if (field instanceof Int8Array) return field;
-  const copy: Int8Array = Int8Array.from(field);
+  const copy: Int8Array = new Int8Array(field);
   for (let i: number = 0; i < copy.length; ++i)
     if (copy[i] !== field[i]!) throw new Error("Skin contact region exceeds the compact range");
   return copy;

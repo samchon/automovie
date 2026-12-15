@@ -388,7 +388,7 @@ export function deriveHumanBodyRig(props: {
         families[i]!.share(point, weights);
     },
     prepareSlotShare(
-      _palette: readonly AutoMovieSkinJoint[],
+      palette: readonly AutoMovieSkinJoint[],
       paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>,
     ): (
       x: number,
@@ -399,6 +399,7 @@ export function deriveHumanBodyRig(props: {
       usedMark: Uint8Array,
       usedCount: number,
     ) => number {
+      const familyCount: number = families.length;
       const bound: ((
         x: number,
         y: number,
@@ -407,9 +408,35 @@ export function deriveHumanBodyRig(props: {
         used: Int32Array,
         usedMark: Uint8Array,
         usedCount: number,
-      ) => number)[] = families.map(
-        (family: IPreparedFamily) => family.bindSlots(paletteIndex),
-      );
+      ) => number)[] = new Array(familyCount);
+      const paletteCount: number = palette.length;
+      const slotDeg: Int32Array = new Int32Array(paletteCount);
+      const familySourceSlots: Int32Array[] = new Array(familyCount);
+      for (let f: number = 0; f < familyCount; ++f) {
+        const prepared: IBoundFamily = families[f]!.bindSlots(paletteIndex);
+        bound[f] = prepared.apply;
+        familySourceSlots[f] = prepared.boneSlots;
+        for (let k: number = 0; k < prepared.boneSlots.length; ++k) {
+          const slot: number = prepared.boneSlots[k]!;
+          slotDeg[slot] = slotDeg[slot]! + 1;
+        }
+      }
+      const slotFamStarts: Int32Array = new Int32Array(paletteCount + 1);
+      for (let s: number = 0; s < paletteCount; ++s)
+        slotFamStarts[s + 1] = slotFamStarts[s]! + slotDeg[s]!;
+      const slotFamIds: Int32Array = new Int32Array(slotFamStarts[paletteCount]!);
+      const slotFamCur: Int32Array = slotFamStarts.slice(0, paletteCount);
+      for (let f: number = 0; f < familyCount; ++f) {
+        const boneSlots: Int32Array = familySourceSlots[f]!;
+        for (let k: number = 0; k < boneSlots.length; ++k) {
+          const slot: number = boneSlots[k]!;
+          const pos: number = slotFamCur[slot]!;
+          slotFamCur[slot] = pos + 1;
+          slotFamIds[pos] = f;
+        }
+      }
+      const famQueued: Uint8Array = new Uint8Array(familyCount);
+      const famQueue: Int32Array = new Int32Array(familyCount);
       return (
         x: number,
         y: number,
@@ -419,13 +446,74 @@ export function deriveHumanBodyRig(props: {
         usedMark: Uint8Array,
         usedCount: number,
       ): number => {
+        // Dispatch only families whose source bones appear in `used[0..count-1]`
+        // in exact ascending family order `0..familyCount-1`, including any
+        // downstream family triggered by slots written by an earlier family.
+        let qLen: number = 0;
+        for (let i: number = 0; i < usedCount; ++i) {
+          const slot: number = used[i]!;
+          if (accumulated[slot]! <= 0) continue;
+          const end: number = slotFamStarts[slot + 1]!;
+          for (let k: number = slotFamStarts[slot]!; k < end; ++k) {
+            const f: number = slotFamIds[k]!;
+            if (famQueued[f] === 0) {
+              famQueued[f] = 1;
+              famQueue[qLen++] = f;
+            }
+          }
+        }
+        if (qLen === 0) return usedCount;
         let count: number = usedCount;
-        for (let i: number = 0; i < bound.length; ++i)
-          count = bound[i]!(x, y, z, accumulated, used, usedMark, count);
+        let cursor: number = 0;
+        while (cursor < qLen) {
+          // Pick the smallest queued family index >= current minimum so execution
+          // order matches `for (let f = 0; f < familyCount; ++f)` identically.
+          let bestPos: number = cursor;
+          let bestFam: number = famQueue[cursor]!;
+          for (let j: number = cursor + 1; j < qLen; ++j) {
+            const candidate: number = famQueue[j]!;
+            if (candidate < bestFam) {
+              bestFam = candidate;
+              bestPos = j;
+            }
+          }
+          if (bestPos !== cursor) {
+            famQueue[bestPos] = famQueue[cursor]!;
+            famQueue[cursor] = bestFam;
+          }
+          ++cursor;
+          const prevCount: number = count;
+          count = bound[bestFam]!(x, y, z, accumulated, used, usedMark, count);
+          for (let i: number = prevCount; i < count; ++i) {
+            const slot: number = used[i]!;
+            const end: number = slotFamStarts[slot + 1]!;
+            for (let k: number = slotFamStarts[slot]!; k < end; ++k) {
+              const f: number = slotFamIds[k]!;
+              if (f > bestFam && famQueued[f] === 0) {
+                famQueued[f] = 1;
+                famQueue[qLen++] = f;
+              }
+            }
+          }
+        }
+        for (let i: number = 0; i < qLen; ++i) famQueued[famQueue[i]!] = 0;
         return count;
       };
     },
   };
+}
+
+interface IBoundFamily {
+  readonly boneSlots: Int32Array;
+  readonly apply: (
+    x: number,
+    y: number,
+    z: number,
+    accumulated: Float64Array,
+    used: Int32Array,
+    usedMark: Uint8Array,
+    usedCount: number,
+  ) => number;
 }
 
 interface IFrame {
@@ -446,17 +534,7 @@ interface IPreparedFamily {
     point: readonly [number, number, number],
     weights: Map<AutoMovieSkinJoint, number>,
   ): void;
-  bindSlots(
-    paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>,
-  ): (
-    x: number,
-    y: number,
-    z: number,
-    accumulated: Float64Array,
-    used: Int32Array,
-    usedMark: Uint8Array,
-    usedCount: number,
-  ) => number;
+  bindSlots(paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>): IBoundFamily;
 }
 
 /**
@@ -613,15 +691,7 @@ function prepareFamily(
     },
     bindSlots(
       paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>,
-    ): (
-      x: number,
-      y: number,
-      z: number,
-      accumulated: Float64Array,
-      used: Int32Array,
-      usedMark: Uint8Array,
-      usedCount: number,
-    ) => number {
+    ): IBoundFamily {
       const boneSlotList: number[] = [];
       for (let i: number = 0; i < bones.length; ++i) {
         const slot: number | undefined = paletteIndex.get(bones[i]!);
@@ -638,37 +708,40 @@ function prepareFamily(
           );
         memberSlots[k] = slot;
       }
-      return (
-        x: number,
-        y: number,
-        z: number,
-        accumulated: Float64Array,
-        used: Int32Array,
-        usedMark: Uint8Array,
-        usedCount: number,
-      ): number => {
-        let total: number = 0;
-        for (let i: number = 0; i < boneSlots.length; ++i) {
-          const slot: number = boneSlots[i]!;
-          const w: number = accumulated[slot]!;
-          if (w !== 0) {
-            total += w;
-            accumulated[slot] = 0;
+      return {
+        boneSlots,
+        apply: (
+          x: number,
+          y: number,
+          z: number,
+          accumulated: Float64Array,
+          used: Int32Array,
+          usedMark: Uint8Array,
+          usedCount: number,
+        ): number => {
+          let total: number = 0;
+          for (let i: number = 0; i < boneSlots.length; ++i) {
+            const slot: number = boneSlots[i]!;
+            const w: number = accumulated[slot]!;
+            if (w !== 0) {
+              total += w;
+              accumulated[slot] = 0;
+            }
           }
-        }
-        if (total <= 0) return usedCount;
-        const sum: number = evaluateScores(x, y, z);
-        let count: number = usedCount;
-        for (let k: number = 0; k < scoredCount; ++k) {
-          const slot: number = memberSlots[k]!;
-          const share: number = (total * scores[k]!) / sum;
-          if (usedMark[slot] === 0 && share > 0) {
-            usedMark[slot] = 1;
-            used[count++] = slot;
+          if (total <= 0) return usedCount;
+          const sum: number = evaluateScores(x, y, z);
+          let count: number = usedCount;
+          for (let k: number = 0; k < scoredCount; ++k) {
+            const slot: number = memberSlots[k]!;
+            const share: number = (total * scores[k]!) / sum;
+            if (usedMark[slot] === 0 && share > 0) {
+              usedMark[slot] = 1;
+              used[count++] = slot;
+            }
+            accumulated[slot] = accumulated[slot]! + share;
           }
-          accumulated[slot] = accumulated[slot]! + share;
-        }
-        return count;
+          return count;
+        },
       };
     },
   };

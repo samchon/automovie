@@ -17,7 +17,7 @@ export function compactHumanSkinTargets(
     target.positions =
       target.positions instanceof Float32Array
         ? target.positions
-        : Float32Array.from(target.positions);
+        : new Float32Array(target.positions);
     if (target.normals !== null)
       target.normals = compactMorphNormals(target.normals);
     if (target.indices !== undefined && target.indices !== null)
@@ -36,7 +36,7 @@ function compactMorphNormals(
     if (Math.abs(v) > 2)
       return normals instanceof Float32Array
         ? normals
-        : Float32Array.from(normals);
+        : new Float32Array(normals);
     const q: number = Math.max(-32767, Math.min(32767, Math.round(v * 16383.5)));
     // Math.round can return -0, which has no distinct I16 representation.
     out[i] = q === 0 ? 0 : q / 16383.5;
@@ -46,7 +46,7 @@ function compactMorphNormals(
 
 function compactTargetIndices(field: ArrayLike<number>): Uint32Array {
   if (field instanceof Uint32Array) return field;
-  const copy: Uint32Array = Uint32Array.from(field);
+  const copy: Uint32Array = new Uint32Array(field);
   for (let i: number = 0; i < copy.length; ++i)
     if (copy[i] !== field[i]!)
       throw new Error("Skin vertex index exceeds the compact range");
