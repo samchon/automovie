@@ -14,7 +14,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeTape } from "../../../generation/f1/AutoMovieHumanF1NativeTape";
+import type { AutoMovieHumanF1NativeTape } from "../f1/AutoMovieHumanF1NativeTape";
 import type { IHumanNativeTapeParams } from "./IHumanNativeTapeParams";
 
 /**

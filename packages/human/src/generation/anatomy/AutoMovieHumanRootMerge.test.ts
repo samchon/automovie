@@ -19,10 +19,10 @@ import { humanCalibratedSection } from "../../internal/result/humanCalibratedSec
 import { AutoMovieHumanConicLoft } from "../body/surface/AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "../body/surface/AutoMovieHumanConicSection";
 import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
-import type { IHumanConstructionPhaseTimer } from "./IHumanConstructionPhaseTimer";
-import type { IHumanConstructionProfile } from "../body/surface/IHumanConstructionProfile";
-import { createHumanConstructionPhaseTimer } from "./createHumanConstructionPhaseTimer";
-import { createHumanConstructionProfile } from "../body/surface/createHumanConstructionProfile";
+import type { IHumanConstructionPhaseTimer } from "../../internal/construction-cache/IHumanConstructionPhaseTimer";
+import type { IHumanConstructionProfile } from "../../internal/construction-profile/IHumanConstructionProfile";
+import { createHumanConstructionPhaseTimer } from "../../internal/construction-cache/createHumanConstructionPhaseTimer";
+import { createHumanConstructionProfile } from "../../internal/construction-profile/createHumanConstructionProfile";
 
 /**
  * Synthetic parent tube along +Y with an elliptical cross section and closed

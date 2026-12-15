@@ -6,13 +6,13 @@ import type {
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
-import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFallback";
-import { AutoMovieHumanF1 } from "../generation/f1/AutoMovieHumanF1";
-import type { IHumanConstructionProfile } from "../generation/body/surface/IHumanConstructionProfile";
+import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import { AutoMovieHumanF1 } from "../internal/native-body/f1/AutoMovieHumanF1";
+import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
 import type { IHumanContactRunner } from "../internal/self-contact/IHumanContactRunner";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
-import { AutoMovieHumanF1EyelidPort } from "../generation/f1/AutoMovieHumanF1EyelidPort";
+import { AutoMovieHumanF1EyelidPort } from "../internal/native-body/f1/AutoMovieHumanF1EyelidPort";
 import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
 import { realizeHumanEyePieces } from "../internal/head/eye-construction/realizeHumanEyePieces";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";

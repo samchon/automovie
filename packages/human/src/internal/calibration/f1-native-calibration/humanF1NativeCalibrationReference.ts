@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import "../../../generation/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1NativeSites";
 import { humanF1NativeCalibrationReadReference } from "./humanF1NativeCalibrationReadReference";
 
 /**

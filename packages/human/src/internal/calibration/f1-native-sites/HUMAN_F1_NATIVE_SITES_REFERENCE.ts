@@ -1,5 +1,5 @@
-import type { AutoMovieHumanF1NativeSites } from "../../../generation/f1/AutoMovieHumanF1NativeSites";
-import "../../../generation/f1/AutoMovieHumanF1Placing";
+import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { HUMAN_F1_NATIVE_SITES_F1 } from "./HUMAN_F1_NATIVE_SITES_F1";
 import { humanF1NativeSitesEvaluate } from "./humanF1NativeSitesEvaluate";
 

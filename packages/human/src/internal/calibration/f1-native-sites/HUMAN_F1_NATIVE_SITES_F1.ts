@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeSites } from "../../../generation/f1/AutoMovieHumanF1NativeSites";
-import "../../../generation/f1/AutoMovieHumanF1Placing";
+import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { HUMAN_F1_ARM } from "../../arm/f1-arm/HUMAN_F1_ARM";
 import { HUMAN_F1_BREAST } from "../../chest/HUMAN_F1_BREAST";
 import { HUMAN_F1_FINGER_MIDDLE } from "../../digit/f1-fingers/HUMAN_F1_FINGER_MIDDLE";

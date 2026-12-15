@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanLandmarkSurface } from "../../../generation/body/measurement/AutoMovieHumanLandmarkSurface";
-import { HUMAN_F1_ARMSCYE_PARAMS } from "../../../generation/f1/HUMAN_F1_ARMSCYE_PARAMS";
+import { HUMAN_F1_ARMSCYE_PARAMS } from "../f1/HUMAN_F1_ARMSCYE_PARAMS";
 import type { IHumanArmscyeParams } from "../../trunk-connections/armscye/IHumanArmscyeParams";
 import { createHumanArmscyeSurface } from "../../trunk-connections/armscye/createHumanArmscyeSurface";
 

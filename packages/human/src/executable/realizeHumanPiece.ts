@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanF1 } from "@automovie/interface";
 
-import { AutoMovieHumanF1MouthConstruction } from "../generation/f1/AutoMovieHumanF1MouthConstruction";
+import { AutoMovieHumanF1MouthConstruction } from "../internal/native-body/f1/AutoMovieHumanF1MouthConstruction";
 import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
 import { HUMAN_F1_MOUTH_PARAMS } from "../internal/head/HUMAN_F1_MOUTH_PARAMS";
 import { realizeHumanEyeGlobe } from "../internal/head/eye-construction/realizeHumanEyeGlobe";

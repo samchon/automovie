@@ -1,4 +1,4 @@
-import { HUMAN_F1_TRUNK_CENTRE_PARAMS } from "../../../generation/f1/HUMAN_F1_TRUNK_CENTRE_PARAMS";
+import { HUMAN_F1_TRUNK_CENTRE_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_CENTRE_PARAMS";
 
 /**
  * The centre line's smoothing scale as a share of the family's mean guide reach

@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import type { IHumanConstructionProfile } from "../../../generation/body/surface/IHumanConstructionProfile";
+import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
 import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
 import type { IHumanEyePlacement } from "./IHumanEyePlacement";
 import { realizeHumanEyeGlobe } from "./realizeHumanEyeGlobe";

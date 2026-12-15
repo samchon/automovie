@@ -1,7 +1,7 @@
-import { humanCaptureSkinOptions } from "../../../capture/humanCaptureSkinOptions";
+import { humanCaptureSkinOptions } from "../../../executable/capture/humanCaptureSkinOptions";
 import { f1SpecimenDigest } from "../../../executable/f1SpecimenDigest";
 import { serializeHumanMasterLodProfile } from "../../../executable/serializeHumanMasterLodProfile";
-import { AutoMovieHumanF1 } from "../../../generation/f1/AutoMovieHumanF1";
+import { AutoMovieHumanF1 } from "../../native-body/f1/AutoMovieHumanF1";
 import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 
 interface IWarmArchiveIdentity {

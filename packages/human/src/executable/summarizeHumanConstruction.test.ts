@@ -3,8 +3,8 @@ import { test } from "vitest";
 
 import { AutoMovieCoreConstruction } from "@automovie/core";
 
-import type { IHumanConstructionProfile } from "../generation/body/surface/IHumanConstructionProfile";
-import { createHumanConstructionProfile } from "../generation/body/surface/createHumanConstructionProfile";
+import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
+import { createHumanConstructionProfile } from "../internal/construction-profile/createHumanConstructionProfile";
 import { summarizeHumanConstruction } from "./summarizeHumanConstruction";
 
 test("detached realization phases count once inside enclosing stages", (): void => {

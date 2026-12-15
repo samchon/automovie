@@ -35,4 +35,4 @@ Inspect boundary curves, transverse derivatives, clearances and core admission d
 
 Use explicitly licensed public references (such as pinned HM08) and record asset revision, frame, pose and scale. [Public reference](../../../docs/testing/consistency.md#public-reference).
 
-Keep inspection logic in tracked package tools (`src/capture/`, `src/executable/`). Keep restricted exemplar data, reference assets and capture outputs local and out of commits.
+Keep inspection logic in tracked package tools (`src/executable/capture/`, `src/executable/`). Keep restricted exemplar data, reference assets and capture outputs local and out of commits.

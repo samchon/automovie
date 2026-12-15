@@ -14,7 +14,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1BreastProjection } from "../../../generation/f1/AutoMovieHumanF1BreastProjection";
+import type { AutoMovieHumanF1BreastProjection } from "../../native-body/f1/AutoMovieHumanF1BreastProjection";
 import type { AutoMovieHumanNativeControlLaw } from "../../../generation/body/surface/AutoMovieHumanNativeControlLaw";
 import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surface/AutoMovieHumanNativeFamily";
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";

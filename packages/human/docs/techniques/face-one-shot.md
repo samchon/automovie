@@ -594,8 +594,8 @@ What exists in new files, and the edits to shared files this note asks for in th
 
 | New file | Holds | Read by |
 | --- | --- | --- |
-| `src/generation/f1/AutoMovieHumanF1FacePriors.ts` | Nine published measures, each with its source and read status | `AutoMovieHumanF1FaceCentres` |
-| `src/generation/f1/AutoMovieHumanF1FaceCentres.ts` | The eye's frame, the mouth's line, the ring's plane, the orbit's cylinder, the lips' wedge and the nose's two planes as functions of landmarks | `FamilyConicHeadParts`; `FamilyConicFace.ts --divides` |
+| `src/internal/native-body/f1/AutoMovieHumanF1FacePriors.ts` | Nine published measures, each with its source and read status | `AutoMovieHumanF1FaceCentres` |
+| `src/internal/native-body/f1/AutoMovieHumanF1FaceCentres.ts` | The eye's frame, the mouth's line, the ring's plane, the orbit's cylinder, the lips' wedge and the nose's two planes as functions of landmarks | `FamilyConicHeadParts`; `FamilyConicFace.ts --divides` |
 | `test/src/features/recovery/fitting/test_recovery_fitting_even_family.ts` | The half-fitted symmetric family | - |
 | `test/src/features/human/test_human_conic_groove_tip.ts` | A groove on a section closing in a tip | - |
 
@@ -641,7 +641,7 @@ What exists:
 | Instrument | `test/src/reference-conics/FamilyConicFace.ts`: `--components`, `--profile`, `--cast`, `--radial`, `--wedge`, `--stills`, `--landmarks`, `--divides`, `--margins`, `--contours`, with `--outer` and `--mesh=trunk` | Compiles; every mode was run except the last patch's two additions (the level-frame margins and the corrected groove rule), which were run once |
 | Part declarations | `test/src/reference-conics/FamilyConicHeadParts.ts` | Head, nose, eye, lips: path centres, domains, layout kinds, clips and an exact membership rule |
 | Readings | `packages/human/.shots/face-one-shot-20261117/`: `o-*.txt` on the reference's outer skin, `g-*.txt` on the stored trunk family's loft, the stills | `o-contours.txt`, `o-divides-ruled.txt`, `o-margins.txt` are the latest |
-| Human modules | `src/generation/f1/AutoMovieHumanF1FacePriors.ts`, `...FaceCentres.ts`, `...EyeLaw.ts`, `...LipsLaw.ts`, `...NoseLaw.ts`; `src/generation/body/surface/AutoMovieHumanSkinCutLoop.ts` | Compile; nothing in the figure reads them |
+| Human modules | `src/internal/native-body/f1/AutoMovieHumanF1FacePriors.ts`, `...FaceCentres.ts`, `...EyeLaw.ts`, `...LipsLaw.ts`, `...NoseLaw.ts`; `src/generation/body/surface/AutoMovieHumanSkinCutLoop.ts` | Compile; nothing in the figure reads them |
 | Tests | `test_recovery_fitting_even_family`, `test_human_conic_groove_tip` | Green. The paused session's `test_construction_operator_pointed_cut`, `test_human_f1_face_centres`, `test_human_skin_cut_loop`, `test_human_head_parts_complement`, `test_human_f1_eye_law` and `test_human_f1_lips_nose_law` are not in the repository |
 
 Unfinished:

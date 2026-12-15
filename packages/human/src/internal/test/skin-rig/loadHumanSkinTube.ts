@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanPreparedSkin } from "@automovie/interface";
 
-import { loadHumanCaptureSkin } from "../../../capture/loadHumanCaptureSkin";
+import { loadHumanCaptureSkin } from "../../../executable/capture/loadHumanCaptureSkin";
 import type { IHumanSkinPreparationSpec } from "../../skin-rig/archive/IHumanSkinPreparationSpec";
 import { createHumanSkinTubeFace } from "./createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "./createHumanSkinTubeFrames";

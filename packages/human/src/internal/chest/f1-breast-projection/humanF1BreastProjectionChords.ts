@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1BreastProjection } from "../../../generation/f1/AutoMovieHumanF1BreastProjection";
+import type { AutoMovieHumanF1BreastProjection } from "../../native-body/f1/AutoMovieHumanF1BreastProjection";
 import { readHumanBreastChords } from "../../trunk-connections/breast-projection/readHumanBreastChords";
 
 /** Delegate F1 breast chord reading to `readHumanBreastChords`. */

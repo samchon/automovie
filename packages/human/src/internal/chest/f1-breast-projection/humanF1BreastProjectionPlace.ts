@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../../generation/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
+import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../native-body/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
 import type { IHumanBreastAttachmentParams } from "../../trunk-connections/breast-projection/IHumanBreastAttachmentParams";
 import { placeHumanBreastMound } from "../../trunk-connections/breast-projection/placeHumanBreastMound";
 

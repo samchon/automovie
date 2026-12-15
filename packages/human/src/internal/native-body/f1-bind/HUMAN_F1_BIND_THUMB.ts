@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1Bind } from "../../../generation/f1/AutoMovieHumanF1Bind";
+import type { AutoMovieHumanF1Bind } from "../f1/AutoMovieHumanF1Bind";
 
 /**
  * The thumb's carpometacarpal: the thumb against the palm, each finger and

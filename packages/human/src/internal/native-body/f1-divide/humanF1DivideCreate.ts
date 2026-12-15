@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1Divide } from "../../../generation/f1/AutoMovieHumanF1Divide";
+import type { AutoMovieHumanF1Divide } from "../f1/AutoMovieHumanF1Divide";
 import type { IHumanDivideReachParams } from "../divide/IHumanDivideReachParams";
 import { createHumanDivideSurfaces } from "../divide/createHumanDivideSurfaces";
 import { HUMAN_F1_DIVIDE_REACH_PARAMS } from "../f1/HUMAN_F1_DIVIDE_REACH_PARAMS";

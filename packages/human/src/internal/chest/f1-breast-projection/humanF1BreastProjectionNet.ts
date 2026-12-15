@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../../generation/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
+import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../native-body/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
 import { buildHumanBreastProjectionNet } from "../../trunk-connections/breast-projection/buildHumanBreastProjectionNet";
 
 /** Delegate F1 breast relief net sampling to `buildHumanBreastProjectionNet`. */

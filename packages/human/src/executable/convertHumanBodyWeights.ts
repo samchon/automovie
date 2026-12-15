@@ -190,7 +190,7 @@ async function main(): Promise<void> {
     weights: Buffer.from(new Float32Array(weights).buffer).toString("base64"),
   };
   const module: string = [
-    'import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";',
+    'import type { IHumanBodyWeightSource } from "../internal/body-weights/IHumanBodyWeightSource";',
     "",
     "/**",
     " * MakeHuman Community, MPFB2 base.obj, rig.default.json and weights.default.json.",

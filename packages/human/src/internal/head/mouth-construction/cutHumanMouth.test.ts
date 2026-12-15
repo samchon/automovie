@@ -37,13 +37,13 @@ import {
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import { buildHumanCaptureVisemeMatrix } from "../../../capture/buildHumanCaptureVisemeMatrix";
-import { humanCaptureSphereDistance } from "../../../capture/humanCaptureSphereDistance";
-import { listHumanCaptureTongueActions } from "../../../capture/listHumanCaptureTongueActions";
-import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../capture/HUMAN_CAPTURE_TONGUE_POSES";
-import { HUMAN_CAPTURE_VISEMES } from "../../../capture/viseme/HUMAN_CAPTURE_VISEMES";
+import { buildHumanCaptureVisemeMatrix } from "../../../executable/capture/buildHumanCaptureVisemeMatrix";
+import { humanCaptureSphereDistance } from "../../../executable/capture/humanCaptureSphereDistance";
+import { listHumanCaptureTongueActions } from "../../../executable/capture/listHumanCaptureTongueActions";
+import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../executable/capture/HUMAN_CAPTURE_TONGUE_POSES";
+import { HUMAN_CAPTURE_VISEMES } from "../../../executable/capture/viseme/HUMAN_CAPTURE_VISEMES";
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
-import { prepareHumanVisemeInspection } from "../../../capture/viseme/prepareHumanVisemeInspection";
+import { prepareHumanVisemeInspection } from "../../../executable/capture/viseme/prepareHumanVisemeInspection";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IPreparedMeshBuffers } from "../../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../../skin-rig/archive/readPreparedMeshBuffers";

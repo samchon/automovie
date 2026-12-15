@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanF1NativeLaw } from "@automovie/interface";
 
-import "../../../generation/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1NativeSites";
 import { HUMAN_F1_ROOT_RAILS_LANDING } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_LANDING";
 
 /**

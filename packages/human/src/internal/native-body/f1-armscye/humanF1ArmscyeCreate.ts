@@ -1,7 +1,7 @@
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
-import type { AutoMovieHumanF1Armscye } from "../../../generation/f1/AutoMovieHumanF1Armscye";
-import { HUMAN_F1_ARMSCYE_PARAMS } from "../../../generation/f1/HUMAN_F1_ARMSCYE_PARAMS";
+import type { AutoMovieHumanF1Armscye } from "../f1/AutoMovieHumanF1Armscye";
+import { HUMAN_F1_ARMSCYE_PARAMS } from "../f1/HUMAN_F1_ARMSCYE_PARAMS";
 import type { IHumanArmscyeParams } from "../../trunk-connections/armscye/IHumanArmscyeParams";
 import { createHumanArmscyeContact } from "../../trunk-connections/armscye/createHumanArmscyeContact";
 

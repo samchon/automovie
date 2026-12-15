@@ -13,8 +13,8 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1Centres } from "../../generation/f1/AutoMovieHumanF1Centres";
-import { AutoMovieHumanF1Placement } from "../../generation/f1/AutoMovieHumanF1Placement";
+import { AutoMovieHumanF1Centres } from "../native-body/f1/AutoMovieHumanF1Centres";
+import { AutoMovieHumanF1Placement } from "../native-body/f1/AutoMovieHumanF1Placement";
 import type { AutoMovieHumanNativeScaleProfile } from "../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieHumanPathRuns } from "../../generation/body/surface/AutoMovieHumanPathRuns";
 import { HUMAN_F1_ARM_END_MM } from "../arm/f1-arm-end/HUMAN_F1_ARM_END_MM";

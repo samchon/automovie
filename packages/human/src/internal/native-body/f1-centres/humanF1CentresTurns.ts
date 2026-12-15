@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1Centres } from "../../../generation/f1/AutoMovieHumanF1Centres";
+import type { AutoMovieHumanF1Centres } from "../f1/AutoMovieHumanF1Centres";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftReader } from "../../conic/conic-loft/humanConicLoftReader";
 import { humanResultReason } from "../../result/humanResultReason";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1DigitTipDomes } from "../../../generation/f1/AutoMovieHumanF1DigitTipDomes";
+import { AutoMovieHumanF1DigitTipDomes } from "./AutoMovieHumanF1DigitTipDomes";
 import { HUMAN_F1_DIGIT_ROOTS } from "../../digit/f1-digit-roots/HUMAN_F1_DIGIT_ROOTS";
 import { HUMAN_F1_FINGER_INDEX } from "../../digit/f1-fingers/HUMAN_F1_FINGER_INDEX";
 import { HUMAN_F1_FINGER_MIDDLE } from "../../digit/f1-fingers/HUMAN_F1_FINGER_MIDDLE";

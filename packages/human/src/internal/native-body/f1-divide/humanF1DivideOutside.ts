@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1Divide } from "../../../generation/f1/AutoMovieHumanF1Divide";
+import type { AutoMovieHumanF1Divide } from "../f1/AutoMovieHumanF1Divide";
 
 /**
  * How far a point stands outside a part's own skin, mm, positive outside: the greatest of the part's surfaces' distances past them

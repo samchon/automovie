@@ -8,8 +8,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1 } from "../../../generation/f1/AutoMovieHumanF1";
-import { AutoMovieHumanF1NativeCalibration } from "../../../generation/f1/AutoMovieHumanF1NativeCalibration";
+import { AutoMovieHumanF1 } from "../../native-body/f1/AutoMovieHumanF1";
+import { AutoMovieHumanF1NativeCalibration } from "../../native-body/f1/AutoMovieHumanF1NativeCalibration";
 import { humanConicLoftPart } from "../../conic/conic-loft/humanConicLoftPart";
 import type { IHumanJawRig } from "../../skin-rig/IHumanJawRig";
 import { deriveHumanJawRig } from "../../skin-rig/deriveHumanJawRig";

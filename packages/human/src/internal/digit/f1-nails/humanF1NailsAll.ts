@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import { HUMAN_F1_NAILS_PARAMS } from "../../../generation/f1/HUMAN_F1_NAILS_PARAMS";
+import { HUMAN_F1_NAILS_PARAMS } from "../../native-body/f1/HUMAN_F1_NAILS_PARAMS";
 import type { IHumanDigitNailsParams } from "../../limbs/nails/IHumanDigitNailsParams";
 import { buildHumanDigitNails } from "../../limbs/nails/buildHumanDigitNails";
 

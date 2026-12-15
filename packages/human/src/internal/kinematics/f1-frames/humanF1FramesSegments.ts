@@ -4,8 +4,8 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1Joints } from "../../../generation/f1/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Landmarks } from "../../../generation/f1/AutoMovieHumanF1Landmarks";
+import { AutoMovieHumanF1Joints } from "../../native-body/f1/AutoMovieHumanF1Joints";
+import { AutoMovieHumanF1Landmarks } from "../../native-body/f1/AutoMovieHumanF1Landmarks";
 import { humanFaceCentresEye } from "../../head/face-centres/humanFaceCentresEye";
 import { humanFaceCentresMuzzle } from "../../head/face-centres/humanFaceCentresMuzzle";
 import { HUMAN_F1_SEGMENT_FRAME_PARAMS } from "../../native-body/f1/HUMAN_F1_SEGMENT_FRAME_PARAMS";

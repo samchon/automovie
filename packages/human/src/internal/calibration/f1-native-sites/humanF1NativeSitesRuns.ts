@@ -5,8 +5,8 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeSites } from "../../../generation/f1/AutoMovieHumanF1NativeSites";
-import "../../../generation/f1/AutoMovieHumanF1Placing";
+import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
 import { humanPathRunsLength } from "../../kinematics/path-runs/humanPathRunsLength";

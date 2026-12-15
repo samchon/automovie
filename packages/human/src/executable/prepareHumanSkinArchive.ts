@@ -5,9 +5,9 @@ import type {
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
-import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFallback";
-import type { IHumanConstructionProfile } from "../generation/body/surface/IHumanConstructionProfile";
-import { createHumanConstructionProfile } from "../generation/body/surface/createHumanConstructionProfile";
+import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
+import { createHumanConstructionProfile } from "../internal/construction-profile/createHumanConstructionProfile";
 import type { IHumanContactWorkerDispatch } from "../internal/self-contact/IHumanContactWorkerDispatch";
 import { createHumanContactWorkerDispatch as createContactWorkerDispatchOwner } from "../internal/self-contact/createHumanContactWorkerDispatch";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";

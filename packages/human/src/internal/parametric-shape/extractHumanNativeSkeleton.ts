@@ -10,12 +10,12 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1Centres } from "../../generation/f1/AutoMovieHumanF1Centres";
-import { AutoMovieHumanF1Placement } from "../../generation/f1/AutoMovieHumanF1Placement";
-import { AutoMovieHumanF1SegmentLengths } from "../../generation/f1/AutoMovieHumanF1SegmentLengths";
+import { AutoMovieHumanF1Centres } from "../native-body/f1/AutoMovieHumanF1Centres";
+import { AutoMovieHumanF1Placement } from "../native-body/f1/AutoMovieHumanF1Placement";
+import { AutoMovieHumanF1SegmentLengths } from "../native-body/f1/AutoMovieHumanF1SegmentLengths";
 import type { AutoMovieHumanPathRuns } from "../../generation/body/surface/AutoMovieHumanPathRuns";
-import { AutoMovieHumanChainTopology } from "../../generation/internal/AutoMovieHumanChainTopology";
-import { AutoMovieHumanHipSupportPlacement } from "../../generation/internal/AutoMovieHumanHipSupportPlacement";
+import { AutoMovieHumanChainTopology } from "../kinematics/chain-topology/AutoMovieHumanChainTopology";
+import { AutoMovieHumanHipSupportPlacement } from "../kinematics/hip-support/AutoMovieHumanHipSupportPlacement";
 import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_WALL";
 import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
@@ -25,7 +25,7 @@ import { humanPathRunsIdentity } from "../kinematics/path-runs/humanPathRunsIden
 import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentFrameUnit";
 import { humanF1NativePathTrunk } from "../native-body/f1-native-path/humanF1NativePathTrunk";
 import { humanF1PlacementFrame } from "../native-body/f1-placement/humanF1PlacementFrame";
-import { AutoMovieHumanF1Placing } from "../../generation/f1/AutoMovieHumanF1Placing";
+import { AutoMovieHumanF1Placing } from "../native-body/f1/AutoMovieHumanF1Placing";
 import { buildHumanWallScaleProfile } from "../native-body/native-scaling/buildHumanWallScaleProfile";
 import { computeHumanEyeChamberShift } from "../native-body/native-scaling/computeHumanEyeChamberShift";
 import { humanF1TrunkLengthMap } from "../trunk/f1-trunk-length/humanF1TrunkLengthMap";

@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 import { describe, expect, it } from "vitest";
 
-import type { AutoMovieHumanF1SourceScope } from "../../../generation/f1/AutoMovieHumanF1SourceScope";
+import type { AutoMovieHumanF1SourceScope } from "../f1/AutoMovieHumanF1SourceScope";
 import { resolveHumanSourceScope } from "./resolveHumanSourceScope";
 
 function createSyntheticFamily(): IAutoMovieHumanConicLoft.IFamily {

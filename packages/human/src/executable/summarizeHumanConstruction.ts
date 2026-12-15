@@ -1,6 +1,6 @@
 import type { AutoMovieCoreConstruction } from "@automovie/core";
 
-import type { IHumanConstructionProfile } from "../generation/body/surface/IHumanConstructionProfile";
+import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
 
 /**
  * Group the serial profiler's exclusive samples once per geometry operation.

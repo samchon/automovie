@@ -11,10 +11,10 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IHumanConstructionPhaseTimer } from "../../../generation/anatomy/IHumanConstructionPhaseTimer";
-import type { IHumanConstructionProfile } from "../../../generation/body/surface/IHumanConstructionProfile";
-import { createHumanConstructionPhaseTimer } from "../../../generation/anatomy/createHumanConstructionPhaseTimer";
-import { createHumanConstructionProfile } from "../../../generation/body/surface/createHumanConstructionProfile";
+import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
+import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
+import { createHumanConstructionPhaseTimer } from "../../construction-cache/createHumanConstructionPhaseTimer";
+import { createHumanConstructionProfile } from "../../construction-profile/createHumanConstructionProfile";
 import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
 import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";

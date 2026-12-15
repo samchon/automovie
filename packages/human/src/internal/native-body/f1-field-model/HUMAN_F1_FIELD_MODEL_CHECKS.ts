@@ -1,4 +1,4 @@
-import type { AutoMovieHumanF1FieldModel } from "../../../generation/f1/AutoMovieHumanF1FieldModel";
+import type { AutoMovieHumanF1FieldModel } from "../f1/AutoMovieHumanF1FieldModel";
 
 /** The derived surface checks: read on the generated source, never written as inputs. */
 export const HUMAN_F1_FIELD_MODEL_CHECKS: readonly AutoMovieHumanF1FieldModel.IField[] = [

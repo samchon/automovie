@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { IHumanConstructionPhaseTimer } from "../../../generation/anatomy/IHumanConstructionPhaseTimer";
+import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
 import { attachHumanEyelidPort } from "../eyelid-port/attachHumanEyelidPort";
 import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
 import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";

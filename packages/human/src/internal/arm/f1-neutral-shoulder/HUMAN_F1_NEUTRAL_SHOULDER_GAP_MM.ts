@@ -1,4 +1,4 @@
-import { HUMAN_F1_NEUTRAL_SHOULDER_PARAMS } from "../../../generation/f1/HUMAN_F1_NEUTRAL_SHOULDER_PARAMS";
+import { HUMAN_F1_NEUTRAL_SHOULDER_PARAMS } from "../../native-body/f1/HUMAN_F1_NEUTRAL_SHOULDER_PARAMS";
 
 /**
  * The gap kept between the two skins, mm. ESTIMATE: more than the sampled

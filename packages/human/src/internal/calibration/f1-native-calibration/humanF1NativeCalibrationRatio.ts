@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanF1NativeLaw,
 } from "@automovie/interface";
 
-import "../../../generation/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1NativeSites";
 
 /**
  * Independent dimensionless depth/breadth ratios; the caller owns positive
