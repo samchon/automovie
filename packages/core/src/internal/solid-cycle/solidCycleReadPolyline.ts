@@ -15,18 +15,32 @@ export function solidCycleReadPolyline(
   prepared?: ISolidCyclePrepared,
 ): boolean {
   if (cycle.kind === "hole" || cycle.kind === "island") {
-    const [low, high] = prepared?.span ?? solidCycleSpan(cycle);
+    if (prepared?.uBounds !== undefined) {
+      const [uLow, uHigh]: [number, number] = prepared.uBounds;
+      if (uLow > uHigh) return cycle.kind === "island" ? false : true;
+      const uPad: number =
+        1e-9 * Math.max(1, Math.abs(uLow), Math.abs(uHigh));
+      if (u < uLow - uPad || u > uHigh + uPad)
+        return cycle.kind === "island" ? false : true;
+    }
+    const [low, high]: [number, number] =
+      prepared?.span ?? solidCycleSpan(cycle);
+    if (low > high) return cycle.kind === "island" ? false : true;
     const w: number = solidCycleShift(v, (low + high) / 2, period);
-    let inside: boolean = solidCycleCrossed(cycle, u, w);
+    let inside: boolean =
+      w >= low && w < high ? solidCycleCrossed(cycle, u, w) : false;
     if (period !== undefined && period > 0)
       for (
         let k: number = 1;
-        !inside && (w - k * period >= low || w + k * period <= high);
+        !inside && (w - k * period >= low || w + k * period < high);
         k++
-      )
+      ) {
+        const down: number = w - k * period;
+        const up: number = w + k * period;
         inside =
-          (w - k * period >= low && solidCycleCrossed(cycle, u, w - k * period)) ||
-          (w + k * period <= high && solidCycleCrossed(cycle, u, w + k * period));
+          (down >= low && down < high && solidCycleCrossed(cycle, u, down)) ||
+          (up >= low && up < high && solidCycleCrossed(cycle, u, up));
+      }
     return cycle.kind === "island" ? inside : !inside;
   }
   let count: number = 0;

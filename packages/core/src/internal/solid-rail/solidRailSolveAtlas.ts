@@ -13,7 +13,9 @@ import type { AutoMovieCoreSolidTraceSolve } from "../../geometry/AutoMovieCoreS
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
+import type { ISolidTraceTrialWarning } from "../solid-construction/ISolidTraceTrialWarning";
 import { solidDomainContains } from "../solid-trace/solidDomainContains";
+import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
 import type { ISolidRailSolveAtlasLowerTrial } from "./ISolidRailSolveAtlasLowerTrial";
 import type { ISolidRailSolveAtlasResidualTrial } from "./ISolidRailSolveAtlasResidualTrial";
 import { solidRailSolveProject } from "./solidRailSolveProject";
@@ -30,9 +32,12 @@ export function solidRailSolveAtlas(
   rounding: number,
   switches: number,
   report?: IAutoMovieSolidRailSolve.IAtlasReport,
+  outJet?: ISolidRailAtlasJet,
 ): IAutoMovieSolidRailSolveAtlasSection | null {
   const visited: number[] = [face];
   let triedErrors: readonly IAutoMovieGeometryError[] | undefined;
+  const trialWarning: ISolidTraceTrialWarning | undefined =
+    outJet === undefined ? undefined : { warned: false };
   const observation: AutoMovieCoreSolidTraceSolve.IObservation = {
     failure: null,
     trial: null,
@@ -46,7 +51,15 @@ export function solidRailSolveAtlas(
     v: number,
     canCross: boolean,
   ): IAutoMovieSolidTraceTrialTrial | null {
-    const read = solidTraceTrial(host, face, u, v, canCross, observation);
+    const read = solidTraceTrial(
+      host,
+      face,
+      u,
+      v,
+      canCross,
+      observation,
+      trialWarning,
+    );
     triedErrors ??= observation.trial?.errors;
     return read;
   }
@@ -193,16 +206,20 @@ export function solidRailSolveAtlas(
             ),
           };
         }
-        return d === null
-          ? fail(
-              "the outward direction does not project onto the solved face",
-              here,
-            )
-          : {
-              face: current.face,
-              chart: [current.u, current.v],
-              direction: d,
-            };
+        if (d === null)
+          return fail(
+            "the outward direction does not project onto the solved face",
+            here,
+          );
+        if (outJet !== undefined) {
+          outJet.jet = j;
+          outJet.warned = trialWarning?.warned === true;
+        }
+        return {
+          face: current.face,
+          chart: [current.u, current.v],
+          direction: d,
+        };
       }
       if (left === 0)
         return fail(

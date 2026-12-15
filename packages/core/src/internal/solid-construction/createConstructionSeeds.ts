@@ -9,6 +9,7 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
+import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import { createConstructionSeedsAlong } from "./createConstructionSeedsAlong";
 import { readConstructionSeed } from "./readConstructionSeed";
 
@@ -20,6 +21,7 @@ export function createConstructionSeeds(
   face: number,
   tolerance: number,
   trace?: IAutoMovieConstructionSeedTrace.Sink,
+  gridCache?: Map<IAutoMovieSolidSurface, IConstructionSeedGrid>,
 ): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError, null> {
   seed = readConstructionSeed(seed);
   if (seed.type === "point")
@@ -55,6 +57,8 @@ export function createConstructionSeeds(
   ];
   const a: number = first + seed.from * (last - first);
   const b: number = first + seed.to * (last - first);
+  const activeGridCache: Map<IAutoMovieSolidSurface, IConstructionSeedGrid> =
+    gridCache ?? new Map();
   let starts: number = 0;
   let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null = null;
   const warnings: IAutoMovieGeometryError[] = [];
@@ -69,6 +73,7 @@ export function createConstructionSeeds(
       face,
       tolerance,
       trace,
+      activeGridCache,
     );
     if (found.warnings !== undefined) warnings.push(...found.warnings);
     if (!found.success) {

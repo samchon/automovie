@@ -48,6 +48,7 @@ import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
+import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import type { IRealizationFamilyProfile } from "./IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "./IRealizationProfiler";
 import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
@@ -132,10 +133,15 @@ export function realizeConstruction(
 ):
   | IAutoMovieConstructionRealization.IRealization
   | IAutoMovieConstructionRealization.IWithoutSkin {
+  let profilingActive: boolean = props.profile !== undefined;
   const profiler: IRealizationProfiler | undefined =
     props.profile === undefined
       ? undefined
-      : createRealizationProfiler(props.profile);
+      : createRealizationProfiler(
+          props.profile,
+          undefined,
+          (): boolean => profilingActive,
+        );
 
   function execute():
     | IAutoMovieConstructionRealization.IRealization
@@ -169,6 +175,8 @@ export function realizeConstruction(
     construction.name,
     [],
   );
+  const seedGrids: Map<IAutoMovieSolidSurface, IConstructionSeedGrid> =
+    new Map();
   const state: IAutoMovieConstructionState.IState = {
     faces: new Map(),
     chains: new Map(),
@@ -496,6 +504,8 @@ export function realizeConstruction(
               atlas.faces[face]!,
               face,
               tolerance,
+              undefined,
+              seedGrids,
             )
           : ((): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError, null> => {
               profiler.record.counters.seedCalls += 1;
@@ -512,6 +522,8 @@ export function realizeConstruction(
                     atlas.faces[face]!,
                     face,
                     tolerance,
+                    undefined,
+                    seedGrids,
                   ),
               );
             })();
@@ -1217,12 +1229,15 @@ export function realizeConstruction(
   };
   }
 
-  return profiler === undefined
-    ? execute()
-    : profiler.measure(
-        "realize.overhead",
-        construction.name,
-        "construction",
-        execute,
-      );
+  if (profiler === undefined) return execute();
+  try {
+    return profiler.measure(
+      "realize.overhead",
+      construction.name,
+      "construction",
+      execute,
+    );
+  } finally {
+    profilingActive = false;
+  }
 }

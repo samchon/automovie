@@ -12,6 +12,8 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
+import type { ISolidRailExplainJets } from "./ISolidRailExplainJets";
 import { SOLID_RAIL_ROUNDING } from "./SOLID_RAIL_ROUNDING";
 import { SOLID_RAIL_STEPS } from "./SOLID_RAIL_STEPS";
 import { SOLID_RAIL_SWITCHES } from "./SOLID_RAIL_SWITCHES";
@@ -34,6 +36,7 @@ export function solidRailExplain(
   toward?: IAutoMovieSolidRail.IToward,
   lean: number = 1,
   projectLeanAtRail: boolean = false,
+  outJets?: ISolidRailExplainJets,
 ): IAutoMovieSolidRail.IExplanation {
   const width: IAutoMovieSolidRailPartWidth =
     typeof partWidth === "number"
@@ -219,6 +222,7 @@ export function solidRailExplain(
     reason: "",
     numbers: {},
   };
+  const atlasJet: ISolidRailAtlasJet = { jet: null, warned: false };
   // The initial chart displacement selects a local branch; every equation
   // is subsequently read on its actual retained face, including neighbours.
   const settled: IAutoMovieSolidRailSolveAtlasSection | null =
@@ -237,6 +241,7 @@ export function solidRailExplain(
       SOLID_RAIL_ROUNDING,
       SOLID_RAIL_SWITCHES,
       report,
+      atlasJet,
     );
   for (const [key, value] of Object.entries(report.numbers))
     quantities["atlas." + key] = value;
@@ -252,9 +257,12 @@ export function solidRailExplain(
   quantities.hostFace = face;
   quantities.hostY = hostChart[0];
   quantities.hostTheta = hostChart[1];
-  const partJet = readJet(part, s, phi);
+  const partJet: IAutoMovieSolidSurface.IJet | null = readJet(part, s, phi);
   if (partJet === null) return refuse("the part has no jet at its rail");
-  const hostJet = readJet(host.faces[face]!, hostChart[0], hostChart[1]);
+  const hostJet: IAutoMovieSolidSurface.IJet | null =
+    !atlasJet.warned && atlasJet.jet !== null
+      ? atlasJet.jet
+      : readJet(host.faces[face]!, hostChart[0], hostChart[1]);
   if (hostJet === null) return refuse("the host face has no jet at its rail");
   if (mode === "lean" && projectLeanAtRail) {
     // The lean is chosen on the contact chart. Carry the same direction in
@@ -268,6 +276,10 @@ export function solidRailExplain(
     if (atRail === null)
       return refuse("the outward direction does not project onto the part rail");
     partAcross = atRail;
+  }
+  if (outJets !== undefined) {
+    outJets.part = partJet;
+    outJets.host = hostJet;
   }
   return {
     rail: {

@@ -29,18 +29,18 @@ export function createConstructionSeedsMeet(
   x0: AutoMovieVector3Tuple,
   tolerance: number,
   trace?: IAutoMovieConstructionSeedTrace.Sink,
+  initialPartJet?: IAutoMovieSolidSurface.IJet,
+  initialHostJet?: IAutoMovieSolidSurface.IJet,
 ): IAutoMovieResult<AutoMovieVector3Tuple | null, IAutoMovieGeometryError, null> {
   let x: AutoMovieVector3Tuple = [...x0];
-  const initialPart: ReturnType<typeof solidDomainJet> = solidDomainJet(
-    part,
-    x[0],
-    phase,
-  );
-  const initialHost: ReturnType<typeof solidDomainJet> = solidDomainJet(
-    host,
-    x[1],
-    x[2],
-  );
+  const initialPart: ReturnType<typeof solidDomainJet> =
+    initialPartJet !== undefined
+      ? { success: true, value: initialPartJet }
+      : solidDomainJet(part, x[0], phase);
+  const initialHost: ReturnType<typeof solidDomainJet> =
+    initialHostJet !== undefined
+      ? { success: true, value: initialHostJet }
+      : solidDomainJet(host, x[1], x[2]);
   if (initialPart.value === null || initialHost.value === null) {
     if (trace !== undefined)
       emitConstructionSeedTrace(trace, {

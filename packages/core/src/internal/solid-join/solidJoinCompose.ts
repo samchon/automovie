@@ -14,6 +14,7 @@ import type {
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidJoinCrossing } from "../solid-construction/solidJoinCrossing";
 import { solidJoinNormalCheck } from "../solid-construction/solidJoinNormalCheck";
+import type { ISolidRailExplainJets } from "../solid-rail/ISolidRailExplainJets";
 import { solidRailExplain } from "../solid-rail/solidRailExplain";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
@@ -110,7 +111,13 @@ export function solidJoinCompose(
   }
 
   // The join, columns and clip can ask for the same parameter.
-  const explanations = new Map<number, IAutoMovieSolidRail.IExplanation | null>();
+  const explanations: Map<number, IAutoMovieSolidRail.IExplanation | null> =
+    new Map();
+  const railJets: Map<number, ISolidRailExplainJets> = new Map();
+  const cachedColumns: Map<
+    number,
+    ReturnType<IAutoMovieSolidJoin.IJoin["column"]>
+  > = new Map();
   const solve: IAutoMovieSolidJoin.IJoin["explain"] = (
     t: number,
   ) => {
@@ -129,6 +136,7 @@ export function solidJoinCompose(
     }
     const sides = input.toward?.(p);
     let result: IAutoMovieSolidRail.IExplanation;
+    const jets: ISolidRailExplainJets = { part: null, host: null };
     if (sides !== undefined && !sides.success) {
       result = {
         rail: null,
@@ -150,6 +158,7 @@ export function solidJoinCompose(
         sides?.value,
         input.width.lean?.(t),
         projectLeanAtRail,
+        jets,
       );
     } else {
       const inNormal: boolean = profiler.inNormalCheck;
@@ -177,6 +186,7 @@ export function solidJoinCompose(
             toward,
             input.width.lean?.(t),
             projectLeanAtRail,
+            jets,
           ),
       );
     }
@@ -184,6 +194,8 @@ export function solidJoinCompose(
     if (warnings !== undefined && warnings.length !== 0)
       result.warnings = [...warnings, ...(result.warnings ?? [])];
     explanations.set(t, result);
+    if (result.rail !== null && jets.part !== null && jets.host !== null)
+      railJets.set(t, jets);
     return result;
   };
   const explain: IAutoMovieSolidJoin.IJoin["explain"] = (t: number) => {
@@ -235,17 +247,31 @@ export function solidJoinCompose(
       : `${read.refusal} (${numbers})`;
   }
 
-  /** Rebuild both ribbons at the cached rail; columns are not cached. */
+  /** Build and cache both ribbons at the cached rail, reusing its resolved jets. */
   const column: IAutoMovieSolidJoin.IJoin["column"] = (
     t: number,
   ) => {
+    const cached: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> | undefined =
+      cachedColumns.get(t);
+    if (cached !== undefined) return cached;
     const sampled = rail(t);
-    if (!sampled.success) return sampled;
+    if (!sampled.success) {
+      cachedColumns.set(t, sampled);
+      return sampled;
+    }
     const r = sampled.value;
-    if (r === null) return { ...sampled, value: null };
+    if (r === null) {
+      const empty: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> = {
+        ...sampled,
+        value: null,
+      };
+      cachedColumns.set(t, empty);
+      return empty;
+    }
+    const jets: ISolidRailExplainJets | undefined = railJets.get(t);
     const ribbons =
       profiler === undefined
-        ? solidJoinRibbons(input.part, host.faces[r.hostFace]!, r)
+        ? solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets)
         : ((): ReturnType<typeof solidJoinRibbons> => {
             const inNormal: boolean = profiler.inNormalCheck;
             profiler.record.counters.ribbonCalls += 1;
@@ -260,15 +286,19 @@ export function solidJoinCompose(
               owner,
               op,
               (): ReturnType<typeof solidJoinRibbons> =>
-                solidJoinRibbons(input.part, host.faces[r.hostFace]!, r),
+                solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets),
             );
           })();
-    return sampled.warnings === undefined
-      ? ribbons
-      : {
-          ...ribbons,
-          warnings: [...sampled.warnings, ...(ribbons.warnings ?? [])],
-        };
+    const out: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> =
+      sampled.warnings === undefined
+        ? ribbons
+        : {
+            ...ribbons,
+            warnings: [...sampled.warnings, ...(ribbons.warnings ?? [])],
+          };
+    cachedColumns.set(t, out);
+    railJets.delete(t);
+    return out;
   };
 
   /** Read the host rail loop at uniform curve parameters from the seed. */
@@ -461,18 +491,22 @@ export function solidJoinCompose(
   }
   const normalCheck: ReturnType<typeof solidJoinNormalCheck> =
     checkNormals(columns);
-  if (normalCheck !== null)
+  if (normalCheck !== null) {
+    const faults: number[] = [];
+    if (input.clamp === true) {
+      const startIndex: number =
+        normalCheck.index === undefined ? 0 : normalCheck.index + 1;
+      if (normalCheck.index !== undefined) faults.push(normalCheck.index);
+      for (let k: number = startIndex; k < columns.length; k++)
+        if (checkNormals([columns[k]!]) !== null) faults.push(k);
+    }
     return fail(
       normalCheck.contract,
       normalCheck.detail,
-      input.clamp === true
-        ? columns.flatMap(
-            (c: IAutoMovieSolidJoin.IColumn, k: number): number[] =>
-              checkNormals([c]) === null ? [] : [k],
-          )
-        : [],
+      faults,
       normalCheck.findings,
     );
+  }
 
   /** Read the chord laws; only a sampled part has a varying part chord. */
   const widths: IAutoMovieSolidJoin.IJoin["widths"] = (

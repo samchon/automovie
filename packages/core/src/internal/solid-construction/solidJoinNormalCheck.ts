@@ -36,7 +36,8 @@ export function solidJoinNormalCheck(
   mode: IAutoMovieSolidRail.Mode,
 ): ISolidJoinNormalCheckFailure | null {
   const step: number = period / (16 * curve.points.length);
-  for (const c of columns) {
+  for (let index: number = 0; index < columns.length; index++) {
+    const c: IAutoMovieSolidJoin.IColumn = columns[index]!;
     const earlier: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> = column(
       c.rail.curve.t - step,
     );
@@ -45,6 +46,7 @@ export function solidJoinNormalCheck(
         contract: "rails",
         detail: readGeometryFailureReason(earlier),
         findings: earlier.errors,
+        index,
       };
     const later: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> = column(
       c.rail.curve.t + step,
@@ -54,6 +56,7 @@ export function solidJoinNormalCheck(
         contract: "rails",
         detail: readGeometryFailureReason(later),
         findings: later.errors,
+        index,
       };
     const before: IAutoMovieSolidJoin.IColumn | null = earlier.value;
     const after: IAutoMovieSolidJoin.IColumn | null = later.value;
@@ -61,6 +64,7 @@ export function solidJoinNormalCheck(
       return {
         contract: "rails",
         detail: `no rail beside t ${c.rail.curve.t}`,
+        index,
       };
     let previous: AutoMovieVector3Tuple | null = null;
     let previousAlong: AutoMovieVector3Tuple | null = null;
@@ -172,6 +176,7 @@ export function solidJoinNormalCheck(
           return {
             contract: "unfolded blend",
             detail: `the blend's normal ${reason} at t ${c.rail.curve.t}, share ${w}; normalCheck=${detail}`,
+            index,
           };
         }
       }

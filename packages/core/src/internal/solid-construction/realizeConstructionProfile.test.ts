@@ -383,4 +383,78 @@ describe("realizeConstruction opt-in profiling", (): void => {
       ) <= 1e-6,
     );
   });
+
+  test("stops mutating profile after realizeConstruction exits even when returned join closures are invoked", (): void => {
+    let clock: number = 10;
+    let active: boolean = true;
+    const directProfile: AutoMovieCoreConstruction.IRealizationProfile =
+      AutoMovieCoreConstruction.createRealizationProfile();
+    const directProfiler: IRealizationProfiler = createRealizationProfiler(
+      directProfile,
+      (): number => clock,
+      (): boolean => active,
+    );
+    directProfiler.measure("active.phase", "owner", "merge", (): void => {
+      clock += 5;
+      directProfiler.record.counters.railExplainCalls += 1;
+      directProfiler.family("owner", "merge").railExplainCalls += 1;
+    });
+    active = false;
+    const directSnapshot: string = JSON.stringify(directProfile);
+
+    const postValue: number = directProfiler.measure(
+      "late.phase",
+      "late.owner",
+      "merge",
+      (): number => {
+        clock += 25;
+        return 42;
+      },
+    );
+    directProfiler.record.counters.railExplainCalls += 7;
+    directProfiler.record.counters.ribbonCalls += 3;
+    directProfiler.family("owner", "merge").ribbonCalls += 9;
+    directProfiler.family("late.owner", "merge").railExplainCacheHits += 4;
+    assert.equal(postValue, 42);
+    assert.equal(JSON.stringify(directProfile), directSnapshot);
+
+    const construction: IAutoMovieConstruction = {
+      name: "lifetime-check",
+      root: joinTree("merge", "blend.post"),
+    };
+    const baseline: IAutoMovieConstructionRealization.IRealization =
+      AutoMovieCoreConstruction.realize(construction, { chord: 0.004 });
+    const profile: AutoMovieCoreConstruction.IRealizationProfile =
+      AutoMovieCoreConstruction.createRealizationProfile();
+    const measured: IAutoMovieConstructionRealization.IRealization =
+      AutoMovieCoreConstruction.realize(construction, {
+        chord: 0.004,
+        profile,
+      });
+
+    assert.equal(measured.joins.length, 1);
+    const profileSnapshot: string = JSON.stringify(profile);
+    const baselineJoin: IAutoMovieConstructionRealization.IRealization["joins"][number]["join"] =
+      baseline.joins[0]!.join;
+    const measuredJoin: IAutoMovieConstructionRealization.IRealization["joins"][number]["join"] =
+      measured.joins[0]!.join;
+    const cachedT: number = measuredJoin.curve.points[0]!.t;
+    const freshT: number = cachedT + 0.137;
+
+    assert.deepEqual(
+      measuredJoin.column(cachedT),
+      baselineJoin.column(cachedT),
+    );
+    assert.deepEqual(
+      measuredJoin.column(freshT),
+      baselineJoin.column(freshT),
+    );
+    assert.deepEqual(measuredJoin.rail(freshT), baselineJoin.rail(freshT));
+    assert.deepEqual(
+      measuredJoin.explain(freshT + 0.073),
+      baselineJoin.explain(freshT + 0.073),
+    );
+    assert.deepEqual(measuredJoin.loop(8), baselineJoin.loop(8));
+    assert.equal(JSON.stringify(profile), profileSnapshot);
+  });
 });

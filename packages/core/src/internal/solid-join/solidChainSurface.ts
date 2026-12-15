@@ -16,6 +16,9 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { axis } from "../loft/engineLoftChain/axis";
 import { withSectionReading } from "../loft/withSectionReading";
 import { sampler as loftJetSampler } from "../surface-frame/engineLoftJet/sampler";
+import { sampler1 as loftJetSampler1 } from "../surface-frame/engineLoftJet/sampler1";
+import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "./solidSurfaceJet1";
 
 export function solidChainSurface(
   chain: IAutoMovieLoftChain,
@@ -72,6 +75,8 @@ export function solidChainSurface(
   > | null = null;
   let cachedJetStation: number = NaN;
   let cachedJetSampler: ReturnType<typeof loftJetSampler> | null = null;
+  let cachedJet1Station: number = NaN;
+  let cachedJet1Sampler: ReturnType<typeof loftJetSampler1> | null = null;
 
   const value: IAutoMovieSolidSurface = {
     name: chain.name,
@@ -116,5 +121,31 @@ export function solidChainSurface(
       };
     },
   };
+  solidSurfaceJet1.set(
+    value,
+    (
+      u: number,
+      v: number,
+    ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
+      if (u < domain[0] || u > domain[1])
+        return refuseGeometry(
+          "surface",
+          "The requested jet is outside the loft's owned original domain.",
+          { path: "$input.u", value: u },
+        );
+      if (cachedJet1Sampler === null || !Object.is(u, cachedJet1Station)) {
+        cachedJet1Station = u;
+        cachedJet1Sampler = loftJetSampler1(chain, u);
+      }
+      if (!cachedJet1Sampler.success) return cachedJet1Sampler;
+      const result = cachedJet1Sampler.value(v);
+      if (!result.success) return result;
+      const q = result.value;
+      return {
+        success: true,
+        value: { p: q.p, u: q.s, v: q.t },
+      };
+    },
+  );
   return { success: true, value };
 }

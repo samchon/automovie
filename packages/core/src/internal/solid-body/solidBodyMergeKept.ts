@@ -4,19 +4,27 @@ import type {
   IAutoMovieSolidBody,
 } from "@automovie/interface";
 
+import type { ISolidCyclePrepared } from "../solid-cycle/ISolidCyclePrepared";
 import { solidCycleHeld } from "../solid-cycle/solidCycleHeld";
 
 export function solidBodyMergeKept(
   face: IAutoMovieSolidBody.IFace,
   u: number,
   v: number,
+  preparedCycles?: readonly ISolidCyclePrepared[],
 ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
   if (face.sourceAtlas !== undefined) {
     const original = face.sourceAtlas.atlas.kept(face.sourceAtlas.face, u, v);
     if (!original.success || !original.value) return original;
   }
-  for (const cycle of face.cycles) {
-    const held = solidCycleHeld(cycle, u, v, face.surface.period);
+  for (let k: number = 0; k < face.cycles.length; k++) {
+    const held = solidCycleHeld(
+      face.cycles[k]!,
+      u,
+      v,
+      face.surface.period,
+      preparedCycles?.[k],
+    );
     if (!held.success || !held.value) return held;
   }
   return { success: true, value: true };

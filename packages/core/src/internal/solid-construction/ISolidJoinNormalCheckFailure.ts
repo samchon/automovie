@@ -7,4 +7,5 @@ export type ISolidJoinNormalCheckFailure = {
   contract: "rails" | "unfolded blend";
   detail: string;
   findings?: readonly IAutoMovieGeometryError[];
+  index?: number;
 };

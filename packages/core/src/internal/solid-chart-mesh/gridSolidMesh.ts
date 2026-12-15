@@ -18,13 +18,14 @@ import { AutoMovieCoreSolidMeshLoop } from "../../geometry/AutoMovieCoreSolidMes
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidCyclePreparePolyline } from "../solid-cycle/solidCyclePreparePolyline";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { GRID_SOLID_MESH_BEND } from "./GRID_SOLID_MESH_BEND";
 import { GRID_SOLID_MESH_DIAGONAL_ROUNDING } from "./GRID_SOLID_MESH_DIAGONAL_ROUNDING";
 import type { IGridSolidMeshCut } from "./IGridSolidMeshCut";
 import type { IGridSolidMeshSums } from "./IGridSolidMeshSums";
 import { domainSolidMesh } from "./domainSolidMesh";
 import { gridSolidMeshBend } from "./gridSolidMeshBend";
-import { gridSolidMeshCopy } from "./gridSolidMeshCopy";
 import { gridSolidMeshInterval } from "./gridSolidMeshInterval";
 import { gridSolidMeshRegular } from "./gridSolidMeshRegular";
 import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
@@ -78,38 +79,51 @@ export function gridSolidMesh(
     authorityResult.value;
   const barriers: IAutoMovieSolidMeshConstraints.ISegment[] =
     domainAuthorities.length === 0 ? trim : [...trim, ...domainAuthorities];
-  // Only trim classification needs derivatives after the next jet read.
-  // The source may overwrite all six vectors on that read.
+  // Only trim classification needs first-order tangents after the next read.
+  // The source may overwrite its returned vectors on that read.
   const points: AutoMovieVector3Tuple[][] = [];
-  const jets: IAutoMovieSolidSurface.IJet[][] | undefined =
-    loops.length === 0 ? undefined : [];
+  const tangents: Float64Array | undefined =
+    loops.length === 0
+      ? undefined
+      : new Float64Array(6 * stations.length * phases.length);
+  const readJet1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(surface);
   // George and Borouchaki (1998), Delaunay Triangulation and Meshing.
   // Accumulate the uniform metric in station then phase order.
   let first: number = 0;
   let second: number = 0;
+  let tangentOffset: number = 0;
   for (const u of stations) {
     const row: AutoMovieVector3Tuple[] = [];
-    const trimmed: IAutoMovieSolidSurface.IJet[] | undefined =
-      jets === undefined ? undefined : [];
     for (const v of phases) {
-      const read: ReturnType<typeof surface.jet> = surface.jet(u, v);
+      const read: IAutoMovieResult<
+        ISolidSurfaceJet1,
+        IAutoMovieGeometryError,
+        null
+      > = readJet1 !== undefined ? readJet1(u, v) : surface.jet(u, v);
       if (!read.success) return read;
-      const jet: IAutoMovieSolidSurface.IJet = read.value;
-      if (trimmed === undefined) {
-        const error: ReturnType<typeof gridSolidMeshRegular> = gridSolidMeshRegular(jet);
-        if (error) return error;
-        row.push([jet.p[0], jet.p[1], jet.p[2]]);
-      } else {
-        const copied: ReturnType<typeof gridSolidMeshCopy> = gridSolidMeshCopy(jet);
-        if (!copied.success) return copied;
-        trimmed.push(copied.value);
-        row.push(copied.value.p);
+      const jet: ISolidSurfaceJet1 = read.value;
+      const error: ReturnType<typeof gridSolidMeshRegular> =
+        gridSolidMeshRegular(jet);
+      if (error) return error;
+      row.push([jet.p[0], jet.p[1], jet.p[2]]);
+      if (tangents !== undefined) {
+        tangents[tangentOffset] = jet.u[0];
+        tangents[tangentOffset + 1] = jet.u[1];
+        tangents[tangentOffset + 2] = jet.u[2];
+        tangents[tangentOffset + 3] = jet.v[0];
+        tangents[tangentOffset + 4] = jet.v[1];
+        tangents[tangentOffset + 5] = jet.v[2];
+        tangentOffset += 6;
       }
       first += AutoMovieCoreSolidVector.norm(jet.u) ** 2;
       second += AutoMovieCoreSolidVector.norm(jet.v) ** 2;
     }
     points.push(row);
-    if (trimmed !== undefined) jets!.push(trimmed);
   }
   // A grid without second-direction jets has a zero metric, or none at all
   // when it has no first-direction jets either.
@@ -250,24 +264,49 @@ export function gridSolidMesh(
     dv.some((gap: number): boolean => gap > period / 2)
   )
     return refuseGeometry("mesh", "periodic face grid exceeds the local half-period family");
-  function classifyGrid(grid: IAutoMovieSolidSurface.IJet[][]): boolean[][] {
+  function classifyGrid(flatTangents: Float64Array): boolean[][] {
     const classify: IAutoMovieSolidMeshLoop.Classifier =
       AutoMovieCoreSolidMeshLoop.prepare(loops, period);
+    const zero: AutoMovieVector3Tuple = [0, 0, 0];
+    const scratchU: AutoMovieVector3Tuple = [0, 0, 0];
+    const scratchV: AutoMovieVector3Tuple = [0, 0, 0];
+    const scratchJet: IAutoMovieSolidSurface.IJet = {
+      p: zero,
+      u: scratchU,
+      v: scratchV,
+      uu: zero,
+      uv: zero,
+      vv: zero,
+    };
+    const phaseCount: number = phases.length;
     return stations.map((u: number, i: number): boolean[] => {
       let du: number = Infinity;
       if (i > 0) du = Math.abs(stations[i - 1]! - u);
       if (i + 1 < stations.length)
         du = Math.min(du, Math.abs(stations[i + 1]! - u));
+      const rowBase: number = i * phaseCount;
       return phases.map((v: number, j: number): boolean => {
-        const jet: IAutoMovieSolidSurface.IJet = grid[i]![j]!;
-        return classify(u, v, jet, 0.5 * Math.min(
-          AutoMovieCoreSolidVector.norm(jet.u) * du,
-          AutoMovieCoreSolidVector.norm(jet.v) * dv[j]!,
-        ));
+        const off: number = 6 * (rowBase + j);
+        scratchU[0] = flatTangents[off]!;
+        scratchU[1] = flatTangents[off + 1]!;
+        scratchU[2] = flatTangents[off + 2]!;
+        scratchV[0] = flatTangents[off + 3]!;
+        scratchV[1] = flatTangents[off + 4]!;
+        scratchV[2] = flatTangents[off + 5]!;
+        return classify(
+          u,
+          v,
+          scratchJet,
+          0.5 *
+            Math.min(
+              AutoMovieCoreSolidVector.norm(scratchU) * du,
+              AutoMovieCoreSolidVector.norm(scratchV) * dv[j]!,
+            ),
+        );
       });
     });
   }
-  const kept: boolean[][] | undefined = jets && classifyGrid(jets);
+  const kept: boolean[][] | undefined = tangents && classifyGrid(tangents);
   const columns: number =
     period === undefined ? phases.length - 1 : phases.length;
   const cells: boolean[][] = Array.from(
@@ -523,7 +562,8 @@ export function gridSolidMesh(
     domainSolidMesh(chart, barriers, stations, phases, at, period);
   if (!domain.success) return domain;
   const interior: number[] = [];
-  for (let i: number = 0; i < stations.length; i++)
+  for (let i: number = 0; i < stations.length; i++) {
+    let stationBarriers: IAutoMovieSolidMeshConstraints.ISegment[] | undefined;
     for (let j: number = 0; j < phases.length; j++) {
       if (
         reserved.has(i * phases.length + j) ||
@@ -531,16 +571,25 @@ export function gridSolidMesh(
         !residual(stations[i]!, phases[j]!)
       )
         continue;
+      if (stationBarriers === undefined) {
+        const bucket: number[] =
+          crossing[i < crossing.length ? i : crossing.length - 1]!;
+        stationBarriers = bucket.map(
+          (index: number): IAutoMovieSolidMeshConstraints.ISegment =>
+            barriers[index]!,
+        );
+      }
       const contact: IAutoMovieResult<boolean, IAutoMovieGeometryError, null> =
         AutoMovieCoreSolidMeshConstraints.contains(
           chart,
-          barriers,
+          stationBarriers,
           [stations[i]!, phases[j]!],
           period,
         );
       if (!contact.success) return contact;
       if (!contact.value) interior.push(at(i, j));
     }
+  }
   return {
     success: true,
     value: {

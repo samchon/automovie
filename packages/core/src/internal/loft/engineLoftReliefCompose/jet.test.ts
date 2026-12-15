@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
 
 import { jet } from "./jet";
+import { prepareReliefJet1Station } from "./prepareReliefJet1Station";
 import { prepareReliefJetStation } from "./prepareReliefJetStation";
 
 const bump: IAutoMovieLoftRelief = {
@@ -78,7 +79,16 @@ describe("jet", () => {
       name: "bearing",
       stations: { start: 14, end: 34 },
       turn: [0, 0, 1],
-      bearing: { turn: new Array<number>(49).fill(0.3) },
+      bearing: {
+        turn: Array.from(
+          { length: 49 },
+          (_: unknown, index: number): number => 0.2 + 0.015 * (index % 7) - 0.01 * Math.floor(index / 7),
+        ),
+        tilt: Array.from(
+          { length: 49 },
+          (_: unknown, index: number): number => -0.1 + 0.012 * Math.floor(index / 7) + 0.008 * (index % 7),
+        ),
+      },
     };
     const shifted: IAutoMovieLoftRelief = {
       ...bump,
@@ -102,18 +112,33 @@ describe("jet", () => {
 
     for (const station of [12, 20, 26, 31]) {
       const apply = prepareReliefJetStation(reliefs, station);
+      const apply1 = prepareReliefJet1Station(reliefs, station);
       assert.ok(apply !== null);
+      assert.ok(apply1 !== null);
       for (const phase of [-0.25, 0.0, 0.35, 0.5, 0.8, 1.5]) {
         const preparedTarget: IAutoMovieLoftSurfaceJet = zero();
+        const prepared1Target: {
+          p: AutoMovieVector3Tuple;
+          s: AutoMovieVector3Tuple;
+          t: AutoMovieVector3Tuple;
+        } = { p: [0, 0, 0], s: [0, 0, 0], t: [0, 0, 0] };
         const directTarget: IAutoMovieLoftSurfaceJet = zero();
         const preparedResult = apply(preparedTarget, phase);
+        const prepared1Result = apply1(prepared1Target, phase);
         const directResult = jet(directTarget, reliefs, station, phase);
         assert.equal(preparedResult.success, directResult.success);
+        assert.equal(prepared1Result.success, directResult.success);
         for (const key of ["p", "s", "t", "ss", "st", "tt"] as const)
           for (let k: number = 0; k < 3; ++k)
             assert.ok(
               Object.is(preparedTarget[key][k], directTarget[key][k]),
               `${key}[${k}]`,
+            );
+        for (const key of ["p", "s", "t"] as const)
+          for (let k: number = 0; k < 3; ++k)
+            assert.ok(
+              Object.is(prepared1Target[key][k], directTarget[key][k]),
+              `jet1.${key}[${k}]`,
             );
       }
     }

@@ -4,6 +4,8 @@ import type { ISolidCycleWindingEnd } from "./ISolidCycleWindingEnd";
 export interface ISolidCyclePrepared {
   /** Lowest and highest unwrapped v of a hole or an island (`span`). */
   span?: [number, number];
+  /** Lowest and highest station coordinate u of a hole or an island. */
+  uBounds?: [number, number];
   /** Winding endpoint and its integer turn from the segment start. */
   ends?: ISolidCycleWindingEnd[];
   /**

@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { IAutoMovieSolidIntersection, IAutoMovieSolidJoin, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
 
+import type { ISolidRailExplainJets } from "../solid-rail/ISolidRailExplainJets";
 import { solidJoinRibbons } from "./solidJoinRibbons";
 
 /* Host: the plane z = 0 charted by (x / 2, y), facing down. Part: the plane x = 0 charted by (z / 3, y). */
@@ -49,5 +50,55 @@ describe("solidJoinRibbons", () => {
     assert.deepEqual(column.end.second, [0, 0, 0]);
     // u x v = (0, 0, 2), flipped by the host's orientation.
     assert.deepEqual(column.outward.map((x: number): number => x + 0), [0, 0, -2]);
+  });
+
+  test("reuses pre-resolved rail jets with zero surface jet evaluations and bitwise identical ribbons", (): void => {
+    const rail: IAutoMovieSolidRail.IRail = {
+      curve,
+      s: 1,
+      phi: 0,
+      sigma: 1,
+      partAcross: [1, 0],
+      partPoint: [0, 0, 3],
+      hostFace: 0,
+      host: [1, 0],
+      across: [-1, 0],
+      hostPoint: [2, 0, 0],
+    };
+    const reference: IAutoMovieSolidJoin.IColumn = requireGeometryValue(
+      solidJoinRibbons(part, host, rail),
+    );
+    const resolvedHost: IAutoMovieSolidSurface.IJet = requireGeometryValue(
+      host.jet(rail.host[0], rail.host[1]),
+    );
+    const resolvedPart: IAutoMovieSolidSurface.IJet = requireGeometryValue(
+      part.jet(rail.s, rail.phi),
+    );
+    let partCalls: number = 0;
+    let hostCalls: number = 0;
+    const countedPart: IAutoMovieSolidSurface = {
+      ...part,
+      jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+        partCalls += 1;
+        return part.jet(u, v);
+      },
+    };
+    const countedHost: IAutoMovieSolidSurface = {
+      ...host,
+      jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+        hostCalls += 1;
+        return host.jet(u, v);
+      },
+    };
+    const jets: ISolidRailExplainJets = {
+      part: resolvedPart,
+      host: resolvedHost,
+    };
+    const reused: IAutoMovieSolidJoin.IColumn = requireGeometryValue(
+      solidJoinRibbons(countedPart, countedHost, rail, jets),
+    );
+    assert.equal(partCalls, 0);
+    assert.equal(hostCalls, 0);
+    assert.deepEqual(reused, reference);
   });
 });

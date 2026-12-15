@@ -1,5 +1,6 @@
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
+import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import { solidCycleFoot } from "./solidCycleFoot";
 import { solidCycleRead } from "./solidCycleRead";
 import { solidCycleShift } from "./solidCycleShift";
@@ -12,15 +13,16 @@ export function solidCycleHeld(
   u: number,
   v: number,
   period: number | undefined,
+  prepared?: ISolidCyclePrepared,
 ): ReturnType<typeof solidCycleRead> {
   if (cycle.segments === undefined) {
     const whole: IAutoMovieSolidCycle.IExact | undefined =
       cycle.exact?.count === cycle.chart.length ? cycle.exact : undefined;
     return whole?.kept !== undefined
       ? whole.kept(u, v)
-      : solidCycleRead(cycle, u, v, period);
+      : solidCycleRead(cycle, u, v, period, prepared);
   }
-  const chords = solidCycleRead(cycle, u, v, period);
+  const chords = solidCycleRead(cycle, u, v, period, prepared);
   if (!chords.success) return chords;
   const at: IAutoMovieSolidCycle.IFoot = solidCycleFoot(cycle, u, v, period);
   const beside: IAutoMovieSolidCycle.IExactSegment | null =
