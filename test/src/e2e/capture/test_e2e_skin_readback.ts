@@ -4,17 +4,12 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 
-import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
-import type { IRealF1WarmArchiveWebGL2Report } from "../../internal/skin/IRealF1WarmArchiveWebGL2Report";
 import type { ISparseMorphWebGL2Report } from "../../internal/skin/ISparseMorphWebGL2Report";
-import type { IWarmF1SkinArchiveResolution } from "../../internal/skin/IWarmF1SkinArchiveResolution";
-import { resolveWarmF1SkinArchive } from "../../internal/skin/resolveWarmF1SkinArchive";
+import type { IWarmArchiveWebGL2Report } from "../../internal/skin/IWarmArchiveWebGL2Report";
 
-const REAL_F1_MAX_ARCHIVE_BYTES: number = 15 * 1024 * 1024;
-const REAL_F1_WARM_PAGE_URL: string =
-  "http://127.0.0.1/__automovie_real_f1_warm.html";
-const REAL_F1_WARM_ARCHIVE_URL: string =
-  "http://127.0.0.1/__automovie_real_f1_warm.skin";
+const WARM_MAX_ARCHIVE_BYTES: number = 15 * 1024 * 1024;
+const WARM_PAGE_URL: string = "http://127.0.0.1/__automovie_warm_skin.html";
+const WARM_ARCHIVE_URL: string = "http://127.0.0.1/__automovie_warm_skin.bin";
 
 /**
  * Read the WebGL2 skinning shader's float output for both blend methods and
@@ -22,12 +17,12 @@ const REAL_F1_WARM_ARCHIVE_URL: string =
  * passes, post-`applyShape` live parity (`<= 1e-6 m`), 1,000-step GPU memory
  * invariance, and `<= 15 MiB` VRAM accounting parity.
  *
- * When a pre-prepared warm real-F1 skin archive is already present on disk
- * (via `AUTOMOVIE_HUMAN_SKIN_ARCHIVE`, `AUTOMOVIE_HUMAN_SKIN_CACHE_DIR`, or
- * the local human-skin cache directory), also decodes that warm archive in
- * Chromium without ever triggering cold F1 construction and verifies real-F1
- * WebGL2 readback parity, conservative culling bounds, live `applyShape`
- * invariance, and `<= 15 MiB` sparse morph VRAM accounting.
+ * Specimen-agnostic general E2E test: preserves zero specimen references. When
+ * generic `AUTOMOVIE_WARM_SKIN_ARCHIVE` and `AUTOMOVIE_WARM_SKIN_IDENTITY` env
+ * variables are explicitly provided, also runs the specimen-agnostic warm
+ * archive WebGL2 verifier against that archive. Dedicated real-F1 warm
+ * acceptance (including `#5154` `AutoMovieHumanParametricShape` end-to-end
+ * evaluation) lives separately in `test/src/executable/verifyHumanWarmWebGL2.mts`.
  * Run with Playwright Chromium installed.
  */
 export async function test_e2e_skin_readback(): Promise<void> {
@@ -137,38 +132,41 @@ export async function test_e2e_skin_readback(): Promise<void> {
       `1,000-step applyShape average ${sparse.applyShapeAvgMs.toFixed(3)} ms exceeded 16.6 ms`,
     );
 
-    const warmArchive: IWarmF1SkinArchiveResolution = resolveWarmF1SkinArchive(
-      repositoryRoot(),
-    );
-    if (warmArchive.archivePath === null) {
-      console.info(
-        `[test_e2e_skin_readback] Real-F1 warm archive absent (v${warmArchive.version}/${warmArchive.identity.slice(7)}); synthetic WebGL2 checks passed and real-F1 warm readback skipped (set AUTOMOVIE_HUMAN_SKIN_ARCHIVE or AUTOMOVIE_REQUIRE_REAL_F1_READBACK=1 to enforce).`,
-      );
+    // Optional specimen-agnostic warm archive check when explicitly supplied.
+    const warmPath: string | undefined =
+      process.env.AUTOMOVIE_WARM_SKIN_ARCHIVE?.trim();
+    const warmIdentity: string | undefined =
+      process.env.AUTOMOVIE_WARM_SKIN_IDENTITY?.trim();
+    if (
+      warmPath === undefined ||
+      warmPath.length === 0 ||
+      warmIdentity === undefined ||
+      warmIdentity.length === 0
+    )
       return;
-    }
 
-    const archiveBuffer: Buffer = await readFile(warmArchive.archivePath);
-    const realF1Script: string = (
+    const archiveBuffer: Buffer = await readFile(path.resolve(warmPath));
+    const warmScript: string = (
       await build({
         entryPoints: [
           path.resolve(
             __dirname,
-            "../../internal/skin/checkRealF1WarmArchiveWebGL2.ts",
+            "../../internal/skin/checkWarmArchiveWebGL2.ts",
           ),
         ],
         platform: "browser",
         format: "iife",
-        globalName: "RealF1WarmFixture",
+        globalName: "WarmArchiveFixture",
         bundle: true,
         write: false,
         define: { "process.env.NODE_ENV": '"production"' },
       })
     ).outputFiles[0]!.text;
 
-    const realF1Page: Page = await browser.newPage();
+    const warmPage: Page = await browser.newPage();
     try {
-      await realF1Page.route(
-        REAL_F1_WARM_PAGE_URL,
+      await warmPage.route(
+        WARM_PAGE_URL,
         (route: Route): Promise<void> =>
           route.fulfill({
             status: 200,
@@ -177,8 +175,8 @@ export async function test_e2e_skin_readback(): Promise<void> {
           }),
         { times: 1 },
       );
-      await realF1Page.route(
-        REAL_F1_WARM_ARCHIVE_URL,
+      await warmPage.route(
+        WARM_ARCHIVE_URL,
         (route: Route): Promise<void> =>
           route.fulfill({
             status: 200,
@@ -187,105 +185,32 @@ export async function test_e2e_skin_readback(): Promise<void> {
           }),
         { times: 1 },
       );
-      await realF1Page.goto(REAL_F1_WARM_PAGE_URL);
-      await realF1Page.addScriptTag({ content: realF1Script });
+      await warmPage.goto(WARM_PAGE_URL);
+      await warmPage.addScriptTag({ content: warmScript });
 
-      const realF1: IRealF1WarmArchiveWebGL2Report =
-        await realF1Page.evaluate<IRealF1WarmArchiveWebGL2Report>(
-          `RealF1WarmFixture.checkRealF1WarmArchiveWebGL2(${JSON.stringify(REAL_F1_WARM_ARCHIVE_URL)}, ${JSON.stringify(warmArchive.identity)})`,
+      const report: IWarmArchiveWebGL2Report =
+        await warmPage.evaluate<IWarmArchiveWebGL2Report>(
+          `WarmArchiveFixture.checkWarmArchiveWebGL2(${JSON.stringify(WARM_ARCHIVE_URL)}, ${JSON.stringify(warmIdentity)})`,
         );
 
-      console.info(
-        `[test_e2e_skin_readback] real-f1-warm ${JSON.stringify({
-          source: warmArchive.source,
-          version: warmArchive.version,
-          identity: warmArchive.identity,
-          ...realF1,
-        })}`,
-      );
-
-      assert.ok(
-        realF1.archiveBytes <= REAL_F1_MAX_ARCHIVE_BYTES,
-        `Real-F1 warm archive ${realF1.archiveBytes} B exceeded 15 MiB`,
-      );
-      assert.ok(
-        realF1.pieceCount >= 2,
-        `Expected multi-piece real F1 skinned readback, observed ${realF1.pieceCount} piece(s)`,
-      );
-      assert.ok(
-        realF1.bodyVertices > 0,
-        `Expected positive real F1 body vertex count, observed ${realF1.bodyVertices}`,
-      );
-      assert.ok(
-        realF1.morphTargetCount > 0,
-        `Expected real F1 morph targets, observed ${realF1.morphTargetCount}`,
-      );
-      assert.equal(realF1.glErrorCount, 0);
-      assert.ok(
-        realF1.litNonEmptyPixels > 0,
-        "Expected non-empty shaded pixels on real-F1 warm archive draw",
-      );
+      assert.ok(report.archiveBytes <= WARM_MAX_ARCHIVE_BYTES);
+      assert.equal(report.glErrorCount, 0);
+      assert.ok(report.litNonEmptyPixels > 0);
+      assert.equal(report.cullingExactFallbacks, 0);
+      assert.equal(report.lazyGettersPreserved, true);
+      assert.equal(report.preparedMorphBytes, report.inventoryMorphBytes);
+      assert.equal(report.groupMorphBytes, report.inventoryMorphBytes);
+      assert.ok(report.preparedMorphBytes <= WARM_MAX_ARCHIVE_BYTES);
+      assert.ok(report.maxInitialGpuError <= 1e-6);
+      assert.ok(report.maxPostApplyShapeGpuError <= 1e-6);
       assert.equal(
-        realF1.cullingExactFallbacks,
-        0,
-        `Expected zero exact-skinning culling fallbacks on real F1, observed ${realF1.cullingExactFallbacks}`,
+        report.memoryGeometriesStepLast,
+        report.memoryGeometriesStep0,
       );
-      assert.equal(
-        realF1.lazyGettersPreserved,
-        true,
-        "Expected decoded real-F1 bodyMesh lazy getters to remain unmaterialized",
-      );
-      assert.equal(realF1.preparedMorphBytes, realF1.inventoryMorphBytes);
-      assert.equal(realF1.groupMorphBytes, realF1.inventoryMorphBytes);
-      assert.ok(
-        realF1.preparedMorphBytes <= REAL_F1_MAX_ARCHIVE_BYTES,
-        `Real-F1 sparse morph VRAM ${realF1.preparedMorphBytes} B exceeded 15 MiB`,
-      );
-      assert.ok(
-        realF1.maxInitialGpuError <= 1e-6,
-        `Real-F1 initial posed+expressed GPU discrepancy reached ${realF1.maxInitialGpuError} m`,
-      );
-      assert.ok(
-        realF1.maxPostApplyShapeGpuError <= 1e-6,
-        `Real-F1 post-applyShape GPU discrepancy reached ${realF1.maxPostApplyShapeGpuError} m`,
-      );
-      assert.equal(
-        realF1.memoryGeometriesStepLast,
-        realF1.memoryGeometriesStep0,
-      );
-      assert.equal(realF1.memoryTexturesStepLast, realF1.memoryTexturesStep0);
-      assert.ok(
-        realF1.applyShapeAvgMs <= 16.6,
-        `Real-F1 standalone applyShape average ${realF1.applyShapeAvgMs.toFixed(3)} ms exceeded 16.6 ms`,
-      );
-      assert.equal(
-        realF1.parametricNeutralIdentityExact,
-        true,
-        "Expected exact Object.is neutral identity from AutoMovieHumanParametricShape.evaluate",
-      );
-      assert.ok(
-        realF1.parametricMaxDisplacementM > 0.005,
-        `Expected meaningful real-F1 parametric displacement > 5 mm, observed ${realF1.parametricMaxDisplacementM.toFixed(6)} m`,
-      );
-      assert.ok(
-        realF1.parametricPostEditGpuError <= 1e-6,
-        `Real-F1 post-parametric evaluate+applyShape GPU discrepancy reached ${realF1.parametricPostEditGpuError} m`,
-      );
-      assert.equal(
-        realF1.parametricRestoreIdentityExact,
-        true,
-        "Expected exact neutral identity=true after restoring real-F1 parametric sliders",
-      );
-      assert.ok(
-        realF1.parametricRestoreMaxErrorM <= 1e-6,
-        `Real-F1 neutral restore discrepancy reached ${realF1.parametricRestoreMaxErrorM} m`,
-      );
-      assert.ok(
-        realF1.parametricEndToEndAvgMs <= 16.6,
-        `Real-F1 end-to-end evaluate+applyShape average ${realF1.parametricEndToEndAvgMs.toFixed(3)} ms exceeded 16.6 ms (evaluate alone ${realF1.parametricEvaluateAvgMs.toFixed(3)} ms)`,
-      );
+      assert.equal(report.memoryTexturesStepLast, report.memoryTexturesStep0);
+      assert.ok(report.applyShapeFrameAvgMs <= 16.6);
     } finally {
-      await realF1Page.close();
+      await warmPage.close();
     }
   } finally {
     await browser.close();

@@ -1201,7 +1201,10 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       {
         first,
         tip,
-        point: (s: number, phi: number): AutoMovieVector3Tuple => {
+        point: (
+          s: number,
+          phi: number,
+        ): readonly [number, number, number] => {
           oracleCalls += 1;
           return fixedNonMonoSkin.point(s, phi);
         },

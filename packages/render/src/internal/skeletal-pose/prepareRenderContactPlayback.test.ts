@@ -267,8 +267,10 @@ describe("skeletal-pose playback optimizations", (): void => {
       foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
       instance.model.object.add(foreign);
 
-      // Input-owned counting sentinel child observes every Object3D.traverse pass
-      // without replacing any Three.js method or global.
+      // Input-owned counting getters on sentinel.children and skeleton.bones
+      // prove prepareRebindableApplyPose's returned apply(pose) performs zero
+      // scene traversal and zero skeleton topology re-preparation on repeated,
+      // reversed, and varied pose calls.
       let sentinelVisits: number = 0;
       const sentinel: THREE.Object3D = new THREE.Object3D();
       const emptyChildren: THREE.Object3D[] = [];
@@ -281,30 +283,47 @@ describe("skeletal-pose playback optimizations", (): void => {
       });
       instance.model.object.add(sentinel);
 
+      let skeletonBonesReads: number = 0;
+      const rawSkeleton: IAutoMovieSkeleton = model.skeleton!;
+      const countedSkeleton: IAutoMovieSkeleton = {
+        id: rawSkeleton.id,
+        ...(rawSkeleton.helpers === undefined
+          ? {}
+          : { helpers: rawSkeleton.helpers }),
+        get bones(): IAutoMovieSkeleton["bones"] {
+          skeletonBonesReads += 1;
+          return rawSkeleton.bones;
+        },
+      };
+
       const bound: IRebindableApplyPose = prepareRebindableApplyPose(
         instance.model,
-        model.skeleton!,
+        countedSkeleton,
       );
       assert.equal(sentinelVisits, 1);
+      assert.ok(skeletonBonesReads > 0);
+      const bonesReadsAfterPrepare: number = skeletonBonesReads;
 
-      const pose: IAutoMoviePose = {
-        skeleton: model.skeleton!.id,
-        root: null,
-        joints: [{ bone: "spine", flexion: 30, abduction: null, twist: null }],
-      };
-      // Populate bounds before apply and verify 25 playback frames perform 0 traversals.
+      // Populate bounds before apply and verify 25 varied/reversed playback frames
+      // perform 0 scene traversals and 0 skeleton.bones re-reads.
       for (let frame: number = 0; frame < 25; ++frame) {
         for (const mesh of posed) mesh.computeBoundingSphere();
         foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
         assert.ok(posed[0]!.boundingSphere !== null);
         assert.ok(foreign.boundingSphere !== null);
 
-        bound.apply(pose);
+        const flexion: number = frame % 2 === 0 ? 15 + frame : 45 - frame;
+        bound.apply({
+          skeleton: rawSkeleton.id,
+          root: null,
+          joints: [{ bone: "spine", flexion, abduction: null, twist: null }],
+        });
 
         for (const mesh of posed) assert.equal(mesh.boundingSphere, null);
         assert.equal(foreign.boundingSphere, null);
       }
       assert.equal(sentinelVisits, 1);
+      assert.equal(skeletonBonesReads, bonesReadsAfterPrepare);
 
       foreignGeom.dispose();
     } finally {
