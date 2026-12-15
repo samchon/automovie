@@ -342,4 +342,64 @@ describe("encloseSkinPose", (): void => {
     const sphere: THREE.Sphere = new THREE.Sphere();
     assert.equal(encloseSkinPose(pose, sphere), false);
   });
+
+  test("scales conservative morph margin through non-rigid linear joint scaling", (): void => {
+    const root: THREE.Bone = new THREE.Bone();
+    const tip: THREE.Bone = new THREE.Bone();
+    tip.position.set(0, 1, 0);
+    tip.scale.set(1.6, 0.75, 1.3);
+    tip.rotation.z = 0.45;
+    const bones: THREE.Bone[] = [root, tip];
+    for (const bone of bones) bone.updateMatrixWorld(true);
+
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute([1, 0, 0, -1, 0.2, 0.3], 3),
+    );
+    geometry.setAttribute(
+      "skinIndex",
+      new THREE.Uint16BufferAttribute([0, 0, 0, 0, 1, 0, 0, 0], 4),
+    );
+    geometry.setAttribute(
+      "skinWeight",
+      new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0], 4),
+    );
+    const layout: ISparseMorphLayout = buildSparseMorphLayout(
+      [
+        {
+          name: "stretchDelta",
+          indices: [0, 1],
+          positions: [0.25, -0.35, 0.1, -0.4, 0.3, -0.2],
+          normals: null,
+        },
+      ],
+      2,
+    );
+    geometry.userData.automovieMorphLayout = layout;
+
+    const pose: ISkinPose = createSkinPose({
+      geometry,
+      skeleton: new THREE.Skeleton(bones, [
+        new THREE.Matrix4(),
+        new THREE.Matrix4(),
+      ]),
+      morphTargetInfluences: [-0.9],
+      bindMatrix: new THREE.Matrix4(),
+      bindMatrixInverse: new THREE.Matrix4(),
+      method: "linear",
+    });
+    const sphere: THREE.Sphere = new THREE.Sphere();
+    assert.equal(encloseSkinPose(pose, sphere), true);
+    assert.equal(pose.posed.length, 0);
+    evaluateSkinPose(pose, true);
+    for (let i: number = 0; i < pose.posed.length; i += 3) {
+      assert.ok(
+        sphere.containsPoint(new THREE.Vector3().fromArray(pose.posed, i)),
+      );
+    }
+
+    layout.dispose();
+    geometry.dispose();
+  });
 });

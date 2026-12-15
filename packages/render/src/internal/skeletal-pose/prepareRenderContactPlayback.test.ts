@@ -16,6 +16,7 @@ import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRender
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { applySceneExpression } from "./applySceneExpression";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
@@ -309,6 +310,189 @@ describe("skeletal-pose playback optimizations", (): void => {
         assert.ok(coveredFloats < totalFloats);
       }
     } finally {
+      instance.dispose();
+      prepared.dispose(true);
+    }
+  });
+
+  test("preserves unboxed buffers, lazy HRBF deferral, and zero-CPU-skinning culling bounds across multi-piece (>64 targets) decoded-archive playback", (): void => {
+    const { model, mesh, skeleton } = createSeparatedContactTubeModel();
+    const vertexCount: number = mesh.positions.length / 3;
+    const rawPositions: Float32Array = Float32Array.from(mesh.positions);
+    const rawNormals: Float32Array = Float32Array.from(mesh.normals!);
+    const rawIndices: Uint32Array = Uint32Array.from(mesh.indices!);
+
+    // Populate 80 sparse targets (> 64 SPARSE_MORPH_MAX_TARGETS) across disjoint
+    // lower and upper rings so prepareSceneModel splits into multiple PosedSkinnedMesh
+    // pieces with automovieSourceVertices and automovieSourceTargets indirection.
+    const extraTargets: NonNullable<IAutoMovieMesh["targets"]> = [
+      ...(mesh.targets ?? []),
+    ];
+    for (let t: number = 0; t < 40; ++t) {
+      const ringBase: number = 16 * (t % 4);
+      const name: string =
+        t === 0 ? "jawOpen" : t === 1 ? "mouthSmileLeft" : `lower_expr_${t}`;
+      extraTargets.push({
+        name,
+        indices: new Uint32Array([ringBase, ringBase + 4]),
+        positions: new Float32Array([0.015, 0.008, 0, -0.012, 0.01, 0.004]),
+        normals: null,
+      });
+    }
+    for (let t: number = 0; t < 40; ++t) {
+      const ringBase: number = 16 * (13 + (t % 4));
+      const name: string =
+        t === 0 ? "viseme_aa" : t === 1 ? "browInnerUp" : `upper_expr_${t}`;
+      extraTargets.push({
+        name,
+        indices: new Uint32Array([ringBase + 2, ringBase + 6]),
+        positions: new Float32Array([0, 0.012, -0.009, 0.007, -0.011, 0.005]),
+        normals: null,
+      });
+    }
+    mesh.targets = extraTargets;
+
+    // Mirror decoded prepared-skin archive contract: attach unboxed typed arrays
+    // via Symbol.for("automovie.preparedMeshBuffers") and trap any boxed getter read.
+    let boxedReads: number = 0;
+    const trapRead = (): never => {
+      boxedReads += 1;
+      throw new Error("unexpected boxed number[] materialization");
+    };
+    Object.defineProperty(mesh, Symbol.for("automovie.preparedMeshBuffers"), {
+      value: {
+        positions: rawPositions,
+        normals: rawNormals,
+        indices: rawIndices,
+      },
+      enumerable: false,
+      configurable: true,
+    });
+    Object.defineProperty(mesh, "positions", {
+      get: trapRead,
+      configurable: true,
+    });
+    Object.defineProperty(mesh, "normals", {
+      get: trapRead,
+      configurable: true,
+    });
+    Object.defineProperty(mesh, "indices", {
+      get: trapRead,
+      configurable: true,
+    });
+
+    const regionSpy = vi.spyOn(
+      AutoMovieCoreImplicitSkinning,
+      "prepareRegionIndex",
+    );
+    const contactSpy = vi.spyOn(
+      AutoMovieCoreImplicitSkinning,
+      "prepareMeshContact",
+    );
+    const neutral: IAutoMoviePose = {
+      skeleton: skeleton.id,
+      root: null,
+      joints: [],
+    };
+    const slightBend: IAutoMoviePose = {
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 15, abduction: null, twist: null }],
+    };
+    const deepFold: IAutoMoviePose = {
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 170, abduction: null, twist: null }],
+    };
+
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    try {
+      const posed: PosedSkinnedMesh[] = [];
+      instance.model.object.traverse((obj: THREE.Object3D): void => {
+        if (isAutoMovieSkinnedMesh(obj)) posed.push(obj);
+      });
+      // > 64 targets across lower + upper regions must split into multiple pieces.
+      assert.ok(posed.length >= 2);
+      assert.ok((prepared.morphBytes ?? 0) > 0);
+      assert.equal(boxedReads, 0);
+      assert.equal(regionSpy.mock.calls.length, 0);
+      assert.equal(contactSpy.mock.calls.length, 0);
+
+      // Drive live expression + viseme channels and a separated pose.
+      applySceneExpression(
+        instance.model,
+        {
+          preset: "neutral",
+          intensity: 1,
+          blendshapes: [
+            { channel: "jawOpen", weight: 0.6 },
+            { channel: "mouthSmileLeft", weight: 0.45 },
+            { channel: "browInnerUp", weight: 0.35 },
+          ],
+        },
+        { aa: 0.5, sil: 0.5 },
+      );
+      instance.applyPose(slightBend);
+      instance.model.object.updateMatrixWorld(true);
+      assert.equal(boxedReads, 0);
+      assert.equal(regionSpy.mock.calls.length, 0);
+      assert.equal(contactSpy.mock.calls.length, 0);
+
+      // Every split piece must compute its culling sphere without CPU vertex skinning,
+      // and strictly contain every posed + morphed vertex.
+      const pt: THREE.Vector3 = new THREE.Vector3();
+      for (const piece of posed) {
+        let askedExact: boolean = false;
+        const sphere: THREE.Sphere | null = piece.readBoundingSphere(
+          (): boolean => {
+            askedExact = true;
+            return false;
+          },
+        );
+        assert.ok(sphere !== null);
+        assert.equal(askedExact, false);
+        const count: number = piece.geometry.getAttribute("position").count;
+        for (let v: number = 0; v < count; ++v) {
+          piece.getVertexPosition(v, pt);
+          assert.ok(sphere.containsPoint(pt));
+        }
+      }
+
+      // In-place applyShape on a separated pose stays lazy with zero HRBF bake.
+      const shifted: Float32Array = new Float32Array(rawPositions.length);
+      for (let i: number = 0; i < vertexCount * 3; ++i)
+        shifted[i] = rawPositions[i]! + (i % 3 === 0 ? 0.001 : 0);
+      instance.applyShape({
+        positions: new Map<string, Float32Array>([
+          [model.parts[0]!.id, shifted],
+        ]),
+      });
+      instance.applyPose(slightBend);
+      assert.equal(boxedReads, 0);
+      assert.equal(regionSpy.mock.calls.length, 0);
+      assert.equal(contactSpy.mock.calls.length, 0);
+
+      // First overlapping pose lazily builds HRBF index & projector once (no extra
+      // geodesic prepareRegionIndex for disconnected pairs) and clears on separation.
+      const observed: [number, number][] = [];
+      const onContact: (ms: number, regions: number, verts: number) => void = (
+        _ms: number,
+        regions: number,
+        verts: number,
+      ): void => {
+        observed.push([regions, verts]);
+      };
+      instance.applyPose(deepFold, onContact);
+      assert.equal(boxedReads, 0);
+      assert.equal(regionSpy.mock.calls.length, 1);
+      assert.equal(contactSpy.mock.calls.length, 1);
+
+      instance.applyPose(slightBend, onContact);
+      assert.deepEqual(observed.at(-1), [0, 0]);
+      assert.equal(regionSpy.mock.calls.length, 1);
+      assert.equal(contactSpy.mock.calls.length, 1);
+    } finally {
+      regionSpy.mockRestore();
+      contactSpy.mockRestore();
       instance.dispose();
       prepared.dispose(true);
     }
