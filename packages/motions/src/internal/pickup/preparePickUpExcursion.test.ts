@@ -77,6 +77,67 @@ test("sub-frame corrections respect interior peaks on both flanks and preserve f
   }));
 });
 
+test("independent trials retry the failed secant while live and observed trials start at entry", () => {
+  const check: ReturnType<typeof preparePickUpRates> = preparePickUpRates(0, 1, 1, (): number[] => [0], {
+    position: still, rotation: still, swivel: still, twist: still,
+  });
+  const visits: number[] = [];
+  function late(time: number): number[] {
+    visits.push(time);
+    return [time === 1 ? 20 : 0];
+  }
+  assert.equal(check(late, undefined, true), false);
+  assert.ok(visits.length > 2);
+  visits.length = 0;
+  assert.equal(check(late, undefined, true), false);
+  assert.equal(visits.length, 2);
+  assert.equal(visits[1], 1);
+  visits.length = 0;
+  assert.equal(check((time: number): undefined => {
+    visits.push(time);
+    return undefined;
+  }), false);
+  assert.equal(visits.length, 1);
+  assert.equal(visits[0], 0);
+  visits.length = 0;
+  let observed: boolean = false;
+  type Probe = (time: number) => readonly number[] | undefined;
+  assert.equal(check(late, (excess: (read: Probe) => number): void => {
+    observed = true;
+    assert.ok(excess((time: number): number[] => [time === 1 ? 20 : 0]) > 0);
+    assert.equal(excess((): number[] => [0]), 0);
+  }, true), false);
+  assert.ok(observed);
+  assert.equal(visits[0], 0);
+  assert.ok(visits.length > 2);
+  assert.equal(check((time: number): number[] => [time === 0 ? 20 : 0], undefined, true), false);
+  visits.length = 0;
+  assert.equal(check((time: number): number[] => {
+    visits.push(time);
+    return [0];
+  }, undefined, true), true);
+  assert.equal(visits.length, new Set(visits).size);
+});
+
+test("a repeated interior peak needs seven fresh samples and a changed path still checks every flank", () => {
+  const check: ReturnType<typeof preparePickUpRates> = preparePickUpRates(0, 0.3, 0.33, (): number[] => [0], {
+    position: still, rotation: still, swivel: still, twist: still,
+  });
+  let calls: number = 0;
+  function closing(time: number): number[] {
+    ++calls;
+    const u: number = Math.max(0, (time - 0.3) / 0.03);
+    return [4 * u * u * u * (10 - 15 * u + 6 * u * u)];
+  }
+  assert.equal(check(closing, undefined, true), false);
+  assert.ok(calls > 7);
+  calls = 0;
+  assert.equal(check(closing, undefined, true), false);
+  assert.equal(calls, 7);
+  assert.equal(check((time: number): number[] => [time === 0 ? 20 : 0], undefined, true), false);
+  assert.equal(check((): number[] => [0], undefined, true), true);
+});
+
 test("displayed wrist flexion and deviation obey both secant and peak rates", () => {
   const duration: number = 0.03;
   const check = preparePickUpRates(0, duration, duration, () => Array<number>(9).fill(0), {

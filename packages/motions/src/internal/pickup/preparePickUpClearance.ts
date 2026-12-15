@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
@@ -26,7 +27,7 @@ import { prepareArm } from "../collider-audit/auto-movie-motion-human-audit-tang
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { prepareHumanBeneathProjection } from "../reference-frames/prepareHumanBeneathProjection";
 import { preparePickUpChecks } from "./preparePickUpChecks";
 import { preparePickUpRates } from "./preparePickUpRates";
 import { repairPickUpLimb } from "./repairPickUpLimb";
@@ -106,10 +107,27 @@ export function preparePickUpClearance(
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(body);
     const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-    function reader(part: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanBeneathObservation> {
-      return prepareHumanBeneathObservation(
-        AutoMovieMotionHumanAuthoring.over(context, [base, part]), end,
-      );
+    // Only the internally generated base and grip can be read out of order.
+    // Inspect the joined inputs at binding so a live source is never read twice.
+    let independent: boolean = true;
+    function local(track: IAutoMovieMotionHumanPreparedTrack): boolean {
+      return track.source === undefined && (track.type === "joint" ||
+        (track.type === "root" && track.input === undefined) ||
+        (track.type === "limb" && track.on === undefined &&
+          track.input === undefined && track.inputFollow === undefined));
+    }
+    function identity(value: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
+      return value;
+    }
+    function reader(part: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof prepareHumanBeneathProjection<IAutoMovieMotionHumanPosture>> {
+      const view: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base, part]);
+      return prepareHumanBeneathProjection(view, (inputs: readonly IAutoMovieMotionHumanPreparedInput[]): typeof identity => {
+        // Subsequent trials only replace the world-space limb's curves.
+        if (inputs.length || view.beneath?.length !== 2 ||
+            (part === original && (!base.tracks.every(local) || !part.tracks.every(local))))
+          independent = false;
+        return identity;
+      }, end);
     }
     let part: IAutoMovieMotionHumanPreparedPart = original;
     const baseline: ReturnType<typeof reader> = reader(original);
@@ -238,7 +256,7 @@ export function preparePickUpClearance(
         }
         if (!withinRates(coordinates(read), observe === undefined ? undefined : (excess): void => {
           observe((probe): number => excess(coordinates(reader(replace(probe)))));
-        })) {
+        }, independent)) {
           ++rejected.playback;
           return false;
         }

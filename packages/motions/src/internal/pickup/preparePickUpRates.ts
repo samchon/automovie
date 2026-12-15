@@ -16,7 +16,7 @@ export function preparePickUpRates(
   original: Read,
   track: Pick<IAutoMovieMotionHumanPreparedLimb, "position" | "rotation" | "swivel" | "twist" | "wrist">,
   summit: number = peak,
-): (candidate: Read, observe?: Observe) => boolean {
+): (candidate: Read, observe?: Observe, independent?: boolean) => boolean {
   const knots: Set<number> = new Set([start, peak, end, summit]);
   for (const curve of [track.position, track.rotation, track.swivel, track.twist, track.wrist])
     for (const key of curve?.times ?? [])
@@ -46,17 +46,41 @@ export function preparePickUpRates(
   }
   const prior: Read = memoize(original);
   const reference: number[][] = windows.map((): number[] => []);
-  return (candidate: Read, observe?: Observe): boolean => {
+  // Only the index survives a rejected trial. As in OMPL's discrete motion
+  // validator, reorder boolean checks only when no ordered result is needed.
+  type Hint = { kind: "secant" | "window"; index: number };
+  let hint: Hint | undefined;
+  return (candidate: Read, observe?: Observe, independent: boolean = false): boolean => {
+    const reorder: boolean = independent && observe === undefined;
+    const first: Hint | undefined = reorder ? hint : undefined;
     const read: Read = memoize(candidate);
     // Keep the largest excess in degrees per second on each side.
     // Differentiate only those two intervals in the next projection.
     const excesses: number[] = [0, 0];
     const active: ((probe: Read) => number)[] = [];
+    if (first?.kind === "window" && !fitsWindow(first.index)) return false;
+    if (first?.kind === "secant") {
+      const left: ReturnType<Read> = read(times[first.index - 1]!);
+      const right: ReturnType<Read> = read(times[first.index]!);
+      if (!left || !right || !fitsSecant(first.index, left, right)) return false;
+    }
     let previous: ReturnType<Read> = read(start);
     if (previous === undefined) return false;
     for (let i: number = 1; i < times.length; ++i) {
       const next: ReturnType<Read> = read(times[i]!);
       if (next === undefined) return false;
+      if (!(first?.kind === "secant" && first.index === i) && !fitsSecant(i, previous, next)) return false;
+      previous = next;
+    }
+    for (let i: number = 0; i < windows.length; ++i) {
+      if (first?.kind === "window" && first.index === i) continue;
+      if (!fitsWindow(i)) return false;
+    }
+    if (active.length === 0) return true;
+    observe!((probe: Read): number => Math.max(active[0]?.(probe) ?? 0, active[1]?.(probe) ?? 0));
+    return false;
+
+    function fitsSecant(i: number, previous: readonly number[], next: readonly number[]): boolean {
       const duration: number = times[i]! - times[i - 1]!;
       for (let axis: number = 0; axis < next.length; ++axis) {
         if (HUMAN_ARM_COORDINATE_RATES[axis] === Infinity) continue;
@@ -69,7 +93,10 @@ export function preparePickUpRates(
           HUMAN_ARM_COORDINATE_RATES[axis]! * duration, Math.abs(b[axis]! - a[axis]!),
         );
         if (travel > bound) {
-          if (observe === undefined) return false;
+          if (observe === undefined) {
+            if (reorder) hint = { kind: "secant", index: i };
+            return false;
+          }
           const flank: number = times[i]! <= peak ? 0 : 1;
           const excess: number = (travel - bound) / duration;
           if (excess <= excesses[flank]!) continue;
@@ -81,9 +108,10 @@ export function preparePickUpRates(
           };
         }
       }
-      previous = next;
+      return true;
     }
-    for (const [i, window] of windows.entries()) {
+    function fitsWindow(i: number): boolean {
+      const window: number[] = windows[i]!;
       const values: ReturnType<typeof samples> = samples(window, read);
       if (!values) return false;
       const duration: number = window[6]! - window[0]!;
@@ -100,7 +128,10 @@ export function preparePickUpRates(
         }
         const bound: number = Math.max(HUMAN_ARM_COORDINATE_RATES[axis]! * duration, limits[axis]!);
         if (travel > bound) {
-          if (observe === undefined) return false;
+          if (observe === undefined) {
+            if (reorder) hint = { kind: "window", index: i };
+            return false;
+          }
           const flank: number = window[6]! <= peak ? 0 : 1;
           const excess: number = (travel - bound) / duration;
           if (excess <= excesses[flank]!) continue;
@@ -111,10 +142,8 @@ export function preparePickUpRates(
           };
         }
       }
+      return true;
     }
-    if (active.length === 0) return true;
-    observe!((probe: Read): number => Math.max(active[0]?.(probe) ?? 0, active[1]?.(probe) ?? 0));
-    return false;
   };
 }
 
