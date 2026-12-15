@@ -450,6 +450,7 @@ export function prepareWardrobeFoot(
   if (terminal.result !== undefined) return terminal.result;
   let bestFloor: Admitted<IWardrobeFootPreparation> | undefined;
   let bestPresentation: IWardrobeFootPresentation | undefined;
+  const clearKeys: IWardrobeFootPresentation[] = [];
   let repairing: IWardrobeFootPreparation | undefined;
   for (let next: number = 0; next < floor.length; ) {
     const pair: {
@@ -467,8 +468,11 @@ export function prepareWardrobeFoot(
     if (pair.length === 2 && ranks(pair[1]!.candidate.value, pair[0]!.candidate.value))
       pair.reverse();
     for (const { candidate, presentation } of pair) {
-      let shown = certified(straightened(candidate, presentation), presentation, "yaw");
+      const turned: Admitted<IWardrobeFootPreparation> | undefined = straightened(candidate, presentation);
+      let shown = certified(turned, presentation, "yaw");
       if (terminal.result !== undefined) return terminal.result;
+      if (!remove && round !== undefined && turned?.value.depth === 0 && shown === undefined)
+        clearKeys.push(presentation);
       shown ??= certified(candidate, presentation, "path");
       if (terminal.result !== undefined) return terminal.result;
       if (shown !== undefined) return shown;
@@ -481,6 +485,46 @@ export function prepareWardrobeFoot(
       }
     }
   }
+  // A clear set of fitted poses can still sweep the shin during insertion.
+  // Refine just the incident grid edges once. Knee flexion shifts the ankle
+  // forward, abduction shifts it sideways. Refit the whole body at the
+  // midpoint rather than interpolating poses across a planted support.
+  const refined: IWardrobeFootPresentation[] = [];
+  for (const clear of clearKeys)
+    for (const axis of ["knee", "abduction"] as const) {
+      const fixedAxis: "abduction" | "knee" = axis === "knee" ? "abduction" : "knee";
+      for (const sign of [1, -1]) {
+        let distance: number = Infinity;
+        for (const other of presentations) {
+          if (other[fixedAxis] !== clear[fixedAxis]) continue;
+          const gap: number = (other[axis] - clear[axis]) * sign;
+          if (gap > 0 && gap < distance) distance = gap;
+        }
+        if (distance === Infinity) continue;
+        const midpoint: IWardrobeFootPresentation = {
+          ...clear,
+          [axis]: clear[axis] + sign * distance / 2,
+        };
+        if (refined.some((item: IWardrobeFootPresentation): boolean =>
+          item.knee === midpoint.knee && item.abduction === midpoint.abduction)) continue;
+        refined.push(midpoint);
+        const result: ReturnType<typeof probe> = probe(midpoint);
+        if (!result.success)
+          rejected.push({ presentation: midpoint, stage: "opening", errors: result.errors });
+        const placed: Admitted<IWardrobeFootPassage> | undefined = admitted(result);
+        if (terminal.result !== undefined) return terminal.result;
+        if (placed === undefined) continue;
+        const fitted: Admitted<IWardrobeFootPreparation> | undefined = fitKeys(placed, midpoint);
+        if (terminal.result !== undefined) return terminal.result;
+        if (fitted === undefined) continue;
+        const turned: Admitted<IWardrobeFootPreparation> | undefined = straightened(fitted, midpoint);
+        if (terminal.result !== undefined) return terminal.result;
+        if (turned === undefined || turned.value.depth > 0) continue;
+        const shown: Admitted<IWardrobeFootPreparation> | undefined = certified(turned, midpoint, "yaw");
+        if (terminal.result !== undefined) return terminal.result;
+        if (shown !== undefined) return shown;
+      }
+    }
   if (bestFloor !== undefined && bestPresentation !== undefined) {
     repairing = bestFloor.value;
     const solved: Admitted<IWardrobeFootPreparation> | undefined =
@@ -1517,14 +1561,7 @@ export function prepareWardrobeFoot(
             },
           };
         }
-        // The cylinder's free angle was selected against the actual
-        // colliders above. Carry that angle through the corrected slide
-        // instead of independently choosing a second roll for the same key.
-        const raw = armGrip(at, held.wrist, held.elbow,
-          corrected && !remove && heldContact !== undefined && constraint.freedom?.type === "cylinder"
-            ? { contact: constraint.contact, freedom: { type: "fixed" } }
-            : constraint,
-        );
+        const raw = armGrip(at, held.wrist, held.elbow, constraint);
         fittedKeys.push({
           time,
           bend: held.elbow,
@@ -1579,14 +1616,11 @@ export function prepareWardrobeFoot(
       const known: IAutoMovieMotionHumanPosture | undefined = fittedPostures.get(t) ?? samples?.get(t);
       if (known !== undefined) return known;
       const wrist = wristFor(target(t));
-      const pull: ReturnType<typeof pullAt> = pullAt(t);
       const aimed: IAutoMovieMotionHumanPosture = armGrip(
         support(t),
         positionWrist?.(wrist, t) ?? wrist,
         elbow(t),
-        corrected && !remove && positionWrist !== undefined && pull?.freedom?.type === "cylinder"
-          ? { contact: pull.contact, freedom: { type: "fixed" } }
-          : pull ?? fixedAt(t),
+        pullAt(t) ?? fixedAt(t),
       );
       samples?.set(t, aimed);
       return aimed;
