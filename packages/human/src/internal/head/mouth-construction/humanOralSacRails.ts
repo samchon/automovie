@@ -11,14 +11,13 @@ import { humanMouthVestibuleWall } from "../mouth/humanMouthVestibuleWall";
 /** Bracket width tolerance (mm) matching the original bisection stopping rule. */
 const ORAL_SAC_RAIL_TOLERANCE_MM: number = 1e-9;
 
-/** Minimum warm-start bracket half-width (mm) around the previous rail root. */
-const ORAL_SAC_RAIL_WARM_MIN_MM: number = 0.25;
-
 /**
  * Solve `ahead(s) = 0` on `[low, high]` where `fLow <= 0` and `fHigh > 0`
  * using safeguarded Brent's method (`brentq`: inverse quadratic interpolation
  * or secant with guaranteed bisection fallback) until the bracket width is at
  * most `ORAL_SAC_RAIL_TOLERANCE_MM`.
+ *
+ * @see https://github.com/scipy/scipy/blob/e29dcb65a204/scipy/optimize/Zeros/brentq.c
  */
 function solveBracketedRoot(
   ahead: (station: number) => number,
@@ -27,6 +26,43 @@ function solveBracketedRoot(
   high: number,
   fHigh: number,
 ): number {
+  // Bisect first so the selected half agrees with the original sac cut.
+  // On that half, interpolate the three samples by the Newton quadratic
+  // from Algorithm 748 (Alefeld, Potra & Shi, 1995). The vestibule itself
+  // is piecewise quadratic. Solve the interpolant directly for its rising
+  // crossing with a cancellation-free root, then certify on the real wall.
+  const middle: number = (low + high) / 2;
+  const fMiddle: number = ahead(middle);
+  if (fMiddle === 0) return middle;
+  const outside: number = fMiddle > 0 ? high : low;
+  const fOutside: number = fMiddle > 0 ? fHigh : fLow;
+  if (fMiddle > 0) {
+    high = middle;
+    fHigh = fMiddle;
+  } else {
+    low = middle;
+    fLow = fMiddle;
+  }
+  const slope: number = (fHigh - fLow) / (high - low);
+  const quadratic: number =
+    ((fOutside - fHigh) / (outside - high) - slope) / (outside - low);
+  const linear: number = slope - quadratic * (high - low);
+  const delta: number = Math.sqrt(linear * linear - 4 * quadratic * fLow);
+  const candidate: number =
+    linear >= 0
+      ? low - (2 * fLow) / (linear + delta)
+      : low + (delta - linear) / (2 * quadratic);
+  if (candidate > low && candidate < high) {
+    const residual: number = ahead(candidate);
+    if (residual === 0) return candidate;
+    if (residual > 0) {
+      high = candidate;
+      fHigh = residual;
+    } else {
+      low = candidate;
+      fLow = residual;
+    }
+  }
   let a: number = low;
   let fa: number = fLow;
   let b: number = high;
@@ -100,7 +136,7 @@ function solveBracketedRoot(
 /**
  * Where the mouth's band meets the sac, at even phases round the sac: the
  * station at which the sac reaches back to the vestibule's front wall
- * (`humanMouthVestibuleWall`), found by warm-started safeguarded Brent root
+ * (`humanMouthVestibuleWall`), found by safeguarded Brent root
  * finding between the frontmost cavity section and the front pole.
  *
  * @param surface The sac's surface, station mm and phase radians.
@@ -119,8 +155,6 @@ export function humanOralSacRails(
 ): number[] {
   const limit: number = front - 1e-6;
   const out: number[] = new Array<number>(count);
-  let prevRoot: number | null = null;
-  let prevStep: number = ORAL_SAC_RAIL_WARM_MIN_MM;
 
   for (let k: number = 0; k < count; ++k) {
     const phase: number = (2 * Math.PI * k) / count;
@@ -152,59 +186,17 @@ export function humanOralSacRails(
       return p[0] - humanMouthVestibuleWall(mouth, p[2]);
     }
 
-    let low: number = back;
-    let high: number = limit;
-    let fLow: number;
-    let fHigh: number;
-
-    if (prevRoot !== null) {
-      const delta: number = Math.max(ORAL_SAC_RAIL_WARM_MIN_MM, 2 * prevStep);
-      const tryLo: number = Math.max(back, prevRoot - delta);
-      const tryHi: number = Math.min(limit, prevRoot + delta);
-      if (tryHi > tryLo) {
-        const fTryLo: number = ahead(tryLo);
-        const fTryHi: number = ahead(tryHi);
-        if (fTryLo <= 0 && fTryHi > 0) {
-          low = tryLo;
-          fLow = fTryLo;
-          high = tryHi;
-          fHigh = fTryHi;
-        } else if (fTryLo > 0 && tryLo > back) {
-          low = back;
-          fLow = ahead(back);
-          high = tryLo;
-          fHigh = fTryLo;
-        } else if (fTryHi <= 0 && tryHi < limit) {
-          low = tryHi;
-          fLow = fTryHi;
-          high = limit;
-          fHigh = ahead(limit);
-        } else {
-          low = tryLo;
-          fLow = fTryLo;
-          high = tryHi;
-          fHigh = fTryHi;
-        }
-      } else {
-        fLow = ahead(low);
-        fHigh = ahead(high);
-      }
-    } else {
-      fLow = ahead(low);
-      fHigh = ahead(high);
-    }
-
-    let root: number;
-    if (fLow > 0) {
-      root = low;
-    } else if (fHigh <= 0) {
-      root = high;
-    } else {
-      root = solveBracketedRoot(ahead, low, fLow, high, fHigh);
-    }
-
-    if (prevRoot !== null) prevStep = Math.abs(root - prevRoot);
-    prevRoot = root;
+    // The sac can cross the vestibule wall more than once. A bracket from
+    // the preceding phase biases the selected root by traversal direction,
+    // so mirrored sections must start from the same anatomical interval.
+    const fLow: number = ahead(back);
+    const fHigh: number = ahead(limit);
+    const root: number =
+      fLow >= 0
+        ? back
+        : fHigh <= 0
+          ? limit
+          : solveBracketedRoot(ahead, back, fLow, limit, fHigh);
     out[k] = (front - root) / 1000;
   }
   return out;

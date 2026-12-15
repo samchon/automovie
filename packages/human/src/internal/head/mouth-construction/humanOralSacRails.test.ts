@@ -128,6 +128,36 @@ function referenceBisectRails(
 }
 
 describe("humanOralSacRails", (): void => {
+  test("identical multi-crossing sections select the same rail after different neighbours", (): void => {
+    const mouth: IAutoMovieHumanOralAnatomy = makeSyntheticMouth();
+    const wall: number = mouth.vestibule.x;
+    const surface: IAutoMovieSolidSurface = {
+      ...makeCountingSacSurface(0, 10).surface,
+      point(station: number, phase: number): IAutoMovieResult<
+        AutoMovieVector3Tuple,
+        IAutoMovieGeometryError,
+        null
+      > {
+        // The single crossings at 0 and pi flank identical sections with
+        // three roots at 1, 4 and 8 mm at both quarter turns.
+        const offset: number =
+          phase === 0
+            ? station - 1
+            : phase === Math.PI
+              ? station - 8
+              : (station - 1) * (station - 4) * (station - 8);
+        return { success: true, value: [wall + offset, 0, 0] };
+      },
+    };
+    const rails: number[] = humanOralSacRails(surface, mouth, 0, 10, 4);
+    assert.ok(Math.abs(rails[0]! - 0.009) <= 1e-12);
+    assert.ok(Math.abs(rails[2]! - 0.002) <= 1e-12);
+    assert.ok(Math.abs(rails[1]! - rails[3]!) <= 1e-12);
+    assert.ok([0.009, 0.006, 0.002].some(
+      (root: number): boolean => Math.abs(rails[1]! - root) <= 1e-12,
+    ));
+  });
+
   test("matches pure bisection to <= 1e-11 m with derived Brent call bounds, >= 3x reduction over bisection, and no stale state across mutations", (): void => {
     const mouth: IAutoMovieHumanOralAnatomy = makeSyntheticMouth();
     const back: number = 10;
@@ -152,8 +182,7 @@ describe("humanOralSacRails", (): void => {
       0,
       "must never invoke 2nd-order surface.jet when surface.point is present",
     );
-    // Derived upper bound: cold rail 0 uses <= 2 bracket + 12 Brent evals (14);
-    // each warm-started rail uses <= 2 local bracket + 8 Brent evals (10).
+    // Retain the same aggregate work budget after removing warm starts.
     const coarseUpperBound: number = 14 + 10 * (16 - 1);
     assert.ok(
       coarse.counts.pointCalls <= coarseUpperBound,
@@ -197,15 +226,14 @@ describe("humanOralSacRails", (): void => {
       fine.counts.pointCalls <= fineUpperBound,
       `expected <= ${fineUpperBound} pointCalls for 64 rails, got ${fine.counts.pointCalls}`,
     );
-    // Direct baseline comparison (SciPy test_zeros pattern): warm-started Brent
+    // Direct baseline comparison (SciPy test_zeros pattern): independent Brent
     // must evaluate less than one third as many surface points as exact 1e-9
     // pure bisection on the identical surface.
     assert.ok(
       fine.counts.pointCalls * 3 < refSurface.counts.pointCalls,
       `expected > 3x reduction vs pure bisection (${refSurface.counts.pointCalls}), got ${fine.counts.pointCalls}`,
     );
-    // Linear scaling across 4x rail count (per-rail average stays bounded as
-    // warm brackets tighten).
+    // Linear scaling across a fourfold increase in rail count.
     assert.ok(
       fine.counts.pointCalls <= 4 * coarse.counts.pointCalls,
       `expected sublinear-to-linear scaling across 16 -> 64 rails, got ${coarse.counts.pointCalls} -> ${fine.counts.pointCalls}`,
@@ -248,13 +276,11 @@ describe("humanOralSacRails", (): void => {
     }
   });
 
-  test("handles clamped all-positive and all-negative brackets in <= 3 evaluations per rail", (): void => {
+  test("handles clamped all-positive and all-negative brackets in 2 evaluations per rail", (): void => {
     const mouth: IAutoMovieHumanOralAnatomy = makeSyntheticMouth();
     const back: number = 10;
     const front: number = 58;
-    // Exact bound for clamped brackets: rail 0 checks `back` and `limit` (2),
-    // and each warm rail checks at most 2 local bracket ends + 1 outer bound (3).
-    const clampedUpperBound: number = 2 + 3 * (16 - 1);
+    const clampedUpperBound: number = 2 * 16;
 
     const farAhead: ReturnType<typeof makeCountingSacSurface> =
       makeCountingSacSurface(back, front, 100);
