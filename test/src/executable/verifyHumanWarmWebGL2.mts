@@ -166,22 +166,22 @@ function isReadableFile(filePath: string): boolean {
  * without a prior `pnpm build` and without ever running cold F1 construction.
  */
 async function loadSpecBridge(
-  repoRoot: string,
+  testRoot: string,
   esbuild: IEsbuildModule,
   workDir: string,
 ): Promise<INodeSpecBridge> {
   const bridgeSource: string = [
-    `export { AutoMovieHumanF1 } from "./packages/human/src/generation/AutoMovieHumanF1";`,
-    `export { AutoMovieHumanPreparedSkin } from "./packages/human/src/skeleton/AutoMovieHumanPreparedSkin";`,
-    `export { f1SpecimenDigest } from "./packages/human/src/executable/f1SpecimenDigest";`,
-    `export { humanCaptureSkinOptions } from "./packages/human/src/capture/humanCaptureSkinOptions";`,
-    `export { serializeHumanMasterLodProfile } from "./packages/human/src/executable/serializeHumanMasterLodProfile";`,
+    `export { AutoMovieHumanF1 } from "../packages/human/src/generation/AutoMovieHumanF1";`,
+    `export { AutoMovieHumanPreparedSkin } from "../packages/human/src/skeleton/AutoMovieHumanPreparedSkin";`,
+    `export { f1SpecimenDigest } from "../packages/human/src/executable/f1SpecimenDigest";`,
+    `export { humanCaptureSkinOptions } from "../packages/human/src/capture/humanCaptureSkinOptions";`,
+    `export { serializeHumanMasterLodProfile } from "../packages/human/src/executable/serializeHumanMasterLodProfile";`,
   ].join("\n");
   const built: IEsbuildBuildResult = await esbuild.build({
-    absWorkingDir: repoRoot,
+    absWorkingDir: testRoot,
     stdin: {
       contents: bridgeSource,
-      resolveDir: repoRoot,
+      resolveDir: testRoot,
       loader: "ts",
       sourcefile: "verify-human-warm-webgl2-spec-bridge.ts",
     },
@@ -302,7 +302,7 @@ function resolveWarmArchivePath(
  * (compatible with committed HEAD without any parked drafts).
  */
 async function bundleBrowserAcceptanceScript(
-  repoRoot: string,
+  testRoot: string,
   esbuild: IEsbuildModule,
 ): Promise<string> {
   const browserSource: string = `
@@ -316,14 +316,14 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1 } from "./packages/human/src/generation/AutoMovieHumanF1";
-import { AutoMovieHumanF1NativeCalibration } from "./packages/human/src/generation/AutoMovieHumanF1NativeCalibration";
-import { humanConicLoftPart } from "./packages/human/src/internal/conic/conic-loft/humanConicLoftPart";
-import type { IHumanJawRig } from "./packages/human/src/internal/skin-rig/IHumanJawRig";
-import { deriveHumanJawRig } from "./packages/human/src/internal/skin-rig/deriveHumanJawRig";
-import type { IWarmArchiveParametricDriver } from "./test/src/internal/skin/IWarmArchiveParametricDriver";
-import type { IWarmArchiveWebGL2Report } from "./test/src/internal/skin/IWarmArchiveWebGL2Report";
-import { checkWarmArchiveWebGL2 } from "./test/src/internal/skin/checkWarmArchiveWebGL2";
+import { AutoMovieHumanF1 } from "../packages/human/src/generation/AutoMovieHumanF1";
+import { AutoMovieHumanF1NativeCalibration } from "../packages/human/src/generation/AutoMovieHumanF1NativeCalibration";
+import { humanConicLoftPart } from "../packages/human/src/internal/conic/conic-loft/humanConicLoftPart";
+import type { IHumanJawRig } from "../packages/human/src/internal/skin-rig/IHumanJawRig";
+import { deriveHumanJawRig } from "../packages/human/src/internal/skin-rig/deriveHumanJawRig";
+import type { IWarmArchiveParametricDriver } from "./src/internal/skin/IWarmArchiveParametricDriver";
+import type { IWarmArchiveWebGL2Report } from "./src/internal/skin/IWarmArchiveWebGL2Report";
+import { checkWarmArchiveWebGL2 } from "./src/internal/skin/checkWarmArchiveWebGL2";
 
 const f1ParametricDriver: IWarmArchiveParametricDriver = {
   prepare(preparedSkin: IAutoMovieHumanPreparedSkin) {
@@ -433,10 +433,10 @@ export function runWarmF1WebGL2Acceptance(
 }
 `;
   const built: IEsbuildBuildResult = await esbuild.build({
-    absWorkingDir: repoRoot,
+    absWorkingDir: testRoot,
     stdin: {
       contents: browserSource,
-      resolveDir: repoRoot,
+      resolveDir: testRoot,
       loader: "ts",
       sourcefile: "verify-human-warm-webgl2-browser.ts",
     },
@@ -468,7 +468,7 @@ async function main(): Promise<void> {
   );
   try {
     const bridge: INodeSpecBridge = await loadSpecBridge(
-      repoRoot,
+      testRoot,
       esbuild,
       workDir,
     );
@@ -495,7 +495,7 @@ async function main(): Promise<void> {
     );
     const archiveBuffer: Buffer = await readFile(resolved.archivePath);
     const browserScript: string = await bundleBrowserAcceptanceScript(
-      repoRoot,
+      testRoot,
       esbuild,
     );
 

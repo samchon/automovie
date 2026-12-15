@@ -20,8 +20,8 @@ const WARM_ARCHIVE_URL: string = "http://127.0.0.1/__automovie_warm_skin.bin";
  * Specimen-agnostic general E2E test: preserves zero specimen references. When
  * generic `AUTOMOVIE_WARM_SKIN_ARCHIVE` and `AUTOMOVIE_WARM_SKIN_IDENTITY` env
  * variables are explicitly provided, also runs the specimen-agnostic warm
- * archive WebGL2 verifier against that archive. Dedicated real-F1 warm
- * acceptance (including `#5154` `AutoMovieHumanParametricShape` end-to-end
+ * archive WebGL2 verifier against that archive. Dedicated specimen-specific
+ * warm acceptance (including `#5154` `AutoMovieHumanParametricShape` end-to-end
  * evaluation) lives separately in `test/src/executable/verifyHumanWarmWebGL2.mts`.
  * Run with Playwright Chromium installed.
  */
