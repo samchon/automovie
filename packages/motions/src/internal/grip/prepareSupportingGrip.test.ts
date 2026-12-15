@@ -1,5 +1,7 @@
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
@@ -60,4 +62,59 @@ test("places a supporting grip on the lead hand's fitted rigid prop", async () =
   assert.equal(fitted.reader.frame(0.5), fitted.frame);
   assert.equal(reader.frame(0.5).position.x, -0.4);
   assert.equal(requireMotionValue(prepareSupportingGrip(moving, "right", reader, site)), undefined);
+});
+
+/**
+ * The live frame binds its bone demand on the first fit; every later time
+ * reads through it without binding another.
+ */
+test("fits a supporting grip at any time order without binding another bone demand", async () => {
+  const original: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  let demands: number = 0;
+  const actor: IAutoMovieMotionHumanBody = {
+    ...original,
+    poseResolution: {
+      ...original.poseResolution,
+      prepareBones(requested: readonly AutoMovieHumanoidBone[]) {
+        ++demands;
+        return original.poseResolution.prepareBones(requested);
+      },
+    },
+  };
+  const rotation = AutoMovieCoreQuaternion.identity();
+  const site: IAutoMovieAffordance = testAffordance("supportGrip", "handle", { x: 0.2, y: 0, z: 0 });
+  const bar: IAutoMovieMotionHumanProp = {
+    subject: "bar",
+    frame: { position: { x: -0.4, y: 1, z: 0.3 }, rotation },
+    points: {},
+    affordances: [site],
+  };
+  const entry = motionActionContext(actor, {}, { props: [bar], holds: { right: "bar" } });
+  const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "travel"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(entry, {
+    phases: [{ name: "travel", length: 1, fixed: true }],
+  }));
+  const translated: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanPose.root(entry, {
+    phases,
+    keys: [
+      { time: "start", root: { position: { x: 0, y: 0, z: 0 }, rotation } },
+      { time: "end", root: { position: { x: 1, y: 0, z: 0 }, rotation } },
+    ],
+  }));
+  const moving = AutoMovieMotionHumanAuthoring.over(entry, [translated]);
+  const support = requireMotionValue(prepareSupportingGrip(moving, "left", moving.prop("bar"), site));
+  assert.ok(support);
+  const first = requireMotionValue(support.fit(0.5));
+  const bound: number = demands;
+  const times: readonly number[] = [0, 1, 0.25, 0.5, 0.75, 0, 1];
+  const fits = times.map((time: number) => requireMotionValue(support.fit(time)));
+  // Sampling forward, backward and repeated binds no further demand.
+  assert.equal(demands, bound);
+  assert.deepEqual(fits[3], first);
+  assert.deepEqual(fits[5], fits[0]);
+  assert.deepEqual(fits[6], fits[1]);
+  // The root carries the held bar by one meter; the site stays 0.2 ahead of it.
+  assert.ok(Math.abs(fits[0]!.frame.position.x + 0.4) < 1e-10);
+  assert.ok(Math.abs(fits[1]!.frame.position.x - 0.6) < 1e-10);
+  for (const fit of fits)
+    assert.ok(Math.abs(fit.site.position.x - fit.frame.position.x - 0.2) < 1e-10);
 });

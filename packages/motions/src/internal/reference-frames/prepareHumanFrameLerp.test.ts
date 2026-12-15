@@ -38,3 +38,15 @@ test("keeps the frame it was prepared with", () => {
   frame.yaw = 45;
   assert.ok(near(lerp(1), TO));
 });
+
+test("keeps the endpoints it was prepared with and a new preparation takes the change", () => {
+  const from: IAutoMovieVector3 = { ...FROM };
+  const to: IAutoMovieVector3 = { ...TO };
+  const lerp = prepareHumanFrameLerp(FRAME, from, to);
+  from.y = 5;
+  to.x = 9;
+  assert.ok(near(lerp(0), { x: 10, y: 1, z: 20 }));
+  assert.ok(near(lerp(1), { x: 10, y: 1.5, z: 18 }));
+  // Quarter turn: local +x of 9 lands at world z = 20 - 9.
+  assert.ok(near(prepareHumanFrameLerp(FRAME, from, to)(1), { x: 10, y: 1.5, z: 11 }));
+});
