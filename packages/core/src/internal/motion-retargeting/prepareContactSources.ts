@@ -90,7 +90,7 @@ export function prepareContactSources(
   }
   bindings.clear();
   active.clear();
-  const fixed: readonly ReturnType<typeof prepareEffectors>[] | undefined =
+  const fixed: ReturnType<typeof prepareEffectors>[] | undefined =
     lifetime === "rig" ? demands.map(bind) : undefined;
   return (frames: readonly IAutoMovieKeyframe[]): IContactSources => {
     const timeAt: (index: number) => number = (index: number): number =>
@@ -100,8 +100,7 @@ export function prepareContactSources(
     const after: (t: number) => number =
       AutoMovieCoreKeyframeSearch.prepareFirstAfter(frames.length, timeAt);
     const limits: number[] = [];
-    const local: ReturnType<typeof prepareEffectors>[] | undefined =
-      fixed === undefined ? [] : undefined;
+    const readers: ReturnType<typeof prepareEffectors>[] = fixed ?? [];
     // Finish rig reads before admitting the first pose. A branch that has
     // no key needs neither a reader nor a rest transform in a single clip.
     let start: number = 0;
@@ -110,13 +109,12 @@ export function prepareContactSources(
         ? frames.length
         : (edges[i] === 0 ? first : after)(times[i]!);
       limits.push(end);
-      if (local !== undefined && start < end) {
+      if (fixed === undefined && start < end) {
         const demand: number = schedule[i]!;
-        local[demand] ??= bind(demands[demand]!);
+        readers[demand] ??= bind(demands[demand]!);
       }
       start = end;
     }
-    const readers: readonly ReturnType<typeof prepareEffectors>[] = fixed ?? local!;
     const points: IContactSources["points"] = [];
     for (let i: number = 0; i < schedule.length; ++i) {
       const end: number = limits[i]!;
