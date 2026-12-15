@@ -90,9 +90,10 @@ describe("humanTravelCarGetIn", () => {
         yaw: 90,
       })),
     );
-    assert.ok(entry.contacts.some((contact) =>
+    const grip = entry.contacts.find((contact) =>
       contact.part === "rightHand" && contact.kind === "grip" && contact.end === 1,
-    ));
+    );
+    assert.ok(grip);
     const pose: IAutoMoviePose = prepareResolveHumanPosture(body)(
       entry.posture(entry.end),
     ).pose;
@@ -107,7 +108,8 @@ describe("humanTravelCarGetIn", () => {
       }],
       ratio: () => 0,
     };
-    const atRest = prepareHumanArmTrajectoryContext(body, ["right"])(problem);
+    const model = prepareHumanArmTrajectoryContext(body, ["right"]);
+    const atRest = model(problem);
     assert.equal(readHumanArmRestInside(atRest, problem), undefined);
     const resolve = prepareResolveHumanPosture(body);
     const bones = preparePoseBones(body, ["rightHand", "head"]);
@@ -115,8 +117,19 @@ describe("humanTravelCarGetIn", () => {
     const seated: number = entry.events.find((event) => event.name === "seated")!.time;
     const middle: number = (seated + entry.end) / 2;
     const expected = bones(resolve(entry.posture(middle)).pose);
-    for (const time of [entry.end, middle, seated, middle]) {
-      const direct = time === middle ? expected : bones(resolve(entry.posture(time)).pose);
+    const first: number = grip.start * entry.end;
+    assert.ok(first < seated);
+    const arm = prepareHumanArmAnglesAngles("right");
+    for (const time of [entry.end, middle, seated, (first + seated) / 2, first, middle]) {
+      const shown: IAutoMoviePose = resolve(entry.posture(time)).pose;
+      const frame: IProblem = {
+        ...problem,
+        times: [time],
+        bases: [{ pose: shown, others: [] }],
+        arms: [{ side: "right", rest: arm(shown), sites: [undefined] }],
+      };
+      assert.equal(readHumanArmRestInside(model(frame), frame), undefined);
+      const direct = time === middle ? expected : bones(shown);
       const partial = bones(resolve(selected(time)).pose);
       for (const index of [AutoMovieCoreBoneIndex.rightHand, AutoMovieCoreBoneIndex.head])
         assert.ok(vclose(partial[index]!.worldPosition, direct[index]!.worldPosition, 1e-9));

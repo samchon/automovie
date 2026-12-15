@@ -402,6 +402,12 @@ export const humanTravelCarGetIn =
           (window: IAutoMovieMotionHumanContactWindow): boolean =>
             window.part === `${lead}Hand`,
         );
+      // Recover the support key before comparing event seconds. Dividing
+      // by the duration and multiplying back can move a boundary by one ulp.
+      const firstGrip: number = holding === undefined ? 0 :
+        entered.events.find((event: IAutoMovieMotionEvent): boolean =>
+          event.time / end === holding.start,
+        )?.time ?? holding.start * end;
       const reaches: number =
         holding === undefined
           ? 0
@@ -409,15 +415,15 @@ export const humanTravelCarGetIn =
               0,
               ...entered.events
                 .map((event: IAutoMovieMotionEvent): number => event.time)
-                .filter((time: number): boolean => time < holding.start * end),
+                .filter((time: number): boolean => time < firstGrip),
             );
       const handWindow = holding === undefined
         ? undefined
         : {
             reachStart: reaches,
-            start: holding.start * end,
+            start: firstGrip,
             end: holding.end * end,
-            reachLength: holding.start * end - reaches,
+            reachLength: firstGrip - reaches,
           };
       const arm: AutoMovieHumanLimb = lead === "left" ? "leftArm" : "rightArm";
       const hand: AutoMovieHumanoidBone =
@@ -585,7 +591,7 @@ export const humanTravelCarGetIn =
           },
         );
       type Read = IAutoMovieMotionHumanActionPlan.Read;
-      type Shift = readonly [axis: 0 | 2, degrees: number];
+      type Shift = readonly [axis: 0 | 2, degrees: number, early: boolean];
       const seatedAt: number = entered.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === "seated",
       )?.time ?? end;
@@ -603,14 +609,14 @@ export const humanTravelCarGetIn =
         samples.set(t, posture);
         return posture;
       }
-      // Preserve the support trajectory. Only the free lumbar axis moves
-      // between the seat landing and the end of the leg swing.
+      // If the grip is already obstructed before landing, the free lumbar
+      // joint must reach its offset with the hand, then retain it.
       function fit(shift?: Shift): ReturnType<typeof planSupport> {
         function adjusted(read: Read): Read {
           if (shift === undefined || handWindow === undefined) return read;
-          const [axis, degrees]: Shift = shift;
-          const start: number = Math.max(seatedAt, handWindow.start);
-          const length: number = end - start;
+          const [axis, degrees, early]: Shift = shift;
+          const start: number = early ? handWindow.reachStart : Math.max(seatedAt, handWindow.start);
+          const length: number = early ? handWindow.reachLength : end - start;
           return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
             const base: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
             if (t <= start) return base;
@@ -685,9 +691,8 @@ export const humanTravelCarGetIn =
           return { ...support, value: plan, warnings };
         const steering: ReturnType<typeof prepareSteeringArm> =
           prepareSteeringArm(
-            body, lead, plan,
-            shift === undefined ? handWindow.start : Math.max(seatedAt, handWindow.start),
-            steeringGrip, resolve, readArm, shift !== undefined, steeringContext,
+            body, lead, plan, handWindow.start,
+            steeringGrip, resolve, readArm, handWindow.reachStart, steeringContext,
           );
         return { ...steering, warnings: [...warnings, ...(steering.warnings ?? [])] };
       }
@@ -700,7 +705,15 @@ export const humanTravelCarGetIn =
       // endpoint projection may collapse several bounds to the same pose.
       const limit: ReturnType<typeof prepareHumanRangeLimit> = prepareHumanRangeLimit("spine");
       const [x, y, z] = supportAt(end).joints.spine ?? [0, 0, 0];
+      const errors: IAutoMovieMotionError[] = [...original.errors];
       const tried: Set<string> = new Set([x + "/" + z]);
+      // A blocked final key can mask an earlier obstruction. Once a trial
+      // exposes one, later-only shifts cannot change that part of the path.
+      const canStartEarly: boolean = handWindow.reachLength > 0 && handWindow.start < seatedAt;
+      function beforeSeat(error: IAutoMovieMotionError): boolean {
+        return canStartEarly && error.axis !== "aperture" && (error.location?.filmTime ?? end) <= seatedAt;
+      }
+      let early: boolean = original.errors.some(beforeSeat);
       for (const ratio of [0.25, 0.5, 1]) {
         for (const movement of ["extension", "internal", "flexion", "external"] as const) {
           const bound: number | null = limit(movement);
@@ -713,10 +726,19 @@ export const humanTravelCarGetIn =
           const key: string = (trial.flexion ?? 0) + "/" + (trial.twist ?? 0);
           if (tried.has(key)) continue;
           tried.add(key);
-          const candidate: ReturnType<typeof planSupport> = fit([axis, delta]);
-          if (candidate.success) return candidate;
+          for (;;) {
+            const candidate: ReturnType<typeof planSupport> = fit([axis, delta, early]);
+            if (candidate.success) return candidate;
+            for (const error of candidate.errors)
+              errors.push({
+                ...error,
+                reason: `Steering with spine ${movement} at ${ratio} of the remaining range from ${early ? "reach" : "seat landing"}. ${error.reason}`,
+              });
+            if (early || !candidate.errors.some(beforeSeat)) break;
+            early = true;
+          }
         }
       }
-      return original;
+      return { ...original, errors };
     },
   };

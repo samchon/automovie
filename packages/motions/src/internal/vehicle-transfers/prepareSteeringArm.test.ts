@@ -10,7 +10,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import type { IProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 import { prepareHumanArmTrajectoryContext } from "../arm-trajectory/prepareHumanArmTrajectoryContext";
+import { readHumanArmRestInside } from "../arm-trajectory/solver/readHumanArmRestInside";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
@@ -26,9 +29,11 @@ test("a new steering swivel checks intermediate grip and clearance on the unchan
     ...stand,
     // Translate the fixture without asking the planted feet to stay behind.
     limbs: {},
-    joints: { ...stand.joints, rightLowerArm: [65, 0, 0], rightHand: [0, 0, 0] },
+    // Abduct the shoulder so flexing the elbow does not fold the forearm into the spine.
+    joints: { ...stand.joints, rightUpperArm: [0, 30, 0], rightLowerArm: [65, 0, 0], rightHand: [0, 0, 0] },
   };
-  const placed: IAutoMovieResolvedBones = bones(resolve(held).pose);
+  const entry: ReturnType<typeof resolve> = resolve(held);
+  const placed: IAutoMovieResolvedBones = bones(entry.pose);
   const goal: Parameters<typeof prepareSteeringArm>[4] = {
     point: placed[AutoMovieCoreBoneIndex.rightHand]!.worldPosition,
     rotation: placed[AutoMovieCoreBoneIndex.rightHand]!.worldRotation,
@@ -38,13 +43,21 @@ test("a new steering swivel checks intermediate grip and clearance on the unchan
   };
   const context: ReturnType<typeof prepareHumanArmTrajectoryContext> =
     prepareHumanArmTrajectoryContext(body, ["right"]);
+  const rest: IProblem = {
+    body,
+    times: [0.25],
+    bases: [{ pose: entry.pose, others: [] }],
+    arms: [{ side: "right", rest: prepareHumanArmAnglesAngles("right")(entry.pose), sites: [undefined] }],
+    ratio: () => 0,
+  };
+  assert.equal(readHumanArmRestInside(context(rest), rest), undefined);
   const identity: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
   // The final hand turn needs correction. The obstacle and the slip are
   // absent at both ends, so the same final fit must pass in all three cases.
-  function fit(change: "clear" | "slip" | "blocked"): ReturnType<typeof prepareSteeringArm> {
+  function fit(change: "clear" | "slip" | "blocked" | "entry"): ReturnType<typeof prepareSteeringArm> {
     const plan: IAutoMovieMotionHumanActionPlan = {
       end: 1,
       events: [],
@@ -57,9 +70,10 @@ test("a new steering swivel checks intermediate grip and clearance on the unchan
       },
     };
     return prepareSteeringArm(
-      body, "right", plan, 0.25, goal, resolve, bones, false,
+      body, "right", plan, 0.25, goal, resolve, bones, 0.25,
       (frame: Parameters<typeof context>[0]): ReturnType<typeof context> => {
-        if (change !== "blocked" || frame.times[0] !== 0.5) return context(frame);
+        const stop: number | undefined = change === "blocked" ? 0.5 : change === "entry" ? 0.25 : undefined;
+        if (stop === undefined || frame.times[0] !== stop) return context(frame);
         return context({
           ...frame,
           bases: [{
@@ -68,7 +82,7 @@ test("a new steering swivel checks intermediate grip and clearance on the unchan
               subject: "car",
               part: "door",
               rigid: true,
-              pose: { ...identity, position: goal.bend },
+              pose: { ...identity, position: change === "entry" ? goal.point : goal.bend },
               shapes: [{ kind: "sphere", radius: 0.15, id: "stop", material: "metal", transform: identity }],
             }],
           }],
@@ -86,4 +100,8 @@ test("a new steering swivel checks intermediate grip and clearance on the unchan
   assert.equal(blocked.success, false);
   assert.equal(blocked.errors[0]!.axis, "region");
   assert.match(blocked.errors[0]!.reason, /car:door/);
+  const obstructed: ReturnType<typeof fit> = fit("entry");
+  assert.equal(obstructed.success, false);
+  assert.match(obstructed.errors[0]!.reason, /car:door/);
+  assert.ok(nclose(obstructed.errors[0]!.location!.filmTime!, 0.25, 1e-12));
 });
