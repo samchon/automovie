@@ -1,13 +1,25 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { DOWN } from "../reference-frames/DOWN";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { ZERO } from "../reference-frames/ZERO";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+
+/** Carry the resting knee plane onto the current line of reach. */
+interface IHeading {
+  yaw: number;
+  origin: IAutoMovieVector3;
+  progress: number;
+}
 
 /**
  * Solve the triangle ending at the material point, then extend the lower
@@ -21,7 +33,7 @@ export function prepareHumanShin(
 ): (
   hip: IAutoMovieVector3,
   mark: IAutoMovieVector3,
-  pole: IAutoMovieVector3,
+  pole: IAutoMovieVector3 | IHeading,
   time: number,
   exact: boolean,
 ) => IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> {
@@ -30,7 +42,15 @@ export function prepareHumanShin(
   const minimum: number = Math.abs(thigh - segment);
   const maximum: number = thigh + segment;
   const square: number = thigh ** 2 - segment ** 2;
-  return (hip, mark, pole, time, exact) => {
+  const swing: (axis: IAutoMovieVector3) => IAutoMovieQuaternion =
+    AutoMovieCoreMath.prepareRotationBetween(DOWN);
+  return (
+    hip: IAutoMovieVector3,
+    mark: IAutoMovieVector3,
+    pole: IAutoMovieVector3 | IHeading,
+    time: number,
+    exact: boolean,
+  ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => {
     const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(mark, hip);
     const distance: number = AutoMovieCoreVector3.length(line);
     // Roundoff in subtracting world coordinates at full extension.
@@ -50,8 +70,25 @@ export function prepareHumanShin(
     const along: number = (square + span ** 2) / (2 * span);
     const height: number = span === minimum || span === maximum
       ? 0 : Math.sqrt(Math.max(0, thigh ** 2 - along ** 2));
+    // A hanging knee projected directly onto a horizontal reach points
+    // down, opposite the flexion plane of a raised thigh. Transport the
+    // forward axis with the same shortest swing as a folded leg goal.
+    let hint: IAutoMovieVector3;
+    if (!("yaw" in pole)) hint = pole;
+    else if (pole.progress === 0 || height === 0)
+      hint = AutoMovieCoreVector3.subtract(pole.origin, hip);
+    else {
+      const front: IAutoMovieVector3 = prepareHumanFramePoint({ origin: ZERO, yaw: pole.yaw })(FORWARD);
+      const toward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(swing(axis), front);
+      hint = pole.progress === 1
+        ? toward
+        : AutoMovieCoreVector3.prepareLerp(
+            AutoMovieCoreVector3.subtract(pole.origin, hip),
+            AutoMovieCoreVector3.scale(toward, thigh),
+          )(pole.progress);
+    }
     const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-      pole, axis, -AutoMovieCoreVector3.dot(axis, pole),
+      hint, axis, -AutoMovieCoreVector3.dot(axis, hint),
     );
     const width: number = AutoMovieCoreVector3.length(lateral);
     if (width <= epsilon && height > epsilon)

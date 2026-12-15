@@ -113,6 +113,7 @@ export function reachStrike<Instant extends string>(
   const share: number = effector.type === "shin" ? effector.at ?? SHIN : 0;
   const shin: ReturnType<typeof prepareHumanShin> | undefined =
     share > 0 ? prepareHumanShin(context, share) : undefined;
+  const automaticKnee: boolean = shin !== undefined && props.bend === undefined;
   const prepare: typeof prepareHumanReachTrajectoryArmResult | typeof prepareHumanReachTrajectoryLeg =
     arm ? prepareHumanReachTrajectoryArmResult : prepareHumanReachTrajectoryLeg;
   // The ball of the foot presses the target plane. A turn about the
@@ -333,15 +334,14 @@ export function reachStrike<Instant extends string>(
     const offset: IAutoMovieVector3 | undefined = adjustment(t);
     const shift: IAutoMovieVector3 =
       offset === undefined ? drive : AutoMovieCoreVector3.add(drive, offset);
-    // The middle joint swivels from its wind-up bend toward the
-    // contact's by its channel's share, a hint the fit bends toward.
-    const bend: IAutoMovieVector3 =
-      initial === undefined
-        ? goal.bend
-        : AutoMovieCoreVector3.prepareLerp(
-            initial.bend,
-            goal.bend,
-          )(swivelled(t));
+    // An authored pole retains the original world-space interpolation.
+    // The implicit plane depends on the final, carried material point.
+    const progress: number = initial === undefined ? 1 : swivelled(t);
+    const bend: IAutoMovieVector3 = initial === undefined
+      ? goal.bend
+      : automaticKnee
+        ? initial.bend
+        : AutoMovieCoreVector3.prepareLerp(initial.bend, goal.bend)(progress);
     if (shin !== undefined) {
       const hip: IAutoMovieVector3 = check(posture, goal.point).root;
       const mark: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
@@ -349,8 +349,15 @@ export function reachStrike<Instant extends string>(
         AutoMovieCoreVector3.subtract(hip, contactRoot),
         t <= time ? 1 - approach!(t) : exit!(t),
       );
-      return shin(hip, mark, AutoMovieCoreVector3.subtract(bend, hip), t,
-        t === time || (t === windup && aim !== undefined));
+      return shin(
+        hip,
+        mark,
+        automaticKnee
+          ? { yaw: posture.yaw, origin: bend, progress }
+          : AutoMovieCoreVector3.subtract(bend, hip),
+        t,
+        t === time || (t === windup && aim !== undefined),
+      );
     }
     // The end turns from its wind-up attitude toward the contact's by its
     // channel's share, the effector point kept on the path, so the
