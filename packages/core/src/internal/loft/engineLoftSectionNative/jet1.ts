@@ -13,8 +13,10 @@ import { AutoMovieCoreViewSectionField } from "../../../geometry/AutoMovieCoreVi
 import { AutoMovieCoreViewSectionReading } from "../../../geometry/AutoMovieCoreViewSectionReading";
 import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
 import { jet1Into as chainJet1Into } from "../../conic/engineViewChain/jet1Into";
+import type { IPreparedConicJet1 } from "../../conic/engineViewSectionReading/IPreparedConicJet1";
 import { evaluate1 } from "../../conic/engineViewSectionReading/evaluate1";
-import { evaluate1Conic } from "../../conic/engineViewSectionReading/evaluate1Conic";
+import { evaluate1ConicPrepared } from "../../conic/engineViewSectionReading/evaluate1ConicPrepared";
+import { prepare1Conic } from "../../conic/engineViewSectionReading/prepare1Conic";
 import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { Direction } from "./Direction";
@@ -187,8 +189,9 @@ export function jet1(
       `Native physical source2: ${geometry.failure}`,
     );
 
-  // Lazily construct full AD preparation only if a ray lands on a non-conic
-  // G2 Hermite patch; pure conic rays skip all 6-element AD setup and evaluation.
+  // Hoist station-only quarter weights, scales, and normalized extents once
+  // outside the per-phase closure; lazily build full AD only on G2 Hermite rays.
+  const preparedConic: IPreparedConicJet1 = prepare1Conic(extents, shoulders);
   let lazyFull: IAutoMovieViewSectionField.IPrepared | null = null;
   let verified: boolean = false;
   return {
@@ -204,7 +207,7 @@ export function jet1(
       if (!ray.success) return ray;
       let radial: ReturnType<typeof evaluate1>;
       if (ray.value.kind === "conic") {
-        radial = evaluate1Conic(extents, shoulders, ray.value);
+        radial = evaluate1ConicPrepared(preparedConic, ray.value);
       } else {
         if (lazyFull === null) {
           const prepared: IAutoMovieViewSectionField.IPreparation =

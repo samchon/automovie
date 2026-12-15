@@ -14,6 +14,7 @@ import type {
   IAutoMovieSolidRail,
   IAutoMovieSolidSurface,
   IAutoMovieSolidTraceLaw,
+  IAutoMovieSolidTrim,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewChain,
@@ -43,6 +44,7 @@ import { solidMeshCreate } from "../solid-mesh/solidMeshCreate";
 import { solidMeshTessellatePoint } from "../solid-mesh/solidMeshTessellatePoint";
 import { solidMeshWriteOutward } from "../solid-mesh/solidMeshWriteOutward";
 import { solidRailExplain } from "../solid-rail/solidRailExplain";
+import { solidTrimCreate } from "../solid-rail/solidTrimCreate";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidIntersectionTraceCreate } from "./solidIntersectionTraceCreate";
 import { solidTraceSolveSolveOn } from "./solidTraceSolveSolveOn";
@@ -692,5 +694,39 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
     const afterNine: number = axisJetCalls;
     requireGeometryValue(lruJet1(-16, 0.25));
     assert.equal(axisJetCalls, afterNine + 1);
+
+    // 8. solidTrimCreate returned methods: ribbon reads surface.jet once (0 D1) and inside reads 0 jets.
+    const trimLandmarks: AutoMovieVector3Tuple[] = [];
+    const trimGuesses: { station: number; phase: number }[] = [];
+    for (let k: number = 0; k < 8; ++k) {
+      const angle: number = (2 * Math.PI * k) / 8;
+      const s: number = 3 * Math.cos(angle);
+      const phi: number = 0.25 * Math.sin(angle);
+      const pt: AutoMovieVector3Tuple = requireGeometryValue(
+        host.surface.point!(s, phi),
+      );
+      trimLandmarks.push(pt);
+      trimGuesses.push({ station: s, phase: phi });
+    }
+    host.reset();
+    const trimmed: IAutoMovieSolidTrim.IResult = solidTrimCreate(
+      host.surface,
+      trimLandmarks,
+      trimGuesses,
+      1e-6,
+    );
+    assert.ok(trimmed.trim !== null);
+    host.reset();
+    for (let k: number = 0; k < 10; ++k) {
+      trimmed.trim.inside(-12 + k * 2.5, 0.1 * k);
+    }
+    assert.equal(host.d0, 0);
+    assert.equal(host.d1, 0);
+    assert.equal(host.d2, 0);
+    for (let k: number = 0; k < 4; ++k) {
+      requireGeometryValue(trimmed.trim.ribbon((Math.PI * k) / 2, 1.0));
+    }
+    assert.equal(host.d1, 0);
+    assert.equal(host.d2, 4);
   });
 });

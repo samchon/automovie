@@ -13,5 +13,5 @@ export interface ISolidCyclePrepared {
    *
    * See `IAutoMovieSolidCycle.ICycle.along`.
    */
-  on?: boolean[];
+  on?: (boolean | undefined)[];
 }

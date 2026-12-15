@@ -12,7 +12,8 @@ import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVecto
 import { AutoMovieCoreSplineCurve } from "../../geometry/AutoMovieCoreSplineCurve";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { solidFootOf } from "../solid-join/solidFootOf";
-import { solidRibbonOf } from "../solid-join/solidRibbonOf";
+import { solidRibbonFromJet } from "../solid-join/solidRibbonFromJet";
+import { solidDomainContains } from "../solid-trace/solidDomainContains";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
 import { SOLID_TRIM_DENSITY } from "./SOLID_TRIM_DENSITY";
@@ -102,6 +103,13 @@ export function solidTrimCreate(
       (sum: number, p: [number, number]): number => sum + p[1],
       0,
     ) / polygon.length;
+  let minU: number = Infinity;
+  let maxU: number = -Infinity;
+  for (let i: number = 0; i < polygon.length; ++i) {
+    const uVal: number = polygon[i]![0];
+    if (uVal < minU) minU = uVal;
+    if (uVal > maxU) maxU = uVal;
+  }
 
   // `e = G^-1 (-dv, du)` always lies left of the loop's tangent, since
   // `det[c', G^-1 R c'] = (R c')^T G^-1 (R c') > 0` for the positive definite
@@ -116,6 +124,7 @@ export function solidTrimCreate(
     area += polygon[j]![0] * polygon[i]![1] - polygon[i]![0] * polygon[j]![1];
   const turning: number = area > 0 ? 1 : -1;
   function inside(u: number, v: number): boolean {
+    if (u < minU || u > maxU) return false;
     // The phase on the branch nearest the loop's mean, as a root loop does.
     const w: number =
       surface.period === undefined
@@ -182,22 +191,48 @@ export function solidTrimCreate(
         `the surface's chart degenerates on the loop at sample ${i}`,
       );
   }
-  function ribbon(t: number, a: number): ReturnType<typeof solidRibbonOf> {
-    // Sampled regularity does not certify the intervals between samples;
-    // the existing zero-direction fallback remains an explicit limitation.
-    const sampled = square(t);
+  function ribbon(
+    t: number,
+    a: number,
+  ): ReturnType<IAutoMovieSolidTrim.ITrim["ribbon"]> {
+    // Read `surface.jet(u, v)` once to compute both the transverse direction
+    // and the G2 cross-jet ribbon instead of sampling the surface twice.
+    const [u, v, du, dv]: [number, number, number, number] = at(t);
+    const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(u, v);
     if (!sampled.success) return sampled;
-    const direction = sampled.value;
-    let value: ReturnType<typeof solidRibbonOf>;
-    if (direction === null) {
-      const [u, v] = at(t);
-      value = solidRibbonOf(surface, u, v, 0, 0, a);
-    } else {
-      value = solidRibbonOf(surface, direction.u, direction.v, direction.du, direction.dv, a);
+    const j: IAutoMovieSolidSurface.IJet = sampled.value;
+    let dirU: number = 0;
+    let dirV: number = 0;
+    if (solidDomainContains(surface, u)) {
+      const E: number = AutoMovieCoreSolidVector.dot(j.u, j.u);
+      const F: number = AutoMovieCoreSolidVector.dot(j.u, j.v);
+      const G: number = AutoMovieCoreSolidVector.dot(j.v, j.v);
+      const e: [number, number] | null = AutoMovieCoreSolidVector.solve2(
+        E,
+        F,
+        F,
+        G,
+        [-dv, du],
+      );
+      if (e !== null) {
+        const squared: number =
+          E * e[0] * e[0] + 2 * F * e[0] * e[1] + G * e[1] * e[1];
+        if (squared > 0) {
+          const k: number = turning / Math.sqrt(squared);
+          dirU = e[0] * k;
+          dirV = e[1] * k;
+        }
+      }
     }
+    const cross: ReturnType<typeof solidRibbonFromJet> = solidRibbonFromJet(
+      j,
+      dirU,
+      dirV,
+      a,
+    );
     return sampled.warnings === undefined
-      ? value
-      : { ...value, warnings: [...sampled.warnings, ...(value.warnings ?? [])] };
+      ? { success: true, value: cross }
+      : { success: true, value: cross, warnings: [...sampled.warnings] };
   }
 
   return {

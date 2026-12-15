@@ -418,6 +418,37 @@ describe("prepareImplicitRegionIndex", (): void => {
       }
     }
   });
+
+  test("scans the triangle index buffer once across multiple geodesicToPartner queries", (): void => {
+    const world: ReturnType<typeof fixture> = fixture(0.07);
+    const rawIndices: number[] = Array.from(world.input.indices!);
+    // Connect the two capsules with one cross-region seam triangle so geodesicToPartner exercises seam extraction.
+    const capCount: number = world.input.restPositions.length / 6;
+    rawIndices.push(0, 1, capCount);
+    let indexReads: number = 0;
+    const countedIndices: ArrayLike<number> = new Proxy<number[]>(rawIndices, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) indexReads += 1;
+        return Reflect.get(target, prop);
+      },
+    });
+    const shared: ReturnType<typeof prepareImplicitRegionIndex> =
+      prepareImplicitRegionIndex({
+      regions: world.input.regions,
+      restPositions: world.input.restPositions,
+      vertexRegions: world.input.vertexRegions,
+      indices: countedIndices,
+      restNormals: world.input.restNormals,
+    });
+    assert.equal(indexReads, 0);
+    const g01: Map<number, number> | null = shared.geodesicToPartner(0, 1);
+    const g10: Map<number, number> | null = shared.geodesicToPartner(1, 0);
+    const t0: Int32Array | null = shared.regionTrisOf(0);
+    const t1: Int32Array | null = shared.regionTrisOf(1);
+    assert.ok(g01 !== null && g10 !== null && t0 !== null && t1 !== null);
+    // Exact two-pass count-and-fill scan inside scanTriangles(), zero rescans per partner pair.
+    assert.equal(indexReads, 2 * rawIndices.length);
+  });
 });
 
 /* ------------------------------------------------------------------ */

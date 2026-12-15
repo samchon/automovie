@@ -149,3 +149,30 @@ void test("minimal jet matches at() value bitwise and handles exterior, knot, on
         );
   }
 });
+
+void test("hoists spline and transport preparation out of returned at() and jet() methods with zero knot reads per query", (): void => {
+  const rawKnots: IAutoMovieViewAxis.IAxisKnot[] = [
+    { station: 0, point: [0, 0, 0] },
+    { station: 1.2, point: [1.5, 0.8, 0.4] },
+    { station: 2.7, point: [0.4, 2.1, 1.7] },
+    { station: 4.5, point: [-1.1, 2.9, 2.6] },
+  ];
+  let knotReads: number = 0;
+  const countedKnots: readonly IAutoMovieViewAxis.IAxisKnot[] = new Proxy<
+    IAutoMovieViewAxis.IAxisKnot[]
+  >(rawKnots, {
+    get(target: IAutoMovieViewAxis.IAxisKnot[], prop: string | symbol): unknown {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) knotReads += 1;
+      return Reflect.get(target, prop);
+    },
+  });
+  const axis: IAutoMovieViewAxis.IAxis = minimal(countedKnots, [1, 0, 0], 0.125);
+  assert.ok(knotReads > 0);
+  knotReads = 0;
+  for (let i: number = 0; i < 25; ++i) {
+    const s: number = -0.3 + i * 0.22;
+    axis.at(s);
+    axis.jet!(s);
+  }
+  assert.equal(knotReads, 0);
+});

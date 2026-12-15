@@ -23,34 +23,52 @@ export function prepareImplicitGrid(
   const x0: number = box[0]!;
   const y0: number = box[1]!;
   const z0: number = box[2]!;
-  const sx: number = last / (box[3]! - x0);
-  const sy: number = last / (box[4]! - y0);
-  const sz: number = last / (box[5]! - z0);
+  const x1: number = box[3]!;
+  const y1: number = box[4]!;
+  const z1: number = box[5]!;
+  const sx: number = last / (x1 - x0);
+  const sy: number = last / (y1 - y0);
+  const sz: number = last / (z1 - z0);
   const grid: Float32Array = new Float32Array(4 * powBinary64(size, 3));
   const slope: Float64Array = new Float64Array(1);
   const normal: Float64Array = new Float64Array(3);
   let at: number = 0;
-  for (let k: number = 0; k < size; ++k)
-    for (let j: number = 0; j < size; ++j)
+  for (let k: number = 0; k < size; ++k) {
+    const zCoord: number = z0 + k / sz;
+    for (let j: number = 0; j < size; ++j) {
+      const yCoord: number = y0 + j / sy;
       for (let i: number = 0; i < size; ++i) {
         const distance: number = evaluateHermiteField(
           field,
           x0 + i / sx,
-          y0 + j / sy,
-          z0 + k / sz,
+          yCoord,
+          zCoord,
           normal,
         );
-        grid[at++] = compactField(distance, field.radius, slope);
-        for (let d: number = 0; d < 3; ++d) grid[at++] = normal[d]! * slope[0]!;
+        const sVal: number = compactField(distance, field.radius, slope);
+        const gSlope: number = slope[0]!;
+        grid[at] = sVal;
+        grid[at + 1] = normal[0]! * gSlope;
+        grid[at + 2] = normal[1]! * gSlope;
+        grid[at + 3] = normal[2]! * gSlope;
+        at += 4;
       }
+    }
+  }
 
+  const rowStride: number = 4 * size;
+  const planeStride: number = 4 * size * size;
   return (x: number, y: number, z: number, gradient?: Float64Array): number => {
     // Project onto the carrier axes before testing the box, as in
     // three.js OBB.containsPoint. The caller already needs those local
     // coordinates to look up the field.
     // https://github.com/mrdoob/three.js/blob/ff444bfabf7656fd279d354d2d3905ac52fc2449/examples/jsm/math/OBB.js#L178-L189
-    if (x < x0 || y < y0 || z < z0 || x > box[3]! || y > box[4]! || z > box[5]!) {
-      gradient?.fill(0);
+    if (x < x0 || y < y0 || z < z0 || x > x1 || y > y1 || z > z1) {
+      if (gradient !== undefined) {
+        gradient[0] = 0;
+        gradient[1] = 0;
+        gradient[2] = 0;
+      }
       return 0;
     }
     const u: number = (x - x0) * sx;
@@ -62,18 +80,65 @@ export function prepareImplicitGrid(
     const dx: number = u - i;
     const dy: number = v - j;
     const dz: number = w - k;
-    const start: number = 4 * (i + size * (j + size * k));
+    const ox: number = 1 - dx;
+    const oy: number = 1 - dy;
+    const oz: number = 1 - dz;
+    const o0: number = 4 * (i + size * (j + size * k));
+    const o1: number = o0 + 4;
+    const o2: number = o0 + rowStride;
+    const o3: number = o2 + 4;
+    const o4: number = o0 + planeStride;
+    const o5: number = o4 + 4;
+    const o6: number = o4 + rowStride;
+    const o7: number = o6 + 4;
+    const w0: number = ox * oy * oz;
+    const w1: number = dx * oy * oz;
+    const w2: number = ox * dy * oz;
+    const w3: number = dx * dy * oz;
+    const w4: number = ox * oy * dz;
+    const w5: number = dx * oy * dz;
+    const w6: number = ox * dy * dz;
+    const w7: number = dx * dy * dz;
     let value: number = 0;
-    gradient?.fill(0);
-    for (let corner: number = 0; corner < 8; ++corner) {
-      const offset: number = start + (corner & 1 ? 4 : 0) +
-        (corner & 2 ? 4 * size : 0) + (corner & 4 ? 4 * size * size : 0);
-      const weight: number = (corner & 1 ? dx : 1 - dx) *
-        (corner & 2 ? dy : 1 - dy) * (corner & 4 ? dz : 1 - dz);
-      value += weight * grid[offset]!;
-      if (gradient !== undefined)
-        for (let d: number = 0; d < 3; ++d)
-          gradient[d] = gradient[d]! + weight * grid[offset + 1 + d]!;
+    value += w0 * grid[o0]!;
+    value += w1 * grid[o1]!;
+    value += w2 * grid[o2]!;
+    value += w3 * grid[o3]!;
+    value += w4 * grid[o4]!;
+    value += w5 * grid[o5]!;
+    value += w6 * grid[o6]!;
+    value += w7 * grid[o7]!;
+    if (gradient !== undefined) {
+      let g0: number = 0;
+      let g1: number = 0;
+      let g2: number = 0;
+      g0 += w0 * grid[o0 + 1]!;
+      g1 += w0 * grid[o0 + 2]!;
+      g2 += w0 * grid[o0 + 3]!;
+      g0 += w1 * grid[o1 + 1]!;
+      g1 += w1 * grid[o1 + 2]!;
+      g2 += w1 * grid[o1 + 3]!;
+      g0 += w2 * grid[o2 + 1]!;
+      g1 += w2 * grid[o2 + 2]!;
+      g2 += w2 * grid[o2 + 3]!;
+      g0 += w3 * grid[o3 + 1]!;
+      g1 += w3 * grid[o3 + 2]!;
+      g2 += w3 * grid[o3 + 3]!;
+      g0 += w4 * grid[o4 + 1]!;
+      g1 += w4 * grid[o4 + 2]!;
+      g2 += w4 * grid[o4 + 3]!;
+      g0 += w5 * grid[o5 + 1]!;
+      g1 += w5 * grid[o5 + 2]!;
+      g2 += w5 * grid[o5 + 3]!;
+      g0 += w6 * grid[o6 + 1]!;
+      g1 += w6 * grid[o6 + 2]!;
+      g2 += w6 * grid[o6 + 3]!;
+      g0 += w7 * grid[o7 + 1]!;
+      g1 += w7 * grid[o7 + 2]!;
+      g2 += w7 * grid[o7 + 3]!;
+      gradient[0] = g0;
+      gradient[1] = g1;
+      gradient[2] = g2;
     }
     return value;
   };

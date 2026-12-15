@@ -28,6 +28,8 @@ import { requireGeometryValue } from "../../test/engine/geometry/requireGeometry
 import { evaluate } from "./evaluate";
 import { evaluate1 } from "./evaluate1";
 import { evaluate1Conic } from "./evaluate1Conic";
+import { evaluate1ConicPrepared } from "./evaluate1ConicPrepared";
+import { prepare1Conic } from "./prepare1Conic";
 
 describe("demand-driven D0 and D1 conic evaluators", (): void => {
   test("evaluate1 matches evaluate bitwise on [r, r_s, r_phi] across all quarters and orientations", (): void => {
@@ -192,5 +194,74 @@ describe("demand-driven D0 and D1 conic evaluators", (): void => {
     assert.notEqual(flipped, surface);
     assert.equal(flipped.orientation, -surface.orientation);
     assert.strictEqual(solidSurfaceJet1.get(flipped), read1);
+  });
+
+  test("prepare1Conic hoists station-only setup out of per-phase evaluate1ConicPrepared calls with bitwise parity", (): void => {
+    const rawExtents: IAutoMovieViewSectionField.IStationJet[] = [
+      [14.2, 0.35, -0.04],
+      [11.8, -0.22, 0.03],
+      [13.5, 0.18, 0.01],
+      [10.9, -0.28, -0.02],
+    ];
+    const rawShoulders: IAutoMovieViewSectionField.IStationJet[] = [
+      [0.54, 0.015, -0.002],
+      [0.51, -0.01, 0.001],
+      [0.57, 0.02, -0.003],
+      [0.49, -0.008, 0.002],
+    ];
+    let extentReads: number = 0;
+    let shoulderReads: number = 0;
+    const countedExtents: readonly IAutoMovieViewSectionField.IStationJet[] =
+      new Proxy<IAutoMovieViewSectionField.IStationJet[]>(rawExtents, {
+        get(
+          target: IAutoMovieViewSectionField.IStationJet[],
+          prop: string | symbol,
+        ): unknown {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) extentReads += 1;
+          return Reflect.get(target, prop);
+        },
+      });
+    const countedShoulders: readonly IAutoMovieViewSectionField.IStationJet[] =
+      new Proxy<IAutoMovieViewSectionField.IStationJet[]>(rawShoulders, {
+        get(
+          target: IAutoMovieViewSectionField.IStationJet[],
+          prop: string | symbol,
+        ): unknown {
+          if (typeof prop === "string" && /^\d+$/.test(prop))
+            shoulderReads += 1;
+          return Reflect.get(target, prop);
+        },
+      });
+
+    const preparedConic: ReturnType<typeof prepare1Conic> = prepare1Conic(
+      countedExtents,
+      countedShoulders,
+    );
+    assert.ok(extentReads > 0 && shoulderReads > 0);
+    extentReads = 0;
+    shoulderReads = 0;
+
+    const fullPrepared: IAutoMovieViewSectionField.IPrepared =
+      requireGeometryValue(
+        AutoMovieCoreViewSectionField.prepare(rawExtents, rawShoulders),
+      );
+    for (let i: number = 0; i < 32; ++i) {
+      const phi: number = (2 * Math.PI * i) / 32;
+      const ray: IAutoMovieViewConic.IRay | null = AutoMovieCoreViewConic.read(
+        fullPrepared.geometry,
+        phi,
+      );
+      if (ray === null || ray.kind !== "conic") continue;
+      const fast: readonly [number, number, number] = requireGeometryValue(
+        evaluate1ConicPrepared(preparedConic, ray),
+      );
+      const ref: readonly [number, number, number] = requireGeometryValue(
+        evaluate1Conic(rawExtents, rawShoulders, ray),
+      );
+      for (let k: number = 0; k < 3; ++k) assert.ok(Object.is(fast[k], ref[k]));
+    }
+    // Zero re-reads of station inputs during all 32 per-phase evaluations.
+    assert.equal(extentReads, 0);
+    assert.equal(shoulderReads, 0);
   });
 });

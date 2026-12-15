@@ -66,40 +66,56 @@ export function prepareImplicitRegionIndex(
   // has no indices.
   let scanned: boolean = false;
   let regionTris: (Int32Array | null)[] = [];
+  let seamTris: Int32Array = new Int32Array(0);
   function scanTriangles(): void {
     scanned = true;
     if (indices === undefined || indices === null || indices.length < 3) {
       regionTris = new Array<Int32Array | null>(regionCount).fill(null);
+      seamTris = new Int32Array(0);
       return;
     }
     const vr: ArrayLike<number> = vertexRegions;
     const counts: Int32Array = new Int32Array(regionCount);
+    let seamTriCount: number = 0;
     for (let t: number = 0; t < indices.length; t += 3) {
       const a: number = indices[t]!;
       const b: number = indices[t + 1]!;
       const c: number = indices[t + 2]!;
-      if (vr[a]! >= 0 && vr[a] === vr[b] && vr[b] === vr[c])
-        counts[vr[a]!] = counts[vr[a]!]! + 1;
+      if (vr[a] === vr[b] && vr[b] === vr[c]) {
+        if (vr[a]! >= 0) counts[vr[a]!] = counts[vr[a]!]! + 1;
+      } else {
+        seamTriCount += 1;
+      }
     }
     const packed: Int32Array[] = Array.from(
       { length: regionCount },
       (_: unknown, r: number): Int32Array => new Int32Array(3 * counts[r]!),
     );
     const cursors: Int32Array = new Int32Array(regionCount);
+    const seams: Int32Array = new Int32Array(3 * seamTriCount);
+    let seamCursor: number = 0;
     for (let t: number = 0; t < indices.length; t += 3) {
       const a: number = indices[t]!;
       const b: number = indices[t + 1]!;
       const c: number = indices[t + 2]!;
-      if (vr[a]! >= 0 && vr[a] === vr[b] && vr[b] === vr[c]) {
-        const r: number = vr[a]!;
-        const at: number = cursors[r]!;
-        packed[r]![at] = a;
-        packed[r]![at + 1] = b;
-        packed[r]![at + 2] = c;
-        cursors[r] = at + 3;
+      if (vr[a] === vr[b] && vr[b] === vr[c]) {
+        if (vr[a]! >= 0) {
+          const r: number = vr[a]!;
+          const at: number = cursors[r]!;
+          packed[r]![at] = a;
+          packed[r]![at + 1] = b;
+          packed[r]![at + 2] = c;
+          cursors[r] = at + 3;
+        }
+      } else {
+        seams[seamCursor] = a;
+        seams[seamCursor + 1] = b;
+        seams[seamCursor + 2] = c;
+        seamCursor += 3;
       }
     }
     regionTris = packed;
+    seamTris = seams;
   }
   function regionTrisOf(r: number): Int32Array | null {
     if (!scanned) scanTriangles();
@@ -230,11 +246,11 @@ export function prepareImplicitRegionIndex(
         }
       }
     };
-    for (let t: number = 0; t < indices.length; t += 3) {
-      const a: number = indices[t]!;
-      const b: number = indices[t + 1]!;
-      const c: number = indices[t + 2]!;
-      if (vr[a] === vr[b] && vr[b] === vr[c]) continue;
+    if (!scanned) scanTriangles();
+    for (let t: number = 0; t < seamTris.length; t += 3) {
+      const a: number = seamTris[t]!;
+      const b: number = seamTris[t + 1]!;
+      const c: number = seamTris[t + 2]!;
       seamEdge(a, b);
       seamEdge(b, a);
       seamEdge(b, c);

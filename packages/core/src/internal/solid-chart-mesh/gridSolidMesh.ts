@@ -175,41 +175,44 @@ export function gridSolidMesh(
 
   // A quadrilateral's own first fundamental form: the least-squares linear map from its four chart points to their skin points about
   // their centroids, `J = (sum dX dC^T)(sum dC dC^T)^-1`, read as the shear and scale of `J^T J` over its first entry.
-  function point(id: number): readonly number[] | undefined {
-    return id < base
-      ? [
-          mesh.positions[3 * id]!,
-          mesh.positions[3 * id + 1]!,
-          mesh.positions[3 * id + 2]!,
-        ]
-      : samples.get(id)?.point;
-  }
+  const meshPositions: readonly number[] = mesh.positions;
   function local(
     ids: readonly number[],
     charts: readonly Readonly<AutoMovieVector2Tuple>[],
   ): IAutoMovieSolidMeshPlan.IMetric {
-    const skins: (readonly number[] | undefined)[] = ids.map(point);
-    if (
-      skins.some((x: readonly number[] | undefined): boolean => x === undefined)
-    )
-      return { shear: 0, scale: metric };
     const n: number = charts.length;
     let cu: number = 0;
     let cv: number = 0;
-    for (const c of charts) {
-      cu += c[0];
-      cv += c[1];
-    }
-    cu /= n;
-    cv /= n;
     let m0: number = 0;
     let m1: number = 0;
     let m2: number = 0;
-    for (const x of skins) {
-      m0 += x![0]!;
-      m1 += x![1]!;
-      m2 += x![2]!;
+    for (let k: number = 0; k < n; ++k) {
+      const id: number = ids[k]!;
+      let x0: number;
+      let x1: number;
+      let x2: number;
+      if (id < base) {
+        const off: number = 3 * id;
+        x0 = meshPositions[off]!;
+        x1 = meshPositions[off + 1]!;
+        x2 = meshPositions[off + 2]!;
+      } else {
+        const sample: IAutoMovieGridSolidMeshSample | undefined =
+          samples.get(id);
+        if (sample === undefined) return { shear: 0, scale: metric };
+        x0 = sample.point[0];
+        x1 = sample.point[1];
+        x2 = sample.point[2];
+      }
+      const c: Readonly<AutoMovieVector2Tuple> = charts[k]!;
+      cu += c[0];
+      cv += c[1];
+      m0 += x0;
+      m1 += x1;
+      m2 += x2;
     }
+    cu /= n;
+    cv /= n;
     m0 /= n;
     m1 /= n;
     m2 /= n;
@@ -229,13 +232,27 @@ export function gridSolidMesh(
       suu += du * du;
       suv += du * dv;
       svv += dv * dv;
-      const x: readonly number[] = skins[k]!;
-      xu0 += (x[0]! - m0) * du;
-      xv0 += (x[0]! - m0) * dv;
-      xu1 += (x[1]! - m1) * du;
-      xv1 += (x[1]! - m1) * dv;
-      xu2 += (x[2]! - m2) * du;
-      xv2 += (x[2]! - m2) * dv;
+      const id: number = ids[k]!;
+      let x0: number;
+      let x1: number;
+      let x2: number;
+      if (id < base) {
+        const off: number = 3 * id;
+        x0 = meshPositions[off]!;
+        x1 = meshPositions[off + 1]!;
+        x2 = meshPositions[off + 2]!;
+      } else {
+        const pt: AutoMovieVector3Tuple = samples.get(id)!.point;
+        x0 = pt[0];
+        x1 = pt[1];
+        x2 = pt[2];
+      }
+      xu0 += (x0 - m0) * du;
+      xv0 += (x0 - m0) * dv;
+      xu1 += (x1 - m1) * du;
+      xv1 += (x1 - m1) * dv;
+      xu2 += (x2 - m2) * du;
+      xv2 += (x2 - m2) * dv;
     }
     const det: number = suu * svv - suv * suv;
     if (det <= 0) return { shear: 0, scale: metric };
