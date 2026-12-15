@@ -16,29 +16,11 @@ export interface ICompiledChainSection {
   /** Start phase of each arc, radians. */
   readonly spanStart: Float64Array;
 
-  /** End phase of each arc, radians. */
-  readonly spanEnd: Float64Array;
-
-  /** Start control point u-coordinate of each arc, mm. */
-  readonly p0x: Float64Array;
-
-  /** Start control point v-coordinate of each arc, mm. */
-  readonly p0y: Float64Array;
-
-  /** Middle control point u-coordinate of each arc, mm. */
-  readonly ax: Float64Array;
-
-  /** Middle control point v-coordinate of each arc, mm. */
-  readonly ay: Float64Array;
-
-  /** End control point u-coordinate of each arc, mm. */
-  readonly p2x: Float64Array;
-
-  /** End control point v-coordinate of each arc, mm. */
-  readonly p2y: Float64Array;
-
-  /** Middle rational weight `w = rho / (1 - rho)` of each arc. */
-  readonly weight: Float64Array;
+  /**
+   * Contiguous per-arc solver parameters packed at stride 8 (64 bytes per arc):
+   * `[spanEnd, p0x, p0y, ax, ay, p2x, p2y, weight]`.
+   */
+  readonly arcs: Float64Array;
 
   /** `1` when join `j` has discontinuous curvature (`before !== after`), else `0`. */
   readonly sidedJoin: Uint8Array;

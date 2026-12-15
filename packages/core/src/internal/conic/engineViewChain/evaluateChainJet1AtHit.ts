@@ -12,7 +12,8 @@ export function evaluateChainJet1AtHit(
   out: Float64Array,
   offset: number,
 ): boolean {
-  const idx: number = CHAIN_RAY_HIT.index;
+  const data: Float64Array = pieces.data;
+  const base: number = CHAIN_RAY_HIT.index * 14;
   const t: number = CHAIN_RAY_HIT.t;
   const u: number = 1 - t;
 
@@ -20,8 +21,8 @@ export function evaluateChainJet1AtHit(
   const b0_t: number = -u + -u;
   const ut0: number = u * t;
   const ut_t: number = -t + u;
-  const wj0: number = pieces.w0[idx]!;
-  const wj1: number = pieces.w1[idx]!;
+  const wj0: number = data[base + 12]!;
+  const wj1: number = data[base + 13]!;
   const b1_0: number = 2 * (wj0 * ut0);
   const b1_s: number = 2 * (wj1 * ut0 + 0);
   const b1_t: number = 2 * (wj0 * ut_t);
@@ -32,12 +33,12 @@ export function evaluateChainJet1AtHit(
   const den_s: number = b1_s;
   const den_t: number = b0_t + b1_t + b2_t;
 
-  const p0x_0: number = pieces.p0x0[idx]!;
-  const p0x_1: number = pieces.p0x1[idx]!;
-  const ax_0: number = pieces.ax0[idx]!;
-  const ax_1: number = pieces.ax1[idx]!;
-  const p2x_0: number = pieces.p2x0[idx]!;
-  const p2x_1: number = pieces.p2x1[idx]!;
+  const p0x_0: number = data[base]!;
+  const p0x_1: number = data[base + 1]!;
+  const ax_0: number = data[base + 4]!;
+  const ax_1: number = data[base + 5]!;
+  const p2x_0: number = data[base + 8]!;
+  const p2x_1: number = data[base + 9]!;
 
   const nx0: number = b0_0 * p0x_0 + b1_0 * ax_0 + b2_0 * p2x_0;
   const nx_s: number =
@@ -47,12 +48,12 @@ export function evaluateChainJet1AtHit(
   const bx_s: number = (nx_s - bx0 * den_s) / den0;
   const bx_t: number = (nx_t - bx0 * den_t) / den0;
 
-  const p0y_0: number = pieces.p0y0[idx]!;
-  const p0y_1: number = pieces.p0y1[idx]!;
-  const ay_0: number = pieces.ay0[idx]!;
-  const ay_1: number = pieces.ay1[idx]!;
-  const p2y_0: number = pieces.p2y0[idx]!;
-  const p2y_1: number = pieces.p2y1[idx]!;
+  const p0y_0: number = data[base + 2]!;
+  const p0y_1: number = data[base + 3]!;
+  const ay_0: number = data[base + 6]!;
+  const ay_1: number = data[base + 7]!;
+  const p2y_0: number = data[base + 10]!;
+  const p2y_1: number = data[base + 11]!;
 
   const ny0: number = b0_0 * p0y_0 + b1_0 * ay_0 + b2_0 * p2y_0;
   const ny_s: number =

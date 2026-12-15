@@ -16,14 +16,16 @@ export function solveCompiledArcRay(
   dx: number,
   dy: number,
 ): boolean {
-  if (p > compiled.spanEnd[index]!) return false;
-  const p0x: number = compiled.p0x[index]!;
-  const p0y: number = compiled.p0y[index]!;
-  const ax: number = compiled.ax[index]!;
-  const ay: number = compiled.ay[index]!;
-  const p2x: number = compiled.p2x[index]!;
-  const p2y: number = compiled.p2y[index]!;
-  const w: number = compiled.weight[index]!;
+  const arcs: Float64Array = compiled.arcs;
+  const base: number = index << 3;
+  if (p > arcs[base]!) return false;
+  const p0x: number = arcs[base + 1]!;
+  const p0y: number = arcs[base + 2]!;
+  const ax: number = arcs[base + 3]!;
+  const ay: number = arcs[base + 4]!;
+  const p2x: number = arcs[base + 5]!;
+  const p2y: number = arcs[base + 6]!;
+  const w: number = arcs[base + 7]!;
 
   const alpha: number = dx * p0y - dy * p0x;
   const beta: number = dx * ay - dy * ax;

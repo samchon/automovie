@@ -6,11 +6,14 @@ import type {
 import { CHAIN_RAY_HIT } from "./CHAIN_RAY_HIT";
 import type { IChainFieldInput1 } from "./IChainFieldInput1";
 import type { IChainReading1 } from "./IChainReading1";
+import type { ICompiledChainSection } from "./ICompiledChainSection";
 import type { IPreparedChainJet1 } from "./IPreparedChainJet1";
 import { evaluateChainJet1AtHit } from "./evaluateChainJet1AtHit";
+import { locateCompiledArc } from "./locateCompiledArc";
 import { prepareChainJet1 } from "./prepareChainJet1";
-import { solveChainRay } from "./solveChainRay";
+import { solveCompiledArcRay } from "./solveCompiledArcRay";
 
+const TWO_PI: number = 2 * Math.PI;
 const JET1_SCRATCH: Float64Array = new Float64Array(3);
 
 /**
@@ -33,10 +36,21 @@ export function jet1(
   > = prepareChainJet1(input);
   if (!prepared.success) return prepared;
   const pieces: IPreparedChainJet1 = prepared.value;
+  const compiled: ICompiledChainSection = pieces.compiled;
+  const first: number = compiled.first;
+  const count: number = compiled.count;
+  const spanStart: Float64Array = compiled.spanStart;
+  let cursor: number = 0;
+
   const value: (phi: number) => IChainReading1 | null = (
     phi: number,
   ): IChainReading1 | null => {
-    if (!solveChainRay(pieces.compiled, phi)) return null;
+    let offset: number = (phi - first) % TWO_PI;
+    if (offset < 0) offset += TWO_PI;
+    const p: number = first + offset;
+    cursor = locateCompiledArc(spanStart, count, p, cursor);
+    if (!solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p)))
+      return null;
     if (!evaluateChainJet1AtHit(pieces, JET1_SCRATCH, 0)) return null;
     return {
       point: [CHAIN_RAY_HIT.x, CHAIN_RAY_HIT.y],

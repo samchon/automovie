@@ -3,6 +3,7 @@ import type { IAutoMovieViewChain } from "@automovie/interface";
 import { CHAIN_RAY_HIT } from "./CHAIN_RAY_HIT";
 import type { ICompiledChainSection } from "./ICompiledChainSection";
 import { compileChainSection } from "./compileChainSection";
+import { locateCompiledArc } from "./locateCompiledArc";
 import { solveCompiledArcRay } from "./solveCompiledArcRay";
 
 const TWO_PI: number = 2 * Math.PI;
@@ -44,32 +45,8 @@ export function ringPoints(
     if (offset < 0) offset += TWO_PI;
     const p: number = first + offset;
 
-    // Fast O(1) cursor check for monotone rings; binary-search fallback otherwise.
-    let index: number = cursor;
-    if (
-      !(
-        spanStart[index]! <= p &&
-        (index + 1 === count || p < spanStart[index + 1]!)
-      )
-    ) {
-      if (
-        index + 1 < count &&
-        spanStart[index + 1]! <= p &&
-        (index + 2 === count || p < spanStart[index + 2]!)
-      ) {
-        index += 1;
-      } else {
-        let lo: number = 0;
-        let hi: number = count - 1;
-        while (lo < hi) {
-          const mid: number = (lo + hi + 1) >> 1;
-          if (spanStart[mid]! <= p) lo = mid;
-          else hi = mid - 1;
-        }
-        index = lo;
-      }
-      cursor = index;
-    }
+    const index: number = locateCompiledArc(spanStart, count, p, cursor);
+    cursor = index;
 
     if (!solveCompiledArcRay(compiled, index, p, cosPhi[i]!, sinPhi[i]!))
       return false;

@@ -565,4 +565,124 @@ describe("engineViewChain D0/D1/D2 kernels", (): void => {
     assert.equal(lowReads, lowAfterD2Prepare);
     assert.equal(highReads, highAfterD2Prepare);
   });
+
+  test("compileChainField matches of fault diagnostics and monotone cursors agree across ascending, descending, and wrapped queries", (): void => {
+    const base: IAutoMovieViewChain.IFieldInput = makeAsymmetricInput();
+    const cases: readonly IAutoMovieViewChain.IFieldInput[] = [
+      { ...base, points: base.points.slice(0, 2) },
+      { ...base, points: [[constant(0), constant(0)], ...base.points.slice(1)] },
+      {
+        ...base,
+        tangents: [[constant(0), constant(0)], ...base.tangents.slice(1)],
+      },
+      { ...base, shoulders: [constant(1), ...base.shoulders.slice(1)] },
+      {
+        ...base,
+        points: [base.points[0]!, base.points[3]!, base.points[2]!, base.points[1]!],
+      },
+      {
+        ...base,
+        tangents: [
+          [constant(0), constant(1)],
+          [constant(0), constant(1)],
+          ...base.tangents.slice(2),
+        ],
+      },
+      {
+        ...base,
+        tangents: [
+          [constant(0), constant(-1)],
+          ...base.tangents.slice(1),
+        ],
+      },
+    ];
+    for (const bad of cases) {
+      const refFault: string | null = of(primal(bad)).fault;
+      assert.ok(refFault !== null);
+      const r1: ReturnType<typeof jet1> = jet1(bad);
+      const r2: ReturnType<typeof jets> = jets(bad);
+      assert.equal(r1.success, false);
+      assert.equal(r2.success, false);
+      if (!r1.success) assert.equal(readGeometryFailureReason(r1), refFault);
+      if (!r2.success) assert.equal(readGeometryFailureReason(r2), refFault);
+    }
+
+    // Compare ascending, descending, wrapped, and join queries on asymmetric chain.
+    const d1Asc: ReturnType<typeof jet1> = jet1(base);
+    const d1Desc: ReturnType<typeof jet1> = jet1(base);
+    const d1Into: ReturnType<typeof jet1Into> = jet1Into(base);
+    const d2Asc: ReturnType<typeof jets> = jets(base);
+    const d2Desc: ReturnType<typeof jets> = jets(base);
+    if (
+      !d1Asc.success ||
+      !d1Desc.success ||
+      !d1Into.success ||
+      !d2Asc.success ||
+      !d2Desc.success
+    ) {
+      return assert.fail("expected asymmetric chain to prepare cleanly");
+    }
+    const phases: readonly number[] = [
+      -6.1, 0, 0.31, 1.45, 2.7, 3.14, 4.9, 6.2, 8.15,
+    ];
+    const scratch: Float64Array = new Float64Array(5);
+    const ascR2: IAutoMovieViewChain.IReading[] = phases.map(
+      (phi: number): IAutoMovieViewChain.IReading => d2Asc.value(phi)!,
+    );
+    const ascR1: IChainReading1[] = phases.map(
+      (phi: number): IChainReading1 => d1Asc.value(phi)!,
+    );
+    for (let i: number = phases.length - 1; i >= 0; --i) {
+      const phi: number = phases[i]!;
+      const rev2: IAutoMovieViewChain.IReading | null = d2Desc.value(phi);
+      const rev1: IChainReading1 | null = d1Desc.value(phi);
+      assert.ok(rev2 !== null && rev1 !== null);
+      assert.equal(d1Into.value(phi, scratch, 0), true);
+      assert.deepEqual(rev2, ascR2[i]);
+      assert.deepEqual(rev1, ascR1[i]);
+      assert.equal(Object.is(scratch[0], rev2.point[0]), true);
+      assert.equal(Object.is(scratch[1], rev2.point[1]), true);
+      for (let k: number = 0; k < 3; ++k) {
+        assert.equal(Object.is(rev1.radial[k], rev2.radial[k]), true);
+        assert.equal(Object.is(scratch[2 + k], rev2.radial[k]), true);
+      }
+    }
+
+    // Non-station-only jet input (non-zero [2]/[4]/[5] phase coupling) must route
+    // through the full 6-component AD fallback cleanly without throwing or NaN.
+    const coupled: IAutoMovieViewChain.IFieldInput = {
+      ...base,
+      points: [
+        [
+          [4.2, 0.8, 0.05, -0.3, 0.01, -0.02],
+          [0.1, 0.05, 0, 0.02, 0, 0],
+        ],
+        ...base.points.slice(1),
+      ],
+    };
+    const d2Coupled: ReturnType<typeof jets> = jets(coupled);
+    if (!d2Coupled.success)
+      return assert.fail(readGeometryFailureReason(d2Coupled));
+    for (const phi of [0.25, 1.8, 4.1]) {
+      const reading: IAutoMovieViewChain.IReading | null =
+        d2Coupled.value(phi);
+      assert.ok(reading !== null);
+      for (let k: number = 0; k < 6; ++k) {
+        assert.equal(Number.isFinite(reading.radial[k]), true);
+      }
+    }
+    // Coupled phase derivative on arc 0 changes dR/dphi at phi = 0.25 relative to uncoupled.
+    const uncoupledAt025: IAutoMovieViewChain.IReading | null =
+      d2Asc.value(0.25);
+    const coupledAt025: IAutoMovieViewChain.IReading | null =
+      d2Coupled.value(0.25);
+    assert.ok(uncoupledAt025 !== null && coupledAt025 !== null);
+    assert.equal(
+      Object.is(coupledAt025.radial[0], uncoupledAt025.radial[0]),
+      true,
+    );
+    assert.ok(
+      Math.abs(coupledAt025.radial[2] - uncoupledAt025.radial[2]) > 1e-4,
+    );
+  });
 });

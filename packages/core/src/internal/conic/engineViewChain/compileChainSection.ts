@@ -19,26 +19,20 @@ export function compileChainSection(
   if (count === 0) return null;
   const joins: IAutoMovieViewChain.IJoin[] = section.joins;
   const spanStart: Float64Array = new Float64Array(count);
-  const spanEnd: Float64Array = new Float64Array(count);
-  const p0x: Float64Array = new Float64Array(count);
-  const p0y: Float64Array = new Float64Array(count);
-  const ax: Float64Array = new Float64Array(count);
-  const ay: Float64Array = new Float64Array(count);
-  const p2x: Float64Array = new Float64Array(count);
-  const p2y: Float64Array = new Float64Array(count);
-  const weight: Float64Array = new Float64Array(count);
+  const packedArcs: Float64Array = new Float64Array(count << 3);
   const sidedJoin: Uint8Array = new Uint8Array(count);
   for (let i: number = 0; i < count; ++i) {
     const arc: IAutoMovieViewChain.IArc = arcs[i]!;
+    const base: number = i << 3;
     spanStart[i] = arc.span[0];
-    spanEnd[i] = arc.span[1];
-    p0x[i] = arc.start[0];
-    p0y[i] = arc.start[1];
-    ax[i] = arc.control[0];
-    ay[i] = arc.control[1];
-    p2x[i] = arc.end[0];
-    p2y[i] = arc.end[1];
-    weight[i] = arc.weight;
+    packedArcs[base] = arc.span[1];
+    packedArcs[base + 1] = arc.start[0];
+    packedArcs[base + 2] = arc.start[1];
+    packedArcs[base + 3] = arc.control[0];
+    packedArcs[base + 4] = arc.control[1];
+    packedArcs[base + 5] = arc.end[0];
+    packedArcs[base + 6] = arc.end[1];
+    packedArcs[base + 7] = arc.weight;
     const join: IAutoMovieViewChain.IJoin | undefined = joins[i];
     sidedJoin[i] = join !== undefined && join.before !== join.after ? 1 : 0;
   }
@@ -46,14 +40,7 @@ export function compileChainSection(
     count,
     first: spanStart[0]!,
     spanStart,
-    spanEnd,
-    p0x,
-    p0y,
-    ax,
-    ay,
-    p2x,
-    p2y,
-    weight,
+    arcs: packedArcs,
     sidedJoin,
   };
   COMPILED_CHAIN_SECTIONS.set(section, compiled);
