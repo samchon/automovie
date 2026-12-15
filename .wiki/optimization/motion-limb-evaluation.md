@@ -165,6 +165,19 @@ The [admission regression](../../packages/motions/src/internal/limb-chain-placem
 requires three bindings for 66 exact reads while the same goal object
 alternates reachable and unreachable positions.
 
+### Integrated limb check
+
+The 13-file Vitest run at `dd63788806` ended at `a15ce00c3f` with 56 of
+57 tests passing. No assigned source or test changed during this run.
+The redirected placement, acquisition speed and attachment work counts
+passed. The remaining assertion at
+[the public scene's mark](../../packages/motions/src/striking/AutoMovieMotionHumanStrike.kick.test.ts#L168)
+compares the displayed material point with the original site to 5 mm. The
+goal supplied to IK already contains a seeded offset of 7.983971698 mm.
+The display matches that input to roundoff. Reconcile the target contract at
+its owner before claiming scene parity. The 237.66 s run spent 78% in
+transformation and 17% in imports. It does not establish a real-time rate.
+
 ## Verification still due
 
 - Check [mirrored source counts and placement changes](../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb.test.ts), [the ankle bracket](../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbFit.test.ts), [fixed wrist acceptance](../../packages/motions/src/internal/hand-kinematics/prepareFitHumanFixedWrist.test.ts). The [curve checks](../../packages/motions/src/internal/reach/prepareStrikePosition.test.ts) passed at `aa3bd4c174` and need repeating against the new placement.
