@@ -7,7 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieCoreGeometry, AutoMovieCoreMetaball } from "../index";
+import { AutoMovieCoreGeometry } from "./AutoMovieCoreGeometry";
+import { AutoMovieCoreMetaball } from "./AutoMovieCoreMetaball";
 
 function ball(
   id: string,

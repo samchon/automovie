@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { throwsError } from "@automovie/config";
-import { AutoMovieCoreMeshCrossingQuery } from "../index";
+import { AutoMovieCoreMeshCrossingQuery } from "./AutoMovieCoreMeshCrossingQuery";
 import type { IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interface";
 
 
