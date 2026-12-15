@@ -3,6 +3,7 @@ import { test } from "vitest";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
+  IAutoMovieConvexSpaceCell,
   IAutoMovieFluidDomain,
 } from "@automovie/interface";
 
@@ -75,6 +76,32 @@ function lattice(bed: number[]): IAutoMovieFluidDomain {
 test("accepts every bed centre inside the basin or a descendant", () => {
   // Centres at x = 0.5, 1.5, 2.5; the third stands in the niche.
   assert.equal(strayCell({ environment: house, space: "basin", domain: lattice([0, 0, 0]) }), null);
+});
+
+test("binds the basin once per scan and skips unused descendants", (): void => {
+  const basin: IAutoMovieBuiltSpace = room("basin", null, 0, 64);
+  const niche: IAutoMovieBuiltSpace = room("niche", "basin", 64, 65);
+  const environment: IAutoMovieBuiltEnvironment = { ...house, spaces: [basin, niche] };
+  const domain: IAutoMovieFluidDomain = lattice(new Array<number>(64).fill(0));
+  let reads: number = 0;
+  for (const space of environment.spaces) {
+    const cell: IAutoMovieConvexSpaceCell = space.cells[0]!;
+    space.cells[0] = {
+      id: cell.id,
+      get planes(): IAutoMovieConvexSpaceCell["planes"] {
+        ++reads;
+        return cell.planes;
+      },
+    };
+  }
+  assert.equal(strayCell({ environment, space: basin.id, domain }), null);
+  assert.equal(reads, 1);
+  basin.cells[0]!.planes[0]!.offset = 62;
+  reads = 0;
+  assert.deepEqual(strayCell({ environment, space: basin.id, domain }), {
+    x: 62.5, y: 0, z: 1,
+  });
+  assert.equal(reads, 2);
 });
 
 test("returns the first bed centre outside the subtree in row-major order", () => {

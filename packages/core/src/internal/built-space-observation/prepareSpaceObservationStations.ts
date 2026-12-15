@@ -12,6 +12,9 @@ import {
   builtSpaceStatesVolume,
 } from "../built-space-volume/builtSpaceStatesVolume";
 import {
+  prepareBuiltSpaceContainment,
+} from "../built-space-volume/prepareBuiltSpaceContainment";
+import {
   readBuiltSpaceVolumeBounds,
 } from "../built-space-volume/readBuiltSpaceVolumeBounds";
 import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
@@ -85,12 +88,13 @@ export function prepareSpaceObservationStations(
   if (builtSpaceStatesVolume(space) === false) return [];
   const obstacles: readonly IAutoMovieSubjectBox[] = options.obstacles ?? [];
   const bounds: IAutoMovieSubjectBox | null = readBuiltSpaceVolumeBounds(space);
+  const contains: (point: IAutoMovieVector3) => boolean = prepareBuiltSpaceContainment(space);
   const interior: IAutoMovieVector3 | null =
-    bounds === null ? null : interiorCentre(space, bounds);
+    bounds === null ? null : interiorCentre(space, bounds, contains);
   const anchor: IAutoMovieVector3 | null =
     bounds === null || interior === null
       ? null
-      : readingAnchor(space, bounds, interior);
+      : readingAnchor(contains, bounds, interior);
   // The centre eye is the anchor itself or nothing: moving it would leave the
   // stated reading height or the point every station aims at.
   const centre: IAutoMovieVector3 | null =
@@ -98,6 +102,7 @@ export function prepareSpaceObservationStations(
       ? null
       : observationEye({
           space,
+          contains,
           obstacles,
           from: anchor,
           to: anchor,
@@ -110,6 +115,7 @@ export function prepareSpaceObservationStations(
   ): IStationPose {
     const eye: IAutoMovieVector3 | null = observationEye({
       space,
+      contains,
       obstacles,
       from,
       to,

@@ -10,9 +10,6 @@ import type { IInterval } from "../built-space-slice/IInterval";
 import {
   builtSpaceSliceBoundary,
 } from "../built-space-slice/builtSpaceSliceBoundary";
-import {
-  builtSpaceContainsPoint,
-} from "../built-space-volume/builtSpaceContainsPoint";
 import { BOUNDARY_CLEARANCE_METERS } from "./BOUNDARY_CLEARANCE_METERS";
 import type { IObservationEyeProps } from "./IObservationEyeProps";
 import { OBSTACLE_CLEARANCE_METERS } from "./OBSTACLE_CLEARANCE_METERS";
@@ -37,7 +34,7 @@ import { roundedBox } from "./roundedBox";
  *
  * The answer is closed-form, not sampled. Along the segment, containment
  * changes only where the segment crosses the section boundary, so the
- * crossings cut it into spans that builtSpaceContainsPoint judges at their
+ * crossings cut it into spans that the prepared query judges at their
  * middles. The points nearer than a clearance to a boundary segment or to an
  * obstacle's plan rectangle form one open interval each, the segment's
  * intersection with that shape's rounded expansion. The eye is the least
@@ -96,13 +93,13 @@ export function observationEye(
   ].sort((left: number, right: number): number => left - right);
   const spans: IInterval[] = [];
   if (reach === 0) {
-    if (builtSpaceContainsPoint(props.space, from))
+    if (props.contains(from))
       spans.push({ lo: 0, hi: 0 });
   } else
     for (let index: number = 0; index + 1 < cuts.length; ++index) {
       const lo: number = cuts[index]!;
       const hi: number = cuts[index + 1]!;
-      if (hi > lo && builtSpaceContainsPoint(props.space, at((lo + hi) / 2)))
+      if (hi > lo && props.contains(at((lo + hi) / 2)))
         spans.push({ lo, hi });
     }
 

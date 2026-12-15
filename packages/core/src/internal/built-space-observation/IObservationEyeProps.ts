@@ -9,6 +9,9 @@ export interface IObservationEyeProps {
   /** The world volume that must contain the eye. */
   space: IAutoMovieBuiltSpace;
 
+  /** The containment query shared by this space's stations. */
+  contains: (point: IAutoMovieVector3) => boolean;
+
   /** World boxes that can block the eye at its height. */
   obstacles?: readonly IAutoMovieSubjectBox[];
 

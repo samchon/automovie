@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieBuiltSpace } from "@automovie/interface";
 
-import { EYE_HEIGHT_METERS } from "./EYE_HEIGHT_METERS";
+import { prepareBuiltSpaceContainment } from "../built-space-volume/prepareBuiltSpaceContainment";
 import { readingAnchor } from "./readingAnchor";
 
 describe("readingAnchor", (): void => {
@@ -22,14 +22,14 @@ describe("readingAnchor", (): void => {
       ],
     };
     // Floor at y = 1, ceiling at y = 4 (height 3 m, half 1.5 m): min(EYE_HEIGHT_METERS, 1.5).
-    const tallAnchor = readingAnchor(
-      tallRoom,
+    const tallAnchor: ReturnType<typeof readingAnchor> = readingAnchor(
+      prepareBuiltSpaceContainment(tallRoom),
       { min: { x: 0, y: 1, z: 0 }, max: { x: 4, y: 4, z: 4 } },
       { x: 2, y: 2.5, z: 2 },
     );
     assert.deepEqual(tallAnchor, {
       x: 2,
-      y: 1 + Math.min(EYE_HEIGHT_METERS, 1.5),
+      y: 2.5,
       z: 2,
     });
 
@@ -48,8 +48,8 @@ describe("readingAnchor", (): void => {
         },
       ],
     };
-    const fallback = readingAnchor(
-      slopedAttic,
+    const fallback: ReturnType<typeof readingAnchor> = readingAnchor(
+      prepareBuiltSpaceContainment(slopedAttic),
       { min: { x: 0, y: 0, z: 0 }, max: { x: 3, y: 3, z: 3 } },
       { x: 1, y: 0.5, z: 0 },
     );
