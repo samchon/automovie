@@ -380,9 +380,8 @@ export function solidJoinCompose(
   }
 
   /**
-   * Build both ribbons at the cached rail, reusing transient construction
-   * caches only while construction is active and always returning unaliased
-   * ribbon and rail copies to callers.
+   * Admission and normal checks only read the column. Keep its tuples here
+   * and copy them once when a caller requests a public column.
    */
   const column: IAutoMovieSolidJoin.IJoin["column"] = (
     t: number,
@@ -390,13 +389,13 @@ export function solidJoinCompose(
     if (activeScope.active) {
       const cached: ReturnType<IAutoMovieSolidJoin.IJoin["column"]> | undefined =
         activeScope.columns.get(t);
-      if (cached !== undefined) return cloneColumnResult(cached);
+      if (cached !== undefined) return cached;
     }
     const jets: ISolidRailExplainJets = { part: null, host: null };
     const sampled = readRail(t, jets);
     if (!sampled.success) {
       if (activeScope.active) activeScope.columns.set(t, sampled);
-      return cloneColumnResult(sampled);
+      return sampled;
     }
     const r = sampled.value;
     if (r === null) {
@@ -405,7 +404,7 @@ export function solidJoinCompose(
         value: null,
       };
       if (activeScope.active) activeScope.columns.set(t, empty);
-      return cloneColumnResult(empty);
+      return empty;
     }
     const ribbons =
       profiler === undefined
@@ -434,11 +433,8 @@ export function solidJoinCompose(
             ...ribbons,
             warnings: [...sampled.warnings, ...(ribbons.warnings ?? [])],
           };
-    if (activeScope.active) {
-      activeScope.columns.set(t, out);
-      return cloneColumnResult(out);
-    }
-    return cloneColumnResult(out);
+    if (activeScope.active) activeScope.columns.set(t, out);
+    return out;
   };
 
   /** Read the host rail loop at uniform curve parameters from the seed. */
@@ -663,7 +659,7 @@ export function solidJoinCompose(
       continuity: "G2",
       rail,
       explain,
-      column,
+      column: (t: number) => cloneColumnResult(column(t)),
       loop,
       widths,
     },
