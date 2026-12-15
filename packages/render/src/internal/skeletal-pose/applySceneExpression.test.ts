@@ -199,11 +199,13 @@ describe("applySceneExpression", (): void => {
     assert.deepEqual(mesh.morphTargetInfluences, [0.6, 0.8]);
   });
 
-  test("ignores non-integer, negative, and prototype dictionary keys without corrupting influences", (): void => {
+  test("ignores non-integer, negative, out-of-range, and 32-bit-overflow dictionary indices without corrupting influences", (): void => {
     const mesh: THREE.Mesh = new THREE.Mesh();
     mesh.morphTargetDictionary = {
       jawOpen: Number.NaN,
-      mouthSmileLeft: -1,
+      mouthSmileLeft: 4_294_967_296,
+      browDownLeft: 2_147_483_648,
+      cheekPuff: -1,
       browInnerUp: 1.5,
       custom: 0,
     };
@@ -217,7 +219,8 @@ describe("applySceneExpression", (): void => {
       undefined,
       new THREE.Group().add(mesh),
     );
-    // Neither NaN (must not truncate to 0), -1, nor 1.5 may overwrite influences[0..1].
+    // Neither NaN, 2^32 (must not wrap to 0), 2^31 (must not turn negative), -1, nor 1.5 may alter influences[0..1].
     assert.deepEqual(mesh.morphTargetInfluences, [0.42, 0.55]);
+    assert.equal(Object.keys(mesh.morphTargetInfluences).length, 2);
   });
 });

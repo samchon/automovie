@@ -8,7 +8,7 @@ interface ICompiledMorphDictionary {
   readonly values: readonly number[];
   readonly exact: Map<string, number>;
   readonly folded: Map<string, number>;
-  readonly sinkIndices: Int32Array;
+  readonly sinkIndices: readonly number[];
 }
 
 const COMPILED_DICTIONARIES: WeakMap<
@@ -69,7 +69,7 @@ function compileMorphDictionary(
     values,
     exact,
     folded,
-    sinkIndices: Int32Array.from(matched),
+    sinkIndices: matched,
   };
   COMPILED_DICTIONARIES.set(dictionary, compiled);
   return compiled;
