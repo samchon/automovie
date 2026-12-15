@@ -14,6 +14,7 @@ import { humanNailSink } from "../../digit/nail/humanNailSink";
 import { humanNailStep } from "../../digit/nail/humanNailStep";
 import type { IHumanNailFoldParams } from "./IHumanNailFoldParams";
 import type { IHumanNailPlateParams } from "./IHumanNailPlateParams";
+import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import type { IHumanNailSolverParams } from "./IHumanNailSolverParams";
 import { applyHumanNailBed } from "./applyHumanNailBed";
 import { buildHumanNail } from "./buildHumanNail";
@@ -282,6 +283,165 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     );
     assert.ok(corrected.readings.roll < -0.05);
     assert.ok(corrected.frame.dorsal[1] > tilted.dorsal[1]);
+  });
+
+  test("grid-accelerated reader matches grid-free bilinear skin and falls back cleanly on mismatched grids", (): void => {
+    const analytic: IAutoMovieHumanNail.ISkin = syntheticDigitSkin(
+      18,
+      8,
+      8,
+      6,
+    );
+    const rows: number = 61;
+    const phaseSamples: number = 144;
+    const first: number = analytic.first;
+    const pitch: number = (analytic.tip - first) / (rows - 1);
+    const twoPi: number = 2 * Math.PI;
+    const net: Float64Array = new Float64Array(rows * phaseSamples * 3);
+    for (let i: number = 0; i < rows; ++i) {
+      const s: number = i === rows - 1 ? analytic.tip : first + pitch * i;
+      const rowBase: number = i * phaseSamples;
+      for (let j: number = 0; j < phaseSamples; ++j) {
+        const pt: readonly [number, number, number] = analytic.point(
+          s,
+          (twoPi * j) / phaseSamples,
+        );
+        const off: number = (rowBase + j) * 3;
+        net[off] = pt[0];
+        net[off + 1] = pt[1];
+        net[off + 2] = pt[2];
+      }
+    }
+    const grid: IHumanNailSkinGrid = {
+      net,
+      rows,
+      phaseSamples,
+      first,
+      pitch,
+    };
+    let baselineCalls: number = 0;
+    let fastCalls: number = 0;
+    function makeBilinearSkin(onCall: () => void): IAutoMovieHumanNail.ISkin {
+      return {
+        first,
+        tip: analytic.tip,
+        point(station: number, phase: number): AutoMovieVector3Tuple {
+          onCall();
+          const rawA: number = (station - first) / pitch;
+          const a: number = rawA < 0 ? 0 : rawA > rows - 1 ? rows - 1 : rawA;
+          const i: number = a >= rows - 1 ? rows - 2 : Math.floor(a);
+          const s: number = a - i;
+          const invS: number = 1 - s;
+          const turn: number = phase / twoPi;
+          const b: number = (turn - Math.floor(turn)) * phaseSamples;
+          const bFloor: number = Math.floor(b);
+          const j: number = bFloor % phaseSamples;
+          const jNext: number = j + 1 === phaseSamples ? 0 : j + 1;
+          const t: number = b - bFloor;
+          const invT: number = 1 - t;
+          const row0: number = i * phaseSamples;
+          const row1: number = row0 + phaseSamples;
+          const pOff: number = (row0 + j) * 3;
+          const qOff: number = (row0 + jNext) * 3;
+          const rOff: number = (row1 + j) * 3;
+          const wOff: number = (row1 + jNext) * 3;
+          return [
+            invS * (invT * net[pOff]! + t * net[qOff]!) +
+              s * (invT * net[rOff]! + t * net[wOff]!),
+            invS * (invT * net[pOff + 1]! + t * net[qOff + 1]!) +
+              s * (invT * net[rOff + 1]! + t * net[wOff + 1]!),
+            invS * (invT * net[pOff + 2]! + t * net[qOff + 2]!) +
+              s * (invT * net[rOff + 2]! + t * net[wOff + 2]!),
+          ];
+        },
+      };
+    }
+    const tilt: number = (8 * Math.PI) / 180;
+    const frame: IAutoMovieHumanNail.IFrame = {
+      origin: [0, 0, 0],
+      distal: [1, 0, 0],
+      dorsal: [0, Math.cos(tilt), Math.sin(tilt)],
+    };
+    const baseline: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.base",
+      "nailbed.base",
+      frame,
+      makeBilinearSkin((): void => {
+        ++baselineCalls;
+      }),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+    );
+    const accelerated: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.fast",
+      "nailbed.fast",
+      frame,
+      makeBilinearSkin((): void => {
+        ++fastCalls;
+      }),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+      grid,
+    );
+
+    assert.ok(baselineCalls > 10_000);
+    assert.ok(
+      fastCalls <= 2,
+      `expected grid fast path to bypass skin.point in createReader, got ${fastCalls}`,
+    );
+    assert.ok(nclose(accelerated.readings.breadth, baseline.readings.breadth, 1e-6));
+    assert.ok(nclose(accelerated.readings.width, baseline.readings.width, 1e-6));
+    assert.ok(nclose(accelerated.readings.roll, baseline.readings.roll, 1e-6));
+    assert.ok(nclose(accelerated.readings.pitch, baseline.readings.pitch, 1e-6));
+    assert.ok(nclose(accelerated.readings.misfit, baseline.readings.misfit, 1e-6));
+    assert.ok(
+      nclose(accelerated.readings.objective, baseline.readings.objective, 1e-6),
+    );
+    assert.equal(
+      accelerated.readings.levelling.length,
+      baseline.readings.levelling.length,
+    );
+    for (let k: number = 0; k < baseline.readings.levelling.length; ++k) {
+      assert.ok(
+        nclose(
+          accelerated.readings.levelling[k]![0],
+          baseline.readings.levelling[k]![0],
+          1e-12,
+        ),
+      );
+      assert.ok(
+        nclose(
+          accelerated.readings.levelling[k]![1],
+          baseline.readings.levelling[k]![1],
+          1e-6,
+        ),
+      );
+    }
+    assert.equal(accelerated.bed.heights.length, baseline.bed.heights.length);
+    for (let k: number = 0; k < baseline.bed.heights.length; ++k) {
+      assert.ok(
+        nclose(accelerated.bed.heights[k]!, baseline.bed.heights[k]!, 1e-5),
+      );
+    }
+
+    // Mismatched grid descriptor must fall back silently to skin.point bisection.
+    const mismatched: IHumanNailSkinGrid = { ...grid, first: first + 2 };
+    const fallback: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.fallback",
+      "nailbed.fallback",
+      frame,
+      makeBilinearSkin((): void => {}),
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      SYNTHETIC_SOLVER,
+      mismatched,
+    );
+    assert.ok(nclose(fallback.readings.roll, baseline.readings.roll, 1e-12));
   });
 
   test("applyHumanNailBed attaches reliefs and scales polar cap rings for close-up strips", () => {

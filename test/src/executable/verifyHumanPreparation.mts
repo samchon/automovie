@@ -53,6 +53,14 @@ const STAGE_PREFIX: string = "human.skin.stage ";
 /** Cap non-stage diagnostic stderr lines retained per child run. */
 const MAX_STDERR_LINES: number = 64;
 
+/** Opt-in preparation profiling switches isolated per child invocation. */
+const PROFILE_ENV_KEYS: readonly string[] = [
+  "AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE",
+  "AUTOMOVIE_HUMAN_REALIZATION_PROFILE",
+  "AUTOMOVIE_HUMAN_SKIN_PROFILE",
+  "AUTOMOVIE_HUMAN_WORKER_PROFILE",
+];
+
 interface IEsbuildOnLoadArgs {
   readonly path: string;
 }
@@ -491,6 +499,37 @@ function archiveTrailerSha256(bytes: Uint8Array): string | null {
 /** Format any thrown value as a single diagnostic message. */
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.stack ?? error.message : String(error);
+}
+
+/**
+ * Run `fn` with all opt-in preparation profiling environment variables cleared
+ * except explicit `overrides`, restoring every original value in `finally` so
+ * pre-existing parent environment switches never leak into `cold-w4` or
+ * unintended parity runs.
+ */
+async function withProfileEnv<T>(
+  overrides: Readonly<Record<string, string | undefined>>,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const saved: Map<string, string | undefined> = new Map<
+    string,
+    string | undefined
+  >();
+  for (const key of PROFILE_ENV_KEYS) {
+    saved.set(key, process.env[key]);
+    delete process.env[key];
+  }
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value !== undefined) process.env[key] = value;
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const [key, value] of saved) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 }
 
 /** Locate the first byte offset where two archive buffers diverge. */
@@ -1258,18 +1297,18 @@ async function main(): Promise<void> {
           );
 
         const prepareStart: number = performance.now();
-        const prepareReply: IHttpReply = await coldServer.request(
-          "POST",
-          prepareRoute,
-          {
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              version: versionTag,
-              identity: specIdentity,
-              entry: CACHE_SHIM_ENTRY,
-              spec: wireSpec,
+        const prepareReply: IHttpReply = await withProfileEnv(
+          {},
+          (): Promise<IHttpReply> =>
+            coldServer.request("POST", prepareRoute, {
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                version: versionTag,
+                identity: specIdentity,
+                entry: CACHE_SHIM_ENTRY,
+                spec: wireSpec,
+              }),
             }),
-          },
         );
         prepareHostMs = roundMs(performance.now() - prepareStart);
         if (prepareReply.status !== 200)
@@ -1760,36 +1799,36 @@ async function main(): Promise<void> {
       // Enable opt-in construction, core realization, and skin/archive
       // sub-stage profiling only on the existing 0-worker parity run, and
       // enable CLI contact worker pool profiling only on the existing 1-worker
-      // parity run, so cold-w4 stays untouched and 0/1/N byte equality proves
-      // profiling changes zero archive bytes.
+      // parity run, while clearing all four switches on every other run so
+      // cold-w4 stays untouched and 0/1/N byte equality proves profiling
+      // changes zero archive bytes.
       const enableConstructionProfile: boolean = workers === 0;
       const enableWorkerProfile: boolean = workers === 1;
-      const previousProfileEnv: string | undefined =
-        process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE;
-      const previousSkinProfileEnv: string | undefined =
-        process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE;
-      const previousWorkerProfileEnv: string | undefined =
-        process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE;
-      if (enableConstructionProfile) {
-        process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE = "1";
-        process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE = "1";
-      }
-      if (enableWorkerProfile) {
-        process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE = "1";
-      }
+      const profileEnvOverrides: Readonly<Record<string, string | undefined>> =
+        enableConstructionProfile
+          ? {
+              AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE: "1",
+              AUTOMOVIE_HUMAN_SKIN_PROFILE: "1",
+            }
+          : enableWorkerProfile
+            ? { AUTOMOVIE_HUMAN_WORKER_PROFILE: "1" }
+            : {};
       try {
-        const outcome: IHumanSkinPrepareOutcome =
-          await bridge.runHumanSkinPreparation({
-            root: humanRoot,
-            entry: humanPrepareEntry,
-            spec: wireSpec,
-            output: outputFile,
-            esbuild: humanEsbuild,
-            timeoutMs: PREPARE_TIMEOUT_MS,
-            workers,
-            bundleCache: parityBundleCache,
-            stderr: collector.onStderr,
-          });
+        const outcome: IHumanSkinPrepareOutcome = await withProfileEnv(
+          profileEnvOverrides,
+          (): Promise<IHumanSkinPrepareOutcome> =>
+            bridge.runHumanSkinPreparation({
+              root: humanRoot,
+              entry: humanPrepareEntry,
+              spec: wireSpec,
+              output: outputFile,
+              esbuild: humanEsbuild,
+              timeoutMs: PREPARE_TIMEOUT_MS,
+              workers,
+              bundleCache: parityBundleCache,
+              stderr: collector.onStderr,
+            }),
+        );
         const elapsedMs: number = roundMs(performance.now() - start);
         collector.flush();
         const extracted: IExtractedPreparationProfiles =
@@ -1861,6 +1900,16 @@ async function main(): Promise<void> {
         }
       } catch (error: unknown) {
         collector.flush();
+        const extracted: IExtractedPreparationProfiles =
+          bridge.extractHumanPreparationProfiles(collector.stages);
+        if (enableConstructionProfile) {
+          constructionProfile = extracted.constructionProfile;
+          realizationProfile = extracted.realizationProfile;
+          skinProfile = extracted.skinProfile;
+        }
+        if (enableWorkerProfile) {
+          workerProfile = extracted.workerProfile;
+        }
         runRecord = {
           workers,
           source: "runHumanSkinPreparation",
@@ -1870,29 +1919,11 @@ async function main(): Promise<void> {
           sha256: null,
           payloadTrailerSha256: null,
           elapsedMs: roundMs(performance.now() - start),
-          stages: collector.stages,
+          stages: extracted.stages,
           stderrLines: collector.stderrLines,
           error: errorMessage(error),
         };
       } finally {
-        if (enableConstructionProfile) {
-          if (previousProfileEnv === undefined)
-            delete process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE;
-          else
-            process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE =
-              previousProfileEnv;
-          if (previousSkinProfileEnv === undefined)
-            delete process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE;
-          else
-            process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE = previousSkinProfileEnv;
-        }
-        if (enableWorkerProfile) {
-          if (previousWorkerProfileEnv === undefined)
-            delete process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE;
-          else
-            process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE =
-              previousWorkerProfileEnv;
-        }
         await rm(outputFile, { force: true });
       }
       determinismRuns.push(runRecord);
@@ -2190,7 +2221,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((error: unknown): void => {
+withProfileEnv({}, (): Promise<void> => main()).catch((error: unknown): void => {
   const message: string = errorMessage(error);
   const fatal: Record<string, unknown> = {
     schemaVersion: 1,

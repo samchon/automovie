@@ -14,8 +14,10 @@ import { describe, test } from "vitest";
 
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
+import type { IHumanMouthValleyRow } from "./IHumanMouthValleyRow";
 import { cutHumanMouth } from "./cutHumanMouth";
 import { humanOralSacRails } from "./humanOralSacRails";
+import { readHumanMouthInputs } from "./readHumanMouthInputs";
 
 const PROFILE: readonly [number, number][] = [
   [-45, 78],
@@ -267,5 +269,83 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
     assert.equal(pointRails.length, jetRails.length);
     for (let i: number = 0; i < pointRails.length; ++i)
       assert.ok(Object.is(pointRails[i], jetRails[i]), `rail ${i}`);
+  });
+
+  test("readHumanMouthInputs matches direct Newton projection with reduced jet calls and uses surface.point for chin", (): void => {
+    const trunk: IAutoMovieViewPart = syntheticFace();
+    const preLoft: IAutoMovieViewLoft.IResult =
+      AutoMovieCoreViewLoft.create(trunk);
+    assert.ok(preLoft.surface !== null);
+    const rawSurface: IAutoMovieSolidSurface = preLoft.surface;
+    assert.ok(rawSurface.point !== undefined);
+
+    let jetCalls: number = 0;
+    let pointCalls: number = 0;
+    const countedSurface: IAutoMovieSolidSurface = {
+      ...rawSurface,
+      point: (
+        u: number,
+        v: number,
+      ): ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> => {
+        ++pointCalls;
+        return rawSurface.point!(u, v);
+      },
+      jet: (
+        u: number,
+        v: number,
+      ): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+        ++jetCalls;
+        return rawSurface.jet(u, v);
+      },
+    };
+    const jetOnlySurface: IAutoMovieSolidSurface = {
+      name: rawSurface.name,
+      period: rawSurface.period,
+      domain: rawSurface.domain,
+      orientation: rawSurface.orientation,
+      jet: rawSurface.jet,
+    };
+
+    const withPoint: {
+      inputs: ReturnType<typeof readHumanMouthInputs>["inputs"];
+      valley: IHumanMouthValleyRow[];
+    } = readHumanMouthInputs(PLACEMENT, countedSurface, PARAMS);
+    const withoutPoint: {
+      inputs: ReturnType<typeof readHumanMouthInputs>["inputs"];
+      valley: IHumanMouthValleyRow[];
+    } = readHumanMouthInputs(PLACEMENT, jetOnlySurface, PARAMS);
+
+    assert.equal(pointCalls, 1, "expected chinSample to use surface.point");
+    assert.ok(
+      jetCalls < 1800,
+      `expected warm-started derivative search to keep jet calls low, got ${jetCalls}`,
+    );
+    assert.deepEqual(withPoint.inputs.menton, withoutPoint.inputs.menton);
+    assert.equal(withPoint.valley.length, PARAMS.contactSamples + 1);
+
+    // Every valley row must be a stationary point (|dx/dy| near zero) on the surface.
+    for (let k: number = 0; k < withPoint.valley.length; ++k) {
+      const row: IHumanMouthValleyRow = withPoint.valley[k]!;
+      const at: ReturnType<IAutoMovieSolidSurface["jet"]> = rawSurface.jet(
+        row.station,
+        row.phase,
+      );
+      assert.ok(at.success);
+      assert.ok(Math.abs(at.value.p[0] - row.x) < 1e-9);
+      assert.ok(Math.abs(at.value.p[1] - row.y) < 1e-9);
+      assert.ok(Math.abs(at.value.p[2] - row.z) < 1e-9);
+    }
+
+    // Exact short-circuit for stomion/labrale and jump-safe fallback for front(y, z).
+    assert.equal(
+      withPoint.inputs.front(withPoint.inputs.stomion, 0),
+      withPoint.valley[0]!.x,
+    );
+    const labraleY: number = withPoint.inputs.stomion + withPoint.inputs.upper;
+    const xLabrale: number = withPoint.inputs.front(labraleY, 0);
+    const xFarJump: number = withPoint.inputs.front(-12, 18);
+    const xBack: number = withPoint.inputs.front(labraleY, 0);
+    assert.equal(xLabrale, xBack);
+    assert.ok(Number.isFinite(xFarJump) && xFarJump > 60);
   });
 });

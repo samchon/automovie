@@ -19,7 +19,6 @@ import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHuma
 import { humanCalibratedSection } from "../internal/result/humanCalibratedSection";
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 
 /**
  * A part that leaves another part's end: both lofts run past each other and the
@@ -426,58 +425,186 @@ export namespace AutoMovieHumanRootMerge {
         );
       },
     );
-    const triangles: AutoMovieVector3Tuple[][] = [];
-    for (let i: number = 0; i + 1 < rings.length; ++i)
+    interface IRingStrip {
+      readonly minX: number;
+      readonly maxX: number;
+      readonly minY: number;
+      readonly maxY: number;
+      readonly minZ: number;
+      readonly maxZ: number;
+      readonly data: Float64Array;
+    }
+    const strips: IRingStrip[] = [];
+    const spanSq: number = REGISTER_SPAN_MM * REGISTER_SPAN_MM;
+    const pad: number = 1e-9;
+    for (let i: number = 0; i + 1 < rings.length; ++i) {
+      const lowRing: AutoMovieVector3Tuple[] = rings[i]!;
+      const highRing: AutoMovieVector3Tuple[] = rings[i + 1]!;
+      const buf: number[] = [];
+      let minX: number = Infinity;
+      let maxX: number = -Infinity;
+      let minY: number = Infinity;
+      let maxY: number = -Infinity;
+      let minZ: number = Infinity;
+      let maxZ: number = -Infinity;
       for (let k: number = 0; k < REGISTER_PHASES; ++k) {
         const j: number = (k + 1) % REGISTER_PHASES;
-        const a: AutoMovieVector3Tuple = rings[i]![k]!;
-        const far: boolean = centres.every(
-          (o: readonly number[]): boolean =>
-            Math.hypot(a[0] - o[0]!, a[1] - o[1]!, a[2] - o[2]!) >
-            REGISTER_SPAN_MM,
-        );
+        const a: AutoMovieVector3Tuple = lowRing[k]!;
+        let far: boolean = true;
+        for (let cIdx: number = 0; cIdx < centres.length; ++cIdx) {
+          const o: readonly number[] = centres[cIdx]!;
+          const dx: number = a[0] - o[0]!;
+          const dy: number = a[1] - o[1]!;
+          const dz: number = a[2] - o[2]!;
+          if (dx * dx + dy * dy + dz * dz <= spanSq) {
+            far = false;
+            break;
+          }
+        }
         if (far) continue;
-        const c: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
-          rings[i + 1]![j]!,
-          a,
+        const b: AutoMovieVector3Tuple = highRing[k]!;
+        const d: AutoMovieVector3Tuple = highRing[j]!;
+        const g: AutoMovieVector3Tuple = lowRing[j]!;
+        if (a[0] < minX) minX = a[0];
+        if (a[0] > maxX) maxX = a[0];
+        if (b[0] < minX) minX = b[0];
+        if (b[0] > maxX) maxX = b[0];
+        if (d[0] < minX) minX = d[0];
+        if (d[0] > maxX) maxX = d[0];
+        if (g[0] < minX) minX = g[0];
+        if (g[0] > maxX) maxX = g[0];
+        if (a[1] < minY) minY = a[1];
+        if (a[1] > maxY) maxY = a[1];
+        if (b[1] < minY) minY = b[1];
+        if (b[1] > maxY) maxY = b[1];
+        if (d[1] < minY) minY = d[1];
+        if (d[1] > maxY) maxY = d[1];
+        if (g[1] < minY) minY = g[1];
+        if (g[1] > maxY) maxY = g[1];
+        if (a[2] < minZ) minZ = a[2];
+        if (a[2] > maxZ) maxZ = a[2];
+        if (b[2] < minZ) minZ = b[2];
+        if (b[2] > maxZ) maxZ = b[2];
+        if (d[2] < minZ) minZ = d[2];
+        if (d[2] > maxZ) maxZ = d[2];
+        if (g[2] < minZ) minZ = g[2];
+        if (g[2] > maxZ) maxZ = g[2];
+        const cx: number = d[0] - a[0];
+        const cy: number = d[1] - a[1];
+        const cz: number = d[2] - a[2];
+        buf.push(
+          a[0],
+          a[1],
+          a[2],
+          b[0] - a[0],
+          b[1] - a[1],
+          b[2] - a[2],
+          cx,
+          cy,
+          cz,
+          a[0],
+          a[1],
+          a[2],
+          cx,
+          cy,
+          cz,
+          g[0] - a[0],
+          g[1] - a[1],
+          g[2] - a[2],
         );
-        triangles.push([
-          a,
-          AutoMovieHumanSegmentFrame.sub(rings[i + 1]![k]!, a),
-          c,
-        ]);
-        triangles.push([
-          a,
-          c,
-          AutoMovieHumanSegmentFrame.sub(rings[i]![j]!, a),
-        ]);
       }
+      if (buf.length > 0) {
+        strips.push({
+          minX: minX - pad,
+          maxX: maxX + pad,
+          minY: minY - pad,
+          maxY: maxY + pad,
+          minZ: minZ - pad,
+          maxZ: maxZ + pad,
+          data: Float64Array.from(buf),
+        });
+      }
+    }
     return (
       origin: AutoMovieVector3Tuple,
       direction: AutoMovieVector3Tuple,
     ): number | null => {
+      const ox: number = origin[0];
+      const oy: number = origin[1];
+      const oz: number = origin[2];
+      const dx: number = direction[0];
+      const dy: number = direction[1];
+      const dz: number = direction[2];
+      const invX: number = dx !== 0 ? 1 / dx : 0;
+      const invY: number = dy !== 0 ? 1 / dy : 0;
+      const invZ: number = dz !== 0 ? 1 / dz : 0;
       let best: number | null = null;
-      for (const [a, e, f] of triangles) {
-        const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(
-          direction,
-          f!,
-        );
-        const det: number = AutoMovieHumanSegmentFrame.dot(e!, q);
-        if (det === 0) continue;
-        const w: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
-          origin,
-          a!,
-        );
-        const x: number = AutoMovieHumanSegmentFrame.dot(w, q) / det;
-        if (x < 0 || x > 1) continue;
-        const r: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.cross(
-          w,
-          e!,
-        );
-        const y: number = AutoMovieHumanSegmentFrame.dot(direction, r) / det;
-        if (y < 0 || x + y > 1) continue;
-        const h: number = AutoMovieHumanSegmentFrame.dot(f!, r) / det;
-        if (h > 0 && (best === null || h < best)) best = h;
+      for (let sIdx: number = 0; sIdx < strips.length; ++sIdx) {
+        const strip: IRingStrip = strips[sIdx]!;
+        let tMin: number = 0;
+        let tMax: number = best ?? Infinity;
+        if (dx === 0) {
+          if (ox < strip.minX || ox > strip.maxX) continue;
+        } else {
+          const tx1: number = (strip.minX - ox) * invX;
+          const tx2: number = (strip.maxX - ox) * invX;
+          const loX: number = tx1 < tx2 ? tx1 : tx2;
+          const hiX: number = tx1 < tx2 ? tx2 : tx1;
+          if (loX > tMin) tMin = loX;
+          if (hiX < tMax) tMax = hiX;
+          if (tMin > tMax) continue;
+        }
+        if (dy === 0) {
+          if (oy < strip.minY || oy > strip.maxY) continue;
+        } else {
+          const ty1: number = (strip.minY - oy) * invY;
+          const ty2: number = (strip.maxY - oy) * invY;
+          const loY: number = ty1 < ty2 ? ty1 : ty2;
+          const hiY: number = ty1 < ty2 ? ty2 : ty1;
+          if (loY > tMin) tMin = loY;
+          if (hiY < tMax) tMax = hiY;
+          if (tMin > tMax) continue;
+        }
+        if (dz === 0) {
+          if (oz < strip.minZ || oz > strip.maxZ) continue;
+        } else {
+          const tz1: number = (strip.minZ - oz) * invZ;
+          const tz2: number = (strip.maxZ - oz) * invZ;
+          const loZ: number = tz1 < tz2 ? tz1 : tz2;
+          const hiZ: number = tz1 < tz2 ? tz2 : tz1;
+          if (loZ > tMin) tMin = loZ;
+          if (hiZ < tMax) tMax = hiZ;
+          if (tMin > tMax) continue;
+        }
+        const data: Float64Array = strip.data;
+        for (let off: number = 0; off < data.length; off += 9) {
+          const ax: number = data[off]!;
+          const ay: number = data[off + 1]!;
+          const az: number = data[off + 2]!;
+          const ex: number = data[off + 3]!;
+          const ey: number = data[off + 4]!;
+          const ez: number = data[off + 5]!;
+          const fx: number = data[off + 6]!;
+          const fy: number = data[off + 7]!;
+          const fz: number = data[off + 8]!;
+          const qx: number = dy * fz - dz * fy;
+          const qy: number = dz * fx - dx * fz;
+          const qz: number = dx * fy - dy * fx;
+          const det: number = ex * qx + ey * qy + ez * qz;
+          if (det === 0) continue;
+          const wx: number = ox - ax;
+          const wy: number = oy - ay;
+          const wz: number = oz - az;
+          const u: number = (wx * qx + wy * qy + wz * qz) / det;
+          if (u < 0 || u > 1) continue;
+          const rx: number = wy * ez - wz * ey;
+          const ry: number = wz * ex - wx * ez;
+          const rz: number = wx * ey - wy * ex;
+          const v: number = (dx * rx + dy * ry + dz * rz) / det;
+          if (v < 0 || u + v > 1) continue;
+          const h: number = (fx * rx + fy * ry + fz * rz) / det;
+          if (h > 0 && (best === null || h < best)) best = h;
+        }
       }
       return best;
     };

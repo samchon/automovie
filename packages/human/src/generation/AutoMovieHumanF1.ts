@@ -72,6 +72,7 @@ import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import type { IHumanConstructionProfile } from "./IHumanConstructionProfile";
 import { createHumanConstructionPhaseTimer } from "./createHumanConstructionPhaseTimer";
+import { sampleHumanConicRing } from "./sampleHumanConicRing";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
 import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
 import { AutoMovieHumanF1ArmRoot } from "./f1/AutoMovieHumanF1ArmRoot";
@@ -1321,9 +1322,12 @@ export namespace AutoMovieHumanF1 {
       > | null = sweptResult.unchanged ? sweptResult.chain : null;
       const domedStart: number =
         profile === undefined ? 0 : performance.now();
-      const domedStations: number[] = phaseTimer.measure(
+      const domedResult: {
+        readonly stations: number[];
+        readonly loftBuilt: boolean;
+      } = phaseTimer.measure(
         "leaf.domed",
-        (): number[] =>
+        (): { readonly stations: number[]; readonly loftBuilt: boolean } =>
           domed(
             family,
             sweptResult.stations,
@@ -1332,10 +1336,10 @@ export namespace AutoMovieHumanF1 {
             reusedSweptForDome,
           ),
       );
+      const domedStations: number[] = domedResult.stations;
       const domedMs: number =
         profile === undefined ? 0 : performance.now() - domedStart;
-      if (dome !== Infinity && reusedSweptForDome === null)
-        leafLoftsBuilt += 1;
+      if (domedResult.loftBuilt) leafLoftsBuilt += 1;
       const foldedStart: number =
         profile === undefined ? 0 : performance.now();
       const foldedResult: {
@@ -1433,33 +1437,77 @@ export namespace AutoMovieHumanF1 {
       from: number,
       resolver: IHumanConicLoftResolver,
       reusedChain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null,
-    ): number[] {
-      if (from === Infinity) return stations;
-      const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null =
-        reusedChain ??
-        AutoMovieHumanConicLoft.create(
-          { ...family, reliefs: undefined, turn: undefined },
-          stations,
-          resolver,
-        ).chain;
-      if (chain === null) return stations;
-      const activeChain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
-        chain;
+    ): { readonly stations: number[]; readonly loftBuilt: boolean } {
+      if (from === Infinity) return { stations, loftBuilt: false };
       const phaseCount: number = sampling.fold.phases;
+      const [bottom, top]: [
+        IAutoMovieHumanConicLoft.ITip | null,
+        IAutoMovieHumanConicLoft.ITip | null,
+      ] = family.tips ?? [null, null];
+      let canSampleDirectly: boolean =
+        reusedChain === null && family.native === undefined;
+      if (canSampleDirectly) {
+        for (let i: number = 1; i < stations.length; ++i) {
+          const prev: number = stations[i - 1]!;
+          if (prev < from) continue;
+          const curr: number = stations[i]!;
+          if (
+            (bottom !== null && (prev < bottom.from || curr < bottom.from)) ||
+            (top !== null && (prev > top.from || curr > top.from))
+          ) {
+            canSampleDirectly = false;
+            break;
+          }
+        }
+      }
+      let activeChain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null =
+        reusedChain;
+      let loftBuilt: boolean = false;
+      const directPath: IAutoMovieViewAxis.IAxis | null = canSampleDirectly
+        ? AutoMovieHumanConicLoft.axis(family)
+        : null;
       const rings: (Float64Array | undefined)[] = new Array<
         Float64Array | undefined
       >(stations.length);
-      function ringAt(index: number): Float64Array {
-        let cached: Float64Array | undefined = rings[index];
-        if (cached === undefined) {
-          cached = sampleFlatRing(activeChain, stations[index]!, phaseCount);
-          rings[index] = cached;
+      function ensureChain(): NonNullable<
+        IAutoMovieViewLoft.IResult["chain"]
+      > | null {
+        if (activeChain === null && !loftBuilt) {
+          loftBuilt = true;
+          activeChain = AutoMovieHumanConicLoft.create(
+            { ...family, reliefs: undefined, turn: undefined },
+            stations,
+            resolver,
+          ).chain;
         }
+        return activeChain;
+      }
+      function ringAt(index: number): Float64Array | null {
+        let cached: Float64Array | undefined = rings[index];
+        if (cached !== undefined) return cached;
+        const station: number = stations[index]!;
+        if (directPath !== null && activeChain === null) {
+          const direct: Float64Array | null = sampleHumanConicRing(
+            resolver.resolve(station).input,
+            directPath.at(station),
+            phaseCount,
+          );
+          if (direct !== null) {
+            rings[index] = direct;
+            return direct;
+          }
+        }
+        const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null =
+          ensureChain();
+        if (chain === null) return null;
+        cached = sampleFlatRing(chain, station, phaseCount);
+        rings[index] = cached;
         return cached;
       }
-      function moved(aIndex: number, bIndex: number): number {
-        const low: Float64Array = ringAt(aIndex);
-        const high: Float64Array = ringAt(bIndex);
+      function moved(aIndex: number, bIndex: number): number | null {
+        const low: Float64Array | null = ringAt(aIndex);
+        const high: Float64Array | null = ringAt(bIndex);
+        if (low === null || high === null) return null;
         let maxDist: number = -Infinity;
         for (let j: number = 0; j < phaseCount; ++j) {
           const off: number = 3 * j;
@@ -1480,14 +1528,16 @@ export namespace AutoMovieHumanF1 {
           continue;
         }
         const before: number = stations[i - 1]!;
-        const cuts: number =
-          before < from
-            ? 1
-            : Math.max(1, Math.ceil(moved(i - 1, i) / layer - 1e-9));
+        let cuts: number = 1;
+        if (before >= from) {
+          const spanDist: number | null = moved(i - 1, i);
+          if (spanDist === null) return { stations, loftBuilt };
+          cuts = Math.max(1, Math.ceil(spanDist / layer - 1e-9));
+        }
         for (let k: number = 0; k < cuts; ++k)
           out.push(before + ((s - before) * (k + 1)) / cuts);
       }
-      return out;
+      return { stations: out, loftBuilt };
     }
 
     function swept(
@@ -1502,28 +1552,73 @@ export namespace AutoMovieHumanF1 {
     } {
       if (family.centres.length < 3)
         return { stations, chain: null, unchanged: true, loftBuilt: false };
-      const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-        { ...family, reliefs: undefined, turn: undefined },
-        stations,
-        resolver,
-      );
-      if (loft.chain === null)
-        return { stations, chain: null, unchanged: true, loftBuilt: true };
-      const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
-        loft.chain;
       const path: IAutoMovieViewAxis.IAxis =
         AutoMovieHumanConicLoft.axis(family);
       const phaseCount: number = sampling.fold.phases;
       const frames: IAutoMovieLoftSectionFrame[] = stations.map(
         (s: number): IAutoMovieLoftSectionFrame => path.at(s),
       );
-      const rings: Float64Array[] = stations.map(
-        (s: number): Float64Array => sampleFlatRing(chain, s, phaseCount),
-      );
+      const [bottom, top]: [
+        IAutoMovieHumanConicLoft.ITip | null,
+        IAutoMovieHumanConicLoft.ITip | null,
+      ] = family.tips ?? [null, null];
+      let canSampleDirectly: boolean = family.native === undefined;
+      if (canSampleDirectly) {
+        for (let i: number = 0; i < stations.length; ++i) {
+          const s: number = stations[i]!;
+          if (
+            (bottom !== null && s < bottom.from) ||
+            (top !== null && s > top.from)
+          ) {
+            canSampleDirectly = false;
+            break;
+          }
+        }
+      }
+      let rings: Float64Array[] | null = null;
+      let chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null = null;
+      let loftBuilt: boolean = false;
+      if (canSampleDirectly) {
+        const directRings: Float64Array[] = new Array<Float64Array>(
+          stations.length,
+        );
+        let allDirect: boolean = true;
+        for (let i: number = 0; i < stations.length; ++i) {
+          const ring: Float64Array | null = sampleHumanConicRing(
+            resolver.resolve(stations[i]!).input,
+            frames[i]!,
+            phaseCount,
+          );
+          if (ring === null) {
+            allDirect = false;
+            break;
+          }
+          directRings[i] = ring;
+        }
+        if (allDirect) rings = directRings;
+      }
+      if (rings === null) {
+        loftBuilt = true;
+        const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
+          { ...family, reliefs: undefined, turn: undefined },
+          stations,
+          resolver,
+        );
+        if (loft.chain === null)
+          return { stations, chain: null, unchanged: true, loftBuilt: true };
+        chain = loft.chain;
+        const fallbackChain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
+          chain;
+        rings = stations.map(
+          (s: number): Float64Array =>
+            sampleFlatRing(fallbackChain, s, phaseCount),
+        );
+      }
+      const activeRings: Float64Array[] = rings;
       function reach(fromIndex: number, toIndex: number): number {
         const from: IAutoMovieLoftSectionFrame = frames[fromIndex]!;
         const to: IAutoMovieLoftSectionFrame = frames[toIndex]!;
-        const ring: Float64Array = rings[fromIndex]!;
+        const ring: Float64Array = activeRings[fromIndex]!;
         const fOx: number = from.origin[0]!;
         const fOy: number = from.origin[1]!;
         const fOz: number = from.origin[2]!;
@@ -1583,7 +1678,7 @@ export namespace AutoMovieHumanF1 {
         stations: unchanged ? stations : out,
         chain,
         unchanged,
-        loftBuilt: true,
+        loftBuilt,
       };
     }
 

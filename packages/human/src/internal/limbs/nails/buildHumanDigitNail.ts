@@ -12,6 +12,7 @@ import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
 import type { IHumanDigitNailRow } from "./IHumanDigitNailRow";
 import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
+import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import { buildHumanNail } from "./buildHumanNail";
 import { humanNailNames } from "./humanNailNames";
 
@@ -112,42 +113,55 @@ export function buildHumanDigitNail(
   const rows: number =
     Math.ceil((end - first) / params.skinSampling.stationStepMm) + 1;
   const pitch: number = (end - first) / (rows - 1);
-  const net: AutoMovieVector3Tuple[][] = Array.from(
-    { length: rows },
-    (_: unknown, i: number): AutoMovieVector3Tuple[] => {
-      const station: number = i === rows - 1 ? end : first + pitch * i;
-      const at: (phase: number) => AutoMovieVector3Tuple =
-        humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, station));
-      return Array.from(
-        { length: phaseSamples },
-        (_: unknown, j: number): AutoMovieVector3Tuple =>
-          at((2 * Math.PI * j) / phaseSamples),
-      );
-    },
-  );
-  function point(station: number, phase: number): AutoMovieVector3Tuple {
-    const a: number = Math.max(
-      0,
-      Math.min(rows - 1, (station - first) / pitch),
-    );
-    const i: number = Math.min(rows - 2, Math.floor(a));
-    const turn: number = phase / (2 * Math.PI);
-    const b: number = (turn - Math.floor(turn)) * phaseSamples;
-    const j: number = Math.floor(b) % phaseSamples;
-    const [s, t]: [number, number] = [a - i, b - Math.floor(b)];
-    const [p, q, r, w]: AutoMovieVector3Tuple[] = [
-      net[i]![j]!,
-      net[i]![(j + 1) % phaseSamples]!,
-      net[i + 1]![j]!,
-      net[i + 1]![(j + 1) % phaseSamples]!,
-    ];
-    function blend(k: 0 | 1 | 2): number {
-      return (
-        (1 - s) * ((1 - t) * p[k] + t * q[k]) +
-        s * ((1 - t) * r[k] + t * w[k])
-      );
+  const twoPi: number = 2 * Math.PI;
+  const net: Float64Array = new Float64Array(rows * phaseSamples * 3);
+  for (let i: number = 0; i < rows; ++i) {
+    const station: number = i === rows - 1 ? end : first + pitch * i;
+    const at: (phase: number) => AutoMovieVector3Tuple =
+      humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, station));
+    const rowBase: number = i * phaseSamples;
+    for (let j: number = 0; j < phaseSamples; ++j) {
+      const sample: AutoMovieVector3Tuple = at((twoPi * j) / phaseSamples);
+      const off: number = (rowBase + j) * 3;
+      net[off] = sample[0];
+      net[off + 1] = sample[1];
+      net[off + 2] = sample[2];
     }
-    return [blend(0), blend(1), blend(2)];
+  }
+  const skinGrid: IHumanNailSkinGrid = {
+    net,
+    rows,
+    phaseSamples,
+    first,
+    pitch,
+  };
+  function point(station: number, phase: number): AutoMovieVector3Tuple {
+    const rawA: number = (station - first) / pitch;
+    const a: number = rawA < 0 ? 0 : rawA > rows - 1 ? rows - 1 : rawA;
+    const i: number = a >= rows - 1 ? rows - 2 : Math.floor(a);
+    const s: number = a - i;
+    const invS: number = 1 - s;
+    const turn: number = phase / twoPi;
+    const b: number = (turn - Math.floor(turn)) * phaseSamples;
+    const bFloor: number = Math.floor(b);
+    const j: number = bFloor % phaseSamples;
+    const jNext: number = j + 1 === phaseSamples ? 0 : j + 1;
+    const t: number = b - bFloor;
+    const invT: number = 1 - t;
+    const row0: number = i * phaseSamples;
+    const row1: number = row0 + phaseSamples;
+    const pOff: number = (row0 + j) * 3;
+    const qOff: number = (row0 + jNext) * 3;
+    const rOff: number = (row1 + j) * 3;
+    const wOff: number = (row1 + jNext) * 3;
+    return [
+      invS * (invT * net[pOff]! + t * net[qOff]!) +
+        s * (invT * net[rOff]! + t * net[wOff]!),
+      invS * (invT * net[pOff + 1]! + t * net[qOff + 1]!) +
+        s * (invT * net[rOff + 1]! + t * net[wOff + 1]!),
+      invS * (invT * net[pOff + 2]! + t * net[qOff + 2]!) +
+        s * (invT * net[rOff + 2]! + t * net[wOff + 2]!),
+    ];
   }
 
   return {
@@ -161,6 +175,7 @@ export function buildHumanDigitNail(
       3 * params.chordMm,
       params.rollPriorSpreadRad,
       params.solver,
+      skinGrid,
     ),
   };
 }
