@@ -195,10 +195,17 @@ describe("prepareImplicitContact", () => {
     // f0 = 1/2, f1 = 1/2 + x. The crease is x = 0 and the open
     // surface supplies exactly the distance needed to reach it.
     const reads: number[] = [0, 0];
+    let refits: number = 0;
+    let distances: number = 0;
     const surface: IRegionSurfaceQuery = {
       open: true,
-      refit: (): void => {},
-      signedDistance: (x: number): number => -x,
+      refit: (): void => {
+        ++refits;
+      },
+      signedDistance: (x: number): number => {
+        ++distances;
+        return -x;
+      },
     };
     const index: IImplicitRegionIndex = {
       gridOf: (r: number): ((
@@ -243,6 +250,52 @@ describe("prepareImplicitContact", () => {
       assert.deepEqual(result.shifts, Float64Array.of(-x, 0, 0));
       assert.deepEqual(reads, [1, 1]);
     }
+
+    // Move self's field down by 1/4 without changing either gradient.
+    // The crease now admits x = -1/8, but the partner's field budget
+    // excludes it. Positive x still needs the posed and rest distances.
+    let links: number = 0;
+    const seam: IImplicitRegionIndex = {
+      ...index,
+      gridOf: (r: number): ((
+        x: number, y: number, z: number, gradient?: Float64Array,
+      ) => number) => r === 0
+        ? (_x: number, _y: number, _z: number, out?: Float64Array): number => {
+            out?.fill(0);
+            return 0.25;
+          }
+        : index.gridOf(r),
+      geodesicToPartner: (): Map<number, number> => {
+        ++links;
+        return new Map([[0, 0.25]]);
+      },
+    };
+    const connected: IImplicitProjector = prepareImplicitRegions({
+      regions: [field, field],
+      carriers: [0, 1],
+      restBones: [fixed, fixed],
+      restPositions: [-0.5, 0, 0],
+      vertexRegions: [0],
+      pairs: [[0, 1]],
+      clearance: 0,
+    }, seam).instantiate();
+    refits = 0;
+    distances = 0;
+    for (const x of [-0.125, 0, -0.0625]) {
+      assert.equal(connected.place([fixed, fixed]), true);
+      assert.equal(connected.project([x, 0, 0]).vertices.length, 0);
+    }
+    assert.equal(refits, 0);
+    assert.equal(distances, 0);
+    for (const x of [0.125, 0.0625]) {
+      assert.equal(connected.place([fixed, fixed]), true);
+      const result: IProjected = connected.project([x, 0, 0]);
+      assert.deepEqual(result.vertices, Int32Array.of(0));
+      assert.deepEqual(result.shifts, Float64Array.of(-x, 0, 0));
+    }
+    assert.equal(refits, 2);
+    assert.equal(distances, 3);
+    assert.equal(links, 1);
   });
 
   test("rejects the empty corners of a rotated support box", (): void => {

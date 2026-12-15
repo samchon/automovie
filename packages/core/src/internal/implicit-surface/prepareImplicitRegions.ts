@@ -85,6 +85,10 @@ export function prepareImplicitRegions(
       restNormals: input.restNormals,
     });
 
+  // Each directed seam depends on rest topology and shape, never on pose.
+  // Keep null for disconnected regions and leave untouched pairs unprepared.
+  const seams: (Map<number, number> | null | undefined)[][] =
+    regions.map((): (Map<number, number> | null | undefined)[] => []);
   const restExcess: Float64Array = new Float64Array(input.vertexRegions.length);
   // The compact field has no support beyond its region's box. Use the same
   // gate at rest and in the pose, including when the region is far away.
@@ -395,6 +399,8 @@ export function prepareImplicitRegions(
         const directDepthByPartner: Map<number, Map<number, number>> = new Map();
         const rimExtByPartner: Map<number, Map<number, number>> = new Map();
 
+        const partnersByRegion: (Map<number, number> | null | undefined)[] =
+          seams[self]!;
         for (const v of lists[self]!) {
           const rest: number = restExcess[v]!;
           const x0: number = positions[3 * v]!;
@@ -437,6 +443,32 @@ export function prepareImplicitRegions(
               budget = Infinity;
               continue;
             }
+            let geoMap: Map<number, number> | null | undefined =
+              partnersByRegion[r];
+            if (geoMap === undefined) {
+              geoMap = index.geodesicToPartner(self, r);
+              partnersByRegion[r] = geoMap;
+            }
+            // A seam never contributes to the disconnected rim pass.
+            // Its positive motion requires both the field-depth and the
+            // geodesic budgets to be positive, regardless of winding.
+            const cacheKey: number = v * regionCount + r;
+            let cached: Float64Array | undefined;
+            let seamDistance: number = Infinity;
+            let seamBudget: number = Infinity;
+            if (geoMap !== null) {
+              seamBudget = 0.5 * (geoMap.get(v) ?? Infinity);
+              if (!(seamBudget > 0)) continue;
+              const peak: number = r === single
+                ? slopeOf[3]!
+                : fieldAt(r, x0, y0, z0, other);
+              seamDistance = r === single
+                ? fieldDistance(peak, fx, fy, fz)
+                : fieldDistance(peak, other[0]!, other[1]!, other[2]!);
+              if (!(seamDistance < clearance)) continue;
+              cached = restCache.get(cacheKey);
+              if (cached !== undefined && !(seamDistance < cached[1]!)) continue;
+            }
             if (!refitted[r]) {
               surface.refit(positions);
               refitted[r] = 1;
@@ -449,8 +481,6 @@ export function prepareImplicitRegions(
               positions,
               posedFieldAt,
             );
-            const geoMap: Map<number, number> | null =
-              index.geodesicToPartner(self, r);
             if (!(signed < clearance)) {
               if (
                 geoMap === null &&
@@ -468,8 +498,7 @@ export function prepareImplicitRegions(
               }
               continue;
             }
-            const cacheKey: number = v * regionCount + r;
-            let cached: Float64Array | undefined = restCache.get(cacheKey);
+            if (geoMap === null) cached = restCache.get(cacheKey);
             if (cached === undefined) {
               const restSurface: IRegionSurfaceQuery | null =
                 index.restSurfaceOf(r);
@@ -485,13 +514,8 @@ export function prepareImplicitRegions(
                       restFieldAt,
                     );
               const fpRest: number = index.gridOf(r)(rx0, ry0, rz0, own);
-              const gpRestLen: number = Math.hypot(own[0]!, own[1]!, own[2]!);
               const sdFieldRest: number =
-                gpRestLen > 1e-12
-                  ? (0.5 - fpRest) / gpRestLen
-                  : fpRest >= 0.5
-                    ? -Infinity
-                    : Infinity;
+                fieldDistance(fpRest, own[0]!, own[1]!, own[2]!);
               cached = new Float64Array([signedRest, sdFieldRest]);
               restCache.set(cacheKey, cached);
             }
@@ -508,27 +532,17 @@ export function prepareImplicitRegions(
             const needsFieldBound: boolean = geoMap !== null || surface.open;
             let localBudget: number = needsFieldBound ? pbdDepth : Infinity;
             if (needsFieldBound) {
-              const fp: number = r === single
-                ? slopeOf[3]!
-                : fieldAt(r, x0, y0, z0, other);
-              const gpLen: number = r === single
-                ? Math.hypot(fx, fy, fz)
-                : Math.hypot(other[0]!, other[1]!, other[2]!);
-              const sdField: number =
-                gpLen > 1e-12
-                  ? (0.5 - fp) / gpLen
-                  : fp >= 0.5
-                    ? -Infinity
-                    : Infinity;
-              const sdFieldRest: number = cached[1]!;
-              const fieldDepth: number =
-                Math.min(clearance, sdFieldRest) - sdField;
-              localBudget = Math.min(localBudget, fieldDepth);
-            }
-            if (geoMap !== null) {
-              const gDist: number | undefined = geoMap.get(v);
-              if (gDist !== undefined)
-                localBudget = Math.min(localBudget, 0.5 * gDist);
+              let distance: number = seamDistance;
+              if (geoMap === null) {
+                if (r === single)
+                  distance = fieldDistance(slopeOf[3]!, fx, fy, fz);
+                else {
+                  const fp: number = fieldAt(r, x0, y0, z0, other);
+                  distance = fieldDistance(fp, other[0]!, other[1]!, other[2]!);
+                }
+              }
+              const fieldDepth: number = Math.min(clearance, cached[1]!) - distance;
+              localBudget = Math.min(localBudget, fieldDepth, seamBudget);
             }
             if (!(localBudget > 0)) continue;
             if (
@@ -580,8 +594,7 @@ export function prepareImplicitRegions(
               const dirMap: Map<number, number> | undefined =
                 directDepthByPartner.get(r);
               if (dirMap === undefined || dirMap.size === 0) continue;
-              const geoMap: Map<number, number> | null =
-                index.geodesicToPartner(self, r);
+              // Both rim maps admit only disconnected partners.
               const rCap: number = regions[r]!.radius / 4;
               for (let t: number = 0; t < selfTris.length; t += 3) {
                 const a: number = selfTris[t]!;
@@ -595,13 +608,7 @@ export function prepareImplicitRegions(
                 for (const w of [a, b, c]) {
                   const ext: number | undefined = rimMap.get(w);
                   if (ext === undefined) continue;
-                  let edgeBudget: number = peak - ext;
-                  if (!(edgeBudget > 0)) continue;
-                  if (geoMap !== null) {
-                    const gDist: number | undefined = geoMap.get(w);
-                    if (gDist !== undefined)
-                      edgeBudget = Math.min(edgeBudget, 0.5 * gDist);
-                  }
+                  const edgeBudget: number = peak - ext;
                   if (!(edgeBudget > 0)) continue;
                   const entry = activeEntries[entryByVert.get(w)!]!;
                   if (!entry.invaders.includes(r)) entry.invaders.push(r);
@@ -679,6 +686,18 @@ export function prepareImplicitRegions(
       return { vertices, shifts: result };
     };
     return { place, needed, project };
+  }
+
+  function fieldDistance(
+    value: number,
+    gx: number,
+    gy: number,
+    gz: number,
+  ): number {
+    const length: number = Math.hypot(gx, gy, gz);
+    return length > 1e-12
+      ? (0.5 - value) / length
+      : value >= 0.5 ? -Infinity : Infinity;
   }
 
   function contains(
