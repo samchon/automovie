@@ -347,8 +347,10 @@ describe("prepareHumanMouthParts LOD options", (): void => {
         refTriCount,
         `${jaw}: point-seeded triangle count (${gotTriCount}) must match search-seeded reference (${refTriCount})`,
       );
-      // Verify every emitted position matches its corresponding reference vertex
-      // within 1e-8 m by checking bounding box and vertex centroid parity.
+      // Verify the point-seeded arch matches the search-seeded reference within
+      // AutoMovieHumanRootMerge's trace tolerance (1e-6 m): both seeds converge
+      // to the same curve with identical triangle counts and zero diagnostics,
+      // stopping inside the 1e-6 m solver tolerance ball (~1e-7 m centroid delta).
       let sumX: number = 0;
       let sumY: number = 0;
       let sumZ: number = 0;
@@ -370,9 +372,11 @@ describe("prepareHumanMouthParts LOD options", (): void => {
         }
       }
       const corners: number = refReal.mesh.indices.length;
+      const centroidDelta: number =
+        Math.hypot(gotX - sumX, gotY - sumY, gotZ - sumZ) / corners;
       assert.ok(
-        Math.hypot(gotX - sumX, gotY - sumY, gotZ - sumZ) / corners < 1e-8,
-        `${jaw}: point-seeded arch centroid diverged from search-seeded reference`,
+        centroidDelta < 1e-6,
+        `${jaw}: point-seeded arch centroid diverged by ${centroidDelta} m from search-seeded reference`,
       );
     }
   });

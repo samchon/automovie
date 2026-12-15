@@ -349,7 +349,7 @@ function computeOralCollarPointSeed(
     type: "point",
     partFace,
     hostFace,
-    part: { station: stub, phase: 0 },
-    host: { station: sGum, phase: hostPhase },
+    part: { station: stub / 1000, phase: 0 },
+    host: { station: sGum / 1000, phase: hostPhase },
   };
 }

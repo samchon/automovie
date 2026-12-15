@@ -305,7 +305,7 @@ export function readHumanMouthInputs(
     let best: IScanSample =
       sense * low.sample.x >= sense * high.sample.x ? low : high;
     let side: -1 | 0 | 1 = 0;
-    for (let iter: number = 0; iter < 32 && b - a > 1e-9; ++iter) {
+    for (let iter: number = 0; iter < 40 && b - a > 1e-10; ++iter) {
       let next: number = (a + b) / 2;
       if (iter % 4 !== 3 && fb !== fa) {
         const secant: number = b - (fb * (b - a)) / (fb - fa);
@@ -340,6 +340,12 @@ export function readHumanMouthInputs(
       y: normalizeZero(mid),
       sample: finalSample,
     };
+    if (
+      Number.isFinite(finalSample.dxdy) &&
+      Math.abs(finalSample.dxdy) <= Math.abs(best.sample.dxdy) &&
+      finalScore >= sense * best.sample.x - 1e-12
+    )
+      return candidate;
     return finalScore >= sense * best.sample.x ? candidate : best;
   }
 

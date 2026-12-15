@@ -384,10 +384,21 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
 
   test("caps caster work to the distal 130 mm window independent of unrelated lower parent length and skips parent turn work", (): void => {
     function makeLongParent(
-      baseStation: number,
+      length: number,
       turn?: number,
     ): IAutoMovieHumanConicLoft.IFamily {
-      const knots: number[] = [baseStation, -60, 0, 30, 60, 90];
+      // Keep the distal end at y = 90 mm regardless of total lower length so
+      // the child sees identical distal world geometry while the unrelated
+      // lower trunk extends below y = -40 mm.
+      const baseY: number = 90 - length;
+      const knots: number[] = [
+        0,
+        length - 150,
+        length - 90,
+        length - 60,
+        length - 30,
+        length,
+      ];
       const radiusU: number[] = [30, 29, 28, 27, 26, 24];
       const radiusV: number[] = [22, 21, 20, 19.5, 19, 18];
       const values: number[][] = [
@@ -407,7 +418,7 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
       return {
         name: "synthetic.longParent",
         centres: [
-          [0, baseStation, 0],
+          [0, baseY, 0],
           [0, 90, 0],
         ],
         halves: [],
@@ -415,17 +426,16 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
         layout: AutoMovieHumanConicSection.limb(0),
         knots,
         values,
-        tips: [null, { from: 90, tip: 105, rings: 8 }],
         ...(turn === undefined ? {} : { turn, pitch: 1 }),
       };
     }
 
     const child: IAutoMovieHumanConicLoft.IFamily = makeChild();
-    const shortParent: IAutoMovieHumanConicLoft.IFamily = makeLongParent(-80);
+    const shortParent: IAutoMovieHumanConicLoft.IFamily = makeLongParent(170);
     const extendedParent: IAutoMovieHumanConicLoft.IFamily =
-      makeLongParent(-360);
+      makeLongParent(450);
     const turnedParent: IAutoMovieHumanConicLoft.IFamily = makeLongParent(
-      -360,
+      450,
       0.1,
     );
 
@@ -498,11 +508,14 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
 
   test("records exclusive rootMerge.register sub-phases with bit-identical output on plain and relieved parents", (): void => {
     const child: IAutoMovieHumanConicLoft.IFamily = makeChild();
-    const plainParent: IAutoMovieHumanConicLoft.IFamily = makeParent();
+    const plainParent: IAutoMovieHumanConicLoft.IFamily = {
+      ...makeParent(),
+      tips: undefined,
+    };
     const rows: number = 6;
     const cols: number = 8;
     const relievedParent: IAutoMovieHumanConicLoft.IFamily = {
-      ...plainParent,
+      ...makeParent(),
       reliefs: [
         {
           name: "synthetic.bump",

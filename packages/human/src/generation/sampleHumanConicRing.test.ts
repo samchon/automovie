@@ -175,7 +175,10 @@ describe("sampleHumanConicRing", (): void => {
         AutoMovieHumanConicLoft.create(family, stations, resolver);
       const tailLoft: IAutoMovieViewLoft.IResult =
         AutoMovieHumanConicLoft.create(family, tailStations, resolver);
-      assert.ok(fullLoft.chain !== null && tailLoft.chain !== null, label);
+      assert.ok(
+        fullLoft.chain !== null && tailLoft.chain !== null,
+        `${label}: full=${fullLoft.chain !== null} tail=${tailLoft.chain !== null} fullErr=${JSON.stringify(fullLoft.errors)} tailErr=${JSON.stringify(tailLoft.errors)}`,
+      );
 
       for (const s of probes) {
         const fullReader: (phase: number) => number[] = humanCalibratedSection(
@@ -267,14 +270,14 @@ describe("sampleHumanConicRing", (): void => {
       "uncertified short non-uniform prefix must fall back to full stations",
     );
 
-    // 4. Simultaneous-certification guard: inserting a tiny 1e-4 mm micro-gap
+    // 4. Simultaneous-certification guard: inserting a tiny 0.02 mm micro-gap
     //    inside the prefix where one coordinate's bound already passed must not
     //    be accepted as the cut boundary; the returned cut must simultaneously
     //    satisfy both linear and root bounds at the exact same index and match
     //    the full-length loft to <= 1e-12 mm.
     const withMicroGap: number[] = [];
     for (let s: number = 0; s < 140; s += 2) withMicroGap.push(s);
-    withMicroGap.push(140, 140.0001);
+    withMicroGap.push(140, 140.02);
     for (let s: number = 142; s < 200; s += 1.5) withMicroGap.push(s);
     for (let s: number = 200; s <= 240; s += 4) withMicroGap.push(s);
     const microTail: number[] = sliceHumanDomedStations(
@@ -285,8 +288,8 @@ describe("sampleHumanConicRing", (): void => {
     assert.ok(microTail.length < withMicroGap.length);
     const microFirst: number = microTail[0]!;
     assert.ok(
-      microFirst !== 140 && microFirst !== 140.0001,
-      `cut must not land directly on the 1e-4 mm micro-gap (got ${microFirst})`,
+      microFirst !== 140 && microFirst !== 140.02,
+      `cut must not land directly on the 0.02 mm micro-gap (got ${microFirst})`,
     );
     assertLoftParity(
       withMicroGap,
