@@ -58,12 +58,8 @@ function validateDomain(
   domain: IHumanModeAStationDomain,
   name: string,
 ): IHumanModeAStationDomain {
-  if (
-    !Number.isFinite(domain.minimum) ||
-    !Number.isFinite(domain.maximum) ||
-    domain.maximum < domain.minimum
-  )
-    throw new Error("mode-a owner has an inverted or non-finite domain: " + name);
+  if (domain.maximum < domain.minimum)
+    throw new Error("mode-a owner has an inverted domain: " + name);
   return domain;
 }
 

@@ -482,6 +482,14 @@ describe("prepareHumanModeAEvaluator", () => {
         ]),
       ),
     );
+    assert.throws(() =>
+      recoverHumanModeAStationDomain(
+        bake.master,
+        "wall-twist",
+        REFERENCE_TWIST,
+        { minimum: 300, maximum: 100 },
+      ),
+    );
 
     const evaluator = prepareHumanModeAEvaluator(
       bake.master,

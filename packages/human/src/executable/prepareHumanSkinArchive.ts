@@ -92,13 +92,11 @@ function readSpec(input: unknown): IHumanSkinPreparationSpec {
   const record: Record<string, unknown> = input as Record<string, unknown>;
   if (typeof record.revision !== "string" || record.revision.length === 0)
     throw new Error("the preparation spec holds no revision");
-  for (const key of ["chord", "piecesChord"] as const)
-    if (
-      typeof record[key] !== "number" ||
-      !Number.isFinite(record[key]) ||
-      (record[key] as number) <= 0
-    )
+  for (const key of ["chord", "piecesChord"] as const) {
+    const value: unknown = record[key];
+    if (typeof value !== "number" || value <= 0)
       throw new Error(`the preparation spec holds no ${key}`);
+  }
   if (record.chords !== undefined) {
     if (
       typeof record.chords !== "object" ||
@@ -109,7 +107,7 @@ function readSpec(input: unknown): IHumanSkinPreparationSpec {
     for (const [face, value] of Object.entries(
       record.chords as Record<string, unknown>,
     ))
-      if (typeof value !== "number" || !Number.isFinite(value) || value <= 0)
+      if (typeof value !== "number" || value <= 0)
         throw new Error(`the preparation spec holds invalid chord for ${face}`);
   }
   if (record.grid !== undefined) {
@@ -139,11 +137,7 @@ function readSpec(input: unknown): IHumanSkinPreparationSpec {
       string,
       unknown
     >;
-    if (
-      typeof mouthRecord.chord !== "number" ||
-      !Number.isFinite(mouthRecord.chord) ||
-      mouthRecord.chord <= 0
-    )
+    if (typeof mouthRecord.chord !== "number" || mouthRecord.chord <= 0)
       throw new Error("the preparation spec holds invalid mouthLod.chord");
   }
   if (

@@ -46,13 +46,9 @@ export function recoverHumanModeAStationDomain(
   reference: IAutoMovieViewAxis.IAxis,
   searchDomain: IHumanModeAStationDomain,
 ): IHumanModeAStationDomain {
-  if (
-    !Number.isFinite(searchDomain.minimum) ||
-    !Number.isFinite(searchDomain.maximum) ||
-    searchDomain.maximum < searchDomain.minimum
-  )
+  if (searchDomain.maximum < searchDomain.minimum)
     throw new Error(
-      "station domain recovery requires a finite non-inverted searchDomain for " +
+      "station domain recovery requires a non-inverted searchDomain for " +
         ownerName,
     );
   const ownerIndex: number = master.owners.indexOf(ownerName);
