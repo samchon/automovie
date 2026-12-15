@@ -1,22 +1,22 @@
 # Requests
 
-Plan each request from a screenplay scene and the rendered hint. A request records an interval, its inputs and settings, and a prompt. A take is a result kept for inspection or use.
+Plan each request from the screenplay scene and rendered hint. Record its interval, inputs, settings and prompt. A take is a result kept for inspection or use.
 
 ## Intervals
 
 <!-- @reference The [OpenTimelineIO time range guide](https://opentimelineio.readthedocs.io/en/latest/tutorials/time-ranges.html) distinguishes trimmed media from the frames a transition needs. -->
 
-Start with one request per composed shot. Combine shots when the endpoint supports the edits the scene needs. Ask for a continuous shot and disable automatic cuts if the endpoint lets you. Cut in finishing where the delivery needs a frame-accurate edit.
+Start with one continuous shot per request. Disable automatic cuts where supported. Combine shots only when the endpoint supports the planned edits. Make frame-accurate cuts in finishing.
 
-Split a shot when the endpoint's duration or the observed drift calls for it. Choose a boundary that preserves contact, speech and reaction across the edit. Time beats from the rendered hint frames.
+Split for duration limits or observed drift. Time beats from hint frames and choose boundaries that preserve contact, speech and reaction.
 
-Include the extra frames the planned transitions need and record those handles. Fit commissioned speech under [generated sound](../../audio/generated-sound.md).
+Include and record transition handles. Fit [commissioned speech](../../audio/generated-sound.md).
 
 ## Adherence
 
 <!-- @reference [LTX IC-LoRA](https://docs.ltx.io/open-source-model/usage-guides/ic-lo-ra/) documents per-region influence. [Luma Ray 3.2](https://docs.agents.lumalabs.ai/api/agents/operations/start-run/) uses different controls for depth and pose. -->
 
-For each required cue, identify what must carry through generation and what the model can vary. Treat adherence as a property of that cue and input. A stronger control may also keep unwanted features of the hint. Check the actual take even at maximum strength. Where no strength setting is exposed, vary the supported input role or the instruction tied to it.
+Decide what each input must preserve and what may vary. Stronger control can preserve unwanted details. Inspect the take even at maximum strength. Without a strength setting, vary the supported role or its instruction.
 
 | The cue requires | Prepare |
 | --- | --- |
@@ -25,11 +25,11 @@ For each required cue, identify what must carry through generation and what the 
 | An opening or ending state | A matched frame in the supported role |
 | An exact result on a given frame | A verified take, cut or rendered element |
 
-Begin with the simplest hint that can depict the required cues. Increase detail or use a supported control at the cue that fails. If the hint reads correctly and the take still loses the cue, change the inputs or endpoint. For effects the model cannot carry, use a verified finishing path. Keep the cue pending until its delivery is known.
+Start with the simplest hint that shows each cue. Add detail or a supported control where it fails. If the hint works but the take loses the cue, change inputs or endpoint. Use verified finishing for unsupported effects. Keep the cue pending until verified.
 
 ## Inputs
 
-Choose from these roles according to what the endpoint accepts together. Prepare them under [hints](hints.md).
+Prepare [hints](hints.md) in roles the endpoint accepts together.
 
 - Hint video or channels for motion and camera
 - Canon references for identity and appearance
@@ -45,7 +45,7 @@ Render the hint and [control channels](../../motion/control-channels.md) in the 
 
 <!-- @reference `IAutoMovieGeneratedAcquisition.inputs` and `IAutoMovieControlRecord` in `@automovie/interface`. -->
 
-Record the scene file, hint interval, input roles and selected controls under [request record](../../production/media-records.md#records). Locate cues by beat address or a passage in fixed text. Locate the interval in the [verified render report](../../production/media-records.md#render-reports)'s `cut`. Inspect the submitted frames through any transition.
+Include the scene file, hint interval, input roles and controls in the [request record](../../production/media-records.md#records). Locate cues by beat address or fixed passage and intervals in the [verified render report](../../production/media-records.md#render-reports)'s `cut`. Inspect submitted frames through transitions.
 
 If the model receives guide passes, record the passes and frames it receives. Cite that render's `controls/record.json` asset path in `IAutoMovieGeneratedAcquisition.inputs`.
 

@@ -1,10 +1,10 @@
 # Diffusion workflow
 
-Generate the finished picture and any supported sound. Take performance from the motion hint and appearance from references and prompts.
+Take performance from the motion hint and appearance from references and prompts. Generate commissioned sound only when supported.
 
 ## Model and inputs
 
-Choose the [endpoint](models.md#choose-an-endpoint) before programming a hint that depends on its controls. Identify the cue a representative request must verify if the endpoint is unproven for it.
+Choose the [endpoint](models.md#choose-an-endpoint) before programming controls it must accept. Identify any required cue it has yet to demonstrate.
 
 ## Prerequisites
 
@@ -18,13 +18,13 @@ Write the [shared description](prompts.md#shared-description). Prepare the [cano
 
 ### Prepare a request
 
-1. Plan the [interval, cue coverage and input roles](requests.md).
-2. Prepare any required [shot frames](../../image/diffusion/conditioning.md#shot-frames) and control channels.
+1. Plan the [interval, cue coverage and inputs](requests.md).
+2. Prepare the [hint](hints.md), including required shot frames and controls.
 3. Choose how to supply the commissioned [sound](../../audio/generated-sound.md).
 4. Write the [prompt](prompts.md) and complete the request record.
 
 ### Generate and finish
 
-Use the [first-path check](generation.md#first-path) on a representative shot before preparing the rest if a required cue is uncertain. Use the adopted path to decide how much detail subsequent hints need.
+For an unproven cue, [try a representative shot](generation.md#first-path) before preparing the rest. Use the result to set the detail subsequent hints need.
 
-[Submit](generation.md#submission) the remaining requests and [review](generation.md#inspection-and-choice) the takes. [Finish](finishing.md) the accepted takes.
+[Submit](generation.md#submission) requests and [inspect](generation.md#inspection-and-choice) takes before [finishing](finishing.md).

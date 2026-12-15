@@ -2,13 +2,11 @@
 
 ## Choose an endpoint
 
-Choose an available endpoint that accepts the inputs needed to convey the required cues. Check which input roles can be combined and whether the endpoint edits, extends or generates from them.
+Read the schema and guide for the exact interface you will use. Verify which input roles it combines in the required mode of editing, extension or generation.
 
-Check the input format, reference limits, output duration, raster, aspect ratio and frame rate. Confirm audio input and sound generation separately. Check whether the endpoint exposes a seed, prompt rewriting or control strengths. Record the provider, model and endpoint in [project context](../../production/project-context.md#tools-and-operating-constraints).
+Check input format, reference limits, output duration, raster, aspect ratio and frame rate. Verify audio input and sound generation separately. Check seed, prompt rewriting and control settings. Record provider, model and endpoint in [project context](../../production/project-context.md#tools-and-operating-constraints).
 
-Check the endpoint's media permissions, content policy and cost for the planned requests. For local models and adapters, check compatibility and the terms for the code and weights. If the model's output format differs from delivery, identify a conform before generation. Refer reserved choices and changes to scope or budget to the user.
-
-The examples below illustrate different controls. Read the schema and guide for the endpoint you use. When a service offers the same model through several interfaces, verify the fields and available modes of the one you will submit to.
+Check media permissions, content policy and cost. For local models and adapters, verify compatibility and terms for code and weights. Plan any conversion to delivery format before generation. Refer reserved choices and scope or budget changes to the user.
 
 ## Hint video and channels
 

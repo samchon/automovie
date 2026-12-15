@@ -1,25 +1,25 @@
 # Coarse forms
 
-A coarse form shows a subject's identity, dimensions and moving parts in the staged performance. It can also serve a finished picture when the adopted look uses simple forms.
+A coarse form can serve the finished picture when the adopted look calls for simple forms.
 
 ## Parts
 
-Choose volumes that make the subject recognizable in the staged view. Keep the arrangement that distinguishes it and the dimensions the staged action needs.
+Preserve the volumes and arrangement that identify the subject in the staged view.
 
-Keep every part the scene interacts with or moves separately, at any size. Define its affordances under entity work.
+Keep every part that moves separately or participates in an interaction, however small. Define its affordances in the entity.
 
 Apply the [form tier](crafting/construction.md#form-tiers) resolution limits to optional visual detail.
 
 ## Size
 
-Size the form from the subject's record.
+Use the dimensions in the subject's record and allow the travel the action requires.
 
 ## Primitives
 
-Use primitives or straight extrusions with enough sides for the action and the camera distance. Follow the [segment budget](crafting/construction.md#segment-budget). A correctly sized low-poly piece from [Sources](sources.md) also works.
+Use primitives or straight extrusions. Set the [segment budget](crafting/construction.md#segment-budget) for the action and camera distance. A correctly sized [low-poly mesh](sources.md) also works.
 
-For the motion pass, omit surface detail and unseen interiors only when interaction, support, collision and travel remain intact. Keep a concealed runner that guides a drawer. Include detail in the finished representation when the chosen look, silhouette or acting surface needs it.
+Omit surface detail and hidden interiors during motion work only if interaction, support, collision and travel still hold. Keep a hidden drawer runner that guides travel. Restore detail the finished look, silhouette or acting surface requires.
 
 ## Outline check
 
-Check the silhouette from the scene cameras. Check the scale beside a staged figure or an object of known size.
+Check the silhouette from the scene cameras and scale beside a figure or object of known size. Correct scale, silhouette and arrangement before adding detail.

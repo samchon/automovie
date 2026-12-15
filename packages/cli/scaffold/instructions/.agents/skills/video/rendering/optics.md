@@ -4,17 +4,19 @@
 
 <!-- @reference `IAutoMovieFilmOptics`, `AutoMovieToneMapping` and `AutoMovieCoreExposure` own the response inputs and limits. -->
 
-Return the camera response through the film's `optics` as [source layout](../../development/source-layout.md#source) places it. Set the exposure, white balance and tone curve for the adopted look. Set glare and ASC CDL grade when the look calls for them. With no optics the render uses the renderer's own response. Film shading and a scene medium require optics.
+Set exposure, white balance and tone curve in the [film](../../development/source-layout.md#source)'s `optics`. Add glare and ASC CDL grade when the look requires them. Without optics the renderer uses its own response. Film shading and a scene medium require optics.
 
-Under the adopted [metering rule](../../production/project-context.md#finishing-approach), meter the key subject with `AutoMovieCoreExposure.meterAutoMovieIlluminance`. Use `autoMovieIncidentEv100` when direct light gives a positive lux reading. Check exposure in beauty for lighting the meter cannot see, such as a sky image or occlusion. Check cuts with `checkAutoMovieExposureContinuity`, grouped by screenplay scene. Set `change: true` only for a screenplay exposure cue. Review diagnostics and record the reason for any deliberate change you retain.
+Follow the [metering rule](../../production/project-context.md#finishing-approach). Meter the key subject with `AutoMovieCoreExposure.meterAutoMovieIlluminance`. Use `autoMovieIncidentEv100` when direct light gives a positive lux reading. Inspect beauty for unmetered effects such as sky images or occlusion.
+
+Group cuts by screenplay scene for `checkAutoMovieExposureContinuity`. Set `change: true` only for a scripted exposure cue. Review diagnostics and record the reason for each deliberate change retained.
 
 ## Focus and motion blur
 
 <!-- @reference `AutoMovieCoreCamera.resolveAutoMovieLensAt` defines the focus marks. `AutoMovieRenderDrawFilm.IBeauty.sample` and `AutoMovieRenderDrawFilm.accumulateSamples` in `@automovie/render` hold each placed layer's optics through its shutter samples. -->
 
-Set `fNumber` and `focus` on a frame action when the shot calls for depth of field. Resolve `optics.lens` with `AutoMovieCoreCamera.resolveAutoMovieLensAt`. Pass shot-local `time` and the camera's world position and forward axis at that time. Use timed marks or a wider depth of field for moving subjects. The resolver reads world-space marks and does not track them.
+For depth of field, set `fNumber` and `focus` on the frame action. Resolve `optics.lens` with `AutoMovieCoreCamera.resolveAutoMovieLensAt` using shot-local `time` and the camera's world position and forward axis at that instant. World-space marks stay fixed. For moving subjects, time the marks or widen depth of field.
 
-Set `shutter` for the desired motion blur. Use `samples` for shutter or lens blur. Resolve optics for each contributing shot at the output frame. The renderer places the scene and camera at each sample while holding the frame's optics. Check focus and blur on consecutive beauty frames around fast moves and cuts.
+Set `shutter` for motion blur and `samples` for shutter or lens blur. Resolve each contributing shot's optics per output frame. The renderer holds them while sampling scene and camera. Check consecutive beauty frames for focus and blur around fast moves and cuts.
 
 ### Pan speed
 

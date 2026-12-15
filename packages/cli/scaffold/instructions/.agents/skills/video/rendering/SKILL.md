@@ -5,9 +5,9 @@ description: Finishes a programmed 3D scene and renders it as the delivered film
 
 # Rendering
 
-Use the scene renderer's frames as the delivered picture. Finish the accepted performance with the forms, lighting and camera response the adopted look needs. Use simple forms if the look calls for them. Crafted, sourced or generated 3D assets can supply detail.
+Approve timing, staging and camera on coarse forms. Finish the scene for the adopted look, retaining simple forms where they fit.
 
-Approve timing, staging and camera on coarse forms. Check the finished picture in the delivery views and hand it to [assembly](../../production/assembly.md#render).
+Check the rendered picture in delivery views before [assembly](../../production/assembly.md#render).
 
 | Read | To |
 | --- | --- |

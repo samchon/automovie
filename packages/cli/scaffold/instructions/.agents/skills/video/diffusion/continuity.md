@@ -1,23 +1,21 @@
 # Continuity
 
-Every request is a separate generation, so identity, light, color and motion can jump wherever two requests meet.
-
 ## Chaining requests
 
 <!-- @reference The [VACE user guide](https://github.com/ali-vilab/VACE/blob/main/UserGuide.md) describes extension from selected frames. -->
 
-Where the model takes multiple videos with roles, pass the accepted take's ending as a continuation input and count it toward the input limit. Otherwise start from a chain frame.
+When the endpoint accepts the hint and a continuation clip together, pass the accepted take's ending and count it toward the input limit. Otherwise use a starting frame if supported.
 
-Choose a chain frame before end-of-take drift. Record it and state the pose and state at the seam. Use the model's lossless or high-bit-depth format when available.
+For a starting frame, choose one before drift begins. Record the frame, pose and state at the join. Prefer lossless or high-bit-depth input when available.
 
-If continuation cannot use the hint, plan a cut that preserves the beat. Refer a required unbroken shot to the model or scope owner.
+If neither method preserves the hint, plan a cut that preserves the beat. Refer a required unbroken shot to the model or scope owner.
 
 ## Across the film
 
-Use the identical canon references and [shared description](prompts.md#shared-description) in every request. See [media records](../../production/media-records.md) for seed limits.
+Reuse canon references and the [shared description](prompts.md#shared-description) until a scripted change. Record exposed seeds under [media records](../../production/media-records.md#records). Check identity, light, color and motion across requests.
 
 Bind recurring character references as elements where supported. Check photorealism restrictions. A compatible [checkpoint](models.md#layout-and-structural-control) may use a [LoRA](../../image/diffusion/consistency.md#character-lora) trained on accepted frames. Preserve voice under [generated sound](../../audio/generated-sound.md).
 
 ## Seams
 
-Check every seam on the consecutive frames of both takes under [comparison](../../visual-debugging/comparison.md). Use [partial repair](finishing.md#partial-repair) when the endpoint can isolate the failed seam. Recheck both sides with the altered take.
+[Compare](../../visual-debugging/comparison.md) consecutive frames on both sides of every join. Use [partial repair](finishing.md#partial-repair) when the endpoint can isolate the flaw. Recheck both sides after repair.

@@ -5,24 +5,20 @@ description: Prepares a subject's form and attachments.
 
 # 3D modeling
 
-Prepare each subject's form and attachments from its production record.
-
 ## Default form
 
-Use [entity work](../development/entities.md#coarse-first) for people and provided objects. Use a coarse form when the performance needs a subject with no provided model. For a diffusion hint, describe an unstaged subject in the generation prompt. A direct render stages every subject the picture needs.
+Start with the subject's record and [entity work](../development/entities.md#coarse-first). Build a coarse form when no supplied model fits the action. Describe unstaged subjects in the diffusion prompt. Stage every subject a direct render must show.
 
 | Read | To |
 | --- | --- |
-| [Environments](environments.md) | Build a place: a furnished room, a terrain or an outdoor set |
-| [Coarse forms](coarse-forms.md) | Build a subject no package provides from a few primitives |
+| [Environments](environments.md) | Furnish a room or build terrain or an outdoor set |
+| [Coarse forms](coarse-forms.md) | Model a missing subject with primitives |
 | [Modularization](modularization.md) | Define parts, groups, placements or shared boundaries |
 | [Inspecting a form](inspection.md) | Inspect a form's measures, coverage or light |
 
-If a coarse form reads poorly, check its scale, silhouette and arrangement before adding detail.
-
 ## Commissioned detail
 
-For a [detail option](../development/entities.md#detail), choose the source and degree of detail [per part](crafting/construction.md#representation) within the commission. Work from the views, contacts and controls the asset must serve.
+Choose the source and level of [commissioned detail](../development/entities.md#detail) [per part](crafting/construction.md#representation) from the required views, contacts and controls.
 
 | Read | To |
 | --- | --- |
