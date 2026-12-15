@@ -200,14 +200,15 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
           });
           continue;
         }
-        // Every admitted equal hit is visited, so the attributed triangle is
-        // the lowest original ordinal and `best` keeps the raw computed zero.
+        // Opposite windings can produce opposite signs of zero. Detailed
+        // hits keep the winning face's sign. nearest and nearestHit keep
+        // the last admitted travel in traversal order.
         if (hit < best || ordinal < bestTriangle) {
           bestTriangle = ordinal;
           bestU = u;
           bestV = v;
           frontFacing = det > 0;
-        }
+        } else if (mode === "detailed") continue;
         best = hit;
         found = true;
         if (mode === "any") return { distance: best, triangle: bestTriangle };

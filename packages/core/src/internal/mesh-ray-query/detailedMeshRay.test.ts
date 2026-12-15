@@ -47,6 +47,13 @@ test("keeps both coincident windings and each one's original corners", (): void 
   const zeros = caster.allHits(onFace, direction, 0);
   assert.ok(Object.is(zeros[0]!.distance, -0));
   assert.ok(Object.is(zeros[1]!.distance, 0));
+  const first: IAutoMovieDetailedMeshRayHit | null = caster.nearestDetailed(
+    onFace, direction, 0,
+  );
+  assert.equal(first?.triangle, zeros[0]!.triangle);
+  assert.ok(Object.is(first?.distance, zeros[0]!.distance));
+  assert.ok(Object.is(caster.nearest(onFace, direction, 0), 0));
+  assert.ok(Object.is(caster.nearestHit(onFace, direction, 0)?.distance, 0));
 });
 
 test("orders layered and edge hits like repeated exclusion on original and refitted meshes", (): void => {

@@ -8,6 +8,8 @@ Use [the mesh caster](../../packages/core/src/geometry/AutoMovieCoreGeometry.ts)
 
 `nearestDetailed` and `allHits` retain the two triangle coordinates from the intersection. The signed determinant gives the front side. An exhaustive read keeps the original segment throughout one traversal, then sorts by travel and original ordinal. It retains every coincident triangle. For H hits the collection needs O(H) storage and O(H log H) sorting. The visibility and nearest operations need only the traversal stack and a constant amount of hit state.
 
+At the ray origin, opposite windings can yield `-0` and `+0`. [pbrt-v3 13d871f, GeometricPrimitive::Intersect](https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/core/primitive.cpp#L118-L121) updates the distance and primitive together. AutoMovie admits zero travel and resolves ties by original ordinal. `nearestDetailed` keeps the winning face's distance, including its sign, so it agrees with `allHits()[0]` without collecting other hits. The simpler `nearest` and `nearestHit` queries preserve the last admitted travel in traversal order.
+
 ## World snapshot
 
 The camera supplies layer membership. The snapshot includes eligible geometry behind the eye and outside the frustum. Count complete triangles after draw ranges, visible groups and the optional opacity filter, before allocating triangle buffers. A budget failure returns no index. The successful reader owns the posed positions, source vertex indices, draw state, inspection paths and per-mesh indices. Release the reader to release those buffers. Rebuild it after changing the pose or materials.
@@ -23,5 +25,7 @@ A miss with skipped paths leaves coverage unknown. A shader material or an unrec
 The [frame picker](../../packages/render/src/internal/diagnostic-overlays/pickInspection.ts) clips to the near and far planes and filters posed boxes before indexing. It merges hits only within one mesh and compares each travel to the preceding retained travel. The final ordering uses view depth. The dominant bone combines both banks of weights, with the previous point projection resolving ambiguous scores.
 
 ## Verification
+
+The [coincident winding case](../../packages/core/src/internal/mesh-ray-query/detailedMeshRay.test.ts) checks both zero signs on a closed zero-length segment. The new nearest-query assertions await batch verification.
 
 The implementation addresses [#5176](https://github.com/samchon/automovie/issues/5176), [#5177](https://github.com/samchon/automovie/issues/5177) and [#5178](https://github.com/samchon/automovie/issues/5178). During batch verification, run the core mesh-ray-query and geometry suites, then render collision-inspection, diagnostic-overlays, inspection-identity and camera-inspection. Compare the exclusion oracle, mirrored Three intersections, repeated reads, skipped coverage, pose changes and four- and eight-slot bone selection. The preceding [CI run](https://github.com/samchon/automovie/actions/runs/49431912189) predates these changes. Runtime equivalence and cost remain unverified.
