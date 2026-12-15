@@ -14,4 +14,10 @@ The [three.js box construction](https://github.com/mrdoob/three.js/blob/7817146e
 
 For radius `r` and `n` segments per quadrant, the maximum distance from chord to arc occurs at the midpoint. Its value is `2 r sin²(pi / (8 n))`. Increase `n` until this falls within the required tolerance. Keep the full rectangle for conservative passage bounds. The inscribed polygon leaves space inside the analytic corners.
 
-Generation uses linear time and output storage. [Extrusion](../../packages/core/src/internal/mesh-building/extrudeProfile.ts) and support queries still call the convex hull reader, whose [duplicate removal](../../packages/core/src/internal/convex-hull/hullQueries/dedupeXZ.ts) takes quadratic time on distinct points. Avoid oversampling. Runtime and contact checks remain unverified until the campaign's batch run.
+Generation uses linear time and storage for the points and their weld cells. [Extrusion](../../packages/core/src/internal/mesh-building/extrudeProfile.ts) and support queries still call the convex hull reader, whose [duplicate removal](../../packages/core/src/internal/convex-hull/hullQueries/dedupeXZ.ts) takes quadratic time on distinct points. Avoid oversampling.
+
+## Mesh resolution
+
+Keep distinct profile vertices in separate [1 nm weld cells](../../packages/core/src/internal/mesh-topology/weldMeshCorners.ts). A 2 × 1 m section with a 0.4999999999 m radius leaves 0.2 nm between tangencies. At two chords per quadrant the old extrusion reported a watertight mesh with eight degenerate triangles. Check the degenerate count alongside closure and signed volume.
+
+Since `220f17728e`, the generator rejects a cell collision before extrusion. A 1.2 nm straight in the same section retains both tangencies. The [profile tests](../../packages/core/src/internal/mesh-building/roundedRectangleProfile.test.ts) also compare the transformed upper rim with the support boundary and plane. All ten profile, extrusion and hull tests passed locally on 2026-12-15 at 15:23 KST.
