@@ -24,8 +24,13 @@ describe("solidCyclePrepare", () => {
   });
 
   test("matches unprepared reading on wide-span periodic wraps, empty charts and u-bound edges", (): void => {
+    const along: NonNullable<Parameters<typeof solidCyclePrepare>[0]["along"]> =
+      (v: number) => ({ success: true, value: 1 + (v * v) / 2 });
     const cycles = [
       { kind: "hole" as const, chart: [[1, 1], [2, 1], [2, 2], [1, 2]] as [number, number][] },
+      { kind: "island" as const, chart: [[1, 1], [2, 1], [2, 2], [1, 2]] as [number, number][] },
+      { kind: "start" as const, chart: [[1, 0], [3, 2], [9, 4]] as [number, number][], along },
+      { kind: "end" as const, chart: [[1, 0], [1, 2], [1, 4]] as [number, number][] },
       {
         kind: "island" as const,
         chart: [

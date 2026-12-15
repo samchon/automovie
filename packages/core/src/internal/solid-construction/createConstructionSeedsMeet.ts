@@ -7,7 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { CONSTRUCTION_SEEDS_STEPS } from "./CONSTRUCTION_SEEDS_STEPS";
 import { CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS } from "./CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS";
 import { CREATE_CONSTRUCTION_SEEDS_DECREASE } from "./CREATE_CONSTRUCTION_SEEDS_DECREASE";
@@ -29,18 +30,18 @@ export function createConstructionSeedsMeet(
   x0: AutoMovieVector3Tuple,
   tolerance: number,
   trace?: IAutoMovieConstructionSeedTrace.Sink,
-  initialPartJet?: IAutoMovieSolidSurface.IJet,
-  initialHostJet?: IAutoMovieSolidSurface.IJet,
+  initialPartJet?: ISolidSurfaceJet1,
+  initialHostJet?: ISolidSurfaceJet1,
 ): IAutoMovieResult<AutoMovieVector3Tuple | null, IAutoMovieGeometryError, null> {
   let x: AutoMovieVector3Tuple = [...x0];
-  const initialPart: ReturnType<typeof solidDomainJet> =
+  const initialPart: ReturnType<typeof solidDomainJet1> =
     initialPartJet !== undefined
       ? { success: true, value: initialPartJet }
-      : solidDomainJet(part, x[0], phase);
-  const initialHost: ReturnType<typeof solidDomainJet> =
+      : solidDomainJet1(part, x[0], phase);
+  const initialHost: ReturnType<typeof solidDomainJet1> =
     initialHostJet !== undefined
       ? { success: true, value: initialHostJet }
-      : solidDomainJet(host, x[1], x[2]);
+      : solidDomainJet1(host, x[1], x[2]);
   if (initialPart.value === null || initialHost.value === null) {
     if (trace !== undefined)
       emitConstructionSeedTrace(trace, {
@@ -58,8 +59,8 @@ export function createConstructionSeedsMeet(
         ? initialHost
         : { success: true, value: null };
   }
-  let p: IAutoMovieSolidSurface.IJet = initialPart.value;
-  let h: IAutoMovieSolidSurface.IJet = initialHost.value;
+  let p: ISolidSurfaceJet1 = initialPart.value;
+  let h: ISolidSurfaceJet1 = initialHost.value;
   let f: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(p.p, h.p);
   let gap: number = AutoMovieCoreSolidVector.norm(f);
   for (let k: number = 0; k < CONSTRUCTION_SEEDS_STEPS; k++) {
@@ -104,7 +105,7 @@ export function createConstructionSeedsMeet(
         x[1] + weight * dx[1],
         x[2] + weight * dx[2],
       ];
-      const partRead: ReturnType<typeof solidDomainJet> = solidDomainJet(
+      const partRead: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
         part,
         next[0],
         phase,
@@ -113,7 +114,7 @@ export function createConstructionSeedsMeet(
         failure ??= partRead;
         continue;
       }
-      const hostRead: ReturnType<typeof solidDomainJet> = solidDomainJet(
+      const hostRead: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
         host,
         next[1],
         next[2],
@@ -122,8 +123,8 @@ export function createConstructionSeedsMeet(
         failure ??= hostRead;
         continue;
       }
-      const partJet: IAutoMovieSolidSurface.IJet | null = partRead.value;
-      const hostJet: IAutoMovieSolidSurface.IJet | null = hostRead.value;
+      const partJet: ISolidSurfaceJet1 | null = partRead.value;
+      const hostJet: ISolidSurfaceJet1 | null = hostRead.value;
       if (partJet === null || hostJet === null) continue;
       const residual: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
         partJet.p,

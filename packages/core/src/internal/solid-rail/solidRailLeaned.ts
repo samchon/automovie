@@ -1,9 +1,7 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { SOLID_RAIL_LEAN } from "./SOLID_RAIL_LEAN";
 
 /**
@@ -15,7 +13,7 @@ import { SOLID_RAIL_LEAN } from "./SOLID_RAIL_LEAN";
  * continuously. The share kept scales the tangent.
  */
 export function solidRailLeaned(
-  j: IAutoMovieSolidSurface.IJet,
+  j: ISolidSurfaceJet1,
   e: [number, number],
   share: number,
 ): void {

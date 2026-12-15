@@ -11,7 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
 import type { ISolidRailExplainJets } from "./ISolidRailExplainJets";
 import { SOLID_RAIL_ROUNDING } from "./SOLID_RAIL_ROUNDING";
@@ -67,7 +69,22 @@ export function solidRailExplain(
       ...(warnings.length === 0 ? {} : { warnings }),
     };
   }
-  /** Record the outcome of a chart read used by the solve. */
+  /** Record the outcome of a first-order chart read used by the solve. */
+  function readJet1(
+    surface: IAutoMovieSolidSurface,
+    u: number,
+    v: number,
+  ): ISolidSurfaceJet1 | null {
+    const sampled: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+      surface,
+      u,
+      v,
+    );
+    if (sampled.warnings !== undefined) warnings.push(...sampled.warnings);
+    if (!sampled.success) sourceErrors = sampled.errors;
+    return sampled.value;
+  }
+  /** Record the outcome of a full second-order chart read used for rail ribbons. */
   function readJet(
     surface: IAutoMovieSolidSurface,
     u: number,
@@ -78,10 +95,10 @@ export function solidRailExplain(
     if (!sampled.success) sourceErrors = sampled.errors;
     return sampled.value;
   }
-  const a = readJet(part, curve.s, curve.phi);
+  const a: ISolidSurfaceJet1 | null = readJet1(part, curve.s, curve.phi);
   if (a === null) return refuse("the part has no jet at the curve point");
   const surface: IAutoMovieSolidSurface = host.faces[curve.face]!;
-  const b = readJet(surface, curve.y, curve.theta);
+  const b: ISolidSurfaceJet1 | null = readJet1(surface, curve.y, curve.theta);
   if (b === null) return refuse("the host face has no jet at the curve point");
   const outA: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
     AutoMovieCoreSolidVector.cross(a.u, a.v),
@@ -129,8 +146,8 @@ export function solidRailExplain(
     partAcross = [side / AutoMovieCoreSolidVector.norm(a.u), 0];
     if (width.type === "chord") {
       const lambda: number | null = solidRailOffset(
-        (l: number): IAutoMovieSolidSurface.IJet | null =>
-          l === 0 ? a : readJet(part, curve.s + side * l, curve.phi),
+        (l: number): ISolidSurfaceJet1 | null =>
+          l === 0 ? a : readJet1(part, curve.s + side * l, curve.phi),
         [side, 0],
         curve.point,
         width.chord,
@@ -169,8 +186,8 @@ export function solidRailExplain(
     partAcross = e;
     sigma = e[0] >= 0 ? 1 : -1;
     const lambda: number | null = solidRailOffset(
-      (l: number): IAutoMovieSolidSurface.IJet | null =>
-        l === 0 ? a : readJet(part, curve.s + l * e[0], curve.phi + l * e[1]),
+      (l: number): ISolidSurfaceJet1 | null =>
+        l === 0 ? a : readJet1(part, curve.s + l * e[0], curve.phi + l * e[1]),
       e,
       curve.point,
       width.chord,

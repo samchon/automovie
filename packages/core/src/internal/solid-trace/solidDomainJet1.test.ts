@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieResult,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
+
+import { AutoMovieCoreViewAxis } from "../../geometry/AutoMovieCoreViewAxis";
+import { AutoMovieCoreViewLoft } from "../../geometry/AutoMovieCoreViewLoft";
+import { AutoMovieCoreViewSection } from "../../geometry/AutoMovieCoreViewSection";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidChainSurface } from "../solid-join/solidChainSurface";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
+import { solidDomainJet } from "./solidDomainJet";
+import { solidDomainJet1 } from "./solidDomainJet1";
+
+describe("solidDomainJet1", (): void => {
+  test("uses registered solidSurfaceJet1 and matches solidDomainJet bitwise on (p, u, v)", (): void => {
+    const stations: number[] = [0, 25, 50, 75, 100];
+    const outline = (
+      tag: string,
+      sign: 1 | -1,
+    ): IAutoMovieViewPart.IOutline => ({
+      knots: stations.map(
+        (
+          station: number,
+          i: number,
+        ): IAutoMovieViewPart.IOutline["knots"][number] => ({
+          site: `${tag}.${i}`,
+          station,
+          value: sign * (22 + 2 * Math.sin((Math.PI * station) / 100)),
+        }),
+      ),
+    });
+    const shoulder: IAutoMovieViewPart.IOutline = {
+      knots: stations.map(
+        (
+          station: number,
+          i: number,
+        ): IAutoMovieViewPart.IOutline["knots"][number] => ({
+          site: `s.${i}`,
+          station,
+          value: AutoMovieCoreViewSection.ELLIPSE,
+        }),
+      ),
+    };
+    const part: IAutoMovieViewPart = {
+      name: "tube",
+      axis: AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 1, 0]),
+      stations,
+      front: { positive: outline("fp", 1), negative: outline("fn", -1) },
+      side: { positive: outline("sp", 1), negative: outline("sn", -1) },
+      fullness: { kind: "shoulder", shoulder },
+      order: 12,
+      samples: 24,
+    };
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);
+    assert.ok(loft.chain !== null);
+    const chain: IAutoMovieLoftChain = loft.chain;
+    const surface: IAutoMovieSolidSurface = requireGeometryValue(
+      solidChainSurface(chain),
+    );
+    assert.ok(solidSurfaceJet1.get(surface) !== undefined);
+
+    // Out-of-domain station returns null cleanly.
+    const outside: IAutoMovieResult<
+      ISolidSurfaceJet1 | null,
+      IAutoMovieGeometryError,
+      null
+    > = solidDomainJet1(surface, -1, 0);
+    assert.equal(outside.success, true);
+    assert.equal(outside.value, null);
+
+    // Inside domain: matches solidDomainJet bitwise and returns unaliased tuples.
+    for (const u of [0, 18.5, 50, 81.25, 100]) {
+      for (const v of [0, 0.9, Math.PI, 5.2]) {
+        const fast: ISolidSurfaceJet1 | null = requireGeometryValue(
+          solidDomainJet1(surface, u, v),
+        );
+        const full: IAutoMovieSolidSurface.IJet | null = requireGeometryValue(
+          solidDomainJet(surface, u, v),
+        );
+        assert.ok(fast !== null && full !== null);
+        for (const key of ["p", "u", "v"] as const)
+          for (let k: number = 0; k < 3; ++k)
+            assert.ok(Object.is(fast[key][k], full[key][k]), `${u},${v},${key}[${k}]`);
+      }
+    }
+  });
+});
