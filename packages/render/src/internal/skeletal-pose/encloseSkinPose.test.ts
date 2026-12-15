@@ -756,6 +756,79 @@ describe("encloseSkinPose", (): void => {
       small.mesh.invalidatePose();
       assert.ok(small.mesh.readBoundingSphere() !== null);
       assert.equal(small.position.getXCalls, 4 * 16);
+
+      // Relative stock morph displacement bound caches per-target radii across
+      // repeated weight changes and rescans exactly once on attribute version bump.
+      const morphDataA: Float32Array = new Float32Array(16 * 3);
+      morphDataA[0] = 0.05;
+      const morphDataB: Float32Array = new Float32Array(16 * 3);
+      morphDataB[3] = 0.08;
+      const morphAttrA: CountingPositionAttribute =
+        new CountingPositionAttribute(morphDataA);
+      const morphAttrB: CountingPositionAttribute =
+        new CountingPositionAttribute(morphDataB);
+      const stockGeom: THREE.BufferGeometry = new THREE.BufferGeometry();
+      stockGeom.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(new Float32Array(16 * 3), 3),
+      );
+      stockGeom.setAttribute(
+        "skinIndex",
+        new THREE.Uint16BufferAttribute(new Uint16Array(16 * 4), 4),
+      );
+      const stockWgt: Float32Array = new Float32Array(16 * 4);
+      for (let v: number = 0; v < 16; ++v) stockWgt[4 * v] = 1;
+      stockGeom.setAttribute(
+        "skinWeight",
+        new THREE.Float32BufferAttribute(stockWgt, 4),
+      );
+      stockGeom.morphTargetsRelative = true;
+      stockGeom.morphAttributes.position = [morphAttrA, morphAttrB];
+      const stockRoot: THREE.Bone = new THREE.Bone();
+      stockRoot.updateMatrixWorld(true);
+      const stockMesh: PosedSkinnedMesh = new PosedSkinnedMesh(
+        stockGeom,
+        new THREE.MeshBasicMaterial(),
+        "linear",
+      );
+      stockMesh.bind(
+        new THREE.Skeleton([stockRoot], [new THREE.Matrix4()]),
+        new THREE.Matrix4(),
+      );
+      stockMesh.morphTargetInfluences = [0.25, 0];
+      stockMesh.updateMatrixWorld(true);
+      try {
+        // Active target A scanned once (16 vertices); inactive target B untouched (0 reads).
+        assert.ok(stockMesh.readBoundingSphere() !== null);
+        assert.equal(morphAttrA.getXCalls, 16);
+        assert.equal(morphAttrB.getXCalls, 0);
+
+        // 20 repeated frames changing A's weight perform 0 extra reads on A or B.
+        for (let f: number = 0; f < 20; ++f) {
+          stockMesh.morphTargetInfluences[0] = 0.1 + 0.04 * f;
+          stockMesh.invalidatePose();
+          assert.ok(stockMesh.readBoundingSphere() !== null);
+        }
+        assert.equal(morphAttrA.getXCalls, 16);
+        assert.equal(morphAttrB.getXCalls, 0);
+
+        // Activating unrelated target B scans B once without rescanning A.
+        stockMesh.morphTargetInfluences[1] = 0.5;
+        stockMesh.invalidatePose();
+        assert.ok(stockMesh.readBoundingSphere() !== null);
+        assert.equal(morphAttrA.getXCalls, 16);
+        assert.equal(morphAttrB.getXCalls, 16);
+
+        // Bumping A's version triggers exact 1 rescan on A and 0 on B.
+        morphAttrA.needsUpdate = true;
+        stockMesh.invalidatePose();
+        assert.ok(stockMesh.readBoundingSphere() !== null);
+        assert.equal(morphAttrA.getXCalls, 32);
+        assert.equal(morphAttrB.getXCalls, 16);
+      } finally {
+        (stockMesh.material as THREE.Material).dispose();
+        stockGeom.dispose();
+      }
     } finally {
       (small.mesh.material as THREE.Material).dispose();
       (large.mesh.material as THREE.Material).dispose();
