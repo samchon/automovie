@@ -16,6 +16,47 @@ import type { IContext } from "./human-arm-trajectory-model/IContext";
 import { prepareHumanArmSetup } from "./kinematics/prepareHumanArmSetup";
 import { prepareHumanArmTrajectoryContactCircle } from "./prepareHumanArmTrajectoryContactCircle";
 
+test("a fixed contact scans both swivel circles without reclamping every distal joint", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const source: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(body, "right");
+  let upper: number = 0;
+  let lower: number = 0;
+  let hand: number = 0;
+  const setup: IAutoMovieMotionHumanArmGeometry.ISetup = {
+    ...source,
+    clamp(joint) {
+      if (joint.bone === source.bones.upper) ++upper;
+      if (joint.bone === source.bones.lower) ++lower;
+      if (joint.bone === source.bones.hand) ++hand;
+      return source.clamp(joint);
+    },
+  };
+  const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(source, 0, []);
+  const context: IContext = fixture.context([setup], [[frame, frame]], [0, 1], false);
+  const pose: number[] = prepareEncodeHumanArm(source)({
+    upper: [30, 25, 0], lower: [70, 0, 0], hand: [0, 0, 0],
+  });
+  const place: ReturnType<ReturnType<typeof preparePlaceHumanArm>> =
+    preparePlaceHumanArm(source, false)(frame);
+  const contact: IAutoMovieVector3 = { x: 0.03, y: 0.08, z: 0.02 };
+  function tip(at: IAutoMovieMotionHumanArmGeometry.IPlaced): IAutoMovieVector3 {
+    return AutoMovieCoreVector3.add(at.wrist, AutoMovieCoreQuaternion.rotateVector(at.hand, contact));
+  }
+  const target: IAutoMovieMotionHumanArmGeometry.IPlaced = place(pose);
+  const point: IAutoMovieVector3 = tip(target);
+  context.sites[0]![1] = { point, contact, disc: 0, rotation: target.hand };
+  const read: ReturnType<typeof prepareHumanArmTrajectoryContactCircle> =
+    prepareHumanArmTrajectoryContactCircle(context, 0, 1, 0, undefined, false);
+  upper = lower = hand = 0;
+  const candidates: number[][] = read(pose);
+  assert.ok(candidates.length >= 2);
+  for (const q of candidates)
+    assert.ok(AutoMovieCoreVector3.distance(tip(place(q)), point) < 0.001);
+  // Only the wrist-targeted branch projects the distal joints at each
+  // swivel. On the contact branch their local rotations are fixed.
+  assert.ok(lower < upper && hand < upper, JSON.stringify({ upper, lower, hand }));
+});
+
 test("a tip can change inclination when every axial roll misses the wrist opening", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(body, "right");

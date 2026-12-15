@@ -252,7 +252,7 @@ export function prepareHumanArmTrajectoryContactCircle(
           target.harmonic?.(stop.theta);
         if (turn === undefined) continue;
         out.push({
-          angle: (stop.theta / rad) * sign + neutral,
+          encode: encode.prepareSwivel(reference, (stop.theta / rad) * sign + neutral),
           center:
             (2 * Math.atan2(dot(wanted, turn.sine), dot(wanted, turn.cosine))) /
             rad,
@@ -300,10 +300,7 @@ export function prepareHumanArmTrajectoryContactCircle(
         reference,
         branch.pose(swivel).upper,
       );
-      return encode({
-        ...arm,
-        lower: [branch.angle, arm.lower[1], arm.lower[2]],
-      });
+      return branch.encode(arm.upper);
     }
     // Travel relative to the arm's base in the interval's original direction.
     function stepped(before: IAutoMovieVector3, here: IAutoMovieVector3): number {
@@ -315,10 +312,10 @@ export function prepareHumanArmTrajectoryContactCircle(
       return prior === undefined
         ? candidates
         : candidates.map((branch: IBranch): IBranch => {
-            const centre: IAutoMovieVector3 = resolve(
+            const centre: IAutoMovieVector3 = resolve.proximal(
               raw(branch, branch.center),
             ).elbow;
-            const opposite: IAutoMovieVector3 = resolve(
+            const opposite: IAutoMovieVector3 = resolve.proximal(
               raw(branch, branch.center + 180),
             ).elbow;
             return {
@@ -369,7 +366,11 @@ export function prepareHumanArmTrajectoryContactCircle(
       }
       let q: number[] = inRange;
       let chain: ReturnType<typeof resolve>;
-      if (branch.hand === undefined) chain = resolve(q);
+      // The shoulder chart projects only the first three coordinates. The
+      // remaining box bounds are independent of swivel, so the contact
+      // branch keeps one projected forearm and hand rotation per root.
+      if (branch.hand === undefined)
+        chain = (branch.swivel ??= resolve.prepareSwivel(q))(q);
       else {
         // Distal projection changes the forearm twist and wrist only.
         const proximal: ReturnType<typeof resolve.proximal> =
@@ -600,9 +601,11 @@ export function prepareHumanArmTrajectoryContactCircle(
  */
 interface IBranch {
   /**
-   * Clinical elbow flexion, degrees.
+   * Encode the shoulder with this root's fixed clinical elbow flexion.
    */
-  angle: number;
+  encode: ReturnType<ReturnType<typeof prepareEncodeHumanArm>["prepareSwivel"]>;
+  /** Fixed distal rotations on a contact branch without a wrist target. */
+  swivel?: ReturnType<ReturnType<ReturnType<typeof prepareResolveHumanArmChain>>["prepareSwivel"]>;
   /**
    * Swivel nearest the incoming shoulder, degrees.
    */

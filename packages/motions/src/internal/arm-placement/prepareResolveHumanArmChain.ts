@@ -73,12 +73,17 @@ export function prepareResolveHumanArmChain(
         AutoMovieCoreQuaternion.rotateVector(rotation, rest.hand.translation),
       );
     }
-    function resolve(c: readonly number[], fixed?: IProximal): IChain {
+    function compose(
+      c: readonly number[],
+      fixed?: IProximal,
+      fixedLower?: IAutoMovieQuaternion,
+      fixedHand?: IAutoMovieQuaternion,
+    ): IChain {
       const wu: IAutoMovieQuaternion = fixed?.upper ?? upperAt(c);
       const pu: IAutoMovieVector3 = { x: origin.x, y: origin.y, z: origin.z };
-      const wl: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(wu, forearm(c));
+      const wl: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(wu, fixedLower ?? forearm(c));
       const pl: IAutoMovieVector3 = fixed?.elbow ?? elbowAt(wu);
-      const wh: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(wl, palm(c));
+      const wh: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(wl, fixedHand ?? palm(c));
       const ph: IAutoMovieVector3 = wristAt(pl, wl);
       return {
         shoulder: pu,
@@ -88,6 +93,11 @@ export function prepareResolveHumanArmChain(
         wrist: ph,
         hand: wh,
       };
+    }
+    function prepareSwivel(c: readonly number[]): Swivel {
+      const fixedLower: IAutoMovieQuaternion = forearm(c);
+      const fixedHand: IAutoMovieQuaternion = palm(c);
+      return (q: readonly number[]): IChain => compose(q, undefined, fixedLower, fixedHand);
     }
     // MoveIt RobotState::updateLinkTransforms (5399d2990c18) updates only
     // descendants of the changed joint. Keep unchanged local rotations in
@@ -112,7 +122,9 @@ export function prepareResolveHumanArmChain(
         };
       };
     }
-    return Object.assign(resolve, { proximal, fromProximal: resolve, prepareDifference });
+    return Object.assign(compose, {
+      origin, upperAt, proximal, fromProximal: compose, prepareDifference, prepareSwivel,
+    });
   };
 }
 
@@ -124,9 +136,21 @@ type IProximal = Pick<IChain, "elbow" | "upper">;
 /** Move one coordinate from the same unperturbed iterate. */
 type Difference = (coordinate: number, step: number) => IChain;
 
+/** Move the shoulder with the distal angles held fixed. */
+type Swivel = (q: readonly number[]) => IChain;
+
 /** Close the chain from its coordinates or its unchanged proximal placement. */
 interface IReadChain {
   (c: readonly number[]): IChain;
+
+  /** The shoulder origin depends on the parent frame alone. */
+  readonly origin: IAutoMovieVector3;
+
+  /** Upper arm orientation without elbow or hand placement. */
+  upperAt: (c: readonly number[]) => IAutoMovieQuaternion;
+
+  /** Bind a swivel branch's projected elbow and wrist angles. */
+  prepareSwivel: (c: readonly number[]) => Swivel;
 
   /** Resolve the upper arm and elbow before changing distal coordinates. */
   proximal: (c: readonly number[]) => IProximal;
