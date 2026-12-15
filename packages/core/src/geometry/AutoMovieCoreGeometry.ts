@@ -1371,7 +1371,8 @@ export namespace AutoMovieCoreGeometry {
    * for clearance checks that must cover the analytic shape.
    *
    * @throws Error for invalid dimensions or segment counts, or when the
-   *   sampled corners lose strict convexity at floating-point precision.
+   *   sampled corners lose strict convexity at floating-point precision
+   *   or cannot occupy distinct cells on the 1 nm mesh weld grid.
    */
   export function roundedRectangleProfile(
     props: IRoundedRectangleProfile,

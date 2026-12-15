@@ -1,16 +1,20 @@
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieMesh,
   IAutoMovieMeshTopology,
+  IAutoMovieModelPart,
   IAutoMovieProfilePoint,
   IAutoMoviePropBox,
   IAutoMoviePropSpec,
   IAutoMoviePropSupportFace,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { assert, describe, test } from "vitest";
 
 import { AutoMovieCoreProp } from "../../film/AutoMovieCoreProp";
 import { AutoMovieCoreGeometry } from "../../geometry/AutoMovieCoreGeometry";
+import { AutoMovieCoreSpace } from "../../space/AutoMovieCoreSpace";
 import { table } from "../test/engine/propPlacementFixtures/table";
 
 describe("roundedRectangleProfile", () => {
@@ -74,8 +78,46 @@ describe("roundedRectangleProfile", () => {
         AutoMovieCoreGeometry.extrudeProfile({ profile, depth: 0.04 }),
       );
       assert.ok(topology.watertight);
+      assert.equal(topology.degenerate, 0);
       assert.ok(nclose(topology.volume, area * 0.04, 1e-13));
     }
+  });
+
+  test("keeps distinct weld cells or refuses the requested dimensions", (): void => {
+    for (const [width, height] of [[2, 1], [1, 2]] as const) {
+      const shape: AutoMovieCoreGeometry.IRoundedRectangleProfile = {
+        width, height, radius: 0.4999999999, segments: 2,
+      };
+      assert.throws(
+        () => AutoMovieCoreGeometry.roundedRectangleProfile(shape),
+        /mesh weld grid/,
+      );
+      // A 1.2 nm straight survives. Keep both original tangent points.
+      const radius: number = 0.4999999994;
+      const profile: IAutoMovieProfilePoint[] =
+        AutoMovieCoreGeometry.roundedRectangleProfile({ ...shape, radius });
+      assert.equal(profile.length, 12);
+      const tangent: number = 0.5 - radius;
+      for (const sign of [-1, 1])
+        assert.ok(profile.some((p: IAutoMovieProfilePoint): boolean =>
+          width > height
+            ? p.x === 1 && p.y === sign * tangent
+            : p.y === 1 && p.x === sign * tangent,
+        ));
+      const mesh: IAutoMovieMesh = AutoMovieCoreGeometry.extrudeProfile({
+        profile, depth: 0.04,
+      });
+      const topology: IAutoMovieMeshTopology =
+        AutoMovieCoreGeometry.inspectMeshTopology(mesh);
+      assert.equal(topology.degenerate, 0);
+      assert.ok(topology.watertight && topology.volume > 0);
+    }
+    assert.throws(
+      () => AutoMovieCoreGeometry.roundedRectangleProfile({
+        width: 2, height: 1, radius: 1e-10, segments: 1,
+      }),
+      /mesh weld grid/,
+    );
   });
 
   test("a rotated tabletop supports the straight rim but leaves the cut corner clear", () => {
@@ -88,11 +130,12 @@ describe("roundedRectangleProfile", () => {
       });
     const spec: IAutoMoviePropSpec = table();
     // Rotate XY into XZ and put the upper cap at the local top height, 0.3 m.
-    spec.model.parts[0]!.geometry = {
+    const tabletop: IAutoMovieModelPart = spec.model.parts[0]!;
+    tabletop.geometry = {
       type: "mesh",
       mesh: AutoMovieCoreGeometry.extrudeProfile({ profile, depth: 0.04 }),
     };
-    spec.model.parts[0]!.transform = {
+    tabletop.transform = {
       translation: { x: 0, y: 0.28, z: 0 },
       rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       scale: { x: 1, y: 1, z: 1 },
@@ -100,6 +143,10 @@ describe("roundedRectangleProfile", () => {
     spec.model.affordances![0]!.extent = profile.map(
       (p: IAutoMovieProfilePoint): IAutoMovieVector3 => ({ x: p.x, y: 0, z: p.y }),
     );
+    const position: IAutoMovieVector3 = { x: 0, y: 0.3, z: 0 };
+    const rotation: IAutoMovieQuaternion = {
+      x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2,
+    };
     const face: IAutoMoviePropSupportFace | null = AutoMovieCoreProp.propSupportFace({
       target: { kind: "prop-affordance", prop: "table", affordance: "top" },
       environments: [],
@@ -108,12 +155,40 @@ describe("roundedRectangleProfile", () => {
         {
           node: "table",
           model: "table",
-          position: { x: 0, y: 0.3, z: 0 },
-          rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+          position,
+          rotation,
         },
       ],
     });
     if (face === null) throw new Error("missing rotated tabletop support");
+    // Recover the upper rim from the staged mesh independently of the
+    // affordance. Hull ordering and extrusion ordering can differ.
+    const part: IAutoMovieMesh = AutoMovieCoreGeometry.transformMesh(
+      tabletop.geometry.mesh,
+      tabletop.transform,
+    );
+    const world: IAutoMovieMesh = AutoMovieCoreGeometry.transformMesh(part, {
+      translation: position, rotation,
+    });
+    const height: (x: number, z: number) => number =
+      AutoMovieCoreSpace.prepareSurfaceHeightAt(face.height);
+    const rim: IAutoMovieVector3[] = [...face.polygon.outer.points];
+    assert.equal(rim.length, profile.length);
+    assert.equal(face.polygon.holes.length, 0);
+    for (let i: number = 0; i < world.positions.length; i += 3) {
+      const x: number = world.positions[i]!;
+      const y: number = world.positions[i + 1]!;
+      const z: number = world.positions[i + 2]!;
+      if (nclose(y, 0.56, 1e-12)) continue;
+      assert.ok(nclose(y, 0.6, 1e-12));
+      assert.ok(nclose(height(x, z), y, 1e-12));
+      const match: number = rim.findIndex((p: IAutoMovieVector3): boolean =>
+        nclose(x, p.x, 1e-12) && nclose(z, p.z, 1e-12),
+      );
+      assert.ok(match >= 0);
+      rim.splice(match, 1);
+    }
+    assert.equal(rim.length, 0);
     const gap: (bounds: IAutoMoviePropBox) => number | null =
       AutoMovieCoreProp.preparePropSupportGap(face);
     const inside: number | null = gap({
@@ -149,12 +224,13 @@ describe("roundedRectangleProfile", () => {
       { width: 0.3 },
       { segments: 0 },
       { segments: 1.5 },
+      { segments: NaN },
       { segments: Infinity },
       { segments: 4097 },
     ])
       assert.throws(
         () => AutoMovieCoreGeometry.roundedRectangleProfile({ ...base, ...change }),
-        /half-width|half-height|corner radius|corner segments|strict convexity/,
+        /half-width|half-height|corner radius|corner segments|strict convexity|mesh weld grid/,
       );
     assert.throws(
       () => AutoMovieCoreGeometry.roundedRectangleProfile({ ...base, radius: 1e-20 }),

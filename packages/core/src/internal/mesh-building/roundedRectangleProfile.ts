@@ -1,6 +1,8 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
+import { AutoMovieCoreMeshWeldGrid } from "../../constants/AutoMovieCoreMeshWeldGrid";
 import type { AutoMovieCoreGeometry } from "../../geometry/AutoMovieCoreGeometry";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { positive } from "../geometry-admission/positive";
 
 /**
@@ -52,6 +54,9 @@ export function roundedRectangleProfile(
 
   // At extreme scales an arc sample can round onto its neighbour or chord.
   // Check the ordered ring in linear time before a consumer builds a hull.
+  // A turn can survive in binary64 while its endpoints share a weld cell.
+  // Use the XY part of weldMeshCorners at either cap, including the seam.
+  const cells: Set<string> = new Set();
   let a: IAutoMovieProfilePoint = ring[ring.length - 2]!;
   let b: IAutoMovieProfilePoint = ring[ring.length - 1]!;
   for (const c of ring) {
@@ -59,6 +64,14 @@ export function roundedRectangleProfile(
       (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (!(turn > 0))
       throw new Error("rounded profile loses strict convexity at this scale");
+    const u: number = Math.round(c.x * AutoMovieCoreMeshWeldGrid);
+    const v: number = Math.round(c.y * AutoMovieCoreMeshWeldGrid);
+    if (overflowsBinary64(u) || overflowsBinary64(v))
+      throw new Error("rounded profile exceeds the mesh weld grid");
+    const cell: string = `${u},${v}`;
+    if (cells.has(cell))
+      throw new Error("rounded profile points coincide on the mesh weld grid");
+    cells.add(cell);
     a = b;
     b = c;
   }
