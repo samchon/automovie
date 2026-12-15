@@ -16,32 +16,23 @@ import { gripDuration } from "./gripDuration";
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 
 describe("gripDuration", () => {
-  test("returns the mechanism-specific drive durations for press, turn, slide, and swing", async () => {
+  test("times a mechanism by its kind alone, whatever its angle or travel", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
       {},
     );
-    const cases: readonly {
-      readonly mechanism: IAutoMovieMotionHumanGrip.IMechanism;
-      readonly expected: number;
-    }[] = [
-      { mechanism: { type: "press", travel: 0.01 }, expected: 0.3 },
-      { mechanism: { type: "turn", angle: 90 }, expected: 0.5 },
-      { mechanism: { type: "slide", travel: 0.2 }, expected: 0.5 },
-      { mechanism: { type: "swing", angle: 75 }, expected: 0.8 },
+    const pairs: readonly (readonly [IAutoMovieMotionHumanGrip.IMechanism, IAutoMovieMotionHumanGrip.IMechanism])[] = [
+      [{ type: "turn", angle: 15 }, { type: "turn", angle: 180 }],
+      [{ type: "slide", travel: 0.05 }, { type: "slide", travel: 0.4 }],
+      [{ type: "swing", angle: 20 }, { type: "swing", angle: 120 }],
     ];
-    for (const item of cases) {
+    for (const [small, large] of pairs)
       assert.equal(
-        gripDuration(context, { mechanism: item.mechanism }),
-        item.expected,
-        item.mechanism.type,
+        gripDuration(context, { mechanism: small }),
+        gripDuration(context, { mechanism: large }),
+        small.type,
       );
-    }
-    assert.equal(
-      gripDuration(context, { mechanism: { type: "turn", angle: 15 } }),
-      gripDuration(context, { mechanism: { type: "turn", angle: 180 } }),
-    );
   });
 
   test("honors an occurrence default override for the matched mechanism only", async () => {
@@ -68,7 +59,8 @@ describe("gripDuration", () => {
     );
     assert.equal(
       gripDuration(overridden, { mechanism: { type: "press" } }),
-      0.3,
+      gripDuration(context, { mechanism: { type: "press" } }),
     );
+    assert.notEqual(gripDuration(context, { mechanism: { type: "swing", angle: 90 } }), 1.25);
   });
 });

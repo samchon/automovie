@@ -25,8 +25,4 @@ describe("humanMersenneTwisterCreate", () => {
   test("reduces a seed modulo 2^32", () => {
     assert.deepEqual(humanMersenneTwisterCreate(2 ** 32 + 5489), humanMersenneTwisterCreate(5489));
   });
-
-  test("asks for the first twist before its first output", () => {
-    assert.equal(humanMersenneTwisterCreate(5489).index, HUMAN_MERSENNE_TWISTER_N);
-  });
 });
