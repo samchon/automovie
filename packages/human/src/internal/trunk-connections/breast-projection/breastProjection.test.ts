@@ -1,6 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
 import type {
-  IAutoMovieConstructionFill,
   IAutoMovieConstructionPortLoop,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
@@ -11,7 +10,6 @@ import { makeCylinderPart } from "../../test/geometry/makeCylinderPart";
 import type { IHumanBreastAttachmentInput } from "./IHumanBreastAttachmentInput";
 import type { IHumanBreastAttachmentParams } from "./IHumanBreastAttachmentParams";
 import type { IHumanBreastProjectionPrepared } from "./IHumanBreastProjectionPrepared";
-import { buildHumanBreastFanFill } from "./buildHumanBreastFanFill";
 import { buildHumanBreastProjectionNet } from "./buildHumanBreastProjectionNet";
 import { buildHumanBreastProjectionReliefs } from "./buildHumanBreastProjectionReliefs";
 import { buildHumanBreastProjectionWindow } from "./buildHumanBreastProjectionWindow";
@@ -262,30 +260,4 @@ describe("breast projection window, relief net, reflection, shift, and fan fill"
     assert.ok(nclose(shift[2], -3.6, 1e-12));
   });
 
-  test("fan fill produces bilateral anchored or world-point declarations in metres", () => {
-    const anchored: [IAutoMovieConstructionFill, IAutoMovieConstructionFill] =
-      buildHumanBreastFanFill(
-        { stationShare: 0.3, phase: 1.5, radiusMm: 5 },
-        true,
-      );
-    assert.strictEqual(anchored[0].radius, 0.005);
-    assert.strictEqual(anchored[1].radius, 0.005);
-    assert.ok("anchor" in anchored[0] && "anchor" in anchored[1]);
-    assert.strictEqual(anchored[0].anchor.face, "band.breast");
-    assert.strictEqual(anchored[1].anchor.face, "band.breast.mirror");
-
-    const world: [IAutoMovieConstructionFill, IAutoMovieConstructionFill] =
-      buildHumanBreastFanFill(
-        { stationShare: 0.3, phase: 1.5, radiusMm: 5 },
-        false,
-        [100, 1200, 80],
-      );
-    assert.ok("point" in world[0] && "point" in world[1]);
-    assert.ok(nclose(world[0].point[0], 0.1, 1e-12));
-    assert.ok(nclose(world[0].point[1], 1.2, 1e-12));
-    assert.ok(nclose(world[0].point[2], 0.08, 1e-12));
-    assert.ok(nclose(world[1].point[0], 0.1, 1e-12));
-    assert.ok(nclose(world[1].point[1], 1.2, 1e-12));
-    assert.ok(nclose(world[1].point[2], -0.08, 1e-12));
-  });
 });

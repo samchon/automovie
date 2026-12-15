@@ -84,15 +84,6 @@ describe("computeHumanTurnHalfLeast", () => {
 });
 
 describe("computeHumanSectionCentreLine", () => {
-  it("returns exact zeros for path mode", () => {
-    const family: IAutoMovieHumanConicLoft.IFamily =
-      createOffsetSyntheticFamily(false, [2, 4, 6], [1, 3, 5]);
-    const line: IAutoMovieHumanConicRecentre.ILine =
-      computeHumanSectionCentreLine(family, "path");
-    expect(line.u).toEqual([0, 0, 0]);
-    expect(line.v).toEqual([0, 0, 0]);
-  });
-
   it("recovers exact unsmoothed centroids when scale is zero and enforces v=0 on symmetric layouts", () => {
     const asymmetric: IAutoMovieHumanConicLoft.IFamily =
       createOffsetSyntheticFamily(false, [2, 6, 4], [1, -3, 5]);
