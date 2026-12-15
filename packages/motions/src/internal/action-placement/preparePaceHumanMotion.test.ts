@@ -1,4 +1,3 @@
-import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -9,6 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_PREPARATION_ABORT } from "../arm-pose-planning/HUMAN_ARM_PREPARATION_ABORT";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -102,7 +102,7 @@ describe("preparePaceHumanMotion", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const tempos: number[] = [];
     const prepare: ReturnType<typeof preparePaceHumanMotion<number, null>> =
-      preparePaceHumanMotion<number, null>((context: IAutoMovieMotionHumanActionContext) => {
+      preparePaceHumanMotion<number, null>((context: IAutoMovieMotionHumanActionContext): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
         const tempo: number = context.tempo ?? 1;
         tempos.push(tempo);
         const end: number = 3 * tempo + 1;
@@ -145,8 +145,9 @@ describe("preparePaceHumanMotion", () => {
       "refused with the whole time the last refusal names",
     );
     assert.equal(outcome.source?.value, 0.4);
-    assert.match(outcome.reason, /tempo 1, had 0\.4 s, needed 0\.6 s/);
-    assert.match(outcome.reason, /tempo 2\.25, had 0\.4 s, needed 0\.6 s/);
+    assert.ok(outcome.reason.endsWith(tempos.map(
+      (tempo: number): string => `tempo ${tempo}, had 0.4 s, needed 0.6 s`,
+    ).join(" then ")));
   });
 
   test("uses measured factors when the secant predicts a distant time", async () => {
