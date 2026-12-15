@@ -14,6 +14,7 @@ on:
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
       - "packages/*/vitest.config.ts"
+      - "packages/*/verifyHumanPreparation.ts"
       - "packages/*/package.json"
       - "packages/cli/build/**"
       - "packages/cli/scaffold/**"

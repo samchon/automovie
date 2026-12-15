@@ -647,19 +647,8 @@ async function loadWorkspaceBridge(
   );
   const testEsbuild: IEsbuildModule = testRequire("esbuild") as IEsbuildModule;
   const bridgeSource: string = [
-    `export { createHumanSkinCachePlugin } from "./packages/host/src/internal/page/createHumanSkinCachePlugin";`,
-    `export { createHumanSkinMemoryStore } from "./packages/host/src/internal/page/createHumanSkinMemoryStore";`,
-    `export { loadProductionEsbuild } from "./packages/host/src/internal/page/loadProductionEsbuild";`,
-    `export { resolveContactWorkerCount } from "./packages/host/src/internal/page/resolveContactWorkerCount";`,
-    `export { runHumanSkinPreparation } from "./packages/host/src/internal/page/runHumanSkinPreparation";`,
-    `export { humanCaptureSkinOptions } from "./packages/human/src/capture/humanCaptureSkinOptions";`,
-    `export { f1SpecimenDigest } from "./packages/human/src/executable/f1SpecimenDigest";`,
-    `export { serializeHumanMasterLodProfile } from "./packages/human/src/executable/serializeHumanMasterLodProfile";`,
-    `export { extractHumanPreparationProfiles } from "./packages/human/src/generation/body/surface/extractHumanPreparationProfiles";`,
-    `export { inspectHumanPreparationProfiles } from "./packages/human/src/generation/body/surface/inspectHumanPreparationProfiles";`,
-    `export { AutoMovieHumanF1 } from "./packages/human/src/generation/f1/AutoMovieHumanF1";`,
-    `export { readPreparedMeshBuffers } from "./packages/human/src/internal/skin-rig/archive/readPreparedMeshBuffers";`,
-    `export { AutoMovieHumanPreparedSkin } from "./packages/human/src/skeleton/skin/AutoMovieHumanPreparedSkin";`,
+    `export * from "./packages/host/verifyHumanPreparation";`,
+    `export * from "./packages/human/verifyHumanPreparation";`,
     ``,
   ].join("\n");
   const built: IEsbuildBuildResult = await testEsbuild.build({
