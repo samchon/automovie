@@ -109,12 +109,16 @@ test("fits a supporting grip at any time order without binding another bone dema
   const fits = times.map((time: number) => requireMotionValue(support.fit(time)));
   // Sampling forward, backward and repeated binds no further demand.
   assert.equal(demands, bound);
-  assert.deepEqual(fits[3], first);
-  assert.deepEqual(fits[5], fits[0]);
-  assert.deepEqual(fits[6], fits[1]);
-  // The root carries the held bar by one meter; the site stays 0.2 ahead of it.
+  // Each fit hands out its own frame reader; the values it places repeat.
+  const placed = (fit: typeof first) => ({ posture: fit.posture, frame: fit.frame, site: fit.site });
+  assert.deepEqual(placed(fits[3]!), placed(first));
+  assert.deepEqual(placed(fits[5]!), placed(fits[0]!));
+  assert.deepEqual(placed(fits[6]!), placed(fits[1]!));
+  for (const fit of fits) assert.equal(fit.reader.frame(0), fit.frame);
+  // The bar starts where it is held and rides half the root's metre at the
+  // symmetric midpoint; the site stays 0.2 ahead of it.
   assert.ok(Math.abs(fits[0]!.frame.position.x + 0.4) < 1e-10);
-  assert.ok(Math.abs(fits[1]!.frame.position.x - 0.6) < 1e-10);
+  assert.ok(Math.abs(fits[3]!.frame.position.x - 0.1) < 1e-10);
   for (const fit of fits)
     assert.ok(Math.abs(fit.site.position.x - fit.frame.position.x - 0.2) < 1e-10);
 });
