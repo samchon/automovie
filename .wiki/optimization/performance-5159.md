@@ -17,6 +17,18 @@ These totals span parallel workers. Each revision ran once, so runner variation 
 
 All 28 slow cases met the mean frame budget. With sampling unchanged, their individual film budgets require at least 115.16 s of combined preparation savings. The [profile guide](../ci/motion-profiles.md#pr-5159-preparation-costs) explains how to compare those costs with the placement records introduced in `33c6ba0a3b`. The baseline lacks those records.
 
+### Changes since the motion report
+
+The 667-case comparison predates these changes. On the next run, compare preparation and sampling separately for matching inputs. For refusals, compare the complete diagnostic sequence before attributing a time change to the solver.
+
+| Path | Local changes | Check against the baseline |
+| --- | --- | --- |
+| [Grip search](motion-grasp-search.md) | `bf85f6f1d0` and `09c776d13c` defer candidate fits and resume rejected carry searches. | Check tie order and calls to the wrist callback in expanded searches. |
+| [Limb targets](motion-limb-evaluation.md) | `e61ff568ca` retains two alternating projections. `5d467b33bd` preserves the first fixed-target diagnostic and isolates returned poses. | Count projections for repeated targets and check that edits to a returned pose leave the next sample unchanged. |
+| [Arm trajectories](motion-trajectory.md) | `79533424a5` and `d9fe466130` share knot calculations and partner placements across trials. | Check placement changes and warning delivery when a reader changes between trials. |
+| [Schedules and support](motion-schedule.md) | `7c7dec50cd` indexes schedule demands. `ed27e1011b` skips unused rotation rows in height queries. | Check boundary times and signed residuals. |
+| [Retargeting and cameras](core-track-evaluation.md) | `45ee0e23eb` restricts hand queries to contact intervals and camera reads to selected tracks. | Check overlapping contacts, callback order and shared clock reads. |
+
 ### Website CPU samples
 
 The [website bake on `83e98ebbdf`](https://github.com/samchon/automovie/actions/runs/49460209138/job/152255114480) stopped after dispatching 196 of 359 jobs. The samples below cover the last 20 seconds of each timed-out job. A caller's share includes its callees. Use these shares to select work for inspection. They cannot predict time savings across a whole take.
@@ -116,9 +128,25 @@ See the [runner, host and human test coverage](remaining-tests.md) for isolation
 
 The [F1 preparation job on `bb709b98b4`](https://github.com/samchon/automovie/actions/runs/49462658779/job/152263301543) passed five of six checks. The version 54 archive occupied 9.566 MiB. Warm loads took 158.29 ms from disk and 146.72 ms from memory. The decoded skin passed integrity checks and the archives matched byte for byte with zero, one and four workers.
 
-Cold preparation took 70.601 s, exceeding the 25 s limit by 45.601 s. In that four-worker run, [construction](human-5146-construction-lod.md) took 15.432 s, [realization](human-5150-workers.md) 29.182 s and the eye and mouth pieces 7.702 s. These intervals total 52.316 s. The job did not time conic conversion, recursive evaluation, joins, cuts, meshing or smoothing individually. Their relative costs and the effect of worker startup remain unknown.
+Cold preparation took 70.601 s, exceeding the 25 s limit by 45.601 s. In that four-worker run, [construction](human-5146-construction-lod.md) took 15.432 s, [realization](human-5150-workers.md) 29.182 s and the eye and mouth pieces 7.702 s. These intervals total 52.316 s. The job did not time conic conversion, recursive evaluation, joins, cuts, meshing or smoothing individually. The effect of worker startup on those CI intervals remains unknown.
 
-In runs containing `a577f86804`, read the [construction profile](human-5146-construction-lod.md#implemented-opt-in-per-family-and-stage-profiling) from the synchronous `parity-w0` invocation. Use `cold-w4` for the cold limit. The two invocations have different worker counts, so the synchronous breakdown cannot establish the four-worker cost of an individual stage.
+### Local F1 geometry profile
+
+A single synchronous `parity-w0` run at `5d467b33bd` took 73.712 s on Windows x64 with Node 24.18.0 and an AMD Ryzen AI Max+ 395. Process 21476 used the F1 master grid, the `body-closeups` preset and zero workers. [Full geometry generation](human-5146-construction-lod.md) took 55.962 s before rigging. The version 54 archive occupied 10,030,592 bytes.
+
+| Stage | Wall time | Largest costs inside the stage |
+| --- | ---: | --- |
+| Construction | 19.993 s | Mouth cutting took 11.041 s and embedding ten nails took 5.468 s. Together they accounted for 82.6% of construction. |
+| Realization | 28.373 s | Merge normals took 7.163 s, mesh grids 4.696 s and merge seeds 3.202 s. Creating leaf lofts here took 0.755 s. Earlier loft preparation falls under construction. |
+| Eye and mouth pieces | 7.596 s | Mouth pieces took 7.489 s. |
+
+The two arm roots accounted for 10.638 s of realization, including 6.658 s of merge normals. They overlap the stage costs above. Six finger joins accounted for 97.2% of merge seed time. Inspect those joins and the two mouth paths before changing general loft evaluation. The profile does not separate the operations inside the mouth cut.
+
+Measure one slider change on an already prepared model through updated mesh positions and normals. The 16.6 ms target excludes rigging. This run generated the full model once and left edit latency unmeasured.
+
+### Acceptance checks
+
+Use four-worker `cold-w4` for the 25 s preparation limit. The Windows profile cannot establish the cost of an individual stage on the CI runner.
 
 Compare the full skinned vertex count with the 40,000 to 80,000 target. The 36,133 body vertices alone cannot establish that count. Check [archive identity](human-archive.md), [typed decoding](human-5148-decode.md) and [preparation loops](human-5151-hotloops.md) against the same preset.
 
@@ -131,7 +159,7 @@ Use the [texture allocation and readback calculations](render-sparse-morph-and-r
 | [Geometry](https://github.com/samchon/automovie/issues/5146), [parallel preparation](https://github.com/samchon/automovie/issues/5150) and [hot loops](https://github.com/samchon/automovie/issues/5151) | Cold preparation at most 25 s. Compare one worker and multiple workers bit for bit. |
 | [Cache](https://github.com/samchon/automovie/issues/5147) and [archive](https://github.com/samchon/automovie/issues/5148) | Warm preparation at most 2 s and archive at most 15 MiB. Verify the format version and digest after encoding changes. |
 | [Sparse GPU morphs](https://github.com/samchon/automovie/issues/5149) | At most 15 MiB of morph memory and at most 0.000001 m of GPU versus CPU position error. |
-| [Parametric edits](https://github.com/samchon/automovie/issues/5154) | At most 16.6 ms per edit at 60 fps. Verify the [fixed master and skeleton](human-5154-parameters.md) across parameter changes. |
+| [Parametric edits](https://github.com/samchon/automovie/issues/5154) | At most 16.6 ms from a parameter change to the updated mesh at 60 fps. Check [skeleton alignment](human-5154-parameters.md) separately. |
 
 After motion and unit work passes verification, capture each F1 set separately and compare `body-closeups`, `combined-matrix`, `expression-matrix` and `mouth-matrix` at 960 × 960 against a baseline captured in a clean clone of `origin/master`. Any visual regression remains open.
 
