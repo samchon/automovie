@@ -1,6 +1,7 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
+  IAutoMovieSolidHost,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
   IAutoMovieSolidRail,
@@ -16,7 +17,7 @@ import type { ISolidRailContactCache } from "../solid-rail/ISolidRailContactCach
 export interface ISolidJoinComposeScope {
   active: boolean;
   part?: IAutoMovieSolidSurface;
-  host?: IAutoMovieSolidJoin.IHost;
+  host?: IAutoMovieSolidHost.IInput;
   curve?: IAutoMovieSolidIntersection.ICurve;
   keep?: IAutoMovieSolidRail.Keep;
   toward?: IAutoMovieSolidJoin.IInput["toward"];
