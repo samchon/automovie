@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
@@ -57,7 +58,13 @@ test("earlier keys skip losing goals and keep exact winning scores", async (): P
     const floor: number[] = full.r.heights.map((height: number, i: number): number =>
       full.touching.includes(i) ? height : Math.min(0, height),
     );
-    assert.deepEqual(merit.supportResidual(x), [...full.misses.goals.flat(), ...floor]);
+    const expected: number[] = [...full.misses.goals.flat(), ...floor];
+    const actual: number[] = merit.supportResidual(x);
+    assert.equal(actual.length, expected.length);
+    for (let i: number = 0; i < expected.length; ++i) {
+      assert.ok(nclose(actual[i]!, expected[i]!, 0), `support residual ${i}`);
+      if (expected[i] === 0) assert.equal(actual[i], expected[i], `zero sign at ${i}`);
+    }
   }
   // A later negative contribution can reverse an apparently losing prefix.
   const signed: ReturnType<typeof prepare> = prepare(-100);

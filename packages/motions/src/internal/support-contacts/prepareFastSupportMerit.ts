@@ -266,15 +266,16 @@ export function prepareFastSupportMerit(
     const heights: number[] = [];
     const of: number[] = [];
     for (let s: number = 0; s < activeSegments.length; ++s) {
-      const seg = activeSegments[s]!;
-      const bone = bones[seg.boneIndex]!;
+      const seg: (typeof activeSegments)[number] = activeSegments[s]!;
+      const bone: IAutoMovieResolvedBone = bones[seg.boneIndex]!;
       const posePos: IAutoMovieVector3 = bone.worldPosition;
       const poseRot: IAutoMovieQuaternion = bone.worldRotation;
       const bears: readonly number[] = seg.bears;
       const bearCount: number = bears.length;
-      const shapes = seg.shapes;
+      const shapes: typeof seg.shapes = seg.shapes;
       for (let j: number = 0; j < shapes.length; ++j) {
-        const { index, radius, transform, hullCoords, bounds, candidates } = shapes[j]!;
+        const { index, radius, transform, hullCoords, bounds, candidates }: (typeof shapes)[number] =
+          shapes[j]!;
         AutoMovieCoreQuaternion.rotateVectorInto(
           poseRot,
           transform.position,
@@ -316,12 +317,22 @@ export function prepareFastSupportMerit(
           // Record each penetrating witness while we already have its height.
           // The first lowest vertex represents a clear bearing hull.
           const first: number = heights.length;
-          const m00: number = 1 - 2 * qy * qy - 2 * qz * qz;
-          const m01: number = 2 * qx * qy - 2 * qw * qz;
-          const m02: number = 2 * qx * qz + 2 * qw * qy;
-          const m20: number = 2 * qx * qz - 2 * qw * qy;
-          const m21: number = 2 * qy * qz + 2 * qw * qx;
-          const m22: number = 1 - 2 * qx * qx - 2 * qy * qy;
+          // Residuals and seed ranking use only the Y row. Keep the other
+          // rows in scalars, computed once per hull only for full witnesses.
+          let m00: number = 0;
+          let m01: number = 0;
+          let m02: number = 0;
+          let m20: number = 0;
+          let m21: number = 0;
+          let m22: number = 0;
+          if (details !== undefined) {
+            m00 = 1 - 2 * qy * qy - 2 * qz * qz;
+            m01 = 2 * qx * qy - 2 * qw * qz;
+            m02 = 2 * qx * qz + 2 * qw * qy;
+            m20 = 2 * qx * qz - 2 * qw * qy;
+            m21 = 2 * qy * qz + 2 * qw * qx;
+            m22 = 1 - 2 * qx * qx - 2 * qy * qy;
+          }
           for (let o: number = 0; o < len; o += 3) {
             const px: number = hullCoords[o]!;
             const py: number = hullCoords[o + 1]!;
@@ -342,15 +353,17 @@ export function prepareFastSupportMerit(
             }
           }
           if (bearCount > 0 && first === heights.length && minO >= 0) {
-            const px: number = hullCoords[minO]!;
-            const py: number = hullCoords[minO + 1]!;
-            const pz: number = hullCoords[minO + 2]!;
             heights.push(minY);
-            details?.spots.push({
-              x: cx + m00 * px + m01 * py + m02 * pz,
-              y: minY,
-              z: cz + m20 * px + m21 * py + m22 * pz,
-            });
+            if (details !== undefined) {
+              const px: number = hullCoords[minO]!;
+              const py: number = hullCoords[minO + 1]!;
+              const pz: number = hullCoords[minO + 2]!;
+              details.spots.push({
+                x: cx + m00 * px + m01 * py + m02 * pz,
+                y: minY,
+                z: cz + m20 * px + m21 * py + m22 * pz,
+              });
+            }
             of.push(index);
           }
         } else {
