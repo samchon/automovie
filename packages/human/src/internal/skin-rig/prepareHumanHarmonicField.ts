@@ -205,12 +205,94 @@ export function prepareHumanHarmonicField(
         visit(i, boundVertex[e]!, boundWeight[e]!);
     }
   }
-  // Reusable internal CG scratch buffers per prepared field; each `solve()`
-  // still returns a fresh `x` so callers holding multiple solutions never alias.
+  // Reusable internal CG scratch buffers per prepared field; each `solve()` /
+  // `solve3()` returns fresh `x` arrays so callers holding multiple solutions never alias.
   const r: Float64Array = new Float64Array(n);
   const z: Float64Array = new Float64Array(n);
   const p: Float64Array = new Float64Array(n);
   const q: Float64Array = new Float64Array(n);
+  let r1: Float64Array | null = null;
+  let z1: Float64Array | null = null;
+  let p1: Float64Array | null = null;
+  let q1: Float64Array | null = null;
+  let r2: Float64Array | null = null;
+  let z2: Float64Array | null = null;
+  let p2: Float64Array | null = null;
+  let q2: Float64Array | null = null;
+  const pairPq: Float64Array = new Float64Array(2);
+
+  function spmv1(pk: Float64Array, qk: Float64Array): number {
+    let pq: number = 0;
+    for (let i: number = 0; i < n; ++i) {
+      const pi: number = pk[i]!;
+      let s: number = degree[i]! * pi;
+      const end: number = freeOffsets[i + 1]!;
+      for (let e: number = freeOffsets[i]!; e < end; ++e)
+        s -= freeWeight[e]! * pk[freeNeighbour[e]!]!;
+      qk[i] = s;
+      pq += pi * s;
+    }
+    return pq;
+  }
+
+  function spmv2(
+    pa: Float64Array,
+    pb: Float64Array,
+    qa: Float64Array,
+    qb: Float64Array,
+  ): void {
+    let pqa: number = 0;
+    let pqb: number = 0;
+    for (let i: number = 0; i < n; ++i) {
+      const di: number = degree[i]!;
+      const pai: number = pa[i]!;
+      const pbi: number = pb[i]!;
+      let sa: number = di * pai;
+      let sb: number = di * pbi;
+      const end: number = freeOffsets[i + 1]!;
+      for (let e: number = freeOffsets[i]!; e < end; ++e) {
+        const w: number = freeWeight[e]!;
+        const nb: number = freeNeighbour[e]!;
+        sa -= w * pa[nb]!;
+        sb -= w * pb[nb]!;
+      }
+      qa[i] = sa;
+      qb[i] = sb;
+      pqa += pai * sa;
+      pqb += pbi * sb;
+    }
+    pairPq[0] = pqa;
+    pairPq[1] = pqb;
+  }
+
+  function advanceChannel(
+    xk: Float64Array,
+    rk: Float64Array,
+    zk: Float64Array,
+    pk: Float64Array,
+    qk: Float64Array,
+    rzk: number,
+    pqk: number,
+    tolk: number,
+  ): number {
+    if (!(pqk > 0)) return -1;
+    const alpha: number = rzk / pqk;
+    let rr: number = 0;
+    let next: number = 0;
+    for (let i: number = 0; i < n; ++i) {
+      xk[i] = xk[i]! + alpha * pk[i]!;
+      const ri: number = rk[i]! - alpha * qk[i]!;
+      rk[i] = ri;
+      const zi: number = ri / degree[i]!;
+      zk[i] = zi;
+      rr += ri * ri;
+      next += ri * zi;
+    }
+    if (rr <= tolk) return -1;
+    const beta: number = next / rzk;
+    for (let i: number = 0; i < n; ++i) pk[i] = zk[i]! + beta * pk[i]!;
+    return next;
+  }
 
   function solve(rhs: Float64Array): Float64Array {
     if (profile !== undefined) profile.solves += 1;
@@ -226,41 +308,204 @@ export function prepareHumanHarmonicField(
       scale += ri * ri;
       rz += ri * zi;
     }
+    if (scale === 0) {
+      if (profile !== undefined) profile.iterations += 1;
+      return x;
+    }
     const tolerance: number = 1e-12 * scale;
     let iterations: number = 0;
     for (let iteration: number = 0; iteration < n; ++iteration) {
       iterations = iteration + 1;
-      // Fused SpMV `q = A p` and inner product `p . q` over interior-only CSR.
-      let pq: number = 0;
-      for (let i: number = 0; i < n; ++i) {
-        const pi: number = p[i]!;
-        let s: number = degree[i]! * pi;
-        const end: number = freeOffsets[i + 1]!;
-        for (let e: number = freeOffsets[i]!; e < end; ++e)
-          s -= freeWeight[e]! * p[freeNeighbour[e]!]!;
-        q[i] = s;
-        pq += pi * s;
-      }
-      if (!(pq > 0)) break;
-      const alpha: number = rz / pq;
-      let rr: number = 0;
-      let next: number = 0;
-      for (let i: number = 0; i < n; ++i) {
-        x[i] = x[i]! + alpha * p[i]!;
-        const ri: number = r[i]! - alpha * q[i]!;
-        r[i] = ri;
-        const zi: number = ri / degree[i]!;
-        z[i] = zi;
-        rr += ri * ri;
-        next += ri * zi;
-      }
-      if (rr <= tolerance) break;
-      const beta: number = next / rz;
+      const pq: number = spmv1(p, q);
+      const next: number = advanceChannel(x, r, z, p, q, rz, pq, tolerance);
+      if (next < 0) break;
       rz = next;
-      for (let i: number = 0; i < n; ++i) p[i] = z[i]! + beta * p[i]!;
     }
     if (profile !== undefined) profile.iterations += iterations;
     return x;
   }
-  return { unknown, nodes, boundary, solve };
+
+  function solve3(
+    rhs0: Float64Array,
+    rhs1: Float64Array,
+    rhs2: Float64Array,
+  ): [Float64Array, Float64Array, Float64Array] {
+    if (profile !== undefined) profile.solves += 3;
+    if (r1 === null) {
+      r1 = new Float64Array(n);
+      z1 = new Float64Array(n);
+      p1 = new Float64Array(n);
+      q1 = new Float64Array(n);
+      r2 = new Float64Array(n);
+      z2 = new Float64Array(n);
+      p2 = new Float64Array(n);
+      q2 = new Float64Array(n);
+    }
+    const r0b: Float64Array = r;
+    const z0b: Float64Array = z;
+    const p0b: Float64Array = p;
+    const q0b: Float64Array = q;
+    const r1b: Float64Array = r1;
+    const z1b: Float64Array = z1!;
+    const p1b: Float64Array = p1!;
+    const q1b: Float64Array = q1!;
+    const r2b: Float64Array = r2!;
+    const z2b: Float64Array = z2!;
+    const p2b: Float64Array = p2!;
+    const q2b: Float64Array = q2!;
+
+    const x0: Float64Array = new Float64Array(n);
+    const x1: Float64Array = new Float64Array(n);
+    const x2: Float64Array = new Float64Array(n);
+    r0b.set(rhs0);
+    r1b.set(rhs1);
+    r2b.set(rhs2);
+
+    let scale0: number = 0;
+    let scale1: number = 0;
+    let scale2: number = 0;
+    let rz0: number = 0;
+    let rz1: number = 0;
+    let rz2: number = 0;
+    for (let i: number = 0; i < n; ++i) {
+      const di: number = degree[i]!;
+      const r0i: number = r0b[i]!;
+      const z0i: number = r0i / di;
+      z0b[i] = z0i;
+      p0b[i] = z0i;
+      scale0 += r0i * r0i;
+      rz0 += r0i * z0i;
+
+      const r1i: number = r1b[i]!;
+      const z1i: number = r1i / di;
+      z1b[i] = z1i;
+      p1b[i] = z1i;
+      scale1 += r1i * r1i;
+      rz1 += r1i * z1i;
+
+      const r2i: number = r2b[i]!;
+      const z2i: number = r2i / di;
+      z2b[i] = z2i;
+      p2b[i] = z2i;
+      scale2 += r2i * r2i;
+      rz2 += r2i * z2i;
+    }
+
+    const tol0: number = 1e-12 * scale0;
+    const tol1: number = 1e-12 * scale1;
+    const tol2: number = 1e-12 * scale2;
+    let active0: boolean = scale0 !== 0;
+    let active1: boolean = scale1 !== 0;
+    let active2: boolean = scale2 !== 0;
+    let iter0: number = active0 ? 0 : 1;
+    let iter1: number = active1 ? 0 : 1;
+    let iter2: number = active2 ? 0 : 1;
+
+    for (
+      let iteration: number = 0;
+      iteration < n && (active0 || active1 || active2);
+      ++iteration
+    ) {
+      if (active0 && active1 && active2) {
+        iter0 = iteration + 1;
+        iter1 = iteration + 1;
+        iter2 = iteration + 1;
+        let pq0: number = 0;
+        let pq1: number = 0;
+        let pq2: number = 0;
+        for (let i: number = 0; i < n; ++i) {
+          const di: number = degree[i]!;
+          const p0i: number = p0b[i]!;
+          const p1i: number = p1b[i]!;
+          const p2i: number = p2b[i]!;
+          let s0: number = di * p0i;
+          let s1: number = di * p1i;
+          let s2: number = di * p2i;
+          const end: number = freeOffsets[i + 1]!;
+          for (let e: number = freeOffsets[i]!; e < end; ++e) {
+            const w: number = freeWeight[e]!;
+            const nb: number = freeNeighbour[e]!;
+            s0 -= w * p0b[nb]!;
+            s1 -= w * p1b[nb]!;
+            s2 -= w * p2b[nb]!;
+          }
+          q0b[i] = s0;
+          q1b[i] = s1;
+          q2b[i] = s2;
+          pq0 += p0i * s0;
+          pq1 += p1i * s1;
+          pq2 += p2i * s2;
+        }
+        const n0: number = advanceChannel(x0, r0b, z0b, p0b, q0b, rz0, pq0, tol0);
+        if (n0 < 0) active0 = false;
+        else rz0 = n0;
+        const n1: number = advanceChannel(x1, r1b, z1b, p1b, q1b, rz1, pq1, tol1);
+        if (n1 < 0) active1 = false;
+        else rz1 = n1;
+        const n2: number = advanceChannel(x2, r2b, z2b, p2b, q2b, rz2, pq2, tol2);
+        if (n2 < 0) active2 = false;
+        else rz2 = n2;
+        continue;
+      }
+      if (active0 && active1) {
+        iter0 = iteration + 1;
+        iter1 = iteration + 1;
+        spmv2(p0b, p1b, q0b, q1b);
+        const n0: number = advanceChannel(x0, r0b, z0b, p0b, q0b, rz0, pairPq[0]!, tol0);
+        if (n0 < 0) active0 = false;
+        else rz0 = n0;
+        const n1: number = advanceChannel(x1, r1b, z1b, p1b, q1b, rz1, pairPq[1]!, tol1);
+        if (n1 < 0) active1 = false;
+        else rz1 = n1;
+        continue;
+      }
+      if (active0 && active2) {
+        iter0 = iteration + 1;
+        iter2 = iteration + 1;
+        spmv2(p0b, p2b, q0b, q2b);
+        const n0: number = advanceChannel(x0, r0b, z0b, p0b, q0b, rz0, pairPq[0]!, tol0);
+        if (n0 < 0) active0 = false;
+        else rz0 = n0;
+        const n2: number = advanceChannel(x2, r2b, z2b, p2b, q2b, rz2, pairPq[1]!, tol2);
+        if (n2 < 0) active2 = false;
+        else rz2 = n2;
+        continue;
+      }
+      if (active1 && active2) {
+        iter1 = iteration + 1;
+        iter2 = iteration + 1;
+        spmv2(p1b, p2b, q1b, q2b);
+        const n1: number = advanceChannel(x1, r1b, z1b, p1b, q1b, rz1, pairPq[0]!, tol1);
+        if (n1 < 0) active1 = false;
+        else rz1 = n1;
+        const n2: number = advanceChannel(x2, r2b, z2b, p2b, q2b, rz2, pairPq[1]!, tol2);
+        if (n2 < 0) active2 = false;
+        else rz2 = n2;
+        continue;
+      }
+      if (active0) {
+        iter0 = iteration + 1;
+        const pq0: number = spmv1(p0b, q0b);
+        const n0: number = advanceChannel(x0, r0b, z0b, p0b, q0b, rz0, pq0, tol0);
+        if (n0 < 0) active0 = false;
+        else rz0 = n0;
+      } else if (active1) {
+        iter1 = iteration + 1;
+        const pq1: number = spmv1(p1b, q1b);
+        const n1: number = advanceChannel(x1, r1b, z1b, p1b, q1b, rz1, pq1, tol1);
+        if (n1 < 0) active1 = false;
+        else rz1 = n1;
+      } else {
+        iter2 = iteration + 1;
+        const pq2: number = spmv1(p2b, q2b);
+        const n2: number = advanceChannel(x2, r2b, z2b, p2b, q2b, rz2, pq2, tol2);
+        if (n2 < 0) active2 = false;
+        else rz2 = n2;
+      }
+    }
+    if (profile !== undefined) profile.iterations += iter0 + iter1 + iter2;
+    return [x0, x1, x2];
+  }
+
+  return { unknown, nodes, boundary, solve, solve3 };
 }

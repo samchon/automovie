@@ -30,32 +30,47 @@ export function prepareHumanGlobeRadius(
     .sort((a, b): number => a[0] - b[0]);
   if (meridian.length < 2)
     throw new Error("prepareHumanGlobeRadius: the globe has fewer than two rings");
-  const angles: Float64Array = Float64Array.from(meridian, (p) => p[0]);
+  const segCount: number = meridian.length - 1;
+  const angles: Float64Array = Float64Array.from(
+    meridian,
+    (p: [number, number, number]): number => p[0],
+  );
+  const segNegDr: Float64Array = new Float64Array(segCount);
+  const segNegDx: Float64Array = new Float64Array(segCount);
+  const segNum: Float64Array = new Float64Array(segCount);
+  const segFallback: Float64Array = new Float64Array(segCount);
+  for (let i: number = 0; i < segCount; ++i) {
+    const [, x0, r0]: [number, number, number] = meridian[i]!;
+    const [, x1, r1]: [number, number, number] = meridian[i + 1]!;
+    const negDr: number = -(r1 - r0);
+    const negDx: number = -(x1 - x0);
+    segNegDr[i] = negDr;
+    segNegDx[i] = negDx;
+    segNum[i] = x0 * negDr - r0 * negDx;
+    segFallback[i] = Math.hypot(x0, r0);
+  }
+  const lastAngleIndex: number = angles.length - 1;
+  const firstAngle: number = angles[0]!;
+  const lastAngle: number = angles[lastAngleIndex]!;
   return (x: number, y: number, z: number): number => {
     const rho: number = Math.hypot(y, z);
     const length: number = Math.hypot(x, rho);
     const a: number = Math.atan2(rho, x);
     // The segment whose end angles bracket `a`, clamped to the meridian.
     let lo: number = 0;
-    let hi: number = angles.length - 1;
-    if (a <= angles[0]!) hi = 1;
-    else if (a >= angles[hi]!) lo = hi - 1;
+    let hi: number = lastAngleIndex;
+    if (a <= firstAngle) hi = 1;
+    else if (a >= lastAngle) lo = hi - 1;
     else
       while (hi - lo > 1) {
         const mid: number = (lo + hi) >> 1;
         if (angles[mid]! <= a) lo = mid;
         else hi = mid;
       }
-    const [, x0, r0] = meridian[lo]!;
-    const [, x1, r1] = meridian[hi]!;
     // The ray t (ux, ur) meets p0 + s (p1 - p0): solve the 2x2 system.
     const ux: number = x / length;
     const ur: number = rho / length;
-    const dx: number = x1 - x0;
-    const dr: number = r1 - r0;
-    const det: number = ux * -dr - ur * -dx;
-    return Math.abs(det) < 1e-18
-      ? Math.hypot(x0, r0)
-      : (x0 * -dr - r0 * -dx) / det;
+    const det: number = ux * segNegDr[lo]! - ur * segNegDx[lo]!;
+    return Math.abs(det) < 1e-18 ? segFallback[lo]! : segNum[lo]! / det;
   };
 }

@@ -104,4 +104,110 @@ describe("prepareHumanHarmonicField", (): void => {
     assert.equal(profile.solves, 2);
     assert.ok(profile.iterations > 0);
   });
+
+  test("solve3 matches three independent solve calls bit-for-bit across asymmetric convergence and zero RHS", (): void => {
+    const n: number = 6;
+    const stride: number = n + 1;
+    const vertexCount: number = stride * stride;
+    const positions: number[] = [];
+    for (let i: number = 0; i <= n; ++i)
+      for (let j: number = 0; j <= n; ++j)
+        positions.push(i / n, j / n, 0);
+    const coincident: Int32Array = new Int32Array(vertexCount);
+    for (let v: number = 0; v < vertexCount; ++v) coincident[v] = v;
+    const indices: number[] = [];
+    for (let i: number = 0; i < n; ++i) {
+      for (let j: number = 0; j < n; ++j) {
+        const a: number = i * stride + j;
+        const b: number = (i + 1) * stride + j;
+        const c: number = (i + 1) * stride + j + 1;
+        const d: number = i * stride + j + 1;
+        indices.push(a, b, c, a, c, d);
+      }
+    }
+    const free: Uint8Array = new Uint8Array(vertexCount);
+    for (let i: number = 1; i < n; ++i)
+      for (let j: number = 1; j < n; ++j)
+        free[i * stride + j] = 1;
+    const profileSingle: IHumanHarmonicProfile = {
+      patches: 0,
+      unknowns: 0,
+      edges: 0,
+      solves: 0,
+      iterations: 0,
+    };
+    const profileBatched: IHumanHarmonicProfile = {
+      patches: 0,
+      unknowns: 0,
+      edges: 0,
+      solves: 0,
+      iterations: 0,
+    };
+    const singleField: IHumanHarmonicField | null = prepareHumanHarmonicField(
+      positions,
+      indices,
+      coincident,
+      free,
+      undefined,
+      profileSingle,
+    );
+    const batchedField: IHumanHarmonicField | null = prepareHumanHarmonicField(
+      positions,
+      indices,
+      coincident,
+      free,
+      undefined,
+      profileBatched,
+    );
+    assert.ok(singleField !== null && batchedField !== null);
+    const m: number = singleField.nodes.length;
+
+    // Exercise 3-way -> 2-way -> 1-way convergence and an all-zero channel.
+    const rhsConst: Float64Array = new Float64Array(m);
+    const rhsLinear: Float64Array = new Float64Array(m);
+    const rhsOsc: Float64Array = new Float64Array(m);
+    const rhsZero: Float64Array = new Float64Array(m);
+    singleField.boundary((row: number, vertex: number, weight: number): void => {
+      const x: number = positions[3 * vertex]!;
+      const y: number = positions[3 * vertex + 1]!;
+      rhsConst[row] = rhsConst[row]! + weight * 1.25;
+      rhsLinear[row] = rhsLinear[row]! + weight * (2 * x - 3 * y + 0.5);
+      rhsOsc[row] =
+        rhsOsc[row]! + weight * (Math.sin(7 * x) + Math.cos(11 * y));
+    });
+
+    const ref0: Float64Array = singleField.solve(rhsConst);
+    const ref1: Float64Array = singleField.solve(rhsLinear);
+    const ref2: Float64Array = singleField.solve(rhsOsc);
+    const [b0, b1, b2]: [Float64Array, Float64Array, Float64Array] =
+      batchedField.solve3(rhsConst, rhsLinear, rhsOsc);
+    for (let i: number = 0; i < m; ++i) {
+      assert.ok(Object.is(b0[i], ref0[i]), `channel 0 row ${i} mismatch`);
+      assert.ok(Object.is(b1[i], ref1[i]), `channel 1 row ${i} mismatch`);
+      assert.ok(Object.is(b2[i], ref2[i]), `channel 2 row ${i} mismatch`);
+    }
+    assert.equal(profileBatched.solves, profileSingle.solves);
+    assert.equal(profileBatched.iterations, profileSingle.iterations);
+
+    // Zero RHS alongside two nonzero channels.
+    const refZ0: Float64Array = singleField.solve(rhsZero);
+    const refZ1: Float64Array = singleField.solve(rhsOsc);
+    const refZ2: Float64Array = singleField.solve(rhsConst);
+    const [z0, z1, z2]: [Float64Array, Float64Array, Float64Array] =
+      batchedField.solve3(rhsZero, rhsOsc, rhsConst);
+    for (let i: number = 0; i < m; ++i) {
+      assert.ok(Object.is(z0[i], refZ0[i]), `zero-mix channel 0 row ${i}`);
+      assert.ok(Object.is(z1[i], refZ1[i]), `zero-mix channel 1 row ${i}`);
+      assert.ok(Object.is(z2[i], refZ2[i]), `zero-mix channel 2 row ${i}`);
+    }
+    assert.equal(profileBatched.solves, profileSingle.solves);
+    assert.equal(profileBatched.iterations, profileSingle.iterations);
+    assert.equal(profileBatched.patches, 1);
+
+    // Pure zero-RHS solve must exit immediately in 1 iteration instead of running `m` CG steps.
+    const itersBeforeZero: number = profileBatched.iterations;
+    const zeroOut: Float64Array = batchedField.solve(rhsZero);
+    assert.equal(profileBatched.iterations - itersBeforeZero, 1);
+    for (let i: number = 0; i < m; ++i) assert.equal(zeroOut[i], 0);
+  });
 });

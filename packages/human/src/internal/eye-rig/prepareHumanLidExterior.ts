@@ -217,7 +217,7 @@ export function prepareHumanLidExterior(
       elevSum[row] = elevSum[row]! + w * innerDeltaElev[slot]!;
       gapSum[row] = gapSum[row]! + w * innerDeltaGap[slot]!;
     }
-    return [field.solve(latSum), field.solve(elevSum), field.solve(gapSum)];
+    return field.solve3(latSum, elevSum, gapSum);
   }
 
   function solveOuter(): [Float64Array, Float64Array, Float64Array] {
@@ -233,7 +233,7 @@ export function prepareHumanLidExterior(
       elevSum[row] = elevSum[row]! + w * outerDeltaElev[slot]!;
       gapSum[row] = gapSum[row]! + w * outerDeltaGap[slot]!;
     }
-    return [field.solve(latSum), field.solve(elevSum), field.solve(gapSum)];
+    return field.solve3(latSum, elevSum, gapSum);
   }
 
   function project(

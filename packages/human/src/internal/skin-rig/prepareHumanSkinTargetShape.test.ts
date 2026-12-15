@@ -185,4 +185,92 @@ describe("prepareHumanSkinTargetShape", (): void => {
     assert.deepEqual(posedActual.positions, posedExpected.positions);
     assert.deepEqual(posedActual.normals, posedExpected.normals);
   });
+
+  test("work-count guard: evaluates posed corners at most once per unique 2-ring vertex and stays invariant to unrelated mesh growth", (): void => {
+    function buildGridWithExtra(extraTriangles: number): {
+      positions: number[];
+      normals: number[];
+      indices: number[];
+    } {
+      const gridN: number = 4;
+      const positions: number[] = [];
+      const normals: number[] = [];
+      for (let r: number = 0; r < gridN; ++r) {
+        for (let c: number = 0; c < gridN; ++c) {
+          positions.push(c, 0, r);
+          normals.push(0, 1, 0);
+        }
+      }
+      const indices: number[] = [];
+      for (let r: number = 0; r < gridN - 1; ++r) {
+        for (let c: number = 0; c < gridN - 1; ++c) {
+          const a: number = r * gridN + c;
+          const b: number = a + 1;
+          const d: number = a + gridN;
+          const e: number = d + 1;
+          indices.push(a, d, e, a, e, b);
+        }
+      }
+      let baseV: number = gridN * gridN;
+      for (let t: number = 0; t < extraTriangles; ++t) {
+        const ox: number = 20 + t * 2;
+        positions.push(ox, 0, 0, ox + 1, 0, 0, ox, 0, 1);
+        normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+        indices.push(baseV, baseV + 1, baseV + 2);
+        baseV += 3;
+      }
+      return { positions, normals, indices };
+    }
+
+    function runCounted(extraTriangles: number): {
+      atCalls: number;
+      backCalls: number;
+      turnedCount: number;
+      uniqueAtVertices: number;
+    } {
+      const meshData: {
+        positions: number[];
+        normals: number[];
+        indices: number[];
+      } = buildGridWithExtra(extraTriangles);
+      const store: ReturnType<typeof prepareHumanSkinTargetShape> =
+        prepareHumanSkinTargetShape(meshData, [0]);
+      const shift: Float64Array = new Float64Array(meshData.positions.length);
+      shift[3 * 0 + 1] = 0.5;
+      let atCalls: number = 0;
+      let backCalls: number = 0;
+      const seenAt: Set<number> = new Set();
+      const target: ReturnType<typeof store> = store(shift, [0], {
+        at: (v: number, out: number[]): void => {
+          ++atCalls;
+          seenAt.add(v);
+          out[0] = meshData.positions[3 * v]! + shift[3 * v]!;
+          out[1] = meshData.positions[3 * v + 1]! + shift[3 * v + 1]!;
+          out[2] = meshData.positions[3 * v + 2]! + shift[3 * v + 2]!;
+        },
+        back: (_v: number, n: readonly number[], out: number[]): void => {
+          ++backCalls;
+          out[0] = n[0]!;
+          out[1] = n[1]!;
+          out[2] = n[2]!;
+        },
+      });
+      return {
+        atCalls,
+        backCalls,
+        turnedCount: target.indices.length,
+        uniqueAtVertices: seenAt.size,
+      };
+    }
+
+    const small: ReturnType<typeof runCounted> = runCounted(0);
+    const large: ReturnType<typeof runCounted> = runCounted(100);
+    // Every 2-ring corner must be posed at most once (zero duplicate triangle-corner calls).
+    assert.equal(small.atCalls, small.uniqueAtVertices);
+    assert.equal(small.backCalls, small.turnedCount);
+    // Adding 100 unrelated distant triangles must not change per-target work counts.
+    assert.equal(large.atCalls, small.atCalls);
+    assert.equal(large.backCalls, small.backCalls);
+    assert.equal(large.turnedCount, small.turnedCount);
+  });
 });

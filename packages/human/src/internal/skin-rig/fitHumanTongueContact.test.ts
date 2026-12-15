@@ -131,3 +131,89 @@ test("zero-alloc isAdmissible fast path and unchanged-vertex skip match query bi
   assert.deepEqual(Array.from(targetFast.positions), Array.from(targetRef.positions));
   assert.deepEqual(Array.from(targetFast.normals ?? []), Array.from(targetRef.normals ?? []));
 });
+
+test("work-count guard: non-obstructed tongue contact checks admissibility once per vertex with zero fallback query calls", (): void => {
+  function countNonObstructed(extraVertices: number): {
+    fastCalls: number;
+    queryCalls: number;
+    vertexCount: number;
+  } {
+    const positions: number[] = [0, 0, 0, 0.01, 0, 0, 0.015, 0, 0, 0.01, 0, 0.001];
+    const normals: number[] = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
+    const indices: number[] = [0, 3, 1, 1, 3, 2];
+    for (let k: number = 0; k < extraVertices; ++k) {
+      positions.push(0.002 + k * 0.001, 0, 0.002);
+      normals.push(0, 1, 0);
+    }
+    const vertexCount: number = positions.length / 3;
+    const tongue: IAutoMovieMesh = {
+      positions,
+      normals,
+      indices,
+      uvs: null,
+      skin: null,
+    };
+    const posed: Float64Array = Float64Array.from(positions);
+    const matrices: Float64Array = Float64Array.from(
+      { length: 9 * vertexCount },
+      (_: unknown, i: number): number =>
+        Number(i % 9 === 0 || i % 9 === 4 || i % 9 === 8),
+    );
+    const vertices: number[] = Array.from(
+      { length: vertexCount },
+      (_: unknown, i: number): number => i,
+    );
+    let fastCalls: number = 0;
+    let queryCalls: number = 0;
+    fitHumanTongueContact({
+      tongue,
+      name: "contact",
+      original: undefined,
+      carried: posed.slice(),
+      teeth: undefined,
+      tip: true,
+      posed,
+      vertices,
+      matrices,
+      point: [0.01, 0, 0],
+      target: [0.02, 0.005, 0],
+      radius: 0.01,
+      shape: prepareHumanSkinTargetShape({
+        positions,
+        indices,
+        normals,
+      }),
+      query: (p: readonly number[]): IAutoMovieSignedMeshQueryHit => {
+        ++queryCalls;
+        return {
+          distance: Math.abs(0.04 - p[0]!),
+          signedDistance: 0.04 - p[0]!,
+          normal: [-1, 0, 0],
+          point: [0.04, p[1]!, p[2]!],
+          triangle: 0,
+          feature: "face",
+          boundary: false,
+        };
+      },
+      isAdmissible: (
+        px: number,
+        _py: number,
+        _pz: number,
+        clearance: number,
+      ): boolean => {
+        ++fastCalls;
+        return 0.04 - px >= clearance;
+      },
+    });
+    return { fastCalls, queryCalls, vertexCount };
+  }
+
+  const base: { fastCalls: number; queryCalls: number; vertexCount: number } =
+    countNonObstructed(0);
+  const doubled: { fastCalls: number; queryCalls: number; vertexCount: number } =
+    countNonObstructed(4);
+  assert.equal(base.queryCalls, 0);
+  assert.equal(doubled.queryCalls, 0);
+  assert.equal(base.fastCalls, base.vertexCount);
+  assert.equal(doubled.fastCalls, doubled.vertexCount);
+});

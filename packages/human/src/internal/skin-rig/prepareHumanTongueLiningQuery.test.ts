@@ -249,4 +249,54 @@ describe("prepareHumanTongueLiningQuery", (): void => {
       /singly or oppositely paired edges/,
     );
   });
+
+  test("work-count guard: topologyCache builds open-sheet topology once and refits changed coordinates without re-reading indices", (): void => {
+    const basePositions: Float64Array = Float64Array.from([
+      0, 0, 0,
+      1, 0, 0,
+      1, 1, 0,
+      0, 1, 0,
+    ]);
+    const shiftedPositions: Float64Array = Float64Array.from([
+      0, 0, 0.25,
+      1, 0, 0.25,
+      1, 1, 0.25,
+      0, 1, 0.25,
+    ]);
+    const rawIndices: readonly number[] = [0, 1, 2, 0, 2, 3];
+    let indexReads: number = 0;
+    const trackedIndices: ArrayLike<number> = new Proxy(rawIndices, {
+      get(target: readonly number[], prop: string | symbol): unknown {
+        if (prop === "0") ++indexReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const keyA: object = {};
+    const q1: ReturnType<typeof prepareHumanTongueLiningQuery> =
+      prepareHumanTongueLiningQuery(basePositions, trackedIndices, {
+        key: keyA,
+        restPositions: basePositions,
+      });
+    const readsAfterCold: number = indexReads;
+    assert.ok(readsAfterCold > 0);
+    assert.ok(Math.abs(q1.query([0.5, 0.5, 0.5]).signedDistance - 0.5) <= 1e-12);
+
+    // Same topology key with changed realization positions must refit in O(F)
+    // without re-reading triangle indices for weld/manifold/BVH construction.
+    const q2: ReturnType<typeof prepareHumanTongueLiningQuery> =
+      prepareHumanTongueLiningQuery(shiftedPositions, trackedIndices, {
+        key: keyA,
+        restPositions: basePositions,
+      });
+    assert.equal(indexReads, readsAfterCold);
+    assert.ok(Math.abs(q2.query([0.5, 0.5, 0.5]).signedDistance - 0.25) <= 1e-12);
+
+    // Distinct key must build its own topology cleanly.
+    const keyB: object = {};
+    prepareHumanTongueLiningQuery(shiftedPositions, trackedIndices, {
+      key: keyB,
+      restPositions: basePositions,
+    });
+    assert.ok(indexReads > readsAfterCold);
+  });
 });

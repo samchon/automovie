@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { restoreHumanSkin } from "../restoreHumanSkin";
+import type { IHumanSkinDecodeOptions } from "./IHumanSkinDecodeOptions";
 import type { IHumanSkinHeader } from "./IHumanSkinHeader";
 import type { IHumanSkinTensor } from "./IHumanSkinTensor";
 import type { IHumanSkinTensorEncoding } from "./IHumanSkinTensorEncoding";
@@ -36,13 +37,24 @@ export function decodeHumanSkin(
   bytes: Uint8Array,
   identity: string,
   maximumBytes: number,
+  options?: IHumanSkinDecodeOptions,
 ): IAutoMovieHumanPreparedSkin {
   if (!Number.isSafeInteger(maximumBytes) || bytes.length > maximumBytes)
     throw new Error("Prepared skin exceeds byte budget");
   const end: number = bytes.length - 32;
-  if (end < 8 || digestHumanSkinArchive(bytes.subarray(0, end)).some(
-    (value: number, i: number): boolean => value !== bytes[end + i],
-  )) throw new Error("Damaged prepared skin trailer");
+  if (end < 8) throw new Error("Damaged prepared skin trailer");
+  const payload: Uint8Array = bytes.subarray(0, end);
+  const trailer: Uint8Array =
+    options?.digest === undefined
+      ? digestHumanSkinArchive(payload)
+      : options.digest(payload);
+  if (trailer.byteLength !== 32)
+    throw new Error(
+      `decodeHumanSkin: digest hook returned ${trailer.byteLength} bytes, expected 32`,
+    );
+  for (let i: number = 0; i < 32; ++i)
+    if (trailer[i] !== bytes[end + i])
+      throw new Error("Damaged prepared skin trailer");
   const view: DataView = new DataView(bytes.buffer, bytes.byteOffset, end);
   const start: number = 8 + Number(view.getBigUint64(0, true));
   if (start > end || start % 8 !== 0 || bytes[8] !== 0x7b)
@@ -150,10 +162,7 @@ export function decodeHumanSkin(
       return indices;
     }
     if (key === "boneIndices" && tensor.dtype === "U8") {
-      const source: Uint8Array = new Uint8Array(store, begin, length);
-      const out: Uint16Array = new Uint16Array(length);
-      for (let i: number = 0; i < length; ++i) out[i] = source[i]!;
-      return out;
+      return new Uint16Array(new Uint8Array(store, begin, length));
     }
     switch (tensor.dtype) {
       case "F64":
@@ -253,7 +262,7 @@ function prepareDecodedMesh(mesh: IAutoMovieMesh): void {
     for (const target of mesh.targets) {
       const targetIndices: unknown = target.indices;
       if (targetIndices instanceof Uint16Array)
-        target.indices = Uint32Array.from(targetIndices);
+        target.indices = new Uint32Array(targetIndices);
     }
   }
 }

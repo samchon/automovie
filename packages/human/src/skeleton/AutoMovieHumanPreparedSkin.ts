@@ -6,6 +6,7 @@ import type {
 
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
+import type { IHumanSkinDecodeOptions } from "../internal/skin-rig/archive/IHumanSkinDecodeOptions";
 import type { IHumanSkinEncodeOptions } from "../internal/skin-rig/archive/IHumanSkinEncodeOptions";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { PREPARED_SKIN_VERSION } from "../internal/skin-rig/archive/PREPARED_SKIN_VERSION";
@@ -28,6 +29,9 @@ export namespace AutoMovieHumanPreparedSkin {
 
   /** Options controlling optional payload sections in a prepared skin archive. */
   export type IEncodeOptions = IHumanSkinEncodeOptions;
+
+  /** Options controlling prepared skin archive decoding. */
+  export type IDecodeOptions = IHumanSkinDecodeOptions;
 
   /** Bounded opt-in sub-stage profiling entry for cold preparation and encoding. */
   export type ISubStageProfile = IHumanSkinSubStageProfile;
@@ -92,8 +96,9 @@ export namespace AutoMovieHumanPreparedSkin {
     bytes: Uint8Array,
     identity: string,
     maximumBytes: number,
+    options?: IDecodeOptions,
   ): IAutoMovieHumanPreparedSkin {
-    return decodeHumanSkin(bytes, identity, maximumBytes);
+    return decodeHumanSkin(bytes, identity, maximumBytes, options);
   }
 
   /**

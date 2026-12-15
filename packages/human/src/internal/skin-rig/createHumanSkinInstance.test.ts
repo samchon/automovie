@@ -398,3 +398,33 @@ test("reuses a prebuilt tongue strain operator with live reassigned targets and 
     second.dispose();
   }
 });
+
+test("work-count guard: repeated positions() queries at constant poseRevision reuse cached skin buffers and update on changed patch", (): void => {
+  const skin: IAutoMovieHumanPreparedSkin = prepareJawSkin();
+  const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
+  try {
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.4 } }).success);
+    const rev1: number = instance.poseRevision;
+    const p1: Float64Array = instance.positions();
+    const p2: Float64Array = instance.positions();
+    const p3: Float64Array = instance.positions();
+    // Repeated reads at the same poseRevision return the exact cached buffer.
+    assert.equal(p2, p1);
+    assert.equal(p3, p1);
+    assert.equal(instance.poseRevision, rev1);
+    const snap1: Float64Array = p1.slice();
+
+    // Changing a pose input advances poseRevision and updates positions cleanly.
+    assert.ok(instance.patch({ expressionWeights: { jawOpen: 0.9 } }).success);
+    assert.ok(instance.poseRevision > rev1);
+    const p4: Float64Array = instance.positions();
+    const p5: Float64Array = instance.positions();
+    assert.equal(p5, p4);
+    let maxDiff: number = 0;
+    for (let i: number = 0; i < p4.length; ++i)
+      maxDiff = Math.max(maxDiff, Math.abs(p4[i]! - snap1[i]!));
+    assert.ok(maxDiff > 1e-5, `expected jawOpen update, maxDiff=${maxDiff}`);
+  } finally {
+    instance.dispose();
+  }
+});

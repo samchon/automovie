@@ -367,20 +367,51 @@ describe("prepared skin archive", (): void => {
     );
   });
 
-  test("matches default archive bytes when supplied a native SHA-256 digest hook", (): void => {
+  test("matches default archive bytes and decode when supplied a native SHA-256 digest hook", (): void => {
+    let encodeDigestCalls: number = 0;
+    let decodeDigestCalls: number = 0;
+    let encodeHashedBytes: number = 0;
+    let decodeHashedBytes: number = 0;
     const customBytes: Uint8Array<ArrayBuffer> = Skin.encode(
       prepared,
       identity,
       maximumBytes,
       {
-        digest: (payload: Uint8Array): Uint8Array =>
-          createHash("sha256").update(payload).digest(),
+        digest: (payload: Uint8Array): Uint8Array => {
+          ++encodeDigestCalls;
+          encodeHashedBytes = payload.byteLength;
+          return createHash("sha256").update(payload).digest();
+        },
       },
     );
     assert.deepEqual(customBytes, bytes);
+    assert.equal(encodeDigestCalls, 1);
+    assert.equal(encodeHashedBytes, customBytes.byteLength - 32);
+    const decoded: IAutoMovieHumanPreparedSkin = Skin.decode(
+      customBytes,
+      identity,
+      maximumBytes,
+      {
+        digest: (payload: Uint8Array): Uint8Array => {
+          ++decodeDigestCalls;
+          decodeHashedBytes = payload.byteLength;
+          return createHash("sha256").update(payload).digest();
+        },
+      },
+    );
+    assert.equal(decodeDigestCalls, 1);
+    assert.equal(decodeHashedBytes, customBytes.byteLength - 32);
+    assert.deepEqual(decoded.model, prepared.model);
     assert.throws(
       (): Uint8Array<ArrayBuffer> =>
         Skin.encode(prepared, identity, maximumBytes, {
+          digest: (): Uint8Array => new Uint8Array(16),
+        }),
+      /expected 32/u,
+    );
+    assert.throws(
+      (): IAutoMovieHumanPreparedSkin =>
+        Skin.decode(customBytes, identity, maximumBytes, {
           digest: (): Uint8Array => new Uint8Array(16),
         }),
       /expected 32/u,

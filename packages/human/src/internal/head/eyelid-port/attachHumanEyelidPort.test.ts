@@ -933,4 +933,116 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
       );
     assert.ok(nclose(perturbedReach, primaryReach, 1e-9));
   });
+
+  test("work-count guard: station-major bracket scan and Brent-Dekker bound pocket surface evaluations linearly with columns", () => {
+    const placed: IHumanEyePlacement = syntheticPlacement();
+    const trunk: IAutoMovieViewPart = syntheticHeadWall(
+      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      80,
+    );
+    const host: IAutoMovieConstructionNode = {
+      type: "source",
+      name: "trunk",
+      source: "trunk",
+    };
+
+    function measureSurfacePointCalls(columns: number): {
+      primaryCalls: number;
+      mirrorCalls: number;
+    } {
+      const params: IHumanEyeConstructionParams = syntheticParams({
+        eyelidPort: {
+          ...syntheticParams().eyelidPort,
+          columns,
+        },
+      });
+      const sources: Map<string, IAutoMovieViewPart> = new Map([["trunk", trunk]]);
+      cutHumanEyeOrbit(placed, host, "trunk", sources, params);
+      const pocket: IAutoMovieViewPart = sources.get("eye.pocket")!;
+      const pocketMirror: IAutoMovieViewPart = sources.get("eye.pocket.mirror")!;
+      const trunkLoft: IAutoMovieViewLoft.IResult =
+        AutoMovieCoreViewLoft.create(trunk);
+      const primaryLoft: IAutoMovieViewLoft.IResult =
+        AutoMovieCoreViewLoft.create(pocket);
+      const mirrorLoft: IAutoMovieViewLoft.IResult =
+        AutoMovieCoreViewLoft.create(pocketMirror);
+      assert.ok(
+        trunkLoft.surface !== null &&
+          primaryLoft.surface !== null &&
+          mirrorLoft.surface !== null,
+      );
+
+      let primaryCalls: number = 0;
+      let mirrorCalls: number = 0;
+      const rawPrimary: IAutoMovieSolidSurface = primaryLoft.surface;
+      const rawMirror: IAutoMovieSolidSurface = mirrorLoft.surface;
+      const wrapSurface: (
+        raw: IAutoMovieSolidSurface,
+        onCall: () => void,
+      ) => IAutoMovieSolidSurface = (
+        raw: IAutoMovieSolidSurface,
+        onCall: () => void,
+      ): IAutoMovieSolidSurface => ({
+        ...raw,
+        point: (
+          station: number,
+          phase: number,
+        ): ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> => {
+          onCall();
+          return raw.point!(station, phase);
+        },
+      });
+
+      attachHumanEyelidPort(
+        placed,
+        host,
+        trunk,
+        [pocket, pocketMirror],
+        params.eyelidPort,
+        trunkLoft.surface,
+        new Map([
+          [
+            pocket,
+            {
+              ...primaryLoft,
+              surface: wrapSurface(rawPrimary, (): void => {
+                ++primaryCalls;
+              }),
+            },
+          ],
+          [
+            pocketMirror,
+            {
+              ...mirrorLoft,
+              surface: wrapSurface(rawMirror, (): void => {
+                ++mirrorCalls;
+              }),
+            },
+          ],
+        ]),
+      );
+      return { primaryCalls, mirrorCalls };
+    }
+
+    const c16: { primaryCalls: number; mirrorCalls: number } =
+      measureSurfacePointCalls(16);
+    const c32: { primaryCalls: number; mirrorCalls: number } =
+      measureSurfacePointCalls(32);
+    assert.ok(c16.primaryCalls > 0 && c16.mirrorCalls > 0);
+    // Doubling column count must scale linearly (<= 2.2x), never quadratically.
+    assert.ok(
+      c32.primaryCalls <= Math.ceil(c16.primaryCalls * 2.2),
+      `expected linear column scaling: c16=${c16.primaryCalls}, c32=${c32.primaryCalls}`,
+    );
+    assert.ok(
+      c32.mirrorCalls <= Math.ceil(c16.mirrorCalls * 2.2),
+      `expected linear mirror column scaling: c16=${c16.mirrorCalls}, c32=${c32.mirrorCalls}`,
+    );
+    // Station-major bracket scan plus Brent-Dekker must stay well under 40 surface
+    // evaluations per column (vs naive bisection + per-column scans).
+    assert.ok(
+      c32.primaryCalls <= 32 * 40,
+      `expected <= ${32 * 40} primary surface calls for 32 columns, got ${c32.primaryCalls}`,
+    );
+  });
 });

@@ -59,13 +59,6 @@ export function prepareHumanLipOpening(
     } else if (lowerCentre < 0 || Math.abs(z) < Math.abs(lateral(lowerCentre))) lowerCentre = v;
   }
 
-  interface ISample {
-    upper: boolean;
-    weight: number;
-    lag: number;
-    lateral: number;
-    corner: number;
-  }
   const leftZ: number = left >= 0 ? lateral(left) : 0;
   const rightZ: number = right >= 0 ? lateral(right) : 0;
   const paired: boolean = lowerCentre >= 0 && upperCentre >= 0 && leftZ < 0 && rightZ > 0;
@@ -88,7 +81,12 @@ export function prepareHumanLipOpening(
     HUMAN_MOUTH_PRIOR_MUCOSA,
     cornerStep,
   );
-  const samples: Map<number, ISample> = new Map();
+  const sampleSlot: Int32Array = new Int32Array(sides.length).fill(-1);
+  const sampleUpperList: number[] = [];
+  const sampleWeightList: number[] = [];
+  const sampleLagList: number[] = [];
+  const sampleLateralList: number[] = [];
+  const sampleCornerList: number[] = [];
   const rear: number = mouth.front - width;
   const low: number = mouth.menton[1];
   const high: number = mouth.subnasale;
@@ -128,17 +126,23 @@ export function prepareHumanLipOpening(
     // quadratic) while the Hermite corner blend keeps finite slope at s = 1.
     const s: number = Math.abs(t);
     const corner: number = 1 - Math.sqrt(Math.max(0, 1 - s * s));
-    samples.set(v, {
-      upper, weight: fade(radial) * fade(extent), lateral: t,
-      corner,
-      // Fade the lower lip's soft-tissue lag smoothly to zero across the lower
-      // vermilion height (`0 >= h >= -height`) so the sublabial hollow and chin
-      // pad follow the exact rigid mandible turn about `pivot` with 0.000 mm
-      // discrepancy against both the attached lower gum and rigid chin.
-      lag: upper ? 1 : fade(Math.min(1, Math.max(0, -h / height))),
-    });
+    sampleSlot[v] = sampleWeightList.length;
+    sampleUpperList.push(upper ? 1 : 0);
+    sampleWeightList.push(fade(radial) * fade(extent));
+    sampleLateralList.push(t);
+    sampleCornerList.push(corner);
+    // Fade the lower lip's soft-tissue lag smoothly to zero across the lower
+    // vermilion height (`0 >= h >= -height`) so the sublabial hollow and chin
+    // pad follow the exact rigid mandible turn about `pivot` with 0.000 mm
+    // discrepancy against both the attached lower gum and rigid chin.
+    sampleLagList.push(upper ? 1 : fade(Math.min(1, Math.max(0, -h / height))));
     include(v);
   }
+  const sampleUpper: Uint8Array = Uint8Array.from(sampleUpperList);
+  const sampleWeight: Float64Array = Float64Array.from(sampleWeightList);
+  const sampleLag: Float64Array = Float64Array.from(sampleLagList);
+  const sampleLateral: Float64Array = Float64Array.from(sampleLateralList);
+  const sampleCorner: Float64Array = Float64Array.from(sampleCornerList);
   type Apply = ReturnType<ReturnType<typeof prepareHumanLipOpening>>;
   return (motion: IHumanJawRig.IMotion, carried: Float64Array): Apply => {
     const [retreat, fall]: AutoMovieVector3Tuple = motion.incisorShift;
@@ -174,36 +178,43 @@ export function prepareHumanLipOpening(
     const upperDY: number = cornerY - upperY;
 
     return (v: number, rest: readonly number[], turned: readonly number[], soft: Float64Array): void => {
-      const row: ISample | undefined = samples.get(v);
-      if (!row) return;
-      let baseX: number = lowerX;
-      let baseY: number = lowerY;
-      if (opening && !row.upper) {
-        // Exact 2D rigid mandible rotation about `pivot` (-Z flexion): matches
-        // `placeJaw(1)` on both X and Y regardless of chin protrusion (x - x_inc)
-        // or sublabial height (y - y_inc), eliminating the vertical squish step
-        // where the attached lower gum hands off to the chin pad.
-        const rx: number = rest[0]! - pivotX;
-        const ry: number = rest[1]! - pivotY;
-        const rigidX: number = rx * rotCos + ry * rotSin;
-        const rigidY: number = -rx * rotSin + ry * rotCos;
-        baseX = rigidX + row.lag * (lowerX - rigidX);
-        baseY = rigidY + row.lag * (lowerY - rigidY);
+      const slot: number = sampleSlot[v]!;
+      if (slot < 0) return;
+      const isUpper: boolean = sampleUpper[slot] === 1;
+      const w: number = sampleWeight[slot]!;
+      const c: number = sampleCorner[slot]!;
+      let dx: number;
+      let dy: number;
+      if (isUpper) {
+        dx = upperX + c * upperDX;
+        dy = upperY + c * upperDY;
+      } else {
+        let baseX: number = lowerX;
+        let baseY: number = lowerY;
+        if (opening) {
+          // Exact 2D rigid mandible rotation about `pivot` (-Z flexion): matches
+          // `placeJaw(1)` on both X and Y regardless of chin protrusion (x - x_inc)
+          // or sublabial height (y - y_inc), eliminating the vertical squish step
+          // where the attached lower gum hands off to the chin pad.
+          const rx: number = rest[0]! - pivotX;
+          const ry: number = rest[1]! - pivotY;
+          const rigidX: number = rx * rotCos + ry * rotSin;
+          const rigidY: number = -rx * rotSin + ry * rotCos;
+          const lag: number = sampleLag[slot]!;
+          baseX = rigidX + lag * (lowerX - rigidX);
+          baseY = rigidY + lag * (lowerY - rigidY);
+        }
+        dx = baseX + c * (cornerX - baseX);
+        dy = baseY + c * (cornerY - baseY);
       }
-      const displacement: number[] = [
-        row.upper
-          ? upperX + row.corner * upperDX
-          : baseX + row.corner * (cornerX - baseX),
-        row.upper
-          ? upperY + row.corner * upperDY
-          : baseY + row.corner * (cornerY - baseY),
-        cornerZ * row.lateral,
-      ];
-      for (let k: number = 0; k < 3; ++k) {
-        const i: number = 3 * v + k;
-        const residual: number = rest[k]! + displacement[k]! - turned[k]!;
-        soft[i]! += row.weight * (residual - soft[i]!);
-      }
+      const dz: number = cornerZ * sampleLateral[slot]!;
+      const i: number = 3 * v;
+      const r0: number = rest[0]! + dx - turned[0]!;
+      const r1: number = rest[1]! + dy - turned[1]!;
+      const r2: number = rest[2]! + dz - turned[2]!;
+      soft[i] = soft[i]! + w * (r0 - soft[i]!);
+      soft[i + 1] = soft[i + 1]! + w * (r1 - soft[i + 1]!);
+      soft[i + 2] = soft[i + 2]! + w * (r2 - soft[i + 2]!);
     };
   };
 }

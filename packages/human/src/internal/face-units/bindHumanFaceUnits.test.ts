@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
 import { eigenSymmetric3x3 } from "./eigenSymmetric3x3";
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
@@ -461,5 +462,124 @@ describe("bindHumanFaceUnits", (): void => {
         );
       }
     }
+  });
+
+  test("work-count guard: BVH prunes sample tests sublinearly as grid scales, performs zero full-pool sorts, and skips eigensolves on static regions", (): void => {
+    function buildGrid(
+      n: number,
+      hasMovers: boolean,
+    ): {
+      units: IHumanFaceUnits;
+      subdivision: IHumanFaceUnitsSubdivision;
+      sampleCount: number;
+    } {
+      const h: number = 0.004;
+      const count: number = (n + 1) * (n + 1);
+      const positions: number[] = [];
+      for (let i: number = 0; i <= n; ++i)
+        for (let j: number = 0; j <= n; ++j)
+          positions.push(i * h, j * h, 0);
+      const polygons: number[] = [];
+      const polygonStarts: number[] = [0];
+      for (let i: number = 0; i < n; ++i)
+        for (let j: number = 0; j < n; ++j) {
+          const at: (a: number, b: number) => number = (a: number, b: number): number =>
+            a * (n + 1) + b;
+          polygons.push(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+          polygonStarts.push(polygons.length);
+        }
+      const movedIndices: number[] = [];
+      const movedDeltas: number[] = [];
+      if (hasMovers) {
+        for (let v: number = 0; v < count; ++v) {
+          movedIndices.push(v);
+          movedDeltas.push(0.001, 0, 0);
+        }
+      }
+      const units: IHumanFaceUnits = {
+        vertexCount: count,
+        teethStart: count,
+        positions: Float32Array.from(positions),
+        polygons: Uint16Array.from(polygons),
+        polygonStarts: Uint32Array.from(polygonStarts),
+        flags: new Uint8Array(count),
+        head: new Float32Array(count).fill(1),
+        jaw: new Float32Array(count),
+        upperLid: new Float32Array(count),
+        lowerLid: new Float32Array(count),
+        landmarks: new Map(),
+        targets: hasMovers
+          ? [
+              {
+                name: "shift",
+                pack: "faceunits01",
+                indices: Uint16Array.from(movedIndices),
+                deltas: Float32Array.from(movedDeltas),
+              },
+            ]
+          : [],
+      };
+      const subdivision: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+        units,
+        Float64Array.from(units.positions),
+        0,
+      );
+      return { units, subdivision, sampleCount: n * n * 25 };
+    }
+
+    // Eight query vertices clustered near the lower-left patch of the grid.
+    const queryPoints: number[] = [];
+    for (let i: number = 0; i < 8; ++i)
+      queryPoints.push(0.006 + i * 0.002, 0.008 + (i % 3) * 0.002, 0.0005);
+    const coincident: Int32Array = Int32Array.from(
+      { length: 8 },
+      (_: unknown, i: number): number => i,
+    );
+    const classes: Uint8Array = new Uint8Array(8);
+
+    function measureCounts(
+      gridData: ReturnType<typeof buildGrid>,
+    ): Record<string, number> {
+      let queryCounts: Record<string, number> | undefined;
+      bindHumanFaceUnits(
+        gridData.units,
+        gridData.subdivision,
+        queryPoints,
+        coincident,
+        classes,
+        (entry: IHumanSkinSubStageProfile): void => {
+          if (entry.subStage === "bindQuery" && entry.counts !== undefined)
+            queryCounts = entry.counts;
+        },
+      );
+      assert.ok(queryCounts !== undefined);
+      return queryCounts;
+    }
+
+    const smallGrid: ReturnType<typeof buildGrid> = buildGrid(8, true);
+    const largeGrid: ReturnType<typeof buildGrid> = buildGrid(16, true);
+    const smallCounts: Record<string, number> = measureCounts(smallGrid);
+    const largeCounts: Record<string, number> = measureCounts(largeGrid);
+
+    assert.equal(smallCounts.poolSortKeys, 0);
+    assert.equal(largeCounts.poolSortKeys, 0);
+    assert.equal(smallCounts.eigenSolves, 8);
+    assert.equal(largeCounts.eigenSolves, 8);
+    // Growing unrelated grid area 4x must keep sample tests bounded well below linear scaling.
+    assert.ok(
+      largeCounts.gatherSamplesTested! <=
+        Math.ceil(smallCounts.gatherSamplesTested! * 1.6),
+      `expected sublinear BVH pruning across 4x grid growth: small=${smallCounts.gatherSamplesTested}, large=${largeCounts.gatherSamplesTested}`,
+    );
+    assert.ok(
+      largeCounts.gatherSamplesTested! < 0.35 * 8 * largeGrid.sampleCount,
+      `expected BVH to prune distant samples: tested=${largeCounts.gatherSamplesTested} of ${8 * largeGrid.sampleCount}`,
+    );
+
+    // Static region (zero moving target vertices) must skip all 3x3 eigendecompositions.
+    const staticGrid: ReturnType<typeof buildGrid> = buildGrid(8, false);
+    const staticCounts: Record<string, number> = measureCounts(staticGrid);
+    assert.equal(staticCounts.eigenSolves, 0);
+    assert.equal(staticCounts.outputEntries, 0);
   });
 });

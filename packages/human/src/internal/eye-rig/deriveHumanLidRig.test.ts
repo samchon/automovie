@@ -18,6 +18,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -1347,6 +1348,68 @@ describe("blendHumanSkinMotions", (): void => {
         for (let k: number = 0; k < 3; ++k)
           assert.ok(Math.abs(b[k]! - a[k]! - shift[k]!) < 1e-12, `${method} ${weights}`);
       }
+  });
+
+  test("work-count guard: deriveHumanLidRig AABB reach culling skips x/y reads on distant unrelated body vertices", (): void => {
+    const centre: readonly [number, number, number] = [0.08, 1.58, 0.032];
+    const radius: number = 0.012;
+    const globe: number[] = [
+      radius, 0, 0,
+      0, radius, 0,
+      -radius, 0, 0,
+    ];
+    // Near eyelid band vertices (upper and lower) plus 100 distant unrelated vertices
+    // on the same +Z half-body whose Z exceeds `centre[2] + REACH * radius`.
+    const basePositions: number[] = [
+      centre[0] + radius + 0.002, centre[1] + 0.004, centre[2],
+      centre[0] + radius + 0.002, centre[1] - 0.004, centre[2],
+      centre[0] + radius + 0.002, centre[1] + 0.004, centre[2] + 0.003,
+      centre[0] + radius + 0.002, centre[1] - 0.004, centre[2] + 0.003,
+    ];
+    const extraCount: number = 100;
+    const fullPositions: number[] = [...basePositions];
+    for (let k: number = 0; k < extraCount; ++k)
+      fullPositions.push(0.08, 1.0 - k * 0.005, centre[2] + 0.2 + k * 0.001);
+
+    let distantXReads: number = 0;
+    const distantStartOffset: number = basePositions.length;
+    const trackedPositions: ArrayLike<number> = new Proxy(fullPositions, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string") {
+          const idx: number = Number(prop);
+          if (
+            Number.isInteger(idx) &&
+            idx >= distantStartOffset &&
+            idx % 3 === 0
+          )
+            ++distantXReads;
+        }
+        return Reflect.get(target, prop);
+      },
+    });
+    const totalVerts: number = fullPositions.length / 3;
+    const upper: Float64Array = new Float64Array(totalVerts);
+    const lower: Float64Array = new Float64Array(totalVerts);
+    upper[0] = 1;
+    upper[2] = 1;
+    lower[1] = 1;
+    lower[3] = 1;
+    const eyeRest: IAutoMovieTransform = {
+      translation: { x: centre[0], y: centre[1], z: centre[2] },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const rig: IHumanLidRig | null = deriveHumanLidRig({
+      positions: trackedPositions,
+      upper,
+      lower,
+      eyes: [{ bone: "leftEye", rest: eyeRest, centre, globe }],
+      head: { x: 0, y: 0, z: 0, w: 1 },
+    });
+    assert.ok(rig !== null);
+    assert.equal(rig.sides[0]!.vertices.length, 4);
+    // Out-of-reach Z vertices must be rejected by `Math.abs(dz) > reach` before reading X/Y.
+    assert.equal(distantXReads, 0);
   });
 });
 

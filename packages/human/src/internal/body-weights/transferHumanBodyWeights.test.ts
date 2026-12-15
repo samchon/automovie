@@ -407,3 +407,56 @@ test("exact mirror cache deduplicates bilateral twins without reusing perturbed 
       binding.weights[9] !== binding.weights[5],
   );
 });
+
+test("work-count guard: inpaintHumanBodyWeights keeps 2-ring active set, triplets, and factor edges invariant to unrelated mesh growth", (): void => {
+  function countInpaint(extraTriangles: number): Record<string, number> {
+    const positions: number[] = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 0, 0, 0];
+    const indices: number[] = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4];
+    const weights: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+    const boneIndices: number[] = [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let nextV: number = 5;
+    for (let t: number = 0; t < extraTriangles; ++t) {
+      const ox: number = 20 + t * 3;
+      positions.push(ox, 0, 0, ox + 1, 0, 0, ox, 1, 0);
+      indices.push(nextV, nextV + 1, nextV + 2);
+      for (let k: number = 0; k < 3; ++k) {
+        weights.push(1, 0, 0, 0);
+        boneIndices.push(0, 0, 0, 0);
+      }
+      nextV += 3;
+    }
+    const coincident: Int32Array = Int32Array.from(
+      { length: nextV },
+      (_: unknown, i: number): number => i,
+    );
+    let counts: Record<string, number> | undefined;
+    inpaintHumanBodyWeights(
+      {
+        positions,
+        normals: [],
+        indices,
+        jointPositions: new Map(),
+        coincident,
+        palette: ["leftUpperLeg", "rightUpperLeg"],
+        paletteIndex: new Map([
+          ["leftUpperLeg", 0],
+          ["rightUpperLeg", 1],
+        ]),
+        weights,
+        boneIndices,
+      },
+      [4],
+      (entry: IHumanSkinSubStageProfile): void => {
+        if (entry.subStage === "inpaint" && entry.counts !== undefined)
+          counts = entry.counts;
+      },
+    );
+    assert.ok(counts !== undefined);
+    return counts;
+  }
+
+  const base: Record<string, number> = countInpaint(0);
+  const withUnrelated: Record<string, number> = countInpaint(120);
+  assert.equal(base.activeVertices, 5);
+  assert.deepEqual(withUnrelated, base);
+});

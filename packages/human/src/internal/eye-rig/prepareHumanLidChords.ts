@@ -96,7 +96,10 @@ export function prepareHumanLidChords(
       const known: number | undefined = clearance.get(v);
       if (known !== undefined) return known;
       const point: AutoMovieVector3Tuple = samples.get(v)!.point;
-      const value: number = Math.hypot(...point) - surface(...point);
+      const px: number = point[0];
+      const py: number = point[1];
+      const pz: number = point[2];
+      const value: number = Math.hypot(px, py, pz) - surface(px, py, pz);
       clearance.set(v, value);
       return value;
     }

@@ -12,6 +12,8 @@ import type {
 import type { IHumanFaceUnitsFollowers } from "../face-units/IHumanFaceUnitsFollowers";
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanJawRig } from "./IHumanJawRig";
+import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
+import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { HUMAN_MOUTH_CLOSED } from "../head/mouth/HUMAN_MOUTH_CLOSED";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
@@ -1137,6 +1139,104 @@ describe("prepareHumanJawTargets", (): void => {
         roundedMm <= 2 * HUMAN_MOUTH_CLOSED,
         `pair (${upper}, ${lower}) separation ${roundedMm} mm exceeds ${2 * HUMAN_MOUTH_CLOSED} mm`,
       );
+    }
+  });
+
+  test("work-count guard: unrelated direct facial channels outside oral support skip oral transfer, harmonic solves, and redundant shape calls", (): void => {
+    const { mouth }: ReturnType<typeof createHumanSkinTubeFace> =
+      createHumanSkinTubeFace();
+    // Vertices 0..3 form a small lip patch; vertices 4..6 sit on the distant forehead.
+    const positions: number[] = [
+      mouth.front / 1000, mouth.stomion / 1000, 0,
+      mouth.front / 1000, (mouth.stomion - 2) / 1000, 0,
+      mouth.front / 1000, mouth.stomion / 1000, 0.01,
+      (mouth.front - 2) / 1000, mouth.stomion / 1000, 0,
+      0, (mouth.subnasale + 120) / 1000, 0,
+      0.01, (mouth.subnasale + 120) / 1000, 0,
+      0, (mouth.subnasale + 130) / 1000, 0.01,
+    ];
+    const indices: number[] = [0, 1, 2, 0, 2, 3, 4, 5, 6];
+    const unrelatedWithNormals: IAutoMovieMeshMorphTarget = {
+      name: "browInnerUp",
+      indices: [4, 5],
+      positions: [0, 0.002, 0, 0, 0.002, 0],
+      normals: [0, 0, 0, 0, 0, 0],
+    };
+    const unrelatedNoNormals: IAutoMovieMeshMorphTarget = {
+      name: "browOuterUpLeft",
+      indices: [4],
+      positions: [0, 0.001, 0],
+      normals: null,
+    };
+
+    function runDirect(
+      faceTargets: readonly IAutoMovieMeshMorphTarget[],
+      liningField: IHumanJawTargetInput["liningField"],
+    ): {
+      directShapeCalls: number;
+      directOralTransferApplies: number;
+      directHarmonicSolves: number;
+      faceOut: readonly IAutoMovieMeshMorphTarget[];
+    } {
+      let directShapeCalls: number = 0;
+      let directOralTransferApplies: number = 0;
+      let directHarmonicSolves: number = 0;
+      const harmonicProfile: {
+        patches: number;
+        unknowns: number;
+        edges: number;
+        solves: number;
+        iterations: number;
+      } = {
+        patches: 0,
+        unknowns: 0,
+        edges: 0,
+        solves: 0,
+        iterations: 0,
+      };
+      const result: ReturnType<typeof prepareHumanJawTargets> =
+        prepareHumanJawTargets({
+        jaw: { ...JAW, channels: [JAW.channels[0]!] },
+        method: "dual-quaternion",
+        positions,
+        indices,
+        mouth,
+        jawWeights: Float64Array.of(0, 1, 0, 1, 0, 0, 0),
+        carried: [],
+        motions: new Map(),
+        lining: [3],
+        liningField,
+        followers: NO_FOLLOWERS,
+        shape,
+        face: faceTargets,
+        harmonicProfile,
+        onSubStage: (entry: IHumanSkinSubStageProfile): void => {
+          if (entry.subStage === "jawDirectFace" && entry.counts !== undefined) {
+            directShapeCalls = entry.counts.shapeCalls ?? 0;
+            directOralTransferApplies = entry.counts.oralTransferApplies ?? 0;
+            directHarmonicSolves = entry.counts.harmonicSolves ?? 0;
+          }
+        },
+      });
+      return {
+        directShapeCalls,
+        directOralTransferApplies,
+        directHarmonicSolves,
+        faceOut: result.face,
+      };
+    }
+
+    for (const emptyField of [undefined, null] as const) {
+      const withUnrelated: ReturnType<typeof runDirect> = runDirect(
+        [unrelatedWithNormals, unrelatedNoNormals],
+        emptyField,
+      );
+      // Both unrelated channels are outside oral transfer support: zero oral transfers
+      // and zero harmonic solves; only the channel lacking normals invokes `shape`.
+      assert.equal(withUnrelated.directOralTransferApplies, 0);
+      assert.equal(withUnrelated.directHarmonicSolves, 0);
+      assert.equal(withUnrelated.directShapeCalls, 1);
+      assert.equal(withUnrelated.faceOut[0], unrelatedWithNormals);
     }
   });
 });
