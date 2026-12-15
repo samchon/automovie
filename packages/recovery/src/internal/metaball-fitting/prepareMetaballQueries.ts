@@ -16,7 +16,7 @@ import type { IMetaballSurface } from "./IMetaballSurface";
  */
 export function prepareMetaballQueries(
   faces: IMetaballFace[],
-): Pick<IMetaballSurface, "distance" | "ray" | "inside" | "diameter"> {
+): Pick<IMetaballSurface, "distance" | "ray" | "inside" | "diameter" | "low" | "high"> {
   interface IEntry extends IAutoMovieMeshQueryHierarchy.IEntry {
     face: IMetaballFace;
   }
@@ -128,5 +128,5 @@ export function prepareMetaballQueries(
     }
     return angle > 2 * Math.PI;
   }
-  return { distance, ray, inside, diameter };
+  return { distance, ray, inside, diameter, low: root.low, high: root.high };
 }

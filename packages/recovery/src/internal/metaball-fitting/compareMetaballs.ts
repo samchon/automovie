@@ -1,5 +1,6 @@
 import { AutoMovieCoreMeshCrossingQuery } from "@automovie/core";
 import type {
+  IAutoMovieMesh,
   IAutoMovieRecoveryMetaball as Artifact,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
@@ -34,7 +35,19 @@ export function compareMetaballs(
     if (source.source !== artifact.source || JSON.stringify(registration) !== JSON.stringify(expected) ||
         toleranceMm <= 0 || outputs.size !== replay.parts.length)
       return terminateRecovery(operator, "refused", ["Registration, tolerance or output IDs disagree."]);
-    const geometries: Map<Artifact.IComparison, AutoMovieCoreMeshCrossingQuery> = new Map();
+    interface IGeometry {
+      row: Artifact.IComparison;
+      mesh: IAutoMovieMesh;
+      low: number[];
+      high: number[];
+      query?: AutoMovieCoreMeshCrossingQuery;
+    }
+    function apart(a: IGeometry, b: IGeometry): boolean {
+      for (let axis: number = 0; axis < 3; ++axis)
+        if (a.high[axis]! < b.low[axis]! || b.high[axis]! < a.low[axis]!) return true;
+      return false;
+    }
+    const geometries: IGeometry[] = [];
     const saved: Map<string, Artifact.IPart> = new Map();
     for (const part of artifact.parts) saved.set(part.id, part);
     const ids: Set<string> = new Set([...components.keys(), ...outputs.keys(), ...saved.keys()]);
@@ -75,13 +88,22 @@ export function compareMetaballs(
         meshToSource: measureMetaballDeviation(generated, original, toleranceMm),
       };
       if (generated && output?.mesh) {
-        for (const [other, query] of geometries)
-          if (query.crosses(output.mesh)) {
-            other.topology.push("Intersects " + id);
-            topology.push("Intersects " + other.id);
+        // Bounds belong to this comparison only. Re-read mutable replays on
+        // the next call. Equal endpoints still require the strict predicate.
+        const current: IGeometry = {
+          row, mesh: output.mesh, low: generated.low, high: generated.high,
+        };
+        for (const other of geometries) {
+          if (apart(other, current))
+            continue;
+          other.query ??= AutoMovieCoreMeshCrossingQuery.prepare(other.mesh);
+          current.query ??= AutoMovieCoreMeshCrossingQuery.prepare(current.mesh);
+          if (other.query.crosses(current.query)) {
+            other.row.topology.push("Intersects " + id);
+            topology.push("Intersects " + other.row.id);
           }
-        if (rows.length + 1 < ids.size)
-          geometries.set(row, AutoMovieCoreMeshCrossingQuery.prepare(output.mesh));
+        }
+        geometries.push(current);
       }
       rows.push(row);
       if (row.sourceToMesh?.uncoveredMm2 || row.meshToSource?.uncoveredMm2)

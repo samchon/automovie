@@ -19,16 +19,17 @@ export function measureMeshCrossings(
     | IAutoMovieMeshQueryHierarchy<IMeshCrossingTriangle>
     | undefined,
   cell: number,
-  first: IAutoMovieMesh,
+  first: IAutoMovieMesh | undefined,
   options: IAutoMovieMeshCrossingOptions | undefined,
   stopAtFirst: boolean,
+  prepared?: readonly IMeshCrossingTriangle[],
 ): IAutoMovieMeshCrossing[] {
   const allPairs: boolean = options?.allPairs === true;
   const tolerance: number = options?.interiorTolerance ?? 0;
   if (tolerance < 0 || tolerance >= 0.5)
     throw new Error("Mesh crossing interior tolerance needs a [0, 0.5) value.");
-  const ours: IMeshCrossingTriangle[] =
-    indexMeshCrossingTriangles(first);
+  const ours: readonly IMeshCrossingTriangle[] =
+    prepared ?? indexMeshCrossingTriangles(first!);
   if (ours.length === 0 || hierarchy === undefined) return [];
   const acceptTransverse: IAutoMovieMeshCrossingOptions["acceptTransversePoint"] =
     options?.acceptTransversePoint;

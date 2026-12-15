@@ -10,6 +10,7 @@ import type { IMetaballCorner } from "./IMetaballCorner";
 import type { IMetaballSupport } from "./IMetaballSupport";
 import { boundMetaball } from "./boundMetaball";
 import { certifyMetaballCell } from "./certifyMetaballCell";
+import { evaluateMetaball } from "./evaluateMetaball";
 import { inspectMetaballMesh } from "./inspectMetaballMesh";
 import { marchMetaballCell } from "./marchMetaballCell";
 import { sampleMetaball } from "./sampleMetaball";
@@ -85,9 +86,19 @@ export function extractMetaball(
       abort("budget", "maxBytes exceeded during mesh construction.");
     bytes += amount;
   }
-  function evaluate(point: AutoMovieVector3Tuple): AutoMovieCoreMetaball.ISample {
+  function chargePoint(): void {
     if (++evaluations > maxEvaluations)
       abort("budget", "maxEvaluations exceeded during point sampling.");
+  }
+  function density(point: AutoMovieVector3Tuple): number {
+    const value: number = evaluateMetaball(root, point);
+    // Only the exact threshold can trigger the stationary-point diagnostic.
+    if (value === 1 && sampleMetaball(root, point).stationaryThreshold)
+      abort("singular", "A stationary point lies on the density threshold.");
+    return value;
+  }
+  function evaluate(point: AutoMovieVector3Tuple): AutoMovieCoreMetaball.ISample {
+    chargePoint();
     const sample: AutoMovieCoreMetaball.ISample = sampleMetaball(root, point);
     if (sample.stationaryThreshold)
       abort("singular", "A stationary point lies on the density threshold.");
@@ -204,7 +215,8 @@ export function extractMetaball(
       if (cached) return cached;
       reserve(256);
       const p: AutoMovieVector3Tuple = point(x, y, z);
-      const level: number = evaluate(p).density - 1;
+      chargePoint();
+      const level: number = density(p) - 1;
       const entry: IMetaballCorner = {
         id,
         point: p,
@@ -213,18 +225,19 @@ export function extractMetaball(
       lattice.set(id, entry);
       return entry;
     }
+    // The march is synchronous and no callback retains the corner array.
+    const corners: IMetaballCorner[] = [];
     function cell(x: number, y: number, z: number): void {
       const low: AutoMovieVector3Tuple = point(x, y, z);
       const high: AutoMovieVector3Tuple = point(x + 1, y + 1, z + 1);
       const interval: [number, number] = bounds(low, high);
       const [min, max] = interval;
       if (min > 1 || max < 1) return;
-      const corners: IMetaballCorner[] = [];
       let inside: number = 0;
       for (let k: number = 0; k < 8; ++k) {
         const c: IMetaballCorner = corner(x + (k & 1), y + ((k >> 1) & 1), z + (k >> 2));
         if (c.level > 0) ++inside;
-        corners.push(c);
+        corners[k] = c;
       }
       if (inside === 0 || inside === 8) {
         if (inside === 0 && max <= 1 + endpoint && corners.some((c) => c.level === 0))
@@ -251,20 +264,35 @@ export function extractMetaball(
     }
     // A strong sub-cell peak can share a mixed cell with a different surface.
     // Test its nearest lattice point even when the cell has visible triangles.
+    // Charge logical requests, including cache hits. Release this phase's
+    // bounded memory before the grid starts using the same byte allowance.
+    const checked: Map<string, number> = new Map();
+    const capacity: number = Math.floor((maxBytes - bytes) / 256);
+    function peakDensity(point: AutoMovieVector3Tuple): number {
+      chargePoint();
+      const key: string = point.join(",");
+      const prior: number | undefined = checked.get(key);
+      if (prior !== undefined) return prior;
+      const value: number = density(point);
+      if (checked.size < capacity) checked.set(key, value);
+      return value;
+    }
+    const center: AutoMovieVector3Tuple = [0, 0, 0];
+    const nearest: AutoMovieVector3Tuple = [0, 0, 0];
     for (const support of supports) {
-      const center: AutoMovieVector3Tuple = [
-        support.centre[0]!, support.centre[1]!, support.centre[2]!,
-      ];
-      if (evaluate(center).density <= 1) continue;
-      const nearest: AutoMovieVector3Tuple = [...center];
+      for (let axis: number = 0; axis < 3; ++axis)
+        center[axis] = support.centre[axis]!;
+      if (peakDensity(center) <= 1) continue;
       for (let axis: number = 0; axis < 3; ++axis)
         nearest[axis] = anchor[axis]! +
           Math.round((center[axis]! - anchor[axis]!) / spacing) * spacing;
-      if (evaluate(nearest).density <= 1 + endpoint) {
+      const nearestValue: number = peakDensity(nearest);
+      if (nearestValue <= 1 + endpoint) {
         report("unresolved", "A peak has no interior sample at its nearest lattice point.");
         break;
       }
     }
+    checked.clear();
     // Eight-cell tiles only accelerate empty-space rejection. All cells use
     // the same integer lattice and the same edge map across tile boundaries.
     for (let z: number = 0; z < size[2]!; z += 8)

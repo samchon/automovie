@@ -30,4 +30,12 @@ The first missing normal stops triangulation and discards all components. Covera
 
 The mesh checks use the core nanometre weld, two-face incidence, connected vertex fans, directed edge balance, signed volume and strict self-crossing predicates. They describe the sampled geometry. A narrow feature inside a mixed tetrahedron can still escape these checks. Compare regenerated and observed surfaces in both directions and inspect component counts and required clearances before accepting a fit.
 
-Runtime accuracy, cost and visual quality remain unverified until the integrated [#5167](https://github.com/samchon/automovie/issues/5167) round.
+## Work per field and cell
+
+[Field evaluation](../../packages/core/src/internal/metaball/evaluateMetaball.ts) follows the compact cubic in [Blender 93044e11](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L427). Both readers visit supports in the same order. Only a gradient request consumes the prepared derivative factor. A scalar query on the exact threshold repeats the traversal to test stationarity during extraction. Each output vertex still requests its normal.
+
+[Extraction](../../packages/core/src/internal/metaball/extractMetaball.ts) shares density by exact centre and nearest-point coordinates for the peak pass. Cache entries use the corner allowance of 256 estimated bytes each, up to the remaining budget. It drops this map before grid allocation. A full cache leaves other points uncached. Each logical query still consumes one evaluation. With enough space, coincident centres on the lattice need one field traversal, even when separated in the input order. Distinct points can still visit all supports.
+
+The [16 sign patterns](../../packages/core/src/internal/metaball/METABALL_SECTIONS.ts) follow the lookup principle in [libigl fef4d6da](https://github.com/libigl/libigl/blob/fef4d6da6a192c91eed6b269c3e9c420c495907a/include/igl/marching_tets.cpp#L51-L81). Core preserves its own tetrahedron order and quad diagonal. One reusable array holds eight corners per active cell. [Inspection](../../packages/core/src/internal/metaball/inspectMetaballMesh.ts) shares the corner weld across edge counts and fan checks. Self-contact retains its own physical vertex identity rules.
+
+[Peak budgets](../../packages/core/src/internal/metaball/extractMetaball.test.ts), [all 256 cube masks](../../packages/core/src/internal/metaball/marchMetaballCell.test.ts) and [weld reads](../../packages/core/src/internal/metaball/inspectMetaballMesh.test.ts) have deterministic work limits. These new checks and runtime performance remain unverified.

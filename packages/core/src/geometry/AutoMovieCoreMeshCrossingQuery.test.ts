@@ -6,6 +6,34 @@ import type { IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interfac
 
 
 describe("AutoMovieCoreMeshCrossingQuery", () => {
+  test("uses prepared subject ordinals and invalidates only a refitted snapshot", (): void => {
+    const floor: IAutoMovieMesh = {
+      positions: [8, 0, 0, 9, 0, 0, 8, 1, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0],
+      indices: null, normals: null, uvs: null, skin: null,
+    };
+    const wall: IAutoMovieMesh = {
+      ...floor,
+      positions: [0.5, 0.25, -1, 0.5, 0.75, -1, 0.5, 0.5, 1],
+    };
+    const target: AutoMovieCoreMeshCrossingQuery = AutoMovieCoreMeshCrossingQuery.prepare(floor);
+    const subject: AutoMovieCoreMeshCrossingQuery = AutoMovieCoreMeshCrossingQuery.prepare(wall);
+    const witnessed: number[][] = [];
+    assert.equal(target.crosses(subject, {
+      acceptTransversePoint: (_: readonly number[], a: number, b: number): boolean => {
+        witnessed.push([a, b]);
+        return false;
+      },
+    }), false);
+    assert.ok(witnessed.length > 0);
+    for (const pair of witnessed) assert.deepEqual(pair, [0, 1]);
+    wall.positions = wall.positions.map((x: number): number => x + 10);
+    assert.ok(target.crosses(subject));
+    assert.ok(!target.crosses(subject.withPositions(wall.positions)));
+    assert.ok(!target.crosses(wall));
+    assert.throws(() => target.crosses({ ...wall, indices: [3, 4, 5] }));
+    assert.ok(target.crosses(subject));
+  });
+
   test("distinguishes true crossings, coplanar overlap and shared edges or points", (): void => {
     function mesh(positions: number[], indices: number[] | null): IAutoMovieMesh {
       return {

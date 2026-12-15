@@ -58,10 +58,14 @@ export function fitMetaballComponent(
     const score: number = objective(trial.values);
     if (!(score < loss)) return false;
     evaluation = trial;
+    failedInsertion = false;
     loss = score;
     field.balls = balls;
     return true;
   }
+  // Failed insertions depend only on the accepted field and fixed probes.
+  // Changing the damping affects the step, never these four seed candidates.
+  let failedInsertion: boolean = false;
   let iterations: number = 0;
   let coverage: number = 0;
   let rms: number = 0;
@@ -100,7 +104,8 @@ export function fitMetaballComponent(
     ++iterations;
     const count: number = field.balls.length;
     // Insert immediately where no support reaches the inward probe.
-    if ((deficit === -1 || rejected >= 4 * count) && worst >= 0 && count < policy.maxElements) {
+    if (!failedInsertion && (deficit === -1 || rejected >= 4 * count) &&
+        worst >= 0 && count < policy.maxElements) {
       const probe: IMetaballProbe = samples[worst]!;
       let inserted: boolean = false;
       // Bisect the interior chord up to three times near the missing wall.
@@ -115,12 +120,19 @@ export function fitMetaballComponent(
         damping = 0.001;
         continue;
       }
+      failedInsertion = true;
     }
     if (rejected >= 4 * count)
       return finish(count >= policy.maxElements ? "element-limit" : "stagnation");
+    const current: IAutoMovieMetaball.IBall = field.balls[index]!;
     const step: IAutoMovieMetaball.IBall | null =
-      stepMetaballFit(field.balls[index]!, samples, evaluation, damping);
-    if (step && surface.inside(step.center) && surface.distance(step.center) > minRadius &&
+      stepMetaballFit(current, samples, evaluation, damping);
+    // An unchanged trial cannot reduce the loss. Still advance the damping,
+    // iteration count and cancellation checks exactly as for a rejected step.
+    if (step && (step.radius !== current.radius ||
+        step.center[0] !== current.center[0] || step.center[1] !== current.center[1] ||
+        step.center[2] !== current.center[2]) &&
+        surface.inside(step.center) && surface.distance(step.center) > minRadius &&
         accept(index, step)) {
       rejected = 0;
       damping = Math.max(Number.EPSILON, damping / 10);

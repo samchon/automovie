@@ -4,4 +4,5 @@ import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 export interface IMetaballSupport extends IAutoMovieMeshQueryHierarchy.IEntry {
   radius: number;
   strength: number;
+  derivative: number;
 }

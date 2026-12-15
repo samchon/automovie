@@ -1,4 +1,6 @@
 import type { IMetaballCorner } from "./IMetaballCorner";
+import { METABALL_SECTIONS } from "./METABALL_SECTIONS";
+import { METABALL_TETRAHEDRA } from "./METABALL_TETRAHEDRA";
 
 /**
  * Cut a Freudenthal triangulation by the linear density interpolant.
@@ -17,40 +19,40 @@ export function marchMetaballCell(
   vertex: (a: IMetaballCorner, b: IMetaballCorner) => number | null,
   face: (a: number, b: number, c: number, from: IMetaballCorner, to: IMetaballCorner) => void,
 ): boolean {
-  for (const i of [1, 2, 4])
-    for (const j of [1, 2, 4]) {
-      if (i === j) continue;
-      const inside: IMetaballCorner[] = [];
-      const outside: IMetaballCorner[] = [];
-      for (const k of [0, i, i + j, 7]) {
-        const corner: IMetaballCorner = corners[k]!;
-        (corner.level > 0 ? inside : outside).push(corner);
-      }
-      if (!inside.length || !outside.length) continue;
-      const from: IMetaballCorner = inside[0]!;
-      const to: IMetaballCorner = outside[0]!;
-      if (inside.length === 2) {
-        const a: number | null = vertex(from, to);
-        if (a === null) return false;
-        const b: number | null = vertex(from, outside[1]!);
-        if (b === null) return false;
-        const c: number | null = vertex(inside[1]!, outside[1]!);
-        if (c === null) return false;
-        const d: number | null = vertex(inside[1]!, to);
-        if (d === null) return false;
-        face(a, b, c, from, to);
-        face(a, c, d, from, to);
-      } else {
-        const one: IMetaballCorner = inside.length === 1 ? from : to;
-        const three: IMetaballCorner[] = inside.length === 1 ? outside : inside;
-        const a: number | null = vertex(one, three[0]!);
-        if (a === null) return false;
-        const b: number | null = vertex(one, three[1]!);
-        if (b === null) return false;
-        const c: number | null = vertex(one, three[2]!);
-        if (c === null) return false;
-        face(a, b, c, from, to);
-      }
+  let mask: number = 0;
+  for (let k: number = 0; k < 8; ++k)
+    if (corners[k]!.level > 0) mask |= 1 << k;
+  for (const tet of METABALL_TETRAHEDRA) {
+    const signs: number = (mask & 1) | (((mask >> tet[1]) & 1) << 1) |
+      (((mask >> tet[2]) & 1) << 2) | ((mask >> 4) & 8);
+    const { inside, outside }: { inside: number[]; outside: number[] } = METABALL_SECTIONS[signs]!;
+    if (!inside.length || !outside.length) continue;
+    const from: IMetaballCorner = corners[tet[inside[0]!]!]!;
+    const to: IMetaballCorner = corners[tet[outside[0]!]!]!;
+    if (inside.length === 2) {
+      const a: number | null = vertex(from, to);
+      if (a === null) return false;
+      const secondOut: IMetaballCorner = corners[tet[outside[1]!]!]!;
+      const b: number | null = vertex(from, secondOut);
+      if (b === null) return false;
+      const secondIn: IMetaballCorner = corners[tet[inside[1]!]!]!;
+      const c: number | null = vertex(secondIn, secondOut);
+      if (c === null) return false;
+      const d: number | null = vertex(secondIn, to);
+      if (d === null) return false;
+      face(a, b, c, from, to);
+      face(a, c, d, from, to);
+    } else {
+      const one: IMetaballCorner = inside.length === 1 ? from : to;
+      const three: number[] = inside.length === 1 ? outside : inside;
+      const a: number | null = vertex(one, corners[tet[three[0]!]!]!);
+      if (a === null) return false;
+      const b: number | null = vertex(one, corners[tet[three[1]!]!]!);
+      if (b === null) return false;
+      const c: number | null = vertex(one, corners[tet[three[2]!]!]!);
+      if (c === null) return false;
+      face(a, b, c, from, to);
     }
+  }
   return true;
 }

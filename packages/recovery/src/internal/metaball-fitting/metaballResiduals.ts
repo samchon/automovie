@@ -22,8 +22,8 @@ export function metaballResiduals(
     surfaces.push(s);
     values.push(
       s.density - 1,
-      Math.min(0, field.sample(inside).density - 1),
-      Math.max(0, field.sample(outside).density - 1),
+      Math.min(0, field.density(inside) - 1),
+      Math.max(0, field.density(outside) - 1),
       alignment * (n[0] - face.normal[0]),
       alignment * (n[1] - face.normal[1]),
       alignment * (n[2] - face.normal[2]),

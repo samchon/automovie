@@ -52,6 +52,23 @@ function closed(
 }
 
 describe("AutoMovieCoreMetaball", () => {
+  test("keeps density-only reads identical across hierarchy changes and edits", (): void => {
+    for (const count of [12, 13, 27]) {
+      const balls: IAutoMovieMetaball.IBall[] = Array.from({ length: count },
+        (_: unknown, i: number): IAutoMovieMetaball.IBall =>
+          ball(String(i), [i / count, 0, 0], 0.875, 1 + i / count));
+      const before: AutoMovieCoreMetaball.IPrepared = field(...balls);
+      const original: number = before.density([0, 0, 0]);
+      balls[0]!.strength = 3;
+      const after: AutoMovieCoreMetaball.IPrepared = field(...balls);
+      assert.equal(before.density([0, 0, 0]), original);
+      assert.notEqual(after.density([0, 0, 0]), original);
+      for (const prepared of [before, after])
+        for (const x of [0.52, 1, -0.875, 0, 0.52, 2])
+          assert.equal(prepared.density([x, 0, 0]), prepared.sample([x, 0, 0]).density);
+    }
+  });
+
   test("reads an isolated translated ball through an immutable snapshot", () => {
     const source = ball("left", [3, 0, 0], 2);
     const prepared = field(source);

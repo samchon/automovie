@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieCoreMetaball } from "../../geometry/AutoMovieCoreMetaball";
 import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
 import type { IMetaballSupport } from "./IMetaballSupport";
+import { evaluateMetaball } from "./evaluateMetaball";
 import { extractMetaball } from "./extractMetaball";
 import { sampleMetaball } from "./sampleMetaball";
 
@@ -27,7 +28,8 @@ export function prepareMetaball(
         throw new RangeError("Metaball radius and strength must be positive.");
       // The largest possible derivative component is bounded by 6w/R.
       peak += strength;
-      slope += 6 * (strength / radius);
+      const derivative: number = -6 * (strength / radius);
+      slope -= derivative;
       if (
         !(peak <= Number.MAX_VALUE && slope <= Number.MAX_VALUE) ||
         !center.every((x: number): boolean => Math.abs(x) + radius <= Number.MAX_VALUE)
@@ -39,12 +41,16 @@ export function prepareMetaball(
         high: center.map((x: number): number => x + radius),
         radius,
         strength,
+        derivative,
       };
     },
   );
   const root: IAutoMovieMeshQueryHierarchy<IMetaballSupport> =
     buildMeshQueryHierarchy(supports);
   return {
+    density(point: Readonly<AutoMovieVector3Tuple>): number {
+      return evaluateMetaball(root, point);
+    },
     sample(point: Readonly<AutoMovieVector3Tuple>): AutoMovieCoreMetaball.ISample {
       return sampleMetaball(root, point);
     },

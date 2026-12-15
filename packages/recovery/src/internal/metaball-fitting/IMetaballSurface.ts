@@ -8,6 +8,8 @@ export interface IMetaballSurface {
   shells: number;
   euler: number;
   diameter: number;
+  low: number[];
+  high: number[];
   area: number;
   center: Point;
   diagnostics: string[];

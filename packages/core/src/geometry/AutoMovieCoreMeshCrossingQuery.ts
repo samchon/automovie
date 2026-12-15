@@ -120,24 +120,31 @@ export class AutoMovieCoreMeshCrossingQuery {
    * classifier and input admission follow `measure`. The `allPairs` setting
    * does not affect whether a crossing exists.
    *
-   * @param first Subject mesh in the shared metre frame.
+   * @param first Current subject mesh or a prepared snapshot in the shared metre frame.
    * @param options Contact tolerance and transverse point classifier.
    * @returns Whether any strict crossing exists.
    * @throws Error for malformed subject buffers or out-of-range tolerance.
    */
   public crosses(
-    first: IAutoMovieMesh,
+    first: IAutoMovieMesh | AutoMovieCoreMeshCrossingQuery,
     options?: IAutoMovieMeshCrossingOptions,
   ): boolean {
-    return (
-      measureMeshCrossings(
+    if (first instanceof AutoMovieCoreMeshCrossingQuery)
+      return measureMeshCrossings(
         this.#snapshot.hierarchy,
         this.#cell,
-        first,
+        undefined,
         options,
         true,
-      ).length > 0
-    );
+        first.#snapshot.triangles,
+      ).length > 0;
+    return measureMeshCrossings(
+      this.#snapshot.hierarchy,
+      this.#cell,
+      first,
+      options,
+      true,
+    ).length > 0;
   }
 
   /**

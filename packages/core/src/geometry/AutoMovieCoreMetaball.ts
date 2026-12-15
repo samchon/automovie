@@ -27,6 +27,9 @@ export namespace AutoMovieCoreMetaball {
 
   /** Queries over one fixed set of coefficients. */
   export interface IPrepared {
+    /** Evaluate density alone without differentiating the kernels. */
+    density(point: Readonly<AutoMovieVector3Tuple>): number;
+
     /** Evaluate a finite local point in metres. */
     sample(point: Readonly<AutoMovieVector3Tuple>): ISample;
 

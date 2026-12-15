@@ -12,6 +12,7 @@ import { exactSignedVolume } from "./exactSignedVolume";
 
 export function inspectMeshTopology(
   mesh: IAutoMovieMesh,
+  welded?: IWeldMeshCornersResult,
 ): IAutoMovieMeshTopology {
   const p: number[] = mesh.positions;
   let overflowingVertices: Set<number> | undefined;
@@ -33,7 +34,7 @@ export function inspectMeshTopology(
     corners,
     degenerate: degenerateTriangles,
     identities,
-  }: IWeldMeshCornersResult = weldMeshCorners(mesh, "mesh topology");
+  }: IWeldMeshCornersResult = welded ?? weldMeshCorners(mesh, "mesh topology");
   if (
     overflowingVertices !== undefined &&
     indices.some((index: number): boolean => overflowingVertices!.has(index))
