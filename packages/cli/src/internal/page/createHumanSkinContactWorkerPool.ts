@@ -61,6 +61,7 @@ export async function createHumanSkinContactWorkerPool(
         fitTasks: 0,
         sampleRequests: 0,
         distinctJobs: [],
+        distinctJobsTruncated: false,
         transferableBuffers: 0,
       });
   }
@@ -186,12 +187,37 @@ export async function createHumanSkinContactWorkerPool(
   let lastSharedPositions: Float64Array<SharedArrayBuffer> | undefined;
   let lastSharedNormalsSource: ArrayLike<number> | undefined;
   let lastSharedNormals: Float64Array<SharedArrayBuffer> | undefined;
+  let lastSharedIndicesSource: ArrayLike<number> | undefined;
+  let lastSharedIndices: Int32Array<SharedArrayBuffer> | undefined;
+  let lastSharedVertexRegionsSource: ArrayLike<number> | undefined;
+  let lastSharedVertexRegions:
+    | Int8Array<SharedArrayBuffer>
+    | Int32Array<SharedArrayBuffer>
+    | undefined;
+  let lastSharedBoneIndicesSource: ArrayLike<number> | undefined;
+  let lastSharedBoneIndices:
+    | Uint16Array<SharedArrayBuffer>
+    | Int32Array<SharedArrayBuffer>
+    | undefined;
+  let lastSharedWeightsSource: ArrayLike<number> | undefined;
+  let lastSharedWeights:
+    | Float32Array<SharedArrayBuffer>
+    | Float64Array<SharedArrayBuffer>
+    | undefined;
 
   function clearSharedGeometryCache(): void {
     lastSharedPositionsSource = undefined;
     lastSharedPositions = undefined;
     lastSharedNormalsSource = undefined;
     lastSharedNormals = undefined;
+    lastSharedIndicesSource = undefined;
+    lastSharedIndices = undefined;
+    lastSharedVertexRegionsSource = undefined;
+    lastSharedVertexRegions = undefined;
+    lastSharedBoneIndicesSource = undefined;
+    lastSharedBoneIndices = undefined;
+    lastSharedWeightsSource = undefined;
+    lastSharedWeights = undefined;
   }
 
   function ensureClosing(): Promise<void> {
@@ -536,6 +562,84 @@ export async function createHumanSkinContactWorkerPool(
     return packed;
   }
 
+  function sharedIndicesFor(
+    indices: ArrayLike<number>,
+  ): Int32Array<SharedArrayBuffer> {
+    if (lastSharedIndicesSource === indices && lastSharedIndices !== undefined)
+      return lastSharedIndices;
+    const packStart: number = profile === undefined ? 0 : performance.now();
+    const packed: Int32Array<SharedArrayBuffer> = packSharedBufferView(
+      indices,
+      "i32",
+    );
+    if (profile !== undefined)
+      profile.sharedPackMs += Math.max(0, performance.now() - packStart);
+    lastSharedIndicesSource = indices;
+    lastSharedIndices = packed;
+    return packed;
+  }
+
+  function sharedVertexRegionsFor(
+    vertexRegions: ArrayLike<number>,
+  ): Int8Array<SharedArrayBuffer> | Int32Array<SharedArrayBuffer> {
+    if (
+      lastSharedVertexRegionsSource === vertexRegions &&
+      lastSharedVertexRegions !== undefined
+    )
+      return lastSharedVertexRegions;
+    const packStart: number = profile === undefined ? 0 : performance.now();
+    const packed: Int8Array<SharedArrayBuffer> | Int32Array<SharedArrayBuffer> =
+      vertexRegions instanceof Int8Array
+        ? packSharedBufferView(vertexRegions, "i8")
+        : packSharedBufferView(vertexRegions, "i32");
+    if (profile !== undefined)
+      profile.sharedPackMs += Math.max(0, performance.now() - packStart);
+    lastSharedVertexRegionsSource = vertexRegions;
+    lastSharedVertexRegions = packed;
+    return packed;
+  }
+
+  function sharedBoneIndicesFor(
+    boneIndices: ArrayLike<number>,
+  ): Uint16Array<SharedArrayBuffer> | Int32Array<SharedArrayBuffer> {
+    if (
+      lastSharedBoneIndicesSource === boneIndices &&
+      lastSharedBoneIndices !== undefined
+    )
+      return lastSharedBoneIndices;
+    const packStart: number = profile === undefined ? 0 : performance.now();
+    const packed:
+      | Uint16Array<SharedArrayBuffer>
+      | Int32Array<SharedArrayBuffer> =
+      boneIndices instanceof Uint16Array
+        ? packSharedBufferView(boneIndices, "u16")
+        : packSharedBufferView(boneIndices, "i32");
+    if (profile !== undefined)
+      profile.sharedPackMs += Math.max(0, performance.now() - packStart);
+    lastSharedBoneIndicesSource = boneIndices;
+    lastSharedBoneIndices = packed;
+    return packed;
+  }
+
+  function sharedWeightsFor(
+    weights: ArrayLike<number>,
+  ): Float32Array<SharedArrayBuffer> | Float64Array<SharedArrayBuffer> {
+    if (lastSharedWeightsSource === weights && lastSharedWeights !== undefined)
+      return lastSharedWeights;
+    const packStart: number = profile === undefined ? 0 : performance.now();
+    const packed:
+      | Float32Array<SharedArrayBuffer>
+      | Float64Array<SharedArrayBuffer> =
+      weights instanceof Float32Array
+        ? packSharedBufferView(weights, "f32")
+        : packSharedBufferView(weights, "f64");
+    if (profile !== undefined)
+      profile.sharedPackMs += Math.max(0, performance.now() - packStart);
+    lastSharedWeightsSource = weights;
+    lastSharedWeights = packed;
+    return packed;
+  }
+
   function broadcastAll(
     buildMessage: (batchId: number) => unknown,
     broadcastProfile?: { calls: number; totalMs: number; waitMs: number },
@@ -543,20 +647,26 @@ export async function createHumanSkinContactWorkerPool(
     const start: number =
       broadcastProfile === undefined ? 0 : performance.now();
     assertUsable();
-    const batchId: number = nextBatchId++;
-    Atomics.store(control, CTRL_FAILED, 0);
-    Atomics.store(control, CTRL_PENDING, workerCount);
-    const message: unknown = buildMessage(batchId);
-    for (let w: number = 0; w < workerCount; ++w) postOrPoison(w, message);
-    const waitStart: number =
-      broadcastProfile === undefined ? 0 : performance.now();
-    waitBatch(workerCount);
-    if (broadcastProfile !== undefined)
-      broadcastProfile.waitMs += Math.max(0, performance.now() - waitStart);
-    drainReplies<IWorkerReply>(workerCount, batchId);
-    if (broadcastProfile !== undefined) {
-      broadcastProfile.calls += 1;
-      broadcastProfile.totalMs += Math.max(0, performance.now() - start);
+    try {
+      const batchId: number = nextBatchId++;
+      Atomics.store(control, CTRL_FAILED, 0);
+      Atomics.store(control, CTRL_PENDING, workerCount);
+      const message: unknown = buildMessage(batchId);
+      for (let w: number = 0; w < workerCount; ++w) postOrPoison(w, message);
+      const waitStart: number =
+        broadcastProfile === undefined ? 0 : performance.now();
+      try {
+        waitBatch(workerCount);
+      } finally {
+        if (broadcastProfile !== undefined)
+          broadcastProfile.waitMs += Math.max(0, performance.now() - waitStart);
+      }
+      drainReplies<IWorkerReply>(workerCount, batchId);
+    } finally {
+      if (broadcastProfile !== undefined) {
+        broadcastProfile.calls += 1;
+        broadcastProfile.totalMs += Math.max(0, performance.now() - start);
+      }
     }
   }
 
@@ -564,20 +674,11 @@ export async function createHumanSkinContactWorkerPool(
     fitRegions(
       input: IHumanSkinContactFitInput,
     ): (IAutoMovieImplicitRegion | null)[] {
-      const fitStart: number = profile === undefined ? 0 : performance.now();
       assertUsable();
       waitReady();
       const count: number = input.tasks.length;
-      if (profile !== undefined) {
-        profile.fitRegions.calls += 1;
-        profile.fitRegions.items += count;
-      }
       if (count === 0) {
-        if (profile !== undefined)
-          profile.fitRegions.totalMs += Math.max(
-            0,
-            performance.now() - fitStart,
-          );
+        if (profile !== undefined) profile.fitRegions.calls += 1;
         return [];
       }
       const sharedPositions: Float64Array<SharedArrayBuffer> =
@@ -585,162 +686,202 @@ export async function createHumanSkinContactWorkerPool(
       const sharedNormals: Float64Array<SharedArrayBuffer> = sharedNormalsFor(
         input.normals,
       );
-      if (workerCount > 1 && count > workerCount) {
-        if (profile !== undefined) profile.fitRegions.queueBatches += 1;
-        // Longest-processing-time order (`samples` desc, `vertices.length` desc)
-        // with lock-free atomic claiming (Godot WorkerThreadPool 7c97c297793c
-        // L97-117; pbrt-v3 ParallelFor 13d871faae88 L207-238) balances O(S^3)
-        // HRBF fits across workers while scattering replies by original index.
-        const order: number[] = Array.from(
-          { length: count },
-          (_: unknown, index: number): number => index,
-        );
-        order.sort((a: number, b: number): number => {
-          const ta: IHumanSkinContactFieldTask = input.tasks[a]!;
-          const tb: IHumanSkinContactFieldTask = input.tasks[b]!;
-          return (
-            tb.samples - ta.samples ||
-            tb.vertices.length - ta.vertices.length ||
-            a - b
+      const fitStart: number = profile === undefined ? 0 : performance.now();
+      let packExcludedMs: number = 0;
+      if (profile !== undefined) {
+        profile.fitRegions.calls += 1;
+        profile.fitRegions.items += count;
+      }
+      try {
+        if (workerCount > 1 && count > workerCount) {
+          if (profile !== undefined) profile.fitRegions.queueBatches += 1;
+          // Longest-processing-time order (`samples` desc, `vertices.length` desc)
+          // with lock-free atomic claiming (Godot WorkerThreadPool 7c97c297793c
+          // L97-117; pbrt-v3 ParallelFor 13d871faae88 L207-238) balances O(S^3)
+          // HRBF fits across workers while scattering replies by original index.
+          const order: number[] = new Array<number>(count);
+          for (let i: number = 0; i < count; ++i) order[i] = i;
+          order.sort((a: number, b: number): number => {
+            const ta: IHumanSkinContactFieldTask = input.tasks[a]!;
+            const tb: IHumanSkinContactFieldTask = input.tasks[b]!;
+            return (
+              tb.samples - ta.samples ||
+              tb.vertices.length - ta.vertices.length ||
+              a - b
+            );
+          });
+          const vertexPackStart: number =
+            profile === undefined ? 0 : performance.now();
+          let totalVertices: number = 0;
+          for (let i: number = 0; i < count; ++i)
+            totalVertices += input.tasks[i]!.vertices.length;
+          const sharedVertices: Int32Array<SharedArrayBuffer> = new Int32Array(
+            new SharedArrayBuffer(totalVertices * 4),
           );
-        });
-        const vertexPackStart: number =
-          profile === undefined ? 0 : performance.now();
-        let totalVertices: number = 0;
-        for (let i: number = 0; i < count; ++i)
-          totalVertices += input.tasks[i]!.vertices.length;
-        const sharedVertices: Int32Array<SharedArrayBuffer> = new Int32Array(
-          new SharedArrayBuffer(totalVertices * 4),
-        );
-        const queuedTasks: IQueuedFieldTask[] = new Array<IQueuedFieldTask>(
-          count,
-        );
-        let cursor: number = 0;
-        for (let slot: number = 0; slot < count; ++slot) {
-          const index: number = order[slot]!;
-          const task: IHumanSkinContactFieldTask = input.tasks[index]!;
-          const vertexStart: number = cursor;
-          sharedVertices.set(task.vertices, vertexStart);
-          cursor += task.vertices.length;
-          queuedTasks[slot] = {
-            index,
-            region: task.region,
-            vertexStart,
-            vertexEnd: cursor,
-            segment: task.segment,
-            joined: task.joined,
-            samples: task.samples,
+          const queuedTasks: IQueuedFieldTask[] = new Array<IQueuedFieldTask>(
+            count,
+          );
+          let cursor: number = 0;
+          for (let slot: number = 0; slot < count; ++slot) {
+            const index: number = order[slot]!;
+            const task: IHumanSkinContactFieldTask = input.tasks[index]!;
+            const vertexStart: number = cursor;
+            sharedVertices.set(task.vertices, vertexStart);
+            cursor += task.vertices.length;
+            queuedTasks[slot] = {
+              index,
+              region: task.region,
+              vertexStart,
+              vertexEnd: cursor,
+              segment: task.segment,
+              joined: task.joined,
+              samples: task.samples,
+            };
+          }
+          if (profile !== undefined) {
+            packExcludedMs = Math.max(0, performance.now() - vertexPackStart);
+            profile.sharedPackMs += packExcludedMs;
+          }
+          const batchId: number = nextBatchId++;
+          Atomics.store(control, CTRL_FAILED, 0);
+          Atomics.store(control, CTRL_NEXT_TASK, 0);
+          Atomics.store(control, CTRL_PENDING, workerCount);
+          const message: {
+            readonly type: "fit-regions-queue";
+            readonly batchId: number;
+            readonly positions: Float64Array<SharedArrayBuffer>;
+            readonly normals: Float64Array<SharedArrayBuffer>;
+            readonly vertices: Int32Array<SharedArrayBuffer>;
+            readonly tasks: readonly IQueuedFieldTask[];
+          } = {
+            type: "fit-regions-queue",
+            batchId,
+            positions: sharedPositions,
+            normals: sharedNormals,
+            vertices: sharedVertices,
+            tasks: queuedTasks,
           };
-        }
-        if (profile !== undefined)
-          profile.sharedPackMs += Math.max(
-            0,
-            performance.now() - vertexPackStart,
-          );
-        const batchId: number = nextBatchId++;
-        Atomics.store(control, CTRL_FAILED, 0);
-        Atomics.store(control, CTRL_NEXT_TASK, 0);
-        Atomics.store(control, CTRL_PENDING, workerCount);
-        const message = {
-          type: "fit-regions-queue" as const,
-          batchId,
-          positions: sharedPositions,
-          normals: sharedNormals,
-          vertices: sharedVertices,
-          tasks: queuedTasks,
-        };
-        for (let w: number = 0; w < workerCount; ++w) postOrPoison(w, message);
-        const waitStart: number = profile === undefined ? 0 : performance.now();
-        waitBatch(workerCount);
-        const drainStart: number = profile === undefined ? 0 : performance.now();
-        if (profile !== undefined)
-          profile.fitRegions.waitMs += Math.max(0, drainStart - waitStart);
-        const replies: IFitQueueReply[] = drainReplies<IFitQueueReply>(
-          workerCount,
-          batchId,
-        );
-        const out: (IAutoMovieImplicitRegion | null)[] = new Array<
-          IAutoMovieImplicitRegion | null
-        >(count).fill(null);
-        const seen: Uint8Array = new Uint8Array(count);
-        let received: number = 0;
-        for (let w: number = 0; w < workerCount; ++w) {
-          const items: IFitQueueReply["items"] = replies[w]!.items;
-          if (profile !== undefined)
-            profile.perWorker[w]!.fitTasks += items.length;
-          for (const item of items) {
-            if (
-              item.index < 0 ||
-              item.index >= count ||
-              seen[item.index] === 1
-            ) {
+          for (let w: number = 0; w < workerCount; ++w)
+            postOrPoison(w, message);
+          const waitStart: number =
+            profile === undefined ? 0 : performance.now();
+          try {
+            waitBatch(workerCount);
+          } finally {
+            if (profile !== undefined)
+              profile.fitRegions.waitMs += Math.max(
+                0,
+                performance.now() - waitStart,
+              );
+          }
+          const drainStart: number =
+            profile === undefined ? 0 : performance.now();
+          try {
+            const replies: IFitQueueReply[] = drainReplies<IFitQueueReply>(
+              workerCount,
+              batchId,
+            );
+            const out: (IAutoMovieImplicitRegion | null | undefined)[] =
+              new Array<IAutoMovieImplicitRegion | null | undefined>(
+                count,
+              ).fill(undefined);
+            let received: number = 0;
+            for (let w: number = 0; w < workerCount; ++w) {
+              const items: IFitQueueReply["items"] = replies[w]!.items;
+              if (profile !== undefined)
+                profile.perWorker[w]!.fitTasks += items.length;
+              for (const item of items) {
+                if (
+                  item.index < 0 ||
+                  item.index >= count ||
+                  item.field === undefined ||
+                  out[item.index] !== undefined
+                ) {
+                  throw poison(
+                    new Error(
+                      `Contact worker ${w} returned invalid fit-regions index ${item.index}.`,
+                    ),
+                  );
+                }
+                out[item.index] = item.field;
+                ++received;
+              }
+            }
+            if (received !== count) {
               throw poison(
                 new Error(
-                  `Contact worker ${w} returned invalid fit-regions index ${item.index}.`,
+                  `Contact worker pool received ${received}/${count} fit-regions results.`,
                 ),
               );
             }
-            seen[item.index] = 1;
-            out[item.index] = item.field;
-            ++received;
+            return out as (IAutoMovieImplicitRegion | null)[];
+          } finally {
+            if (profile !== undefined)
+              profile.fitRegions.drainMs += Math.max(
+                0,
+                performance.now() - drainStart,
+              );
           }
         }
-        if (received !== count) {
-          throw poison(
-            new Error(
-              `Contact worker pool received ${received}/${count} fit-regions results.`,
-            ),
+        if (profile !== undefined) profile.fitRegions.sliceBatches += 1;
+        const ranges: AutoMovieCoreImplicitSkinning.IWorkRange[] =
+          AutoMovieCoreImplicitSkinning.partitionRange(count, workerCount);
+        const batchId: number = nextBatchId++;
+        Atomics.store(control, CTRL_FAILED, 0);
+        Atomics.store(control, CTRL_PENDING, ranges.length);
+        for (let w: number = 0; w < ranges.length; ++w) {
+          const range: AutoMovieCoreImplicitSkinning.IWorkRange = ranges[w]!;
+          postOrPoison(w, {
+            type: "fit-regions",
+            batchId,
+            positions: sharedPositions,
+            normals: sharedNormals,
+            tasks: input.tasks.slice(range.start, range.end),
+          });
+        }
+        const waitStart: number = profile === undefined ? 0 : performance.now();
+        try {
+          waitBatch(ranges.length);
+        } finally {
+          if (profile !== undefined)
+            profile.fitRegions.waitMs += Math.max(
+              0,
+              performance.now() - waitStart,
+            );
+        }
+        const drainStart: number =
+          profile === undefined ? 0 : performance.now();
+        try {
+          const replies: IFitReply[] = drainReplies<IFitReply>(
+            ranges.length,
+            batchId,
           );
+          const out: (IAutoMovieImplicitRegion | null)[] = new Array<
+            IAutoMovieImplicitRegion | null
+          >(count).fill(null);
+          for (let w: number = 0; w < ranges.length; ++w) {
+            const range: AutoMovieCoreImplicitSkinning.IWorkRange = ranges[w]!;
+            const reply: IFitReply = replies[w]!;
+            if (profile !== undefined)
+              profile.perWorker[w]!.fitTasks += reply.fields.length;
+            for (let i: number = 0; i < reply.fields.length; ++i)
+              out[range.start + i] = reply.fields[i]!;
+          }
+          return out;
+        } finally {
+          if (profile !== undefined)
+            profile.fitRegions.drainMs += Math.max(
+              0,
+              performance.now() - drainStart,
+            );
         }
-        if (profile !== undefined) {
-          const now: number = performance.now();
-          profile.fitRegions.drainMs += Math.max(0, now - drainStart);
-          profile.fitRegions.totalMs += Math.max(0, now - fitStart);
-        }
-        return out;
-      }
-      if (profile !== undefined) profile.fitRegions.sliceBatches += 1;
-      const ranges: AutoMovieCoreImplicitSkinning.IWorkRange[] =
-        AutoMovieCoreImplicitSkinning.partitionRange(count, workerCount);
-      const batchId: number = nextBatchId++;
-      Atomics.store(control, CTRL_FAILED, 0);
-      Atomics.store(control, CTRL_PENDING, ranges.length);
-      for (let w: number = 0; w < ranges.length; ++w) {
-        const range: AutoMovieCoreImplicitSkinning.IWorkRange = ranges[w]!;
-        postOrPoison(w, {
-          type: "fit-regions",
-          batchId,
-          positions: sharedPositions,
-          normals: sharedNormals,
-          tasks: input.tasks.slice(range.start, range.end),
-        });
-      }
-      const waitStart: number = profile === undefined ? 0 : performance.now();
-      waitBatch(ranges.length);
-      const drainStart: number = profile === undefined ? 0 : performance.now();
-      if (profile !== undefined)
-        profile.fitRegions.waitMs += Math.max(0, drainStart - waitStart);
-      const replies: IFitReply[] = drainReplies<IFitReply>(
-        ranges.length,
-        batchId,
-      );
-      const out: (IAutoMovieImplicitRegion | null)[] = new Array<
-        IAutoMovieImplicitRegion | null
-      >(count).fill(null);
-      for (let w: number = 0; w < ranges.length; ++w) {
-        const range: AutoMovieCoreImplicitSkinning.IWorkRange = ranges[w]!;
-        const reply: IFitReply = replies[w]!;
+      } finally {
         if (profile !== undefined)
-          profile.perWorker[w]!.fitTasks += reply.fields.length;
-        for (let i: number = 0; i < reply.fields.length; ++i)
-          out[range.start + i] = reply.fields[i]!;
+          profile.fitRegions.totalMs += Math.max(
+            0,
+            performance.now() - fitStart - packExcludedMs,
+          );
       }
-      if (profile !== undefined) {
-        const now: number = performance.now();
-        profile.fitRegions.drainMs += Math.max(0, now - drainStart);
-        profile.fitRegions.totalMs += Math.max(0, now - fitStart);
-      }
-      return out;
     },
 
     withBakeContext<T>(
@@ -758,14 +899,23 @@ export async function createHumanSkinContactWorkerPool(
       );
       const sharedNorm: Float64Array<SharedArrayBuffer> | null =
         context.normals === null ? null : sharedNormalsFor(context.normals);
-      const packStart: number = profile === undefined ? 0 : performance.now();
-      const sharedContext: IHumanSkinContactBakeContext = packSharedBakeContext(
-        context,
-        sharedPos,
-        sharedNorm,
-      );
-      if (profile !== undefined)
-        profile.sharedPackMs += Math.max(0, performance.now() - packStart);
+      const sharedContext: IHumanSkinContactBakeContext = {
+        ...context,
+        positions: sharedPos,
+        normals: sharedNorm,
+        indices:
+          context.indices === null ? null : sharedIndicesFor(context.indices),
+        vertexRegions: sharedVertexRegionsFor(context.vertexRegions),
+        skin: {
+          ...context.skin,
+          boneIndices: sharedBoneIndicesFor(
+            context.skin.boneIndices,
+          ) as unknown as Uint16Array,
+          weights: sharedWeightsFor(
+            context.skin.weights,
+          ) as unknown as Float32Array,
+        },
+      };
       let result: T | undefined;
       let runError: unknown;
       let failed: boolean = false;
@@ -773,7 +923,11 @@ export async function createHumanSkinContactWorkerPool(
       let cleanupFailed: boolean = false;
       try {
         broadcastAll(
-          (batchId: number) => ({
+          (batchId: number): {
+            readonly type: "init-bake";
+            readonly batchId: number;
+            readonly context: IHumanSkinContactBakeContext;
+          } => ({
             type: "init-bake",
             batchId,
             context: sharedContext,
@@ -784,178 +938,221 @@ export async function createHumanSkinContactWorkerPool(
           (
             requests: readonly IHumanSkinContactSampleRequest[],
           ): IHumanSkinContactSampleResult[] => {
-            const waveStart: number =
-              profile === undefined ? 0 : performance.now();
             assertUsable();
             const count: number = requests.length;
+            if (count === 0) {
+              if (profile !== undefined) profile.sampleWaves.calls += 1;
+              return [];
+            }
+            const waveStart: number =
+              profile === undefined ? 0 : performance.now();
             if (profile !== undefined) {
               recordWaveBounds(profile, count);
               profile.sampleWaves.calls += 1;
               profile.sampleWaves.items += count;
             }
-            if (count === 0) {
+            try {
+              if (workerCount > 1 && count > workerCount) {
+                if (profile !== undefined)
+                  profile.sampleWaves.queueBatches += 1;
+                // Order heaviest flexion samples first and zero-cost rest angles
+                // last so dynamic atomic claiming avoids arm-vs-leg wave stalls
+                // while scattering outputs bit-identically by request index.
+                const order: number[] = new Array<number>(count);
+                for (let i: number = 0; i < count; ++i) order[i] = i;
+                order.sort((a: number, b: number): number => {
+                  const ra: IHumanSkinContactSampleRequest = requests[a]!;
+                  const rb: IHumanSkinContactSampleRequest = requests[b]!;
+                  return (
+                    rb.angle - ra.angle ||
+                    rb.jobIndex - ra.jobIndex ||
+                    a - b
+                  );
+                });
+                const queuedRequests: IQueuedSampleRequest[] =
+                  new Array<IQueuedSampleRequest>(count);
+                for (let i: number = 0; i < count; ++i) {
+                  const index: number = order[i]!;
+                  queuedRequests[i] = { index, request: requests[index]! };
+                }
+                const batchId: number = nextBatchId++;
+                Atomics.store(control, CTRL_FAILED, 0);
+                Atomics.store(control, CTRL_NEXT_TASK, 0);
+                Atomics.store(control, CTRL_PENDING, workerCount);
+                const message: {
+                  readonly type: "sample-wave-queue";
+                  readonly batchId: number;
+                  readonly requests: readonly IQueuedSampleRequest[];
+                  readonly profile?: boolean;
+                } =
+                  profile === undefined
+                    ? {
+                        type: "sample-wave-queue",
+                        batchId,
+                        requests: queuedRequests,
+                      }
+                    : {
+                        type: "sample-wave-queue",
+                        batchId,
+                        requests: queuedRequests,
+                        profile: true,
+                      };
+                for (let w: number = 0; w < workerCount; ++w)
+                  postOrPoison(w, message);
+                const waitStart: number =
+                  profile === undefined ? 0 : performance.now();
+                try {
+                  waitBatch(workerCount);
+                } finally {
+                  if (profile !== undefined)
+                    profile.sampleWaves.waitMs += Math.max(
+                      0,
+                      performance.now() - waitStart,
+                    );
+                }
+                const drainStart: number =
+                  profile === undefined ? 0 : performance.now();
+                try {
+                  const replies: ISampleQueueReply[] =
+                    drainReplies<ISampleQueueReply>(workerCount, batchId);
+                  const out: (IHumanSkinContactSampleResult | undefined)[] =
+                    new Array<IHumanSkinContactSampleResult | undefined>(
+                      count,
+                    ).fill(undefined);
+                  let received: number = 0;
+                  for (let w: number = 0; w < workerCount; ++w) {
+                    const reply: ISampleQueueReply = replies[w]!;
+                    if (profile !== undefined) {
+                      const stats: IHumanSkinContactWorkerStats =
+                        profile.perWorker[w]!;
+                      stats.sampleRequests += reply.items.length;
+                      stats.transferableBuffers +=
+                        reply.transferredBuffers ?? 0;
+                    }
+                    for (const item of reply.items) {
+                      if (
+                        item.index < 0 ||
+                        item.index >= count ||
+                        item.result === undefined ||
+                        out[item.index] !== undefined
+                      ) {
+                        throw poison(
+                          new Error(
+                            `Contact worker ${w} returned invalid sample-wave index ${item.index}.`,
+                          ),
+                        );
+                      }
+                      if (profile !== undefined)
+                        recordWorkerJob(
+                          profile,
+                          profile.perWorker[w]!,
+                          requests[item.index]!.jobIndex,
+                        );
+                      out[item.index] = item.result;
+                      ++received;
+                    }
+                  }
+                  if (received !== count) {
+                    throw poison(
+                      new Error(
+                        `Contact worker pool received ${received}/${count} sample-wave results.`,
+                      ),
+                    );
+                  }
+                  return out as IHumanSkinContactSampleResult[];
+                } finally {
+                  if (profile !== undefined)
+                    profile.sampleWaves.drainMs += Math.max(
+                      0,
+                      performance.now() - drainStart,
+                    );
+                }
+              }
+              if (profile !== undefined) profile.sampleWaves.sliceBatches += 1;
+              const ranges: AutoMovieCoreImplicitSkinning.IWorkRange[] =
+                AutoMovieCoreImplicitSkinning.partitionRange(
+                  count,
+                  workerCount,
+                );
+              const batchId: number = nextBatchId++;
+              Atomics.store(control, CTRL_FAILED, 0);
+              Atomics.store(control, CTRL_PENDING, ranges.length);
+              for (let w: number = 0; w < ranges.length; ++w) {
+                const range: AutoMovieCoreImplicitSkinning.IWorkRange =
+                  ranges[w]!;
+                postOrPoison(
+                  w,
+                  profile === undefined
+                    ? {
+                        type: "sample-wave",
+                        batchId,
+                        requests: requests.slice(range.start, range.end),
+                      }
+                    : {
+                        type: "sample-wave",
+                        batchId,
+                        requests: requests.slice(range.start, range.end),
+                        profile: true,
+                      },
+                );
+              }
+              const waitStart: number =
+                profile === undefined ? 0 : performance.now();
+              try {
+                waitBatch(ranges.length);
+              } finally {
+                if (profile !== undefined)
+                  profile.sampleWaves.waitMs += Math.max(
+                    0,
+                    performance.now() - waitStart,
+                  );
+              }
+              const drainStart: number =
+                profile === undefined ? 0 : performance.now();
+              try {
+                const replies: ISampleReply[] = drainReplies<ISampleReply>(
+                  ranges.length,
+                  batchId,
+                );
+                const out: (IHumanSkinContactSampleResult | undefined)[] =
+                  new Array<IHumanSkinContactSampleResult | undefined>(
+                    count,
+                  ).fill(undefined);
+                for (let w: number = 0; w < ranges.length; ++w) {
+                  const range: AutoMovieCoreImplicitSkinning.IWorkRange =
+                    ranges[w]!;
+                  const reply: ISampleReply = replies[w]!;
+                  if (profile !== undefined) {
+                    const stats: IHumanSkinContactWorkerStats =
+                      profile.perWorker[w]!;
+                    stats.sampleRequests += reply.results.length;
+                    stats.transferableBuffers += reply.transferredBuffers ?? 0;
+                  }
+                  for (let i: number = 0; i < reply.results.length; ++i) {
+                    if (profile !== undefined)
+                      recordWorkerJob(
+                        profile,
+                        profile.perWorker[w]!,
+                        requests[range.start + i]!.jobIndex,
+                      );
+                    out[range.start + i] = reply.results[i]!;
+                  }
+                }
+                return out as IHumanSkinContactSampleResult[];
+              } finally {
+                if (profile !== undefined)
+                  profile.sampleWaves.drainMs += Math.max(
+                    0,
+                    performance.now() - drainStart,
+                  );
+              }
+            } finally {
               if (profile !== undefined)
                 profile.sampleWaves.totalMs += Math.max(
                   0,
                   performance.now() - waveStart,
                 );
-              return [];
             }
-            if (workerCount > 1 && count > workerCount) {
-              if (profile !== undefined)
-                profile.sampleWaves.queueBatches += 1;
-              // Order heaviest flexion samples first and zero-cost rest angles
-              // last so dynamic atomic claiming avoids arm-vs-leg wave stalls
-              // while scattering outputs bit-identically by request index.
-              const order: number[] = Array.from(
-                { length: count },
-                (_: unknown, index: number): number => index,
-              );
-              order.sort((a: number, b: number): number => {
-                const ra: IHumanSkinContactSampleRequest = requests[a]!;
-                const rb: IHumanSkinContactSampleRequest = requests[b]!;
-                return (
-                  rb.angle - ra.angle ||
-                  rb.jobIndex - ra.jobIndex ||
-                  a - b
-                );
-              });
-              const queuedRequests: IQueuedSampleRequest[] = order.map(
-                (index: number): IQueuedSampleRequest => ({
-                  index,
-                  request: requests[index]!,
-                }),
-              );
-              const batchId: number = nextBatchId++;
-              Atomics.store(control, CTRL_FAILED, 0);
-              Atomics.store(control, CTRL_NEXT_TASK, 0);
-              Atomics.store(control, CTRL_PENDING, workerCount);
-              const message = {
-                type: "sample-wave-queue" as const,
-                batchId,
-                requests: queuedRequests,
-              };
-              for (let w: number = 0; w < workerCount; ++w)
-                postOrPoison(w, message);
-              const waitStart: number =
-                profile === undefined ? 0 : performance.now();
-              waitBatch(workerCount);
-              const drainStart: number =
-                profile === undefined ? 0 : performance.now();
-              if (profile !== undefined)
-                profile.sampleWaves.waitMs += Math.max(
-                  0,
-                  drainStart - waitStart,
-                );
-              const replies: ISampleQueueReply[] =
-                drainReplies<ISampleQueueReply>(workerCount, batchId);
-              const out: (IHumanSkinContactSampleResult | undefined)[] =
-                new Array<IHumanSkinContactSampleResult | undefined>(
-                  count,
-                ).fill(undefined);
-              const seen: Uint8Array = new Uint8Array(count);
-              let received: number = 0;
-              for (let w: number = 0; w < workerCount; ++w) {
-                const reply: ISampleQueueReply = replies[w]!;
-                if (profile !== undefined) {
-                  const stats: IHumanSkinContactWorkerStats =
-                    profile.perWorker[w]!;
-                  stats.sampleRequests += reply.items.length;
-                  stats.transferableBuffers += reply.transferredBuffers ?? 0;
-                }
-                for (const item of reply.items) {
-                  if (
-                    item.index < 0 ||
-                    item.index >= count ||
-                    seen[item.index] === 1
-                  ) {
-                    throw poison(
-                      new Error(
-                        `Contact worker ${w} returned invalid sample-wave index ${item.index}.`,
-                      ),
-                    );
-                  }
-                  if (profile !== undefined)
-                    recordWorkerJob(
-                      profile,
-                      profile.perWorker[w]!,
-                      requests[item.index]!.jobIndex,
-                    );
-                  seen[item.index] = 1;
-                  out[item.index] = item.result;
-                  ++received;
-                }
-              }
-              if (received !== count) {
-                throw poison(
-                  new Error(
-                    `Contact worker pool received ${received}/${count} sample-wave results.`,
-                  ),
-                );
-              }
-              if (profile !== undefined) {
-                const now: number = performance.now();
-                profile.sampleWaves.drainMs += Math.max(0, now - drainStart);
-                profile.sampleWaves.totalMs += Math.max(0, now - waveStart);
-              }
-              return out as IHumanSkinContactSampleResult[];
-            }
-            if (profile !== undefined) profile.sampleWaves.sliceBatches += 1;
-            const ranges: AutoMovieCoreImplicitSkinning.IWorkRange[] =
-              AutoMovieCoreImplicitSkinning.partitionRange(count, workerCount);
-            const batchId: number = nextBatchId++;
-            Atomics.store(control, CTRL_FAILED, 0);
-            Atomics.store(control, CTRL_PENDING, ranges.length);
-            for (let w: number = 0; w < ranges.length; ++w) {
-              const range: AutoMovieCoreImplicitSkinning.IWorkRange =
-                ranges[w]!;
-              postOrPoison(w, {
-                type: "sample-wave",
-                batchId,
-                requests: requests.slice(range.start, range.end),
-              });
-            }
-            const waitStart: number =
-              profile === undefined ? 0 : performance.now();
-            waitBatch(ranges.length);
-            const drainStart: number =
-              profile === undefined ? 0 : performance.now();
-            if (profile !== undefined)
-              profile.sampleWaves.waitMs += Math.max(0, drainStart - waitStart);
-            const replies: ISampleReply[] = drainReplies<ISampleReply>(
-              ranges.length,
-              batchId,
-            );
-            const out: (IHumanSkinContactSampleResult | undefined)[] =
-              new Array<IHumanSkinContactSampleResult | undefined>(count).fill(
-                undefined,
-              );
-            for (let w: number = 0; w < ranges.length; ++w) {
-              const range: AutoMovieCoreImplicitSkinning.IWorkRange =
-                ranges[w]!;
-              const reply: ISampleReply = replies[w]!;
-              if (profile !== undefined) {
-                const stats: IHumanSkinContactWorkerStats =
-                  profile.perWorker[w]!;
-                stats.sampleRequests += reply.results.length;
-                stats.transferableBuffers += reply.transferredBuffers ?? 0;
-              }
-              for (let i: number = 0; i < reply.results.length; ++i) {
-                if (profile !== undefined)
-                  recordWorkerJob(
-                    profile,
-                    profile.perWorker[w]!,
-                    requests[range.start + i]!.jobIndex,
-                  );
-                out[range.start + i] = reply.results[i]!;
-              }
-            }
-            if (profile !== undefined) {
-              const now: number = performance.now();
-              profile.sampleWaves.drainMs += Math.max(0, now - drainStart);
-              profile.sampleWaves.totalMs += Math.max(0, now - waveStart);
-            }
-            return out as IHumanSkinContactSampleResult[];
           },
         );
       } catch (error: unknown) {
@@ -965,7 +1162,10 @@ export async function createHumanSkinContactWorkerPool(
         if (terminalError === undefined && !closed && !closing) {
           try {
             broadcastAll(
-              (batchId: number) => ({
+              (batchId: number): {
+                readonly type: "clear-bake";
+                readonly batchId: number;
+              } => ({
                 type: "clear-bake",
                 batchId,
               }),
@@ -1082,6 +1282,7 @@ function recordWorkerJob(
   }
   if (low < jobs.length && jobs[low] === jobIndex) return;
   if (jobs.length >= MAX_TRACKED_DISTINCT_JOBS) {
+    stats.distinctJobsTruncated = true;
     profile.truncated = true;
     return;
   }
@@ -1106,48 +1307,6 @@ interface IQueuedSampleRequest {
 /** Format any thrown value into a concise message string. */
 function formatErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
-}
-
-/** Pack immutable bulk mesh buffers into read-only SharedArrayBuffer views once. */
-function packSharedBakeContext(
-  context: IHumanSkinContactBakeContext,
-  sharedPositions: Float64Array<SharedArrayBuffer>,
-  sharedNormals: Float64Array<SharedArrayBuffer> | null,
-): IHumanSkinContactBakeContext {
-  const sharedIndices: Int32Array<SharedArrayBuffer> | null =
-    context.indices === null
-      ? null
-      : packSharedBufferView(context.indices, "i32");
-  const sharedVertexRegions:
-    | Int8Array<SharedArrayBuffer>
-    | Int32Array<SharedArrayBuffer> =
-    context.vertexRegions instanceof Int8Array
-      ? packSharedBufferView(context.vertexRegions, "i8")
-      : packSharedBufferView(context.vertexRegions, "i32");
-  const sharedBoneIndices:
-    | Uint16Array<SharedArrayBuffer>
-    | Int32Array<SharedArrayBuffer> =
-    context.skin.boneIndices instanceof Uint16Array
-      ? packSharedBufferView(context.skin.boneIndices, "u16")
-      : packSharedBufferView(context.skin.boneIndices, "i32");
-  const sharedWeights:
-    | Float32Array<SharedArrayBuffer>
-    | Float64Array<SharedArrayBuffer> =
-    context.skin.weights instanceof Float32Array
-      ? packSharedBufferView(context.skin.weights, "f32")
-      : packSharedBufferView(context.skin.weights, "f64");
-  return {
-    ...context,
-    positions: sharedPositions,
-    normals: sharedNormals,
-    indices: sharedIndices,
-    vertexRegions: sharedVertexRegions,
-    skin: {
-      ...context.skin,
-      boneIndices: sharedBoneIndices as unknown as Uint16Array,
-      weights: sharedWeights as unknown as Float32Array,
-    },
-  };
 }
 
 /** Await the monitor's aggregate `"ready"` handshake for every compute worker. */

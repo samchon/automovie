@@ -410,6 +410,50 @@ describe("runHumanSkinPreparation", () => {
           assert.equal(Array.isArray(profile.perWorker), true);
           assert.equal((profile.perWorker as unknown[]).length, 2);
 
+          // Fractional worker counts floor identically to resolveContactWorkerCount.
+          const flooredChunks: string[] = [];
+          const flooredOutput: string = path.join(
+            root,
+            "staging",
+            "floored-archive",
+          );
+          const flooredOutcome: IHumanSkinPrepareOutcome =
+            await runHumanSkinPreparation({
+              root,
+              entry: workerFixture,
+              spec: { subject: "floored-workers", samples: 4 },
+              output: flooredOutput,
+              esbuild,
+              timeoutMs: 60_000,
+              workers: 1.7,
+              stderr: (chunk: string): void => {
+                flooredChunks.push(chunk);
+              },
+            });
+          assert.equal(flooredOutcome.success, true);
+          const flooredStage: Record<string, unknown> | undefined =
+            flooredChunks
+              .join("")
+              .split(/\r?\n/u)
+              .filter((line: string): boolean =>
+                line.startsWith("human.skin.stage "),
+              )
+              .map(
+                (line: string): Record<string, unknown> =>
+                  JSON.parse(
+                    line.slice("human.skin.stage ".length),
+                  ) as Record<string, unknown>,
+              )
+              .find(
+                (entry: Record<string, unknown>): boolean =>
+                  entry.phase === "worker.profile",
+              );
+          assert.ok(flooredStage !== undefined);
+          assert.equal(
+            (flooredStage.profile as Record<string, unknown>).workerCount,
+            1,
+          );
+
           // contact: false forces 0 workers on auto-resolution.
           const noContactChunks: string[] = [];
           const noContactOutput: string = path.join(

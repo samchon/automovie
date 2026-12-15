@@ -65,9 +65,7 @@ export async function runHumanSkinChild(
       ? entry.createWorkerDispatch
       : undefined;
   const requestedWorkers: number | undefined =
-    typeof input.workers === "number" && Number.isSafeInteger(input.workers)
-      ? input.workers
-      : undefined;
+    typeof input.workers === "number" ? input.workers : undefined;
   const workerCount: number =
     createDispatch === undefined
       ? 0

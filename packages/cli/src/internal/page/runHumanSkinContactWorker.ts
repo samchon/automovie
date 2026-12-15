@@ -115,28 +115,44 @@ export function runHumanSkinContactWorker(
           readonly field: IAutoMovieImplicitRegion | null;
         }[] = [];
         const total: number = message.tasks.length;
+        const singleTask: {
+          region: number;
+          vertices: Int32Array;
+          segment: readonly number[] | null;
+          joined: readonly [boolean, boolean];
+          samples: number;
+        } = {
+          region: 0,
+          vertices: EMPTY_I32,
+          segment: null,
+          joined: [false, false],
+          samples: 0,
+        };
+        const singleTasks: [IHumanSkinContactFieldTask] = [singleTask];
+        const singleInput: {
+          readonly positions: Float64Array<SharedArrayBuffer>;
+          readonly normals: Float64Array<SharedArrayBuffer>;
+          readonly tasks: readonly IHumanSkinContactFieldTask[];
+        } = {
+          positions: message.positions,
+          normals: message.normals,
+          tasks: singleTasks,
+        };
         for (;;) {
           if (Atomics.load(control, CTRL_FAILED) !== 0) break;
           const slot: number = Atomics.add(control, CTRL_NEXT_TASK, 1);
           if (slot >= total) break;
           const item: IQueuedFieldTask = message.tasks[slot]!;
-          const vertices: Int32Array = message.vertices.subarray(
+          singleTask.region = item.region;
+          singleTask.vertices = message.vertices.subarray(
             item.vertexStart,
             item.vertexEnd,
           );
-          const field: IAutoMovieImplicitRegion | null = dispatch.fitRegions({
-            positions: message.positions,
-            normals: message.normals,
-            tasks: [
-              {
-                region: item.region,
-                vertices,
-                segment: item.segment,
-                joined: item.joined,
-                samples: item.samples,
-              },
-            ],
-          })[0]!;
+          singleTask.segment = item.segment;
+          singleTask.joined = item.joined;
+          singleTask.samples = item.samples;
+          const field: IAutoMovieImplicitRegion | null =
+            dispatch.fitRegions(singleInput)[0]!;
           items.push({ index: item.index, field });
         }
         replyPort.postMessage({ ok: true, batchId, items });
@@ -147,46 +163,48 @@ export function runHumanSkinContactWorker(
         const results: IHumanSkinContactSampleResult[] = dispatch.sampleWave(
           message.requests,
         );
-        const transfers: ArrayBuffer[] =
+        const transfers: readonly ArrayBuffer[] =
           collectTransferableSampleBuffers(results);
         postSampleReply(
           replyPort,
-          {
-            ok: true,
-            batchId,
-            results,
-            transferredBuffers: transfers.length,
-          },
+          message.profile === true
+            ? {
+                ok: true,
+                batchId,
+                results,
+                transferredBuffers: transfers.length,
+              }
+            : { ok: true, batchId, results },
           transfers,
         );
       } else if (message.type === "sample-wave-queue") {
-        const items: {
-          readonly index: number;
-          readonly result: IHumanSkinContactSampleResult;
-        }[] = [];
-        const waveResults: IHumanSkinContactSampleResult[] = [];
+        const items: IQueuedSampleReplyItem[] = [];
         const total: number = message.requests.length;
+        const singleRequests: [IHumanSkinContactSampleRequest] = [
+          EMPTY_SAMPLE_REQUEST,
+        ];
         for (;;) {
           if (Atomics.load(control, CTRL_FAILED) !== 0) break;
           const slot: number = Atomics.add(control, CTRL_NEXT_TASK, 1);
           if (slot >= total) break;
           const item: IQueuedSampleRequest = message.requests[slot]!;
-          const result: IHumanSkinContactSampleResult = dispatch.sampleWave([
-            item.request,
-          ])[0]!;
-          waveResults.push(result);
+          singleRequests[0] = item.request;
+          const result: IHumanSkinContactSampleResult =
+            dispatch.sampleWave(singleRequests)[0]!;
           items.push({ index: item.index, result });
         }
-        const transfers: ArrayBuffer[] =
-          collectTransferableSampleBuffers(waveResults);
+        const transfers: readonly ArrayBuffer[] =
+          collectTransferableQueuedSampleBuffers(items);
         postSampleReply(
           replyPort,
-          {
-            ok: true,
-            batchId,
-            items,
-            transferredBuffers: transfers.length,
-          },
+          message.profile === true
+            ? {
+                ok: true,
+                batchId,
+                items,
+                transferredBuffers: transfers.length,
+              }
+            : { ok: true, batchId, items },
           transfers,
         );
       } else if (message.type === "clear-bake") {
@@ -219,54 +237,139 @@ const CTRL_FAILED: number = 1;
 const CTRL_FATAL: number = 3;
 const CTRL_CLOSING: number = 4;
 const CTRL_NEXT_TASK: number = 5;
+const EMPTY_I32: Int32Array = new Int32Array(0);
+const EMPTY_TRANSFERS: readonly ArrayBuffer[] = [];
+const EMPTY_SAMPLE_REQUEST: IHumanSkinContactSampleRequest = {
+  jobIndex: 0,
+  angle: 0,
+};
 
 function formatWorkerError(error: unknown): string {
   return error instanceof Error ? (error.stack ?? error.message) : String(error);
 }
 
 /**
+ * Return the underlying `ArrayBuffer` when `view` exclusively owns a non-empty,
+ * full-buffer, fixed-length, non-detached `ArrayBuffer`; otherwise `null`.
+ */
+function extractTransferableBuffer(
+  view: Int32Array | Float64Array,
+): ArrayBuffer | null {
+  if (view.byteLength === 0) return null;
+  const buffer: ArrayBufferLike = view.buffer;
+  if (!(buffer instanceof ArrayBuffer)) return null;
+  if (view.byteOffset !== 0 || view.byteLength !== buffer.byteLength)
+    return null;
+  const descriptor: ArrayBuffer & {
+    readonly detached?: boolean;
+    readonly resizable?: boolean;
+  } = buffer;
+  if (descriptor.detached === true || descriptor.resizable === true)
+    return null;
+  return buffer;
+}
+
+/**
  * Collect exclusively owned, non-empty, unaliased, fixed-length `ArrayBuffer`s
  * from one wave's sample results for zero-copy `MessagePort` transfer.
  *
- * Zero-byte views (such as `prepareMeshContact`'s reused `empty` singleton),
- * subarray views into larger scratch or slab buffers, buffers aliased across
- * multiple views in the same wave, `SharedArrayBuffer`s, resizable buffers,
- * and already-detached buffers are omitted so `postMessage` never detaches
- * persistent singletons or throws `DataCloneError` on subsequent waves.
+ * Avoids `Map` and closure allocations on empty, rest-angle, and 1-result waves
+ * while matching exact multiplicity-1 exclusion across all aliasing patterns.
  */
 function collectTransferableSampleBuffers(
   results: readonly IHumanSkinContactSampleResult[],
-): ArrayBuffer[] {
-  const counts: Map<ArrayBuffer, number> = new Map();
-  const inspect = (view: Int32Array | Float64Array): void => {
-    if (view.byteLength === 0) return;
-    const buffer: ArrayBufferLike = view.buffer;
-    if (!(buffer instanceof ArrayBuffer)) return;
-    if (view.byteOffset !== 0 || view.byteLength !== buffer.byteLength) return;
-    const descriptor: ArrayBuffer & {
-      readonly detached?: boolean;
-      readonly resizable?: boolean;
-    } = buffer;
-    if (descriptor.detached === true || descriptor.resizable === true) return;
-    counts.set(buffer, (counts.get(buffer) ?? 0) + 1);
-  };
-  for (const result of results) {
-    inspect(result.vertices);
-    inspect(result.shifts);
+): readonly ArrayBuffer[] {
+  return collectUniqueTransferableBuffers(
+    results.length,
+    (index: number): IHumanSkinContactSampleResult => results[index]!,
+  );
+}
+
+/** Collect transferable buffers directly from queued reply items without a duplicate array. */
+function collectTransferableQueuedSampleBuffers(
+  items: readonly IQueuedSampleReplyItem[],
+): readonly ArrayBuffer[] {
+  return collectUniqueTransferableBuffers(
+    items.length,
+    (index: number): IHumanSkinContactSampleResult => items[index]!.result,
+  );
+}
+
+/** Track buffer multiplicity with zero-Map fast paths for 0..2 distinct buffers. */
+function collectUniqueTransferableBuffers(
+  count: number,
+  readResult: (index: number) => IHumanSkinContactSampleResult,
+): readonly ArrayBuffer[] {
+  if (count === 0) return EMPTY_TRANSFERS;
+  let first: ArrayBuffer | null = null;
+  let firstCount: number = 0;
+  let second: ArrayBuffer | null = null;
+  let secondCount: number = 0;
+  let counts: Map<ArrayBuffer, number> | null = null;
+
+  function record(buffer: ArrayBuffer | null): void {
+    if (buffer === null) return;
+    if (counts !== null) {
+      counts.set(buffer, (counts.get(buffer) ?? 0) + 1);
+      return;
+    }
+    if (first === null) {
+      first = buffer;
+      firstCount = 1;
+      return;
+    }
+    if (buffer === first) {
+      firstCount += 1;
+      return;
+    }
+    if (second === null) {
+      second = buffer;
+      secondCount = 1;
+      return;
+    }
+    if (buffer === second) {
+      secondCount += 1;
+      return;
+    }
+    counts = new Map<ArrayBuffer, number>();
+    counts.set(first, firstCount);
+    counts.set(second, secondCount);
+    counts.set(buffer, 1);
   }
-  const transfers: ArrayBuffer[] = [];
-  for (const [buffer, count] of counts) if (count === 1) transfers.push(buffer);
-  return transfers;
+
+  for (let i: number = 0; i < count; ++i) {
+    const result: IHumanSkinContactSampleResult = readResult(i);
+    record(extractTransferableBuffer(result.vertices));
+    record(extractTransferableBuffer(result.shifts));
+  }
+
+  if (counts !== null) {
+    const transfers: ArrayBuffer[] = [];
+    for (const [buffer, seen] of counts)
+      if (seen === 1) transfers.push(buffer);
+    return transfers;
+  }
+  if (first === null) return EMPTY_TRANSFERS;
+  if (second === null) return firstCount === 1 ? [first] : EMPTY_TRANSFERS;
+  if (firstCount === 1 && secondCount === 1) return [first, second];
+  if (firstCount === 1) return [first];
+  if (secondCount === 1) return [second];
+  return EMPTY_TRANSFERS;
 }
 
 /** Post one sample reply, passing a transfer list only when transferable buffers exist. */
 function postSampleReply(
   replyPort: MessagePort,
   payload: unknown,
-  transfers: ArrayBuffer[],
+  transfers: readonly ArrayBuffer[],
 ): void {
   if (transfers.length === 0) replyPort.postMessage(payload);
   else replyPort.postMessage(payload, transfers);
+}
+
+interface IQueuedSampleReplyItem {
+  readonly index: number;
+  readonly result: IHumanSkinContactSampleResult;
 }
 
 interface IWorkerBootData {
@@ -317,11 +420,13 @@ type IWorkerRequest =
       readonly type: "sample-wave";
       readonly batchId: number;
       readonly requests: readonly IHumanSkinContactSampleRequest[];
+      readonly profile?: boolean;
     }
   | {
       readonly type: "sample-wave-queue";
       readonly batchId: number;
       readonly requests: readonly IQueuedSampleRequest[];
+      readonly profile?: boolean;
     }
   | {
       readonly type: "clear-bake";

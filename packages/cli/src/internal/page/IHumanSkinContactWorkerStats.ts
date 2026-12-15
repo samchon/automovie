@@ -18,6 +18,9 @@ export interface IHumanSkinContactWorkerStats {
    */
   readonly distinctJobs: number[];
 
+  /** True when this worker observed a distinct `jobIndex` beyond the 64-entry cap. */
+  distinctJobsTruncated: boolean;
+
   /** Zero-copy transferable `ArrayBuffer`s posted back by this worker. */
   transferableBuffers: number;
 }

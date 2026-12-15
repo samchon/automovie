@@ -1226,12 +1226,17 @@ describe("createHumanSkinContactWorkerPool", (): void => {
 
   test("opt-in worker pool profile tracks phases, bounded distinctJobs truncation and 0/2 worker parity", async (): Promise<void> => {
     const workerScript: string = await buildWorkerScript();
-    const positions: number[] = [
-      0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.5, 0.5, 0.2, 0.3, 0.4,
-    ];
-    const normals: number[] = [
-      1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0,
-    ];
+    const vertexCount: number = 70;
+    const positions: number[] = new Array<number>(vertexCount * 3);
+    const normals: number[] = new Array<number>(vertexCount * 3);
+    for (let i: number = 0; i < vertexCount; ++i) {
+      positions[3 * i] = 0.01 * (i + 1);
+      positions[3 * i + 1] = 0.02 * (i + 1);
+      positions[3 * i + 2] = -0.005 * (i + 1);
+      normals[3 * i] = 1;
+      normals[3 * i + 1] = 0;
+      normals[3 * i + 2] = 0;
+    }
     const tasks: IHumanSkinContactFieldTask[] = Array.from(
       { length: 6 },
       (_: unknown, region: number): IHumanSkinContactFieldTask => ({
@@ -1245,16 +1250,16 @@ describe("createHumanSkinContactWorkerPool", (): void => {
     const context: IHumanSkinContactBakeContext = {
       positions,
       normals,
-      indices: null,
+      indices: new Int32Array([0, 1, 2]),
       skin: {
         joints: ["hips"],
-        boneIndices: new Uint16Array(24),
-        weights: new Float32Array(24),
+        boneIndices: new Uint16Array(vertexCount * 4),
+        weights: new Float32Array(vertexCount * 4),
         method: "linear",
       },
       regions: [],
       carriers: [],
-      vertexRegions: new Int8Array(6),
+      vertexRegions: new Int8Array(vertexCount),
       clearance: 0.001,
       skeleton: { id: "profile-test", bones: [] },
       restBones: [],
@@ -1349,8 +1354,19 @@ describe("createHumanSkinContactWorkerPool", (): void => {
     assert.equal(singleWorkerProfile.perWorker[0]!.fitTasks, 6);
     assert.equal(singleWorkerProfile.perWorker[0]!.sampleRequests, 70);
     assert.equal(singleWorkerProfile.perWorker[0]!.distinctJobs.length, 64);
+    assert.equal(singleWorkerProfile.perWorker[0]!.distinctJobsTruncated, true);
     assert.equal(singleWorkerProfile.truncated, true);
     assert.ok(singleWorkerProfile.perWorker[0]!.transferableBuffers > 0);
+    assert.ok(
+      singleWorkerProfile.fitRegions.waitMs +
+        singleWorkerProfile.fitRegions.drainMs <=
+        singleWorkerProfile.fitRegions.totalMs + 1e-6,
+    );
+    assert.ok(
+      singleWorkerProfile.sampleWaves.waitMs +
+        singleWorkerProfile.sampleWaves.drainMs <=
+        singleWorkerProfile.sampleWaves.totalMs + 1e-6,
+    );
     assert.equal(singleSamples.length, syncSamples.length);
     for (let i: number = 0; i < syncSamples.length; ++i)
       assert.deepEqual(singleSamples[i], syncSamples[i]);
@@ -1360,6 +1376,115 @@ describe("createHumanSkinContactWorkerPool", (): void => {
       (JSON.parse(encoded) as IHumanSkinContactWorkerPoolProfile).truncated,
       true,
     );
+
+    // Multi-wave reuse across exact-64 boundary: duplicates do not falsely mark
+    // truncation, the 65th distinct job marks that worker and the pool truncated,
+    // repeated withBakeContext within one runContact session reuses cached
+    // SharedArrayBuffer views, and task failure still updates totalMs >= waitMs.
+    const multiProfile: IHumanSkinContactWorkerPoolProfile =
+      createHumanSkinContactWorkerPoolProfile();
+    const multiPool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 1,
+        workerScript,
+        eval: true,
+        deferReady: true,
+        startupTimeoutMs: 15_000,
+        timeoutMs: 15_000,
+        profile: multiProfile,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    try {
+      const waveA: IHumanSkinContactSampleRequest[] = Array.from(
+        { length: 32 },
+        (_: unknown, i: number): IHumanSkinContactSampleRequest => ({
+          jobIndex: i,
+          angle: 0.05 * (i + 1),
+        }),
+      );
+      const waveB: IHumanSkinContactSampleRequest[] = Array.from(
+        { length: 32 },
+        (_: unknown, i: number): IHumanSkinContactSampleRequest => ({
+          jobIndex: 32 + i,
+          angle: 0.05 * (i + 1),
+        }),
+      );
+      const duplicateWave: IHumanSkinContactSampleRequest[] = [
+        { jobIndex: 0, angle: 0.25 },
+        { jobIndex: 63, angle: 0.35 },
+      ];
+      const overflowWave: IHumanSkinContactSampleRequest[] = [
+        { jobIndex: 64, angle: 0.45 },
+      ];
+      const zeroByteWave: IHumanSkinContactSampleRequest[] = [
+        { jobIndex: 0, angle: 8001 },
+        { jobIndex: 1, angle: 8003 },
+        { jobIndex: 2, angle: 8003 },
+      ];
+      multiPool.runContact((exec: IHumanSkinContactExecutor): void => {
+        exec.withBakeContext(
+          context,
+          (
+            sampleWave: (
+              req: readonly IHumanSkinContactSampleRequest[],
+            ) => IHumanSkinContactSampleResult[],
+          ): void => {
+            sampleWave(waveA);
+            sampleWave([]);
+            sampleWave(waveB);
+            sampleWave(duplicateWave);
+            assert.equal(multiProfile.perWorker[0]!.distinctJobs.length, 64);
+            assert.equal(
+              multiProfile.perWorker[0]!.distinctJobsTruncated,
+              false,
+            );
+            assert.equal(multiProfile.truncated, false);
+            sampleWave(overflowWave);
+            assert.equal(multiProfile.perWorker[0]!.distinctJobs.length, 64);
+            assert.equal(
+              multiProfile.perWorker[0]!.distinctJobsTruncated,
+              true,
+            );
+            assert.equal(multiProfile.truncated, true);
+            const beforeZeroByte: number =
+              multiProfile.perWorker[0]!.transferableBuffers;
+            sampleWave(zeroByteWave);
+            assert.equal(
+              multiProfile.perWorker[0]!.transferableBuffers,
+              beforeZeroByte,
+            );
+            assert.throws((): void => {
+              sampleWave([{ jobIndex: 0, angle: -1 }]);
+            }, /negative test angle rejected/u);
+          },
+        );
+        // Second withBakeContext in the same runContact session reuses cached
+        // SharedArrayBuffer views for indices, vertexRegions, boneIndices, weights.
+        exec.withBakeContext(
+          context,
+          (
+            sampleWave: (
+              req: readonly IHumanSkinContactSampleRequest[],
+            ) => IHumanSkinContactSampleResult[],
+          ): void => {
+            const res: IHumanSkinContactSampleResult[] = sampleWave([
+              { jobIndex: 0, angle: 0.1 },
+            ]);
+            assert.equal(res.length, 1);
+          },
+        );
+      });
+      assert.equal(multiProfile.initBake.calls, 2);
+      assert.equal(multiProfile.clearBake.calls, 2);
+      assert.equal(multiProfile.sampleWaves.minWaveRequests, 1);
+      assert.equal(multiProfile.sampleWaves.maxWaveRequests, 32);
+      assert.ok(
+        multiProfile.sampleWaves.waitMs + multiProfile.sampleWaves.drainMs <=
+          multiProfile.sampleWaves.totalMs + 1e-6,
+      );
+    } finally {
+      await multiPool.close();
+    }
 
     // Direct pool creation also clamps oversized workerCount to the 8-worker cap.
     const clampedProfile: IHumanSkinContactWorkerPoolProfile =
