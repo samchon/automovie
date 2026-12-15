@@ -98,6 +98,38 @@ describe("preparePaceHumanMotion", () => {
     assert.ok(typeof outcome === "number" && nclose(outcome, target, 1e-12));
   });
 
+  test("uses the refusing group's own transport clock on the first replan", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const tempos: number[] = [];
+    const prepare: ReturnType<typeof preparePaceHumanMotion<number, null>> =
+      preparePaceHumanMotion<number, null>((context: IAutoMovieMotionHumanActionContext) => {
+        const tempo: number = context.tempo ?? 1;
+        tempos.push(tempo);
+        const end: number = 3 * tempo + 1;
+        if (end >= 4.25) return { success: true, value: end };
+        const error: IAutoMovieMotionError = toHumanMotionError({
+          kind: "reach", axis: "duration", value: end,
+          feasible: { kind: "range", minimum: 4.25, maximum: null, unit: "s" },
+          reason: "the hand needs another quarter second",
+          fix: "lengthen the moving phases",
+        });
+        const handover: IAutoMovieMotionHumanActionContext["handover"] = context.handover;
+        assert.ok(handover && HUMAN_ARM_PREPARATION_ABORT in handover);
+        const report: unknown = handover[HUMAN_ARM_PREPARATION_ABORT];
+        assert.ok(typeof report === "function");
+        handover.last.push({
+          group: "0:right",
+          span: { start: 0, ready: tempo, relax: tempo + 1, end },
+          state: { times: [0, end], x: [], penalty: 0 },
+        });
+        report("0:right", error, true);
+        return { success: false, value: null, errors: [error] };
+      });
+    const result: ReturnType<typeof prepare> = prepare(motionActionContext(body, {}));
+    assert.ok(result.motion.success);
+    assert.ok(stepped(tempos, [1, 13 / 12]));
+  });
+
   test("reports non-moving endpoints when the supplied span stays fixed through the trial tempos", async () => {
     // A stroke pinned to speech at both ends keeps its span however slow the
     // action runs: 1.5 times slower at each refusal until the replans run out.
@@ -113,6 +145,8 @@ describe("preparePaceHumanMotion", () => {
       "refused with the whole time the last refusal names",
     );
     assert.equal(outcome.source?.value, 0.4);
+    assert.match(outcome.reason, /tempo 1, had 0\.4 s, needed 0\.6 s/);
+    assert.match(outcome.reason, /tempo 2\.25, had 0\.4 s, needed 0\.6 s/);
   });
 
   test("uses measured factors when the secant predicts a distant time", async () => {

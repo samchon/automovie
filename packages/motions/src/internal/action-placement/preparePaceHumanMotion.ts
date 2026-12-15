@@ -2,6 +2,7 @@ import { AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmPlanned,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -51,7 +52,11 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
   previous?: IPreparePaceHumanMotionResults,
 ) => IPreparePaceHumanMotionPaced<IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null>> {
   type Outcome = IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback | null>;
-  type Trial = ISource & { needs: number };
+  type Trial = ISource & {
+    needs: number;
+    clock: IAutoMovieMotionHumanArmPlanned.ISpan | undefined;
+    previous: Trial | undefined;
+  };
   return (
     context: IAutoMovieMotionHumanActionContext,
     previous?: IPreparePaceHumanMotionResults,
@@ -103,7 +108,27 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
         (source: Trial): boolean => source.group === group,
       );
       const replans: number = last?.replans ?? 0;
+      // Only the refusing group owns this measurement. Other groups may
+      // have left a warm path from a previous preparation in the handover.
+      const warm: IAutoMovieMotionHumanArmPlanned.IWarm | undefined =
+        source === undefined ? undefined : handover.last.find(
+          (item: IAutoMovieMotionHumanArmPlanned.IWarm): boolean =>
+            item.group === group && item.span.end - item.span.start === read.had &&
+            !handover.warm.includes(item),
+        );
+      const clock: IAutoMovieMotionHumanArmPlanned.ISpan | undefined = warm?.span;
+      const trial: Trial = {
+        group, replans: replans + 1, tempo, had: read.had, needs: read.needs,
+        clock, previous: last,
+      };
       if (replans >= REPLANS) {
+        const history: string[] = [];
+        for (let step: Trial | undefined = trial; step !== undefined; step = step.previous) {
+          const phases: typeof clock = step.clock;
+          const intervals: string = phases === undefined ? "" :
+            ` (reach ${phases.ready - phases.start} s, hold ${phases.relax - phases.ready} s, return ${phases.end - phases.relax} s)`;
+          history.unshift(`tempo ${step.tempo}, had ${step.had} s, needed ${step.needs} s${intervals}`);
+        }
         const total: number = (tempo / first) * factor;
         const fix: string = last !== undefined && read.had <= last.had
           ? "move a cue that holds the movement span, or shorten the hand path"
@@ -115,7 +140,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
             value: total,
             feasible: null,
             expected: fix,
-            reason: `the action needs at least ${total.toFixed(3)} times its time for its hands to move within the speed bound: replanned at ${(tempo / first).toFixed(3)} times its time, it still needs ${factor.toFixed(3)} times that`,
+            reason: `the action needs at least ${total} times its time for its hands to move within the speed bound. Group ${group ?? "unassigned"} tried ${history.join(" then ")}`,
             fix,
             source: error,
           }],
@@ -133,7 +158,9 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
       // deficit. Infer the moving seconds from the two placed clocks.
       const moving: number = grown > 0
         ? (grown * tempo) / (tempo - last!.tempo)
-        : 0;
+        : last === undefined && clock !== undefined && clock.ready < clock.relax
+          ? (clock.ready - clock.start) + (clock.end - clock.relax)
+          : 0;
       const transport: number = moving > 0 && moving < read.had
         ? tempo + (deficit * tempo) / moving
         : measured;
@@ -144,7 +171,10 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
           : 0;
       // Cover rounding at the root without crossing the two-step bound.
       let nextTempo: number = measured;
-      const forecast: number = Math.max(transport, secant);
+      const forecast: number = Math.max(
+        transport / measured <= factor ? transport : measured,
+        secant / measured <= factor ? secant : measured,
+      );
       if (Number.isFinite(forecast) && forecast > measured && forecast / measured <= factor) {
         const outward: number = AutoMovieCoreMath.adjacentFloat64(forecast, true);
         nextTempo = outward / measured <= factor ? outward : forecast;
@@ -154,7 +184,7 @@ export function preparePaceHumanMotion<Motion, Fallback = Motion>(
         nextTempo,
         [
           ...sources.filter((source: Trial): boolean => source !== last),
-          { group, replans: replans + 1, tempo, had: read.had, needs: read.needs },
+          trial,
         ],
         preparePaceHumanMotionResults(handover),
       );

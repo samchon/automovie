@@ -420,6 +420,13 @@ export function prepareWardrobeFoot(
   let nearestKey: Declined | undefined;
   let openingRefusal: Declined | undefined;
   const terminal: { result?: Declined } = {};
+  type Rejection = {
+    presentation: IWardrobeFootPresentation;
+    stage: "opening" | "keys" | "yaw" | "path" | "repair";
+    errors: readonly IAutoMovieMotionError[];
+    depth?: number;
+  };
+  const rejected: Rejection[] = [];
   const presentations = wardrobeFootPresentations(side, hand);
   // Certify the admitted presentations in rank order until one holds, as the
   // Fallbacks container of MoveIt Task Constructor tries its children in
@@ -431,6 +438,7 @@ export function prepareWardrobeFoot(
   const floor = reachable(presentations);
   if (terminal.result !== undefined) return terminal.result;
   let bestFloor: Admitted<IWardrobeFootPreparation> | undefined;
+  let bestPresentation: IWardrobeFootPresentation | undefined;
   let repairing: IWardrobeFootPreparation | undefined;
   for (let next: number = 0; next < floor.length; ) {
     const pair: {
@@ -439,9 +447,8 @@ export function prepareWardrobeFoot(
     }[] = [];
     while (next < floor.length && pair.length < 2) {
       const { footing, presentation } = floor[next++]!;
-      const candidate: Admitted<IWardrobeFootPreparation> | undefined = admitted(
-        keepWarnings(footing.warnings, present(footing.value)),
-        true,
+      const candidate: Admitted<IWardrobeFootPreparation> | undefined = fitKeys(
+        footing, presentation,
       );
       if (terminal.result !== undefined) return terminal.result;
       if (candidate !== undefined) pair.push({ candidate, presentation });
@@ -449,21 +456,24 @@ export function prepareWardrobeFoot(
     if (pair.length === 2 && ranks(pair[1]!.candidate.value, pair[0]!.candidate.value))
       pair.reverse();
     for (const { candidate, presentation } of pair) {
-      let shown = certified(straightened(candidate, presentation));
+      let shown = certified(straightened(candidate, presentation), presentation, "yaw");
       if (terminal.result !== undefined) return terminal.result;
-      shown ??= certified(candidate);
+      shown ??= certified(candidate, presentation, "path");
       if (terminal.result !== undefined) return terminal.result;
       if (shown !== undefined) return shown;
       // Ordinary round pulls only certify the laid path. Retain one
       // grip-valid route, with the least interference at its fitted keys.
       if (!remove && round !== undefined &&
-          (bestFloor === undefined || candidate.value.depth < bestFloor.value.depth))
+          (bestFloor === undefined || candidate.value.depth < bestFloor.value.depth)) {
         bestFloor = candidate;
+        bestPresentation = presentation;
+      }
     }
   }
-  if (bestFloor !== undefined) {
+  if (bestFloor !== undefined && bestPresentation !== undefined) {
     repairing = bestFloor.value;
-    const solved: Admitted<IWardrobeFootPreparation> | undefined = certified(bestFloor);
+    const solved: Admitted<IWardrobeFootPreparation> | undefined =
+      certified(bestFloor, bestPresentation, "repair");
     repairing = undefined;
     if (terminal.result !== undefined) return terminal.result;
     if (solved !== undefined) return solved;
@@ -476,21 +486,54 @@ export function prepareWardrobeFoot(
     }));
     const candidates = reachable(raised);
     if (terminal.result !== undefined) return terminal.result;
-    for (const { footing } of candidates) {
+    for (const { footing, presentation } of candidates) {
       if (!footing.value.raised) continue;
-      const candidate: Admitted<IWardrobeFootPreparation> | undefined = admitted(
-        keepWarnings(footing.warnings, present(footing.value)),
-        true,
-      );
+      const candidate: Admitted<IWardrobeFootPreparation> | undefined =
+        fitKeys(footing, presentation);
       if (terminal.result !== undefined) return terminal.result;
       const shown: Admitted<IWardrobeFootPreparation> | undefined = certified(
-        candidate,
+        candidate, presentation, "path",
       );
       if (terminal.result !== undefined) return terminal.result;
       if (shown !== undefined) return shown;
     }
   }
-  return nearestKey ?? nearest ?? openingRefusal ?? refuseHumanMotion(wardrobeFinding("opening", params.prop, "no staged footwear passage was admitted"));
+  const failure: Declined = nearestKey ?? nearest ?? openingRefusal ??
+    refuseHumanMotion(wardrobeFinding("opening", params.prop, "no staged footwear passage was admitted"));
+  const first: IAutoMovieMotionError | undefined = failure.errors[0];
+  // A duration refusal belongs to the pacing handover by identity. Keep
+  // all findings in their original order and summarize the alternatives
+  // only when the entire search fails.
+  if (first === undefined || first.axis === "duration" || rejected.length < 2) return failure;
+  const alternatives: Map<string, string[]> = new Map();
+  for (const { presentation, stage, errors, depth } of rejected) {
+    const { raised, knee, abduction, lean }: IWardrobeFootPresentation = presentation;
+    const key: string = `${raised ? "raised" : "floor"} knee ${knee} deg, abduction ${abduction} deg, ${lean} ${stage}` +
+      (depth === undefined ? "" : `, key interference ${depth} deg`);
+    for (const issue of errors) {
+      const reason: string = `${issue.path} ${issue.reason}`;
+      const keys: string[] | undefined = alternatives.get(reason);
+      if (keys === undefined) alternatives.set(reason, [key]);
+      else keys.push(key);
+    }
+  }
+  const details: string[] = [];
+  for (const [reason, keys] of alternatives)
+    details.push(`${keys.join(", ")} — ${reason}`);
+  return {
+    ...failure,
+    errors: [{ ...first, reason: [first.reason, ...details].join("\n") }, ...failure.errors.slice(1)],
+  };
+
+  function fitKeys(
+    footing: Admitted<IWardrobeFootPassage>,
+    presentation: IWardrobeFootPresentation,
+  ): Admitted<IWardrobeFootPreparation> | undefined {
+    const result: ReturnType<typeof present> =
+      keepWarnings(footing.warnings, present(footing.value));
+    if (!result.success) rejected.push({ presentation, stage: "keys", errors: result.errors });
+    return admitted(result, true);
+  }
 
   // Whether one admitted presentation ranks before another: the smaller heel
   // yaw, or the shallower arm tangle when either has none.
@@ -514,28 +557,34 @@ export function prepareWardrobeFoot(
       Math.abs(heelYaw) <= AutoMovieCoreRomTolerance
     )
       return undefined;
-    const footing: Admitted<IWardrobeFootPassage> | undefined = admitted(
-      probe(presentation, heelYaw),
-    );
+    const turned: ReturnType<typeof probe> = probe(presentation, heelYaw);
+    if (!turned.success) rejected.push({ presentation, stage: "yaw", errors: turned.errors });
+    const footing: Admitted<IWardrobeFootPassage> | undefined = admitted(turned);
     if (footing === undefined) return undefined;
-    const corrected: Admitted<IWardrobeFootPreparation> | undefined = admitted(
-      keepWarnings(footing.warnings, present(footing.value, true)),
-    );
+    const result: ReturnType<typeof present> =
+      keepWarnings(footing.warnings, present(footing.value, true));
+    if (!result.success) rejected.push({ presentation, stage: "yaw", errors: result.errors });
+    const corrected: Admitted<IWardrobeFootPreparation> | undefined = admitted(result);
     return corrected !== undefined && Math.abs(corrected.value.heelYaw ?? 0) < Math.abs(heelYaw)
       ? corrected
       : undefined;
   }
 
-  // The candidate with its shown plan certified once, or none when it refuses.
+  // Keep the admitted plan for playback. Release failed trials on success.
   function certified(
     candidate: Admitted<IWardrobeFootPreparation> | undefined,
+    presentation: IWardrobeFootPresentation,
+    stage: "yaw" | "path" | "repair",
   ): Admitted<IWardrobeFootPreparation> | undefined {
     if (candidate === undefined) return undefined;
     try {
-      const shown: Admitted<NonNullable<ReturnType<IWardrobeFootPreparation["certify"]>["value"]>> | undefined = admitted(
-        keepWarnings(candidate.warnings, candidate.value.certify()),
-        true,
-      );
+      const result: ReturnType<IWardrobeFootPreparation["certify"]> =
+        keepWarnings(candidate.warnings, candidate.value.certify());
+      if (!result.success)
+        rejected.push({ presentation, stage, errors: result.errors, depth: candidate.value.depth });
+      const shown: Admitted<NonNullable<ReturnType<IWardrobeFootPreparation["certify"]>["value"]>> | undefined =
+        admitted(result, true);
+      if (shown !== undefined) rejected.length = 0;
       return shown === undefined
         ? undefined
         : {
@@ -549,6 +598,7 @@ export function prepareWardrobeFoot(
       if (!isHumanMotionAbort(error) || error.structural) throw error;
       const errors: IAutoMovieMotionError[] = [];
       recordHumanRefusal({ diagnostics: errors }, error);
+      rejected.push({ presentation, stage, errors, depth: candidate.value.depth });
       return admitted<never>(
         keepWarnings(candidate.warnings, {
           success: false,
@@ -566,7 +616,9 @@ export function prepareWardrobeFoot(
   }[] {
     const candidates: ReturnType<typeof reachable> = [];
     for (const presentation of options) {
-      const footing = admitted(probe(presentation));
+      const result: ReturnType<typeof probe> = probe(presentation);
+      if (!result.success) rejected.push({ presentation, stage: "opening", errors: result.errors });
+      const footing: Admitted<IWardrobeFootPassage> | undefined = admitted(result);
       if (terminal.result !== undefined) return candidates;
       if (footing !== undefined) candidates.push({ footing, presentation });
     }
@@ -1725,6 +1777,13 @@ export function prepareWardrobeFoot(
       // detaches the placed object before moving the hand away (8762faeab116,
       // demo/src/pick_place_task.cpp, BSD-3-Clause).
       const retreats: boolean = !remove && finish < base.end - 1e-9;
+      // The floor guide starts over the thigh. Only the grip starts a
+      // constrained pull. In the repair, transport the attached shoe to
+      // each fitted approach key without locking the entire intervening
+      // wrist curve to a straight crossing of the lap.
+      const transportArrival: boolean =
+        repairing === value && arrival !== undefined && holdStart < arrival.time &&
+        arrival.time < firstLocked;
       let layout: NonNullable<ITrajectoryArmGoalProps["transports"]> =
         holdSeed !== undefined
           ? [
@@ -1764,7 +1823,7 @@ export function prepareWardrobeFoot(
                   { start: 0, ready: holdStart, relax: holdStart, end: holdStart },
                   {
                     start: holdStart,
-                    ready: beginHeld,
+                    ready: transportArrival ? firstLocked : beginHeld,
                     relax: endHeld,
                     end: lowerTime,
                     knots,
@@ -1780,10 +1839,10 @@ export function prepareWardrobeFoot(
       // crossing at its fitted clearance waypoint, as MoveIt 2 does
       // for each pose in CartesianInterpolator::computeCartesianPath
       // (5399d2990c, moveit_core/robot_state/src/cartesian_interpolator.cpp).
-      if (holdSeed !== undefined || passage.raised) {
+      if (holdSeed !== undefined || passage.raised || transportArrival) {
         if (arrival !== undefined && arrival.time < firstLocked)
           layout = splitWardrobeFootSpans(layout, arrival.time);
-        if (retreats && withdrawal !== undefined)
+        if (!transportArrival && retreats && withdrawal !== undefined)
           layout = splitWardrobeFootSpans(layout, withdrawal.time);
       }
       // The carried shoe joins exactly the spans between its attachment and
