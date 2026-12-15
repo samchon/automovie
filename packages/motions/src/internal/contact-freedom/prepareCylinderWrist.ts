@@ -5,7 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Rotate a wrist about the bar through the grip, keeping its material point. */
+/**
+ * Turn a wrist about the axis through its material contact.
+ *
+ * The axis can be a bar, a palm normal or a tool line. As in Drake
+ * a09e1934c7ef PositionConstraint, the constrained point is fixed in the
+ * end frame. Its origin follows from the site minus the rotated offset.
+ */
 export function prepareCylinderWrist(
   goal: IAutoMovieHumanLimbGoal,
   rotation: IAutoMovieQuaternion,

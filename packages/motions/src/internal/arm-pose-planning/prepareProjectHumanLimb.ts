@@ -1,6 +1,9 @@
 import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRomTolerance,
+  AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
   AutoMovieHumanLimb,
@@ -9,12 +12,19 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
+import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
+import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
+import { HUMAN_CONTACT_TURN_STEP } from "../contact-freedom/HUMAN_CONTACT_TURN_STEP";
 import { humanContactFreedomAxis } from "../contact-freedom/humanContactFreedomAxis";
 import { prepareCylinderWrist } from "../contact-freedom/prepareCylinderWrist";
 import type { HumanLimbFitPolicy } from "../limb-chain-placement/HumanLimbFitPolicy";
@@ -34,18 +44,63 @@ export function prepareProjectHumanLimb(
 ) => IAutoMovieSeededChainFit {
   const solve: ReturnType<typeof prepareSolveHumanLimbFit> =
     prepareSolveHumanLimbFit({ body, limb, policy, frame: "world" });
+  let readSeed: ReturnType<typeof prepareReadHumanLimbSeed> | undefined;
+  let overshoot: ReturnType<typeof prepareHumanArmOvershoot> | undefined;
   return (
     pose: IAutoMoviePose,
     attached: IAutoMovieHumanLimbGoal,
     placed: readonly AutoMovieHumanSide[],
     rival?: IAutoMovieVector3,
     near?: IAutoMovieSwivelNear,
-  ): IAutoMovieSeededChainFit =>
-    rolled(
+  ): IAutoMovieSeededChainFit => {
+    const fitted: IAutoMovieSeededChainFit = rolled(
       attached,
       (goal: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit =>
         solve({ pose, goal, placed, rival, near }),
     );
+    if (policy !== "key" || near !== undefined || fitted.unseeded !== "alternative" ||
+        attached.seed !== undefined || attached.reference !== undefined ||
+        attached.elbow === "placed" || attached.clearance !== undefined ||
+        attached.on !== undefined || attached.bendPlaced || attached.family !== undefined ||
+        attached.freedom !== undefined || attached.planted || attached.touch ||
+        attached.contact !== undefined || attached.limits !== undefined ||
+        attached.clear !== undefined || attached.clearExternal !== undefined ||
+        attached.clearanceOn !== undefined || attached.rests !== undefined ||
+        attached.restsOwn !== undefined)
+      return fitted;
+    // The selected bend can miss its exact replay while a neighbouring
+    // hinge fits. Continue its branch on the original posed base. A key
+    // without a legal replay at the requested point stays unseeded.
+    readSeed ??= prepareReadHumanLimbSeed(body, limb);
+    const seed: IAutoMovieSwivelSeed | null = readSeed(fitted.pose);
+    if (seed === null) return fitted;
+    const continued: IAutoMovieSeededChainFit = solve({
+      pose, goal: attached, placed, rival,
+      near: { ...seed, tolerance: AutoMovieCoreRomTolerance },
+    });
+    if (continued.seed === null || continued.seed.branch !== seed.branch ||
+        continued.seed.vanished || continued.seed.unreached ||
+        (continued.value?.overshoot ?? 0) > 0)
+      return fitted;
+    const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(continued.pose);
+    const { lower, effector } = body.chains[limb]!.chain;
+    const end: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex[effector]]!;
+    if (AutoMovieCoreVector3.distance(end.worldPosition, attached.point) >
+        AutoMovieCoreFilmTolerance.REFINEMENT ||
+        (attached.rotation !== undefined &&
+          AutoMovieCoreQuaternion.angle(end.worldRotation, attached.rotation) >
+            AutoMovieCoreRomTolerance * Math.PI / 180))
+      return fitted;
+    if (limb === "leftArm" || limb === "rightArm") {
+      const side: AutoMovieHumanSide = limb === "leftArm" ? "left" : "right";
+      const obstacles = prepareHumanArmObstacles(body, placed)(shown);
+      overshoot ??= prepareHumanArmOvershoot(body, side);
+      const room = overshoot(obstacles, rival, attached.bend);
+      if (room(shown[AutoMovieCoreBoneIndex[lower]]!.worldPosition, end.worldPosition) > 0)
+        return fitted;
+    }
+    return continued;
+  };
 
   /**
    * A fit of a goal whose hand may turn freely about an axis
@@ -67,7 +122,7 @@ export function prepareProjectHumanLimb(
     attached: IAutoMovieHumanLimbGoal,
     run: (goal: IAutoMovieHumanLimbGoal) => IAutoMovieSeededChainFit,
   ): IAutoMovieSeededChainFit {
-    const stepDegrees: number = 15;
+    const stepDegrees: number = HUMAN_CONTACT_TURN_STEP;
     const free: AutoMovieMotionHumanContactFreedom.ITurnAxis | undefined =
       humanContactFreedomAxis(attached.freedom);
     const asked: IAutoMovieQuaternion | undefined = attached.rotation;
@@ -82,27 +137,27 @@ export function prepareProjectHumanLimb(
     }
     // A preferred turn (a slab's bias, a foot heel down) is tried first and
     // kept when some swivel takes it; otherwise the search runs as asked.
-    if (free?.start !== undefined && free.start !== 0 && asked !== undefined) {
-      const preferred: IAutoMovieHumanLimbGoal = {
-        ...attached,
-        rotation: AutoMovieCoreQuaternion.multiply(
-          asked,
-          AutoMovieCoreQuaternion.prepareAxisAngle(free.axis)(free.start),
-        ),
-      };
-      const biased: IAutoMovieSeededChainFit = run(preferred);
+    if (free === undefined || asked === undefined) return run(attached);
+    // A ring follows its rim. A slab or cone, like a bar, fixes the
+    // material point even when the very first trial uses the bias.
+    function prepareRoll(
+      rotation: IAutoMovieQuaternion,
+      axis: IAutoMovieVector3,
+    ): (turn: number) => IAutoMovieHumanLimbGoal {
+      if (attached.contact !== undefined &&
+          (cylinder || attached.freedom?.type === "slab" || attached.freedom?.type === "cone"))
+        return prepareCylinderWrist(attached, rotation, attached.contact, axis);
+      return turnGoal(rotation, AutoMovieCoreQuaternion.prepareAxisAngle(axis));
+    }
+    let rolledGoal: ReturnType<typeof prepareRoll> | undefined;
+    if (free.start !== undefined && free.start !== 0) {
+      rolledGoal = prepareRoll(asked, free.axis);
+      const biased: IAutoMovieSeededChainFit = run(rolledGoal(free.start));
       if (!unavailable(biased)) return biased;
     }
     const first: IAutoMovieSeededChainFit = run(attached);
-    if (
-      free === undefined ||
-      asked === undefined ||
-      !unavailable(first)
-    )
-      return first;
-    const rolledGoal: (turn: number) => IAutoMovieHumanLimbGoal = cylinder
-      ? prepareCylinderWrist(attached, asked, attached.contact!, free.axis)
-      : turnGoal(asked, AutoMovieCoreQuaternion.prepareAxisAngle(free.axis));
+    if (!unavailable(first)) return first;
+    const roll: ReturnType<typeof prepareRoll> = rolledGoal ?? prepareRoll(asked, free.axis);
     function turnGoal(
       rotation: IAutoMovieQuaternion,
       about: (degrees: number) => IAutoMovieQuaternion,
@@ -113,7 +168,7 @@ export function prepareProjectHumanLimb(
       });
     }
     function at(turn: number): IAutoMovieSeededChainFit | undefined {
-      const fitted: IAutoMovieSeededChainFit = run(rolledGoal(turn));
+      const fitted: IAutoMovieSeededChainFit = run(roll(turn));
       return unavailable(fitted) ||
         ((limb === "leftArm" || limb === "rightArm") && fitted.seed?.vanished === true)
         ? undefined : fitted;

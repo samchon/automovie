@@ -1,7 +1,13 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreRigidTransform } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
@@ -135,6 +141,46 @@ test("a rolling wrist keeps the material socket fixed after approach", () => {
     const point = AutoMovieCoreRigidTransform.preparePoint(read(t))(pivot);
     assert.ok(nclose(Math.hypot(point.x, point.y, point.z), 0, 1e-12));
   }
+});
+
+test("the first biased palm turn pivots about the off-axis contact", () => {
+  const { body, pose, goal }: IScene = scene();
+  const project = prepareProjectHumanLimb(body, "leftArm");
+  const request = goal(0.15, 0.2);
+  const read = preparePoseBones(body, ["leftHand"]);
+  const hand = (shown: IAutoMoviePose): IAutoMovieResolvedBone =>
+    read(shown)[AutoMovieCoreBoneIndex.leftHand]!;
+  const base = hand(project(pose, request, []).pose);
+  const contact = { x: 0.02, y: 0, z: 0 };
+  const normal = { x: 0, y: 0, z: 1 };
+  function site(bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
+    return AutoMovieCoreVector3.add(
+      bone.worldPosition,
+      AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, contact),
+    );
+  }
+  const expected = site(base);
+  // Undo a quarter turn about the site. Applying the bias should recover
+  // the original reachable wrist, including its translation.
+  const rotation = AutoMovieCoreQuaternion.multiply(
+    base.worldRotation,
+    AutoMovieCoreQuaternion.prepareAxisAngle(normal)(-90),
+  );
+  const result = project(pose, {
+    ...request,
+    rotation,
+    point: AutoMovieCoreVector3.subtract(
+      expected,
+      AutoMovieCoreQuaternion.rotateVector(rotation, contact),
+    ),
+    contact,
+    freedom: { type: "slab", normal, turn: { from: -90, to: 90 }, bias: 90 },
+  }, []);
+  const actual = hand(result.pose);
+  assert.ok(AutoMovieCoreVector3.distance(actual.worldPosition, base.worldPosition) <=
+    AutoMovieCoreFilmTolerance.REFINEMENT);
+  assert.ok(AutoMovieCoreVector3.distance(site(actual), expected) <=
+    AutoMovieCoreFilmTolerance.REFINEMENT);
 });
 
 test("only identical projections share a hold and a return to the entry", () => {

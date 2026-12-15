@@ -102,7 +102,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
           ),
           act(
             "strikeGuard",
-            { duration: 1.8, style: "kickboxing" },
+            // Kai hits 1.3 s into this guard. Allow the novice kick to
+            // recoil before the roll starts with Ren's counter.
+            { duration: 2.5, style: "kickboxing" },
             { anchor: "kr-brace" },
           ),
           act(
@@ -116,6 +118,8 @@ export const SCENES_BOUTS: readonly IScene[] = [
             { target: at("blu", "soleRight"), intensity: 0.9 },
             { anchor: "kr-teeped" },
           ),
+          // Give Kai time to recover the teep before the next high block.
+          act("strikeGuard", { duration: 0.8, style: "kickboxing" }),
           act("step", { direction: "forward", steps: 1, length: RING_STEP }),
           act(
             "jab",
@@ -136,7 +140,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
         "blu",
         "m2",
         0,
-        1.25,
+        // Leave three shuffles for Ren's approach. The opening miss and
+        // the final moving kick also need room inside their reach.
+        9 * RING_STEP,
         180,
         [
           act("strikeGuard", {

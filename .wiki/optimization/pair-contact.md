@@ -18,6 +18,18 @@ For a supported walk, start the link from the reached hands above the gait. Pres
 
 [ozz-animation 744eb9d, IKTwoBoneJob](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/ik_two_bone_job.cc#L109-L136) distinguishes a softened target from actual reach. Use the original material point for admission. [BlendingJob](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/include/ozz/animation/runtime/blending_job.h#L43-L55) separates joint weights from sampled transforms. The existing minimum-jerk tracks supply those weights for the digits.
 
+## Turning a contact and continuing a guard
+
+At `bcfa66d6a6`, the two shoulder presses reported neck penetration of 46.4 and 45.9 mm. The backhand reported a 36.8 mm forearm overlap with an upper arm and the poke a 62.3 mm thumb overlap with the spine. The first rejected plan does not identify which later retry failed. These distances describe the previous run.
+
+[Drake a09e1934c7ef, PositionConstraint](https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/multibody/inverse_kinematics/position_constraint.cc#L132) evaluates a point fixed in the moving frame. With wrist origin P, orientation Q and hand-local offset c, keep S = P + Qc and place a trial wrist at S − Q′c. Use this relation for the first biased slab turn and subsequent slab and cone trials. A ring still moves the site along its rim. The regression undoes a quarter turn about a 20 mm offset before requesting the bias.
+
+When the incoming and projected hands fail, an unrestricted slab or cone can spend up to 23 further hand circles at 15 degree intervals. Turn about the projected local axis so the inclination stays admissible. Keep the bounded slab sector search separate. Each trial still has to pass actual forward kinematics, held rotation, collision, probe speed and swept connection checks. Stopping at the first viable circle limits preparation work but can miss feasible angles between samples.
+
+Following the distinction between the requested and reached endpoint in the ozz-animation solver above, a plain world key whose alternate bend failed exact replay can try its own branch on the original moving base. Require a live seed, the original endpoint and requested rotation, and arm clearance. Retain the refusal if any check fails. Read the closing guard pose from the outgoing tracks so the next action cannot pull that key forward.
+
+In the kickboxing takes the opening miss exceeded reach by up to 124 mm and the late novice kick by 150 mm. Start nine 120 mm steps apart and retain the three-step advance and later step. The switch kick had only 0.5 s to recover before the roll against a nominal novice recoil of 0.91 s. Allow 1.2 s after impact and hold guard for 0.8 s after the teep reaction before advancing. Check both transitions through foot replanting. The timing hypothesis and reach on the displayed moving bodies still need verification.
+
 ## Pending batch verification
 
 Read all four takes of each affected scene, including stage-slap. Compare all preparation findings, the displayed partner check, the supported walk at both endpoints and interior keys, and the elapsed preparation and sampling costs. The new tests and implementation have not yet run. The old 1.9466 m error on the borne role at 0.517 s may also reflect an upstream bearer failure. Check the carrier before attributing it to a frame conversion.

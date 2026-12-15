@@ -21,6 +21,7 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { describeUnseededLimb } from "../limb-chain-placement/describeUnseededLimb";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 import {
   prepareHumanStopScalarCurve,
@@ -94,7 +95,9 @@ export function prepareHumanGuardHold<Instant extends string>(
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];
   for (const time of readHumanGuardFitTimes(beneath, start, end)) {
-    const sample: ReturnType<typeof read> = read(time);
+    // The closing key still belongs to the outgoing head and trunk tracks.
+    // Reading the next posture here draws the guard towards the next action.
+    const sample: ReturnType<typeof read> = read(humanOutgoingTrackSecond(time, end));
     warnings.push(...(sample.warnings ?? []));
     if (!sample.success) {
       errors.push(...sample.errors);

@@ -25,6 +25,8 @@ import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
+import { HUMAN_CONTACT_TURN_STEP } from "../contact-freedom/HUMAN_CONTACT_TURN_STEP";
+import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import {
   prepareHumanContactFreedomHeld,
 } from "../contact-freedom/prepareHumanContactFreedomHeld";
@@ -142,9 +144,13 @@ export function prepareHumanArmTrajectoryContactCircle(
     prepareEncodeHumanArm(setup);
   const held: ReturnType<typeof prepareHumanContactFreedomHeld> =
     prepareHumanContactFreedomHeld(site.freedom);
-  const turning = site.freedom?.type === "slab" && site.freedom.turn !== undefined
-    ? AutoMovieCoreQuaternion.prepareAxisAngle(site.freedom.normal)
-    : undefined;
+  const freedom = site.freedom;
+  const turning: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> | undefined =
+    freedom?.type === "slab" || freedom?.type === "cone"
+      ? AutoMovieCoreQuaternion.prepareAxisAngle(
+          freedom.type === "slab" ? freedom.normal : freedom.axis,
+        )
+      : undefined;
   const slid: ReturnType<typeof prepareHumanContactFreedomPoint> =
     prepareHumanContactFreedomPoint(site.point, site.rotation, site.freedom);
   const geometryAt: ReturnType<
@@ -533,11 +539,26 @@ export function prepareHumanArmTrajectoryContactCircle(
     }
     const preferred: number[][] = search(withTravel(branches));
     if (preferred.length !== 0 || turning === undefined ||
-      site.rotation === undefined || site.freedom?.type !== "slab")
+      site.rotation === undefined || askedHand === undefined)
       return preferred;
+    // For free spin, start at the incoming hand projected onto the legal
+    // normal or cone. Twisting in that frame preserves its inclination.
+    // Try one hand circle at a time so a clear continuation costs no
+    // farther sweeps. The same check reads wrist range, probes and sweep.
+    if (freedom?.type !== "slab" || freedom.turn === undefined) {
+      const side = setup.bones.hand === "leftHand" ? "left" : "right";
+      for (const angle of humanFreedomChoiceTurns(HUMAN_CONTACT_TURN_STEP, side)) {
+        if (angle === 0) continue;
+        const hand: IAutoMovieQuaternion =
+          AutoMovieCoreQuaternion.multiply(askedHand, turning(angle));
+        const candidates: number[][] = search(withTravel(handBranches(hand)));
+        if (candidates.length !== 0) return candidates;
+      }
+      return [];
+    }
     const fromHand: IAutoMovieQuaternion = (hands[1] ?? hands[0])!;
     const asked: IAutoMovieQuaternion = site.rotation;
-    for (const angles of sampleHumanContactTurnSector(site.freedom)) {
+    for (const angles of sampleHumanContactTurnSector(freedom)) {
       const turns: IBranch[] = angles
         .map((angle) => AutoMovieCoreQuaternion.multiply(asked, turning(angle)))
         .filter((hand) => hands.every((priorHand) =>
