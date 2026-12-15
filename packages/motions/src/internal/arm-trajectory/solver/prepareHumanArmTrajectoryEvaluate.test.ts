@@ -30,6 +30,7 @@ import type { ISwept } from "../human-arm-trajectory-sweep/ISwept";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
 import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../test/motions/armTrajectoryReading";
@@ -450,9 +451,12 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     assert.deepStrictEqual([before.swept[0]![1]!.length, before.swept[0]![2]!.length], [2, 2], "each crossing chord gains its material row");
   
     const fresh: IHumanArmTrajectoryModelEvaluation = evaluate([turningWrist]);
+    const laid: boolean[] | undefined = readHumanArmTrajectoryChanges([stillWrist], [turningWrist]);
+    assert.ok(laid);
+    assert.deepEqual(laid, [false, false, false, false, true]);
     const kept: IHumanArmTrajectoryModelEvaluation = evaluate([turningWrist], {
       reading: before,
-      laid: [false, false, false, false, true],
+      laid,
     });
     assert.equal(factorizations, 1, "all three paths have the same knot clock");
     assert.equal(witnessSeconds.length, 6, "each of three paths reads both material witnesses");
@@ -460,6 +464,9 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
       assert.ok(nclose(second, 1.5 + (i % 2), timeRounding));
     assert.equal(kept.swept[0]![1]![0], before.swept[0]![1]![0]);
     assert.notEqual(kept.swept[0]![2]![0], before.swept[0]![2]![0]);
+    for (let k: number = 0; k < 4; ++k)
+      assert.equal(kept.placed[0]![k], before.placed[0]![k]);
+    assert.notEqual(kept.placed[0]![4], before.placed[0]![4]);
     assert.ok(nclose(kept.violation, fresh.violation, 0));
     assert.ok(nclose(kept.objective, fresh.objective, 0));
     assert.equal(kept.worst.what, fresh.worst.what);

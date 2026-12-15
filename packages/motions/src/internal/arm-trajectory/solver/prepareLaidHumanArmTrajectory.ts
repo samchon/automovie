@@ -35,6 +35,7 @@ import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory"
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 import type { IHumanArmTrajectoryHeldWaypoints } from "./IHumanArmTrajectoryHeldWaypoints";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
 
 /*
  * An arms' trajectory laid without optimisation and read by the trajectory model
@@ -192,21 +193,8 @@ export function prepareLaidHumanArmTrajectory(
   // windows that use it.
   let kept: Parameters<typeof evaluate>[1] = undefined;
   if (earlier?.evaluation !== undefined) {
-    const coordinates: number[][][] = x;
-    const laid: boolean[] = times.map((_: number, k: number): boolean =>
-      coordinates.some((arm: number[][], a: number): boolean => {
-        const before: number[] = earlier.x[a]![k]!;
-        const after: number[] = arm[k]!;
-        return (
-          before.length !== after.length ||
-          after.some(
-            (value: number, d: number): boolean =>
-              !Object.is(value, before[d]),
-          )
-        );
-      }),
-    );
-    if (laid.some((changed: boolean): boolean => !changed))
+    const laid: boolean[] | undefined = readHumanArmTrajectoryChanges(earlier.x, x);
+    if (laid !== undefined)
       kept = { reading: earlier.evaluation, laid };
   }
   let reading: IHumanArmTrajectoryModelEvaluation = evaluate(

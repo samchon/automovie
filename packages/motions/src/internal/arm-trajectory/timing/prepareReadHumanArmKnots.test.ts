@@ -1,6 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { readHumanArmTrajectoryChanges } from "../solver/readHumanArmTrajectoryChanges";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
 import { prepareRetimedHumanArmTrajectory } from "./prepareRetimedHumanArmTrajectory";
@@ -143,6 +144,13 @@ describe("prepareReadHumanArmKnots", () => {
     assert.equal(reads, 1);
     for (const [i, expected] of [2, 2, -3, 0, 0, -3, 2].entries())
       assert.ok(nclose(changed[0]![i]![0]!, expected, ROUNDING));
+    // A rate-only step moves the two samples at 1.5. Changing a sign on
+    // the second arm also invalidates that entire two-arm placement.
+    assert.deepEqual(readHumanArmTrajectoryChanges(first, changed),
+      [false, false, true, false, false, true, false]);
+    changed[1]![4]![0] = -0;
+    assert.deepEqual(readHumanArmTrajectoryChanges(first, changed),
+      [false, false, true, false, true, true, false]);
   });
 
   test("solves new coordinates on a shared clock without retaining another arm's rates", (): void => {

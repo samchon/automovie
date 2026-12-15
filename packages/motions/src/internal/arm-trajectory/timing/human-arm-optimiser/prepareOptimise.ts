@@ -20,6 +20,7 @@ import { prepareHumanArmSiteStepFeasible } from "../../kinematics/prepareHumanAr
 import { prepareHumanArmTrajectoryEvaluate } from "../../solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryQuadratic } from "../../solver/prepareHumanArmTrajectoryQuadratic";
 import { prepareHumanArmTrajectorySmooth } from "../../solver/prepareHumanArmTrajectorySmooth";
+import { readHumanArmTrajectoryChanges } from "../../solver/readHumanArmTrajectoryChanges";
 import type { IHumanArmTrajectoryKnotRates } from "../IHumanArmTrajectoryKnotRates";
 import type { IIterate as IHumanArmOptimiserIterate } from "./IIterate";
 import type { IKnots as IHumanArmOptimiserKnots } from "./IKnots";
@@ -197,10 +198,20 @@ export function prepareOptimise(
       evaluate: (x: IHumanArmOptimiserIterate): IHumanArmOptimiserReading => {
         const coordinates: number[][][] =
           knots === undefined ? x.x : knots.read(x.x, x.rates);
+        // Compare a trust-region trial with the accepted point. Rejected
+        // trials never replace this reference. Always evaluate the new merit
+        // and any native encounters on the complete interpolated path.
+        let kept: Parameters<typeof evaluate>[1];
+        if (!read.still && linearisation !== undefined) {
+          const reading: IHumanArmOptimiserReading = linearisation.reading;
+          const laid: boolean[] | undefined =
+            readHumanArmTrajectoryChanges(reading.coordinates, coordinates);
+          if (laid !== undefined) kept = { reading, laid };
+        }
         const evaluation: IHumanArmTrajectoryModelEvaluation =
           coordinates === first && reusable !== undefined
             ? reusable
-            : evaluate(coordinates, undefined, fixed);
+            : evaluate(coordinates, kept, fixed);
         return { ...evaluation, greatest: evaluation.worst.value, coordinates };
       },
       convexify: (
@@ -221,6 +232,7 @@ export function prepareOptimise(
           );
           linearisation = {
             point: x,
+            reading: evaluation,
             solve: shell(
               knots === undefined ? built : knots.reduce(built),
               x,
