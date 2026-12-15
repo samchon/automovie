@@ -111,10 +111,17 @@ describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () 
     };
 
     // 1. The draw along the line.
-    const take = play(true);
-    const segment: IAutoMovieMotionHumanSegment = take.segments("a")[1]!;
-    const drawn: number =
-      segment.offset + segment.motion.events.find((e) => e.name === "drawn")!.time;
+    const take: AutoMovieMotionHumanPerformance = play(true);
+    assert.deepEqual(take.errors, []);
+    const [, segment, returning]: readonly IAutoMovieMotionHumanSegment[] = take.segments("a");
+    assert.ok(segment, "missing draw segment");
+    assert.ok(returning, "missing return segment");
+    function when(part: IAutoMovieMotionHumanSegment, name: string): number {
+      const time: number | undefined = part.motion.events.find((e) => e.name === name)?.time;
+      assert.ok(time !== undefined, `missing event ${name}`);
+      return part.offset + time;
+    }
+    const drawn: number = when(segment, "drawn");
     assert.ok(drawn > segment.offset, `drawn at ${drawn} s after the draw's start at ${segment.offset} s`);
     const at = (t: number): IAutoMovieVector3 => take.prop("knife")(t).position;
     const seatAt: IAutoMovieVector3 = requireMotionValue(take.site("sheath", seat)(drawn)).position;
@@ -138,11 +145,8 @@ describe("AutoMovieMotionHumanHandling.drawFromCarrier and putDownAperture", () 
     assert.ok(off < tolerance, `the knife strays ${off} m off the sheath's line halfway`);
 
     // 2. The return through the opening.
-    const returning: IAutoMovieMotionHumanSegment = take.segments("a")[2]!;
-    const when = (name: string): number =>
-      returning.offset + returning.motion.events.find((e) => e.name === name)!.time;
-    const passed: number = when("aperture");
-    const placed: number = when("placed");
+    const passed: number = when(returning, "aperture");
+    const placed: number = when(returning, "placed");
     assert.ok(passed < placed, `the opening at ${passed} s before the seat at ${placed} s`);
     const through: number = AutoMovieCoreVector3.distance(
       at(passed),

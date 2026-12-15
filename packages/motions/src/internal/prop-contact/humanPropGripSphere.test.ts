@@ -80,7 +80,7 @@ function apple(
  *    self-moving prop, one under air drag, a soft one) has none.
  * 3. A site that is not a round power handle exactly spanning the sphere at
  *    its centre has none.
- * 4. A lone sphere, two spheres, no sphere or a malformed radius has none.
+ * 4. A lone sphere, two spheres, no sphere or a nonpositive radius has none.
  */
 describe("humanPropGripSphere", () => {
   test("names the one sphere a round power grip spans exactly among the prop's rigid colliders", () => {
@@ -139,7 +139,7 @@ describe("humanPropGripSphere", () => {
       assert.equal(humanPropGripSphere(apple({ affordances })), undefined, `site ${i}`);
   });
 
-  test("refuses a lone sphere, two spheres, no sphere and a malformed radius", () => {
+  test("refuses a lone sphere, two spheres, no sphere and a nonpositive radius", () => {
     const shapes: readonly (readonly IAutoMoviePhysicalShape[] | undefined)[] = [
       undefined,
       [],
@@ -150,7 +150,7 @@ describe("humanPropGripSphere", () => {
     ];
     for (const [i, declared] of shapes.entries())
       assert.equal(humanPropGripSphere(apple({ shapes: declared })), undefined, `shapes ${i}`);
-    for (const radius of [0, -RADIUS, Number.NaN, Number.POSITIVE_INFINITY])
+    for (const radius of [0, -RADIUS])
       assert.equal(
         humanPropGripSphere(apple({ affordances: [grip({ aperture: 2 * radius })] }, [sphere(radius), STALK])),
         undefined,

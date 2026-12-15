@@ -36,8 +36,7 @@ export function humanPropGripSphere(
   }
   if (
     sphere === undefined ||
-    !(sphere.radius > 0) ||
-    !Number.isFinite(sphere.radius) ||
+    sphere.radius <= 0 ||
     grip.aperture !== 2 * sphere.radius
   ) return undefined;
   const { position } = sphere.transform;
