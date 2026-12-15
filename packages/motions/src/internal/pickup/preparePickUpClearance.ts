@@ -30,6 +30,7 @@ import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoi
 import { prepareHumanBeneathProjection } from "../reference-frames/prepareHumanBeneathProjection";
 import { preparePickUpChecks } from "./preparePickUpChecks";
 import { preparePickUpRates } from "./preparePickUpRates";
+import { preparePickUpTrials } from "./preparePickUpTrials";
 import { repairPickUpLimb } from "./repairPickUpLimb";
 import { verifyPickUpRepair } from "./verifyPickUpRepair";
 
@@ -169,6 +170,8 @@ export function preparePickUpClearance(
       if (hit === undefined) inspected.set(time, bones[hand]!);
       return { success: true, value: { time, at, posture: observed.value, bones, hit } };
     }
+    let bound: IAutoMovieMotionHumanPreparedLimb | undefined;
+    let bind: ReturnType<typeof preparePickUpTrials>;
     for (let check: ReturnType<typeof checks.nextWithRepairs> = checks.nextWithRepairs(closed);
       check !== undefined; check = checks.nextWithRepairs(closed)) {
       if (inspected.has(check.time)) continue;
@@ -220,13 +223,24 @@ export function preparePickUpClearance(
           tracks: part.tracks.map((item) => item === track ? trial : item),
         };
       }
+      function trialReader(trial: IAutoMovieMotionHumanPreparedLimb): ReturnType<typeof reader> {
+        return bind === undefined ? reader(replace(trial)) : bind(trial);
+      }
       function admitTrial(
         trial: IAutoMovieMotionHumanPreparedLimb,
         summit: number,
         observe?: (excess: (probe: IAutoMovieMotionHumanPreparedLimb) => number) => void,
       ): boolean {
-        const next: IAutoMovieMotionHumanPreparedPart = replace(trial);
-        const read: ReturnType<typeof reader> = reader(next);
+        // A different arm interval changes which surrounding tracks are fixed.
+        if (bound !== track) {
+          bound = track;
+          bind = independent && !("work" in context) &&
+            Object.getOwnPropertyDescriptor(context, "beneath")?.get === undefined
+            ? preparePickUpTrials(context, base, part, track!, end)
+            : undefined;
+        }
+        const next: IAutoMovieMotionHumanPreparedPart | undefined = bind === undefined ? replace(trial) : undefined;
+        const read: ReturnType<typeof reader> = next === undefined ? bind!(trial) : reader(next);
         // A correction across a previous peak must keep every such peak
         // clear. Reject it here so the fit can try another direction.
         const anchors: number[] = summit === time ? recheck : [...recheck, summit];
@@ -240,7 +254,7 @@ export function preparePickUpClearance(
           if (!prior.success || tangle(resolve(assemble(prior.value).pose), undefined, positive) > 0) {
             if (prior.success)
               observe?.((probe): number => {
-                const result: ReturnType<typeof read> = reader(replace(probe))(key);
+                const result: ReturnType<typeof read> = trialReader(probe)(key);
                 return result.success ? tangle(resolve(assemble(result.value).pose)) : Infinity;
               });
             ++rejected.prior;
@@ -257,13 +271,14 @@ export function preparePickUpClearance(
           rates.set(grid, withinRates);
         }
         if (!withinRates(coordinates(read), observe === undefined ? undefined : (excess): void => {
-          observe((probe): number => excess(coordinates(reader(replace(probe)))));
+          observe((probe): number => excess(coordinates(trialReader(probe))));
         }, independent)) {
           ++rejected.playback;
           return false;
         }
         // Keep this reader for the ordinary contact and collision checks.
-        part = next;
+        part = next ?? replace(trial);
+        bound = trial;
         sample = read;
         return true;
       }

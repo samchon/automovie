@@ -359,11 +359,19 @@ The placement observer recorded 15.499 s of 28.939 s, with the longest
 pickup at 10.575 s. No playback timing exists for this refusal. The
 [earlier CI run](https://github.com/samchon/automovie/actions/runs/49477447920)
 ran on different hardware and code, so these timings cannot isolate a
-speed change. Each replacement limb currently binds its displayed reader
-through `prepareHumanBeneathProjection`. That also prepares the unchanged
-root and joint steps. A shared evaluation plan would need to preserve
-rank order, terminal selection, live frame errors and the final posture
-projection. The refusal counts do not isolate the cost of that setup.
+speed change. The refusal counts do not isolate the cost of reader setup.
+
+The first repair that reaches playback binds the ordered tracks before
+and after the affected arm and the final posture projection. Each trial
+binds its own changed limb curves. Replacing that arm leaves the window
+and terminal rule intact. Switching to another interval invalidates the
+split because the previous arm now belongs to the fixed steps. External
+layers, input frames, work observers and custom projections keep the
+ordinary reader and its error order. No sampled posture survives a read.
+Following the [Ceres evaluation callback tests](https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/internal/ceres/evaluation_callback_test.cc#L76-L155),
+the regression counts two fixed joint bindings across two wrist curves
+and compares interleaved samples against independent full evaluations.
+The new test and scene timing await batch verification.
 
 For a prepared glove, up to eight insertion angles share the indexed
 cloth and five directed seam caps. Bind cloth indices once per assignment

@@ -1,0 +1,77 @@
+import { nclose } from "@automovie/config";
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
+  IAutoMovieMotionHumanPreparedJoint,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
+import { preparedMotion } from "../test/motions/preparedMotion";
+import { preparePickUpTrials } from "./preparePickUpTrials";
+
+test("one pickup repair binds each unchanged joint once across arm trials", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const hand: IAutoMovieVector3 =
+    preparePoseBones(body)(context.entry.pose)[AutoMovieCoreBoneIndex.leftHand]!.worldPosition;
+  const base: IAutoMovieMotionHumanPreparedPart = preparedMotion.part();
+  const zero: IAutoMovieMotionHumanPreparedCurve = { times: [0], degree: 0, width: 1, coefficients: [0] };
+  const arm: IAutoMovieMotionHumanPreparedLimb = {
+    type: "limb", limb: "leftArm", start: 0.25, end: 1, swivel: zero, twist: zero,
+    position: { ...zero, width: 3, coefficients: [hand.x, hand.y, hand.z] },
+    rotation: { ...zero, width: 4, coefficients: [0, 0, 0], origins: [0, 0, 0, 1] },
+    wrist: { ...zero, width: 3, coefficients: [0, 0, 0] },
+  };
+  const moved: IAutoMovieMotionHumanPreparedLimb = {
+    ...arm, wrist: { ...zero, width: 3, coefficients: [10, 0, 0] },
+  };
+  let bindings: number = 0;
+  function joint(bone: AutoMovieHumanoidBone, count: boolean): IAutoMovieMotionHumanPreparedJoint {
+    const curve: IAutoMovieMotionHumanPreparedCurve = { ...zero, width: 3, coefficients: [5, 0, 0] };
+    return {
+      type: "joint", start: 0, end: 1, bone, blend: "replace",
+      get angles(): IAutoMovieMotionHumanPreparedCurve {
+        if (count) ++bindings;
+        return curve;
+      },
+    };
+  }
+  function grip(trial: IAutoMovieMotionHumanPreparedLimb, count: boolean): IAutoMovieMotionHumanPreparedPart {
+    return preparedMotion.part({ tracks: [joint("head", count), trial, joint("leftIndexProximal", count)] });
+  }
+  const bind: ReturnType<typeof preparePickUpTrials> = preparePickUpTrials(context, base, grip(arm, true), arm, 1);
+  assert.ok(bind);
+  assert.equal(bindings, 2);
+  const first: ReturnType<typeof bind> = bind(arm);
+  const second: ReturnType<typeof bind> = bind(moved);
+  for (const read of [second, first, second, second, first]) {
+    const reference: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
+      { ...context, beneath: [base, grip(read === first ? arm : moved, false)] }, 1,
+    );
+    for (const time of [1, 0.5, 0, 0.25, 0.5]) {
+      const expected: ReturnType<typeof reference> = reference(time);
+      assert.ok(expected.success);
+      const actual: IAutoMovieMotionHumanPosture = read(time).value;
+      for (const bone of ["head", "leftUpperArm", "leftLowerArm", "leftHand", "leftIndexProximal"] as const)
+        for (let axis: number = 0; axis < 3; ++axis) {
+          const a: number = actual.joints[bone]?.[axis] ?? 0;
+          const b: number = expected.value.joints[bone]?.[axis] ?? 0;
+          assert.ok(nclose(a, b, 0) && Object.is(a, b));
+        }
+    }
+  }
+  assert.notEqual(first(0.5).value.joints.leftHand![0], second(0.5).value.joints.leftHand![0]);
+  assert.equal(bindings, 2);
+});
