@@ -72,6 +72,14 @@ import { witnessSolidChartTriangle as witnessSolidChartTriangleImplementation } 
 import { constructionBoundary as constructionBoundaryImplementation } from "../internal/solid-construction/constructionBoundary";
 import { constructionBridgeRealize as constructionBridgeRealizeImplementation } from "../internal/solid-construction/constructionBridgeRealize";
 import { constructionContinuationRealize as constructionContinuationRealizeImplementation } from "../internal/solid-construction/constructionContinuationRealize";
+import { createConstructionRealizationProfile } from "../internal/solid-construction/createConstructionRealizationProfile";
+import type { IRealizationCounters as IConstructionRealizationCounters } from "../internal/solid-construction/IRealizationCounters";
+import type { IRealizationFamilyProfile as IConstructionRealizationFamilyProfile } from "../internal/solid-construction/IRealizationFamilyProfile";
+import type { IRealizationPhaseProfile as IConstructionRealizationPhaseProfile } from "../internal/solid-construction/IRealizationPhaseProfile";
+import type { IRealizationProfile as IConstructionRealizationProfile } from "../internal/solid-construction/IRealizationProfile";
+import type { IRealizeConstructionProps } from "../internal/solid-construction/IRealizeConstructionProps";
+import type { IRealizeConstructionWithSkinProps } from "../internal/solid-construction/IRealizeConstructionWithSkinProps";
+import type { IRealizeConstructionWithoutSkinProps } from "../internal/solid-construction/IRealizeConstructionWithoutSkinProps";
 import { markConstructionCurves as markConstructionCurvesImplementation } from "../internal/solid-construction/markConstructionCurves";
 import { readOriginalViewJet } from "../internal/solid-construction/readOriginalViewJet";
 import { realizeConstruction } from "../internal/solid-construction/realizeConstruction";
@@ -85,10 +93,39 @@ import type { AutoMovieCoreSolidTraceSolve } from "./AutoMovieCoreSolidTraceSolv
 
 /** Public operations for Auto Movie Engine Construction. */
 export namespace AutoMovieCoreConstruction {
+  /** Exclusive wall-clock time and call count for one realization phase. */
+  export type IRealizationPhaseProfile = IConstructionRealizationPhaseProfile;
+
+  /** Per-family exclusive timings and operation counts for realization. */
+  export type IRealizationFamilyProfile = IConstructionRealizationFamilyProfile;
+
+  /** Global operation and geometry counters for one realization pass. */
+  export type IRealizationCounters = IConstructionRealizationCounters;
+
+  /** Caller-owned opt-in diagnostic profile for `AutoMovieCoreConstruction.realize`. */
+  export type IRealizationProfile = IConstructionRealizationProfile;
+
+  /** Realization props with optional opt-in diagnostic profile. */
+  export type IRealizeProps = IRealizeConstructionProps;
+
+  /** Skin-enabled realization props with optional opt-in diagnostic profile. */
+  export type IRealizeWithSkinProps = IRealizeConstructionWithSkinProps;
+
+  /** Skin-disabled realization props with optional opt-in diagnostic profile. */
+  export type IRealizeWithoutSkinProps = IRealizeConstructionWithoutSkinProps;
+
+  /**
+   * Create a zero-initialized opt-in profile record for
+   * `AutoMovieCoreConstruction.realize`.
+   */
+  export function createRealizationProfile(): IRealizationProfile {
+    return createConstructionRealizationProfile();
+  }
+
   /** Realize an admitted construction tree with the requested skin behavior. */
   export function realize(
     construction: IAutoMovieConstruction,
-    props: IAutoMovieConstructionRealization.IWithoutSkinProps,
+    props: IRealizeWithoutSkinProps,
   ): IAutoMovieConstructionRealization.IWithoutSkin;
 
   /**
@@ -97,7 +134,7 @@ export namespace AutoMovieCoreConstruction {
    */
   export function realize(
     construction: IAutoMovieConstruction,
-    props: IAutoMovieConstructionRealization.IWithSkinProps,
+    props: IRealizeWithSkinProps,
   ): IAutoMovieConstructionRealization.IRealization;
 
   /**
@@ -106,14 +143,14 @@ export namespace AutoMovieCoreConstruction {
    */
   export function realize(
     construction: IAutoMovieConstruction,
-    props: IAutoMovieConstructionRealization.IProps,
+    props: IRealizeProps,
   ):
     | IAutoMovieConstructionRealization.IRealization
     | IAutoMovieConstructionRealization.IWithoutSkin;
 
   export function realize(
     construction: IAutoMovieConstruction,
-    props: IAutoMovieConstructionRealization.IProps,
+    props: IRealizeProps,
   ):
     | IAutoMovieConstructionRealization.IRealization
     | IAutoMovieConstructionRealization.IWithoutSkin {

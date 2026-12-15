@@ -42,10 +42,16 @@ import { meshConstructionSkin } from "../construction-skin/meshConstructionSkin"
 import { constructionSplitRealize } from "../construction-split/constructionSplitRealize";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { solidBodyDraw } from "../solid-body/solidBodyDraw";
+import { solidBodyMergeMerge } from "../solid-body/solidBodyMergeMerge";
 import { fairSolidMesh } from "../solid-chart-mesh/fairSolidMesh";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
+import type { IRealizationProfiler } from "./IRealizationProfiler";
+import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
 import type { IRealizeConstructionRegion } from "./IRealizeConstructionRegion";
+import type { IRealizeConstructionWithSkinProps } from "./IRealizeConstructionWithSkinProps";
+import type { IRealizeConstructionWithoutSkinProps } from "./IRealizeConstructionWithoutSkinProps";
 import { admitConstruction } from "./admitConstruction";
 import { admitConstructionGrid } from "./admitConstructionGrid";
 import { constructionContactPort } from "./constructionContactPort";
@@ -53,6 +59,7 @@ import { constructionContinuationRealize } from "./constructionContinuationReali
 import { createConstructionSeeds } from "./createConstructionSeeds";
 import { createConstructionSharedLoop } from "./createConstructionSharedLoop";
 import { createConstructionWidths } from "./createConstructionWidths";
+import { createRealizationProfiler } from "./createRealizationProfiler";
 import { parameterConstructionViews } from "./parameterConstructionViews";
 import { partConstructionViews } from "./partConstructionViews";
 import { pointConstructionViews } from "./pointConstructionViews";
@@ -68,7 +75,7 @@ import { tracedConstructionWidths } from "./tracedConstructionWidths";
  */
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
-  props: IAutoMovieConstructionRealization.IWithoutSkinProps,
+  props: IRealizeConstructionWithoutSkinProps,
 ): IAutoMovieConstructionRealization.IWithoutSkin;
 
 /**
@@ -76,7 +83,7 @@ export function realizeConstruction(
  */
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
-  props: IAutoMovieConstructionRealization.IWithSkinProps,
+  props: IRealizeConstructionWithSkinProps,
 ): IAutoMovieConstructionRealization.IRealization;
 
 /**
@@ -85,7 +92,7 @@ export function realizeConstruction(
  */
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
-  props: IAutoMovieConstructionRealization.IProps,
+  props: IRealizeConstructionProps,
 ):
   | IAutoMovieConstructionRealization.IRealization
   | IAutoMovieConstructionRealization.IWithoutSkin;
@@ -119,23 +126,35 @@ export function realizeConstruction(
  */
 export function realizeConstruction(
   construction: IAutoMovieConstruction,
-  props: IAutoMovieConstructionRealization.IProps,
+  props: IRealizeConstructionProps,
 ):
   | IAutoMovieConstructionRealization.IRealization
   | IAutoMovieConstructionRealization.IWithoutSkin {
-  const admitted: ReturnType<typeof admitConstruction> = props.chord <= 0
-    ? refuseGeometry(
-        "construction",
-        `realizeAutoMovieConstruction: chord ${props.chord} m is not positive`,
-        { path: "$input.chord", value: props.chord },
-      )
-    : admitConstructionGrid(props.chords, props.grid);
-  if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
-  const admittedTree: ReturnType<typeof admitConstruction> = admitConstruction(
-    construction.root,
-  );
-  if (!admittedTree.success)
-    throw new Error(readGeometryFailureReason(admittedTree));
+  const profiler: IRealizationProfiler | undefined =
+    props.profile === undefined
+      ? undefined
+      : createRealizationProfiler(props.profile);
+
+  function execute():
+    | IAutoMovieConstructionRealization.IRealization
+    | IAutoMovieConstructionRealization.IWithoutSkin {
+    function runAdmit(): void {
+      const admitted: ReturnType<typeof admitConstruction> = props.chord <= 0
+        ? refuseGeometry(
+            "construction",
+            `realizeAutoMovieConstruction: chord ${props.chord} m is not positive`,
+            { path: "$input.chord", value: props.chord },
+          )
+        : admitConstructionGrid(props.chords, props.grid);
+      if (!admitted.success) throw new Error(readGeometryFailureReason(admitted));
+      const admittedTree: ReturnType<typeof admitConstruction> = admitConstruction(
+        construction.root,
+      );
+      if (!admittedTree.success)
+        throw new Error(readGeometryFailureReason(admittedTree));
+    }
+    if (profiler === undefined) runAdmit();
+    else profiler.measure("admit", construction.name, "construction", runAdmit);
 
   /**
    * The call's request, read once without changing construction admission.
@@ -209,7 +228,15 @@ export function realizeConstruction(
   ): void {
     try {
       const part: IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError, null> =
-        partConstructionViews(node, props.sources);
+        profiler === undefined
+          ? partConstructionViews(node, props.sources)
+          : profiler.measure(
+              "leaf.part",
+              node.name,
+              "leaf",
+              (): IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError, null> =>
+                partConstructionViews(node, props.sources),
+            );
       if (part.warnings !== undefined)
         for (const warning of part.warnings)
           report(node.name, "surface", warning.reason, [warning]);
@@ -220,9 +247,30 @@ export function realizeConstruction(
           readGeometryFailureReason(part),
           part.errors,
         );
+      const prelofted: IAutoMovieViewLoft.IResult | undefined =
+        props.lofts?.get(part.value);
       const loft: IAutoMovieViewLoft.IResult =
-        props.lofts?.get(part.value) ??
-        AutoMovieCoreViewLoft.create(part.value);
+        prelofted !== undefined
+          ? ((): IAutoMovieViewLoft.IResult => {
+              if (profiler !== undefined) {
+                profiler.record.counters.loftsReused += 1;
+                profiler.family(node.name, "leaf").loftsReused += 1;
+              }
+              return prelofted;
+            })()
+          : profiler === undefined
+            ? AutoMovieCoreViewLoft.create(part.value)
+            : ((): IAutoMovieViewLoft.IResult => {
+                profiler.record.counters.loftsCreated += 1;
+                profiler.family(node.name, "leaf").loftsCreated += 1;
+                return profiler.measure(
+                  "leaf.loft",
+                  node.name,
+                  "leaf",
+                  (): IAutoMovieViewLoft.IResult =>
+                    AutoMovieCoreViewLoft.create(part.value),
+                );
+              })();
       absorb(node.name, loft.diagnostics);
       if (loft.chain === null) return;
       let chain: IAutoMovieLoftChain = loft.chain;
@@ -230,7 +278,15 @@ export function realizeConstruction(
         state.overrides.get(node.name);
       if (override !== undefined) {
         const replaced: IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =
-          override.apply(chain);
+          profiler === undefined
+            ? override.apply(chain)
+            : profiler.measure(
+                "leaf.override",
+                node.name,
+                "leaf",
+                (): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null> =>
+                  override.apply(chain),
+              );
         if (replaced.warnings !== undefined)
           for (const warning of replaced.warnings)
             report(node.name, "surface", warning.reason, [warning]);
@@ -243,7 +299,14 @@ export function realizeConstruction(
         }
       }
       const resealed: ReturnType<typeof solidChainSurface> | null = override?.applied === true
-        ? solidChainSurface(chain)
+        ? profiler === undefined
+          ? solidChainSurface(chain)
+          : profiler.measure(
+              "leaf.override",
+              node.name,
+              "leaf",
+              (): ReturnType<typeof solidChainSurface> => solidChainSurface(chain),
+            )
         : null;
       if (resealed?.warnings !== undefined)
         for (const warning of resealed.warnings)
@@ -265,32 +328,57 @@ export function realizeConstruction(
         (pole: IAutoMovieLoftChain["pole"]): number[] =>
           pole?.source === undefined ? [] : [pole.source.station],
       );
-      const stations: ReturnType<typeof AutoMovieCoreLoftStations.bisect> = AutoMovieCoreLoftStations.bisect(
-        chain,
-        first,
-        last,
-        chordOf(node.name),
-      );
+      const stations: ReturnType<typeof AutoMovieCoreLoftStations.bisect> =
+        profiler === undefined
+          ? AutoMovieCoreLoftStations.bisect(
+              chain,
+              first,
+              last,
+              chordOf(node.name),
+            )
+          : profiler.measure(
+              "leaf.stations",
+              node.name,
+              "leaf",
+              (): ReturnType<typeof AutoMovieCoreLoftStations.bisect> =>
+                AutoMovieCoreLoftStations.bisect(
+                  chain,
+                  first,
+                  last,
+                  chordOf(node.name),
+                ),
+            );
       if (stations.warnings !== undefined)
         for (const warning of stations.warnings)
           report(node.name, "surface", warning.reason, [warning]);
       if (!stations.success)
         return report(node.name, "surface", readGeometryFailureReason(stations), stations.errors);
+      const keptStations: number[] = stations.value.filter(
+        (station: number): boolean => !tips.includes(station),
+      );
+      const facePhases: number[] =
+        chain.phases !== undefined
+          ? [...chain.phases]
+          : Array.from(
+              { length: chain.samples },
+              (_: unknown, k: number): number =>
+                (2 * Math.PI * k) / chain.samples,
+            );
       const index: number =
         body.faces.push({
           surface,
-          stations: stations.value.filter((station: number): boolean => !tips.includes(station)),
+          stations: keptStations,
           // The chain's own ring phases: declared (`IAutoMovieLoftChain.phases`), or uniform.
-          phases:
-            chain.phases !== undefined
-              ? [...chain.phases]
-              : Array.from(
-                  { length: chain.samples },
-                  (_: unknown, k: number): number =>
-                    (2 * Math.PI * k) / chain.samples,
-                ),
+          phases: facePhases,
           cycles: [],
         }) - 1;
+      if (profiler !== undefined) {
+        const entry = profiler.family(node.name, "leaf");
+        entry.stationsIn = keptStations.length;
+        entry.stationsOut = keptStations.length;
+        entry.phasesIn = facePhases.length;
+        entry.phasesOut = facePhases.length;
+      }
       state.faces.set(node.name, index);
       state.chains.set(node.name, chain);
       state.chainList.push(chain);
@@ -322,6 +410,12 @@ export function realizeConstruction(
    * node.
    */
   function join(node: IAutoMovieConstructionJoin): void {
+    const op: "merge" | "diff" = node.kind === "merge" ? "merge" : "diff";
+    if (profiler !== undefined) {
+      if (op === "merge") profiler.record.counters.merges += 1;
+      else profiler.record.counters.diffs += 1;
+      profiler.family(node.name, op);
+    }
     walk(node.host);
     const snapshot: IAutoMovieConstructionState.ISnapshot =
       snapConstructionState(body, state);
@@ -351,14 +445,30 @@ export function realizeConstruction(
       );
     const partSurface: IAutoMovieSolidSurface = body.faces[partIndex]!.surface;
     const { atlas, index }: ReturnType<typeof AutoMovieCoreSolidBody.atlas> =
-      AutoMovieCoreSolidBody.atlas(body, partIndex);
+      profiler === undefined
+        ? AutoMovieCoreSolidBody.atlas(body, partIndex)
+        : profiler.measure(
+            `${op}.atlas`,
+            node.name,
+            op,
+            (): ReturnType<typeof AutoMovieCoreSolidBody.atlas> =>
+              AutoMovieCoreSolidBody.atlas(body, partIndex),
+          );
     const face: number = index.indexOf(hostIndex);
     const tolerance: number = node.tolerance * CONSTRUCTION_VIEWS_SCALE;
     // A mixed join declares its contact as a loop both surfaces share, so nothing is seeded or traced (`AutoMovieCoreConstructionSharedLoop`).
     let input: IAutoMovieSolidBody.IMerge["join"];
     if (node.loop !== undefined) {
       const prepared: IAutoMovieConstructionSharedLoop.IResult =
-        createConstructionSharedLoop(node, partSurface, atlas, face);
+        profiler === undefined
+          ? createConstructionSharedLoop(node, partSurface, atlas, face)
+          : profiler.measure(
+              `${op}.sharedLoop`,
+              node.name,
+              op,
+              (): IAutoMovieConstructionSharedLoop.IResult =>
+                createConstructionSharedLoop(node, partSurface, atlas, face),
+            );
       if (prepared.warnings !== undefined)
         for (const warning of prepared.warnings)
           report(node.name, warning.contract, warning.reason, [warning]);
@@ -372,14 +482,34 @@ export function realizeConstruction(
       const layers: number[] = state.chains
         .get(node.seed.partFace)!
         .layers.map((l: IAutoMovieLoftChain.ILayer): number => l.y);
-      const seedResult: IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError, null> = createConstructionSeeds(
-        node.seed,
-        partSurface,
-        layers,
-        atlas.faces[face]!,
-        face,
-        tolerance,
-      );
+      const seedResult: IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError, null> =
+        profiler === undefined
+          ? createConstructionSeeds(
+              node.seed,
+              partSurface,
+              layers,
+              atlas.faces[face]!,
+              face,
+              tolerance,
+            )
+          : ((): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError, null> => {
+              profiler.record.counters.seedCalls += 1;
+              profiler.family(node.name, op).seedCalls += 1;
+              return profiler.measure(
+                `${op}.seeds`,
+                node.name,
+                op,
+                (): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError, null> =>
+                  createConstructionSeeds(
+                    node.seed,
+                    partSurface,
+                    layers,
+                    atlas.faces[face]!,
+                    face,
+                    tolerance,
+                  ),
+              );
+            })();
       if (seedResult.warnings !== undefined)
         for (const warning of seedResult.warnings)
           report(node.name, "seed", warning.reason, [warning]);
@@ -395,15 +525,35 @@ export function realizeConstruction(
         tracedConstructionWidths(node.hostWidth)
       ) {
         const r: IAutoMovieSolidIntersection.IResult =
-          AutoMovieCoreSolidIntersection.trace({
-            part: partSurface,
-            host: atlas,
-            seed,
-            parameter,
-            count: node.count,
-            tolerance,
-            grazing: node.grazing,
-          });
+          profiler === undefined
+            ? AutoMovieCoreSolidIntersection.trace({
+                part: partSurface,
+                host: atlas,
+                seed,
+                parameter,
+                count: node.count,
+                tolerance,
+                grazing: node.grazing,
+              })
+            : ((): IAutoMovieSolidIntersection.IResult => {
+                profiler.record.counters.traceCalls += 1;
+                profiler.family(node.name, op).traceCalls += 1;
+                return profiler.measure(
+                  `${op}.trace`,
+                  node.name,
+                  op,
+                  (): IAutoMovieSolidIntersection.IResult =>
+                    AutoMovieCoreSolidIntersection.trace({
+                      part: partSurface,
+                      host: atlas,
+                      seed,
+                      parameter,
+                      count: node.count,
+                      tolerance,
+                      grazing: node.grazing,
+                    }),
+                );
+              })();
         if (
           r.curve === null ||
           (node.contactPort !== undefined && r.diagnostics.length !== 0)
@@ -419,12 +569,25 @@ export function realizeConstruction(
         };
       }
       const width: IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError, null> =
-        createConstructionWidths(
-          node.partWidth,
-          node.hostWidth,
-          parameter.kind === "phase",
-          traced,
-        );
+        profiler === undefined
+          ? createConstructionWidths(
+              node.partWidth,
+              node.hostWidth,
+              parameter.kind === "phase",
+              traced,
+            )
+          : profiler.measure(
+              `${op}.widths`,
+              node.name,
+              op,
+              (): IAutoMovieResult<IAutoMovieSolidJoin.IInput["width"], IAutoMovieGeometryError, null> =>
+                createConstructionWidths(
+                  node.partWidth,
+                  node.hostWidth,
+                  parameter.kind === "phase",
+                  traced,
+                ),
+            );
       if (width.warnings !== undefined)
         for (const warning of width.warnings)
           report(node.name, "width", warning.reason, [warning]);
@@ -441,7 +604,7 @@ export function realizeConstruction(
       };
     }
     if (node.kind === "diff") body.faces[partIndex]!.inverted = true;
-    const attempted: ReturnType<typeof AutoMovieCoreSolidBodyMerge.merge> = AutoMovieCoreSolidBodyMerge.merge(body, {
+    const mergeInput: IAutoMovieSolidBody.IMerge = {
       name: node.name,
       kind: node.kind,
       part: partIndex,
@@ -451,7 +614,11 @@ export function realizeConstruction(
       ...(node.interiorGuide === undefined
         ? {}
         : { interiorGuide: node.interiorGuide }),
-    });
+    };
+    const attempted: ReturnType<typeof AutoMovieCoreSolidBodyMerge.merge> =
+      profiler === undefined
+        ? AutoMovieCoreSolidBodyMerge.merge(body, mergeInput)
+        : solidBodyMergeMerge(body, mergeInput, profiler);
     if (attempted.warnings !== undefined)
       for (const warning of attempted.warnings)
         report(node.name, "merge", warning.reason, [warning]);
@@ -466,14 +633,29 @@ export function realizeConstruction(
           state.chains.get(node.seed.partFace);
         const port: ReturnType<typeof constructionContactPort> | null = part === undefined
           ? null
-          : constructionContactPort(
-              node,
-              input.curve,
-              atlas.faces[face]!,
-              face,
-              part.layers[0]!.y,
-              node.contactPort * CONSTRUCTION_VIEWS_SCALE,
-            );
+          : profiler === undefined
+            ? constructionContactPort(
+                node,
+                input.curve,
+                atlas.faces[face]!,
+                face,
+                part.layers[0]!.y,
+                node.contactPort * CONSTRUCTION_VIEWS_SCALE,
+              )
+            : profiler.measure(
+                `${op}.contactPort`,
+                node.name,
+                op,
+                (): ReturnType<typeof constructionContactPort> =>
+                  constructionContactPort(
+                    node,
+                    input.curve!,
+                    atlas.faces[face]!,
+                    face,
+                    part.layers[0]!.y,
+                    node.contactPort! * CONSTRUCTION_VIEWS_SCALE,
+                  ),
+              );
         if (port?.warnings !== undefined)
           for (const warning of port.warnings)
             report(node.name, "contact port", warning.reason, [warning]);
@@ -481,14 +663,29 @@ export function realizeConstruction(
           for (const error of port.errors)
             report(node.name, "contact port", error.reason, [error]);
         if (port?.success && port.value !== null) {
-          constructionPortRealize(
-            port.value,
-            body,
-            state,
-            walk,
-            report,
-            snapshot,
-          );
+          if (profiler === undefined) {
+            constructionPortRealize(
+              port.value,
+              body,
+              state,
+              walk,
+              report,
+              snapshot,
+            );
+          } else {
+            profiler.record.counters.contactPorts += 1;
+            const resolvedPort = port.value;
+            profiler.measure(`${op}.contactPort`, node.name, op, (): void =>
+              constructionPortRealize(
+                resolvedPort,
+                body,
+                state,
+                walk,
+                report,
+                snapshot,
+              ),
+            );
+          }
           if (!state.faces.has(node.name))
             absorb(node.name, merged.diagnostics, attempted.success ? undefined : attempted.errors);
           return;
@@ -526,7 +723,14 @@ export function realizeConstruction(
    * realized.
    */
   function continuation(node: IAutoMovieConstructionContinuation): void {
-    constructionContinuationRealize(node, body, state, walk, report);
+    if (profiler === undefined) {
+      constructionContinuationRealize(node, body, state, walk, report);
+      return;
+    }
+    profiler.record.counters.continuations += 1;
+    profiler.measure("continue", node.name, "continue", (): void =>
+      constructionContinuationRealize(node, body, state, walk, report),
+    );
   }
 
   /**
@@ -534,6 +738,10 @@ export function realizeConstruction(
    * prepared.
    */
   function trim(node: IAutoMovieConstructionTrim): void {
+    if (profiler !== undefined) {
+      profiler.record.counters.trims += 1;
+      profiler.family(node.name, "trim");
+    }
     walk(node.host);
     const index: number | undefined = state.faces.get(node.face);
     if (index === undefined)
@@ -542,75 +750,102 @@ export function realizeConstruction(
         "trim face",
         `the face ${node.face} was not realized`,
       );
-    const surface: IAutoMovieSolidSurface = body.faces[index]!.surface;
-    const result: IAutoMovieSolidTrim.IResult = AutoMovieCoreSolidTrim.create(
-      surface,
-      node.landmarks.map(pointConstructionViews),
-      node.guesses.map(
-        ({
-          station,
-          phase,
-        }: IAutoMovieConstructionChartPoint): AutoMovieCoreSolidTrim.IGuess => ({
-          station: station * CONSTRUCTION_VIEWS_SCALE,
-          phase,
-        }),
-      ),
-      chordOf(node.face) / 1000,
-    );
+    const faceIndex: number = index;
+    const surface: IAutoMovieSolidSurface = body.faces[faceIndex]!.surface;
+    const result: IAutoMovieSolidTrim.IResult =
+      profiler === undefined
+        ? AutoMovieCoreSolidTrim.create(
+            surface,
+            node.landmarks.map(pointConstructionViews),
+            node.guesses.map(
+              ({
+                station,
+                phase,
+              }: IAutoMovieConstructionChartPoint): AutoMovieCoreSolidTrim.IGuess => ({
+                station: station * CONSTRUCTION_VIEWS_SCALE,
+                phase,
+              }),
+            ),
+            chordOf(node.face) / 1000,
+          )
+        : profiler.measure(
+            "trim.project",
+            node.name,
+            "trim",
+            (): IAutoMovieSolidTrim.IResult =>
+              AutoMovieCoreSolidTrim.create(
+                surface,
+                node.landmarks.map(pointConstructionViews),
+                node.guesses.map(
+                  ({
+                    station,
+                    phase,
+                  }: IAutoMovieConstructionChartPoint): AutoMovieCoreSolidTrim.IGuess => ({
+                    station: station * CONSTRUCTION_VIEWS_SCALE,
+                    phase,
+                  }),
+                ),
+                chordOf(node.face) / 1000,
+              ),
+          );
     absorb(node.name, result.diagnostics, result.errors);
     if (result.warnings !== undefined)
       for (const warning of result.warnings)
         report(node.name, "trim", warning.reason, [warning]);
     if (result.trim === null) return;
     const t: IAutoMovieSolidTrim.ITrim = result.trim;
-    const count: number =
-      AutoMovieCoreSolidTrim.DENSITY * node.landmarks.length;
-    const chart: [number, number][] = Array.from(
-      { length: count },
-      (_: unknown, m: number): [number, number] => {
-        const at: [number, number, number, number] = t.at(
-          (2 * Math.PI * m) / count,
-        );
-        return [at[0], at[1]];
-      },
-    );
-    const points: AutoMovieVector3Tuple[] = [];
-    for (const [u, v] of chart) {
-      const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
-        u,
-        v,
+    function sampleTrim(): void {
+      const count: number =
+        AutoMovieCoreSolidTrim.DENSITY * node.landmarks.length;
+      const chart: [number, number][] = Array.from(
+        { length: count },
+        (_: unknown, m: number): [number, number] => {
+          const at: [number, number, number, number] = t.at(
+            (2 * Math.PI * m) / count,
+          );
+          return [at[0], at[1]];
+        },
       );
-      if (sampled.warnings !== undefined)
-        for (const warning of sampled.warnings)
-          report(node.name, "trim", warning.reason, [warning]);
-      if (!sampled.success)
-        return report(node.name, "trim", readGeometryFailureReason(sampled), sampled.errors);
-      points.push(sampled.value.p);
-    }
-    const owner: number = AutoMovieCoreSolidMeshWrite.owner(body.mesh, surface);
-    const vertices: number[] = points.map(
-      (point: AutoMovieVector3Tuple, m: number): number =>
-        AutoMovieCoreSolidMeshWrite.vertex(
-          body.mesh,
-          point,
-          owner,
-          chart[m]![0],
-          chart[m]![1],
+      const points: AutoMovieVector3Tuple[] = [];
+      for (const [u, v] of chart) {
+        const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
+          u,
+          v,
+        );
+        if (sampled.warnings !== undefined)
+          for (const warning of sampled.warnings)
+            report(node.name, "trim", warning.reason, [warning]);
+        if (!sampled.success)
+          return report(node.name, "trim", readGeometryFailureReason(sampled), sampled.errors);
+        points.push(sampled.value.p);
+      }
+      const owner: number = AutoMovieCoreSolidMeshWrite.owner(body.mesh, surface);
+      const vertices: number[] = points.map(
+        (point: AutoMovieVector3Tuple, m: number): number =>
+          AutoMovieCoreSolidMeshWrite.vertex(
+            body.mesh,
+            point,
+            owner,
+            chart[m]![0],
+            chart[m]![1],
+          ),
+      );
+      body.faces[faceIndex]!.cycles.push({
+        kind: "hole",
+        vertices,
+        chart,
+        neighbours: chart.map(
+          (c: [number, number], m: number): IAutoMovieSolidCycle.INeighbour => ({
+            face: -1,
+            from: c,
+            to: chart[(m + 1) % count]!,
+          }),
         ),
-    );
-    body.faces[index]!.cycles.push({
-      kind: "hole",
-      vertices,
-      chart,
-      neighbours: chart.map(
-        (c: [number, number], m: number): IAutoMovieSolidCycle.INeighbour => ({
-          face: -1,
-          from: c,
-          to: chart[(m + 1) % count]!,
-        }),
-      ),
-    });
-    state.trims.push(t);
+      });
+      state.trims.push(t);
+    }
+    if (profiler === undefined) sampleTrim();
+    else profiler.measure("trim.sample", node.name, "trim", sampleTrim);
   }
 
   /**
@@ -622,21 +857,42 @@ export function realizeConstruction(
       case "source":
         return view(node);
       case "profile":
-        return constructionProfileRealize(
-          node,
-          props.profiles,
-          body,
-          state,
-          chordOf(node.name),
+        if (profiler === undefined)
+          return constructionProfileRealize(
+            node,
+            props.profiles,
+            body,
+            state,
+            chordOf(node.name),
+          );
+        profiler.record.counters.profiles += 1;
+        return profiler.measure("profile", node.name, "profile", (): void =>
+          constructionProfileRealize(
+            node,
+            props.profiles,
+            body,
+            state,
+            chordOf(node.name),
+          ),
         );
       case "join":
         return join(node);
       case "continue":
         return continuation(node);
       case "split":
-        return constructionSplitRealize(node, body, state, walk, report);
+        if (profiler === undefined)
+          return constructionSplitRealize(node, body, state, walk, report);
+        profiler.record.counters.splits += 1;
+        return profiler.measure("split", node.name, "split", (): void =>
+          constructionSplitRealize(node, body, state, walk, report),
+        );
       case "port":
-        return constructionPortRealize(node, body, state, walk, report);
+        if (profiler === undefined)
+          return constructionPortRealize(node, body, state, walk, report);
+        profiler.record.counters.ports += 1;
+        return profiler.measure("port", node.name, "port", (): void =>
+          constructionPortRealize(node, body, state, walk, report),
+        );
       case "trim":
         return trim(node);
     }
@@ -657,41 +913,59 @@ export function realizeConstruction(
         const spec: IAutoMovieConstructionRealization.IFaceGrid | undefined =
           props.grid.get(face.surface.name);
         if (spec === undefined) continue;
-        const nextPhases: number[] =
-          spec.phases === undefined
-            ? face.phases
-            : resampleConstructionFacePhases(
-                face.phases,
-                face.surface.period,
-                spec.phases,
-                spec.phaseWindows,
-              );
-        const thinned: ReturnType<typeof thinConstructionFaceStations> =
-          thinConstructionFaceStations(
-            face.surface,
-            face.stations,
-            nextPhases,
-            spec,
-          );
-        if (thinned.warnings !== undefined)
-          for (const warning of thinned.warnings)
-            report(face.surface.name, "surface", warning.reason, [warning]);
-        if (!thinned.success) {
-          report(
-            face.surface.name,
-            "surface",
-            readGeometryFailureReason(thinned),
-            thinned.errors,
-          );
-          continue;
+        const activeSpec: IAutoMovieConstructionRealization.IFaceGrid = spec;
+        function resampleFace(): void {
+          const nextPhases: number[] =
+            activeSpec.phases === undefined
+              ? face.phases
+              : resampleConstructionFacePhases(
+                  face.phases,
+                  face.surface.period,
+                  activeSpec.phases,
+                  activeSpec.phaseWindows,
+                );
+          const thinned: ReturnType<typeof thinConstructionFaceStations> =
+            thinConstructionFaceStations(
+              face.surface,
+              face.stations,
+              nextPhases,
+              activeSpec,
+            );
+          if (thinned.warnings !== undefined)
+            for (const warning of thinned.warnings)
+              report(face.surface.name, "surface", warning.reason, [warning]);
+          if (!thinned.success) {
+            report(
+              face.surface.name,
+              "surface",
+              readGeometryFailureReason(thinned),
+              thinned.errors,
+            );
+            return;
+          }
+          face.phases = nextPhases;
+          face.stations = thinned.value;
+          if (profiler !== undefined) {
+            profiler.record.counters.gridFacesResampled += 1;
+            const entry = profiler.family(face.surface.name);
+            entry.phasesOut = nextPhases.length;
+            entry.stationsOut = thinned.value.length;
+          }
         }
-        face.phases = nextPhases;
-        face.stations = thinned.value;
+        if (profiler === undefined) resampleFace();
+        else
+          profiler.measure(
+            "grid.resample",
+            face.surface.name,
+            "face",
+            resampleFace,
+          );
       }
     }
-    const drawn: ReturnType<typeof AutoMovieCoreSolidBody.draw> = AutoMovieCoreSolidBody.draw(
-      body,
-    );
+    const drawn: ReturnType<typeof AutoMovieCoreSolidBody.draw> =
+      profiler === undefined
+        ? AutoMovieCoreSolidBody.draw(body)
+        : solidBodyDraw(body, profiler);
     if (drawn.warnings !== undefined)
       for (const warning of drawn.warnings)
         report(warning.face, "face triangulation", warning.reason, [warning]);
@@ -699,149 +973,176 @@ export function realizeConstruction(
       for (const error of drawn.errors)
         report(error.face, "face triangulation", error.reason, [error]);
     const open: IAutoMovieSolidMesh.IOpen[][] = drawn.value;
-    const skin: ReturnType<typeof closeConstructionSkin> =
-      closeConstructionSkin(body, state, open);
-    if (!skin.success)
-      report(construction.name, "skin", readGeometryFailureReason(skin), skin.errors);
-    if (skin.warnings !== undefined)
-      for (const warning of skin.warnings)
-        report(construction.name, "skin", warning.reason, [warning]);
-    constructionProfileSkin(body, state.profileEnds ?? [], open, report);
+    function closeSkin(): void {
+      const skin: ReturnType<typeof closeConstructionSkin> =
+        closeConstructionSkin(body, state, open);
+      if (!skin.success)
+        report(construction.name, "skin", readGeometryFailureReason(skin), skin.errors);
+      if (skin.warnings !== undefined)
+        for (const warning of skin.warnings)
+          report(construction.name, "skin", warning.reason, [warning]);
+      constructionProfileSkin(body, state.profileEnds ?? [], open, report);
+    }
+    if (profiler === undefined) closeSkin();
+    else profiler.measure("skin.close", construction.name, "construction", closeSkin);
 
     // The fills a split or a merge declares, and the construction's own fills about its datum points (`IAutoMovieConstruction.fills`), once
     // every face is drawn and closed, so each region reads the whole skin round it. A region about a surface (a merge's blend) starts from
     // every vertex that surface owns; a datum's disc is centred on the skin vertex nearest it.
     // Vertices bucketed by owner in one pass, ascending within each bucket, so
     // every surface region reads its own list instead of rescanning the skin.
-    let owned: number[][] | undefined;
-    const regions: IRealizeConstructionRegion[] = (state.fairs ?? [])
-      .map(
-        (
-          fair: NonNullable<
-            IAutoMovieConstructionState.IState["fairs"]
-          >[number],
-        ): IRealizeConstructionRegion => {
-          if (fair.surface === undefined)
-            return { vertices: fair.vertices ?? [], radius: fair.radius };
-          const owner: number = AutoMovieCoreSolidMeshWrite.owner(
-            body.mesh,
-            fair.surface,
-          );
-          if (owned === undefined) {
-            owned = [];
-            for (
-              let v: number = 0;
-              3 * v < body.mesh.positions.length;
-              ++v
-            ) {
-              const at: number = body.mesh.coordinates[3 * v]!;
-              (owned[at] ??= []).push(v);
+    function prepareFairRegions(): IRealizeConstructionRegion[] {
+      let owned: number[][] | undefined;
+      const list: IRealizeConstructionRegion[] = (state.fairs ?? [])
+        .map(
+          (
+            fair: NonNullable<
+              IAutoMovieConstructionState.IState["fairs"]
+            >[number],
+          ): IRealizeConstructionRegion => {
+            if (fair.surface === undefined)
+              return { vertices: fair.vertices ?? [], radius: fair.radius };
+            const owner: number = AutoMovieCoreSolidMeshWrite.owner(
+              body.mesh,
+              fair.surface,
+            );
+            if (owned === undefined) {
+              owned = [];
+              for (
+                let v: number = 0;
+                3 * v < body.mesh.positions.length;
+                ++v
+              ) {
+                const at: number = body.mesh.coordinates[3 * v]!;
+                (owned[at] ??= []).push(v);
+              }
             }
-          }
-          return { vertices: owned[owner] ?? [], radius: fair.radius };
-        },
-      )
-      .filter(
-        (fair: IRealizeConstructionRegion): boolean => fair.vertices.length > 0,
-      );
-    for (const [k, fill] of (construction.fills ?? []).entries()) {
-      const radius: number = fill.radius * CONSTRUCTION_VIEWS_SCALE;
-      if (radius <= 0) {
-        report(
-          construction.name,
-          "fill",
-          `fill ${k}: its radius is not positive`,
+            return { vertices: owned[owner] ?? [], radius: fair.radius };
+          },
+        )
+        .filter(
+          (fair: IRealizeConstructionRegion): boolean => fair.vertices.length > 0,
         );
-        continue;
-      }
-      let point: AutoMovieVector3Tuple;
-      if ("point" in fill) {
-        point = [
-          fill.point[0] * CONSTRUCTION_VIEWS_SCALE,
-          fill.point[1] * CONSTRUCTION_VIEWS_SCALE,
-          fill.point[2] * CONSTRUCTION_VIEWS_SCALE,
-        ];
-      } else {
-        const { face, stationShare, phase }: typeof fill.anchor = fill.anchor;
-        const index: number | undefined = state.faces.get(face);
-        const surface: IAutoMovieSolidSurface | undefined =
-          index === undefined ? undefined : body.faces[index]?.surface;
-        if (
-          surface?.domain === undefined ||
-          stationShare < 0 ||
-          stationShare > 1
-        ) {
+      for (const [k, fill] of (construction.fills ?? []).entries()) {
+        const radius: number = fill.radius * CONSTRUCTION_VIEWS_SCALE;
+        if (radius <= 0) {
           report(
             construction.name,
             "fill",
-            `fill ${k}: invalid anchor on ${face}`,
+            `fill ${k}: its radius is not positive`,
           );
           continue;
         }
-        const [start, end]: [number, number] = surface.domain;
-        const station: number =
-          stationShare === 1 ? end : start + stationShare * (end - start);
-        if (surface.point !== undefined) {
-          const sampled: ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =
-            surface.point(station, phase);
-          if (sampled.warnings !== undefined)
-            for (const warning of sampled.warnings)
-              report(construction.name, "fill", warning.reason, [warning]);
-          if (!sampled.success) {
-            report(
-              construction.name,
-              "fill",
-              readGeometryFailureReason(sampled),
-              sampled.errors,
-            );
-            continue;
-          }
-          point = sampled.value;
+        let point: AutoMovieVector3Tuple;
+        if ("point" in fill) {
+          point = [
+            fill.point[0] * CONSTRUCTION_VIEWS_SCALE,
+            fill.point[1] * CONSTRUCTION_VIEWS_SCALE,
+            fill.point[2] * CONSTRUCTION_VIEWS_SCALE,
+          ];
         } else {
-          const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
-            station,
-            phase,
-          );
-          if (sampled.warnings !== undefined)
-            for (const warning of sampled.warnings)
-              report(construction.name, "fill", warning.reason, [warning]);
-          if (!sampled.success) {
+          const { face, stationShare, phase }: typeof fill.anchor = fill.anchor;
+          const index: number | undefined = state.faces.get(face);
+          const surface: IAutoMovieSolidSurface | undefined =
+            index === undefined ? undefined : body.faces[index]?.surface;
+          if (
+            surface?.domain === undefined ||
+            stationShare < 0 ||
+            stationShare > 1
+          ) {
             report(
               construction.name,
               "fill",
-              readGeometryFailureReason(sampled),
-              sampled.errors,
+              `fill ${k}: invalid anchor on ${face}`,
             );
             continue;
           }
-          point = sampled.value.p;
+          const [start, end]: [number, number] = surface.domain;
+          const station: number =
+            stationShare === 1 ? end : start + stationShare * (end - start);
+          if (surface.point !== undefined) {
+            const sampled: ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =
+              surface.point(station, phase);
+            if (sampled.warnings !== undefined)
+              for (const warning of sampled.warnings)
+                report(construction.name, "fill", warning.reason, [warning]);
+            if (!sampled.success) {
+              report(
+                construction.name,
+                "fill",
+                readGeometryFailureReason(sampled),
+                sampled.errors,
+              );
+              continue;
+            }
+            point = sampled.value;
+          } else {
+            const sampled: ReturnType<IAutoMovieSolidSurface["jet"]> = surface.jet(
+              station,
+              phase,
+            );
+            if (sampled.warnings !== undefined)
+              for (const warning of sampled.warnings)
+                report(construction.name, "fill", warning.reason, [warning]);
+            if (!sampled.success) {
+              report(
+                construction.name,
+                "fill",
+                readGeometryFailureReason(sampled),
+                sampled.errors,
+              );
+              continue;
+            }
+            point = sampled.value.p;
+          }
         }
+        const positions: number[] = body.mesh.positions;
+        let nearest: number = -1;
+        let distance: number = Infinity;
+        for (let v: number = 0; 3 * v < positions.length; v++) {
+          const d: number = Math.hypot(
+            positions[3 * v]! - point[0],
+            positions[3 * v + 1]! - point[1],
+            positions[3 * v + 2]! - point[2],
+          );
+          if (d < distance) [nearest, distance] = [v, d];
+        }
+        if (distance > radius) {
+          report(
+            construction.name,
+            "fill",
+            `fill ${k}: no skin vertex lies within its radius of its point (nearest ${distance / CONSTRUCTION_VIEWS_SCALE} m)`,
+          );
+          continue;
+        }
+        list.push({ vertices: [nearest], radius });
       }
-      const positions: number[] = body.mesh.positions;
-      let nearest: number = -1;
-      let distance: number = Infinity;
-      for (let v: number = 0; 3 * v < positions.length; v++) {
-        const d: number = Math.hypot(
-          positions[3 * v]! - point[0],
-          positions[3 * v + 1]! - point[1],
-          positions[3 * v + 2]! - point[2],
-        );
-        if (d < distance) [nearest, distance] = [v, d];
-      }
-      if (distance > radius) {
-        report(
-          construction.name,
-          "fill",
-          `fill ${k}: no skin vertex lies within its radius of its point (nearest ${distance / CONSTRUCTION_VIEWS_SCALE} m)`,
-        );
-        continue;
-      }
-      regions.push({ vertices: [nearest], radius });
+      return list;
     }
-    const faired: ReturnType<typeof fairSolidMesh> = fairSolidMesh(
-      body.mesh,
-      regions,
-    );
+    const regions: IRealizeConstructionRegion[] =
+      profiler === undefined
+        ? prepareFairRegions()
+        : profiler.measure(
+            "fair.prepare",
+            construction.name,
+            "construction",
+            prepareFairRegions,
+          );
+    const faired: ReturnType<typeof fairSolidMesh> =
+      profiler === undefined
+        ? fairSolidMesh(body.mesh, regions)
+        : ((): ReturnType<typeof fairSolidMesh> => {
+            profiler.record.counters.fairRegions += regions.length;
+            return profiler.measure(
+              "fair.solve",
+              construction.name,
+              "construction",
+              (): ReturnType<typeof fairSolidMesh> =>
+                fairSolidMesh(body.mesh, regions),
+            );
+          })();
+    if (profiler !== undefined && faired.success)
+      profiler.record.counters.fairVerticesMoved += faired.value;
     if (faired.warnings !== undefined)
       for (const warning of faired.warnings)
         report(construction.name, "fill", warning.reason, [warning]);
@@ -850,7 +1151,16 @@ export function realizeConstruction(
         report(construction.name, "fill", error.reason, [error]);
   }
   const published: IAutoMovieSolidBody.IPublished =
-    AutoMovieCoreSolidBody.publish(body);
+    profiler === undefined
+      ? AutoMovieCoreSolidBody.publish(body)
+      : profiler.measure(
+          "body.publish",
+          construction.name,
+          "construction",
+          (): IAutoMovieSolidBody.IPublished => AutoMovieCoreSolidBody.publish(body),
+        );
+  if (profiler !== undefined)
+    profiler.record.counters.faces = body.faces.length;
 
   /**
    * Shared result fields in their original order, before either mesh variant.
@@ -877,11 +1187,35 @@ export function realizeConstruction(
     trims: state.trims,
     body: published,
   };
-  return withSkin
-    ? {
-        ...records,
-        mesh: meshConstructionSkin(body),
-        diagnostics: state.diagnostics,
-      }
-    : { ...records, mesh: null, diagnostics: state.diagnostics };
+  if (!withSkin)
+    return { ...records, mesh: null, diagnostics: state.diagnostics };
+  const emitted: IAutoMovieConstructionRealization.IMesh =
+    profiler === undefined
+      ? meshConstructionSkin(body)
+      : profiler.measure(
+          "skin.emit",
+          construction.name,
+          "construction",
+          (): IAutoMovieConstructionRealization.IMesh =>
+            meshConstructionSkin(body),
+        );
+  if (profiler !== undefined) {
+    profiler.record.counters.verticesTotal = emitted.positions.length / 3;
+    profiler.record.counters.trianglesTotal = emitted.indices.length / 3;
+  }
+  return {
+    ...records,
+    mesh: emitted,
+    diagnostics: state.diagnostics,
+  };
+  }
+
+  return profiler === undefined
+    ? execute()
+    : profiler.measure(
+        "realize.overhead",
+        construction.name,
+        "construction",
+        execute,
+      );
 }

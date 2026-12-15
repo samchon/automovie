@@ -25,6 +25,7 @@ import { solidMeshWriteOwner } from "../solid-mesh/solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "../solid-mesh/solidMeshWriteVertex";
 import { solidClipRail } from "../solid-rail/solidClipRail";
 import { solidClipTrim } from "../solid-rail/solidClipTrim";
+import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import type { IPreparedSolidBodyBand } from "./IPreparedSolidBodyBand";
 import { solidBodyMergeAtlas } from "./solidBodyMergeAtlas";
 import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
@@ -32,7 +33,10 @@ import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
 export function solidBodyMergeMerge(
   body: IAutoMovieSolidBody.IBody,
   input: IAutoMovieSolidBody.IMerge,
+  profiler?: IRealizationProfiler,
 ): IAutoMovieResult<IAutoMovieSolidBody.IMerged, IAutoMovieGeometryError> {
+  const op: "merge" | "diff" = input.kind === "merge" ? "merge" : "diff";
+  const owner: string = input.name;
   /*
    * Diagnostics retained in their original production order.
    */
@@ -47,10 +51,22 @@ export function solidBodyMergeMerge(
   /*
    * Cycle copies isolate rollback from in-place clipping.
    */
-  const cycles: IAutoMovieSolidCycle.ICycle[][] = body.faces.map(
-    (f: IAutoMovieSolidBody.IFace): IAutoMovieSolidCycle.ICycle[] =>
-      f.cycles.map(solidCycleCopy),
-  );
+  const cycles: IAutoMovieSolidCycle.ICycle[][] =
+    profiler === undefined
+      ? body.faces.map(
+          (f: IAutoMovieSolidBody.IFace): IAutoMovieSolidCycle.ICycle[] =>
+            f.cycles.map(solidCycleCopy),
+        )
+      : profiler.measure(
+          `${op}.rollbackCopy`,
+          owner,
+          op,
+          (): IAutoMovieSolidCycle.ICycle[][] =>
+            body.faces.map(
+              (f: IAutoMovieSolidBody.IFace): IAutoMovieSolidCycle.ICycle[] =>
+                f.cycles.map(solidCycleCopy),
+            ),
+        );
 
   /*
    * Scalar-array and owner populations, rather than vertex counts.
@@ -124,7 +140,15 @@ export function solidBodyMergeMerge(
   const {
     atlas: host,
     index,
-  }: IAutoMovieSolidBody.IAtlasResult = solidBodyMergeAtlas(body, known);
+  }: IAutoMovieSolidBody.IAtlasResult =
+    profiler === undefined
+      ? solidBodyMergeAtlas(body, known)
+      : profiler.measure(
+          `${op}.atlas`,
+          owner,
+          op,
+          (): IAutoMovieSolidBody.IAtlasResult => solidBodyMergeAtlas(body, known),
+        );
 
   /*
    * Existing merge/diff result before a new body face is appended.
@@ -134,9 +158,10 @@ export function solidBodyMergeMerge(
     part: partSurface,
     host: { type: "atlas", atlas: host },
   };
-  const created: IAutoMovieSolidJoin.IResult = (
-    input.kind === "merge" ? solidMergeCreate : solidDiffCreate
-  )(joinInput);
+  const created: IAutoMovieSolidJoin.IResult =
+    input.kind === "merge"
+      ? solidMergeCreate(joinInput, profiler, owner)
+      : solidDiffCreate(joinInput, profiler, owner);
   diagnostics.push(...created.diagnostics);
   if (created.join === null) {
     const finding = refuseGeometry(
@@ -187,7 +212,15 @@ export function solidBodyMergeMerge(
       ...(guide?.warnings === undefined ? {} : { warnings: guide.warnings }),
     };
   }
-  const prepared = prepareBand(join);
+  const prepared =
+    profiler === undefined
+      ? prepareBand(join)
+      : profiler.measure(
+          `${op}.blend`,
+          owner,
+          op,
+          (): ReturnType<typeof prepareBand> => prepareBand(join),
+        );
   if (!prepared.success) return fail("blend surface", readGeometryFailureReason(prepared), prepared);
   let band: IPreparedSolidBodyBand = prepared.value;
   // The co-normal repair can fold after the original column check. Try the
@@ -199,29 +232,74 @@ export function solidBodyMergeMerge(
     joinInput.parameter.lean === true &&
     band.carried?.minimumRows !== undefined
   ) {
-    const reversed = solidBodyMergeReverses(
-      band.guidedSurface,
-      band.blend.length,
-      band.rows,
-      input.count,
-    );
+    if (profiler !== undefined) profiler.record.counters.mergeReverseChecks += 1;
+    const reversed =
+      profiler === undefined
+        ? solidBodyMergeReverses(
+            band.guidedSurface,
+            band.blend.length,
+            band.rows,
+            input.count,
+          )
+        : profiler.measure(
+            `${op}.normals`,
+            owner,
+            op,
+            (): ReturnType<typeof solidBodyMergeReverses> =>
+              solidBodyMergeReverses(
+                band.guidedSurface,
+                band.blend.length,
+                band.rows,
+                input.count,
+              ),
+          );
     if (!reversed.success) return fail("blend surface", readGeometryFailureReason(reversed), reversed);
     if (reversed.value) {
+      if (profiler !== undefined)
+        profiler.record.counters.mergeReverseRetries += 1;
       const projected: IAutoMovieSolidJoin.IResult = solidJoinCreate(
         { ...joinInput, curve: join.curve },
         "outside",
         true,
+        profiler,
+        owner,
+        op,
       );
       if (projected.join !== null) {
-        const next = prepareBand(projected.join);
+        const next =
+          profiler === undefined
+            ? prepareBand(projected.join)
+            : profiler.measure(
+                `${op}.blend`,
+                owner,
+                op,
+                (): ReturnType<typeof prepareBand> =>
+                  prepareBand(projected.join!),
+              );
         if (next.success) {
           const alternative = next.value;
-          const folded = solidBodyMergeReverses(
-            alternative.guidedSurface,
-            alternative.blend.length,
-            alternative.rows,
-            input.count,
-          );
+          if (profiler !== undefined)
+            profiler.record.counters.mergeReverseChecks += 1;
+          const folded =
+            profiler === undefined
+              ? solidBodyMergeReverses(
+                  alternative.guidedSurface,
+                  alternative.blend.length,
+                  alternative.rows,
+                  input.count,
+                )
+              : profiler.measure(
+                  `${op}.normals`,
+                  owner,
+                  op,
+                  (): ReturnType<typeof solidBodyMergeReverses> =>
+                    solidBodyMergeReverses(
+                      alternative.guidedSurface,
+                      alternative.blend.length,
+                      alternative.rows,
+                      input.count,
+                    ),
+                );
           if (folded.success && !folded.value) {
             join = projected.join;
             band = alternative;
@@ -271,7 +349,15 @@ export function solidBodyMergeMerge(
    * Host rail including existing cross-face bisection observations.
    */
   const railResult: IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError, null> =
-    solidClipRail(body, join, blend, index, input.count);
+    profiler === undefined
+      ? solidClipRail(body, join, blend, index, input.count)
+      : profiler.measure(
+          `${op}.clipRail`,
+          owner,
+          op,
+          (): IAutoMovieResult<IAutoMovieSolidClip.IRailPoint[], IAutoMovieGeometryError, null> =>
+            solidClipRail(body, join, blend, index, input.count),
+        );
   if (!railResult.success)
     return fail(
       "rails",
@@ -289,13 +375,45 @@ export function solidBodyMergeMerge(
    * One evaluated part-rail vertex for each original column.
    */
   const partVertices: number[] = [];
-  for (const c of blend.part.chart) {
-    const jet = partSurface.jet(c[0], c[1]);
-    if (!jet.success) return fail("part rail", readGeometryFailureReason(jet), jet);
-    partVertices.push(
-      solidMeshWriteVertex(body.mesh, jet.value.p, partOwner, c[0], c[1]),
+  const sampledPartRail: IAutoMovieResult<null, IAutoMovieGeometryError, null> =
+    profiler === undefined
+      ? ((): IAutoMovieResult<null, IAutoMovieGeometryError, null> => {
+          for (const c of blend.part.chart) {
+            const jet = partSurface.jet(c[0], c[1]);
+            if (!jet.success) return jet;
+            partVertices.push(
+              solidMeshWriteVertex(body.mesh, jet.value.p, partOwner, c[0], c[1]),
+            );
+          }
+          return { success: true, value: null };
+        })()
+      : profiler.measure(
+          `${op}.clipRail`,
+          owner,
+          op,
+          (): IAutoMovieResult<null, IAutoMovieGeometryError, null> => {
+            for (const c of blend.part.chart) {
+              const jet = partSurface.jet(c[0], c[1]);
+              if (!jet.success) return jet;
+              partVertices.push(
+                solidMeshWriteVertex(
+                  body.mesh,
+                  jet.value.p,
+                  partOwner,
+                  c[0],
+                  c[1],
+                ),
+              );
+            }
+            return { success: true, value: null };
+          },
+        );
+  if (!sampledPartRail.success)
+    return fail(
+      "part rail",
+      readGeometryFailureReason(sampledPartRail),
+      sampledPartRail,
     );
-  }
 
   /*
    * Original uniform column phase, radians.
@@ -386,13 +504,28 @@ export function solidBodyMergeMerge(
   /*
    * Existing clipping reason that triggers the returned-failure rollback.
    */
-  const clipped: IAutoMovieResult<null, IAutoMovieGeometryError, null> = solidClipTrim(
-    body,
-    rail,
-    blendFace,
-    blend.host.kind,
-    carried?.start.owner,
-  );
+  const clipped: IAutoMovieResult<null, IAutoMovieGeometryError, null> =
+    profiler === undefined
+      ? solidClipTrim(
+          body,
+          rail,
+          blendFace,
+          blend.host.kind,
+          carried?.start.owner,
+        )
+      : profiler.measure(
+          `${op}.trim`,
+          owner,
+          op,
+          (): IAutoMovieResult<null, IAutoMovieGeometryError, null> =>
+            solidClipTrim(
+              body,
+              rail,
+              blendFace,
+              blend.host.kind,
+              carried?.start.owner,
+            ),
+        );
   if (!clipped.success) return fail("trim", readGeometryFailureReason(clipped), clipped);
   const published: IAutoMovieSolidBlendChain.IBlend =
     guidedSurface === blendSurface

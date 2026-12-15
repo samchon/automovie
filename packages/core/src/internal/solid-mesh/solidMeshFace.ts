@@ -13,6 +13,7 @@ import type {
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { gridSolidMesh } from "../solid-chart-mesh/gridSolidMesh";
 import { openSolidMesh } from "../solid-chart-mesh/openSolidMesh";
+import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidMeshIncidence } from "./solidMeshIncidence";
 import { solidMeshMembership } from "./solidMeshMembership";
 import { solidMeshPlanTriangulate } from "./solidMeshPlanTriangulate";
@@ -23,10 +24,20 @@ import { solidMeshWriteVertex } from "./solidMeshWriteVertex";
 export function solidMeshFace(
   mesh: IAutoMovieSolidMesh.IMesh,
   input: IAutoMovieSolidMesh.IFace,
+  profiler?: IRealizationProfiler,
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[], IAutoMovieGeometryError | IAutoMovieSolidMeshPlan.IError, IAutoMovieSolidMesh.IOpen[] | null> {
-  const path: string = `surfaces.${input.surface.name}`;
+  const faceName: string = input.surface.name;
+  const path: string = `surfaces.${faceName}`;
   const grid: IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> =
-    gridSolidMesh(mesh, input);
+    profiler === undefined
+      ? gridSolidMesh(mesh, input)
+      : profiler.measure(
+          "mesh.grid",
+          faceName,
+          "face",
+          (): IAutoMovieResult<IAutoMovieGridSolidMeshGrid | null, IAutoMovieGeometryError, null> =>
+            gridSolidMesh(mesh, input),
+        );
   if (!grid.success) return grid;
   if (grid.value === null) return { success: true, value: [] };
   // Bound after the empty-face return, so the hoisted readers below see a
@@ -44,8 +55,17 @@ export function solidMeshFace(
   }
   for (const id of prepared.interior) active.set(id, prepared.chart.get(id)!);
   const [{ occupied, directed }, largest]: ReturnType<typeof solidMeshIncidence> =
-    solidMeshIncidence(mesh);
+    profiler === undefined
+      ? solidMeshIncidence(mesh)
+      : profiler.measure(
+          "mesh.incidence",
+          faceName,
+          "face",
+          (): ReturnType<typeof solidMeshIncidence> => solidMeshIncidence(mesh),
+        );
 
+  if (profiler !== undefined)
+    profiler.record.counters.meshPlanTriangulateCalls += 1;
   const planned: IAutoMovieSolidMeshPlan.IResult =
     solidMeshPlanTriangulate(
       active,
@@ -56,6 +76,8 @@ export function solidMeshFace(
       occupied,
       prepared.metric,
       prepared.local,
+      profiler,
+      faceName,
     );
   // A triangle that left the kept partition names the probe the predicate
   // refused, so the refusal reports the source membership there.
@@ -117,16 +139,33 @@ export function solidMeshFace(
     }
   }
   const opening: IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> =
-    openSolidMesh(
-      prepared.chart,
-      triangles,
-      plan.constraints,
-      prepared.trim.length,
-      prepared.domain.length,
-      input.stations[0]!,
-      input.stations[input.stations.length - 1]!,
-      input.surface.period,
-    );
+    profiler === undefined
+      ? openSolidMesh(
+          prepared.chart,
+          triangles,
+          plan.constraints,
+          prepared.trim.length,
+          prepared.domain.length,
+          input.stations[0]!,
+          input.stations[input.stations.length - 1]!,
+          input.surface.period,
+        )
+      : profiler.measure(
+          "mesh.open",
+          faceName,
+          "face",
+          (): IAutoMovieResult<IAutoMovieOpenSolidMeshResult, IAutoMovieGeometryError, null> =>
+            openSolidMesh(
+              prepared.chart,
+              triangles,
+              plan.constraints,
+              prepared.trim.length,
+              prepared.domain.length,
+              input.stations[0]!,
+              input.stations[input.stations.length - 1]!,
+              input.surface.period,
+            ),
+        );
   if (!opening.success) return opening;
   const opened: IAutoMovieOpenSolidMeshResult = opening.value;
 

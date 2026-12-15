@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSplineCurve } from "../../geometry/AutoMovieCoreSplineCurve";
+import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
 import { SOLID_JOIN_CLAMP_LEAST } from "./SOLID_JOIN_CLAMP_LEAST";
 import { SOLID_JOIN_CLAMP_SHRINK } from "./SOLID_JOIN_CLAMP_SHRINK";
@@ -13,11 +14,33 @@ import { SOLID_JOIN_CLAMP_STEPS } from "./SOLID_JOIN_CLAMP_STEPS";
 export function solidJoinClampCreate(
   input: IAutoMovieSolidJoin.IInput,
   compose: (input: IAutoMovieSolidJoin.IInput) => IAutoMovieSolidJoin.IResult,
+  profiler?: IRealizationProfiler,
+  family?: string,
+  op: "merge" | "diff" = "merge",
 ): IAutoMovieSolidJoin.IResult {
+  const hostName: string =
+    "type" in input.host
+      ? input.host.type === "atlas"
+        ? input.host.atlas.name
+        : input.host.surface.name
+      : input.host.name;
+  const owner: string = family ?? `${input.part.name}.${hostName}`;
   const traced: IAutoMovieSolidIntersection.IResult =
     input.curve !== undefined
       ? { curve: input.curve, diagnostics: [] }
-      : solidIntersectionTrace(input);
+      : profiler === undefined
+        ? solidIntersectionTrace(input)
+        : ((): IAutoMovieSolidIntersection.IResult => {
+            profiler.record.counters.traceCalls += 1;
+            profiler.family(owner, op).traceCalls += 1;
+            return profiler.measure(
+              `${op}.trace`,
+              owner,
+              op,
+              (): IAutoMovieSolidIntersection.IResult =>
+                solidIntersectionTrace(input),
+            );
+          })();
   const curve: IAutoMovieSolidIntersection.ICurve | null = traced.curve;
   const width: IAutoMovieSolidJoin.IPartWidth = input.width.part;
   const part: ((t: number) => number) | null =
@@ -35,6 +58,10 @@ export function solidJoinClampCreate(
   for (let step: number = 0; step < SOLID_JOIN_CLAMP_STEPS && result.join === null; ++step) {
     const faults: number[] = result.faults ?? [];
     if (faults.length === 0) return result;
+    if (profiler !== undefined) {
+      profiler.record.counters.clampSteps += 1;
+      profiler.family(owner, op).clampSteps += 1;
+    }
     const cut: number[] = new Array<number>(n).fill(1);
     for (const f of faults)
       for (let k: number = -reach; k <= reach; ++k) {

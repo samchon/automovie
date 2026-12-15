@@ -18,6 +18,7 @@ import { solidRailExplain } from "../solid-rail/solidRailExplain";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
+import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import type { ISolidJoinCreateWidthsResult } from "./ISolidJoinCreateWidthsResult";
 import { SOLID_JOIN_FOLD_SHARES } from "./SOLID_JOIN_FOLD_SHARES";
 import { solidJoinRibbons } from "./solidJoinRibbons";
@@ -27,11 +28,33 @@ export function solidJoinCompose(
   input: IAutoMovieSolidJoin.IInput,
   keep: IAutoMovieSolidRail.Keep,
   projectLeanAtRail: boolean,
+  profiler?: IRealizationProfiler,
+  family?: string,
+  op: "merge" | "diff" = keep === "outside" ? "merge" : "diff",
 ): IAutoMovieSolidJoin.IResult {
+  const hostName: string =
+    "type" in input.host
+      ? input.host.type === "atlas"
+        ? input.host.atlas.name
+        : input.host.surface.name
+      : input.host.name;
+  const owner: string = family ?? `${input.part.name}.${hostName}`;
   const traced: IAutoMovieSolidIntersection.IResult =
     input.curve !== undefined
       ? { curve: input.curve, diagnostics: [] }
-      : solidIntersectionTrace(input);
+      : profiler === undefined
+        ? solidIntersectionTrace(input)
+        : ((): IAutoMovieSolidIntersection.IResult => {
+            profiler.record.counters.traceCalls += 1;
+            profiler.family(owner, op).traceCalls += 1;
+            return profiler.measure(
+              `${op}.trace`,
+              owner,
+              op,
+              (): IAutoMovieSolidIntersection.IResult =>
+                solidIntersectionTrace(input),
+            );
+          })();
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
     ...traced.diagnostics,
   ];
@@ -91,7 +114,13 @@ export function solidJoinCompose(
     t: number,
   ) => {
     const known = explanations.get(t);
-    if (known !== undefined) return known;
+    if (known !== undefined) {
+      if (profiler !== undefined) {
+        profiler.record.counters.railExplainCacheHits += 1;
+        profiler.family(owner, op).railExplainCacheHits += 1;
+      }
+      return known;
+    }
     const p: IAutoMovieSolidIntersection.IPoint | null = curve.at(t);
     if (p === null) {
       explanations.set(t, null);
@@ -108,7 +137,7 @@ export function solidJoinCompose(
       };
     } else if (sides?.value === null) {
       result = { rail: null, refusal: "the loop has no kept direction", quantities: {} };
-    } else {
+    } else if (profiler === undefined) {
       result = solidRailExplain(
         input.part,
         host,
@@ -120,6 +149,34 @@ export function solidJoinCompose(
         sides?.value,
         input.width.lean?.(t),
         projectLeanAtRail,
+      );
+    } else {
+      const inNormal: boolean = profiler.inNormalCheck;
+      profiler.record.counters.railExplainCalls += 1;
+      const entry = profiler.family(owner, op);
+      entry.railExplainCalls += 1;
+      if (inNormal) {
+        profiler.record.counters.normalCheckRailCalls += 1;
+        entry.normalCheckRailCalls += 1;
+      }
+      const toward: IAutoMovieSolidRail.IToward | undefined = sides?.value;
+      result = profiler.measure(
+        inNormal ? `${op}.normals.rail` : `${op}.rail`,
+        owner,
+        op,
+        (): IAutoMovieSolidRail.IExplanation =>
+          solidRailExplain(
+            input.part,
+            host,
+            p,
+            keep,
+            widthAt(t),
+            input.width.host(t),
+            mode,
+            toward,
+            input.width.lean?.(t),
+            projectLeanAtRail,
+          ),
       );
     }
     const warnings = sides?.warnings;
@@ -185,7 +242,26 @@ export function solidJoinCompose(
     if (!sampled.success) return sampled;
     const r = sampled.value;
     if (r === null) return { ...sampled, value: null };
-    const ribbons = solidJoinRibbons(input.part, host.faces[r.hostFace]!, r);
+    const ribbons =
+      profiler === undefined
+        ? solidJoinRibbons(input.part, host.faces[r.hostFace]!, r)
+        : ((): ReturnType<typeof solidJoinRibbons> => {
+            const inNormal: boolean = profiler.inNormalCheck;
+            profiler.record.counters.ribbonCalls += 1;
+            const entry = profiler.family(owner, op);
+            entry.ribbonCalls += 1;
+            if (inNormal) {
+              profiler.record.counters.normalCheckRibbonCalls += 1;
+              entry.normalCheckRibbonCalls += 1;
+            }
+            return profiler.measure(
+              inNormal ? `${op}.normals.ribbons` : `${op}.ribbons`,
+              owner,
+              op,
+              (): ReturnType<typeof solidJoinRibbons> =>
+                solidJoinRibbons(input.part, host.faces[r.hostFace]!, r),
+            );
+          })();
     return sampled.warnings === undefined
       ? ribbons
       : {
@@ -272,20 +348,41 @@ export function solidJoinCompose(
   const crossing: [number, number] | null =
     !single && input.clamp !== true
       ? null
-      : solidJoinCrossing(
-          columns.map(
-            (c: IAutoMovieSolidJoin.IColumn): [number, number] => c.rail.host,
-          ),
-          curve.winding === 0,
-          (a: number, b: number): boolean => {
-            const n: number = columns.length;
-            const face: number = columns[a]!.rail.hostFace;
-            return [a + 1, b, b + 1].every(
-              (k: number): boolean =>
-                columns[k % n]!.rail.hostFace === face,
-            );
-          },
-        );
+      : profiler === undefined
+        ? solidJoinCrossing(
+            columns.map(
+              (c: IAutoMovieSolidJoin.IColumn): [number, number] => c.rail.host,
+            ),
+            curve.winding === 0,
+            (a: number, b: number): boolean => {
+              const n: number = columns.length;
+              const face: number = columns[a]!.rail.hostFace;
+              return [a + 1, b, b + 1].every(
+                (k: number): boolean =>
+                  columns[k % n]!.rail.hostFace === face,
+              );
+            },
+          )
+        : profiler.measure(
+            `${op}.crossing`,
+            owner,
+            op,
+            (): [number, number] | null =>
+              solidJoinCrossing(
+                columns.map(
+                  (c: IAutoMovieSolidJoin.IColumn): [number, number] => c.rail.host,
+                ),
+                curve.winding === 0,
+                (a: number, b: number): boolean => {
+                  const n: number = columns.length;
+                  const face: number = columns[a]!.rail.hostFace;
+                  return [a + 1, b, b + 1].every(
+                    (k: number): boolean =>
+                      columns[k % n]!.rail.hostFace === face,
+                  );
+                },
+              ),
+          );
   if (crossing !== null)
     return fail(
       "simple rail",
@@ -295,13 +392,27 @@ export function solidJoinCompose(
   const parts: [number, number] | null =
     input.clamp !== true
       ? null
-      : solidJoinCrossing(
-          columns.map((c: IAutoMovieSolidJoin.IColumn): [number, number] => [
-            c.rail.s,
-            c.rail.phi,
-          ]),
-          false,
-        );
+      : profiler === undefined
+        ? solidJoinCrossing(
+            columns.map((c: IAutoMovieSolidJoin.IColumn): [number, number] => [
+              c.rail.s,
+              c.rail.phi,
+            ]),
+            false,
+          )
+        : profiler.measure(
+            `${op}.crossing`,
+            owner,
+            op,
+            (): [number, number] | null =>
+              solidJoinCrossing(
+                columns.map((c: IAutoMovieSolidJoin.IColumn): [number, number] => [
+                  c.rail.s,
+                  c.rail.phi,
+                ]),
+                false,
+              ),
+          );
   if (parts !== null)
     return fail(
       "simple rail",
@@ -310,16 +421,45 @@ export function solidJoinCompose(
     );
 
   // Preserve the sampled predicate while reporting its already read operands.
+  /** Run one normal check under the profiler's `normals` scope when active. */
+  function checkNormals(
+    subset: readonly IAutoMovieSolidJoin.IColumn[],
+  ): ReturnType<typeof solidJoinNormalCheck> {
+    if (profiler === undefined)
+      return solidJoinNormalCheck(
+        subset,
+        column,
+        period,
+        curve,
+        SOLID_JOIN_FOLD_SHARES,
+        keep,
+        mode,
+      );
+    profiler.record.counters.normalCheckCalls += 1;
+    const previousNormal: boolean = profiler.inNormalCheck;
+    profiler.inNormalCheck = true;
+    try {
+      return profiler.measure(
+        `${op}.normals`,
+        owner,
+        op,
+        (): ReturnType<typeof solidJoinNormalCheck> =>
+          solidJoinNormalCheck(
+            subset,
+            column,
+            period,
+            curve,
+            SOLID_JOIN_FOLD_SHARES,
+            keep,
+            mode,
+          ),
+      );
+    } finally {
+      profiler.inNormalCheck = previousNormal;
+    }
+  }
   const normalCheck: ReturnType<typeof solidJoinNormalCheck> =
-    solidJoinNormalCheck(
-      columns,
-      column,
-      period,
-      curve,
-      SOLID_JOIN_FOLD_SHARES,
-      keep,
-      mode,
-    );
+    checkNormals(columns);
   if (normalCheck !== null)
     return fail(
       normalCheck.contract,
@@ -327,17 +467,7 @@ export function solidJoinCompose(
       input.clamp === true
         ? columns.flatMap(
             (c: IAutoMovieSolidJoin.IColumn, k: number): number[] =>
-              solidJoinNormalCheck(
-                [c],
-                column,
-                period,
-                curve,
-                SOLID_JOIN_FOLD_SHARES,
-                keep,
-                mode,
-              ) === null
-                ? []
-                : [k],
+              checkNormals([c]) === null ? [] : [k],
           )
         : [],
       normalCheck.findings,

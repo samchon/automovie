@@ -5,15 +5,21 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
+import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidMeshFace } from "../solid-mesh/solidMeshFace";
 
 export function solidBodyDraw(
   body: IAutoMovieSolidBody.IBody,
+  profiler?: IRealizationProfiler,
 ): IAutoMovieResult<IAutoMovieSolidMesh.IOpen[][], IAutoMovieSolidMesh.IDrawError> {
   const open: IAutoMovieSolidMesh.IOpen[][] = [];
   const errors: IAutoMovieSolidMesh.IDrawError[] = [];
   for (const f of body.faces) {
-    const result = solidMeshFace(body.mesh, {
+    const verticesBefore: number =
+      profiler === undefined ? 0 : body.mesh.positions.length / 3;
+    const trianglesBefore: number =
+      profiler === undefined ? 0 : body.mesh.indices.length / 3;
+    const faceInput: IAutoMovieSolidMesh.IFace = {
       surface: f.surface,
       stations: f.stations,
       phases: f.phases,
@@ -26,7 +32,28 @@ export function solidBodyDraw(
         }),
       ),
       inverted: f.inverted,
-    });
+    };
+    const result =
+      profiler === undefined
+        ? solidMeshFace(body.mesh, faceInput)
+        : profiler.measure(
+            "mesh.draw",
+            f.surface.name,
+            "face",
+            (): ReturnType<typeof solidMeshFace> =>
+              solidMeshFace(body.mesh, faceInput, profiler),
+          );
+    if (profiler !== undefined) {
+      profiler.record.counters.meshFacesDrawn += 1;
+      const entry = profiler.family(f.surface.name);
+      entry.cycles = f.cycles.length;
+      if (entry.stationsIn === 0) entry.stationsIn = f.stations.length;
+      if (entry.stationsOut === 0) entry.stationsOut = f.stations.length;
+      if (entry.phasesIn === 0) entry.phasesIn = f.phases.length;
+      if (entry.phasesOut === 0) entry.phasesOut = f.phases.length;
+      entry.verticesAdded += body.mesh.positions.length / 3 - verticesBefore;
+      entry.trianglesEmitted += body.mesh.indices.length / 3 - trianglesBefore;
+    }
     open.push(result.value ?? []);
     if (!result.success)
         for (const error of result.errors)
