@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPhases,
@@ -208,6 +209,83 @@ describe("preparePackedHumanDisplay", () => {
           assert.equal(track.values[rootBase + 7], root.rotation.w);
         }
       }
+    }
+  });
+
+  test("prepares one bone demand per body and order across performers and keeps their rows apart", async () => {
+    const original: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const demands: Map<string, number> = new Map();
+    const body: IAutoMovieMotionHumanBody = {
+      ...original,
+      poseResolution: {
+        ...original.poseResolution,
+        prepareBones(requested: readonly AutoMovieHumanoidBone[]) {
+          const key: string = requested.join(",");
+          demands.set(key, (demands.get(key) ?? 0) + 1);
+          return original.poseResolution.prepareBones(requested);
+        },
+      },
+    };
+    const stand: IAutoMovieMotionHumanPlaying = {
+      name: "stand",
+      params: {},
+      template(context: IAutoMovieMotionHumanActionContext) {
+        const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "held"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
+          phases: [{ name: "held", length: 1, fixed: true, event: false }],
+        }));
+        return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+          phases,
+          base: AutoMovieMotionHumanBase.entered(context, { phases }),
+          parts: [],
+        }));
+      },
+    };
+    const state = new HumanPerformanceState({
+      seed: "packed-display-shared-demand",
+      performers: (["near", "far"] as const).map((subject, i): IAutoMovieMotionHumanPerformer => ({
+        subject,
+        body,
+        at: { x: 3 * i, y: 0, z: 0 },
+        yaw: 0,
+        proficiency: { type: "level", level: "trained" },
+      })),
+      composition: {
+        type: "parallel",
+        parts: [
+          AutoMovieMotionHumanChain.subject("near").play(stand).node,
+          AutoMovieMotionHumanChain.subject("far").play(stand).node,
+        ],
+      },
+    });
+    const hands: readonly AutoMovieHumanoidBone[] = ["rightHand", "leftFoot", "hips"];
+    const head: readonly AutoMovieHumanoidBone[] = ["head", "leftHand"];
+    const demand = { rate: 24, start: 0, frames: 4 } as const;
+    demands.clear();
+    const shared: IPackedHumanDisplay = requireMotionValue(preparePackedHumanDisplay(state, state.end, {
+      ...demand,
+      people: [
+        { subject: "near", order: hands },
+        { subject: "far", order: hands },
+        { subject: "near", order: head },
+      ],
+    }));
+    // Each distinct order is bound once for the shared body, whatever the
+    // number of rows reading it.
+    assert.equal(demands.get(hands.join(",")), 1);
+    assert.equal(demands.get(head.join(",")), 1);
+    const alone: IPackedHumanDisplay = requireMotionValue(preparePackedHumanDisplay(state, state.end, {
+      ...demand,
+      people: [{ subject: "far", order: hands }],
+    }));
+    assert.equal(demands.get(hands.join(",")), 2);
+    assert.deepEqual([...shared.tracks[1]!.values], [...alone.tracks[0]!.values]);
+    // The performers stand 3 m apart, so the shared reader keeps their hips
+    // apart; their own sway moves each by centimetres at most.
+    const hips: number = 2 * PACKED_HUMAN_DISPLAY_STRIDE;
+    for (let f: number = 0; f < demand.frames; ++f) {
+      const base: number = f * (hands.length + 1) * PACKED_HUMAN_DISPLAY_STRIDE + hips;
+      const apart: number = shared.tracks[1]!.values[base]! - shared.tracks[0]!.values[base]!;
+      assert.ok(Math.abs(apart - 3) < 0.05, String(apart));
     }
   });
 
