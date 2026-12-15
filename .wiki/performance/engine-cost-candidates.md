@@ -75,7 +75,7 @@ The same slow file can contain a fast failure and an expensive success. Compare 
 | [Crowd](../../packages/engine/src/motion/AutoMovieEngineMotionCrowd.test.ts) passed an anticipation and ordering case in 14,357 ms. [Following](../../packages/engine/src/internal/crowd-motion/steer-auto-movie-crowd-geometry/prepareFollow.test.ts) passed a two-case file in 35 ms including 40,000 updates with one prepared follower. | Count neighborhood scans and integrations per scenario before blaming the follower. Separate obstacle sampling and test pair checks from trajectory reads. |
 | [Construction](../../packages/engine/src/geometry/AutoMovieEngineConstruction.test.ts) took 64,330 ms. Two failures took 2,283 and 3,282 ms. Two successes alone took 13,020 and 12,817 ms. | Measure surface generation and independent mesh checks on the successful fork and fill cases. Fixing the failures alone leaves most of this file's cost. |
 | [Mastering](../../packages/engine/src/internal/sound-limiting/masterProductionSound.test.ts) took 33,913 ms for one case. [Mastering code](../../packages/engine/src/internal/sound-limiting/masterProductionSound.ts) has up to five gain, limiting and loudness passes. [The meter](../../packages/engine/src/internal/loudness-metering/measureLoudnessState.test.ts) tests a 20-second reference at 48 kHz with varying chunk sizes. | Count actual attempts and audio frames processed, including the test's reference measurement. These passes can dominate rendering tests even when poses are cheap. |
-| [Source digest](../../packages/cli/src/internal/capture/digestCaptureSource.test.ts) passed in 46,858 ms. The installed SDK and tracked-file cases took 18,354 and 11,988 ms. | Count Git operations, directory visits and bytes hashed through edits. These tests exercise invalidation across multiple snapshots, outside the per-frame sampler. |
+| [Source digest](../../packages/host/src/internal/capture/digestCaptureSource.test.ts) passed in 46,858 ms. The installed SDK and tracked-file cases took 18,354 and 11,988 ms. | Count Git operations, directory visits and bytes hashed through edits. These tests exercise invalidation across multiple snapshots, outside the per-frame sampler. |
 | [Cartoon face](../../packages/render/src/internal/polygon-body/prepareCartoonFaceDriver.test.ts) passed five tests in 269 ms. One case prepares three blink modes and reads 6,000 frames per mode. [Transverse turns](../../packages/engine/src/internal/motion-chain/transverseTurns.test.ts) took 86 ms including 20,000 reads. | Both loops put binding outside the inner reads. Keep them as controls when profiling high-count loops. A high iteration count alone does not establish excess. |
 | [Small solver tests](../../packages/engine/src/internal/digit-reach/prepareFitDigitDescent.test.ts) passed in 3 ms. [Soft-body sampling](../../packages/engine/src/internal/soft-body-solver/prepareSampleSoftBody.test.ts), [fluid sampling](../../packages/engine/src/internal/fluid-solver/sampleFluidDomain.test.ts) and [lighting](../../packages/engine/src/internal/scene-graph/resolve/resolveShotLighting.test.ts) each passed in 2 ms. | The fixtures use small systems or a few reads. The work counters above expose growth hidden by the file duration. Include long, repeated, backward and interleaved reads before classifying these APIs. |
 
@@ -181,7 +181,7 @@ Use the group to select the measurement boundary. Take separates composition, pr
 | [gallery/SCENE_COLUMN_TO_SQUARE](../../gallery/src/checks/SCENE_COLUMN_TO_SQUARE.test.ts) | Take | 4/4 | 65306 | 55296 | 17105 |
 | [gallery/playgroundVehicleTrajectory](../../gallery/src/playground/package/playgroundVehicleTrajectory.test.ts) | Take | 1/1 | 49408 | 52133 | 52130 |
 | [engine/AutoMovieEngineConstructionSplitCompose](../../packages/engine/src/geometry/AutoMovieEngineConstructionSplitCompose.test.ts) | Geometry | 9/9 | 52933 | 49630 | 16940 |
-| [cli/digestCaptureSource](../../packages/cli/src/internal/capture/digestCaptureSource.test.ts) | Host | 5/5 | 97612 | 46858 | 18354 |
+| [cli/digestCaptureSource](../../packages/host/src/internal/capture/digestCaptureSource.test.ts) | Host | 5/5 | 97612 | 46858 | 18354 |
 | [engine/AutoMovieEngineSound](../../packages/engine/src/sound/AutoMovieEngineSound.test.ts) | Audio | 6/6 | 41247 | 39546 | 32221 |
 | [engine/masterProductionSound](../../packages/engine/src/internal/sound-limiting/masterProductionSound.test.ts) | Audio | 1/1 | 35224 | 33914 | 33913 |
 | [engine/AutoMovieEnginePhysics](../../packages/engine/src/physics/AutoMovieEnginePhysics.test.ts) | Physics | 54/54 | 23685 | 25075 | 20812 |
@@ -211,12 +211,12 @@ Use the group to select the measurement boundary. Take separates composition, pr
 | [human/attachHumanEyelidPort](../../packages/human/src/internal/head/eyelid-port/attachHumanEyelidPort.test.ts) | Geometry | 4/4 | 5449 | 4641 | 2094 |
 | [human/humanNails](../../packages/human/src/internal/limbs/nails/humanNails.test.ts) | Geometry | 7/7 | 6852 | 4570 | 3611 |
 | [archetypes/layEquineTack](../../packages/archetypes/src/internal/equine-equipment/layEquineTack.test.ts) | Paths | 6/6 | 6110 | 4340 | 1442 |
-| [cli/renderVideoImplementation](../../packages/cli/src/internal/render/renderVideoImplementation.test.ts) | Host | 24/24 | 3591 | 4258 | 925 |
+| [cli/renderVideoImplementation](../../packages/host/src/internal/render/renderVideoImplementation.test.ts) | Host | 24/24 | 3591 | 4258 | 925 |
 | [human/AutoMovieHumanCanonicalBody](../../packages/human/src/skeleton/AutoMovieHumanCanonicalBody.test.ts) | Geometry | 5/5 | 4018 | 4247 | 2171 |
 | [archetypes/createCarArchetype](../../packages/archetypes/src/internal/road-vehicle-geometry/createCarArchetype.test.ts) | Catalog | 8/8 | 5069 | 4184 | 3764 |
 | [archetypes/planEquineFlight](../../packages/archetypes/src/internal/equine-flight/planEquineFlight.test.ts) | Paths | 2/2 | 4919 | 3562 | 3259 |
 | [archetypes/layerEquineBreathingArchetype](../../packages/archetypes/src/internal/quadruped-anatomy/layerEquineBreathingArchetype.test.ts) | Paths | 7/7 | 3908 | 3414 | 3061 |
-| [cli/runProductionCheck](../../packages/cli/src/internal/production/check/runProductionCheck.test.ts) | Host | 17/17 | 2448 | 3304 | 1071 |
+| [cli/runProductionCheck](../../packages/host/src/internal/production/check/runProductionCheck.test.ts) | Host | 17/17 | 2448 | 3304 | 1071 |
 | [archetypes/createCartArchetype](../../packages/archetypes/src/internal/seeded-parameters/createCartArchetype.test.ts) | Catalog | 6/6 | 3425 | 2987 | 2150 |
 | [gallery/PlaygroundObjects](../../gallery/src/playground/package/PlaygroundObjects.test.ts) | Take | 9/9 | 3383 | 2818 | 1741 |
 | [recovery/refineRecoveryCameraMapFeasible](../../packages/recovery/src/internal/camera-sparse-fit/refineRecoveryCameraMapFeasible.test.ts) | Field | 3/3 | 3068 | 2792 | 2696 |
@@ -265,7 +265,7 @@ Use the group to select the measurement boundary. Take separates composition, pr
 | [archetypes/createDiscusArchetype](../../packages/archetypes/src/internal/sport-implements/createDiscusArchetype.test.ts) | Catalog | 4/4 | 1174 | 1126 | 1115 |
 | [archetypes/layerCanineAttentionArchetype](../../packages/archetypes/src/internal/equine-body-placement/layerCanineAttentionArchetype.test.ts) | Paths | 4/4 | 1147 | 1116 | 310 |
 | [engine/plantingCluster](../../packages/engine/src/soft/plantingCluster.test.ts) | Field | 8/8 | 992 | 1077 | 1071 |
-| [cli/runFfmpeg](../../packages/cli/src/internal/ffmpeg/runFfmpeg.test.ts) | Host | 6/6 | 894 | 1067 | — |
+| [cli/runFfmpeg](../../packages/host/src/internal/ffmpeg/runFfmpeg.test.ts) | Host | 6/6 | 894 | 1067 | — |
 | [ingest/AutoMovieIngestAudio](../../packages/ingest/src/audio/AutoMovieIngestAudio.test.ts) | Audio | 1/1 | 1284 | 1049 | 1049 |
 | [archetypes/createTablewareArchetype](../../packages/archetypes/src/internal/tableware-geometry/createTablewareArchetype.test.ts) | Catalog | 5/5 | 1016 | 1006 | 851 |
 | [archetypes/archetypeQuadrupedMarks](../../packages/archetypes/src/executable/internal/archetypeQuadrupedMarks.test.ts) | Paths | 3/4 | 1214 | 985 | 307 |

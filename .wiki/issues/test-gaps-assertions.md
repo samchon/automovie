@@ -26,14 +26,14 @@ The 215 sites below accept a broad exception. A bare call omits a matcher (171),
 | [packages/archetypes/src/internal/quadruped-placement/QuadrupedPoseAngles.test.ts](../../packages/archetypes/src/internal/quadruped-placement/QuadrupedPoseAngles.test.ts) | 54 bare |
 | [packages/archetypes/src/internal/seat-geometry/createSeat.test.ts](../../packages/archetypes/src/internal/seat-geometry/createSeat.test.ts) | 81 bare |
 | [packages/archetypes/src/internal/track-construction/createTrackedPath.test.ts](../../packages/archetypes/src/internal/track-construction/createTrackedPath.test.ts) | 45 bare |
-| [packages/cli/src/internal/candidate/runCandidateCommand.test.ts](../../packages/cli/src/internal/candidate/runCandidateCommand.test.ts) | 90 bare, 129 bare |
-| [packages/cli/src/internal/capture/openCaptureSession.test.ts](../../packages/cli/src/internal/capture/openCaptureSession.test.ts) | 67 bare, 81 bare |
-| [packages/cli/src/internal/motionTake/collectMotionTakeFiles.test.ts](../../packages/cli/src/internal/motionTake/collectMotionTakeFiles.test.ts) | 52 bare |
-| [packages/cli/src/internal/motionTake/prepareMotionTake.test.ts](../../packages/cli/src/internal/motionTake/prepareMotionTake.test.ts) | 93 bare |
-| [packages/cli/src/internal/production/check/writeProductionCheckReceipt.test.ts](../../packages/cli/src/internal/production/check/writeProductionCheckReceipt.test.ts) | 38 bare |
-| [packages/cli/src/internal/render/publishRenderAttempt.test.ts](../../packages/cli/src/internal/render/publishRenderAttempt.test.ts) | 26 bare, 28 bare, 35 bare, 36 bare, 52 bare |
-| [packages/cli/src/internal/render/reserveRenderOutput.test.ts](../../packages/cli/src/internal/render/reserveRenderOutput.test.ts) | 18 bare |
-| [packages/cli/src/internal/review/reviewPublishedFile.test.ts](../../packages/cli/src/internal/review/reviewPublishedFile.test.ts) | 121 bare, 147 bare, 186 bare, 305 bare |
+| [packages/cli/src/internal/candidate/runCandidateCommand.test.ts](../../packages/host/src/internal/candidate/runCandidateCommand.test.ts) | 90 bare, 129 bare |
+| [packages/cli/src/internal/capture/openCaptureSession.test.ts](../../packages/host/src/internal/capture/openCaptureSession.test.ts) | 67 bare, 81 bare |
+| [packages/cli/src/internal/motionTake/collectMotionTakeFiles.test.ts](../../packages/host/src/internal/motionTake/collectMotionTakeFiles.test.ts) | 52 bare |
+| [packages/cli/src/internal/motionTake/prepareMotionTake.test.ts](../../packages/host/src/internal/motionTake/prepareMotionTake.test.ts) | 93 bare |
+| [packages/cli/src/internal/production/check/writeProductionCheckReceipt.test.ts](../../packages/host/src/internal/production/check/writeProductionCheckReceipt.test.ts) | 38 bare |
+| [packages/cli/src/internal/render/publishRenderAttempt.test.ts](../../packages/host/src/internal/render/publishRenderAttempt.test.ts) | 26 bare, 28 bare, 35 bare, 36 bare, 52 bare |
+| [packages/cli/src/internal/render/reserveRenderOutput.test.ts](../../packages/host/src/internal/render/reserveRenderOutput.test.ts) | 18 bare |
+| [packages/cli/src/internal/review/reviewPublishedFile.test.ts](../../packages/host/src/internal/review/reviewPublishedFile.test.ts) | 121 bare, 147 bare, 186 bare, 305 bare |
 | [packages/engine/src/composition/AutoMovieEngineCompositionContact.test.ts](../../packages/engine/src/composition/AutoMovieEngineCompositionContact.test.ts) | 594 message |
 | [packages/engine/src/composition/AutoMovieEngineScheduleCut.test.ts](../../packages/engine/src/composition/AutoMovieEngineScheduleCut.test.ts) | 279 message, 280 message, 282 message, 288 message |
 | [packages/engine/src/entity/AutoMovieEngineEntity.test.ts](../../packages/engine/src/entity/AutoMovieEngineEntity.test.ts) | 1207 message |
@@ -163,14 +163,14 @@ These 91 files access `.success` without a dotted `.errors`, `.value` or `.warni
 - [packages/archetypes/src/internal/stage-mechanisms/createSiegeEngineArchetype.test.ts](../../packages/archetypes/src/internal/stage-mechanisms/createSiegeEngineArchetype.test.ts)
 - [packages/archetypes/src/internal/trajectory/admitRadiusTrajectoryArchetype.test.ts](../../packages/archetypes/src/internal/trajectory/admitRadiusTrajectoryArchetype.test.ts)
 - [packages/archetypes/src/internal/vehicle-structures/createSpacecraftArchetype.test.ts](../../packages/archetypes/src/internal/vehicle-structures/createSpacecraftArchetype.test.ts)
-- [packages/cli/src/internal/capture/readVideoPresentation.test.ts](../../packages/cli/src/internal/capture/readVideoPresentation.test.ts)
-- [packages/cli/src/internal/delivery/createDeliveryAudioLog.test.ts](../../packages/cli/src/internal/delivery/createDeliveryAudioLog.test.ts)
-- [packages/cli/src/internal/delivery/decodeDelivery.test.ts](../../packages/cli/src/internal/delivery/decodeDelivery.test.ts)
-- [packages/cli/src/internal/delivery/decodeDeliveryAudio.test.ts](../../packages/cli/src/internal/delivery/decodeDeliveryAudio.test.ts)
-- [packages/cli/src/internal/delivery/readDeliveryDecode.test.ts](../../packages/cli/src/internal/delivery/readDeliveryDecode.test.ts)
-- [packages/cli/src/internal/delivery/runDeliveryAudioDecode.test.ts](../../packages/cli/src/internal/delivery/runDeliveryAudioDecode.test.ts)
-- [packages/cli/src/internal/delivery/runDeliverySourceAudioDecode.test.ts](../../packages/cli/src/internal/delivery/runDeliverySourceAudioDecode.test.ts)
-- [packages/cli/src/internal/render/listReleaseFindings.test.ts](../../packages/cli/src/internal/render/listReleaseFindings.test.ts)
+- [packages/cli/src/internal/capture/readVideoPresentation.test.ts](../../packages/host/src/internal/capture/readVideoPresentation.test.ts)
+- [packages/cli/src/internal/delivery/createDeliveryAudioLog.test.ts](../../packages/host/src/internal/delivery/createDeliveryAudioLog.test.ts)
+- [packages/cli/src/internal/delivery/decodeDelivery.test.ts](../../packages/host/src/internal/delivery/decodeDelivery.test.ts)
+- [packages/cli/src/internal/delivery/decodeDeliveryAudio.test.ts](../../packages/host/src/internal/delivery/decodeDeliveryAudio.test.ts)
+- [packages/cli/src/internal/delivery/readDeliveryDecode.test.ts](../../packages/host/src/internal/delivery/readDeliveryDecode.test.ts)
+- [packages/cli/src/internal/delivery/runDeliveryAudioDecode.test.ts](../../packages/host/src/internal/delivery/runDeliveryAudioDecode.test.ts)
+- [packages/cli/src/internal/delivery/runDeliverySourceAudioDecode.test.ts](../../packages/host/src/internal/delivery/runDeliverySourceAudioDecode.test.ts)
+- [packages/cli/src/internal/render/listReleaseFindings.test.ts](../../packages/host/src/internal/render/listReleaseFindings.test.ts)
 - [packages/engine/src/analysis/AutoMovieEngineEnvironment.test.ts](../../packages/engine/src/analysis/AutoMovieEngineEnvironment.test.ts)
 - [packages/engine/src/fluid/AutoMovieEngineFluid.test.ts](../../packages/engine/src/fluid/AutoMovieEngineFluid.test.ts)
 - [packages/engine/src/fluid/fluidDomainValidation.test.ts](../../packages/engine/src/fluid/fluidDomainValidation.test.ts)
@@ -246,7 +246,7 @@ These 94 members have a qualified reference in a unit file but no immediate unit
 | [packages/engine/src/motion/AutoMovieEngineMotionChain.test.ts](../../packages/engine/src/motion/AutoMovieEngineMotionChain.test.ts) | `AutoMovieEngineMotionChain.alongCurve` |
 | [packages/motions/src/handling/AutoMovieMotionHumanSupportedInstrument.test.ts](../../packages/motions/src/handling/AutoMovieMotionHumanSupportedInstrument.test.ts) | `AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor` |
 | [packages/engine/src/soft/softBodyLiveWearable.test.ts](../../packages/engine/src/soft/softBodyLiveWearable.test.ts) | `AutoMovieEngineSoftBody.productionSoftBodyUsesMovingBoundary` |
-| [packages/cli/src/internal/render/renderVideoImplementation.test.ts](../../packages/cli/src/internal/render/renderVideoImplementation.test.ts) | `AutoMovieEngineSound.createLoudnessMeter` |
+| [packages/cli/src/internal/render/renderVideoImplementation.test.ts](../../packages/host/src/internal/render/renderVideoImplementation.test.ts) | `AutoMovieEngineSound.createLoudnessMeter` |
 | [packages/engine/src/architecture/AutoMovieEngineSurfaceMaterial.test.ts](../../packages/engine/src/architecture/AutoMovieEngineSurfaceMaterial.test.ts) | `AutoMovieEngineText.compareCodeUnits` |
 | [packages/engine/src/validation/AutoMovieEngineModelValidation.test.ts](../../packages/engine/src/validation/AutoMovieEngineModelValidation.test.ts) | `AutoMovieEngineModelValidation.isAutoMovieMaterialExtension` |
 | [packages/engine/src/populationRuntime/AutoMovieEnginePopulationFormation.test.ts](../../packages/engine/src/populationRuntime/AutoMovieEnginePopulationFormation.test.ts) | `AutoMovieEngineMotionValidation.validateAutoMovieFormationSlotMotions` |
