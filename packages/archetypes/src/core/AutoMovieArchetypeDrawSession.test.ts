@@ -35,7 +35,7 @@ test("keeps the partial map's v0.5.0 result for a call naming its dimensions", (
 test("moves a derived dimension's provenance off its band or figure, keeping the catalogue choice and every other source", (): void => {
   const draw = new AutoMovieArchetypeDrawSession<Dimension | "mass">("crate", { width: "m", depth: "m", height: "m", mass: "kg" }, undefined);
   draw.dimensions(BANDS);
-  assert.equal(draw.model("size", "tall", { tall: { height: 2 }, low: { height: 1 } }).name, "tall");
+  assert.equal(draw.model<"tall" | "low", { height: number }>("size", "tall", { tall: { height: 2 }, low: { height: 1 } }).name, "tall");
   const before = draw.provenance;
   assert.deepEqual(before.bands, BANDS);
   assert.deepEqual(before.figures, { height: "size" });

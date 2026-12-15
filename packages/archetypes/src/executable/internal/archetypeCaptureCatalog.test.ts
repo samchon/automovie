@@ -3,12 +3,9 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
-import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
-import { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
 import { subjects } from "../subjects";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 const catalog: ReturnType<typeof archetypeCaptureCatalog> = archetypeCaptureCatalog();
 const scenes: ReturnType<typeof subjects> = subjects();
