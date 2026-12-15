@@ -2,7 +2,7 @@
 
 ## Director
 
-The [director](director.md) assigns work, makes delegated creative decisions and judges each handoff.
+The [director](director.md) makes delegated creative decisions and judges each handoff. Set the [production checks](#production-checks) before starting the chosen route.
 
 ## Commissioned outputs
 
@@ -18,7 +18,7 @@ Build the [programmed performance](#programmed-performance). [Assemble](assembly
 
 ### Direct 3D film
 
-Accept the [programmed performance](#programmed-performance). Follow [rendering](../video/rendering/SKILL.md) and [review the film](../review/delivery-review.md#video).
+Accept the [programmed performance](#programmed-performance). Follow [rendering](../video/rendering/SKILL.md), [assemble the film](assembly.md) and pass [video review](../review/delivery-review.md#video).
 
 ### Generated film
 
@@ -32,7 +32,7 @@ Set the asset and its use at [intake](project-context.md#intake). For a motion c
 
 ## Programmed performance
 
-[Prepare and accept the screenplay](../story/workflow/SKILL.md) under its chosen route.
+[Prepare or take in the screenplay](../story/workflow/SKILL.md). Complete the [text handoff](../review/delivery-review.md#narrative) under its chosen route.
 
 Run the [pre-composition discovery checkpoint](../story/planning/discovery.md#checkpoints) first when the long route runs narrative passes.
 
@@ -46,6 +46,6 @@ A motion hint or direct 3D film is silent by default. Follow the [soundtrack rou
 
 ## Completion
 
-Finish [source checks](../development/testing.md#finishing-a-change) for commissioned code. The director closes a film after video review and records its [acceptance or handoff](../review/delivery-review.md#acceptance-record).
+Finish [source checks](../development/testing.md#finishing-a-change) for commissioned code. On long work with narrative passes, run [post-review discovery](../story/planning/discovery.md#checkpoints) on the reviewed output and its records. Recheck affected acceptance after any repair.
 
-On long work with narrative passes, run [post-review discovery](../story/planning/discovery.md#checkpoints) on the reviewed output and its records before closing delivery. Recheck affected acceptance after a repair changes the result.
+The director records [acceptance or handoff](../review/delivery-review.md#acceptance-record) for each output. Close a film only after video review.

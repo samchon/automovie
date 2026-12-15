@@ -6,13 +6,13 @@ Direct the commission within the user's [delegated choices](../story/planning/di
 
 ## Assignments
 
-Confirm [scope and authority](project-context.md#intake). Give each author the inputs, decisions they own and expected artifact. Follow the user's authority over roles and worker count.
+Confirm [scope and authority](project-context.md#intake). Assign drafts and revisions to the writer. Working alone, perform the assigned roles yourself and label self-review. For [authorized workers](../multi-agent/SKILL.md), assign those roles within the user's limits.
 
-Use [separate contexts](../story/workflow/routes.md#separate-contexts) where the route calls for them. The independent reviewer owns the verdict. [Resume an interrupted worker](../multi-agent/continuing.md).
+When a route requires a [separate context](../story/workflow/routes.md#separate-contexts), keep that review pending until an independent reviewer can perform it. The director decides acceptance.
 
 ### Feasibility before short screenplay acceptance
 
-Before accepting the screenplay, test each essential cue whose feasibility is uncertain. Use the shortest passage that can show whether the intended picture or sound path carries it.
+If the commission includes performance, test each essential cue whose feasibility is uncertain before accepting the short screenplay. Use the shortest passage that can show whether the intended picture or sound path carries it.
 
 Give the writer the result and limits from the [passage observations](../review/delivery-review.md#passage-observations).
 
@@ -20,9 +20,9 @@ Recheck before acceptance if a repair changes the tested cue or how it will be c
 
 ### First programming assignment
 
-Require a [one-actor check](../motion/performance.md#first-beat) before assigning the ensemble. Review the actor's actual entry, action and exit in the registered shot.
-
 At the start of commissioned performance, choose the smallest passage of the registered film that can answer the decisive screen question. Give the author its lead-in, consequence and delivery view. Name the people and props that affect contact, placement or visibility. Mark layout-only participants separately.
+
+Require a [one-actor check](../motion/performance.md#first-beat) before assigning the ensemble. Review the actor's entry, action and exit in the registered shot.
 
 Have the author stage the passage under [the decisive passage](../motion/performance.md#the-decisive-passage). Ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision under [passage observations](../review/delivery-review.md#passage-observations).
 
@@ -45,17 +45,10 @@ Recheck the witness in the production after the repair. Trace changes to every a
 
 ## Judgment and revision
 
-At each handoff:
+Inspect each handoff against the commission and stage requirements. Check the artifact, subject records, cited studies and [commissioned references](../review/delivery-review.md#assets) firsthand. Use reports to locate problems and match each verdict to the revision inspected. Leave unobserved work pending.
 
-- Inspect the artifact, subject records and cited studies.
-  - Inspect the [commissioned references](../review/delivery-review.md#assets).
-- Read a supplied or authored screenplay in viewing order.
-  - Follow people and props. Check timing, space and intended effect.
-- Test any standalone asset in its commissioned use. Record your judgment.
-- Locate issues with reports.
-  - Verify each verdict against the revision it inspected.
-- Leave unobserved work pending.
+Read supplied and authored screenplays in viewing order. Follow people and props through time and space and judge the intended effect. Test standalone assets in their commissioned use and record your judgment.
 
 Batch findings. Give each repair owner the location, observed loss and what to preserve. Inspect the revision and any retake joins. Honor [closed passes](../story/correction/repair.md#closed-passes) and refer changes to [fixed text](../story/workflow/routes.md#fixed-screenplay) or reserved decisions to the user.
 
-For a programmed film, inspect any [separate cases](../motion/catalog-cases.md#record) and require [source review](../review/source-review.md#the-actual-consumer). Inspect decisive frames and watch the exact cut under [video review](../review/delivery-review.md#video), leaving unavailable 1× playback pending. Give the independent viewer the complete candidate. Approve after independent viewing and verified repairs. [Record your decision](../review/delivery-review.md#acceptance-record) on that cut.
+For a programmed film, inspect [separate cases](../motion/catalog-cases.md#record) and require [source review](../review/source-review.md#the-actual-consumer). For every film or whole hint, give the independent viewer the complete candidate under [video review](../review/delivery-review.md#video). Inspect the decisive frames and watch that cut yourself. [Record your decision](../review/delivery-review.md#acceptance-record) on that cut. Approve only after independent viewing and verified repairs.

@@ -24,7 +24,7 @@ Keep frozen 3D form and motion clip sources with their sidecars.
 
 Keep requests, their shared descriptions and generation receipts together.
 
-Save generated references in `media/diffusion/images/<domain>/`. Take the domain from the settings or brief record. When instructions own an appearance, name the domain there before generation. Use `cast` for portraits.
+For generated references, take the domain from the settings or brief record. When instructions own an appearance, name the domain there before generation. Use `cast` for portraits.
 
 ### Acquired media
 
@@ -46,13 +46,17 @@ The film's acceptance record holds its current verdict.
 
 ### Render reports
 
-Each attempt writes `render-report.json`. A blocked or failed attempt leaves the previous video in place. A blocked attempt also leaves its refused cut as `film.blocked.mp4`, named by the report's `candidate`, for review only. Never deliver it. Before using the files, verify `status: published` and match `source.sha256` to the video's SHA-256. Match `filmSha256` in `controls/record.json` to the same digest. Render again if a check fails.
+<!-- @reference `renderVideoImplementation` in `@automovie/host` defines publication, blocked candidates and guide passes. -->
+
+Check `render-report.json` before using an output. A failed or blocked attempt can leave the previous video and guide passes in place. A blocked report names its refused `candidate`, either `film.blocked.mp4` or the transparent layer `film.blocked.mov`. Inspect it before another attempt replaces or removes it. Never deliver it.
+
+Require `status: published` and match `source.sha256` to the video's SHA-256. For guide passes, match `filmSha256` in `controls/record.json` to that digest. Render again if verification fails.
 
 The trusted report's `cut` lists each entry's output `liveFrames` as `[first, endExclusive)`. An entry starts at its transition's first frame. The picture then still shows mostly the previous shot in a dissolve, or only the shot fading out in a fade's first half.
 
 ## Records
 
-Record the following in `media/manifest.json` or the generation request:
+Include these fields in each manifest entry or generation request.
 
 - Source URL and creator, or the generation request
 - License, attribution and usage terms

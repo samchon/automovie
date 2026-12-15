@@ -4,21 +4,19 @@ Keep current production choices in `PROJECT.md` and earlier decisions in Git.
 
 ## Intake
 
-Read the request, context, instructions and work. Record the outputs and their limits. For a screenplay, confirm its writing route and creative requirements. For an asset, confirm its use and required views, movement or controls.
+Read the request, instructions and existing work. Confirm the [commissioned scope](#commissioned-scope) and [authority](#authority-and-open-choices). Reuse settled decisions and ask about reserved choices when they first affect the work.
 
-Reuse existing decisions. Ask about reserved choices when they first affect the work.
+For a screenplay, confirm the creative requirements and writing choice before assigning work. For an asset, confirm its use and required views, movement or controls.
 
 ## What to record
 
-Record only topics the commission needs.
-
-Link to facts where they belong. Keep creative instructions in `docs/instructions`, canon and text in their layers, findings and reviews in their records, and setup and secrets under the source layout.
+Cover only commissioned topics. Link to their owners. Keep creative instructions in `docs/instructions`, canon and text in their layers, findings and reviews in their records, and setup and secrets under the source layout.
 
 ### Overview and look
 
 <!-- @reference Pro 3D Animator's [Style Lab](https://github.com/matinsizen/ai-3d-animator-skill/blob/48ab533d73dd52b87483abdfb843f6d270313970/README.md) compares different art directions on the same character. -->
 
-Briefly state the output, audience and intended experience. Record the look only for a generated or direct 3D film, using the cinematography facets.
+State the audience and intended experience. Record the look only for a generated or direct 3D film, using the cinematography facets.
 
 On long work, link to settings where it defines the overview and look.
 
@@ -36,14 +34,7 @@ Record the polygon men, coarse forms and any detail option selected for delivery
 
 ### Adopted approach
 
-Record these choices, each with the reasons and limits that affect later choices:
-
-- the story route;
-- the required control channels;
-- how the endpoint takes the hint and any default controls it exposes;
-- the handle length at cuts;
-- any simulated window a scene uses;
-- how sound is made.
+Record the story route, control channels, endpoint inputs and default controls, handle length at cuts, simulation windows and sound production method. Include the reasons and limits that affect later choices.
 
 ### Finishing approach
 
@@ -51,13 +42,7 @@ For a generated film, record the frame-rate conform and working color space. For
 
 ### Tools and operating constraints
 
-Record what the work runs on and within:
-
-- the chosen providers or local tools;
-- the model and endpoint for each commissioned generation;
-- the takes per video request;
-- the runtime, hardware, time, cost and rights limits;
-- the approved setup.
+Name the providers or local tools, approved setup, model and endpoint for each generation and takes per video request. Include runtime, hardware, time, cost and rights limits.
 
 ### Authority and open choices
 
@@ -67,15 +52,9 @@ Record fixed user decisions, delegated decisions and reasons, open choices, and 
 
 <!-- @reference [YouTube upload encoding](https://support.google.com/youtube/answer/1722171) gives one platform's scan, color and audio requirements. -->
 
-The profile records, for each delivered video:
+For each delivered video, record the dimensions, scan, running time, exact fractional frame rate, container, codec, color primaries, transfer, matrix and range. Include caption tracks with their format and style guide. Record required disclosures for generated video.
 
-- dimensions, scan, running time and frame rate as an exact fraction;
-- container and codec;
-- color primaries, transfer, matrix and range;
-- caption tracks, with their format and style guide;
-- for generated video, the disclosure its release owes.
-
-For a film with sound, it also records the audio tracks and sample rate, and the loudness target with its measurement method and true-peak limit. It records any stems or music-and-effects mix the release requires.
+For films with sound, specify audio tracks, sample rate, loudness target, measurement method and true-peak limit. Include any required stems or music-and-effects mix.
 
 For standalone audio, record the promised format, sample rate and any required loudness targets.
 
@@ -87,4 +66,4 @@ Read `PROJECT.md` on start or resumption. Record changes before use. Update affe
 
 ## How it controls the work
 
-Judge acceptance by the recorded scope. Honor fixed decisions and exclusions. Record delegated decisions as you make them. Mark open choices and continue independent work.
+Judge acceptance against the recorded scope, decisions and exclusions. Continue independent work while choices remain open.

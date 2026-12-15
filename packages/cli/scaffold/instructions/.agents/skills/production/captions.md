@@ -1,6 +1,6 @@
 # Captions
 
-Caption speech and sound for the reader. Keep caption tracks separate from the screen text the screenplay places in the picture.
+Keep commissioned caption tracks separate from scripted text in the picture.
 
 ## Text and timing
 
@@ -16,6 +16,6 @@ For accessibility captions, include sounds needed to understand the scene. Ident
 
 Follow the [delivery profile](project-context.md#the-delivery-profile)'s style guide for line length and count, reading speed, duration, speaker identification, bracketed sounds and lyric markers. Take off-screen speech, overlap and music from screenplay [notation](../story/layers/notation.md).
 
-Deliver the format the release takes, such as [WebVTT](https://www.w3.org/TR/webvtt1/), [IMSC](https://www.w3.org/TR/ttml-imsc1.2/) or SRT. Burn captions into the picture only where required.
+Deliver the required format, such as [WebVTT](https://www.w3.org/TR/webvtt1/), [IMSC](https://www.w3.org/TR/ttml-imsc1.2/) or SRT. Burn captions into the picture only where required.
 
 Play the delivered picture and audio with the commissioned caption tracks enabled. Check caption placement against screen text and action. Verify the first and last cues.

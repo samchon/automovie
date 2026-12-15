@@ -1,6 +1,6 @@
 # Source review
 
-Review the current inputs in a [separate context](../story/workflow/routes.md#separate-contexts). Label self-review and unperformed checks.
+Use a [separate context](../story/workflow/routes.md#separate-contexts) for source review. If isolation is unavailable, label any self-review and report the independent check as unperformed.
 
 Read the whole change with its callers, inputs, consumers, error paths and tests. Verify that each public option serves a caller and each representation excludes invalid combinations.
 
@@ -16,4 +16,4 @@ Check each scene's beat citations and stated choices against the screenplay and 
 
 Send omissions, bad comments and incorrect values to the film author, misperformed values to the action owner and writing defects through [film repairs](delivery-review.md#repairs).
 
-Attribute playback and [listening observations](../audio/listening.md#listening-and-acceptance) to the person who watched or listened. Report unavailable hosts or platforms.
+Attribute playback and [listening observations](../audio/listening.md#listening-and-acceptance) to the person who watched or listened. Report unavailable hosts, platforms and checks.

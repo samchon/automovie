@@ -1,6 +1,6 @@
 # Reorganization
 
-A dependency update keeps production files in place. A scaffold refresh replaces the instruction paths it currently ships. Compare the active instruction tree with the refreshed index before relying on a retained page.
+Updating dependencies leaves production files in place. An authorized scaffold refresh with `--force` replaces `AGENTS.md` and the contents of `.agents/`, including removal of files the new scaffold omits. Review local changes before refreshing. In a workspace, refresh shared instructions at the root. Adding a member ships no instructions.
 
 ## Ownership
 

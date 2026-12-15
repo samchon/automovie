@@ -1,10 +1,10 @@
 # Narrative rounds
 
-The narrative route sets the rounds and what follows.
+Follow the chosen [story route](../story/workflow/routes.md#who-writes-the-screenplay) for the required passes.
 
 ## Records
 
-Keep current reviews at the [review locations](../story/document-layout.md#documents). Mirror each authored file and H2 and keep one verdict document for the whole pass. Keep the locked first reads and any sentence classifications.
+At the [review locations](../story/document-layout.md#documents), mirror each authored file and its H2 sections. Retain the locked first readings, any sentence classifications and one verdict document per pass.
 
 Carry a unit review forward only if its body and cited context are unchanged. Compare them with the recorded revision. A whole-work review reads every selected body afresh.
 
@@ -20,4 +20,4 @@ Raise a wording finding when the words impair comprehension, contradict a parent
 
 The author records each decision and its grounds. The reviewer withdraws or rebuts a disputed finding. The author's final response closes that exchange. Carry unresolved losses into the verdict for the director. Reopen a settled finding only with a change in the text, a parent or a source.
 
-The author repairs accepted findings only, in [cause rounds](../story/correction/repair.md#cause-rounds). Close the round on the repair.
+The author repairs accepted findings only, in [cause rounds](../story/correction/repair.md#cause-rounds). Check repairs as the route requires before closing the round.

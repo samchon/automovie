@@ -24,16 +24,14 @@ Give the check an ID such as `camera` and run `pnpm run check --subject <id> --o
 
 <!-- @reference `AutoMovieMotionHumanVerdicts.readActingRhythm` in `@automovie/motions`. -->
 
-Use another `kind: "validate"` check to call `AutoMovieMotionHumanVerdicts.readActingRhythm` on the prepared performance. Supply `holds` for stationary beats the scene calls for and `focus` for the partner or prop and interval each interaction requires. Inspect each warning's performer and film span in a draft preview. Check the intended pace and attention at 1× where playback is available, and keep that review pending otherwise.
+Use a `kind: "validate"` check to call `AutoMovieMotionHumanVerdicts.readActingRhythm` on the prepared performance. Supply `holds` for stationary beats the scene calls for and `focus` for the partner or prop and interval each interaction requires. Inspect each warning's performer and film span in a draft preview. Check the intended pace and attention at 1× where playback is available, and keep that review pending otherwise.
 
 ## Handoff
 
-At handoff, run `pnpm run check --subject <id> --require <stage>`. Add `--run` to execute a needed measurement or validation, or refresh a configured capture. Record the result and keep the stage open until all required checks pass.
+At handoff, run `pnpm run check --subject <id> --require <stage>`. Add `--run` to execute measurements or validations and refresh configured captures. `--only` limits execution. The stage still requires every listed check to pass. Record the result and keep a failing stage open.
 
-Run the check again when a change to its loaded source or inputs makes the stored result stale.
-
-Headless validation receipts also track the resolved AutoMovie SDK. Rerun the validation after changing or upgrading that SDK.
+Rerun stale checks after changes to loaded source or inputs. Rerun headless validations after changes to the resolved AutoMovie SDK.
 
 Use `kind: "delivery"` for an AutoMovie render with its published report. For an externally assembled cut, bind the executable check to the delivered file and measure its decoded streams against the profile. Record observed cue times in the film's acceptance record.
 
-Use independent visual judgment where the stage requires it.
+Keep any required independent viewing pending until the reviewer has seen the output.

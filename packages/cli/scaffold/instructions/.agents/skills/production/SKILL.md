@@ -1,15 +1,16 @@
 ---
 name: production
-description: Keeps a production's scope, workflow, media and assembly.
+description: Plans commissioned work, checks its outputs and assembles films.
 ---
 
 # Production
+
+Start a commission with [intake](project-context.md#intake) and follow the [workflow](workflow.md) for each output.
 
 | Read | To |
 | --- | --- |
 | [Project context](project-context.md) | Record scope, decisions and the delivery profile |
 | [Director](director.md) | Assign work, inspect handoffs and decide acceptance |
-| [Production workflow](workflow.md) | Follow the commissioned route |
 | [Production checks](checks.md) | Register and run required checks |
 | [Sustained runs](sustained-runs.md) | Run, observe or resume sustained work |
 | [Media records](media-records.md) | Save media and generation requests with their records |

@@ -8,11 +8,9 @@ Before dispatch or resumption, inspect the current inputs, outputs and run recor
 
 ## Execution
 
-Assign one writer per changing body and one owner for each film's screenplay, composition and camera. Send entity, motion and sound defects to their module owners.
+Coordinate [authorized workers](../multi-agent/SKILL.md) and use [independent readers](../review/independent-reading.md) for narrative reviews. Send entity, motion and sound defects to their module owners.
 
-Give additional authorized workers disjoint write scopes. Use reviewers who meet the [independence criteria](../review/independent-reading.md).
-
-Before declaring a stall, check processes, artifacts and errors. Record failures and resume from the last valid output, such as `automovie capture --resume` for an interrupted drawn capture. When inputs change, start a new result and repeat affected checks.
+Before declaring a stall, check processes, artifacts and errors. Record failures and resume from the last valid output, repeating the original drawn capture with `--resume` if interrupted. When inputs change, start a new result and repeat affected checks.
 
 Send package or scaffold defects to their owner with a reproducer. Continue independent work. After repair, reinstall and verify the failing entry point before resuming that stage.
 

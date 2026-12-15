@@ -1,6 +1,6 @@
 # Estimation
 
-Estimation is a read-only quality assessment, made only on request. Do not edit files, research external facts, prescribe repairs or change stages or reviews. Never feed the scores to an approval reviewer or present them as human judgment or approval.
+Estimate quality only on request. Keep the assessment read-only. Do not edit files, research external facts, prescribe repairs or change stages or reviews. Never feed the scores to an approval reviewer or present them as human judgment or approval.
 
 ## Scope
 
@@ -12,7 +12,7 @@ Before judging the screenplay or video, choose at most two central experience ax
 
 ## Judges
 
-Use at least two fresh judges on the author's model, each judging twice independently. A light request may use one disclosed judge. Give scope, method, intended experience and unannotated material. Withhold author identity, generation method, planning notes and other judgments.
+Use at least two authorized [fresh contexts](../story/workflow/routes.md#separate-contexts) as judges on the author's model. A light request may use one disclosed judge. Each judge assesses the material twice independently. Give scope, method, intended experience and unannotated material. Withhold author identity, generation method, planning notes and other judgments.
 
 The coordinator assigns and aggregates. Only judges score. Read each unit once per judgment. Split a body that exceeds one read into disjoint chunks with a reading inventory. Lock reactions before scoring per file for settings, brief and treatments, and per scene or sequence for scripts, screenplays and videos.
 
@@ -46,7 +46,7 @@ Its axes are arrival of the intended experience, upstream handoff, whole-work rh
 
 ### Anchors
 
-Score each fitting axis against these anchors:
+Apply these anchors to each relevant axis.
 
 | Anchor | Experienced effect | Reference share of weak units |
 | --- | --- | --- |

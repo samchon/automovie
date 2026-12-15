@@ -1,14 +1,12 @@
 # Independent reading
 
-An independent reader is a [separate context](../story/workflow/routes.md#separate-contexts) that reads a narrative body as its recipient before any author record.
+Use a [separate context](../story/workflow/routes.md#separate-contexts) for the first reading.
 
 ## Reading as the recipient
 
-Give the reviewer the task, recipient and annotation-free body before parent documents or earlier verdicts. Withhold opening-state comments until the first reading is recorded.
+Give the reviewer only the task, recipient and annotation-free body. Withhold opening-state comments, parent documents and earlier verdicts until the reviewer records the first reading.
 
 Read every declared unit, splitting a body that exceeds one read into disjoint chunks. Lock the first response and concrete losses. Include a quotation and locator from the body for every unit, even where it reads clearly.
-
-Read each layer as its recipient:
 
 | Layer | Read as |
 | --- | --- |
