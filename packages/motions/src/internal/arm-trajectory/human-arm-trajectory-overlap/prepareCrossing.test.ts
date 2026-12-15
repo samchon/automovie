@@ -34,6 +34,61 @@ const GAP_ROUNDING_MM: number = 32 * 1000 * Number.EPSILON;
  * unless both have a declared rest, when only their exact corner gaps matter.
  */
 describe("prepareCrossing", () => {
+  test("reverse clusters share one partition of the frame's solids", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(setup, 0, [0], 1 / 32);
+    let partReads: number = 0;
+    let pressureReads: number = 0;
+    const parts = body.tangle.parts.slice(0, 32);
+    frame.body = parts.map(({ bone }, part) => ({
+      bone, part, point: fixture.point(2), corner: 0,
+    }));
+    frame.shapes = parts.map(({ bone }, part) => ({
+      bone,
+      get part(): number {
+        ++partReads;
+        return part;
+      },
+      get pressed(): undefined {
+        ++pressureReads;
+        return undefined;
+      },
+      pose: { position: fixture.point(2), rotation: AutoMovieCoreQuaternion.identity() },
+      shape: fixture.sphere(1 / 32), radius: 1 / 32, centre: fixture.point(2),
+    }));
+    const context = fixture.context([setup], [[frame, frame]], [0, 1], true);
+    const placed = preparePlaceHumanArm(setup)(frame)(fixture.rest(setup));
+    const read = prepareEmbedded(context, 0, 1);
+    assert.deepEqual(read(0)(placed), []);
+    assert.deepEqual(read(1)(placed), []);
+    assert.equal(partReads, parts.length);
+    assert.equal(pressureReads, 0);
+  });
+
+  test("a screened external pair never binds its convex geometry", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(setup, 0, [0], 1 / 32);
+    let reads: number = 0;
+    const shape = fixture.sphere(1 / 32);
+    frame.shapes = [{
+      bone: "fixture:ball", part: body.tangle.parts.length, external: true, rigid: true,
+      pose: { position: fixture.point(2), rotation: AutoMovieCoreQuaternion.identity() },
+      get shape(): typeof shape {
+        ++reads;
+        return shape;
+      },
+      radius: 1 / 32, centre: fixture.point(2),
+    }];
+    const context = fixture.context([setup], [[frame]], [0], true);
+    const placed = preparePlaceHumanArm(setup)(frame)(fixture.rest(setup));
+    reads = 0; // Exclude the fixture's forward distance readers.
+    const read = prepareEmbedded(context, 0)(0);
+    assert.deepEqual(read(placed), []);
+    assert.equal(reads, 0);
+  });
+
   test("external contacts retain the moving witness and its separation direction", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");

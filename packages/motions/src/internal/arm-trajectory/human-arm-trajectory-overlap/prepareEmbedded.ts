@@ -106,6 +106,12 @@ export function prepareEmbedded(
     (owner: HumanArmSegment): number => readHumanArmExcessBucket(a, owner),
   );
   const maxZeroFloor: number = Math.max(0, floor);
+  interface IExternal {
+    readonly index: number;
+    readonly box: HumanArmTrajectoryBox | undefined;
+    readonly pressed: readonly number[] | undefined;
+    readonly contacts: ReturnType<typeof AutoMovieCorePhysics.prepareShapePairContact>[];
+  }
   interface IFrameEmbeddedStatic {
     readonly place: ReturnType<typeof preparePlacedHumanArmColliders>;
     readonly owners: readonly HumanArmTrajectoryShapeOwnersOwner[];
@@ -114,8 +120,7 @@ export function prepareEmbedded(
     readonly held: readonly number[];
     readonly bounds: readonly IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry[];
     readonly centresAt: ReturnType<typeof prepareCentres>;
-    readonly colliders: readonly IAutoMovieMotionHumanArmGeometry.IFrameCollider[];
-    readonly pressed: readonly (readonly number[])[];
+    readonly external: readonly IExternal[];
     readonly rows: number;
     readonly fixed: IReverseFrame;
     readonly parts: readonly IClusterPart[];
@@ -150,18 +155,31 @@ export function prepareEmbedded(
       frame.colliders.flatMap((collider) =>
         collider.shapes.map(() => collider),
       );
-    const pressed: readonly (readonly number[])[] = frame.shapes.map((s) =>
-      colliders.map((collider) =>
-        s.pressed !== undefined &&
-        s.pressed.bones.some((bone) => bone === collider.bone)
-          ? -s.pressed.depth
-          : 0,
-      ),
-    );
     let rows: number = 0;
     for (const { part } of frame.body) rows = Math.max(rows, part + 1);
-    for (const { part } of frame.shapes) rows = Math.max(rows, part + 1);
     const fixed: IReverseFrame = prepareReverseFrame(frame);
+    // Partition once in frame order. A part can occupy multiple clusters,
+    // and only the external solids consume pressure and pair readers.
+    const byPart: IAutoMovieMotionHumanArmGeometry.IShape[][] = [];
+    const external: IExternal[] = [];
+    const exact: (index: number) => boolean = solidAt(k);
+    for (let index: number = 0; index < frame.shapes.length; ++index) {
+      const shape: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
+      const part: number = shape.part;
+      rows = Math.max(rows, part + 1);
+      if (certifies && part < model.parts.length)
+        (byPart[part] ??= []).push(shape);
+      if (!exact(index)) continue;
+      const pressure = shape.pressed;
+      external.push({
+        index,
+        box: certifies ? humanArmTrajectoryShapeBox(shape) : undefined,
+        pressed: pressure === undefined ? undefined : colliders.map((collider) =>
+          pressure.bones.some((bone) => bone === collider.bone) ? -pressure.depth : 0,
+        ),
+        contacts: [],
+      });
+    }
     const parts: readonly IClusterPart[] = fixed.clusters.map(
       (cluster): IClusterPart => {
         const part: number = frame.body[cluster.start]!.part;
@@ -179,12 +197,7 @@ export function prepareEmbedded(
           related: colliders.map(
             (collider) => frame.related[part]?.[collider.part] === true,
           ),
-          shapes: modelled
-            ? frame.shapes.flatMap(
-                (shape: IAutoMovieMotionHumanArmGeometry.IShape): IClusterPart["shapes"] =>
-                  shape.part === part ? [c.fixedSolid(shape)] : [],
-              )
-            : [],
+          shapes: byPart[part]?.map((shape) => c.fixedSolid(shape)) ?? [],
         };
       },
     );
@@ -196,8 +209,7 @@ export function prepareEmbedded(
       held,
       bounds: boundsOf(frame),
       centresAt: prepareCentres(frame),
-      colliders,
-      pressed,
+      external,
       rows,
       fixed,
       parts,
@@ -222,7 +234,7 @@ export function prepareEmbedded(
       held,
       bounds,
       centresAt,
-      pressed,
+      external,
       rows,
       fixed,
       parts,
@@ -233,38 +245,7 @@ export function prepareEmbedded(
     // interior moving frame.
     const free: boolean = !c.still && k > 0 && k < c.n - 1;
     const reserve: number = free ? AutoMovieCoreFilmTolerance.REFINEMENT : 0;
-    const exact: (index: number) => boolean = solidAt(k);
-    // Each external solid's convex distance to each of the arm's shapes.
-    const contacts: readonly (
-      | readonly ReturnType<
-          typeof AutoMovieCorePhysics.prepareShapePairContact
-        >[]
-      | undefined
-    )[] = frame.shapes.map(
-      (
-        s: IAutoMovieMotionHumanArmGeometry.IShape,
-        index: number,
-      ):
-        | readonly ReturnType<
-            typeof AutoMovieCorePhysics.prepareShapePairContact
-          >[]
-        | undefined =>
-        exact(index)
-          ? frame.colliders.flatMap((collider) =>
-              collider.shapes.map((armShape) =>
-                AutoMovieCorePhysics.prepareShapePairContact(
-                  s.shape,
-                  armShape,
-                ),
-              ),
-            )
-          : undefined,
-    );
     const bodyContacts: BodyContacts = bodyContactAt(k, reserve);
-    const exterior: readonly (HumanArmTrajectoryBox | undefined)[] =
-      frame.shapes.map((s, i) =>
-        certifies && exact(i) ? humanArmTrajectoryShapeBox(s) : undefined,
-      );
     return (
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
       excess?: IHumanArmExcess,
@@ -434,12 +415,9 @@ export function prepareEmbedded(
   // take a skin's depth, none where the segment is declared to lie on it;
   // a part the segment declares pressed on it (a pinch's pads on the
   // support under a small item) may sink to its declared depth either way.
-      for (let index: number = 0; index < frame.shapes.length; ++index) {
-        if (!exact(index)) continue;
+      for (const { index, box: fixedBox, pressed, contacts } of external) {
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
         const row: number = s.part * width;
-        const sContacts = contacts[index]!;
-        const fixedBox: HumanArmTrajectoryBox | undefined = exterior[index];
         const corner: number = frame.body.length + index;
         for (let j: number = 0; j < width; ++j) {
           const shape: IAutoMovieMotionHumanArmGeometry.IShape = mine[j]!;
@@ -464,7 +442,7 @@ export function prepareEmbedded(
           );
           const allowance: number = Math.min(
             s.rigid === true ? 0 : -skin,
-            pressed[index]![j]!,
+            pressed?.[j] ?? 0,
           );
           const known: IHumanArmTrajectoryOverlapEmbedded | undefined = out[places[row + j]!];
 
@@ -492,10 +470,11 @@ export function prepareEmbedded(
             if (stop?.(bound)) return out;
             continue;
           }
-          const contact: IAutoMoviePhysicalShapePairContact = sContacts[j]!(
-            s.pose,
-            shape.pose,
+          // Only a pair surviving both bounds needs convex geometry.
+          const read = contacts[j] ??= AutoMovieCorePhysics.prepareShapePairContact(
+            s.shape, shape.shape,
           );
+          const contact: IAutoMoviePhysicalShapePairContact = read(s.pose, shape.pose);
           const short: number = 1000 * (allowance - contact.distance);
           if (excess !== undefined)
             noteExact(excess, held[j]!, short, contact.distance);
