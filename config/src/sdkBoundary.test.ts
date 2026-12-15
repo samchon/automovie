@@ -133,4 +133,20 @@ describe("SDK boundaries", () => {
       ]);
     });
   });
+
+  it("rejects lost declaration targets even when a barrel silently exports nothing", () => {
+    fixture({
+      "lib/index.d.ts": [
+        'export * from "./missing";',
+        'export { lost } from "./owner";',
+      ].join("\n"),
+      "lib/owner.d.ts": "export {};",
+    }, (project, root): void => {
+      const report: ISdkInventory = inspectSdk(project, root + "/lib", [], [], []);
+      assert.deepEqual(report.errors.sort(), [
+        "index.d.ts:1 cannot resolve ./missing",
+        "index.d.ts:2 cannot resolve lost",
+      ]);
+    });
+  });
 });

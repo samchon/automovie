@@ -34,6 +34,7 @@ export function inspectSdk(
   const reachable: Set<number> = new Set();
   const publicFiles: ts.SourceFile[] = [];
   const localNames: ts.Node[] = [];
+  const references: ts.StringLiteralLikeNode[] = [];
   const exported: Set<number> = new Set();
   const declarations: boolean = path.basename(directory) === "lib";
   const root: string = declarations ? "index.d.ts" : "index.ts";
@@ -96,13 +97,33 @@ export function inspectSdk(
     if (relative.startsWith("internal/")) continue;
     const source: ts.SourceFile = project.program.getSourceFile(file)!;
     publicFiles.push(source);
+    for (const reference of source.imports)
+      if (
+        ts.isStringLiteralLikeNode(reference) &&
+        reference.text.startsWith(".") &&
+        (declarations || ts.isExportDeclaration(reference.parent))
+      )
+        references.push(reference);
     for (const statement of source.statements) collectNames(statement, localNames);
+  }
+  // A missing star export contributes no symbols to getExportsOfModule.
+  const modules: (ExportedSymbol | undefined)[] = checker.getSymbolAtLocation(references);
+  for (const [index, reference] of references.entries()) {
+    const target: string | undefined = modules[index]?.declarations[0]?.path;
+    if (!target || (declarations && !shipped(files, "lib/" + relativePath(directory, target))))
+      result.errors.push(`${location(directory, reference)} cannot resolve ${reference.text}`);
   }
   result.publicFiles = publicFiles.length;
   for (const symbol of checker.getSymbolAtLocation(publicFiles)) {
     if (!symbol) continue;
     for (const member of checker.getExportsOfModule(symbol)) {
       const target: ExportedSymbol = resolve(member);
+      if (checker.isUnknownSymbol(target)) {
+        const alias: ts.Node | undefined = member.declarations[0]?.resolve();
+        if (alias && alias.getSourceFile().path === symbol.declarations[0]?.path)
+          result.errors.push(`${location(directory, alias)} cannot resolve ${member.name}`);
+        continue;
+      }
       if (exported.has(target.id)) continue;
       exported.add(target.id);
       if (!reachable.has(target.id)) {
