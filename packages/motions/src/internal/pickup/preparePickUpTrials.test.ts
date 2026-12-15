@@ -38,8 +38,18 @@ test("one pickup repair binds each unchanged joint once across arm trials", asyn
     ...arm, wrist: { ...zero, width: 3, coefficients: [10, 0, 0] },
   };
   let bindings: number = 0;
+  let headReads: number = 0;
+  let fingerReads: number = 0;
   function joint(bone: AutoMovieHumanoidBone, count: boolean): IAutoMovieMotionHumanPreparedJoint {
     const curve: IAutoMovieMotionHumanPreparedCurve = { ...zero, width: 3, coefficients: [5, 0, 0] };
+    if (count)
+      Object.defineProperty(curve.coefficients, 0, {
+        get(): number {
+          if (bone === "head") ++headReads;
+          else ++fingerReads;
+          return 5;
+        },
+      });
     return {
       type: "joint", start: 0, end: 1, bone, blend: "replace",
       get angles(): IAutoMovieMotionHumanPreparedCurve {
@@ -57,6 +67,16 @@ test("one pickup repair binds each unchanged joint once across arm trials", asyn
   assert.equal(bindings, 2);
   const first: ReturnType<typeof bind> = bind(arm);
   const second: ReturnType<typeof bind> = bind(moved);
+  for (const read of [second, first, second])
+    for (const time of [0.25, 1, 0.5, 0.25])
+      assert.ok(nclose(read(time, true).value.joints.leftHand?.[0] ?? 0, read === first ? 0 : 10, 0));
+  assert.equal(headReads, 3);
+  assert.equal(fingerReads, 0);
+  const covered: ReturnType<typeof preparePickUpTrials> = preparePickUpTrials(
+    context, base, preparedMotion.part({ tracks: [arm, joint("leftHand", false)] }), arm, 1,
+  );
+  assert.ok(covered);
+  assert.ok(nclose(covered.bind(moved)(0.5, true).value.joints.leftHand![0], 5, 0));
   for (const read of [second, first, second, second, first]) {
     const reference: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
       { ...context, beneath: [base, grip(read === first ? arm : moved, false)] }, 1,
@@ -65,11 +85,16 @@ test("one pickup repair binds each unchanged joint once across arm trials", asyn
       const expected: ReturnType<typeof reference> = reference(time);
       assert.ok(expected.success);
       const actual: IAutoMovieMotionHumanPosture = read(time).value;
+      const reduced: IAutoMovieMotionHumanPosture = read(time, true).value;
       for (const bone of ["head", "leftUpperArm", "leftLowerArm", "leftHand", "leftIndexProximal"] as const)
         for (let axis: number = 0; axis < 3; ++axis) {
           const a: number = actual.joints[bone]?.[axis] ?? 0;
           const b: number = expected.value.joints[bone]?.[axis] ?? 0;
           assert.ok(nclose(a, b, 0) && Object.is(a, b));
+          if (bone === "leftUpperArm" || bone === "leftLowerArm" || bone === "leftHand") {
+            const c: number = reduced.joints[bone]?.[axis] ?? 0;
+            assert.ok(nclose(c, b, 0) && Object.is(c, b));
+          }
         }
     }
   }
@@ -102,5 +127,8 @@ test("one pickup repair binds each unchanged joint once across arm trials", asyn
   assert.ok(nclose(probe(candidate)(0.5).value.joints.leftHand![0], 10, 0));
   assert.equal(setups, 2);
   assert.equal(reads, 4);
+  const rates: ReturnType<typeof probe> = probe(moved);
+  assert.ok(nclose(rates(0.5, true).value.joints.leftHand![0], 10, 0));
+  assert.ok(nclose(rates(0.5).value.joints.leftIndexProximal![0], 5, 0));
   assert.equal(bindings, 2);
 });

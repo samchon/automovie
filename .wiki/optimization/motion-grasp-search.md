@@ -376,7 +376,6 @@ a switch back.
 Following the [Ceres evaluation callback tests](https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/internal/ceres/evaluation_callback_test.cc#L76-L155),
 the regression counts two fixed joint bindings across two wrist curves
 and compares interleaved samples against independent full evaluations.
-The new test and scene timing await batch verification.
 
 For a prepared glove, up to eight insertion angles share the indexed
 cloth and five directed seam caps. Bind cloth indices once per assignment
@@ -400,7 +399,7 @@ Later probes across all poses read zero more. Interleaved
 snapshots reverse which plane clears a known gap. Eight calls through
 the assigned passage must read zero more cloth indices, while still
 placing the hand eight times. A changed apex invalidates both the clear
-cavity and the stationary passage. These new checks await batch verification.
+cavity and the stationary passage.
 
 The same eight insertion attempts share prepared finger writers. Bind
 the three fitted arm joints for each angle, apply them before the fingers
@@ -423,7 +422,33 @@ The [FCL advancement rule](https://github.com/flexible-collision-library/fcl/blo
 still includes the relative cloth motion. A linear 30-degree wrist
 fixture checks a full turn bound of `sqrt(3) * pi / 6`, half the
 translation bound on the middle half interval and one wrist setup
-across two fingers. These checks await the same verification round.
+across two fingers.
+
+### Rate projection and the tray refusal
+
+At `8b52b7972f` the 26 pickup and glove files passed all 58 cases.
+The selected Reach and Handling tests passed 4 of 4. At `b50d824191`
+the same tray input refused at preparation in 28.665 s. Five placements
+took 14.475 s, the longest pickup 10.084 s. The unchanged left and right
+rejection counts included 480 and 22 playback rejections. The overlapping
+test jobs and different revisions preclude attributing a speed change.
+
+The rate checker consumes only shoulder, elbow and wrist triples. When
+the world-space arm replaces all three, no subsequent track writes them
+and there are no planted goals, evaluate the fixed parent chain once
+per distinct grid time in the repair. Apply the usual projection to
+the three written bones, preserving settled joints. Read the full pose
+for contact tests, inactive windows, and any later arm overwrite. The
+projected pose cannot satisfy a later collision read.
+
+The velocity check uses the same degree-six interpolant. On the unit
+interval each step in Horner evaluation is bounded by adding the next
+absolute coefficient, from highest degree down. The rounded operations
+are monotone, so a bound at or below the rate limit skips stationary
+roots safely. A larger bound still takes the original exact peak path.
+The baseline peak and excess returned to the solver keep their magnitudes.
+The new regressions exercise a later wrist overwrite, shuffled arm reads,
+coefficient visit counts and signed interior extrema.
 
 ## Verification scope
 

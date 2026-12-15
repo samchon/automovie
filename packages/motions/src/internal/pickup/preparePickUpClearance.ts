@@ -143,11 +143,13 @@ export function preparePickUpClearance(
     const reference: Map<number, IAutoMovieResolvedBone> = new Map();
     let encode: ReturnType<typeof prepareEncodeHumanArm> | undefined;
     const failures: IAutoMovieMotionError[] = [];
-    function coordinates(read: ReturnType<typeof reader>): (second: number) => number[] | undefined {
+    function coordinates(
+      read: (time: number, armOnly?: boolean) => ReturnType<ReturnType<typeof reader>>,
+    ): (second: number) => number[] | undefined {
       const arm: ReturnType<typeof prepareEncodeHumanArm> =
         encode ??= prepareEncodeHumanArm(prepareHumanArmSetup(body, side));
       return (second: number): number[] | undefined => {
-        const result: ReturnType<typeof read> = read(humanOutgoingTrackSecond(second, end));
+        const result: ReturnType<typeof read> = read(humanOutgoingTrackSecond(second, end), true);
         if (!result.success) {
           if (failures.length === 0) failures.push(...result.errors);
           return undefined;

@@ -4,6 +4,7 @@ import { readHumanArmFrameGrid } from "../arm-trajectory/readHumanArmFrameGrid";
 import { HUMAN_ARM_COORDINATE_RATES } from "../arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
 import { derivative } from "../trace-timing/human-trace-keyed/derivative";
 import { peak as absolutePeak } from "../trace-timing/human-trace-keyed/peak";
+import { pickUpPeakAbove } from "./pickUpPeakAbove";
 
 type Read = (time: number) => readonly number[] | undefined;
 type Observe = (excess: (read: Read) => number) => void;
@@ -118,8 +119,9 @@ export function preparePickUpRates(
       let baseline: ReturnType<typeof samples>;
       for (let axis: number = 0; axis < values[0]!.length; ++axis) {
         if (HUMAN_ARM_COORDINATE_RATES[axis] === Infinity) continue;
-        const travel: number = peakDerivative(values, axis);
-        if (travel <= HUMAN_ARM_COORDINATE_RATES[axis]! * duration) continue;
+        const allowed: number = HUMAN_ARM_COORDINATE_RATES[axis]! * duration;
+        const travel: number = peakDerivative(values, axis, allowed);
+        if (travel <= allowed) continue;
         const limits: number[] = reference[i]!;
         if (limits[axis] === undefined) {
           baseline ??= samples(window, prior);
@@ -138,7 +140,7 @@ export function preparePickUpRates(
           excesses[flank] = excess;
           active[flank] = (probe: Read): number => {
             const sample: ReturnType<typeof samples> = samples(window, probe);
-            return sample ? Math.max(0, peakDerivative(sample, axis) - bound) : Infinity;
+            return sample ? Math.max(0, peakDerivative(sample, axis, bound) - bound) : Infinity;
           };
         }
       }
@@ -173,7 +175,7 @@ function samples(times: readonly number[], read: Read): (readonly number[])[] | 
  * KroghInterpolator with distinct nodes. Differentiate the nested products
  * in the power basis. A nonlinear IK path is approximated only locally.
  */
-function peakDerivative(values: readonly (readonly number[])[], axis: number): number {
+function peakDerivative(values: readonly (readonly number[])[], axis: number, limit?: number): number {
   const differences: number[] = values.map((q: readonly number[]): number => q[axis]!);
   for (let order: number = 1; order <= 6; ++order)
     for (let j: number = 6; j >= order; --j)
@@ -186,5 +188,6 @@ function peakDerivative(values: readonly (readonly number[])[], axis: number): n
       coefficients[k] = coefficients[k - 1]! - j / 6 * coefficients[k]!;
     coefficients[0] = differences[j]! - j / 6 * coefficients[0]!;
   }
-  return absolutePeak(derivative(coefficients));
+  const rate: number[] = derivative(coefficients);
+  return limit === undefined ? absolutePeak(rate) : (pickUpPeakAbove(rate, limit) ?? 0);
 }

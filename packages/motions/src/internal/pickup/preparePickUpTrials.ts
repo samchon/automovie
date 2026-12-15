@@ -1,4 +1,7 @@
+import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
@@ -13,7 +16,7 @@ import { prepareReadsPreparedTrack } from "../prepared-track-sampling/prepareRea
 import { prepareWritePreparedLimb } from "../prepared-track-sampling/prepareWritePreparedLimb";
 import { humanBeneathPosed } from "../reference-frames/humanBeneathPosed";
 
-type Read = (time: number) => { success: true; value: IAutoMovieMotionHumanPosture };
+type Read = (time: number, armOnly?: boolean) => { success: true; value: IAutoMovieMotionHumanPosture };
 type Bind = (trial: IAutoMovieMotionHumanPreparedLimb) => Read;
 
 /**
@@ -44,9 +47,52 @@ export function preparePickUpTrials(
     slot + 1 === ordered.length ? undefined : slice(ordered.slice(slot + 1));
   const active: ReturnType<typeof prepareReadsPreparedTrack> = prepareReadsPreparedTrack(track, terminal);
   const plant: ReturnType<typeof preparePlantPreparedPosture> = preparePlantPreparedPosture(body);
+  const { chain, parent } = body.chains[track.limb]!;
+  const joints: AutoMovieHumanoidBone[] = [chain.upper, chain.lower, chain.effector];
+  const isolated: boolean = track.weight === undefined && track.mask === undefined &&
+    body.projection.joints.values === body.projection.values &&
+    ordered.slice(slot + 1).every((other: IAutoMovieMotionHumanPreparedTrack): boolean =>
+      other.type === "joint" && !joints.includes(other.bone));
+  const projected: AutoMovieHumanoidBone[] = joints.filter(
+    (bone: AutoMovieHumanoidBone): boolean => !body.settled.includes(bone),
+  );
+  // The world arm replaces its three joints. Its only pose dependency is
+  // the parent chain. Share that fixed prefix on this repair's finite grid.
+  const ancestors: AutoMovieHumanoidBone[] = [];
+  if (isolated)
+    for (let bone: AutoMovieHumanoidBone | null | undefined = parent;
+      bone != null; bone = body.bones[AutoMovieCoreBoneIndex[bone]]!.parent)
+      ancestors.push(bone);
+  const prefixes: Map<number | "-0", IAutoMovieMotionHumanPosture> = new Map();
+  function prefix(time: number): IAutoMovieMotionHumanPosture {
+    const key: number | "-0" = Object.is(time, -0) ? "-0" : time;
+    const prior: IAutoMovieMotionHumanPosture | undefined = prefixes.get(key);
+    if (prior !== undefined) return prior;
+    const pose: IAutoMovieMotionHumanPosture = before(time, [], undefined, beneath).posture;
+    const kept: IAutoMovieMotionHumanPosture["joints"] = {};
+    for (const bone of ancestors) {
+      const tuple: readonly [number, number, number] | undefined = pose.joints[bone];
+      if (tuple !== undefined) kept[bone] = tuple;
+    }
+    const result: IAutoMovieMotionHumanPosture = { ...pose, joints: kept };
+    prefixes.set(key, result);
+    return result;
+  }
   function bind(trial: IAutoMovieMotionHumanPreparedLimb): Read {
     const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(body, trial);
-    return (time: number): { success: true; value: IAutoMovieMotionHumanPosture } => {
+    return (time: number, armOnly: boolean = false): ReturnType<Read> => {
+      if (armOnly && isolated && active(time, undefined)) {
+        const base: IAutoMovieMotionHumanPosture = prefix(time);
+        const value: IAutoMovieMotionHumanPosture = { ...base, joints: { ...base.joints } };
+        write(time, [], value);
+        // The ordinary plain projection has no closed goals to replant.
+        for (const bone of projected) {
+          const [flexion, abduction, twist] = value.joints[bone]!;
+          const kept: IAutoMovieJointPose = body.projection.joints({ bone, flexion, abduction, twist });
+          value.joints[bone] = [kept.flexion ?? 0, kept.abduction ?? 0, kept.twist ?? 0];
+        }
+        return { success: true, value };
+      }
       // The evaluator allocates a fresh joint table for every time read.
       const initial: IAutoMovieMotionHumanPosture = before(time, [], undefined, beneath).posture;
       if (active(time, undefined)) write(time, [], initial);
@@ -63,13 +109,14 @@ export function preparePickUpTrials(
     if (last === trial && cached !== undefined) return cached;
     const read: Read = bind(trial);
     const samples: Map<number | "-0", ReturnType<Read>> = new Map();
+    const arms: Map<number | "-0", ReturnType<Read>> = new Map();
     last = trial;
-    cached = (time: number): ReturnType<Read> => {
+    cached = (time: number, armOnly: boolean = false): ReturnType<Read> => {
       const key: number | "-0" = Object.is(time, -0) ? "-0" : time;
-      const previous: ReturnType<Read> | undefined = samples.get(key);
+      const previous: ReturnType<Read> | undefined = samples.get(key) ?? (armOnly ? arms.get(key) : undefined);
       if (previous !== undefined) return previous;
-      const sample: ReturnType<Read> = read(time);
-      samples.set(key, sample);
+      const sample: ReturnType<Read> = read(time, armOnly);
+      (armOnly ? arms : samples).set(key, sample);
       return sample;
     };
     return cached;
