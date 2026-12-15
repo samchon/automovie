@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapPose,
-} from "..";
+} from "../..";
 
 /** Detached fixed-population state owned by one joint map fit. */
 export interface IAutoMovieRecoveryMapState {

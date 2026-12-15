@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryEventCurveCoefficients } from "..";
+import type { IAutoMovieRecoveryEventCurveCoefficients } from "../..";
 
 /** One immutable native cubic and the oriented interval used by an occurrence. */
 export interface IAutoMovieRecoveryEventCurveSource {

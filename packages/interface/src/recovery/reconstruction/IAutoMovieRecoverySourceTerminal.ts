@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple, IAutoMovieRecoveryTerminalSeed } from "..";
+import type { AutoMovieVector3Tuple, IAutoMovieRecoveryTerminalSeed } from "../..";
 
 /**
  * Observed positive-axis terminal neighborhood traced from one saved closed

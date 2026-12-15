@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraHomographyConsensus,
   IAutoMovieRecoveryCameraOptimizerFit,
-} from "..";
+} from "../..";
 
 /**
  * Calibrated pair consensus measurements and independent pose qualification

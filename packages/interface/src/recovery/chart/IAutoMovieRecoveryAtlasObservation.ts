@@ -1,4 +1,4 @@
-import type { IAutoMovieBicubicAtlasGeometry } from "..";
+import type { IAutoMovieBicubicAtlasGeometry } from "../..";
 
 /**
  * Coefficient atlas and the observer's existing chart, coverage and private

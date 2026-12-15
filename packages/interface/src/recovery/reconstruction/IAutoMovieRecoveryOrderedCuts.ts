@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryOrderedContour,
   IAutoMovieRecoverySlabsInput,
-} from "..";
+} from "../..";
 
 /**
  * Physical recuts of saved sections with raw point order, exact segment

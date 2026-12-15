@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryImageCamera } from "..";
+import type { IAutoMovieRecoveryImageCamera } from "../..";
 
 /**
  * Identify one fixed P6 image and its supplied horizontal orthographic camera.

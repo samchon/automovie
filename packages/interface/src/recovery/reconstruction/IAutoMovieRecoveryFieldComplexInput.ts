@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryEventChartInput,
   IAutoMovieRecoveryUnsupportedDomain,
-} from "..";
+} from "../..";
 
 /** Named source-free charts and the producer's observation coverage. */
 

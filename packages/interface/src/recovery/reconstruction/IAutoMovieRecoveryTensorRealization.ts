@@ -2,7 +2,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieRecoveryTensorConstruction,
   IAutoMovieRecoveryTensorReport,
-} from "..";
+} from "../..";
 
 /** Generated ordinary tensor families and their saved ownership replacements. */
 

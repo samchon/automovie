@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraConsensus } from "..";
+import type { IAutoMovieRecoveryCameraConsensus } from "../..";
 import type { IAutoMovieRecoveryCameraPairEstimate } from "./IAutoMovieRecoveryCameraPairEstimate";
 
 /** The observation retained its measurements but failed camera qualification. */

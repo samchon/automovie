@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryImageFeaturesExtraction } from "..";
+import type { IAutoMovieRecoveryImageFeaturesExtraction } from "../..";
 import type { IAutoMovieRecoveryTrackPair } from "../reconstruction/IAutoMovieRecoveryTrackPair";
 
 /**

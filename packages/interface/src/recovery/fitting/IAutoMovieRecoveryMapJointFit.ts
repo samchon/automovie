@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryCurvatureReport,
   IAutoMovieRecoveryFeasibleDiagnostics,
   IAutoMovieRecoveryRegularizationReport,
-} from "..";
+} from "../..";
 
 /**
  * Joint refinement report for a fixed population of retained calibrated pixel

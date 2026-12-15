@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryHermiteCurve,
   IAutoMovieRecoverySlabsInput,
-} from "..";
+} from "../..";
 import type { IAutoMovieCubicBezierCurve64 } from "../../geometry/curve/IAutoMovieCubicBezierCurve64";
 
 /**

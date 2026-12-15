@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryOpenArcAddress } from "..";
+import type { IAutoMovieRecoveryOpenArcAddress } from "../..";
 
 /** Prepared directional link between two saved adjacent open curves. */
 export interface IAutoMovieRecoveryOpenContinuationEdge {

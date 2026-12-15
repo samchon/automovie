@@ -1,4 +1,4 @@
-import type { IAutoMovieFileReceipt } from "..";
+import type { IAutoMovieFileReceipt } from "../..";
 
 /** Run-owned final model and exact bytes admitted for lossless archival. */
 

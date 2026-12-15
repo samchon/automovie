@@ -1,4 +1,4 @@
-import type { IAutoMovieSimplexAtom } from "..";
+import type { IAutoMovieSimplexAtom } from "../..";
 
 /**
  * Invertible point-first upper-factor metric in physical camera-then-point

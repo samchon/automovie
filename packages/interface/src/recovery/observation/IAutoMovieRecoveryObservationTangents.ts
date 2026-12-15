@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple } from "..";
+import type { AutoMovieVector3Tuple } from "../..";
 
 /**
  * Unit directions away from one point on either side of an oriented observation

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraConsensus,
   IAutoMovieRecoveryCameraRelativePose,
-} from "..";
+} from "../..";
 import type { IAutoMovieRecoveryCameraPairEstimate } from "./IAutoMovieRecoveryCameraPairEstimate";
 
 /** All relative-pose qualification checks passed. */

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionRefinement,
-} from "..";
+} from "../..";
 
 /** Qualified robust resection or explicit support and convergence refusal. */
 export interface IAutoMovieRecoveryResectionConsensus {

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryRegistration,
-} from "..";
+} from "../..";
 
 /** Admitted observation input coupled to its declared registration. */
 export interface IAutoMovieRecoveryPreparedInput {

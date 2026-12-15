@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCompletion,
   IAutoMovieRecoveryMetadata,
-} from "..";
+} from "../..";
 
 /**
  * Published coverage observations and caller-owned additional qualification

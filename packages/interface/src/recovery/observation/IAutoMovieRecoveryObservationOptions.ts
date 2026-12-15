@@ -1,7 +1,7 @@
 import type {
   AutoMovieRecoveryCurveFormat,
   IAutoMovieRecoveryOptions,
-} from "..";
+} from "../..";
 
 /**
  * Observation options with an explicitly selected saved cubic basis. The

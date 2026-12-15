@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapPose } from "..";
+import type { IAutoMovieRecoveryMapPose } from "../..";
 
 /** Qualified rigid result of calibrated nonplanar projective initialization. */
 export interface IAutoMovieRecoveryResectionDesign {

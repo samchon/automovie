@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryImageFeaturesMatching } from "..";
+import type { IAutoMovieRecoveryImageFeaturesMatching } from "../..";
 
 /**
  * Search results for one ordered source pair, with independently qualified

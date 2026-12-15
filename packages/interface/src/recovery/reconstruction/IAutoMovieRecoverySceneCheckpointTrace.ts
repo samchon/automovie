@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapPose,
-} from "..";
+} from "../..";
 
 /**
  * Owned snapshot delivered to an optional observer immediately before or after

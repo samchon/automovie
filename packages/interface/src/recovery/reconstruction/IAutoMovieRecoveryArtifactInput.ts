@@ -7,7 +7,7 @@ import type {
   IAutoMovieRecoveryOpenContinuation,
   IAutoMovieRecoveryReconstruction,
   IAutoMovieRecoveryTensorFamiliesInput,
-} from "..";
+} from "../..";
 
 /**
  * Generated geometry, its exact coefficient binding and current run

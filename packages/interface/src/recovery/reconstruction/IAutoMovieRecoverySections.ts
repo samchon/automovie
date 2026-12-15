@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoverySectionReport,
   IAutoMovieRecoverySectionsInput,
   IAutoMovieRecoverySourceTerminal,
-} from "..";
+} from "../..";
 
 /**
  * Requested physical section observations, fitting evidence and optional source

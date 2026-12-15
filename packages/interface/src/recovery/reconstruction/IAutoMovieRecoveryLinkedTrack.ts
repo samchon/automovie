@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapObservation } from "..";
+import type { IAutoMovieRecoveryMapObservation } from "../..";
 
 /** One nonconflicting connected component of reciprocal appearance measurements. */
 export interface IAutoMovieRecoveryLinkedTrack {

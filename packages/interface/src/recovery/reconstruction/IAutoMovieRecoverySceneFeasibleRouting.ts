@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryCameraSceneBudget,
   IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryFeasibleReportCapacity,
-} from "..";
+} from "../..";
 
 /**
  * Owned settings for explicit feasible scene refinement. Declared limits remain

@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple, IAutoMoviePolylineFit } from "..";
+import type { AutoMovieVector3Tuple, IAutoMoviePolylineFit } from "../..";
 
 /**
  * Replay qualification and optional precise sample correspondence for one saved

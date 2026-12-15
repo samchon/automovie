@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple } from "..";
+import type { AutoMovieVector3Tuple } from "../..";
 
 /**
  * Observed critical scalar level and adjacent source link components at one

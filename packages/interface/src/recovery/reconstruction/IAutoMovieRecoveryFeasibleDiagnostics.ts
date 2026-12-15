@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryFeasibleDirectionReport,
   IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoverySqpReport,
-} from "..";
+} from "../..";
 
 /**
  * Complete fixed feasible-fit diagnostics, separate from accepted geometry. All

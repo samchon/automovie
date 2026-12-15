@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple } from "..";
+import type { AutoMovieVector3Tuple } from "../..";
 
 /** Current immutable closed-cycle observations and their requested features. */
 export interface IAutoMovieRecoveryObservationChart {

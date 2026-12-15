@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple } from "..";
+import type { AutoMovieVector3Tuple } from "../..";
 
 /**
  * One admitted fractional cut on an original chart-boundary edge. fraction is

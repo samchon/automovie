@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryModelCounts } from "..";
+import type { IAutoMovieRecoveryModelCounts } from "../..";
 
 /** Current append-only engine stream populations. */
 

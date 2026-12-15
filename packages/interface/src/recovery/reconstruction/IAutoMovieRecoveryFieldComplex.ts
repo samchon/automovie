@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryFieldComplexCounts,
   IAutoMovieRecoveryFieldComplexPiece,
   IAutoMovieRecoveryUnsupportedDomain,
-} from "..";
+} from "../..";
 
 /**
  * Assembled coefficient authority with explicit coverage and qualification

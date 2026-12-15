@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoverySqpTightening } from "..";
+import type { IAutoMovieRecoverySqpTightening } from "../..";
 
 /** Latest optional working-space and curvature attempt, without a trajectory. */
 export interface IAutoMovieRecoverySqpReport {

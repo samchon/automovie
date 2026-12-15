@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryAnalyticDomainsInput,
   IAutoMovieRecoveryTensorFamily,
-} from "..";
+} from "../..";
 
 /**
  * Analytic recipes with the optional tensor ownership claims checked for

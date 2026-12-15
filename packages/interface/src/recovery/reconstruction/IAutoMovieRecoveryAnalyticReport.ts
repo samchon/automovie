@@ -2,7 +2,7 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieResult,
-} from "..";
+} from "../..";
 
 /**
  * Independent ownership, observation and realization status for one analytic

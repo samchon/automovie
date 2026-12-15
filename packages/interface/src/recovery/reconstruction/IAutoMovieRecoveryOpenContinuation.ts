@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryOpenContinuationInterval } from "..";
+import type { IAutoMovieRecoveryOpenContinuationInterval } from "../..";
 
 /**
  * Source-backed adjacency evidence and orientation for previously saved open

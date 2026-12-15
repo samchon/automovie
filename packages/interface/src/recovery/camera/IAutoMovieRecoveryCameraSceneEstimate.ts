@@ -8,7 +8,7 @@ import type {
   IAutoMovieRecoverySceneLandmark,
   IAutoMovieRecoverySceneRegistration,
   IAutoMovieRecoverySceneWork,
-} from "..";
+} from "../..";
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 
 /**

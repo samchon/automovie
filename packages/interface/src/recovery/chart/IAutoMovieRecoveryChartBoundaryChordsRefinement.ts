@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple } from "..";
+import type { AutoMovieVector3Tuple } from "../..";
 
 /**
  * Subdivide private interior edges whose fixed endpoints share one square side.

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraCalibration } from "..";
+import type { IAutoMovieRecoveryCameraCalibration } from "../..";
 
 /**
  * Detached identity and supplied calibration of one admitted camera capture.

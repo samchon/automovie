@@ -5,7 +5,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieRecoveryMeshChunkOwner,
   IAutoMovieRecoveryMeshCounts,
-} from "..";
+} from "../..";
 
 /**
  * Run-owned append-only mesh channels and immutable prefix publication ports.

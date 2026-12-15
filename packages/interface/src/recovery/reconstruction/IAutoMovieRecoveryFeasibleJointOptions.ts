@@ -1,4 +1,4 @@
-import type { IAutoMovieSimplexBudget } from "..";
+import type { IAutoMovieSimplexBudget } from "../..";
 
 /**
  * Explicit opt-in resource limits for the experimental feasible joint method.

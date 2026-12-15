@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple, IAutoMoviePolylineFit } from "..";
+import type { AutoMovieVector3Tuple, IAutoMoviePolylineFit } from "../..";
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 
 /** Observed curve fit and contact evidence at one physical section station. */

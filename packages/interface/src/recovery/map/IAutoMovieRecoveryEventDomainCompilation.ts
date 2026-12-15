@@ -1,7 +1,7 @@
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieRecoveryChartSourcePiece,
-} from "..";
+} from "../..";
 
 /**
  * Successful local Coons chart compilation with exact boundary authority and

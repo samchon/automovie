@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapMetric } from "..";
+import type { IAutoMovieRecoveryMapMetric } from "../..";
 
 /** Physical block step and independent original-design qualification. */
 export interface IAutoMovieRecoveryMapJointStep {

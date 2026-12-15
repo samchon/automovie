@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryInput } from "..";
+import type { IAutoMovieRecoveryInput } from "../..";
 
 /**
  * Callable preparation of source vertex aliases and original-face lookup

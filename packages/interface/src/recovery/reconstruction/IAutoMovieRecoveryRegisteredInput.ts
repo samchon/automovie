@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryRegistration,
-} from "..";
+} from "../..";
 
 /** Evaluated triangles in an already applied millimetre registration. */
 export interface IAutoMovieRecoveryRegisteredInput {

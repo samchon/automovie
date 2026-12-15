@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraCalibration } from "..";
+import type { IAutoMovieRecoveryCameraCalibration } from "../..";
 
 /**
  * Fixed encoded image entry for the file-backed calibrated camera commands. It

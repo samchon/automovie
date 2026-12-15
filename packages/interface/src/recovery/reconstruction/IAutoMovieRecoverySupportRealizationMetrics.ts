@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoverySupportGeneration } from "..";
+import type { IAutoMovieRecoverySupportGeneration } from "../..";
 
 /**
  * Convex-support realization metrics with the ruled-face interpolation

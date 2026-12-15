@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySlabPair,
   IAutoMovieRecoverySourceLineage,
-} from "..";
+} from "../..";
 import type { AutoMovieRecoveryBudgetCallback } from "../reconstruction/AutoMovieRecoveryBudgetCallback";
 
 /** Callable source observation of requested physical slabs between known cuts. */

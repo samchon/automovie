@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryDomainLedger } from "..";
+import type { IAutoMovieRecoveryDomainLedger } from "../..";
 
 /**
  * Bind planned named domains only to unique actual reports with the same

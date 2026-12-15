@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapObservation } from "..";
+import type { IAutoMovieRecoveryMapObservation } from "../..";
 
 /**
  * A sparse fitting point in the first-camera coordinate system and its retained

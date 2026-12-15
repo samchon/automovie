@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryCurveBinding,
   IAutoMovieRecoveryDomainAddress,
   IAutoMovieRecoveryOpenPairAddress,
-} from "..";
+} from "../..";
 
 /**
  * Source-free analytic recipe and its explicitly delegated saved graph

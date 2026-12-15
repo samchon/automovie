@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraFile,
   IAutoMovieRecoveryCameraSceneInput,
-} from "..";
+} from "../..";
 
 /**
  * Manifest for the Node `cameras scene` command. It identifies fixed P6 sRGB

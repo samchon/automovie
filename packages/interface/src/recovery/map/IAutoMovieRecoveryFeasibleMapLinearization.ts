@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryMapJointBlock,
   IAutoMovieSimplexAtom,
-} from "..";
+} from "../..";
 
 /** Matching robust original-design blocks and unweighted physical constraints. */
 export interface IAutoMovieRecoveryFeasibleMapLinearization {

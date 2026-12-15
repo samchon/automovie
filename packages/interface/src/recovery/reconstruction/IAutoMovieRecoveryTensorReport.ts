@@ -3,7 +3,7 @@ import type {
   IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieRecoveryDomainAddress,
   IAutoMovieResult,
-} from "..";
+} from "../..";
 
 /** Actual tensor-family ownership and engine realization diagnostics. */
 

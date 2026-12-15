@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartBoxSolve,
-} from "..";
+} from "../..";
 
 /** Callable solution and millimetre control reconstruction for a prepared fit. */
 

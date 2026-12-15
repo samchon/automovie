@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoverySceneCandidate } from "..";
+import type { IAutoMovieRecoverySceneCandidate } from "../..";
 
 /**
  * One pending camera and its available existing-map support at the current

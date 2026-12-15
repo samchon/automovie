@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapResection,
-} from "..";
+} from "../..";
 
 /**
  * Completed three-view camera-map evidence in the first-camera unit-baseline

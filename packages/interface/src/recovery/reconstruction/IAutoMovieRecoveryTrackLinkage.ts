@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryLinkedTrack } from "..";
+import type { IAutoMovieRecoveryLinkedTrack } from "../..";
 
 /**
  * Bounded reciprocal feature components and counts measured before geometric

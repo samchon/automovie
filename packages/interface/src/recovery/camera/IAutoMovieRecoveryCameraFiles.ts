@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraFile,
   IAutoMovieRecoveryCameraPairInput,
-} from "..";
+} from "../..";
 
 /**
  * Manifest for the Node `cameras estimate` command. Supply two ordered P6 sRGB

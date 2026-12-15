@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapPose } from "..";
+import type { IAutoMovieRecoveryMapPose } from "../..";
 
 /**
  * Refine one camera against a fixed existing 3D landmark population. Supplied

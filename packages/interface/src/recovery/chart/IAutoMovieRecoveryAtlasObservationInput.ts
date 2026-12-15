@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryAtlasTessellation,
-} from "..";
+} from "../..";
 import type { IAutoMovieRecoveryScalarWindow } from "../reconstruction/IAutoMovieRecoveryScalarWindow";
 
 /**

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryEventCurveSource } from "..";
+import type { IAutoMovieRecoveryEventCurveSource } from "../..";
 
 /** One restricted cubic with a positive width in its enclosing chart. */
 export interface IAutoMovieRecoveryEventCurvePiece {

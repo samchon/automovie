@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapObservation } from "..";
+import type { IAutoMovieRecoveryMapObservation } from "../..";
 
 /**
  * One existing checkpoint landmark paired with a target-view measurement from

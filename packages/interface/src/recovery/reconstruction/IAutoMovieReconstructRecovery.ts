@@ -2,7 +2,7 @@ import type {
   AutoMovieRecoveryCurveData,
   IAutoMovieRecoveryAnalyticRealization,
   IAutoMovieRecoveryTensorFamiliesInput,
-} from "..";
+} from "../..";
 
 /**
  * Callable source-independent reconstruction from saved curve and domain

@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple, IAutoMovieRecoveryChartFit } from "..";
+import type { AutoMovieVector3Tuple, IAutoMovieRecoveryChartFit } from "../..";
 
 /**
  * Callable construction of area-weighted rows from an admitted piecewise-affine

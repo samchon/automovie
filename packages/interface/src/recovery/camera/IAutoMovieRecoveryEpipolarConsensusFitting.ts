@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryEpipolarModelRefinement,
-} from "..";
+} from "../..";
 
 /**
  * Callable bounded search and final refit for calibrated epipolar

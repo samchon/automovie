@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryOptions } from "..";
+import type { IAutoMovieRecoveryOptions } from "../..";
 
 /**
  * Observation options for the default Bernstein-control result. Omitting the

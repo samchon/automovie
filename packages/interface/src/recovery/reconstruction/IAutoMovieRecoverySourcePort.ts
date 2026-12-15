@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoverySourcePortReference } from "..";
+import type { IAutoMovieRecoverySourcePortReference } from "../..";
 
 /**
  * Caller-supplied source support for a named physical-boundary or cut

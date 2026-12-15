@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoverySections,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
-} from "..";
+} from "../..";
 
 /**
  * Raw saved-cut binding evidence and source slab observations, with coefficient

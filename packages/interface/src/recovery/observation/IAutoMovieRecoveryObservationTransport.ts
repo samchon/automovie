@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryObservationAnchor,
   IAutoMovieRecoveryObservationProvenance,
   IAutoMovieRecoveryTransportedObservationRow,
-} from "..";
+} from "../..";
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 

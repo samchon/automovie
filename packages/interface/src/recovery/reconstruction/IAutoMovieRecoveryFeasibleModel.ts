@@ -1,4 +1,4 @@
-import type { IAutoMovieSimplexAtom } from "..";
+import type { IAutoMovieSimplexAtom } from "../..";
 
 /** One fixed-population objective and hard-constraint linearization. */
 export interface IAutoMovieRecoveryFeasibleModel {

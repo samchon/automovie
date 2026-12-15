@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryArtifactCoverage,
   IAutoMovieRecoveryMetadata,
-} from "..";
+} from "../..";
 
 /** Current generated recovery artifact with explicit coverage observations. */
 

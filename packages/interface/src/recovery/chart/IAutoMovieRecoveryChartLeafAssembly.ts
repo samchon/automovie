@@ -3,7 +3,7 @@ import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieRecoveryChartBoundary,
   IAutoMovieRecoveryChartLeafFit,
-} from "..";
+} from "../..";
 
 /**
  * Callable assembly of fitted rectangular leaves and their canonical boundary

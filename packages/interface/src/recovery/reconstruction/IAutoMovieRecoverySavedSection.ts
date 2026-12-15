@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoverySections,
   IAutoMovieRecoverySourceLineage,
-} from "..";
+} from "../..";
 
 /**
  * Caller-bound record of one saved physical section and every raw contour

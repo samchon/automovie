@@ -1,4 +1,4 @@
-import type { IAutoMovieFileReceipt } from "..";
+import type { IAutoMovieFileReceipt } from "../..";
 
 /** Persisted generating array fragment with exact byte and item populations. */
 

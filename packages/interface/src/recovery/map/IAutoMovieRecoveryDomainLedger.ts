@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryDomainLedgerMember,
   IAutoMovieRecoveryDomainLedgerUnattributed,
-} from "..";
+} from "../..";
 
 /**
  * Source-free ownership and observed lifecycle of declared reconstruction

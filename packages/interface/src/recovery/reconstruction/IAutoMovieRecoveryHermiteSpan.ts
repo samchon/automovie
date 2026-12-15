@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple } from "..";
+import type { AutoMovieVector3Tuple } from "../..";
 
 /** Cubic endpoint data on its enclosing curve's positive phase interval. */
 export interface IAutoMovieRecoveryHermiteSpan {

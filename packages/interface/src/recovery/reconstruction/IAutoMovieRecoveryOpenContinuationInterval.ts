@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryOpenCurveGroup,
   IAutoMovieRecoveryOpenCurvePair,
-} from "..";
+} from "../..";
 
 /**
  * Saved open-arc transport and unresolved incidence for one adjacent station

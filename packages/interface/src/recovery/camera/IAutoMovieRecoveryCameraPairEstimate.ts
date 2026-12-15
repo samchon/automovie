@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryCameraMatch,
   IAutoMovieRecoveryCameraPairInput,
   IAutoMovieRecoveryCameraSource,
-} from "..";
+} from "../..";
 import type { IAutoMovieRecoveryCameraPairEstimateAccepted } from "./IAutoMovieRecoveryCameraPairEstimateAccepted";
 import type { IAutoMovieRecoveryCameraPairEstimateRefused } from "./IAutoMovieRecoveryCameraPairEstimateRefused";
 

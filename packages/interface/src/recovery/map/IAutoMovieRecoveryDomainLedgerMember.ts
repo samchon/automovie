@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryDomainAddress,
   IAutoMovieRecoveryDomainEmission,
-} from "..";
+} from "../..";
 
 /**
  * One declared reconstruction occurrence and its observed processing state.

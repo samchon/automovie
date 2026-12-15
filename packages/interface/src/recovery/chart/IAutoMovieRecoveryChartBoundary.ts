@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple, IAutoMoviePolylineFit } from "..";
+import type { AutoMovieVector3Tuple, IAutoMoviePolylineFit } from "../..";
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieCubicBezierCurve64 } from "../../geometry/curve/IAutoMovieCubicBezierCurve64";

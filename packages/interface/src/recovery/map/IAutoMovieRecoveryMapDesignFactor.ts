@@ -1,4 +1,4 @@
-import type { IAutoMovieSingularDecomposition } from "..";
+import type { IAutoMovieSingularDecomposition } from "../..";
 
 /** Column-scaled original design factors, before any requested step synthesis. */
 export interface IAutoMovieRecoveryMapDesignFactor {

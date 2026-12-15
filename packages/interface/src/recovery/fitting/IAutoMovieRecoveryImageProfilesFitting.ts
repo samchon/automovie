@@ -1,4 +1,4 @@
-import type { IAutoMovieEllipticLoft } from "..";
+import type { IAutoMovieEllipticLoft } from "../..";
 
 /** Fit the four scalar profiles of an aligned elliptical section family. */
 

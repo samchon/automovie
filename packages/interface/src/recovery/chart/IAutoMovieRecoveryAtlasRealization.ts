@@ -1,4 +1,4 @@
-import type { IAutoMovieRealizeBicubicAtlas64 } from "..";
+import type { IAutoMovieRealizeBicubicAtlas64 } from "../..";
 
 /** Atlas domain completion and numerical approximation diagnostics. */
 

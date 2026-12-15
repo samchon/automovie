@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryAnalyticDomainsInput,
   IAutoMovieRecoveryTensorFamily,
-} from "..";
+} from "../..";
 
 /**
  * Full Bernstein reconstruction input, retaining analytic domains and optional

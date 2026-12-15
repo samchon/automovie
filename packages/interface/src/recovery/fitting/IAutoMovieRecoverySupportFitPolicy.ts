@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoverySupportLoftBudget } from "..";
+import type { IAutoMovieRecoverySupportLoftBudget } from "../..";
 
 /**
  * Bound finite-view convex-support fitting from supplied orthographic

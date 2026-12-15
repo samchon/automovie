@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryEventCurveSource } from "..";
+import type { IAutoMovieRecoveryEventCurveSource } from "../..";
 
 /** Native boundary provenance for one generated tensor cell. */
 

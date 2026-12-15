@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryArrayFragment } from "..";
+import type { IAutoMovieRecoveryArrayFragment } from "../..";
 
 /** Ordered fragment bindings for one persisted generating channel. */
 

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMeshIncidencePreparation } from "..";
+import type { IAutoMovieRecoveryMeshIncidencePreparation } from "../..";
 import type { AutoMovieRecoveryBudgetCallback } from "../reconstruction/AutoMovieRecoveryBudgetCallback";
 
 /**

@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryAnalyticDomain,
   IAutoMovieRecoveryCurveOverride,
   IAutoMovieRecoveryInputHashes,
-} from "..";
+} from "../..";
 
 /** Exact-input coefficient replacements and separately owned analytic recipes. */
 

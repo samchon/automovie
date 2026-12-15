@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapJointBlock } from "..";
+import type { IAutoMovieRecoveryMapJointBlock } from "../..";
 
 /** Actual fixed-population objective and its matching weighted local blocks. */
 export interface IAutoMovieRecoveryMapEvaluation {

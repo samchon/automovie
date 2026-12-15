@@ -1,4 +1,4 @@
-import type { AutoMovieVector3Tuple } from "..";
+import type { AutoMovieVector3Tuple } from "../..";
 
 /** Incoming closed observation cycle and its optional authoritative phase chart. */
 export interface IAutoMovieRecoveryObservationChartSeed {

@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartBoundary,
-} from "..";
+} from "../..";
 
 /**
  * Reconcile private quarter cuts before fitting shared maximal boundary arcs.

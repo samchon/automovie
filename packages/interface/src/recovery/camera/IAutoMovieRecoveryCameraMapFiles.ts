@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraFile,
   IAutoMovieRecoveryCameraMapInput,
-} from "..";
+} from "../..";
 
 /**
  * File manifest for the Node `cameras map` command. It identifies three fixed

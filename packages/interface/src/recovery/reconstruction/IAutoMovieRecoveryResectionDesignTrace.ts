@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapPose } from "..";
+import type { IAutoMovieRecoveryMapPose } from "../..";
 
 /**
  * Optional caller-owned evidence from one attempted DLT initialization. A fresh

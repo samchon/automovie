@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryEventCurvePiece } from "..";
+import type { IAutoMovieRecoveryEventCurvePiece } from "../..";
 
 /**
  * Ordered cubic occurrences with an optional retained normalized phase

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryEndpointControlOwner,
   IAutoMovieRecoveryEventDomainCompilation,
-} from "..";
+} from "../..";
 
 /**
  * Successful chart compilation retaining complete native parents and endpoint

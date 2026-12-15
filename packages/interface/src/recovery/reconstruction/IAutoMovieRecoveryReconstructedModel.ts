@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryDomainLedger,
   IAutoMovieRecoveryReconstruction,
-} from "..";
+} from "../..";
 
 /**
  * Generated reconstruction together with a ledger of each declared domain's

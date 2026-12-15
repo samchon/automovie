@@ -3,7 +3,7 @@ import type {
   IAutoMovieFileReceipt,
   IAutoMovieRecoveryCompletion,
   IAutoMovieRecoveryModelCounts,
-} from "..";
+} from "../..";
 
 /**
  * Final local reconstruction and independently useful partial publication

@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoverySectionSummary,
   IAutoMovieRecoveryTopologyGap,
   IAutoMovieRecoveryUnconsumedEvent,
-} from "..";
+} from "../..";
 
 /**
  * Collected automatic section extraction with fitted loft input, source

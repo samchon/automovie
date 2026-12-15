@@ -2,7 +2,7 @@ import type {
   IAutoMovieContourLoftEmission64,
   IAutoMovieJsonArraySource,
   IAutoMovieMesh,
-} from "..";
+} from "../..";
 
 /**
  * Complete contour channels backed by immutable JSON fragments. Empty array

@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryAnalyticDomain,
   IAutoMovieRecoveryHermiteCurve,
   IAutoMovieRecoveryTensorFamily,
-} from "..";
+} from "../..";
 import type { IAutoMovieCubicBezierCurve64 } from "../../geometry/curve/IAutoMovieCubicBezierCurve64";
 
 /**

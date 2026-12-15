@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoveryMapState,
-} from "..";
+} from "../..";
 
 /** Owned numerical state and explicit fixed-population joint termination. */
 export interface IAutoMovieRecoveryMapJointResult extends IAutoMovieRecoveryMapState {

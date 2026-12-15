@@ -1,4 +1,4 @@
-import type { IAutoMovieFileReceipt } from "..";
+import type { IAutoMovieFileReceipt } from "../..";
 
 /** Explicit spool identity and finite immutable frontier read budgets. */
 

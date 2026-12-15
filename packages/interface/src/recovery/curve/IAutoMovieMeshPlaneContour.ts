@@ -1,4 +1,4 @@
-import type { IAutoMovieMeshPlaneIntersection } from "..";
+import type { IAutoMovieMeshPlaneIntersection } from "../..";
 
 /** Ordered source polyline or isolated contact observed at one plane. */
 export interface IAutoMovieMeshPlaneContour {

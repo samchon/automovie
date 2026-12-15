@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryEventChart } from "..";
+import type { IAutoMovieRecoveryEventChart } from "../..";
 
 /** Two closed paths joined by one shared periodic seam arc. */
 

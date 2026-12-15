@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoverySourceTopology } from "..";
+import type { IAutoMovieRecoverySourceTopology } from "../..";
 
 /**
  * Connected dimension-two clipped source cells with independent topology and

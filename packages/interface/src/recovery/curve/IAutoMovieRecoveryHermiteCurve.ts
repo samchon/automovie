@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryHermiteSpan } from "..";
+import type { IAutoMovieRecoveryHermiteSpan } from "../..";
 import type { IAutoMovieCubicBezierCurve64 } from "../../geometry/curve/IAutoMovieCubicBezierCurve64";
 
 /**

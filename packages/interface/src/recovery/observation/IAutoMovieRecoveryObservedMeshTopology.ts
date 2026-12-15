@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDirectedEdgeIncidence,
-} from "..";
+} from "../..";
 
 /**
  * Incidence and measured geometry of one admitted private feature-cut mesh.

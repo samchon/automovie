@@ -2,7 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryObservationProvenance,
   IAutoMovieRecoveryObservationTangents,
-} from "..";
+} from "../..";
 
 /** One working point entry before canonical ordering and output-row assembly. */
 export interface IAutoMovieRecoveryObservationEntry {

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryContourResumePolicy,
   IAutoMovieRecoverySlabsInput,
-} from "..";
+} from "../..";
 
 /**
  * Resume explicitly failed source contours without loading saved coefficients.

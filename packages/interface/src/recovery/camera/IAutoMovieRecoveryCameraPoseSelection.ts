@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraPointTriangulation } from "..";
+import type { IAutoMovieRecoveryCameraPointTriangulation } from "../..";
 
 /**
  * Callable measurement of four calibrated relative-pose branches on one fixed

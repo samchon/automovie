@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryEventCurveArc } from "..";
+import type { IAutoMovieRecoveryEventCurveArc } from "../..";
 
 /** Four oriented cubic boundary paths and optional periodic seam identification. */
 export interface IAutoMovieRecoveryEventChart {

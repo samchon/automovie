@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryImageFile,
   IAutoMovieRecoveryImageInput,
-} from "..";
+} from "../..";
 
 /**
  * Describe one same-object file capture using fixed P6 sRGB RGB8 bytes and

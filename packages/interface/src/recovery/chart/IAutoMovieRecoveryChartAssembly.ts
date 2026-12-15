@@ -3,7 +3,7 @@ import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieRecoveryChartBoundary,
   IAutoMovieRecoveryChartLeafFit,
-} from "..";
+} from "../..";
 
 /** Callable assembly of fitted chart coefficient registries into one atlas. */
 

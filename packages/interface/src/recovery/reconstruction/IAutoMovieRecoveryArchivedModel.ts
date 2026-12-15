@@ -1,4 +1,4 @@
-import type { IAutoMovieFileReceipt } from "..";
+import type { IAutoMovieFileReceipt } from "../..";
 
 /** Published lossless archive and verified original logical byte identity. */
 

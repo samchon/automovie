@@ -2,7 +2,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieRecoveryAtlasRealization,
-} from "..";
+} from "../..";
 
 /**
  * Coefficient-recipe and independently generated model views of one atlas

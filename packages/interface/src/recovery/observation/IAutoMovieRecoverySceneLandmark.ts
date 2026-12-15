@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapLandmark } from "..";
+import type { IAutoMovieRecoveryMapLandmark } from "../..";
 
 /**
  * Accepted scene fitting point with the retained camera pair that provides its

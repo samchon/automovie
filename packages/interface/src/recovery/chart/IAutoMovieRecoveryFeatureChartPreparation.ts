@@ -2,7 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryDiskChart,
   IAutoMovieRecoveryFeatureChartCuts,
-} from "..";
+} from "../..";
 
 /**
  * Prepare privately cut feature banks for a common four-arc boundary network.

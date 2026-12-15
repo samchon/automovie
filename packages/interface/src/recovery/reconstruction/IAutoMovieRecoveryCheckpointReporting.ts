@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryFeasibleJointOptions,
   IAutoMovieRecoveryFeasibleReportCapacity,
-} from "..";
+} from "../..";
 
 /** One direct checkpoint's owned method and matching reporting capacity. */
 export interface IAutoMovieRecoveryCheckpointReporting {

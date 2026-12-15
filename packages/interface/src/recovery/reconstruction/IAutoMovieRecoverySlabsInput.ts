@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoverySavedSection,
   IAutoMovieRecoverySlabPair,
-} from "..";
+} from "../..";
 
 /**
  * Caller-attested section artifact and source request for exact slab

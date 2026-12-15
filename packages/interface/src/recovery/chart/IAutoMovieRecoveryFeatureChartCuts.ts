@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryIndexedCrease,
-} from "..";
+} from "../..";
 
 /**
  * Materialize declared feature cuts as private manifold observation charts.

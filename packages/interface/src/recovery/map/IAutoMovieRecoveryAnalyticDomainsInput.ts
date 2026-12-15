@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryAnalyticDomain,
   IAutoMovieRecoveryCoefficientPublication,
   IAutoMovieRecoveryMeshSections,
-} from "..";
+} from "../..";
 
 /**
  * Bernstein section coefficients extended by optional source-free analytic

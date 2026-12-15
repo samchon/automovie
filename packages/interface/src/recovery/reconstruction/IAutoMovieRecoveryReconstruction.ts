@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryTensorConstruction,
   IAutoMovieRecoveryTensorReport,
-} from "..";
+} from "../..";
 
 /**
  * Source-independent generated model, construction and reports from saved

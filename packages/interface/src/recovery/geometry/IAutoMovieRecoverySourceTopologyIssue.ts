@@ -1,4 +1,4 @@
-import type { AutoMovieRecoverySourceTopologyIssueCode } from "..";
+import type { AutoMovieRecoverySourceTopologyIssueCode } from "../..";
 
 /**
  * Observed source topology or port-binding problem and its original incidence

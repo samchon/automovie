@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryFrontierChannel,
   IAutoMovieRecoveryMeshCounts,
   IAutoMovieRecoveryMetadata,
-} from "..";
+} from "../..";
 
 /** Verified closed source-free spool frontier and its exact last context. */
 

@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCoefficientOverride } from "..";
+import type { IAutoMovieRecoveryCoefficientOverride } from "../..";
 
 /**
  * Provenance of coefficient overrides while retaining the original observation

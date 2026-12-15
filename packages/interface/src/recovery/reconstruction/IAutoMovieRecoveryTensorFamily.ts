@@ -2,7 +2,7 @@ import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieRecoveryDomainAddress,
   IAutoMovieRecoveryTensorBoundary,
-} from "..";
+} from "../..";
 
 /**
  * Saved tensor recipe and the original closed groups whose generation it owns.

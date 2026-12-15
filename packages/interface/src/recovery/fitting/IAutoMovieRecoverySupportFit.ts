@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryImageSource,
   IAutoMovieRecoverySupportGeneration,
   IAutoMovieRecoverySupportLoft,
-} from "..";
+} from "../..";
 
 /**
  * Evidence emitted with a partial convex-support recipe. The fit reports

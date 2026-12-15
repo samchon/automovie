@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryMeshSections,
   IAutoMovieRecoverySourceLineage,
-} from "..";
+} from "../..";
 import type { IAutoMoviePlaneFrame } from "../../geometry/primitive/IAutoMoviePlaneFrame";
 import type { AutoMovieRecoveryBudgetCallback } from "../reconstruction/AutoMovieRecoveryBudgetCallback";
 import type { IAutoMovieMeshPlaneContour } from "../curve/IAutoMovieMeshPlaneContour";

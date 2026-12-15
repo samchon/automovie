@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartLeafControls,
   IAutoMovieRecoveryError,
-} from "..";
+} from "../..";
 
 /**
  * Prepared private leaf fitting input, generated coefficients and qualification

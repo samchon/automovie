@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoverySceneLandmark,
-} from "..";
+} from "../..";
 
 /**
  * Detached outcome of completing one scene checkpoint. The caller can commit

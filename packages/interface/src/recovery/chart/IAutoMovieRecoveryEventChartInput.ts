@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryEventChart } from "..";
+import type { IAutoMovieRecoveryEventChart } from "../..";
 
 /**
  * Four named, oriented cubic paths bound one source-free Coons domain. Periodic

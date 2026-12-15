@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryChartBatch } from "..";
+import type { IAutoMovieRecoveryChartBatch } from "../..";
 
 /**
  * Prepared chart awaiting the common boundary-network fit and atlas

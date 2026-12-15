@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryObservationTangents,
-} from "..";
+} from "../..";
 
 /** A closed observation row ordered in the retained incoming canonical phase. */
 export interface IAutoMovieRecoveryTransportedObservationRow {

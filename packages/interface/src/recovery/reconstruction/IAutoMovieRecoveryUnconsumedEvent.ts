@@ -1,4 +1,4 @@
-import type { IAutoMovieContourLoft64 } from "..";
+import type { IAutoMovieContourLoft64 } from "../..";
 
 /**
  * Bracketed reconstruction candidate retained outside the admitted loft event

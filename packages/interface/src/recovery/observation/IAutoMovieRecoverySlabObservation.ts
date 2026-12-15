@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoverySourceHalfedge,
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceTopology,
-} from "..";
+} from "../..";
 
 /** Source geometry and incidence witnessed within one registered physical slab. */
 export interface IAutoMovieRecoverySlabObservation {

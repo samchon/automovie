@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoveryMapResection,
-} from "..";
+} from "../..";
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 
 /**

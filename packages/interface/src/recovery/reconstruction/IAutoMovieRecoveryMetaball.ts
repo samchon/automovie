@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoveryRegisteredInput,
   IAutoMovieRecoveryRegistration,
-} from "..";
+} from "../..";
 
 /**
  * Editable compact cubic fields. Save this record as JSON.

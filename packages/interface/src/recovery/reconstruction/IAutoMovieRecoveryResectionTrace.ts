@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryResectionDesignTrace,
   IAutoMovieRecoveryResectionRefinement,
   IAutoMovieRecoveryResectionScore,
-} from "..";
+} from "../..";
 
 /**
  * Synchronous diagnostic evidence from the unchanged robust resection path.

@@ -556,7 +556,7 @@ So besides the three tip-end symptoms the sheets hold: square corners of the fol
 4. Law: the window is walked to the wall's end (the skin's side); a control past its own row's side, on the underside, holds zero.
 5. Law: the reading `clipped` gains its place (`clippedAt`, along and aside in the nail's frame), so the next table names where instead of inferring it.
 
-**The feature template, read in full** (`generation/AutoMovieHumanFeatureTemplate.ts`, 245 lines, and `test_human_feature_template.ts`). Since my first reading of its header the record has gained two fields named for a nail's bed: `squareness`, a superellipse footprint `|x / a|^n + |y / b|^n = 1`, and `flat`, a plateau with a quintic ramp to the edge. What it holds and what a nail needs:
+**The feature template, read in full** (`generation/head/face/AutoMovieHumanFeatureTemplate.ts`, and `generation/head/face/AutoMovieHumanFeatureTemplate.test.ts`). Since my first reading of its header the record has gained two fields named for a nail's bed: `squareness`, a superellipse footprint `|x / a|^n + |y / b|^n = 1`, and `flat`, a plateau with a quintic ramp to the edge. What it holds and what a nail needs:
 
 | The nail needs | The template has | Fits? |
 | --- | --- | --- |

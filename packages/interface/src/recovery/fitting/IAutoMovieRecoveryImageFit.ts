@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryImageFitCounts,
   IAutoMovieRecoveryImageLoft,
   IAutoMovieRecoveryImageSource,
-} from "..";
+} from "../..";
 
 /**
  * Evidence emitted with a partial aligned-ellipse result. Fit residuals compare

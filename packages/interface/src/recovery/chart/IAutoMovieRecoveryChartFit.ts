@@ -2,7 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieAffineBoxBound,
   IAutoMovieRecoveryChartFitRows,
-} from "..";
+} from "../..";
 
 /**
  * Physical observation input and numerical result of one constrained bicubic

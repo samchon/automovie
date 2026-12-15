@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryFeasibleDirectionReport,
   IAutoMovieRecoveryFeasibleTrials,
   IAutoMovieRecoverySqpReport,
-} from "..";
+} from "../..";
 
 /** Last feasible state and explicit normal or incomplete termination. */
 export interface IAutoMovieRecoveryFeasibleFit<State> {

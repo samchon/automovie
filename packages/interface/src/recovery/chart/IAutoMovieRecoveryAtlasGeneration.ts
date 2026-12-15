@@ -3,7 +3,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieRealizeBicubicAtlas64,
   IAutoMovieRecoveryAtlasRealization,
-} from "..";
+} from "../..";
 
 /** Retained atlas mesh and optional same-field construction data. */
 

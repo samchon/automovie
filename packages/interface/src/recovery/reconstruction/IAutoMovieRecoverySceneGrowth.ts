@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapLandmark } from "..";
+import type { IAutoMovieRecoveryMapLandmark } from "../..";
 
 /**
  * Detached increase proposal for the scene's point and observation population.

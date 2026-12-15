@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryFeasibleMapWork,
   IAutoMovieRecoveryFeasibleReportCapacity,
-} from "..";
+} from "../..";
 
 /** Admitted numerical work and the borrowed reporting scope for one map fit. */
 export interface IAutoMovieRecoveryFeasibleMapReporting extends IAutoMovieRecoveryFeasibleMapWork {

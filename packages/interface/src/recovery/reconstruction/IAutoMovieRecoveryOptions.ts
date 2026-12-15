@@ -2,7 +2,7 @@ import type {
   AutoMovieRecoveryCurveFormat,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
-} from "..";
+} from "../..";
 
 /**
  * Cooperative synchronous cancellation and progress; a blocked event loop

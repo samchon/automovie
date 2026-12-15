@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryMapMetric,
   IAutoMovieRecoveryMapMetricScales,
-} from "..";
+} from "../..";
 
 /** Original-rank-qualified raw arrowhead metric without an LS answer. */
 export interface IAutoMovieRecoveryMapMetricFit extends IAutoMovieRecoveryMapMetricScales {

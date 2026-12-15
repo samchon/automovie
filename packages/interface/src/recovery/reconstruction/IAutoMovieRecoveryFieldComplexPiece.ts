@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryChartSourcePiece } from "..";
+import type { IAutoMovieRecoveryChartSourcePiece } from "../..";
 
 /** Native patch provenance qualified by its owning input chart. */
 

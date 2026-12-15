@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryMapElimination } from "..";
+import type { IAutoMovieRecoveryMapElimination } from "../..";
 
 /** Current original point qualification and consistently scaled elimination. */
 export interface IAutoMovieRecoveryMapJointPreparation {

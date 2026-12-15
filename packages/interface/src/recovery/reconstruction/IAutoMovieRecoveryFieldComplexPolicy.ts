@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryEventCompilationPolicy } from "..";
+import type { IAutoMovieRecoveryEventCompilationPolicy } from "../..";
 
 /** Local chart budgets and aggregate field-complex admission limits. */
 

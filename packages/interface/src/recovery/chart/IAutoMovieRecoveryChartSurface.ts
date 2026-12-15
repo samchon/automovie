@@ -5,7 +5,7 @@ import type {
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartLeafFit,
   IAutoMovieRecoveryChartMap,
-} from "..";
+} from "../..";
 
 /**
  * Fit one observed orientable disk whose four boundary paths are already

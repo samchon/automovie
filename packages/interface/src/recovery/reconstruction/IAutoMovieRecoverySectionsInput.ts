@@ -2,7 +2,7 @@ import type {
   IAutoMovieRecoveryInput,
   IAutoMovieRecoverySlabPair,
   IAutoMovieRecoveryTerminalSeed,
-} from "..";
+} from "../..";
 
 /**
  * Registered source and explicit physical station requests for fixed-section

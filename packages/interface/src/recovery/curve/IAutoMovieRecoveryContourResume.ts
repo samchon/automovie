@@ -4,7 +4,7 @@ import type {
   IAutoMoviePolylineFit,
   IAutoMovieRecoveryContourResumePolicy,
   IAutoMovieRecoverySlabs,
-} from "..";
+} from "../..";
 
 /**
  * Additive failed-contour patches and opaque references to original artifacts.

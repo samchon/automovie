@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryFeasibleModel,
   IAutoMovieRecoveryUntiltedEstimate,
-} from "..";
+} from "../..";
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieRecoveryBudgetCallback } from "./AutoMovieRecoveryBudgetCallback";

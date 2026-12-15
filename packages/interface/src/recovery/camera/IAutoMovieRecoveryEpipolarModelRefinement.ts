@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraPoseRefinement,
   IAutoMovieRecoveryCameraResidualsScore,
-} from "..";
+} from "../..";
 
 /**
  * Callable local refinement and inlier stabilization for a calibrated epipolar

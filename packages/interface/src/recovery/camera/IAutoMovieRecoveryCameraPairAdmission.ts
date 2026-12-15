@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryCameraChartCreation } from "..";
+import type { IAutoMovieRecoveryCameraChartCreation } from "../..";
 
 /** Callable preflight for an ordered calibrated resident camera pair. */
 

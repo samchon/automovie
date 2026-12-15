@@ -1,7 +1,7 @@
 import type {
   IAutoMovieRecoveryCameraResidualsScore,
   IAutoMovieRecoveryHomographyFitting,
-} from "..";
+} from "../..";
 
 /**
  * Search a planar explanation of the final fixed epipolar-inlier population.

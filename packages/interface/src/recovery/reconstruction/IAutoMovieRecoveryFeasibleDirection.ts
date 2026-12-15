@@ -1,4 +1,4 @@
-import type { IAutoMovieSimplexMinimum } from "..";
+import type { IAutoMovieSimplexMinimum } from "../..";
 
 /** Owned direction and dual certificate of the tilted feasible-direction model. */
 export interface IAutoMovieRecoveryFeasibleDirection {

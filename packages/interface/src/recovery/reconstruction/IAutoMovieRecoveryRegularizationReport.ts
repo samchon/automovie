@@ -1,4 +1,4 @@
-import type { IAutoMovieRecoveryRegularizationUpdate } from "..";
+import type { IAutoMovieRecoveryRegularizationUpdate } from "../..";
 
 /** Fit-local accepted-step metric reactions without a trajectory or rate claim. */
 export interface IAutoMovieRecoveryRegularizationReport {

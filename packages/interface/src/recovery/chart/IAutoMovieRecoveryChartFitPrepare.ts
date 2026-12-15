@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartControlRelations,
-} from "..";
+} from "../..";
 
 /** Callable preparation of one constrained chart fit in normalized coordinates. */
 

@@ -1,7 +1,7 @@
 import type {
   AutoMovieRecoverySqpCorrection,
   IAutoMovieRecoverySqpReport,
-} from "..";
+} from "../..";
 
 /** Owned optional SQP mixture and one same-base curvature action. */
 export interface IAutoMovieRecoverySqpArc {

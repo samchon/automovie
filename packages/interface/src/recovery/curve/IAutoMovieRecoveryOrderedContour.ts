@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoverySourceLineage,
-} from "..";
+} from "../..";
 
 /**
  * One reobserved contour in raw point order, with the saved publication and
