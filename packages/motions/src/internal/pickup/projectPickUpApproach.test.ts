@@ -55,3 +55,19 @@ test("a blocked flat region and a rejected replay both refuse a projection", () 
   assert.equal(projectPickUpApproach(origin, 0.04, 0, true, () => 1, () => true), undefined);
   assert.equal(projectPickUpApproach(origin, 0.04, 0, true, () => 0, () => undefined), undefined);
 });
+
+test("a free hand can turn at the obstacle and brake on opposite flanks", () => {
+  const angle: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;
+  const result = projectPickUpApproach(
+    origin, 0.04, 0, true,
+    (_turn, _roll, _point, wrist) => Math.max(0, 4 - wrist.y / angle),
+    (_turn, _roll, _point, wrist, [left, right]) =>
+      wrist.y >= 4 * angle && left >= 3 * angle && right <= -2 * angle
+        ? [wrist.y, left, right] : undefined,
+    (_turn, _roll, _point, _wrist, [left, right]) =>
+      Math.max(0, 3 - left / angle, 2 + right / angle),
+    true,
+  );
+  assert.ok(result);
+  assert.ok(result[0]! >= 4 * angle && result[1]! >= 3 * angle && result[2]! <= -2 * angle);
+});

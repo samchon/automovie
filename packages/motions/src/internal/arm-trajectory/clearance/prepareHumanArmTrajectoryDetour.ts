@@ -222,8 +222,10 @@ function prepareOfArm(
     for (const pair of pairs.embedded) {
       if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
       const p: IAutoMovieVector3 = pair.point;
+      // A solid witness carries the direction for the moving arm.
+      // A stationary corner instead needs the opposite arm normal.
       const g: IAutoMovieVector3 =
-        AutoMovieCorePhysics.preparePhysicalShapeNormal(pair.shape.shape)(
+        pair.direction ?? AutoMovieCorePhysics.preparePhysicalShapeNormal(pair.shape.shape)(
           pair.shape.pose,
         )(
           p,
@@ -233,7 +235,8 @@ function prepareOfArm(
         );
       rows.push({
         coef: carried(pair.owner, p).map(
-          (v: IAutoMovieVector3): number => -AutoMovieCoreVector3.dot(v, g),
+          (v: IAutoMovieVector3): number =>
+            (pair.direction === undefined ? -1 : 1) * AutoMovieCoreVector3.dot(v, g),
         ),
         gain: pair.short + HUMAN_ARM_TRAJECTORY_TOLERANCE,
       });

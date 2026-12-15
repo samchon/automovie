@@ -118,6 +118,23 @@ test("a reversal at an authored key cannot hide inside a frame", () => {
   assert.ok(!check((t) => t === key ? undefined : moving(t)));
 });
 
+test("a rejected fit retains velocity constraints on both sides of the obstruction", () => {
+  const check = preparePickUpRates(0, 0.5, 1, () => [0, 0], {
+    position: still, rotation: still, swivel: still, twist: still,
+  });
+  function move(left: number, right: number): (t: number) => number[] {
+    return (t: number): number[] => [left * Math.min(t, 0.5), right * Math.max(0, t - 0.5)];
+  }
+  let observed: boolean = false;
+  assert.ok(!check(move(260, -280), (excess): void => {
+    observed = true;
+    assert.ok(excess(move(260, 0)) > 0);
+    assert.ok(excess(move(0, -280)) > 0);
+    assert.equal(excess(move(100, -100)), 0);
+  }));
+  assert.ok(observed);
+});
+
 test("combined angular speed can exceed the limit even when the correction alone fits", () => {
   const turn = preparePickUpExcursion(0, 1, 1).prepare("twist", {
     times: [0, 1], degree: 1, width: 1, coefficients: [0, 12.48],

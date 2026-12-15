@@ -68,6 +68,8 @@ import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
  * components.
  * Parameter accept: An optional material check on a placed candidate, applied
  * before choosing representatives of the clear arcs.
+ * Parameter nearest: Stop at the nearest solution when the surrounding
+ * free poses will be fitted again.
  * Returns: The reader, at source coordinates in the native arm chart, of the
  * nearest admitted continuation or representatives of the disconnected sampled
  * components.
@@ -78,6 +80,7 @@ export function prepareHumanArmTrajectoryContactCircle(
   k: number,
   from?: number,
   accept?: (coordinates: readonly number[]) => boolean,
+  nearest: boolean = from !== undefined,
 ): (reference: readonly number[]) => number[][] {
   const authored: IHumanArmTrajectoryModelSite | undefined = c.sites[a]![k];
   if (authored === undefined || authored.on !== undefined)
@@ -148,9 +151,9 @@ export function prepareHumanArmTrajectoryContactCircle(
     prepareHumanContactFreedomHeld(site.freedom);
   const freedom = site.freedom;
   const turning: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> | undefined =
-    freedom?.type === "slab" || freedom?.type === "cone"
+    freedom?.type === "slab" || freedom?.type === "cone" || freedom?.type === "sphere"
       ? AutoMovieCoreQuaternion.prepareAxisAngle(
-          freedom.type === "slab" ? freedom.normal : freedom.axis,
+          freedom.type === "cone" ? freedom.axis : freedom.normal,
         )
       : undefined;
   const slid: ReturnType<typeof prepareHumanContactFreedomPoint> =
@@ -448,7 +451,7 @@ export function prepareHumanArmTrajectoryContactCircle(
       return q;
     }
     function search(candidates: readonly IBranch[]): number[][] {
-      if (from === undefined) {
+      if (!nearest) {
         // A terminal site's circular runs can be disconnected. A midpoint of
         // each sampled run leaves the largest angular interval to its ends,
         // and each retained center still undergoes actual FK and sweep checks.
@@ -559,13 +562,16 @@ export function prepareHumanArmTrajectoryContactCircle(
       // Axial rolls all leave the tip pointing the same way. If the wrist
       // remains trapped between the two bodies, change inclination along
       // the incoming meridian. Rebuild the wrist about the same material
-      // point and check against the original cone, including both rims.
-      if (freedom?.type === "cone" && freedom.from < freedom.to) {
+      // point on a cone, or slide the palm around the fixed sphere centre.
+      const arc = freedom?.type === "sphere" && freedom.round !== undefined
+        ? { axis: freedom.normal, from: 0, to: freedom.round.band }
+        : freedom?.type === "cone" ? freedom : undefined;
+      if (arc !== undefined && arc.from < arc.to) {
         const twist: ReturnType<typeof prepareHumanContactFreedomTwisted> =
-          prepareHumanContactFreedomTwisted(freedom.axis, undefined);
-        for (const slope of [freedom.from, (freedom.from + freedom.to) / 2, freedom.to]) {
+          prepareHumanContactFreedomTwisted(arc.axis, undefined);
+        for (const slope of [arc.from, (arc.from + arc.to) / 2, arc.to]) {
           const swung: IAutoMovieQuaternion =
-            prepareBetween(freedom.axis, slope, slope)(site.rotation, chainBefore.hand);
+            prepareBetween(arc.axis, slope, slope)(site.rotation, chainBefore.hand);
           const tilted: IAutoMovieQuaternion = twist(swung, chainBefore.hand);
           if (humanArmTrajectoryPairsAngle(tilted, askedHand) <= AutoMovieCoreRomTolerance)
             continue;

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieMotionError } from "@automovie/interface";
 
+import { prepareCatchCarry } from "./prepareCatchCarry";
 import { prepareCatchClock } from "./prepareCatchClock";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
@@ -49,6 +50,20 @@ test("starts the reach at zero when the travel exceeds the time before contact",
   const clock = requireMotionValue(prepareCatchClock(0.3, 1, 1, "thrower", 0.15));
   assert.equal(clock.time("reach"), 0);
   assert.ok(near(clock.time("prepare"), 0.2));
+});
+
+test("a sphere carry eases into cruise and brakes at the original hold", () => {
+  const clock = requireMotionValue(prepareCatchClock(2, 0.5, 2, "thrower", 0.15, "prepare"));
+  const { progress, joins } = prepareCatchCarry(clock);
+  const at = (x: number): number => progress(2.3 + x * 0.8);
+  assert.ok(near(progress(joins[0]!), 0.25));
+  assert.ok(near(progress(joins[1]!), 0.75));
+  assert.ok(near(at(1 / 6), 3 / 64));
+  assert.ok(near(at(5 / 6), 1 - 3 / 64));
+  assert.ok(near(at(0.6) - at(0.4), 0.3));
+  assert.equal(progress(clock.time("contact")), 0);
+  assert.equal(progress(clock.time("held")), 1);
+  assert.equal(progress(clock.end), 1);
 });
 
 test("reports each phase outside the available catch clock", (): void => {

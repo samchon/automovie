@@ -34,6 +34,27 @@ const GAP_ROUNDING_MM: number = 32 * 1000 * Number.EPSILON;
  * unless both have a declared rest, when only their exact corner gaps matter.
  */
 describe("prepareCrossing", () => {
+  test("external contacts retain the moving witness and its separation direction", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "right");
+    for (const sign of [-1, 1]) {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
+        fixture.frame(setup, sign * 3 / 64, [0], 1 / 32);
+      frame.shapes = [{
+        bone: "fixture:ball", part: body.tangle.parts.length, external: true, rigid: true,
+        pose: { position: fixture.point(0), rotation: AutoMovieCoreQuaternion.identity() },
+        shape: fixture.sphere(1 / 32), radius: 1 / 32, centre: fixture.point(0),
+      }];
+      const context = fixture.context([setup], [[frame]], [0], true);
+      const placed = preparePlaceHumanArm(setup)(frame)(fixture.rest(setup));
+      const [hit] = prepareEmbedded(context, 0)(0)(placed);
+      assert.ok(hit?.direction);
+      // The fixed sphere ends at 2/64. The hand begins at 1/64.
+      assert.ok(nclose(hit.point.x, sign / 64, 1e-12));
+      assert.ok(nclose(hit.direction.x, sign, 1e-12));
+    }
+  });
+
   test("keeps one signed depth per directed pair, less each direction's allowances", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const left: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(

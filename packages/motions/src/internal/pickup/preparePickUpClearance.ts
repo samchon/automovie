@@ -190,7 +190,7 @@ export function preparePickUpClearance(
       const { time, at, posture: shown, bones } = peak;
       const rejected = { bounds: 0, reach: 0, collision: 0, speed: 0, prior: 0, playback: 0 };
       const originalArm: ReturnType<typeof coordinates> = coordinates(baseline);
-      const rates: Map<number, ReturnType<typeof preparePickUpRates>> = new Map();
+      const rates: Map<string, ReturnType<typeof preparePickUpRates>> = new Map();
       let recheck: number[] = [];
       failures.length = 0;
       function replace(trial: IAutoMovieMotionHumanPreparedLimb): IAutoMovieMotionHumanPreparedPart {
@@ -208,17 +208,32 @@ export function preparePickUpClearance(
         const read: ReturnType<typeof reader> = reader(next);
         // A correction across a previous peak must keep every such peak
         // clear. Reject it here so the fit can try another direction.
-        for (const key of summit === time ? recheck : [...recheck, summit]) {
+        const anchors: number[] = summit === time ? recheck : [...recheck, summit];
+        // Fit both flanks against the approaching fingers as well as
+        // the peak. The final check still covers the whole changed grid.
+        const left: number = start + (time - start) / 2;
+        const right: number = time + (until - time) / 2;
+        const probes: number[] = observe === undefined ? anchors : [...anchors, left, right];
+        for (const key of probes) {
           const prior: ReturnType<typeof read> = read(key);
           if (!prior.success || tangle(resolve(assemble(prior.value).pose), undefined, positive) > 0) {
+            if (prior.success)
+              observe?.((probe): number => {
+                const result: ReturnType<typeof read> = reader(replace(probe))(key);
+                return result.success ? tangle(resolve(assemble(result.value).pose)) : Infinity;
+              });
             ++rejected.prior;
             return false;
           }
         }
-        let withinRates: ReturnType<typeof preparePickUpRates> | undefined = rates.get(summit);
+        // Each nonzero flank excursion introduces a new polynomial join.
+        // Reuse the original windows for trials without either excursion.
+        const keys: readonly number[] = trial.swivel.times;
+        const grid: string = [summit, keys.includes(left), keys.includes(right)].join("/");
+        let withinRates: ReturnType<typeof preparePickUpRates> | undefined = rates.get(grid);
         if (withinRates === undefined) {
           withinRates = preparePickUpRates(start, time, until, originalArm, trial, summit);
-          rates.set(summit, withinRates);
+          rates.set(grid, withinRates);
         }
         if (!withinRates(coordinates(read), observe === undefined ? undefined : (excess): void => {
           observe((probe): number => excess(coordinates(reader(replace(probe)))));

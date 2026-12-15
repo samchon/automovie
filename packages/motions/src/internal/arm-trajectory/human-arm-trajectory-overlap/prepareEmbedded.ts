@@ -502,7 +502,10 @@ export function prepareEmbedded(
           if (known === undefined || short > known.short) {
             keep(out, places, row + j, {
               corner,
-              point: contact.pointA,
+              // The prop is the first solid. Differentiate the arm's
+              // witness in the direction of increasing separation.
+              point: contact.pointB,
+              direction: contact.normal,
               shape,
               index: j,
               owner: owners[j]!,

@@ -52,3 +52,37 @@ test("a tip can change inclination when every axial roll misses the wrist openin
     assert.ok(AutoMovieCoreVector3.distance(shown.wrist, goal.wrist) < 0.001);
   }
 });
+
+test("a palm can return from the rim of its band to the requested point on a ball", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const setup: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(body, "right");
+  const frame = fixture.frame(setup, 0, []);
+  const context = fixture.context([setup], [[frame]], [0], true);
+  const place = preparePlaceHumanArm(setup, false)(frame);
+  const pose: number[] = prepareEncodeHumanArm(setup)({
+    upper: [30, 25, 0], lower: [70, 0, 0], hand: [0, 0, 0],
+  });
+  const goal = place(pose);
+  const prior: number[] = [...pose];
+  prior[6] = 10;
+  const [normal] = humanContactFreedomAcross(setup.basis(setup.bones.hand, "palm").flexion);
+  const contact: IAutoMovieVector3 = AutoMovieCoreVector3.scale(normal, 0.08);
+  const axis = AutoMovieCoreQuaternion.rotateVector(goal.hand, normal);
+  const point = AutoMovieCoreVector3.addScaled(goal.wrist, axis, 0.08);
+  const centre = AutoMovieCoreVector3.addScaled(point, axis, 0.1);
+  context.sites[0]![0] = {
+    point, contact, disc: 0, rotation: goal.hand,
+    freedom: { type: "sphere", normal, round: { radius: 0.1, band: 20 } },
+  };
+  const candidates = prepareHumanArmTrajectoryContactCircle(
+    context, 0, 0, undefined,
+    (q) => AutoMovieCoreVector3.distance(place(q).wrist, goal.wrist) < 0.001,
+  )(prior);
+  assert.ok(candidates.length > 0);
+  for (const q of candidates) {
+    const shown = place(q);
+    const palm = AutoMovieCoreVector3.add(shown.wrist, AutoMovieCoreQuaternion.rotateVector(shown.hand, contact));
+    assert.ok(Math.abs(AutoMovieCoreVector3.distance(palm, centre) - 0.1) < 0.001);
+    assert.ok(AutoMovieCoreVector3.distance(palm, point) < 0.001);
+  }
+});

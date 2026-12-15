@@ -48,6 +48,10 @@ export function preparePickUpRates(
   const reference: number[][] = windows.map((): number[] => []);
   return (candidate: Read, observe?: Observe): boolean => {
     const read: Read = memoize(candidate);
+    // Keep the largest excess in degrees per second on each side.
+    // Differentiate only those two intervals in the next projection.
+    const excesses: number[] = [0, 0];
+    const active: ((probe: Read) => number)[] = [];
     let previous: ReturnType<Read> = read(start);
     if (previous === undefined) return false;
     for (let i: number = 1; i < times.length; ++i) {
@@ -65,12 +69,16 @@ export function preparePickUpRates(
           HUMAN_ARM_COORDINATE_RATES[axis]! * duration, Math.abs(b[axis]! - a[axis]!),
         );
         if (travel > bound) {
-          observe?.((probe: Read): number => {
+          if (observe === undefined) return false;
+          const flank: number = times[i]! <= peak ? 0 : 1;
+          const excess: number = (travel - bound) / duration;
+          if (excess <= excesses[flank]!) continue;
+          excesses[flank] = excess;
+          active[flank] = (probe: Read): number => {
             const left: ReturnType<Read> = probe(times[i - 1]!);
             const right: ReturnType<Read> = probe(times[i]!);
             return left && right ? Math.max(0, Math.abs(right[axis]! - left[axis]!) - bound) : Infinity;
-          });
-          return false;
+          };
         }
       }
       previous = next;
@@ -92,15 +100,21 @@ export function preparePickUpRates(
         }
         const bound: number = Math.max(HUMAN_ARM_COORDINATE_RATES[axis]! * duration, limits[axis]!);
         if (travel > bound) {
-          observe?.((probe: Read): number => {
+          if (observe === undefined) return false;
+          const flank: number = window[6]! <= peak ? 0 : 1;
+          const excess: number = (travel - bound) / duration;
+          if (excess <= excesses[flank]!) continue;
+          excesses[flank] = excess;
+          active[flank] = (probe: Read): number => {
             const sample: ReturnType<typeof samples> = samples(window, probe);
             return sample ? Math.max(0, peakDerivative(sample, axis) - bound) : Infinity;
-          });
-          return false;
+          };
         }
       }
     }
-    return true;
+    if (active.length === 0) return true;
+    observe!((probe: Read): number => Math.max(active[0]?.(probe) ?? 0, active[1]?.(probe) ?? 0));
+    return false;
   };
 }
 

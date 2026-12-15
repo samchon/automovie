@@ -76,6 +76,7 @@ import type { ICatchPreferredPalm } from "./ICatchPreferredPalm";
 import type { ICatchReceivePalm } from "./ICatchReceivePalm";
 import { prepareCatchBall } from "./prepareCatchBall";
 import { prepareCatchCarried } from "./prepareCatchCarried";
+import { prepareCatchCarry } from "./prepareCatchCarry";
 import { prepareCatchChestward } from "./prepareCatchChestward";
 import { prepareCatchClock } from "./prepareCatchClock";
 import { prepareCatchGave } from "./prepareCatchGave";
@@ -839,13 +840,14 @@ export function planCatchObject(
   const travel: number = travelAt(0, context.entry.posture, entryHands);
   const sharedWarnings: readonly IAutoMovieMotionError[] = warnings;
   const planned: ReturnType<typeof planCatchObject> = trace(travel, true);
-  if (planned.success || !spherical || moving !== undefined || travel * tempo >= contact)
+  if (planned.success || !spherical || moving !== undefined)
     return planned;
-  // A stationary receiver can start the same stroke in time for the
-  // preparation key. Keep the ball, interception, give and speed checks.
+  // Keep the flight and give fixed. As well as reserving the approach
+  // lead, change the paired rotation during the carry. An earlier reach
+  // by itself cannot change a failure after the ball has been secured.
   const early: ReturnType<typeof planCatchObject> = trace(travel, false, "prepare");
   if (early.success) return early;
-  // Preserve the original preview and distinguish the two departure clocks.
+  // Preserve the original preview and both sets of findings.
   return { ...planned, errors: [...planned.errors, ...early.errors] };
 
   function trace(
@@ -890,7 +892,8 @@ export function planCatchObject(
     // would leave a walking catcher closing on the ball, its arms pressed into
     // its trunk.
     const through = prepareMotionClock(clock, "contact", "secured").linear;
-    const carrying = prepareMotionClock(clock, "secured", "held").progress;
+    const carry = arrive === "prepare" ? prepareCatchCarry(clock) : undefined;
+    const carrying = carry?.progress ?? prepareMotionClock(clock, "secured", "held").progress;
     function throughGive(t: number): IAutoMovieVector3 {
       if (t < contact) return timing.before(t);
       if (t === contact) return meet;
@@ -943,6 +946,14 @@ export function planCatchObject(
     const turnWithGive = spherical
       ? prepareMotionClock(clock, "contact", "secured").progress
       : turningIn;
+    // Both hands already use object(t, posture) as the common centre.
+    // On a failed carry, turn them on one clock. At the reach limit,
+    // spread the turn across the give and carry. Otherwise let both
+    // hands cushion first and then rotate with the chestward stroke.
+    const pairedTurn: ((t: number) => number) | undefined =
+      arrive !== "prepare" ? undefined : reachLimited
+        ? prepareMotionClock(clock, "contact", "held").progress
+        : carrying;
     const jerk = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
     function weight(t: number): number {
       return jerk(reaching(t));
@@ -1080,7 +1091,7 @@ export function planCatchObject(
         side,
         finger,
         at,
-        rolled > 0 && !reachLimited ? turnWithGive : turningIn,
+        pairedTurn ?? (rolled > 0 && !reachLimited ? turnWithGive : turningIn),
       );
       function freedomAt(t: number): IAutoMovieMotionContactFreedomSphere {
         if (freedom.round === undefined || rolled <= 0 || t <= contact)
@@ -1226,6 +1237,7 @@ export function planCatchObject(
       ...(["prepare", "secured", "held"] as const).map(
         (name: "prepare" | "secured" | "held"): number => clock.time(name),
       ),
+      ...(carry?.joins ?? []),
       ...(spherical && reachLimited && prepareTime < contact
         ? [
             prepareTime + (contact - prepareTime) * 0.5,

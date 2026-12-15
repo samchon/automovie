@@ -68,6 +68,7 @@ import type { IPickUpInterceptResult } from "./IPickUpInterceptResult";
 import { pickUpStance } from "./pickUpStance";
 import { prepareHumanGripBones } from "./prepareHumanGripBones";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
+import { selectPickUpApproach } from "./selectPickUpApproach";
 
 export function planPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
@@ -813,10 +814,8 @@ export function planPickUpGrasp(
     return { ok: true, prepared, seated, frames, warnings: stepWarnings };
   }
   let settledDisplayed = settleDisplayed(traced);
-  if (!settledDisplayed.ok && spread) {
-    const fallback = settleDisplayed(traceGrasp(true));
-    if (fallback.ok) settledDisplayed = fallback;
-  }
+  if (!settledDisplayed.ok && spread)
+    settledDisplayed = selectPickUpApproach(settledDisplayed, settleDisplayed(traceGrasp(true)));
   warnings.push(...settledDisplayed.warnings);
   if (!settledDisplayed.ok) {
     if (settledDisplayed.fitted !== undefined && !settledDisplayed.fitted.success)
