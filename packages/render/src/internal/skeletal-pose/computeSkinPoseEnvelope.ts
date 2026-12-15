@@ -67,30 +67,53 @@ export function computeSkinPoseEnvelope(
     pose.restPosition = { attribute: position, version };
   }
   // Each weighted joint's image of the rest centre; the anchor is the one
-  // whose farthest other image is nearest, lowest slot on a tie.
-  const images: THREE.Vector3[] = [];
-  for (const slot of used) {
-    _matrix.fromArray(t, slot * SKIN_JOINT_STRIDE);
-    images.push(pose.rest.center.clone().applyMatrix4(_matrix));
+  // whose farthest other image is nearest, lowest slot on a tie. Reuse flat
+  // scratch arrays to keep per-frame culling bounds allocation-free.
+  const usedCount: number = used.length;
+  if (_reaches.length < usedCount) {
+    _imageX = new Float64Array(usedCount);
+    _imageY = new Float64Array(usedCount);
+    _imageZ = new Float64Array(usedCount);
+    _reaches = new Float64Array(usedCount);
   }
-  const reaches: Float64Array = new Float64Array(images.length);
-  for (let i: number = 0; i < images.length; ++i) {
-    const image: THREE.Vector3 = images[i]!;
-    for (let j: number = i + 1; j < images.length; ++j) {
-      const distance: number = image.distanceTo(images[j]!);
-      reaches[i] = Math.max(reaches[i]!, distance);
-      reaches[j] = Math.max(reaches[j]!, distance);
+  const cx: number = pose.rest.center.x;
+  const cy: number = pose.rest.center.y;
+  const cz: number = pose.rest.center.z;
+  for (let i: number = 0; i < usedCount; ++i) {
+    const o: number = used[i]! * SKIN_JOINT_STRIDE;
+    const invW: number =
+      1 / (t[o + 3]! * cx + t[o + 7]! * cy + t[o + 11]! * cz + t[o + 15]!);
+    _imageX[i] =
+      (t[o]! * cx + t[o + 4]! * cy + t[o + 8]! * cz + t[o + 12]!) * invW;
+    _imageY[i] =
+      (t[o + 1]! * cx + t[o + 5]! * cy + t[o + 9]! * cz + t[o + 13]!) * invW;
+    _imageZ[i] =
+      (t[o + 2]! * cx + t[o + 6]! * cy + t[o + 10]! * cz + t[o + 14]!) * invW;
+    _reaches[i] = 0;
+  }
+  for (let i: number = 0; i < usedCount; ++i) {
+    const ix: number = _imageX[i]!;
+    const iy: number = _imageY[i]!;
+    const iz: number = _imageZ[i]!;
+    for (let j: number = i + 1; j < usedCount; ++j) {
+      const dx: number = ix - _imageX[j]!;
+      const dy: number = iy - _imageY[j]!;
+      const dz: number = iz - _imageZ[j]!;
+      const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (distance > _reaches[i]!) _reaches[i] = distance;
+      if (distance > _reaches[j]!) _reaches[j] = distance;
     }
   }
   let anchor: number = 0;
   let spread: number = Infinity;
-  for (const [k, reach] of reaches.entries()) {
+  for (let k: number = 0; k < usedCount; ++k) {
+    const reach: number = _reaches[k]!;
     if (reach < spread) {
       spread = reach;
       anchor = k;
     }
   }
-  pose.envelope.center.copy(images[anchor]!);
+  pose.envelope.center.set(_imageX[anchor]!, _imageY[anchor]!, _imageZ[anchor]!);
   const radius: number = reachOf(pose, used, morphMargin) + spread / least;
   pose.envelope.radius =
     radius + (pose.envelope.center.length() + radius) * SKIN_GPU_RELATIVE_ERROR;
@@ -163,7 +186,10 @@ function reachOf(
   return r * norm;
 }
 
-const _matrix: THREE.Matrix4 = new THREE.Matrix4();
+let _imageX: Float64Array = new Float64Array(0);
+let _imageY: Float64Array = new Float64Array(0);
+let _imageZ: Float64Array = new Float64Array(0);
+let _reaches: Float64Array = new Float64Array(0);
 
 const _point: THREE.Vector3 = new THREE.Vector3();
 
