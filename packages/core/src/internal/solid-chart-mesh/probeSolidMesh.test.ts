@@ -8,6 +8,8 @@ import type {
 } from "@automovie/interface";
 
 
+import { prepareSolidMeshProbeIndex } from "./prepareSolidMeshProbeIndex";
+import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { probeSolidMesh } from "./probeSolidMesh";
 
 describe("probeSolidMesh", () => {
@@ -71,5 +73,51 @@ describe("probeSolidMesh", () => {
     const [x, y] = probe.value;
     assert.ok(Number.isFinite(x) && Number.isFinite(y));
     assert.ok(x > 0 && x < 1 && y > 0 && y < 1);
+  });
+
+  test("matches unindexed probeSolidMesh bitwise when given a pre-built ISolidMeshProbeIndex", (): void => {
+    const period: number = 2 * Math.PI;
+    const vertices: Map<number, AutoMovieVector2Tuple> = new Map();
+    const edges: IAutoMovieSolidMeshConstraints.ISegment[] = [];
+    // Build a 24-edge periodic arrangement with a long spanning chord and narrow slivers.
+    const cols: number = 8;
+    for (let c: number = 0; c < cols; ++c) {
+      vertices.set(c * 2, [c * 0.25, 0.2 + 0.05 * (c % 3)]);
+      vertices.set(c * 2 + 1, [c * 0.25, 1.4 - 0.04 * (c % 2)]);
+    }
+    for (let c: number = 0; c + 1 < cols; ++c) {
+      edges.push({ a: c * 2, b: (c + 1) * 2, turn: 0 });
+      edges.push({ a: (c + 1) * 2 + 1, b: c * 2 + 1, turn: 0 });
+    }
+    edges.push({ a: 0, b: 1, turn: 0 });
+    edges.push({ a: (cols - 1) * 2, b: (cols - 1) * 2 + 1, turn: 0 });
+    // Add an interior obstacle bar spanning multiple u columns.
+    vertices.set(100, [0.1, 0.65]);
+    vertices.set(101, [1.6, 0.72]);
+    edges.push({ a: 100, b: 101, turn: 0 });
+    const index: ISolidMeshProbeIndex | null = prepareSolidMeshProbeIndex(
+      vertices,
+      edges,
+    );
+    assert.ok(index !== null);
+    const walk: IAutoMovieSolidMeshIncidence.IWalk = {
+      vertices: [0, 2, 4, 6, 8, 10, 12, 14, 15, 13, 11, 9, 7, 5, 3, 1],
+      lifts: new Array<number>(16).fill(0),
+      winding: 0,
+    };
+    const raw: ReturnType<typeof probeSolidMesh> = probeSolidMesh(
+      vertices,
+      edges,
+      walk,
+      period,
+    );
+    const indexed: ReturnType<typeof probeSolidMesh> = probeSolidMesh(
+      vertices,
+      edges,
+      walk,
+      period,
+      index,
+    );
+    assert.deepEqual(indexed, raw);
   });
 });

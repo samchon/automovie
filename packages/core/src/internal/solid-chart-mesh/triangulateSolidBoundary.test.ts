@@ -72,6 +72,55 @@ describe("triangulateSolidBoundary", () => {
       "kept boundary projects distinct cover edges onto the same global pair",
     );
   });
+
+  test("clips a concave polygon with reflex blockers and occupied edges in exact minimum-arc order", (): void => {
+    // Non-convex 12-vertex star/comb polygon whose reflex tips initially block
+    // neighboring ears until the reflex tips themselves are clipped.
+    const chart: Map<number, AutoMovieVector2Tuple> = new Map([
+      [0, [0, 0]],
+      [1, [4, 0]],
+      [2, [2.2, 0.8]],
+      [3, [4, 2]],
+      [4, [2.4, 2.5]],
+      [5, [4, 4]],
+      [6, [2, 3.2]],
+      [7, [0, 4]],
+      [8, [1.5, 2.5]],
+      [9, [0, 2]],
+      [10, [1.6, 1.0]],
+      [11, [0, 0.5]],
+    ]);
+    const walk: IAutoMovieSolidMeshIncidence.IWalk = {
+      vertices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      lifts: new Array<number>(12).fill(0),
+      winding: 0,
+    };
+    const triangles: readonly {
+      readonly vertices: readonly number[];
+      readonly lifts: readonly number[];
+    }[] = requireGeometryValue(
+      triangulateSolidBoundary(chart, walk, undefined, false),
+    );
+    assert.equal(triangles.length, 10);
+    let twiceArea: number = 0;
+    for (const tri of triangles) {
+      const a: AutoMovieVector2Tuple = chart.get(tri.vertices[0]!)!;
+      const b: AutoMovieVector2Tuple = chart.get(tri.vertices[1]!)!;
+      const c: AutoMovieVector2Tuple = chart.get(tri.vertices[2]!)!;
+      const signed: number = signedDoubledTriangleArea(a, b, c);
+      assert.ok(signed > 0, `positive triangle area for ${tri.vertices.join(",")}`);
+      twiceArea += signed;
+    }
+    let polygonTwiceArea: number = 0;
+    for (let k: number = 0; k < walk.vertices.length; ++k) {
+      const p: AutoMovieVector2Tuple = chart.get(walk.vertices[k]!)!;
+      const q: AutoMovieVector2Tuple = chart.get(
+        walk.vertices[(k + 1) % walk.vertices.length]!,
+      )!;
+      polygonTwiceArea += p[0] * q[1] - q[0] * p[1];
+    }
+    assert.ok(Math.abs(twiceArea - polygonTwiceArea) < 1e-10);
+  });
 });
 
 /** Twice the signed area of a station-phase triangle; positive when counterclockwise. */

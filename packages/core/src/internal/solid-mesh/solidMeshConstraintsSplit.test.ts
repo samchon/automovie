@@ -35,4 +35,32 @@ describe("solidMeshConstraintsSplit", () => {
       { a: 3, b: 4, turn: 0, sources: [1] },
     ]);
   });
+
+  test("preserves lexicographically first crossing error under sweep-and-prune ordering", (): void => {
+    // Subconstraint pair (0, 1) sits at higher x than pair (2, 3), so minX
+    // sweep meets (2, 3) first but must still report (0, 1).
+    const chart: Map<number, AutoMovieVector2Tuple> = new Map([
+      [0, [10, 0]],
+      [1, [12, 2]],
+      [2, [10, 2]],
+      [3, [12, 0]],
+      [4, [0, 0]],
+      [5, [2, 2]],
+      [6, [0, 2]],
+      [7, [2, 0]],
+    ]);
+    const constraints: Parameters<typeof solidMeshConstraintsSplit>[1] = [
+      { a: 0, b: 1, turn: 0 },
+      { a: 2, b: 3, turn: 0 },
+      { a: 4, b: 5, turn: 0 },
+      { a: 6, b: 7, turn: 0 },
+    ];
+    const refusal: ReturnType<typeof solidMeshConstraintsSplit> =
+      solidMeshConstraintsSplit(chart, constraints, period);
+    assert(!refusal.success);
+    assert.equal(
+      readGeometryFailureReason(refusal),
+      "subconstraints 0 and 1 cross without a supplied shared vertex",
+    );
+  });
 });

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { probeSolidMeshCorridor } from "./probeSolidMeshCorridor";
 
 export function probeSolidMesh(
@@ -14,6 +15,7 @@ export function probeSolidMesh(
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],
   walk: IAutoMovieSolidMeshIncidence.IWalk,
   period: number | undefined,
+  index?: ISolidMeshProbeIndex,
 ): IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> {
   const count: number = walk.vertices.length;
   if (count === 0)
@@ -29,6 +31,7 @@ export function probeSolidMesh(
         edges,
         { a: walk.vertices[k]!, b: walk.vertices[next]!, turn },
         period,
+        index,
       );
     if (!found.success) return found;
     const point: Readonly<AutoMovieVector2Tuple> | null = found.value;

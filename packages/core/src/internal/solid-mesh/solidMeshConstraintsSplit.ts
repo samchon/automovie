@@ -180,12 +180,35 @@ export function solidMeshConstraintsSplit(
       };
     },
   );
-  for (let i: number = 0; i < prepared.length; i++) {
-    const { a, b, minX, maxX, minY, maxY }: ISolidMeshConstraintsPreparedSubconstraint =
-      prepared[i]!;
-    for (let j: number = i + 1; j < prepared.length; j++) {
-      const other: ISolidMeshConstraintsPreparedSubconstraint = prepared[j]!;
-      if (maxX < other.minX || other.maxX < minX) continue;
+  const order: number[] = new Array<number>(prepared.length);
+  for (let i: number = 0; i < prepared.length; ++i) order[i] = i;
+  order.sort((x: number, y: number): number => {
+    const diff: number = prepared[x]!.minX - prepared[y]!.minX;
+    return diff !== 0 ? diff : x - y;
+  });
+  let bestI: number = Infinity;
+  let bestJ: number = Infinity;
+  for (let p: number = 0; p < order.length; ++p) {
+    const idxA: number = order[p]!;
+    const itemA: ISolidMeshConstraintsPreparedSubconstraint = prepared[idxA]!;
+    const maxXA: number = itemA.maxX;
+    for (let q: number = p + 1; q < order.length; ++q) {
+      const idxB: number = order[q]!;
+      const itemB: ISolidMeshConstraintsPreparedSubconstraint = prepared[idxB]!;
+      if (itemB.minX > maxXA) break;
+      const firstIdx: number = idxA < idxB ? idxA : idxB;
+      const secondIdx: number = idxA < idxB ? idxB : idxA;
+      if (
+        bestI < Infinity &&
+        (firstIdx > bestI || (firstIdx === bestI && secondIdx >= bestJ))
+      )
+        continue;
+      const first: ISolidMeshConstraintsPreparedSubconstraint =
+        prepared[firstIdx]!;
+      const other: ISolidMeshConstraintsPreparedSubconstraint =
+        prepared[secondIdx]!;
+      const { a, b, minY, maxY }: ISolidMeshConstraintsPreparedSubconstraint =
+        first;
       const shifts: number[] = solidMeshConstraintsImages(
         other.a[1],
         a[1],
@@ -202,10 +225,15 @@ export function solidMeshConstraintsSplit(
         const crosses: boolean =
           orientSolidChart(a, b, c) * orientSolidChart(a, b, d) < 0 &&
           orientSolidChart(c, d, a) * orientSolidChart(c, d, b) < 0;
-        if (crosses)
-          return refuseGeometry("mesh", `subconstraints ${i} and ${j} cross without a supplied shared vertex`);
+        if (crosses) {
+          bestI = firstIdx;
+          bestJ = secondIdx;
+          break;
+        }
       }
     }
   }
+  if (bestI < Infinity)
+    return refuseGeometry("mesh", `subconstraints ${bestI} and ${bestJ} cross without a supplied shared vertex`);
   return { success: true, value: edges };
 }

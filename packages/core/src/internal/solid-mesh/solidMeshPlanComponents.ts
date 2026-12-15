@@ -7,7 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
+import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
+import { prepareSolidMeshProbeIndex } from "../solid-chart-mesh/prepareSolidMeshProbeIndex";
 import { probeSolidMesh } from "../solid-chart-mesh/probeSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshIncidenceWalks } from "./solidMeshIncidenceWalks";
@@ -27,6 +29,10 @@ export function solidMeshPlanComponents(
   const walks: IAutoMovieResult<IAutoMovieSolidMeshIncidence.IWalk[], IAutoMovieGeometryError, null> =
     solidMeshIncidenceWalks(vertices, edges, period);
   if (!walks.success) return walks;
+  const probeIndex: ISolidMeshProbeIndex | undefined =
+    edges.length >= 16
+      ? (prepareSolidMeshProbeIndex(vertices, edges) ?? undefined)
+      : undefined;
   const result: ISolidMeshPlanComponent[] = [];
   for (const walk of walks.value) {
     const points: Readonly<AutoMovieVector2Tuple>[] = walk.vertices.map(
@@ -49,7 +55,7 @@ export function solidMeshPlanComponents(
         );
     }
     const probed: IAutoMovieResult<Readonly<AutoMovieVector2Tuple>, IAutoMovieGeometryError, null> =
-      probeSolidMesh(vertices, edges, walk, period);
+      probeSolidMesh(vertices, edges, walk, period, probeIndex);
     if (!probed.success) return probed;
     const probe: Readonly<AutoMovieVector2Tuple> = probed.value;
     if (!keeps(probe[0], probe[1])) continue;
