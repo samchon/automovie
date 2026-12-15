@@ -39,6 +39,14 @@ The earlier commits 928d6daf0e through acf777310c moved topical suites into thei
 
 Of 27 single-call delegator suites, 4 were folded into their owners. The other 23 assert behavior that the target suite lacks, so they stay.
 
+## Ray and port fixtures
+
+At `bcfa66d6a6`, local run `10200` failed two of 95 core cases. The ray crossed eight triangles after refitting and the 12-column port repeated directed edge 12 to 13 at the branch rail. The corrected fixtures await the next batch, including the 16-column port and shared-loop refusals that the first failure prevented.
+
+The ray hits both triangles on each diagonal within the inclusive distance range [1, 4]. Reflecting the layers about z = 3 moves two coincident layers beyond the range and brings one layer into it. Checking the original triangle IDs in distance order distinguishes clipping from lost edge hits even if the hit count happens to agree. Three.js `7817146e973c` uses the same inclusive limits in [Mesh.checkIntersection](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/objects/Mesh.js#L452). AutoMovie also orders equal distances by triangle ID.
+
+The radial fixture uses one branch frame for the port, join and standalone surface. Its station axis v × u points along +X, so the 20 mm rail offset from x = 70 mm takes the branch outside the 80 mm wall. The band and branch must traverse their shared edge in opposite directions, as in the reverse edge lookup in [EdgesGeometry](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/geometries/EdgesGeometry.js#L114-L116). The shared-loop tests also distinguish invalid input shares from loss of positivity between samples.
+
 ## Open items
 
 - Sound cost comes from product code: `mixFilmSound` analyzes twice, the master loop repeats work and Philox allocates per draw. A test-only change cannot remove it without reducing samples.

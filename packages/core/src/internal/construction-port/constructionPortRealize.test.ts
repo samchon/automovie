@@ -6,6 +6,7 @@ import type {
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionRealization,
+  IAutoMovieConstructionView,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -210,6 +211,17 @@ describe("constructionPortRealize", () => {
       sense: 1,
       shape: sourceShares,
     };
+    // Stations advance along v × u = +X, placing the rail at x = 90 mm outside the 80 mm wall.
+    const branch: IAutoMovieConstructionView = ConstructionShapes.cylinder(
+      "branch",
+      {
+        origin: { x: 0.07, y: 0, z: -0.1 },
+        u: { x: 0, y: 1, z: 0 },
+        v: { x: 0, y: 0, z: -1 },
+      },
+      0.012,
+      0.06,
+    );
     const radialPort = (
       override: Partial<IAutoMovieConstructionPort> = {},
     ): IAutoMovieConstructionPort => ({
@@ -219,16 +231,7 @@ describe("constructionPortRealize", () => {
       hostFace: "wall",
       loop: baseLoop,
       band: "band.radial",
-      part: ConstructionShapes.cylinder(
-        "branch",
-        {
-          origin: { x: 0.07, y: 0, z: -0.1 },
-          u: { x: 0, y: 1, z: 0 },
-          v: { x: 0, y: 0, z: 1 },
-        },
-        0.012,
-        0.06,
-      ),
+      part: branch,
       partFace: "branch",
       partEnd: "bottom",
       rail: 0.02,
@@ -302,16 +305,7 @@ describe("constructionPortRealize", () => {
       kind: "merge",
       name: "shared.join",
       host: ConstructionShapes.cylinder("wall", ConstructionShapes.DOWN, 0.08, 0.2),
-      part: ConstructionShapes.cylinder(
-        "branch",
-        {
-          origin: { x: 0.07, y: 0, z: -0.1 },
-          u: { x: 0, y: 1, z: 0 },
-          v: { x: 0, y: 0, z: 1 },
-        },
-        0.012,
-        0.06,
-      ),
+      part: branch,
       seed: {
         type: "search",
         hostFace: "wall",
@@ -349,18 +343,7 @@ describe("constructionPortRealize", () => {
     const wallReal = realize(
       ConstructionShapes.cylinder("wall", ConstructionShapes.DOWN, 0.08, 0.2),
     );
-    const branchReal = realize(
-      ConstructionShapes.cylinder(
-        "branch",
-        {
-          origin: { x: 0.07, y: 0, z: -0.1 },
-          u: { x: 0, y: 1, z: 0 },
-          v: { x: 0, y: 0, z: 1 },
-        },
-        0.012,
-        0.06,
-      ),
-    );
+    const branchReal: IAutoMovieConstructionRealization.IRealization = realize(branch);
     const wallSurface: IAutoMovieSolidSurface = ConstructionRead.surface(
       wallReal,
       "wall",
@@ -381,6 +364,7 @@ describe("constructionPortRealize", () => {
       0,
     );
     assert.equal(mismatchShared.success, false);
+    assert.match(mismatchShared.errors[0]!.reason, /when shaped, 12 positive shares/);
     const nonPositiveShared = createConstructionSharedLoop(
       sharedJoin(
         { ...baseLoop, shape: [1, 0, 1, 1], shapeSampling: "source" },
@@ -391,6 +375,7 @@ describe("constructionPortRealize", () => {
       0,
     );
     assert.equal(nonPositiveShared.success, false);
+    assert.match(nonPositiveShared.errors[0]!.reason, /when source-shaped, at least 3 positive shares/);
     const undershootShared = createConstructionSharedLoop(
       sharedJoin(
         {
@@ -405,5 +390,6 @@ describe("constructionPortRealize", () => {
       0,
     );
     assert.equal(undershootShared.success, false);
+    assert.match(undershootShared.errors[0]!.reason, /share between columns is not positive everywhere/);
   });
 });

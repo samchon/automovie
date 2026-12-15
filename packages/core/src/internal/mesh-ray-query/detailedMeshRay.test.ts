@@ -55,14 +55,18 @@ test("orders layered and edge hits like repeated exclusion on original and refit
   );
   const source: IAutoMovieMesh = { ...mesh, positions, indices: null };
   const refit = AutoMovieCoreGeometry.createMeshRayRefitter(source);
-  for (const caster of [
-    AutoMovieCoreGeometry.createMeshRayCaster(source),
-    refit(positions.map((x: number, i: number): number => i % 3 === 2 ? 6 - x : x)),
-  ]) {
+  // Both triangles meet the diagonal. Reflecting z about 3 moves both z=1 layers beyond the far plane.
+  for (const [caster, triangles] of [
+    [AutoMovieCoreGeometry.createMeshRayCaster(source), [2, 3, 6, 7, 4, 5, 0, 1, 10, 11]],
+    [
+      refit(positions.map((x: number, i: number): number => i % 3 === 2 ? 6 - x : x)),
+      [8, 9, 10, 11, 0, 1, 4, 5],
+    ],
+  ] as const) {
     const edge: number[] = [0.5, 0.5, 0];
     const excludedTriangles: Set<number> = new Set();
     const hits = caster.allHits(edge, direction, 4, 1);
-    assert.equal(hits.length, 10);
+    assert.deepEqual(hits.map((hit) => hit.triangle), triangles);
     for (const hit of hits) {
       const first: IAutoMovieMeshRayHit | null = caster.nearestHit(
         edge, direction, 4, 1, { excludedTriangles },
