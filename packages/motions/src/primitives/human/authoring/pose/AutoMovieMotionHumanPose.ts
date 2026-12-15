@@ -213,29 +213,22 @@ export namespace AutoMovieMotionHumanPose {
    *
    * Use them as a law's key postures for an act that passes through rising,
    * with `keys`; to get a body up from the floor, compose `Base.getUp`.
+   *
+   * @returns Fresh angles by stage; editing them changes no other caller's.
    */
-  export const RISING: Readonly<
-    Record<IAutoMovieMotionHumanGetUp.Stage, IAutoMovieMotionHumanJoints.Angles>
-  > = {
-    get sit(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES.sit.joints;
-    },
-    get squat(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES.squat.joints;
-    },
-    get prone(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES.prone.joints;
-    },
-    get quadruped(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES.quadruped.joints;
-    },
-    get halfKneel(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES.halfKneel.joints;
-    },
-    get stood(): IAutoMovieMotionHumanJoints.Angles {
-      return GET_UP_POSES.stood.joints;
-    },
-  };
+  export function risingAngles(): Record<
+    IAutoMovieMotionHumanGetUp.Stage,
+    IAutoMovieMotionHumanJoints.Angles
+  > {
+    return {
+      sit: structuredClone(GET_UP_POSES.sit.joints),
+      squat: structuredClone(GET_UP_POSES.squat.joints),
+      prone: structuredClone(GET_UP_POSES.prone.joints),
+      quadruped: structuredClone(GET_UP_POSES.quadruped.joints),
+      halfKneel: structuredClone(GET_UP_POSES.halfKneel.joints),
+      stood: structuredClone(GET_UP_POSES.stood.joints),
+    };
+  }
 
   /**
    * Fit a value a law computes at seconds as a prepared trajectory, so later reads
@@ -266,26 +259,20 @@ export namespace AutoMovieMotionHumanPose {
    * log roll, a turn over or a throw that lands a body, with `hold` or `lying`;
    * for laying a body down from its entry, compose `Base.lieDown` itself. Skill
    * and seed change nothing here.
+   *
+   * @returns Fresh angles by posture; editing them changes no other caller's.
    */
-  export const LYING: Readonly<
-    Record<
-      "supine" | "prone" | "lateralLeft" | "lateralRight",
-      IAutoMovieMotionHumanJoints.Angles
-    >
-  > = {
-    get supine(): IAutoMovieMotionHumanJoints.Angles {
-      return LIE_DOWN_POSES.supine.joints;
-    },
-    get prone(): IAutoMovieMotionHumanJoints.Angles {
-      return LIE_DOWN_POSES.prone.joints;
-    },
-    get lateralLeft(): IAutoMovieMotionHumanJoints.Angles {
-      return LIE_DOWN_POSES.lateralLeft.joints;
-    },
-    get lateralRight(): IAutoMovieMotionHumanJoints.Angles {
-      return LIE_DOWN_POSES.lateralRight.joints;
-    },
-  };
+  export function lyingAngles(): Record<
+    "supine" | "prone" | "lateralLeft" | "lateralRight",
+    IAutoMovieMotionHumanJoints.Angles
+  > {
+    return {
+      supine: structuredClone(LIE_DOWN_POSES.supine.joints),
+      prone: structuredClone(LIE_DOWN_POSES.prone.joints),
+      lateralLeft: structuredClone(LIE_DOWN_POSES.lateralLeft.joints),
+      lateralRight: structuredClone(LIE_DOWN_POSES.lateralRight.joints),
+    };
+  }
 
   /**
    * Holds whole-body key postures at instants of the act and moves between

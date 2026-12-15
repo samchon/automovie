@@ -48,10 +48,15 @@ export namespace AutoMovieMotionHumanMeeting {
    * The table is closed and grows additively. Each entry names its sources;
    * a value no study settles yet is provisional and names the measurement
    * that would settle it.
+   *
+   * @returns A fresh copy of the table; editing it changes no meeting.
    */
-  export const KINDS: Readonly<
-    Record<IAutoMovieMotionHumanMeeting.Kind, IAutoMovieMotionHumanMeeting.IKind>
-  > = HUMAN_MEETING_KINDS;
+  export function kinds(): Record<
+    IAutoMovieMotionHumanMeeting.Kind,
+    IAutoMovieMotionHumanMeeting.IKind
+  > {
+    return structuredClone(HUMAN_MEETING_KINDS);
+  }
 
   /**
    * Give every performer of a contact made together (a hand-over, a handshake,
@@ -63,7 +68,7 @@ export namespace AutoMovieMotionHumanMeeting {
    * embrace, a lift), use `mesh` on the meeting this returns. Use `link` to
    * carry a hand on an already placed partner's body region during travel.
    *
-   * `kind` selects an entry in `KINDS`. Every role's law supplies the same
+   * `kind` selects an entry in `kinds()`. Every role's law supplies the same
    * list of role names, performers and contacting hands. Each name and
    * performer occurs once, and this performer plays one role. `prop` names
    * the prop being passed or touched, when applicable. An optional `at`

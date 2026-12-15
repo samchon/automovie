@@ -4,7 +4,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { HUMAN_DEFAULT_ENTRIES } from "./HUMAN_DEFAULT_ENTRIES";
+import { HUMAN_DEFAULT_REFERENCE_STATURE } from "./HUMAN_DEFAULT_REFERENCE_STATURE";
 import { basis } from "./basis";
 import { valued } from "./valued";
 
@@ -16,7 +17,7 @@ export function defaultsValue(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanDefault.IValue,
 ): IAutoMovieMotionHumanDefault.IValued {
-  const given: IAutoMovieMotionHumanDefault.IEntry = AutoMovieMotionHumanDefaults.ENTRIES[props.key];
+  const given: IAutoMovieMotionHumanDefault.IEntry = HUMAN_DEFAULT_ENTRIES[props.key];
   // An override reaches this read as an overridden use of a part beneath,
   // the latest one winning, so the occurrence's overrides travel with its
   // context and nothing is kept between reads.
@@ -41,9 +42,9 @@ export function defaultsValue(
     return valued(given, given.value, false, given.source);
   if (scaling.type === "body") {
     const stature: number = context.body.measure.stature;
-    return valued(given, (given.value * stature) / AutoMovieMotionHumanDefaults.REFERENCE, false, {
+    return valued(given, (given.value * stature) / HUMAN_DEFAULT_REFERENCE_STATURE, false, {
       type: "derived",
-      formula: `${basis(given.source)}, scaled by stature ${stature} m over ${AutoMovieMotionHumanDefaults.REFERENCE} m`,
+      formula: `${basis(given.source)}, scaled by stature ${stature} m over ${HUMAN_DEFAULT_REFERENCE_STATURE} m`,
       from: [props.key],
     });
   }

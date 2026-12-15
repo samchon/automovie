@@ -122,7 +122,7 @@ describe("duck", () => {
       const crown = prepareCrown(body);
       const none = bowed(0);
       const full = bowed(1);
-      assert.ok(AutoMovieMotionHumanDuck.BOW.every((bone: AutoMovieHumanoidBone): boolean => {
+      assert.ok(AutoMovieMotionHumanDuck.bowJoints().every((bone: AutoMovieHumanoidBone): boolean => {
           const kept: number = (standing.joints[bone] ?? [0, 0, 0])[0];
           const most: number =
             AutoMovieCoreKinematics.getConstraint(bone, null)?.flexion?.max ??

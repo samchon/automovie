@@ -49,7 +49,7 @@ export interface IAutoMovieMotionMeetingRole {
 
   /**
    * The performer's resolved skill for the meeting's action family, which a
-   * kind's timing reads its approach at (`AutoMovieMotionHumanMeeting.KINDS`);
+   * kind's timing reads its approach at (`AutoMovieMotionHumanMeeting.kinds()`);
    * a timing that reads no skill needs none.
    */
   skill?: IAutoMovieMotionHumanSkill;

@@ -36,6 +36,7 @@ import {
 } from "../../../../internal/bend-search/prepareHumanBendSolveKeys";
 import { prepareHumanBendTurn } from "../../../../internal/bend-search/prepareHumanBendTurn";
 import { readHumanBendHanging } from "../../../../internal/bend-search/readHumanBendHanging";
+import { HUMAN_BEND_ARM_SHARES } from "../../../../internal/bend/HUMAN_BEND_ARM_SHARES";
 import { bendCrossed } from "../../../../internal/bend/bendCrossed";
 import { bendPrepareArm } from "../../../../internal/bend/bendPrepareArm";
 import { bendPrepareHang } from "../../../../internal/bend/bendPrepareHang";
@@ -125,17 +126,23 @@ export namespace AutoMovieMotionHumanBend {
     return bendCrossed(context);
   }
 
-  /** The elbow presets of `IAutoMovieMotionHumanBend.Arm`, as data. */
-  export const ARMS: readonly IAutoMovieMotionHumanBend.Arm[] = [
-    "hang",
-    "tucked",
-    "behind",
-    "front",
-    "folded",
-    "forward",
-    "akimbo",
-    "raised",
-  ];
+  /**
+   * The elbow presets of `IAutoMovieMotionHumanBend.Arm`, as data.
+   *
+   * @returns A fresh list of the presets.
+   */
+  export function arms(): IAutoMovieMotionHumanBend.Arm[] {
+    return [
+      "hang",
+      "tucked",
+      "behind",
+      "front",
+      "folded",
+      "forward",
+      "akimbo",
+      "raised",
+    ];
+  }
 
   /**
    * The elbow presets, in upper-arm lengths from the shoulder's rest place
@@ -151,19 +158,15 @@ export namespace AutoMovieMotionHumanBend {
    * - `forward`: ahead of the shoulder and down, a hand at the chin or a guard;
    * - `akimbo`: out wide at waist height, a hand on the hip;
    * - `raised`: out wide above the shoulder, a hand behind the head.
+   *
+   * @returns Fresh shares by preset; editing them changes no bend.
    */
-  export const ARM: Readonly<
-    Record<IAutoMovieMotionHumanBend.Arm, IAutoMovieMotionHumanBend.IShares>
-  > = {
-    hang: { out: 0.4, up: -1, forward: -0.5 },
-    tucked: { out: 0.35, up: -1, forward: -0.3 },
-    behind: { out: 0.35, up: -0.9, forward: -0.4 },
-    front: { out: 0.3, up: -0.9, forward: 0.1 },
-    folded: { out: 0.3, up: -0.9, forward: 0.3 },
-    forward: { out: 0.1, up: -0.8, forward: 0.6 },
-    akimbo: { out: 0.9, up: -0.4, forward: -0.1 },
-    raised: { out: 0.9, up: 0.5, forward: 0.3 },
-  };
+  export function armShares(): Record<
+    IAutoMovieMotionHumanBend.Arm,
+    IAutoMovieMotionHumanBend.IShares
+  > {
+    return structuredClone(HUMAN_BEND_ARM_SHARES);
+  }
 
   /**
    * An elbow's bend hint from a preset.

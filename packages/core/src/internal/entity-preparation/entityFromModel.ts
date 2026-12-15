@@ -11,7 +11,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCoreAffordanceArticulation } from "../../validation/AutoMovieCoreAffordanceArticulation";
+import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { IDENTITY_TRANSFORM } from "../keyframes/motion-sampling/IDENTITY_TRANSFORM";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
@@ -81,7 +81,7 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
     model.affordances ?? [];
   const articulations: readonly IAutoMovieAffordance[] = affordances.filter(
     (affordance: IAutoMovieAffordance): boolean =>
-      AutoMovieCoreAffordanceArticulation.KINDS.includes(affordance.kind),
+      ARTICULATION_KINDS.includes(affordance.kind),
   );
   // Parents before children: a rides chain is acyclic by admission.
   const placed: string[] = [];

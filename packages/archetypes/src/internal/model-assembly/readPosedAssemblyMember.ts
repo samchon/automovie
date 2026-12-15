@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAffordance,
   IAutoMovieArchetypeError,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -33,9 +34,11 @@ export function readPosedAssemblyMember<M extends Readonly<Record<string, AutoMo
   const state: Partial<
     Record<AutoMovieArchetypeAssembly.MemberId<M[K]>, number>
   > = {};
+  const articulated: IAutoMovieAffordance["kind"][] =
+    AutoMovieArchetypeArticulation.kinds();
   for (const affordance of archetype.affordances) {
     if (
-      !AutoMovieArchetypeArticulation.KINDS.includes(affordance.kind) ||
+      !articulated.includes(affordance.kind) ||
       affordance.follows !== undefined
     )
       continue;

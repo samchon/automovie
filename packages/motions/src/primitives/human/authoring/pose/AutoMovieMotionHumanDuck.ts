@@ -29,23 +29,23 @@ import { duckUnder } from "../../../../internal/duck/duckUnder";
  *
  * The duck is the least that keeps every collider of the head a margin below
  * the edge's plane (the plane through the edge's point square to its normal):
- * each bowing joint (`BOW`) takes one share of the flexion its range leaves,
+ * each bowing joint (`bowJoints()`) takes one share of the flexion its range leaves,
  * the least share that clears found by bisection; where the full bow does not
  * clear, the hips drop by the rest, a drop lowering the head one for one, with
  * the feet planted where the posture puts them. Skill and seed change nothing.
  */
 export namespace AutoMovieMotionHumanDuck {
-  /** The joints a duck bows, lumbar to the head: spine, chest, upper chest, neck, head. */
-  export const BOW: readonly AutoMovieHumanoidBone[] = [
-    "spine",
-    "chest",
-    "upperChest",
-    "neck",
-    "head",
-  ];
+  /**
+   * The joints a duck bows, lumbar to the head: spine, chest, upper chest, neck, head.
+   *
+   * @returns A fresh list of the bowing joints.
+   */
+  export function bowJoints(): AutoMovieHumanoidBone[] {
+    return ["spine", "chest", "upperChest", "neck", "head"];
+  }
 
   /**
-   * Bows a posture: each joint of `BOW` flexed by a share of the flexion its
+   * Bows a posture: each joint of `bowJoints()` flexed by a share of the flexion its
    * range leaves.
    *
    * Use it to read or draw a bow of a stated depth; `prepareDepth` finds the share an

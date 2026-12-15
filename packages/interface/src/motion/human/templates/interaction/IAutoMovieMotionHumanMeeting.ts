@@ -38,7 +38,7 @@ export namespace IAutoMovieMotionHumanMeeting {
 
   /** A meeting whose contacts use the kind's placement rule. */
   export interface IShareOrdinary extends IShareTiming {
-    /** The entry in `AutoMovieMotionHumanMeeting.KINDS`. */
+    /** The entry in `AutoMovieMotionHumanMeeting.kinds()`. */
     kind: Exclude<Kind, "armWrestle">;
     /** The prop the meeting passes or touches, when applicable. */
     prop?: string;
@@ -165,7 +165,7 @@ export namespace IAutoMovieMotionHumanMeeting {
   }
 
   /**
-   * The name of a meeting kind in `AutoMovieMotionHumanMeeting.KINDS`, the one
+   * The name of a meeting kind in `AutoMovieMotionHumanMeeting.kinds()`, the one
    * closed table of contacts made together. It grows additively, each entry
    * with its sources.
    */

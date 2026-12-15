@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { IHumanBendCarried as ICarried } from "../bend-search/IHumanBendCarried";
 import { YAW } from "../body-kinematics/human-posture-heading/YAW";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { HUMAN_BEND_ARM_SHARES } from "./HUMAN_BEND_ARM_SHARES";
 
 /**
  * An elbow's bend hint from a preset.
@@ -25,7 +25,7 @@ export function bendPrepareArm(
   out: number,
 ): (posture: ICarried) => IAutoMovieVector3 {
   const shares: IAutoMovieMotionHumanBend.IShares =
-    typeof preset === "string" ? AutoMovieMotionHumanBend.ARM[preset] : preset;
+    typeof preset === "string" ? HUMAN_BEND_ARM_SHARES[preset] : preset;
   const shoulder: IAutoMovieVector3 =
     body.rest[
       side === "left"

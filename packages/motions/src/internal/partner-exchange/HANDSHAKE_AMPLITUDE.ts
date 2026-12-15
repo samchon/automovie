@@ -1,7 +1,7 @@
-import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { HUMAN_MEETING_KINDS } from "../meeting-contacts/HUMAN_MEETING_KINDS";
 
 /**
  * Pump amplitude about the meeting point, metres; provisional.
  */
 export const HANDSHAKE_AMPLITUDE: number =
-  AutoMovieMotionHumanMeeting.KINDS.handshake.amplitude!;
+  HUMAN_MEETING_KINDS.handshake.amplitude!;

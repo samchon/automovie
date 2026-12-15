@@ -132,7 +132,7 @@ function perform(
 test("guards the initial carry pose and the two full takes that use it", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const relaxed: IAutoMovieMotionHumanBody["relaxed"] = body.relaxed;
-    const carry = AutoMovieMotionHumanDefaults.ENTRIES["carry.elbow"].value;
+    const carry = AutoMovieMotionHumanDefaults.entries()["carry.elbow"].value;
     const elbow: number = typeof carry === "number" ? carry : NaN;
 
     // 1. The carrying posture.

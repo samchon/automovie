@@ -348,7 +348,7 @@ describe("meeting group mesh", () => {
 });
 
 /**
- * `AutoMovieMotionHumanMeeting.KINDS` entries evaluated by `share`: one contact
+ * `AutoMovieMotionHumanMeeting.kinds()` entries evaluated by `share`: one contact
  * both performers read, placed by the entry-independent rule, whichever plans
  * first.
  *
@@ -406,7 +406,7 @@ describe("meeting kinds", () => {
   }
 
 
-  test("`AutoMovieMotionHumanMeeting.KINDS` entries evaluated by `share`: one contact both performers read, placed by the entry-independent rule, whichever plans first", async () => {
+  test("`AutoMovieMotionHumanMeeting.kinds()` entries evaluated by `share`: one contact both performers read, placed by the entry-independent rule, whichever plans first", async () => {
     const tall: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const small: IAutoMovieMotionHumanBody = await humanFixtureBody("f-small");
 

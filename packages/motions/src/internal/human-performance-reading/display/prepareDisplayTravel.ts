@@ -11,10 +11,10 @@ export function prepareDisplayTravel(
   const affordances: readonly IAutoMovieAffordance[] =
     state.prop.affordances ?? [];
   const writers = state.writers();
+  const articulated: IAutoMovieAffordance["kind"][] =
+    AutoMovieCoreAffordanceArticulation.kinds();
   const degrees = affordances.filter(
-    (site) =>
-      site.follows === undefined &&
-      AutoMovieCoreAffordanceArticulation.KINDS.includes(site.kind),
+    (site) => site.follows === undefined && articulated.includes(site.kind),
   );
   const reads = degrees.map(({ id }) => {
     const followers = groupDisplayRows(

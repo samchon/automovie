@@ -1,3 +1,12 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
+
 import { prepareHumanHandFrameAt } from "../../../../internal/hand-frame/prepareHumanHandFrameAt";
 import { prepareHumanHandFrameOf } from "../../../../internal/hand-frame/prepareHumanHandFrameOf";
 import { prepareHumanHandFrameOfPose } from "../../../../internal/hand-frame/prepareHumanHandFrameOfPose";
@@ -33,7 +42,15 @@ export namespace AutoMovieMotionHumanHandFrame {
    * @throws {Error} During preparation for missing required geometry. During
    *   a read if its required bone slots are absent.
    */
-  export const prepareAt: typeof prepareHumanHandFrameAt = prepareHumanHandFrameAt;
+  export function prepareAt(
+    performance: Pick<IAutoMovieMotionHumanPerformance.IView, "preparePerformer">,
+    subject: string,
+    side: AutoMovieHumanSide,
+    surface: IAutoMovieMotionHumanHand.Surface,
+    shape?: IAutoMovieMotionHumanHand.Shape,
+  ): (t: number) => IAutoMovieMotionHumanHand.IFrame {
+    return prepareHumanHandFrameAt(performance, subject, side, surface, shape);
+  }
 
   /**
    * Bind a hand surface to poses on the body's canonical rig.
@@ -49,7 +66,14 @@ export namespace AutoMovieMotionHumanHandFrame {
    * @throws {Error} During preparation for missing required geometry. During
    *   a read if the pose cannot resolve the required bone slots.
    */
-  export const prepareOfPose: typeof prepareHumanHandFrameOfPose = prepareHumanHandFrameOfPose;
+  export function prepareOfPose(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    surface: IAutoMovieMotionHumanHand.Surface,
+    shape?: IAutoMovieMotionHumanHand.Shape,
+  ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanHand.IFrame {
+    return prepareHumanHandFrameOfPose(body, side, surface, shape);
+  }
 
   /**
    * Bind a hand surface to resolved world bones.
@@ -66,5 +90,17 @@ export namespace AutoMovieMotionHumanHandFrame {
    * @throws {Error} During preparation for missing required geometry. During
    *   a read if the supplied bones omit a required slot.
    */
-  export const prepareOf: typeof prepareHumanHandFrameOf = prepareHumanHandFrameOf;
+  export function prepareOf(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    surface: IAutoMovieMotionHumanHand.Surface,
+    shape?: IAutoMovieMotionHumanHand.Shape,
+  ): (
+    bones: readonly (
+      | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
+      | undefined
+    )[],
+  ) => IAutoMovieMotionHumanHand.IFrame {
+    return prepareHumanHandFrameOf(body, side, surface, shape);
+  }
 }

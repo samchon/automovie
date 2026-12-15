@@ -1448,7 +1448,7 @@ export namespace IAutoMovieMotionHumanBase {
     end: Instant;
   }
 
-  /** The crab walk's timing and shape (`AutoMovieMotionHumanBase.CRAB`). */
+  /** The crab walk's timing and shape (`AutoMovieMotionHumanBase.crab()`). */
   export interface ICrab {
     /** Seconds the body takes to settle onto its four supports. */
     readonly SETTLE: number;
@@ -1484,7 +1484,7 @@ export namespace IAutoMovieMotionHumanBase {
     readonly neck: number;
   }
 
-  /** The floor roll's tuck and timing (`AutoMovieMotionHumanBase.ROLL`). */
+  /** The floor roll's tuck and timing (`AutoMovieMotionHumanBase.rollTuck()`). */
   export interface IRollTuck {
     /** The tuck's joint angles, clinical degrees by bone. */
     readonly TUCK: Readonly<

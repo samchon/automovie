@@ -57,7 +57,8 @@ describe("AutoMovieCoreMotionTraffic.prepare", (): void => {
   test("verify traffic decisions and occupancy on small authored networks", (): void => {
     const main: Traffic.ILane = lane("main", 0, 0, 0, 250);
     const pace: number = 10;
-    const desired: number = Traffic.DRIVER.gap + pace * Traffic.DRIVER.headway;
+    const figures: Traffic.IDriver = Traffic.driver();
+    const desired: number = figures.gap + pace * figures.headway;
     // With equal speeds the closing term is zero. Set a = 0 in IDM and
     // solve for the net bumper gap using the follower's 20 m/s desired speed.
     const gap: number = desired / Math.sqrt(1 - (pace / 20) ** 4);
@@ -103,7 +104,7 @@ describe("AutoMovieCoreMotionTraffic.prepare", (): void => {
 
     const left: Traffic.ILane = lane("left", -4, 0, -4, 250);
     const ego: Traffic.IVehicle = car("ego", "main", 20, 10, {
-      driver: { ...Traffic.DRIVER, change: 1.2 },
+      driver: { ...figures, change: 1.2 },
     });
     const moving: Traffic.IProps = {
       lanes: [{ ...main, left: "left" }, left],

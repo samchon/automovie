@@ -46,6 +46,7 @@ import { humanTimingTransport } from "../../partner-contact/humanTimingTransport
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { readAdmittedHumanPosture } from "../../reference-frames/readAdmittedHumanPosture";
+import { HUMAN_VARIATION_MECHANISMS } from "../../seeded-variation/HUMAN_VARIATION_MECHANISMS";
 import { motionHumanVariation } from "../../seeded-variation/motionHumanVariation";
 import { prepareHumanVariationDuration } from "../../seeded-variation/prepareHumanVariationDuration";
 import { prepareVaryHumanVariationPlace } from "../../seeded-variation/prepareVaryHumanVariationPlace";
@@ -162,7 +163,7 @@ export function prepareStroke(
   const frozen: IAutoMovieMotionHumanVariation.IQuantified | undefined =
     p.kind === "wave"
       ? AutoMovieMotionHumanVariation.quantity(context, {
-          range: AutoMovieMotionHumanVariation.MECHANISMS.freezing,
+          range: HUMAN_VARIATION_MECHANISMS.freezing,
         })
       : undefined;
   // This performance's size and preparation time, each the performer's own

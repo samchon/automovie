@@ -529,7 +529,7 @@ describe("tasks work craft plans", () => {
       ...entry.entry.posture,
       ...AutoMovieMotionHumanPose.lying({ yaw: 0, turn: 0 }),
       root: { x: 0, y: 0.24, z: 0 },
-      joints: AutoMovieMotionHumanPose.LYING.supine,
+      joints: AutoMovieMotionHumanPose.lyingAngles().supine,
       limbs: {},
     };
     const lying: IAutoMovieMotionHumanActionContext = motionActionContext(

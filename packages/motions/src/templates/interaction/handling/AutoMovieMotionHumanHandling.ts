@@ -53,12 +53,23 @@ export namespace AutoMovieMotionHumanHandling {
     return preparePour(context);
   }
 
-  /** Before closure the hand may abandon the pickup. After lifting it keeps the grip. */
-  export const pickUpCuts: IAutoMovieMotionHumanPreparedCuts = PICKUP_CUTS;
+  /**
+   * Before closure the hand may abandon the pickup. After lifting it keeps the grip.
+   *
+   * @returns A fresh copy of the cut table.
+   */
+  export function pickUpCuts(): IAutoMovieMotionHumanPreparedCuts {
+    return structuredClone(PICKUP_CUTS);
+  }
 
-  /** The empty hand may leave for standing or walking once the fingers have opened. */
-  export const putDownCuts: IAutoMovieMotionHumanPreparedCuts =
-    PUT_DOWN_CUTS;
+  /**
+   * The empty hand may leave for standing or walking once the fingers have opened.
+   *
+   * @returns A fresh copy of the cut table.
+   */
+  export function putDownCuts(): IAutoMovieMotionHumanPreparedCuts {
+    return structuredClone(PUT_DOWN_CUTS);
+  }
 
   /**
    * Take a prop by an affordance and lift it to a carrying grip.

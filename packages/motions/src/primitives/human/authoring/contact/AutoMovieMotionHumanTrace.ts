@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
+import { HUMAN_TRACE_AMPLITUDE } from "../../../../internal/trace-timing/HUMAN_TRACE_AMPLITUDE";
 import { traceAlong } from "../../../../internal/trace/traceAlong";
 import { traceLength } from "../../../../internal/trace/traceLength";
 import { traceStart } from "../../../../internal/trace/traceStart";
@@ -38,7 +39,7 @@ import { traceTool } from "../../../../internal/trace/traceTool";
  * every second, so the hand follows the frame.
  *
  * Variation: one size per pass. `along` scales the path in the frame's XZ
- * plane by a draw of {@link AMPLITUDE} (nominal 1, a scatter that falls with
+ * plane by a draw of {@link amplitude} (nominal 1, a scatter that falls with
  * skill), a polyline about its first point and a circle about its centre, so
  * points on the surface stay on it and two passes of one performer differ in
  * size. A circle whose radius is a site's aperture keeps the site's size. Its
@@ -106,20 +107,12 @@ export namespace AutoMovieMotionHumanTrace {
    * `AutoMovieMotionHumanVariation.quantity`, nominal 1 at every skill, with a
    * coefficient of variation of 10 % for a novice and 5 % for an elite on the
    * `path` axis.
+   *
+   * @returns A fresh copy of the range; editing it changes no trace.
    */
-  export const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange = {
-    key: "trace.amplitude",
-    novice: 1,
-    elite: 1,
-    unit: "",
-    source: {
-      type: "provisional",
-      missing:
-        "the pass-to-pass coefficient of variation of a traced path's size for novice and skilled adults (about 5 % for skilled adult handwriting, attributed to van Galen 1991; the novice's 10 % is unmeasured)",
-    },
-    axis: "path",
-    scatter: [0.1, 0.05],
-  };
+  export function amplitude(): IAutoMovieMotionHumanVariation.IRange {
+    return structuredClone(HUMAN_TRACE_AMPLITUDE);
+  }
 
   /**
    * Trace a held tool's point along a polyline at a specified pace.
@@ -200,7 +193,7 @@ export namespace AutoMovieMotionHumanTrace {
    * the pass's size (`trace.amplitude`) in `variations`. The fingers are left
    * to `AutoMovieMotionHumanHand.shape`.
    *
-   * Variation: the pass's size is drawn from {@link AMPLITUDE} and scales the
+   * Variation: the pass's size is drawn from {@link amplitude} and scales the
    * path in the frame's XZ plane, a polyline about its first point and a
    * circle about its centre; a circle sized by a site's aperture keeps it. The
    * spread is shrunk until the largest drawn size still fits the window at the
@@ -209,7 +202,7 @@ export namespace AutoMovieMotionHumanTrace {
    *
    * Source: the minimum-jerk path (Flash and Hogan 1985), timed time-optimally
    * (TOPP-RA, Pham and Pham 2018) and stretched uniformly over the window
-   * (Hollerbach 1984); the size's scatter is provisional (`AMPLITUDE`).
+   * (Hollerbach 1984); the size's scatter is provisional (`amplitude()`).
    *
    * @param context The occurrence's context.
    * @param props The phases, the effector, the path, its frame, the contact

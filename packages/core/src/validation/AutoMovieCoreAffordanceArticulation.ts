@@ -16,9 +16,14 @@ import { surfaceCarrier as surfaceCarrierImplementation } from "../internal/affo
  * reversible authored inputs and the actual travel of a requested joint.
  */
 export namespace AutoMovieCoreAffordanceArticulation {
-  /** The kinds whose travel moves parts and carried affordances. */
-  export const KINDS: readonly IAutoMovieAffordance["kind"][] =
-    ARTICULATION_KINDS;
+  /**
+   * The kinds whose travel moves parts and carried affordances.
+   *
+   * @returns A fresh list of the kinds.
+   */
+  export function kinds(): IAutoMovieAffordance["kind"][] {
+    return [...ARTICULATION_KINDS];
+  }
 
   /**
    * Find the rigid model part that carries an articulated surface.

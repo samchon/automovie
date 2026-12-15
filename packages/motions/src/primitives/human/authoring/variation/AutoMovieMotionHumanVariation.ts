@@ -102,8 +102,12 @@ export namespace AutoMovieMotionHumanVariation {
    *
    * Each entry records its unit, skill axis and source. The reaction ranges
    * give simple reaction times in seconds for sight, hearing and touch.
+   *
+   * @returns A fresh copy of the ranges; editing it changes no reading.
    */
-  export const MECHANISMS: Readonly<IAutoMovieMotionHumanVariation.IMechanismRanges> = HUMAN_VARIATION_MECHANISMS;
+  export function mechanisms(): IAutoMovieMotionHumanVariation.IMechanismRanges {
+    return structuredClone(HUMAN_VARIATION_MECHANISMS);
+  }
 
   /**
    * The smallest goal width an aimed movement's time reads, metres: a point
@@ -303,7 +307,7 @@ export namespace AutoMovieMotionHumanVariation {
    * al. 1988, the optimised submovement model).
    *
    * The primary submovement covers the distance less the undershoot
-   * (`MECHANISMS.undershoot`). While the error left exceeds half the goal's
+   * (`mechanisms().undershoot`). While the error left exceeds half the goal's
    * width, a correction covers it with its own undershoot; the last submovement
    * lands on the goal. Every submovement, the primary included, takes the time
    * the performer's aimed movement of its size takes ({@link accuracy}), as the
@@ -311,7 +315,7 @@ export namespace AutoMovieMotionHumanVariation {
    * end to end and scaled into the movement's duration, each minimum-jerk over
    * its own window, so a short movement hurries its primary and its corrections
    * alike. Each is scattered by impulse variability `k D / T` over its own
-   * aimed time (Schmidt et al. 1979; `MECHANISMS.submovements`). A novice, with
+   * aimed time (Schmidt et al. 1979; `mechanisms().submovements`). A novice, with
    * larger `k` and undershoot, makes more corrections and a less smooth
    * movement than an elite (Hogan and Sternad 2009).
    *
@@ -335,9 +339,9 @@ export namespace AutoMovieMotionHumanVariation {
    * (Bernstein 1967; Vereijken et al. 1992; Putnam 1993).
    *
    * Segment `i` of `n` keeps `1 - f i / (n - 1)` of its excursion, `f` the
-   * frozen share (`MECHANISMS.freezing`); it starts `i l T` seconds after the
-   * movement, `l` the lag share (`MECHANISMS.lag`) and `T` its duration; the
-   * coupling is `MECHANISMS.coupling` at the skill. All three read the `sequencing`
+   * frozen share (`mechanisms().freezing`); it starts `i l T` seconds after the
+   * movement, `l` the lag share (`mechanisms().lag`) and `T` its duration; the
+   * coupling is `mechanisms().coupling` at the skill. All three read the `sequencing`
    * axis.
    *
    * @param context The occurrence's context.
@@ -360,9 +364,9 @@ export namespace AutoMovieMotionHumanVariation {
    * to judge how far a fast movement strays. The time is Fitts's law in its
    * Shannon form, `a + b log2(D / W + 1)` (Fitts 1954; MacKenzie 1992), with
    * the intercept `a` and slope `b` read at the skill on the `speed` axis
-   * (`MECHANISMS.intercept`, `MECHANISMS.slope`) and `W` the goal's width,
+   * (`mechanisms().intercept`, `mechanisms().slope`) and `W` the goal's width,
    * at least `POINT`. The scatter is impulse variability's `k D / T` over
-   * that time (Schmidt et al. 1979; `MECHANISMS.submovements`), so a novice
+   * that time (Schmidt et al. 1979; `mechanisms().submovements`), so a novice
    * is slower and strays more, and a faster movement strays more.
    *
    * @param context The occurrence's context.
@@ -399,9 +403,9 @@ export namespace AutoMovieMotionHumanVariation {
 
   /**
    * How early a performer prepares a movement: the posture's anticipatory
-   * adjustment before it (Aruin and Latash 1995; `MECHANISMS.anticipation`)
+   * adjustment before it (Aruin and Latash 1995; `mechanisms().anticipation`)
    * and the quiet eye's duration on its target (Vickers 1996;
-   * `MECHANISMS.quietEye`), both longer for an elite, on the `anticipation`
+   * `mechanisms().quietEye`), both longer for an elite, on the `anticipation`
    * axis.
    *
    * Use it to start a movement's postural preparation or a look's quiet eye
@@ -429,7 +433,7 @@ export namespace AutoMovieMotionHumanVariation {
    * such as the partner's instant or goal), and give each further reaction to
    * the same stimulus its own `repeat`, so two waits in one act differ while
    * the performer's style holds. The range is that sense's
-   * band of `MECHANISMS.reaction`, read on its axis (`reaction`), unless the
+   * band of `mechanisms().reaction`, read on its axis (`reaction`), unless the
    * discipline states its own band. The generic bands are a simple reaction
    * the same at every skill, since simple reaction time does not differ with
    * sport skill (Kida, Oda and Matsumura 2005): 0.213 s seen (Woods et al.

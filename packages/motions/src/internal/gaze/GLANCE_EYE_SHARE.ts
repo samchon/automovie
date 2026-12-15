@@ -1,4 +1,4 @@
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { HUMAN_DEFAULT_ENTRIES } from "../defaults/HUMAN_DEFAULT_ENTRIES";
 
 /**
  * How far an aversion turns the eyes, radians: the eye-in-head eccentricity
@@ -6,6 +6,6 @@ import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/v
  * with no action occurrence to override or report a default in.
  */
 export const GLANCE_EYE_SHARE: number =
-  ((AutoMovieMotionHumanDefaults.ENTRIES["gaze.eyeShare"].value as number) *
+  ((HUMAN_DEFAULT_ENTRIES["gaze.eyeShare"].value as number) *
     Math.PI) /
   180;

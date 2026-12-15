@@ -20,9 +20,11 @@ export function preparePoseArticulationArchetype(
   rest: AutoMovieArchetypeArticulation.IPosed,
   restTravels?: ReadonlyMap<string, number>,
 ): AutoMovieArchetypeArticulation.IPreparedPose {
+  const articulated: IAutoMovieAffordance["kind"][] =
+    AutoMovieArchetypeArticulation.kinds();
   const hasArticulations: boolean = rest.affordances.some(
     (contact: IAutoMovieAffordance): boolean =>
-      AutoMovieArchetypeArticulation.KINDS.includes(contact.kind),
+      articulated.includes(contact.kind),
   );
   const zero = (n: number): number => (n === 0 ? 0 : n);
   const canonicalAffordances = (

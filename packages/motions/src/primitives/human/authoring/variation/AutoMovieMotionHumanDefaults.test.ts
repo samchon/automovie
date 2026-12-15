@@ -75,7 +75,7 @@ describe("defaults override", (): void => {
           AutoMovieMotionHumanDefaults.value(without, {
             key: "handover.overlap",
           }).value ===
-          AutoMovieMotionHumanDefaults.ENTRIES["handover.overlap"].value,
+          AutoMovieMotionHumanDefaults.entries()["handover.overlap"].value,
       ), "the context without the part and another occurrence read the entry");
 
     function refused(

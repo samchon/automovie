@@ -933,7 +933,7 @@ describe("variation reaction", () => {
       mechanisms: {
         reaction: {
           seen: {
-            ...AutoMovieMotionHumanVariation.MECHANISMS.reaction.seen,
+            ...AutoMovieMotionHumanVariation.mechanisms().reaction.seen,
             style: 1,
           },
         },

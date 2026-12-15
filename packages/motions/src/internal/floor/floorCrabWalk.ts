@@ -14,14 +14,15 @@ import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing
 export function floorCrabWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrabWalk.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+  const figures: IAutoMovieMotionHumanBase.ICrab = AutoMovieMotionHumanBase.crab();
   const crawl: ReturnType<typeof AutoMovieMotionHumanBase.prepareCrabWalk> =
     AutoMovieMotionHumanBase.prepareCrabWalk(context, context.params, {
       settle: {
         type: "range",
         range: {
           key: "crabWalk.settle",
-          novice: AutoMovieMotionHumanBase.CRAB.SETTLE,
-          elite: AutoMovieMotionHumanBase.CRAB.SETTLE,
+          novice: figures.SETTLE,
+          elite: figures.SETTLE,
           unit: "s",
           source: {
             type: "provisional",
@@ -33,8 +34,8 @@ export function floorCrabWalk(
       },
       cycle: {
         key: "crabWalk.cycle",
-        novice: AutoMovieMotionHumanBase.CRAB.CYCLE,
-        elite: AutoMovieMotionHumanBase.CRAB.CYCLE,
+        novice: figures.CYCLE,
+        elite: figures.CYCLE,
         unit: "s",
         source: {
           type: "provisional",

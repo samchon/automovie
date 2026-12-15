@@ -58,7 +58,7 @@ describe("bend hint", () => {
         nclose(left.z, right.z, ROUNDING),
       "the fixture's shoulders mirror",
     );
-    for (const name of AutoMovieMotionHumanBend.ARMS as readonly IAutoMovieMotionHumanBend.Arm[]) {
+    for (const name of AutoMovieMotionHumanBend.arms()) {
       const a: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareArm(
         body,
         "left",

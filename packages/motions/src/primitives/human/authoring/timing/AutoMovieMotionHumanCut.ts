@@ -34,7 +34,7 @@ import {
 export namespace AutoMovieMotionHumanCut {
   /**
    * The seconds of a named blend: the default `cut.<name>`
-   * (`AutoMovieMotionHumanDefaults.ENTRIES`), read as stated, since a cut
+   * (`AutoMovieMotionHumanDefaults.entries()`), read as stated, since a cut
    * table is declared once for the law, outside any occurrence.
    *
    * Use it to read how long a named blend lasts; a row reads a named blend

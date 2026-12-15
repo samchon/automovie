@@ -32,12 +32,12 @@ export function prepareModelArticulation(
   const restById: Map<string, IAutoMovieAffordance> = new Map();
   const drives: number[] = [];
   const partOwners: Map<string, IArticulationPartOwner> = new Map();
+  const articulated: IAutoMovieAffordance["kind"][] =
+    AutoMovieArchetypeArticulation.kinds();
   for (const [place, contact] of rest.affordances.entries()) {
     byId.set(contact.id, place);
     restById.set(contact.id, contact);
-    const driven: boolean = AutoMovieArchetypeArticulation.KINDS.includes(
-      contact.kind,
-    );
+    const driven: boolean = articulated.includes(contact.kind);
     if (driven) drives.push(place);
     for (const part of contact.parts ?? [])
       partOwners.set(part, {
@@ -75,7 +75,7 @@ export function prepareModelArticulation(
             id: a.follows.id,
             drive:
               leader === undefined ||
-              !AutoMovieArchetypeArticulation.KINDS.includes(rest.affordances[leader]!.kind)
+              !articulated.includes(rest.affordances[leader]!.kind)
                 ? undefined
                 : {
                     place: leader,

@@ -37,7 +37,7 @@ import { prepareHumanMeetingKindDeclared } from "./prepareHumanMeetingKindDeclar
 import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
 
 /**
- * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,
+ * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.kinds()`) declares,
  * as the kind the performance's meeting resolves (`motionMeeting`).
  *
  * The place rule is the same for every entry. A hand role pivots its contact

@@ -177,27 +177,19 @@ export namespace AutoMovieMotionHumanBase {
    * swinging hand or foot lifts, metres; `SHAPES`, the trunk's pitch and arch
    * and the neck's angle over the supports, degrees, `plain` and `backbend`.
    * Read them for a law that times or shapes its own phases on a crab walk.
+   *
+   * @returns Fresh figures; editing them changes no crab walk.
    */
-  export const CRAB: IAutoMovieMotionHumanBase.ICrab = {
-    get SETTLE(): number {
-      return CRAB_WALK_SETTLE;
-    },
-    get STRIDE(): number {
-      return CRAB_WALK_STRIDE;
-    },
-    get CYCLE(): number {
-      return CRAB_WALK_CYCLE;
-    },
-    get SKIN(): number {
-      return HUMAN_CRAB_WALK_SKIN;
-    },
-    get LIFT(): number {
-      return CRAB_WALK_LIFT;
-    },
-    get SHAPES(): IAutoMovieMotionHumanBase.ICrab["SHAPES"] {
-      return HUMAN_CRAB_WALK_SHAPES;
-    },
-  };
+  export function crab(): IAutoMovieMotionHumanBase.ICrab {
+    return {
+      SETTLE: CRAB_WALK_SETTLE,
+      STRIDE: CRAB_WALK_STRIDE,
+      CYCLE: CRAB_WALK_CYCLE,
+      SKIN: HUMAN_CRAB_WALK_SKIN,
+      LIFT: CRAB_WALK_LIFT,
+      SHAPES: structuredClone(HUMAN_CRAB_WALK_SHAPES),
+    };
+  }
 
   /**
    * The floor roll's tuck and timing (`roll`): `TUCK`, the tuck's clinical
@@ -206,21 +198,17 @@ export namespace AutoMovieMotionHumanBase {
    * the turn takes; `SAMPLES`, how many samples of the turn the root's travel
    * is integrated over. Read them for a law that keys its own phases on a roll
    * (provisional angles and seconds, as `roll` states).
+   *
+   * @returns Fresh figures; editing them changes no roll.
    */
-  export const ROLL: IAutoMovieMotionHumanBase.IRollTuck = {
-    get TUCK(): IAutoMovieMotionHumanBase.IRollTuck["TUCK"] {
-      return HUMAN_ROLL_TUCK;
-    },
-    get CROUCH(): number {
-      return HUMAN_ROLL_CROUCH;
-    },
-    get TURN(): number {
-      return HUMAN_ROLL_TURN;
-    },
-    get SAMPLES(): number {
-      return HUMAN_ROLL_SAMPLES;
-    },
-  };
+  export function rollTuck(): IAutoMovieMotionHumanBase.IRollTuck {
+    return {
+      TUCK: structuredClone(HUMAN_ROLL_TUCK),
+      CROUCH: HUMAN_ROLL_CROUCH,
+      TURN: HUMAN_ROLL_TURN,
+      SAMPLES: HUMAN_ROLL_SAMPLES,
+    };
+  }
 
   /**
    * Keep the body exactly as it was entered, on whatever carries it, for the

@@ -111,7 +111,7 @@ export function prepareHandstand(
   const stood: IAutoMovieMotionHumanLieDown.IPose = {
     pitch: 0,
     roll: 0,
-    joints: AutoMovieMotionHumanPose.RISING.stood,
+    joints: AutoMovieMotionHumanPose.risingAngles().stood,
   };
   const stances: IAutoMovieMotionHumanSupport.IStance[] = [
     {

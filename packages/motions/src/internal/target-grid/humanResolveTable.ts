@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { HUMAN_BEND_ARM_SHARES } from "../bend/HUMAN_BEND_ARM_SHARES";
 import { HUMAN_RANGE_MOTIONS } from "../reach-range/HUMAN_RANGE_MOTIONS";
 import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
@@ -105,7 +105,7 @@ export function humanResolveTable(
     ),
     ...(
       Object.keys(
-        AutoMovieMotionHumanBend.ARM,
+        HUMAN_BEND_ARM_SHARES,
       ) as IAutoMovieMotionHumanBend.Arm[]
     ).map((name): string =>
       row(`bend ${name} (out,up,forward m)`, (body): string =>

@@ -158,8 +158,14 @@ export namespace AutoMovieMotionHumanVerdicts {
     return readHumanMotionVerdicts(performance, rate, span);
   }
 
-  /** The actions whose body the floor does not carry. */
-  export const AIRBORNE: readonly string[] = HUMAN_VERDICT_AIRBORNE;
+  /**
+   * The actions whose body the floor does not carry.
+   *
+   * @returns A fresh list of the action names.
+   */
+  export function airborneActions(): string[] {
+    return [...HUMAN_VERDICT_AIRBORNE];
+  }
 
   /**
    * Whether an action of one performer carries a body the floor does not: the

@@ -84,7 +84,7 @@ export namespace AutoMovieCoreMotionTraffic {
     /** The speed it wants, as a share of the limit; 1 when absent. */
     haste?: number;
 
-    /** Its driving figures; `DRIVER` when absent. */
+    /** Its driving figures; `driver()` when absent. */
     driver?: IDriver;
   }
 
@@ -135,17 +135,23 @@ export namespace AutoMovieCoreMotionTraffic {
     change: number;
   }
 
-  /** The figures of Treiber 2000 and Kesting 2007 for a car. */
-  export const DRIVER: Readonly<IDriver> = {
-    headway: 1.5,
-    gap: 2,
-    acceleration: 1.4,
-    braking: 2,
-    politeness: 0.2,
-    threshold: 0.1,
-    safe: 4,
-    change: 3,
-  };
+  /**
+   * The figures of Treiber 2000 and Kesting 2007 for a car.
+   *
+   * @returns Fresh figures; editing them changes no other driver's.
+   */
+  export function driver(): IDriver {
+    return {
+      headway: 1.5,
+      gap: 2,
+      acceleration: 1.4,
+      braking: 2,
+      politeness: 0.2,
+      threshold: 0.1,
+      safe: 4,
+      change: 3,
+    };
+  }
 
   /** A signal at a lane's stop line. */
   export interface ISignal {
@@ -270,6 +276,6 @@ export namespace AutoMovieCoreMotionTraffic {
   export function prepare(
     props: IProps,
   ): IAutoMovieResult<IDrive[], IAutoMovieCoreKernelError<RefusalKind>, null> {
-    return admitKernelResult(prepareMotionTraffic(props, DRIVER));
+    return admitKernelResult(prepareMotionTraffic(props, driver()));
   }
 }

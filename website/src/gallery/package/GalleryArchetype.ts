@@ -136,7 +136,7 @@ export namespace GalleryArchetype {
               kind: affordance.kind,
               color: color(affordance.kind),
               travel:
-                AutoMovieArchetypeArticulation.KINDS.includes(affordance.kind) &&
+                AutoMovieArchetypeArticulation.kinds().includes(affordance.kind) &&
                 affordance.follows === undefined &&
                 range.minimum !== null &&
                 range.maximum !== null &&
