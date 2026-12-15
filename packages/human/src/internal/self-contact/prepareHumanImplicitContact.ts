@@ -132,13 +132,18 @@ export function prepareHumanImplicitContact(input: {
       lining: input.lining,
       parts: [],
     });
-  const regionIndices: number[] = measured.regions.map(
-    (name: string): number => numbers.get(name as AutoMovieHumanoidBone) ?? -1,
-  );
-  const vertexRegions: number[] = Array.from(
-    measured.vertexRegions,
-    (region: number): number => regionIndices[region]!,
-  );
+  const regionIndices: Int32Array = new Int32Array(measured.regions.length);
+  for (let i: number = 0; i < measured.regions.length; ++i)
+    regionIndices[i] =
+      numbers.get(measured.regions[i] as AutoMovieHumanoidBone) ?? -1;
+  const vertexCount: number = measured.vertexRegions.length;
+  const vertexRegions: Int32Array = new Int32Array(vertexCount);
+  const memberCounts: Int32Array = new Int32Array(names.length);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const r: number = regionIndices[measured.vertexRegions[v]!]!;
+    vertexRegions[v] = r;
+    if (r >= 0) memberCounts[r] = memberCounts[r]! + 1;
+  }
 
   // Each region's area, for its sample count.
   const area: Float64Array = new Float64Array(names.length);
@@ -166,18 +171,36 @@ export function prepareHumanImplicitContact(input: {
 
   // Each region's field task is pure and independent of all other regions.
   input.onProgress?.("fields");
-  const members: number[][] = names.map((): number[] => []);
-  vertexRegions.forEach((r: number, v: number): void => {
-    if (r >= 0) members[r]!.push(v);
-  });
+  const members: Int32Array[] = new Array<Int32Array>(names.length);
+  const memberCursors: Int32Array = new Int32Array(names.length);
+  for (let r: number = 0; r < names.length; ++r)
+    members[r] = new Int32Array(memberCounts[r]!);
+  for (let v: number = 0; v < vertexCount; ++v) {
+    const r: number = vertexRegions[v]!;
+    if (r >= 0) {
+      const at: number = memberCursors[r]!;
+      members[r]![at] = v;
+      memberCursors[r] = at + 1;
+    }
+  }
+  const restByBone: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    new Map(
+      restBones.map(
+        (b: IAutoMovieResolvedBone): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
+          b.bone,
+          b,
+        ],
+      ),
+    );
   const restOf = (bone: AutoMovieHumanoidBone): IAutoMovieResolvedBone =>
-    restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === bone)!;
+    restByBone.get(bone)!;
   const fieldTasks: IHumanContactFieldTask[] = names.map(
     (bone: AutoMovieHumanoidBone, r: number): IHumanContactFieldTask => {
-      const { segment, joined } = carrierSegment(bone, members[r]!);
+      const regionVertices: Int32Array = members[r]!;
+      const { segment, joined } = carrierSegment(bone, regionVertices);
       return {
         region: r,
-        vertices: Int32Array.from(members[r]!),
+        vertices: regionVertices,
         segment,
         joined,
         samples: Math.max(
@@ -225,12 +248,18 @@ export function prepareHumanImplicitContact(input: {
           bounds: [0, 0, 0, 0, 0, 0],
         },
     );
+    const finalVertexRegions: number[] | Int8Array =
+      names.length <= 127
+        ? new Int8Array(vertexCount)
+        : new Array<number>(vertexCount);
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const r: number = vertexRegions[v]!;
+      finalVertexRegions[v] = r >= 0 && fields[r] !== null ? r : -1;
+    }
     const base: Omit<IAutoMovieMeshContact, "pairs"> = {
       regions,
       carriers: names,
-      vertexRegions: vertexRegions.map((r: number): number =>
-        r >= 0 && fields[r] !== null ? r : -1,
-      ),
+      vertexRegions: finalVertexRegions,
       clearance: CLEARANCE,
     };
 
@@ -550,7 +579,7 @@ export function prepareHumanImplicitContact(input: {
    */
   function carrierSegment(
     bone: AutoMovieHumanoidBone,
-    vertices: readonly number[],
+    vertices: ArrayLike<number>,
   ): { segment: number[] | null; joined: [boolean, boolean] } {
     const start = restOf(bone).worldPosition;
     const parent: AutoMovieHumanoidBone | null =
@@ -619,7 +648,8 @@ export function prepareHumanImplicitContact(input: {
     const length: number = Math.hypot(axis[0]!, axis[1]!, axis[2]!);
     if (!(length > 0)) return { segment: null, joined: [false, false] };
     let reach: number = 0;
-    for (const v of vertices)
+    for (let i: number = 0; i < vertices.length; ++i) {
+      const v: number = vertices[i]!;
       reach = Math.max(
         reach,
         ((p[3 * v]! - start.x) * axis[0]! +
@@ -627,6 +657,7 @@ export function prepareHumanImplicitContact(input: {
           (p[3 * v + 2]! - start.z) * axis[2]!) /
           length,
       );
+    }
     if (!(reach > 0)) return { segment: null, joined: [false, false] };
     return {
       segment: [
@@ -769,10 +800,8 @@ function mirrorKeptSamples(
       shifts: Float64Array;
     }): { angle: number; vertices: Int32Array; shifts: Float64Array } => {
       const count: number = sample.vertices.length;
-      const order: number[] = Array.from(
-        { length: count },
-        (_: unknown, i: number): number => i,
-      );
+      const order: Int32Array = new Int32Array(count);
+      for (let i: number = 0; i < count; ++i) order[i] = i;
       order.sort(
         (a: number, b: number): number =>
           vertexMirror[sample.vertices[a]!]! - vertexMirror[sample.vertices[b]!]!,

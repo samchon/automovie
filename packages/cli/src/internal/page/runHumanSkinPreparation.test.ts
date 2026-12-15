@@ -254,4 +254,49 @@ describe("runHumanSkinPreparation", () => {
       });
     },
   );
+
+  test(
+    "reuses a host-owned compiled bundle across preparations without re-running esbuild",
+    async () => {
+      await withRoot(async (root: string, output: string): Promise<void> => {
+        const second: string = path.join(root, "staging", "cached-second");
+        const bundleCache: Map<string, string> = new Map();
+        let buildCalls: number = 0;
+        const countingEsbuild: typeof import("esbuild") = {
+          ...esbuild,
+          build: ((options: Parameters<typeof esbuild.build>[0]) => {
+            ++buildCalls;
+            return esbuild.build(options);
+          }) as typeof esbuild.build,
+        };
+        const specA = { subject: "cache-a", resolution: 1 };
+        const specB = { subject: "cache-b", resolution: 2 };
+        const first: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+          root,
+          entry: fixture,
+          spec: specA,
+          output,
+          esbuild: countingEsbuild,
+          timeoutMs: 60_000,
+          bundleCache,
+          stderr: (): void => undefined,
+        });
+        const again: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+          root,
+          entry: fixture,
+          spec: specB,
+          output: second,
+          esbuild: countingEsbuild,
+          timeoutMs: 60_000,
+          bundleCache,
+          stderr: (): void => undefined,
+        });
+        assert.equal(buildCalls, 1);
+        assert.equal(first.success, true);
+        assert.equal(again.success, true);
+        assert.deepEqual(fs.readFileSync(output), expectedArchive(specA));
+        assert.deepEqual(fs.readFileSync(second), expectedArchive(specB));
+      });
+    },
+  );
 });

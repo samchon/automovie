@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import * as path from "node:path";
 
 import type { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
 import type { IFrameTransport } from "./IFrameTransport";
@@ -52,6 +53,8 @@ export async function serveProductionDrawPage(
       ...planProductionPageViteConfig(page),
       plugins: [
         createHumanSkinCachePlugin(props.root, port, {
+          modulePath: path.resolve(props.root, props.module),
+          reuseBundles: true,
           ...(skinArchives === undefined ? {} : { skinArchives }),
         }),
         createMotionTrackPlugin(props.root, port),

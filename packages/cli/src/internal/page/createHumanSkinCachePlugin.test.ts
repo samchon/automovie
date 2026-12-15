@@ -1101,5 +1101,52 @@ describe("createHumanSkinCachePlugin", () => {
         fs.rmSync(path.dirname(file), { recursive: true, force: true });
       }
     });
+
+    test("resolves package-relative and sibling entries against modulePath while still rejecting root escapes", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        const pkgExec: string = path.join(root, "packages", "human", "src", "executable");
+        fs.mkdirSync(pkgExec, { recursive: true });
+        const subjectPath: string = path.join(pkgExec, "subjects.ts");
+        const entryPath: string = path.join(pkgExec, "prepare.ts");
+        fs.writeFileSync(subjectPath, "export const subjects = () => ({});\n");
+        fs.writeFileSync(entryPath, "export {};\n");
+        const seenEntries: string[] = [];
+        const server: IServer = await startServer(root, {
+          modulePath: subjectPath,
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            seenEntries.push(request.entry);
+            fs.writeFileSync(request.output, ARCHIVE);
+            return {
+              success: true as const,
+              identity: IDENTITY,
+              bytes: ARCHIVE.byteLength,
+            };
+          },
+        });
+        try {
+          const pkgRelative: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ entry: "src/executable/prepare.ts" }),
+          });
+          assert.equal(pkgRelative.status, 200);
+          assert.equal(seenEntries[0], entryPath);
+
+          const sibling: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ entry: "./prepare.ts", replace: true }),
+          });
+          assert.equal(sibling.status, 200);
+          assert.equal(seenEntries[1], entryPath);
+
+          const escaping: IReply = await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({ entry: "../../../../../outside.ts", replace: true }),
+          });
+          assert.equal(escaping.status, 400);
+        } finally {
+          await server.close();
+        }
+      });
+    });
   });
 });

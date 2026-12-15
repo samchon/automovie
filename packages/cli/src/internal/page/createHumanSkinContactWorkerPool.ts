@@ -97,20 +97,35 @@ export async function createHumanSkinContactWorkerPool(
   const control: Int32Array<SharedArrayBuffer> = new Int32Array(
     new SharedArrayBuffer(16),
   );
-  const workers: Worker[] = [];
-  const ports: MessagePort[] = [];
+  const requestPorts: MessagePort[] = [];
+  const replyPorts: MessagePort[] = [];
+  const fatalChannel: MessageChannel = new MessageChannel();
 
+  let monitor: Worker | undefined;
   let started: boolean = false;
   let closing: boolean = false;
   let closed: boolean = false;
   let terminalError: Error | undefined;
   let closePromise: Promise<void> | undefined;
   let nextBatchId: number = 1;
+  let lastSharedPositionsSource: ArrayLike<number> | undefined;
+  let lastSharedPositions: Float64Array<SharedArrayBuffer> | undefined;
+  let lastSharedNormalsSource: ArrayLike<number> | undefined;
+  let lastSharedNormals: Float64Array<SharedArrayBuffer> | undefined;
 
   function ensureClosing(): Promise<void> {
     closing = true;
     closed = true;
-    closePromise ??= terminateAll(workers, ports);
+    lastSharedPositionsSource = undefined;
+    lastSharedPositions = undefined;
+    lastSharedNormalsSource = undefined;
+    lastSharedNormals = undefined;
+    closePromise ??= terminatePool(
+      monitor,
+      requestPorts,
+      replyPorts,
+      fatalChannel.port1,
+    );
     return closePromise;
   }
 
@@ -128,19 +143,34 @@ export async function createHumanSkinContactWorkerPool(
     if (failedSlot === 0) return undefined;
     const failedWorker: number = failedSlot - 1;
     let detail: string | undefined;
-    if (failedWorker >= 0 && failedWorker < ports.length) {
+    if (failedWorker >= 0 && failedWorker < replyPorts.length) {
       for (;;) {
         const message: { message: unknown } | undefined = receiveMessageOnPort(
-          ports[failedWorker]!,
+          replyPorts[failedWorker]!,
         );
         if (message === undefined) break;
         const reply: IWorkerReply = message.message as IWorkerReply;
         if (!reply.ok && typeof reply.error === "string") detail = reply.error;
       }
     }
+    let monitorDetail: string | undefined;
+    for (;;) {
+      const message: { message: unknown } | undefined = receiveMessageOnPort(
+        fatalChannel.port1,
+      );
+      if (message === undefined) break;
+      const report: { workerId?: number; error?: unknown } =
+        message.message as { workerId?: number; error?: unknown };
+      if (typeof report.error === "string") {
+        if (report.workerId === failedWorker && monitorDetail === undefined)
+          monitorDetail = report.error;
+        else if (monitorDetail === undefined) monitorDetail = report.error;
+      }
+    }
+    const chosen: string | undefined = detail ?? monitorDetail;
     return new Error(
-      detail !== undefined
-        ? `Contact worker ${failedWorker} crashed: ${detail}`
+      chosen !== undefined
+        ? `Contact worker ${failedWorker} crashed: ${chosen}`
         : `Contact worker ${failedWorker} exited unexpectedly.`,
     );
   }
@@ -159,44 +189,55 @@ export async function createHumanSkinContactWorkerPool(
   }
 
   try {
-    const readyPromises: Promise<boolean>[] = [];
+    const workerRequestPorts: MessagePort[] = [];
+    const workerReplyPorts: MessagePort[] = [];
     for (let w: number = 0; w < workerCount; ++w) {
-      const channel: MessageChannel = new MessageChannel();
-      const worker: Worker = new Worker(options.workerScript, {
-        eval: options.eval === true,
-        execArgv: [],
-        workerData: {
-          kind: "automovie-human-contact-worker",
-          workerId: w,
-          control: control.buffer,
-          replyPort: channel.port2,
-        },
-        transferList: [channel.port2],
-      });
-      // Attach persistent runtime crash/exit listeners before awaiting ready
-      // so there is no gap where a post-ready crash can emit an uncaught error
-      // or leave a dead worker silently in the pool.
-      worker.on("error", (error: unknown): void => {
-        if (closing) return;
-        poison(
-          new Error(
-            `Contact worker ${w} crashed: ${formatErrorMessage(error)}`,
-          ),
-        );
-      });
-      worker.on("exit", (code: number): void => {
-        if (closing) return;
-        poison(
-          new Error(
-            `Contact worker ${w} exited unexpectedly with code ${code}.`,
-          ),
-        );
-      });
-      workers.push(worker);
-      ports.push(channel.port1);
-      readyPromises.push(awaitWorkerReady(worker, w, startupTimeoutMs));
+      const requestChannel: MessageChannel = new MessageChannel();
+      const replyChannel: MessageChannel = new MessageChannel();
+      requestPorts.push(requestChannel.port1);
+      replyPorts.push(replyChannel.port1);
+      workerRequestPorts.push(requestChannel.port2);
+      workerReplyPorts.push(replyChannel.port2);
     }
-    await Promise.all(readyPromises);
+    // Spawn compute workers under a tiny unblocked monitor thread so any
+    // native or V8 OOM worker death still fires worker "error"/"exit" and
+    // notifies `CTRL_FATAL`/`CTRL_PENDING` while the main thread blocks in
+    // synchronous `Atomics.wait`.
+    monitor = new Worker(MONITOR_WORKER_SOURCE, {
+      eval: true,
+      execArgv: [],
+      workerData: {
+        workerCount,
+        workerScript: options.workerScript,
+        eval: options.eval === true,
+        control: control.buffer,
+        fatalPort: fatalChannel.port2,
+        requestPorts: workerRequestPorts,
+        replyPorts: workerReplyPorts,
+      },
+      transferList: [
+        fatalChannel.port2,
+        ...workerRequestPorts,
+        ...workerReplyPorts,
+      ],
+    });
+    monitor.on("error", (error: unknown): void => {
+      if (closing) return;
+      poison(
+        new Error(
+          `Contact worker monitor crashed: ${formatErrorMessage(error)}`,
+        ),
+      );
+    });
+    monitor.on("exit", (code: number): void => {
+      if (closing) return;
+      poison(
+        new Error(
+          `Contact worker monitor exited unexpectedly with code ${code}.`,
+        ),
+      );
+    });
+    await awaitMonitorReady(monitor, startupTimeoutMs);
     started = true;
     if (terminalError !== undefined) throw terminalError;
   } catch (error: unknown) {
@@ -250,7 +291,7 @@ export async function createHumanSkinContactWorkerPool(
     let firstProtocolError: Error | undefined;
     for (let w: number = 0; w < count; ++w) {
       const message: { message: unknown } | undefined = receiveMessageOnPort(
-        ports[w]!,
+        replyPorts[w]!,
       );
       if (message === undefined) {
         firstProtocolError ??= new Error(
@@ -280,7 +321,7 @@ export async function createHumanSkinContactWorkerPool(
 
   function postOrPoison(workerIndex: number, message: unknown): void {
     try {
-      workers[workerIndex]!.postMessage(message);
+      requestPorts[workerIndex]!.postMessage(message);
     } catch (error: unknown) {
       throw poison(
         new Error(
@@ -288,6 +329,37 @@ export async function createHumanSkinContactWorkerPool(
         ),
       );
     }
+  }
+
+  function sharedPositionsFor(
+    positions: ArrayLike<number>,
+  ): Float64Array<SharedArrayBuffer> {
+    if (
+      lastSharedPositionsSource === positions &&
+      lastSharedPositions !== undefined
+    )
+      return lastSharedPositions;
+    const packed: Float64Array<SharedArrayBuffer> = packSharedBufferView(
+      positions,
+      "f64",
+    );
+    lastSharedPositionsSource = positions;
+    lastSharedPositions = packed;
+    return packed;
+  }
+
+  function sharedNormalsFor(
+    normals: ArrayLike<number>,
+  ): Float64Array<SharedArrayBuffer> {
+    if (lastSharedNormalsSource === normals && lastSharedNormals !== undefined)
+      return lastSharedNormals;
+    const packed: Float64Array<SharedArrayBuffer> = packSharedBufferView(
+      normals,
+      "f64",
+    );
+    lastSharedNormalsSource = normals;
+    lastSharedNormals = packed;
+    return packed;
   }
 
   function broadcastAll(
@@ -311,9 +383,10 @@ export async function createHumanSkinContactWorkerPool(
       const count: number = input.tasks.length;
       if (count === 0) return [];
       const sharedPositions: Float64Array<SharedArrayBuffer> =
-        packSharedBufferView(input.positions, "f64");
-      const sharedNormals: Float64Array<SharedArrayBuffer> =
-        packSharedBufferView(input.normals, "f64");
+        sharedPositionsFor(input.positions);
+      const sharedNormals: Float64Array<SharedArrayBuffer> = sharedNormalsFor(
+        input.normals,
+      );
       const ranges: AutoMovieCoreImplicitSkinning.IWorkRange[] =
         AutoMovieCoreImplicitSkinning.partitionRange(count, workerCount);
       const batchId: number = nextBatchId++;
@@ -355,8 +428,11 @@ export async function createHumanSkinContactWorkerPool(
       ) => T,
     ): T {
       assertUsable();
-      const sharedContext: IHumanSkinContactBakeContext =
-        packSharedBakeContext(context);
+      const sharedContext: IHumanSkinContactBakeContext = packSharedBakeContext(
+        context,
+        sharedPositionsFor(context.positions),
+        context.normals === null ? null : sharedNormalsFor(context.normals),
+      );
       broadcastAll((batchId: number) => ({
         type: "init-bake",
         batchId,
@@ -470,15 +546,9 @@ function formatErrorMessage(error: unknown): string {
 /** Pack immutable bulk mesh buffers into read-only SharedArrayBuffer views once. */
 function packSharedBakeContext(
   context: IHumanSkinContactBakeContext,
+  sharedPositions: Float64Array<SharedArrayBuffer>,
+  sharedNormals: Float64Array<SharedArrayBuffer> | null,
 ): IHumanSkinContactBakeContext {
-  const sharedPositions: Float64Array<SharedArrayBuffer> = packSharedBufferView(
-    context.positions,
-    "f64",
-  );
-  const sharedNormals: Float64Array<SharedArrayBuffer> | null =
-    context.normals === null
-      ? null
-      : packSharedBufferView(context.normals, "f64");
   const sharedIndices: Int32Array<SharedArrayBuffer> | null =
     context.indices === null
       ? null
@@ -515,10 +585,9 @@ function packSharedBakeContext(
   };
 }
 
-/** Await one worker's initial `"ready"` message on its built-in parentPort. */
-function awaitWorkerReady(
-  worker: Worker,
-  workerId: number,
+/** Await the monitor's aggregate `"ready"` handshake for every compute worker. */
+function awaitMonitorReady(
+  monitor: Worker,
   timeoutMs: number,
 ): Promise<boolean> {
   return new Promise<boolean>(
@@ -530,18 +599,28 @@ function awaitWorkerReady(
         cleanup();
         reject(
           new Error(
-            `Contact worker ${workerId} did not become ready within ${timeoutMs} ms.`,
+            `Contact worker pool did not become ready within ${timeoutMs} ms.`,
           ),
         );
       }, timeoutMs);
       const onMessage = (message: unknown): void => {
-        if (
-          typeof message === "object" &&
-          message !== null &&
-          (message as { type?: unknown }).type === "ready"
-        ) {
+        if (typeof message !== "object" || message === null) return;
+        const record: { type?: unknown; error?: unknown } = message as {
+          type?: unknown;
+          error?: unknown;
+        };
+        if (record.type === "ready") {
           cleanup();
           resolve(true);
+        } else if (record.type === "startup-error") {
+          cleanup();
+          reject(
+            new Error(
+              typeof record.error === "string"
+                ? record.error
+                : "Contact worker startup failed.",
+            ),
+          );
         }
       };
       const onError = (error: unknown): void => {
@@ -549,46 +628,172 @@ function awaitWorkerReady(
         reject(
           error instanceof Error
             ? error
-            : new Error(`Contact worker ${workerId} error: ${String(error)}`),
+            : new Error(`Contact worker monitor error: ${String(error)}`),
         );
       };
       const onExit = (code: number): void => {
         cleanup();
         reject(
           new Error(
-            `Contact worker ${workerId} exited before ready (code ${code}).`,
+            `Contact worker monitor exited before ready (code ${code}).`,
           ),
         );
       };
       const cleanup = (): void => {
         clearTimeout(timer);
-        worker.off("message", onMessage);
-        worker.off("error", onError);
-        worker.off("exit", onExit);
+        monitor.off("message", onMessage);
+        monitor.off("error", onError);
+        monitor.off("exit", onExit);
       };
-      worker.on("message", onMessage);
-      worker.once("error", onError);
-      worker.once("exit", onExit);
+      monitor.on("message", onMessage);
+      monitor.once("error", onError);
+      monitor.once("exit", onExit);
     },
   );
 }
 
-/** Close all ports and terminate all worker threads cleanly. */
-async function terminateAll(
-  workers: readonly Worker[],
-  ports: readonly MessagePort[],
+/** Close all ports and terminate the monitor and every compute worker cleanly. */
+async function terminatePool(
+  monitor: Worker | undefined,
+  requestPorts: readonly MessagePort[],
+  replyPorts: readonly MessagePort[],
+  fatalPort: MessagePort,
 ): Promise<void> {
-  for (const port of ports) port.close();
-  await Promise.all(
-    workers.map(
-      async (worker: Worker): Promise<void> => {
-        try {
-          worker.postMessage({ type: "shutdown" });
-        } catch {
-          // Worker may already be exiting.
-        }
-        await worker.terminate();
-      },
-    ),
-  );
+  for (const port of requestPorts) {
+    try {
+      port.postMessage({ type: "shutdown" });
+    } catch {
+      // Port may already be closed during teardown.
+    }
+    port.close();
+  }
+  for (const port of replyPorts) port.close();
+  fatalPort.close();
+  if (monitor === undefined) return;
+  await new Promise<boolean>((resolve: (done: boolean) => void): void => {
+    const timer: NodeJS.Timeout = setTimeout((): void => {
+      cleanup();
+      resolve(false);
+    }, MONITOR_CLOSE_GRACE_MS);
+    const onMessage = (message: unknown): void => {
+      if (
+        typeof message === "object" &&
+        message !== null &&
+        (message as { type?: unknown }).type === "closed"
+      ) {
+        cleanup();
+        resolve(true);
+      }
+    };
+    const onExit = (): void => {
+      cleanup();
+      resolve(true);
+    };
+    const cleanup = (): void => {
+      clearTimeout(timer);
+      monitor.off("message", onMessage);
+      monitor.off("exit", onExit);
+    };
+    monitor.on("message", onMessage);
+    monitor.once("exit", onExit);
+    try {
+      monitor.postMessage({ type: "shutdown" });
+    } catch {
+      cleanup();
+      resolve(false);
+    }
+  });
+  await monitor.terminate();
 }
+
+const MONITOR_CLOSE_GRACE_MS: number = 2_000;
+
+/**
+ * Tiny unblocked monitor thread spawned via `eval: true` (zero bundle parse)
+ * that owns compute worker lifecycles so native or V8 OOM exits immediately
+ * wake a main thread blocked in synchronous `Atomics.wait`.
+ */
+const MONITOR_WORKER_SOURCE: string = [
+  `const { parentPort, workerData, Worker } = require("node:worker_threads");`,
+  `const control = new Int32Array(workerData.control);`,
+  `const CTRL_PENDING = 0;`,
+  `const CTRL_FAILED = 1;`,
+  `const CTRL_FATAL = 3;`,
+  `const fatalPort = workerData.fatalPort;`,
+  `const workers = [];`,
+  `let readyCount = 0;`,
+  `let started = false;`,
+  `let closing = false;`,
+  `function formatError(error) {`,
+  `  return error instanceof Error ? (error.stack || error.message) : String(error);`,
+  `}`,
+  `function shutdownChildren() {`,
+  `  closing = true;`,
+  `  return Promise.all(workers.map((worker) => worker.terminate().catch(() => undefined)));`,
+  `}`,
+  `function reportRuntimeFatal(workerId, reason) {`,
+  `  if (closing) return;`,
+  `  try { fatalPort.postMessage({ workerId, error: reason }); } catch {}`,
+  `  Atomics.compareExchange(control, CTRL_FATAL, 0, workerId + 1);`,
+  `  Atomics.store(control, CTRL_FAILED, 1);`,
+  `  Atomics.store(control, CTRL_PENDING, 0);`,
+  `  Atomics.notify(control, CTRL_PENDING);`,
+  `}`,
+  `function failStartup(reason) {`,
+  `  if (closing) return;`,
+  `  shutdownChildren().finally(() => {`,
+  `    try { parentPort.postMessage({ type: "startup-error", error: reason }); } catch {}`,
+  `    fatalPort.close();`,
+  `    parentPort.close();`,
+  `  });`,
+  `}`,
+  `parentPort.on("message", (message) => {`,
+  `  if (message && message.type === "shutdown") {`,
+  `    shutdownChildren().finally(() => {`,
+  `      try { parentPort.postMessage({ type: "closed" }); } catch {}`,
+  `      fatalPort.close();`,
+  `      parentPort.close();`,
+  `    });`,
+  `  }`,
+  `});`,
+  `try {`,
+  `  for (let w = 0; w < workerData.workerCount; ++w) {`,
+  `    const requestPort = workerData.requestPorts[w];`,
+  `    const replyPort = workerData.replyPorts[w];`,
+  `    const worker = new Worker(workerData.workerScript, {`,
+  `      eval: workerData.eval === true,`,
+  `      execArgv: [],`,
+  `      workerData: {`,
+  `        kind: "automovie-human-contact-worker",`,
+  `        workerId: w,`,
+  `        control: workerData.control,`,
+  `        requestPort,`,
+  `        replyPort,`,
+  `      },`,
+  `      transferList: [requestPort, replyPort],`,
+  `    });`,
+  `    worker.on("message", (msg) => {`,
+  `      if (!started && !closing && typeof msg === "object" && msg !== null && msg.type === "ready") {`,
+  `        if (++readyCount === workerData.workerCount) {`,
+  `          started = true;`,
+  `          parentPort.postMessage({ type: "ready" });`,
+  `        }`,
+  `      }`,
+  `    });`,
+  `    worker.on("error", (error) => {`,
+  `      if (closing) return;`,
+  `      const text = formatError(error);`,
+  `      if (!started) failStartup("Contact worker " + w + " error: " + text);`,
+  `      else reportRuntimeFatal(w, text);`,
+  `    });`,
+  `    worker.on("exit", (code) => {`,
+  `      if (closing) return;`,
+  `      if (!started) failStartup("Contact worker " + w + " exited before ready (code " + code + ").");`,
+  `      else reportRuntimeFatal(w, "exited unexpectedly with code " + code);`,
+  `    });`,
+  `    workers.push(worker);`,
+  `  }`,
+  `} catch (error) {`,
+  `  failStartup(formatError(error));`,
+  `}`,
+].join("\n");

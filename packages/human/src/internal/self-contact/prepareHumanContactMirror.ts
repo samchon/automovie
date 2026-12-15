@@ -113,6 +113,55 @@ export function prepareHumanContactMirror(input: {
     a === undefined || b === undefined
       ? a === b
       : b.x === -a.x && b.y === -a.y && b.z === a.z;
+  // Bucket vertices once across the regions referenced by `baked` so each
+  // region-pair weld visits only its own members instead of scanning the
+  // entire mesh twice per region.
+  const regionCount: number = input.numbers.size;
+  const neededRegions: Uint8Array = new Uint8Array(regionCount);
+  let hasNeededRegion: boolean = false;
+  if (rigMirrored) {
+    for (const entry of input.baked) {
+      for (const pair of entry.pairs) {
+        const r0: number | undefined = input.numbers.get(pair[0]);
+        const r1: number | undefined = input.numbers.get(pair[1]);
+        if (r0 !== undefined && r0 >= 0 && r0 < regionCount) {
+          neededRegions[r0] = 1;
+          hasNeededRegion = true;
+        }
+        if (r1 !== undefined && r1 >= 0 && r1 < regionCount) {
+          neededRegions[r1] = 1;
+          hasNeededRegion = true;
+        }
+      }
+    }
+  }
+  const regionStarts: Int32Array = new Int32Array(regionCount + 1);
+  let totalNeeded: number = 0;
+  if (hasNeededRegion) {
+    const vertexCount: number = input.vertexRegions.length;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const r: number = input.vertexRegions[v]!;
+      if (r >= 0 && r < regionCount && neededRegions[r] === 1) {
+        regionStarts[r + 1] = regionStarts[r + 1]! + 1;
+        ++totalNeeded;
+      }
+    }
+    for (let r: number = 0; r < regionCount; ++r)
+      regionStarts[r + 1] = regionStarts[r + 1]! + regionStarts[r]!;
+  }
+  const regionMembers: Int32Array = new Int32Array(totalNeeded);
+  if (totalNeeded > 0) {
+    const cursors: Int32Array = regionStarts.slice(0, regionCount);
+    const vertexCount: number = input.vertexRegions.length;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const r: number = input.vertexRegions[v]!;
+      if (r >= 0 && r < regionCount && neededRegions[r] === 1) {
+        const at: number = cursors[r]!;
+        regionMembers[at] = v;
+        cursors[r] = at + 1;
+      }
+    }
+  }
   return input.baked.map(
     (entry): IHumanContactMirror | null => {
       if (!rigMirrored || !entry.bone.startsWith("right")) return null;
@@ -173,28 +222,30 @@ export function prepareHumanContactMirror(input: {
         -1,
       );
       const weldRegion = (regionL: number, regionR: number): boolean => {
+        const startL: number = regionStarts[regionL]!;
+        const endL: number = regionStarts[regionL + 1]!;
+        const startR: number = regionStarts[regionR]!;
+        const endR: number = regionStarts[regionR + 1]!;
+        if (endR - startR !== endL - startL) return false;
         const weld: Map<bigint, number> = new Map();
-        let countL: number = 0;
-        for (let v: number = 0; v < input.vertexRegions.length; ++v) {
-          const region: number = input.vertexRegions[v]!;
-          if (region === regionR) {
-            const key: bigint = weldKey(
-              input.positions[3 * v]!,
-              input.positions[3 * v + 1]!,
-              input.positions[3 * v + 2]!,
-            );
-            if (weld.has(key)) return false;
-            weld.set(key, v);
-          }
-          if (region === regionL) countL += 1;
-        }
-        if (weld.size !== countL) return false;
-        for (let v: number = 0; v < input.vertexRegions.length; ++v) {
-          if (input.vertexRegions[v] !== regionL) continue;
+        for (let idx: number = startR; idx < endR; ++idx) {
+          const v: number = regionMembers[idx]!;
+          const off: number = 3 * v;
           const key: bigint = weldKey(
-            input.positions[3 * v]!,
-            input.positions[3 * v + 1]!,
-            -input.positions[3 * v + 2]!,
+            input.positions[off]!,
+            input.positions[off + 1]!,
+            input.positions[off + 2]!,
+          );
+          if (weld.has(key)) return false;
+          weld.set(key, v);
+        }
+        for (let idx: number = startL; idx < endL; ++idx) {
+          const v: number = regionMembers[idx]!;
+          const off: number = 3 * v;
+          const key: bigint = weldKey(
+            input.positions[off]!,
+            input.positions[off + 1]!,
+            -input.positions[off + 2]!,
           );
           const w: number | undefined = weld.get(key);
           if (w === undefined || hit[w] !== -1) return false;

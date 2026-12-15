@@ -139,9 +139,15 @@ async function buildWorkerScript(): Promise<string> {
         `          setTimeout(() => { throw new Error("in-flight async worker crash"); }, 10);`,
         `        }`,
         `        if (request.angle === 9005) {`,
-        `          // Keep the batch in flight long enough for the sibling worker's async crash to wake waitBatch.`,
+        `          // Keep the batch in flight long enough for the sibling worker's crash to wake waitBatch.`,
         `          const stop = Date.now() + 400;`,
         `          while (Date.now() < stop) { /* deterministic stall */ }`,
+        `        }`,
+        `        if (request.angle === 9006) {`,
+        `          // Bypass process.on("exit") so the worker dies without writing replyPort or CTRL_FATAL,`,
+        `          // exercising the unblocked monitor thread's exit wakeup during Atomics.wait.`,
+        `          process.removeAllListeners("exit");`,
+        `          process.exit(7);`,
         `        }`,
         `        if (request.angle < 0) throw new Error("negative test angle rejected");`,
         `        const v = request.jobIndex;`,
@@ -180,6 +186,11 @@ describe("createHumanSkinContactWorkerPool", (): void => {
     assert.equal(resolveContactWorkerCount(undefined, "invalid", 1), 0);
     assert.equal(resolveContactWorkerCount(undefined, undefined, 4), 4);
     assert.equal(resolveContactWorkerCount(undefined, undefined, 32), 8);
+    assert.equal(resolveContactWorkerCount(undefined, undefined, 16, 0), 0);
+    assert.equal(resolveContactWorkerCount(undefined, undefined, 16, 4), 4);
+    assert.equal(resolveContactWorkerCount(undefined, undefined, 2, 4), 2);
+    assert.equal(resolveContactWorkerCount(6, undefined, 16, 4), 6);
+    assert.equal(resolveContactWorkerCount(undefined, "6", 16, 4), 6);
   });
 
   test("0-worker fallback, 1 worker, 2 workers and 4 workers produce bit-identical results", async (): Promise<void> => {
@@ -576,6 +587,66 @@ describe("createHumanSkinContactWorkerPool", (): void => {
           });
         },
         /Contact worker 1 crashed.*in-flight async worker crash/u,
+      );
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.withBakeContext(context, (sampleWave) =>
+              sampleWave([{ jobIndex: 0, angle: 0.2 }]),
+            );
+          });
+        },
+        /unusable after prior failure/u,
+      );
+    } finally {
+      await pool.close();
+      await pool.close();
+    }
+  });
+
+  test("in-flight silent worker exit without process exit hooks wakes Atomics.wait via the monitor", async (): Promise<void> => {
+    const workerScript: string = await buildWorkerScript();
+    const pool: IHumanSkinContactWorkerPool =
+      await createHumanSkinContactWorkerPool({
+        workerCount: 2,
+        workerScript,
+        eval: true,
+        timeoutMs: 15_000,
+        createFallbackDispatch: createSyntheticDispatch,
+      });
+    const context: IHumanSkinContactBakeContext = {
+      positions: [0, 0, 0, 1, 0, 0],
+      normals: [1, 0, 0, 1, 0, 0],
+      indices: null,
+      skin: {
+        joints: ["hips"],
+        boneIndices: new Uint16Array(8),
+        weights: new Float32Array(8),
+        method: "linear",
+      },
+      regions: [],
+      carriers: [],
+      vertexRegions: new Int8Array(2),
+      clearance: 0.001,
+      skeleton: { id: "in-flight-silent-exit", bones: [] },
+      restBones: [],
+      jointAxes: {},
+      restFrames: {},
+      jobs: [],
+    };
+    try {
+      assert.throws(
+        (): void => {
+          pool.runContact((executor) => {
+            executor.withBakeContext(context, (sampleWave) =>
+              sampleWave([
+                { jobIndex: 0, angle: 9005 },
+                { jobIndex: 1, angle: 9006 },
+              ]),
+            );
+          });
+        },
+        /Contact worker 1 crashed: exited unexpectedly with code 7/u,
       );
       assert.throws(
         (): void => {

@@ -60,7 +60,12 @@ export async function runHumanSkinChild(
   const workerCount: number =
     createDispatch === undefined
       ? 0
-      : resolveContactWorkerCount(input.workers);
+      : resolveContactWorkerCount(
+          input.workers,
+          undefined,
+          undefined,
+          autoContactWorkerCap(input.spec),
+        );
   const batchTimeoutMs: number | undefined =
     input.timeoutMs === undefined
       ? undefined
@@ -94,6 +99,23 @@ export async function runHumanSkinChild(
 
 /** Cap individual worker-batch waits below the 30-minute child-process budget. */
 const MAX_CONTACT_BATCH_TIMEOUT_MS: number = 10 * 60_000;
+
+/**
+ * Cap auto-resolved contact workers on LOD profiles where bilateral mirroring
+ * yields two independent hinge jobs (at most 4-8 tasks per refinement wave),
+ * avoiding redundant CJS bundle re-parses and idle per-worker region indices.
+ */
+const MAX_LOD_CONTACT_WORKERS: number = 4;
+
+/** Derive an auto-resolution worker ceiling from known pre-realization spec flags. */
+function autoContactWorkerCap(spec: unknown): number | undefined {
+  if (typeof spec !== "object" || spec === null || Array.isArray(spec))
+    return undefined;
+  const record: Record<string, unknown> = spec as Record<string, unknown>;
+  if (record.contact === false) return 0;
+  if (record.grid !== undefined) return MAX_LOD_CONTACT_WORKERS;
+  return undefined;
+}
 
 interface IPrepareHumanSkinArchiveEntry {
   (

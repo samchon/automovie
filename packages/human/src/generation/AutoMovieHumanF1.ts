@@ -1254,13 +1254,24 @@ export namespace AutoMovieHumanF1 {
         },
       );
       const resolver: IHumanConicLoftResolver = resolverFor(family);
+      const sweptResult: {
+        readonly stations: number[];
+        readonly chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null;
+        readonly unchanged: boolean;
+      } = swept(family, stations, resolver);
       sources.set(
         family.name,
         AutoMovieHumanConicLoft.part(
           family,
           folded(
             family,
-            domed(family, swept(family, stations, resolver), dome, resolver),
+            domed(
+              family,
+              sweptResult.stations,
+              dome,
+              resolver,
+              sweptResult.unchanged ? sweptResult.chain : null,
+            ),
             resolver,
           ),
           resolver,
@@ -1274,114 +1285,177 @@ export namespace AutoMovieHumanF1 {
       return { type: "source", name: family.name, source: family.name };
     }
 
+    function sampleFlatRing(
+      chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]>,
+      station: number,
+      phaseCount: number,
+    ): Float64Array {
+      const at: (phase: number) => number[] = humanCalibratedSection(
+        AutoMovieCoreLoftPoint.sampler(chain, station),
+      );
+      const out: Float64Array = new Float64Array(3 * phaseCount);
+      for (let j: number = 0; j < phaseCount; ++j) {
+        const p: number[] = at((2 * Math.PI * j) / phaseCount);
+        const off: number = 3 * j;
+        out[off] = p[0]!;
+        out[off + 1] = p[1]!;
+        out[off + 2] = p[2]!;
+      }
+      return out;
+    }
+
     function domed(
       family: IAutoMovieHumanConicLoft.IFamily,
       stations: number[],
       from: number,
       resolver: IHumanConicLoftResolver,
+      reusedChain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null,
     ): number[] {
       if (from === Infinity) return stations;
-      const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-        { ...family, reliefs: undefined },
-        stations,
-        resolver,
-      );
-      if (loft.chain === null) return stations;
-      const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
-        loft.chain;
-      function moved(s: number, t: number): number {
-        const [atS, atT]: ((phase: number) => number[])[] = [s, t].map(
-          (x: number): ((phase: number) => number[]) =>
-            humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, x)),
-        );
-        return Math.max(
-          ...Array.from(
-            { length: sampling.fold.phases },
-            (_: unknown, j: number): number => {
-              const phase: number = (2 * Math.PI * j) / sampling.fold.phases;
-              const p: number[] = atS!(phase);
-              const q: number[] = atT!(phase);
-              return Math.hypot(
-                p![0]! - q![0]!,
-                p![1]! - q![1]!,
-                p![2]! - q![2]!,
-              );
-            },
-          ),
-        );
+      const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null =
+        reusedChain ??
+        AutoMovieHumanConicLoft.create(
+          { ...family, reliefs: undefined, turn: undefined },
+          stations,
+          resolver,
+        ).chain;
+      if (chain === null) return stations;
+      const activeChain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
+        chain;
+      const phaseCount: number = sampling.fold.phases;
+      const rings: (Float64Array | undefined)[] = new Array<
+        Float64Array | undefined
+      >(stations.length);
+      function ringAt(index: number): Float64Array {
+        let cached: Float64Array | undefined = rings[index];
+        if (cached === undefined) {
+          cached = sampleFlatRing(activeChain, stations[index]!, phaseCount);
+          rings[index] = cached;
+        }
+        return cached;
       }
-      return stations.flatMap((s: number, i: number): number[] => {
-        if (i === 0) return [s];
+      function moved(aIndex: number, bIndex: number): number {
+        const low: Float64Array = ringAt(aIndex);
+        const high: Float64Array = ringAt(bIndex);
+        let maxDist: number = -Infinity;
+        for (let j: number = 0; j < phaseCount; ++j) {
+          const off: number = 3 * j;
+          const dist: number = Math.hypot(
+            low[off]! - high[off]!,
+            low[off + 1]! - high[off + 1]!,
+            low[off + 2]! - high[off + 2]!,
+          );
+          if (dist > maxDist) maxDist = dist;
+        }
+        return maxDist;
+      }
+      const out: number[] = [];
+      for (let i: number = 0; i < stations.length; ++i) {
+        const s: number = stations[i]!;
+        if (i === 0) {
+          out.push(s);
+          continue;
+        }
         const before: number = stations[i - 1]!;
         const cuts: number =
           before < from
             ? 1
-            : Math.max(1, Math.ceil(moved(before, s) / layer - 1e-9));
-        return Array.from(
-          { length: cuts },
-          (_: unknown, k: number): number =>
-            before + ((s - before) * (k + 1)) / cuts,
-        );
-      });
+            : Math.max(1, Math.ceil(moved(i - 1, i) / layer - 1e-9));
+        for (let k: number = 0; k < cuts; ++k)
+          out.push(before + ((s - before) * (k + 1)) / cuts);
+      }
+      return out;
     }
 
     function swept(
       family: IAutoMovieHumanConicLoft.IFamily,
       stations: number[],
       resolver: IHumanConicLoftResolver,
-    ): number[] {
-      if (family.centres.length < 3) return stations;
+    ): {
+      readonly stations: number[];
+      readonly chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null;
+      readonly unchanged: boolean;
+    } {
+      if (family.centres.length < 3)
+        return { stations, chain: null, unchanged: true };
       const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-        { ...family, reliefs: undefined },
+        { ...family, reliefs: undefined, turn: undefined },
         stations,
         resolver,
       );
-      if (loft.chain === null) return stations;
+      if (loft.chain === null)
+        return { stations, chain: null, unchanged: true };
       const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
         loft.chain;
       const path: IAutoMovieViewAxis.IAxis =
         AutoMovieHumanConicLoft.axis(family);
-      function reach(s: number, t: number): number {
-        const [from, to]: IAutoMovieLoftSectionFrame[] = [
-          path.at(s),
-          path.at(t),
-        ];
-        const at: (phase: number) => number[] =
-          humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
-        return Math.max(
-          ...Array.from(
-            { length: sampling.fold.phases },
-            (_: unknown, j: number): number => {
-              const p: number[] = at((2 * Math.PI * j) / sampling.fold.phases);
-              const r: number[] = [0, 1, 2].map(
-                (k: number): number => p[k]! - from.origin[k]!,
-              );
-              const [x, y]: number[] = [from.u, from.v].map(
-                (e: [number, number, number]): number =>
-                  r[0]! * e[0] + r[1]! * e[1] + r[2]! * e[2],
-              );
-              return Math.hypot(
-                ...[0, 1, 2].map(
-                  (k: number): number =>
-                    to.origin[k]! + x! * to.u[k]! + y! * to.v[k]! - p[k]!,
-                ),
-              );
-            },
-          ),
-        );
+      const phaseCount: number = sampling.fold.phases;
+      const frames: IAutoMovieLoftSectionFrame[] = stations.map(
+        (s: number): IAutoMovieLoftSectionFrame => path.at(s),
+      );
+      const rings: Float64Array[] = stations.map(
+        (s: number): Float64Array => sampleFlatRing(chain, s, phaseCount),
+      );
+      function reach(fromIndex: number, toIndex: number): number {
+        const from: IAutoMovieLoftSectionFrame = frames[fromIndex]!;
+        const to: IAutoMovieLoftSectionFrame = frames[toIndex]!;
+        const ring: Float64Array = rings[fromIndex]!;
+        const fOx: number = from.origin[0]!;
+        const fOy: number = from.origin[1]!;
+        const fOz: number = from.origin[2]!;
+        const fUx: number = from.u[0]!;
+        const fUy: number = from.u[1]!;
+        const fUz: number = from.u[2]!;
+        const fVx: number = from.v[0]!;
+        const fVy: number = from.v[1]!;
+        const fVz: number = from.v[2]!;
+        const tOx: number = to.origin[0]!;
+        const tOy: number = to.origin[1]!;
+        const tOz: number = to.origin[2]!;
+        const tUx: number = to.u[0]!;
+        const tUy: number = to.u[1]!;
+        const tUz: number = to.u[2]!;
+        const tVx: number = to.v[0]!;
+        const tVy: number = to.v[1]!;
+        const tVz: number = to.v[2]!;
+        let maxDist: number = -Infinity;
+        for (let j: number = 0; j < phaseCount; ++j) {
+          const off: number = 3 * j;
+          const px: number = ring[off]!;
+          const py: number = ring[off + 1]!;
+          const pz: number = ring[off + 2]!;
+          const rx: number = px - fOx;
+          const ry: number = py - fOy;
+          const rz: number = pz - fOz;
+          const x: number = rx * fUx + ry * fUy + rz * fUz;
+          const y: number = rx * fVx + ry * fVy + rz * fVz;
+          const dist: number = Math.hypot(
+            tOx + x * tUx + y * tVx - px,
+            tOy + x * tUy + y * tVy - py,
+            tOz + x * tUz + y * tVz - pz,
+          );
+          if (dist > maxDist) maxDist = dist;
+        }
+        return maxDist;
       }
-      return stations.flatMap((s: number, i: number): number[] => {
-        if (i === 0) return [s];
+      const out: number[] = [];
+      let unchanged: boolean = true;
+      for (let i: number = 0; i < stations.length; ++i) {
+        const s: number = stations[i]!;
+        if (i === 0) {
+          out.push(s);
+          continue;
+        }
         const before: number = stations[i - 1]!;
-        const cuts: number = Math.ceil(
-          Math.max(reach(before, s), reach(s, before)) / layer - 1e-9,
+        const cuts: number = Math.max(
+          1,
+          Math.ceil(Math.max(reach(i - 1, i), reach(i, i - 1)) / layer - 1e-9),
         );
-        return Array.from(
-          { length: Math.max(1, cuts) },
-          (_: unknown, k: number): number =>
-            before + ((s - before) * (k + 1)) / Math.max(1, cuts),
-        );
-      });
+        if (cuts > 1) unchanged = false;
+        for (let k: number = 0; k < cuts; ++k)
+          out.push(before + ((s - before) * (k + 1)) / cuts);
+      }
+      return { stations: unchanged ? stations : out, chain, unchanged };
     }
 
     function folded(
@@ -1391,7 +1465,7 @@ export namespace AutoMovieHumanF1 {
     ): number[] {
       if ((family.reliefs ?? []).length === 0) return stations;
       const loft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
-        family,
+        { ...family, turn: undefined },
         stations,
         resolver,
       );
@@ -1400,46 +1474,46 @@ export namespace AutoMovieHumanF1 {
         loft.chain;
       const fold: IHumanBodyConstructionParams["sampling"]["fold"] =
         sampling.fold;
-      function ring(s: number): number[][] {
-        const at: (phase: number) => number[] =
-          humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
-        return Array.from(
-          { length: fold.phases },
-          (_: unknown, j: number): number[] =>
-            at((2 * Math.PI * j) / fold.phases),
-        );
-      }
+      const coarseCount: number = fold.phases;
+      const fineCount: number = fold.fine;
       function between(
         a: number,
-        low: number[][],
+        low: Float64Array,
         b: number,
-        high: number[][],
-      ): number[] {
-        if (b - a <= 2 * fold.least) return [];
+        high: Float64Array,
+        out: number[],
+      ): void {
+        if (b - a <= 2 * fold.least) return;
         const middle: number = (a + b) / 2;
-        const mid: number[][] = ring(middle);
-        const off: boolean = mid.some(
-          (p: number[], j: number): boolean =>
+        const mid: Float64Array = sampleFlatRing(chain, middle, coarseCount);
+        let off: boolean = false;
+        for (let j: number = 0; j < coarseCount; ++j) {
+          const idx: number = 3 * j;
+          if (
             Math.hypot(
-              p[0]! - (low[j]![0]! + high[j]![0]!) / 2,
-              p[1]! - (low[j]![1]! + high[j]![1]!) / 2,
-              p[2]! - (low[j]![2]! + high[j]![2]!) / 2,
-            ) > fold.sagitta,
-        );
-        return off
-          ? [
-              ...between(a, low, middle, mid),
-              middle,
-              ...between(middle, mid, b, high),
-            ]
-          : [];
+              mid[idx]! - (low[idx]! + high[idx]!) / 2,
+              mid[idx + 1]! - (low[idx + 1]! + high[idx + 1]!) / 2,
+              mid[idx + 2]! - (low[idx + 2]! + high[idx + 2]!) / 2,
+            ) > fold.sagitta
+          ) {
+            off = true;
+            break;
+          }
+        }
+        if (!off) return;
+        between(a, low, middle, mid, out);
+        out.push(middle);
+        between(middle, mid, b, high, out);
       }
-      const rings: number[][][] = stations.map(ring);
-      const cut: number[] = stations.flatMap((s: number, i: number): number[] =>
-        i === 0
-          ? [s]
-          : [...between(stations[i - 1]!, rings[i - 1]!, s, rings[i]!), s],
+      const rings: Float64Array[] = stations.map(
+        (s: number): Float64Array => sampleFlatRing(chain, s, coarseCount),
       );
+      const cut: number[] = [];
+      for (let i: number = 0; i < stations.length; ++i) {
+        if (i > 0)
+          between(stations[i - 1]!, rings[i - 1]!, stations[i]!, rings[i]!, cut);
+        cut.push(stations[i]!);
+      }
 
       const windows: [number, number][] = fold.creases
         .filter((crease): boolean => crease.family === family.name)
@@ -1448,71 +1522,67 @@ export namespace AutoMovieHumanF1 {
           placed.station(family.name, crease.stations[1]),
         ]);
       if (windows.length === 0) return cut;
-      function fine(s: number): number[][] {
-        const at: (phase: number) => number[] =
-          humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
-        return Array.from(
-          { length: fold.fine },
-          (_: unknown, j: number): number[] =>
-            at((2 * Math.PI * j) / fold.fine),
-        );
-      }
-      function turned(low: number[], mid: number[], high: number[]): number {
-        const u: number[] = [0, 1, 2].map(
-          (k: number): number => mid[k]! - low[k]!,
-        );
-        const w: number[] = [0, 1, 2].map(
-          (k: number): number => high[k]! - mid[k]!,
-        );
+      function turned(
+        low: Float64Array,
+        mid: Float64Array,
+        high: Float64Array,
+        idx: number,
+      ): number {
+        const ux: number = mid[idx]! - low[idx]!;
+        const uy: number = mid[idx + 1]! - low[idx + 1]!;
+        const uz: number = mid[idx + 2]! - low[idx + 2]!;
+        const wx: number = high[idx]! - mid[idx]!;
+        const wy: number = high[idx + 1]! - mid[idx + 1]!;
+        const wz: number = high[idx + 2]! - mid[idx + 2]!;
         const cosine: number =
-          (u[0]! * w[0]! + u[1]! * w[1]! + u[2]! * w[2]!) /
-          (Math.hypot(u[0]!, u[1]!, u[2]!) * Math.hypot(w[0]!, w[1]!, w[2]!));
+          (ux * wx + uy * wy + uz * wz) /
+          (Math.hypot(ux, uy, uz) * Math.hypot(wx, wy, wz));
         return (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
       }
       function bend(
         a: number,
-        low: number[][],
+        low: Float64Array,
         b: number,
-        high: number[][],
-      ): number[] {
-        if (b - a <= 2 * fold.least) return [];
+        high: Float64Array,
+        out: number[],
+      ): void {
+        if (b - a <= 2 * fold.least) return;
         const middle: number = (a + b) / 2;
-        const mid: number[][] = fine(middle);
-        const off: boolean = mid.some(
-          (p: number[], j: number): boolean =>
-            turned(low[j]!, p, high[j]!) > fold.turn,
-        );
-        return off
-          ? [
-              ...bend(a, low, middle, mid),
-              middle,
-              ...bend(middle, mid, b, high),
-            ]
-          : [];
+        const mid: Float64Array = sampleFlatRing(chain, middle, fineCount);
+        let off: boolean = false;
+        for (let j: number = 0; j < fineCount; ++j) {
+          if (turned(low, mid, high, 3 * j) > fold.turn) {
+            off = true;
+            break;
+          }
+        }
+        if (!off) return;
+        bend(a, low, middle, mid, out);
+        out.push(middle);
+        bend(middle, mid, b, high, out);
       }
       function inside(a: number, b: number): boolean {
-        return windows.some(
-          (window: [number, number]): boolean =>
-            a >= window[0] && b <= window[1],
-        );
+        for (let w: number = 0; w < windows.length; ++w) {
+          const win: [number, number] = windows[w]!;
+          if (a >= win[0] && b <= win[1]) return true;
+        }
+        return false;
       }
-      const sharp: (number[][] | null)[] = cut.map(
-        (s: number, i: number): number[][] | null =>
+      const sharp: (Float64Array | null)[] = cut.map(
+        (s: number, i: number): Float64Array | null =>
           inside(cut[Math.max(0, i - 1)]!, s) ||
           inside(s, cut[Math.min(cut.length - 1, i + 1)]!)
-            ? fine(s)
+            ? sampleFlatRing(chain, s, fineCount)
             : null,
       );
-      return cut.flatMap((s: number, i: number): number[] =>
-        i === 0
-          ? [s]
-          : [
-              ...(inside(cut[i - 1]!, s)
-                ? bend(cut[i - 1]!, sharp[i - 1]!, s, sharp[i]!)
-                : []),
-              s,
-            ],
-      );
+      const out: number[] = [];
+      for (let i: number = 0; i < cut.length; ++i) {
+        const s: number = cut[i]!;
+        if (i > 0 && inside(cut[i - 1]!, s))
+          bend(cut[i - 1]!, sharp[i - 1]!, s, sharp[i]!, out);
+        out.push(s);
+      }
+      return out;
     }
     function twin(
       family: IAutoMovieHumanConicLoft.IFamily,

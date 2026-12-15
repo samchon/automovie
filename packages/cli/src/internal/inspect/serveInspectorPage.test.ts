@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
+import * as http from "node:http";
+import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
+import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
 import { serveInspectorPage } from "./serveInspectorPage";
 
 interface IServerConfig {
   root: string;
   optimizeDeps: { entries: string[] };
+  plugins: readonly { readonly name?: string }[];
   server: { host: string; port: number; strictPort: boolean; open: boolean };
 }
 
@@ -148,6 +152,118 @@ describe("serveInspectorPage", () => {
         configs.map((config) => fs.existsSync(path.join(config.root, config.optimizeDeps.entries[0]!))),
         [false],
       );
+    });
+  });
+
+  test("wires an in-memory skin archive store into the inspector plugin and clears it on close", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const hash: string = "b".repeat(64);
+      const archive: Buffer = Buffer.alloc(64, 5);
+      const storedPath: string = path.join(
+        root,
+        "node_modules",
+        ".cache",
+        "automovie",
+        "human-skin",
+        "v1",
+        hash,
+      );
+      fs.mkdirSync(path.dirname(storedPath), { recursive: true });
+      fs.writeFileSync(storedPath, archive);
+      const { vite, configs } = recording();
+      const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage({
+        root,
+        module: path.join("src", "film.ts"),
+        vite,
+        port: 5175,
+        props: null,
+      });
+      const skinPlugin: IHumanSkinCachePlugin | undefined =
+        configs[0]?.plugins.find(
+          (plugin: { readonly name?: string }): boolean =>
+            plugin.name === "automovie-human-skin",
+        ) as IHumanSkinCachePlugin | undefined;
+      assert.ok(skinPlugin !== undefined);
+      let handler:
+        | ((req: http.IncomingMessage, res: http.ServerResponse) => void)
+        | undefined;
+      skinPlugin.configureServer({
+        middlewares: {
+          use: (
+            route: string,
+            fn: (req: http.IncomingMessage, res: http.ServerResponse) => void,
+          ): void => {
+            if (route === "/__automovie/human-skin") handler = fn;
+          },
+        },
+      });
+      assert.ok(handler !== undefined);
+      const server: http.Server = http.createServer(
+        (req: http.IncomingMessage, res: http.ServerResponse): void => {
+          req.url = (req.url ?? "").replace(/^\/__automovie\/human-skin/u, "");
+          handler!(req, res);
+        },
+      );
+      await new Promise<boolean>((resolve: (ok: boolean) => void): void => {
+        server.listen(0, "127.0.0.1", (): void => resolve(true));
+      });
+      const listenPort: number = (server.address() as net.AddressInfo).port;
+      const getArchive = (): Promise<{ status: number; body: Buffer }> =>
+        new Promise<{ status: number; body: Buffer }>(
+          (
+            resolve: (reply: { status: number; body: Buffer }) => void,
+            reject: (error: unknown) => void,
+          ): void => {
+            const req: http.ClientRequest = http.request(
+              {
+                host: "127.0.0.1",
+                port: listenPort,
+                method: "GET",
+                path: `/__automovie/human-skin/v1/${hash}`,
+                headers: {
+                  host: "127.0.0.1:5175",
+                  "sec-fetch-site": "same-origin",
+                  connection: "close",
+                },
+              },
+              (res: http.IncomingMessage): void => {
+                const chunks: Buffer[] = [];
+                res.on("data", (chunk: Buffer): void => {
+                  chunks.push(chunk);
+                });
+                res.on("end", (): void =>
+                  resolve({
+                    status: res.statusCode!,
+                    body: Buffer.concat(chunks),
+                  }),
+                );
+              },
+            );
+            req.on("error", reject);
+            req.end();
+          },
+        );
+      let pageClosed: boolean = false;
+      try {
+        const first: { status: number; body: Buffer } = await getArchive();
+        assert.equal(first.status, 200);
+        assert.deepEqual(first.body, archive);
+        // Remove the disk file: a second GET must hit the inspector's memory store.
+        fs.rmSync(storedPath);
+        const warm: { status: number; body: Buffer } = await getArchive();
+        assert.equal(warm.status, 200);
+        assert.deepEqual(warm.body, archive);
+        await page.close();
+        pageClosed = true;
+        // After close, the memory store is cleared and the missing file returns 204.
+        const afterClose: { status: number; body: Buffer } = await getArchive();
+        assert.equal(afterClose.status, 204);
+      } finally {
+        if (!pageClosed) await page.close();
+        await new Promise<boolean>((resolve: (ok: boolean) => void): void => {
+          server.close((): void => resolve(true));
+        });
+      }
     });
   });
 });

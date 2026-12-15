@@ -28,26 +28,33 @@ export async function runHumanSkinPreparation(
   );
   let text: string;
   const entryFile: string = path.resolve(props.root, props.entry);
-  try {
-    const result: import("esbuild").BuildResult<{ write: false }> =
-      await props.esbuild.build({
-        absWorkingDir: props.root,
-        stdin: {
-          contents: harnessSource(entryFile),
-          resolveDir: props.root,
-          loader: "ts",
-          sourcefile: "prepare-human-skin.ts",
-        },
-        bundle: true,
-        platform: "node",
-        format: "cjs",
-        target: "es2022",
-        write: false,
-        logLevel: "silent",
-      });
-    text = result.outputFiles[0]!.text;
-  } catch (error) {
-    return { success: false, type: "build", message: messageOf(error) };
+  const cacheKey: string = `${props.root}\0${entryFile}`;
+  const cached: string | undefined = props.bundleCache?.get(cacheKey);
+  if (cached !== undefined) {
+    text = cached;
+  } else {
+    try {
+      const result: import("esbuild").BuildResult<{ write: false }> =
+        await props.esbuild.build({
+          absWorkingDir: props.root,
+          stdin: {
+            contents: harnessSource(entryFile),
+            resolveDir: props.root,
+            loader: "ts",
+            sourcefile: "prepare-human-skin.ts",
+          },
+          bundle: true,
+          platform: "node",
+          format: "cjs",
+          target: "es2022",
+          write: false,
+          logLevel: "silent",
+        });
+      text = result.outputFiles[0]!.text;
+      props.bundleCache?.set(cacheKey, text);
+    } catch (error) {
+      return { success: false, type: "build", message: messageOf(error) };
+    }
   }
   await writeFile(bundle, text);
   try {

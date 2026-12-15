@@ -10,6 +10,7 @@ import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlate
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
 import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
+import { decodeHumanBodyWeightSource } from "./decodeHumanBodyWeightSource";
 import { prepareHumanBodyWeightSampleKernel } from "./prepareHumanBodyWeightSampleKernel";
 
 /**
@@ -41,24 +42,21 @@ export function prepareHumanBodyWeightSlotQuery(
     to.push(image);
   }
   const spline: IHumanThinPlateSpline = prepareHumanThinPlateSpline(from, to);
-  function bytes(encoded: string): Uint8Array<ArrayBuffer> {
-    return Uint8Array.from(atob(encoded), (c: string): number =>
-      c.charCodeAt(0),
-    );
-  }
-  const original: Float32Array = new Float32Array(
-    bytes(source.positions).buffer,
-  );
-  const indices: number[] = Array.from(
-    new Uint16Array(bytes(source.indices).buffer),
-  );
-  const starts: Uint32Array = new Uint32Array(bytes(source.starts).buffer);
-  const slots: Uint8Array = bytes(source.slots);
-  const weights: Float32Array = new Float32Array(bytes(source.weights).buffer);
+  const {
+    positions: original,
+    indices,
+    starts,
+    slots,
+    weights,
+  } = decodeHumanBodyWeightSource(source);
   const positions: number[] = new Array<number>(original.length);
+  const src: AutoMovieVector3Tuple = [0, 0, 0];
   const mapped: number[] = [];
   for (let i: number = 0; i < original.length; i += 3) {
-    spline.map([original[i]!, original[i + 1]!, original[i + 2]!], mapped);
+    src[0] = original[i]!;
+    src[1] = original[i + 1]!;
+    src[2] = original[i + 2]!;
+    spline.map(src, mapped);
     positions[i] = mapped[0]!;
     positions[i + 1] = mapped[1]!;
     positions[i + 2] = mapped[2]!;

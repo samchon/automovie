@@ -1,8 +1,5 @@
-import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   IAutoMovieCaptureInstant,
-  IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
@@ -37,8 +34,8 @@ import { poseFromCaptureMatrix } from "../capture/poseFromCaptureMatrix";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
+import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { f1SpecimenDigest } from "./f1SpecimenDigest";
-import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
 import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
 
 /*
@@ -111,87 +108,11 @@ function constructSkinInputs(
   spec: IHumanSkinPreparationSpec,
   phase: (name: string) => void,
 ): IHumanCaptureSkinFallback {
-  const person: string = spec.revision;
-  phase("construction");
-  const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
-  const declared: IAutoMovieHumanF1.IConstruction =
-    AutoMovieHumanF1.constructionFrom(
-      placed,
-      spec.construction.sampling.layerMm,
-      undefined,
-      spec.construction,
-    );
-  phase("realization");
-  const chords: Map<string, number> | undefined =
-    spec.chords === undefined
-      ? undefined
-      : new Map<string, number>(Object.entries(spec.chords));
-  const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined =
-    spec.grid === undefined
-      ? undefined
-      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
-          Object.entries(spec.grid),
-        );
-  const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieCoreConstruction.realize(
-      { name: `${person}.body`, root: declared.root, fills: declared.fills },
-      {
-        chord: spec.chord,
-        ...(chords === undefined ? {} : { chords }),
-        ...(grid === undefined ? {} : { grid }),
-        sources: declared.sources,
-      },
-    );
-  phase("pieces");
-  const eyeGrid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined =
-    spec.eyeGrid === undefined
-      ? undefined
-      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
-          Object.entries(spec.eyeGrid),
-        );
-  const eyes: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.eyePieces(
-    placed,
-    real.chains,
-    spec.piecesChord,
-    undefined,
-    eyeGrid,
-  );
-  if (declared.mouth === undefined)
-    throw new Error(`${person} declares no mouth to prepare its skin with`);
-  const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
-  const mouthPieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.mouthPieces(
-    declared,
-    undefined,
-    hydrateHumanSkinMouthLod(spec.mouthLod),
-  );
-  return {
-    mesh: real.mesh,
-    frames: placed.frames,
-    options: {
-      revision: spec.revision,
-      ...(spec.skeletonId === undefined ? {} : { skeletonId: spec.skeletonId }),
-      ...(spec.method === undefined ? {} : { method: spec.method }),
-      ...(spec.correctives === undefined ? {} : { correctives: spec.correctives }),
-      ...(spec.contact === undefined ? {} : { contact: spec.contact }),
-      ...(spec.bodyRig === undefined ? {} : { bodyRig: spec.bodyRig }),
-      onContactProgress: (part: string): void => phase(`contact.${part}`),
-      onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
-        console.info("human.skin.stage " + JSON.stringify(stage)),
-      eyePieces: eyes,
-      mouthPieces,
-      mouth,
-      faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
-      diagnostics: real.diagnostics,
-      pieceDiagnostics: Object.fromEntries(
-        [...eyes, ...mouthPieces].map(
-          (piece: IAutoMovieHumanF1.IPiece): [string, readonly string[]] => [
-            piece.name,
-            piece.diagnostics,
-          ],
-        ),
-      ),
-    },
-  };
+  return constructHumanSkinArchiveInputs(spec, {
+    phase,
+    onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
+      console.info("human.skin.stage " + JSON.stringify(stage)),
+  });
 }
 
 /**

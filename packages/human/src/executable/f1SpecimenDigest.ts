@@ -1,4 +1,8 @@
+import { AutoMovieHumanF1NativeCalibration } from "../generation/AutoMovieHumanF1NativeCalibration";
 import { AutoMovieHumanF1ArmEnd } from "../generation/f1/AutoMovieHumanF1ArmEnd";
+import { AutoMovieHumanF1ArmRoot } from "../generation/f1/AutoMovieHumanF1ArmRoot";
+import { AutoMovieHumanF1DigitRoots } from "../generation/f1/AutoMovieHumanF1DigitRoots";
+import { AutoMovieHumanF1DigitTipDomes } from "../generation/f1/AutoMovieHumanF1DigitTipDomes";
 import { HUMAN_F1_ARMSCYE_PARAMS } from "../generation/f1/HUMAN_F1_ARMSCYE_PARAMS";
 import { HUMAN_F1_ARM_ROOT_CHORDS_PARAMS } from "../generation/f1/HUMAN_F1_ARM_ROOT_CHORDS_PARAMS";
 import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../generation/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
@@ -38,9 +42,13 @@ import { digestSkinArgument } from "../internal/skin-rig/archive/digestSkinArgum
  * Digest F1's pure native-body, head, eye, mouth, limb and root-control datum
  * tables so editing any specimen preset invalidates pre-realization archives
  * without importing F1 constants inside general skin-rig hashing.
+ *
+ * Computed lazily once over immutable module constants (following
+ * `anny/src/anny/models/model_data.py`, `8f35dc2df1c4`, Apache-2.0) so warm
+ * lookups never re-hash static preset tables.
  */
 export function f1SpecimenDigest(): string {
-  return digestSkinArgument({
+  cachedDigest ??= digestSkinArgument({
     segmentLengths: HUMAN_F1_SEGMENT_LENGTH_SPEC,
     segmentFrames: HUMAN_F1_SEGMENT_FRAME_PARAMS,
     neutralPosePolicy: HUMAN_F1_NEUTRAL_POSE_POLICY,
@@ -57,6 +65,16 @@ export function f1SpecimenDigest(): string {
     placing: HUMAN_F1_PLACING_TABLE,
     rootControls: HUMAN_F1_ROOT_CONTROLS,
     armEndMm: AutoMovieHumanF1ArmEnd.TO_MM,
+    armRoot: AutoMovieHumanF1ArmRoot,
+    digitRoots: AutoMovieHumanF1DigitRoots,
+    digitTipDomes: AutoMovieHumanF1DigitTipDomes,
+    nativeCalibration: {
+      wall: AutoMovieHumanF1NativeCalibration.WALL,
+      arm: AutoMovieHumanF1NativeCalibration.ARM,
+      leg: AutoMovieHumanF1NativeCalibration.LEG,
+      rail: AutoMovieHumanF1NativeCalibration.RAIL,
+      extremities: AutoMovieHumanF1NativeCalibration.EXTREMITIES,
+    },
     armscye: HUMAN_F1_ARMSCYE_PARAMS,
     armRootChords: HUMAN_F1_ARM_ROOT_CHORDS_PARAMS,
     breastProjection: HUMAN_F1_BREAST_PROJECTION_PARAMS,
@@ -76,4 +94,7 @@ export function f1SpecimenDigest(): string {
     nostrilAdvance: HUMAN_F1_NOSTRIL_ADVANCE_PARAMS,
     projectionConstraint: HUMAN_F1_PROJECTION_CONSTRAINT_PARAMS,
   });
+  return cachedDigest;
 }
+
+let cachedDigest: string | undefined;

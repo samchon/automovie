@@ -1,19 +1,17 @@
-import { AutoMovieCoreConstruction, AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieCoreMath } from "@automovie/core";
 import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
+import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFallback";
 import type { IHumanContactWorkerDispatch } from "../internal/self-contact/IHumanContactWorkerDispatch";
 import { createHumanContactWorkerDispatch as createContactWorkerDispatchOwner } from "../internal/self-contact/createHumanContactWorkerDispatch";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/AutoMovieHumanPreparedSkin";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
-import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
+import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 
 /**
  * Prepare one realistic skin archive from its pre-realization spec, for the
@@ -31,88 +29,36 @@ export async function prepareHumanSkinArchive(
   input: unknown,
   host?: IHumanSkinArchiveHost,
 ): Promise<{ identity: string; archive: Uint8Array }> {
+  const start: number = performance.now();
+  const phase = (name: string): void => {
+    console.error(
+      "human.skin.stage " +
+        JSON.stringify({ phase: name, elapsedMs: performance.now() - start }),
+    );
+  };
+  const onStage = (stage: IAutoMovieHumanSkinPreparationStage): void => {
+    console.error("human.skin.stage " + JSON.stringify(stage));
+  };
   const spec: IHumanSkinPreparationSpec = readSpec(input);
   const identity: string = digestHumanSkinSpec(spec);
-  const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble();
-  const declared: IAutoMovieHumanF1.IConstruction =
-    AutoMovieHumanF1.constructionFrom(
-      placed,
-      spec.construction.sampling.layerMm,
-      undefined,
-      spec.construction,
-    );
-  const chords: Map<string, number> | undefined =
-    spec.chords === undefined
-      ? undefined
-      : new Map<string, number>(Object.entries(spec.chords));
-  const grid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined =
-    spec.grid === undefined
-      ? undefined
-      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
-          Object.entries(spec.grid),
-        );
-  const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieCoreConstruction.realize(
-      {
-        name: `${spec.revision}.body`,
-        root: declared.root,
-        fills: declared.fills,
-      },
-      {
-        chord: spec.chord,
-        ...(chords === undefined ? {} : { chords }),
-        ...(grid === undefined ? {} : { grid }),
-        sources: declared.sources,
-      },
-    );
-  if (declared.mouth === undefined)
-    throw new Error("the specimen declares no mouth to prepare its skin with");
-  const mouth: IAutoMovieHumanOralAnatomy = declared.mouth.mouth;
-  const eyeGrid: Map<string, IAutoMovieConstructionRealization.IFaceGrid> | undefined =
-    spec.eyeGrid === undefined
-      ? undefined
-      : new Map<string, IAutoMovieConstructionRealization.IFaceGrid>(
-          Object.entries(spec.eyeGrid),
-        );
-  const eyes: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.eyePieces(
-    placed,
-    real.chains,
-    spec.piecesChord,
-    undefined,
-    eyeGrid,
-  );
-  const mouthPieces: IAutoMovieHumanF1.IPiece[] = AutoMovieHumanF1.mouthPieces(
-    declared,
-    undefined,
-    hydrateHumanSkinMouthLod(spec.mouthLod),
-  );
-  const prepared: IAutoMovieHumanPreparedSkin =
-    AutoMovieHumanPreparedSkin.prepare(real.mesh, placed.frames, {
-      revision: spec.revision,
-      ...(spec.skeletonId === undefined ? {} : { skeletonId: spec.skeletonId }),
-      ...(spec.method === undefined ? {} : { method: spec.method }),
-      ...(spec.correctives === undefined
-        ? {}
-        : { correctives: spec.correctives }),
-      ...(spec.contact === undefined ? {} : { contact: spec.contact }),
-      ...(spec.bodyRig === undefined ? {} : { bodyRig: spec.bodyRig }),
+  const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
+    spec,
+    {
+      phase,
+      onStage,
       ...(host?.runContact === undefined
         ? {}
         : { runContact: host.runContact }),
-      eyePieces: eyes,
-      mouthPieces,
-      mouth,
-      faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared),
-      diagnostics: real.diagnostics,
-      pieceDiagnostics: Object.fromEntries(
-        [...eyes, ...mouthPieces].map(
-          (piece: IAutoMovieHumanF1.IPiece): [string, readonly string[]] => [
-            piece.name,
-            piece.diagnostics,
-          ],
-        ),
-      ),
-    });
+    },
+  );
+  phase("prepare");
+  const prepared: IAutoMovieHumanPreparedSkin =
+    AutoMovieHumanPreparedSkin.prepare(
+      inputs.mesh,
+      inputs.frames,
+      inputs.options,
+    );
+  phase("encode");
   return {
     identity,
     archive: AutoMovieHumanPreparedSkin.encode(

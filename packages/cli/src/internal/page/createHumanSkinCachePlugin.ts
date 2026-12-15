@@ -38,6 +38,9 @@ export function createHumanSkinCachePlugin(
 ): IHumanSkinCachePlugin {
   const host: string = `127.0.0.1:${port}`;
   const skinArchives = options?.skinArchives;
+  const modulePath: string | undefined = options?.modulePath;
+  const bundleCache: Map<string, string> | undefined =
+    options?.reuseBundles === true ? new Map<string, string>() : undefined;
   const timeoutMs: number =
     options?.prepareTimeoutMs ?? PREPARE_TIMEOUT_MS;
   const prepareRunner: IHumanSkinPrepareRunner =
@@ -60,6 +63,7 @@ export function createHumanSkinCachePlugin(
         output: request.output,
         esbuild,
         timeoutMs,
+        ...(bundleCache === undefined ? {} : { bundleCache }),
       });
     });
   // One preparation per server at a time: a cold spike needs the machine's
@@ -239,8 +243,12 @@ export function createHumanSkinCachePlugin(
       return refuse(res, 400, "the preparation request holds no entry");
     if (!("spec" in record))
       return refuse(res, 400, "the preparation request holds no spec");
-    const entryFile: string = path.resolve(root, entry);
-    if (!isProductionCheckPathWithin(root, entryFile))
+    const entryFile: string | null = await resolvePrepareEntry(
+      root,
+      entry,
+      modulePath,
+    );
+    if (entryFile === null)
       return refuse(res, 400, "the preparation entry escapes the production");
     const replace: boolean = record.replace === true;
     const hash: string = identity.slice("sha256:".length);
@@ -417,4 +425,42 @@ function refuse(res: ServerResponse, status: number, error: string): void {
 /** The display text of any thrown value. */
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Resolve a preparation entry safely inside `root`. Supports sibling relative
+ * paths (`./`, `../`) against `modulePath` and package-relative entries when a
+ * subject module is served from a monorepo root, while rejecting every path
+ * that escapes `root`.
+ */
+async function resolvePrepareEntry(
+  root: string,
+  entry: string,
+  modulePath: string | undefined,
+): Promise<string | null> {
+  if (
+    modulePath !== undefined &&
+    (entry.startsWith("./") || entry.startsWith("../"))
+  ) {
+    const resolved: string = path.resolve(path.dirname(modulePath), entry);
+    return isProductionCheckPathWithin(root, resolved) ? resolved : null;
+  }
+  const fromRoot: string = path.resolve(root, entry);
+  if (!isProductionCheckPathWithin(root, fromRoot)) return null;
+  if (modulePath === undefined) return fromRoot;
+  const atRoot = await stat(fromRoot).catch((): null => null);
+  if (atRoot !== null && atRoot.isFile()) return fromRoot;
+  const resolvedRoot: string = path.resolve(root);
+  let dir: string = path.dirname(modulePath);
+  while (isProductionCheckPathWithin(resolvedRoot, dir)) {
+    const candidate: string = path.resolve(dir, entry);
+    if (isProductionCheckPathWithin(resolvedRoot, candidate)) {
+      const info = await stat(candidate).catch((): null => null);
+      if (info !== null && info.isFile()) return candidate;
+    }
+    const parent: string = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return fromRoot;
 }

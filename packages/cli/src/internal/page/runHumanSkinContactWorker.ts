@@ -33,6 +33,7 @@ export function runHumanSkinContactWorker(
     );
   const data: IWorkerBootData = workerData as IWorkerBootData;
   const control: Int32Array = new Int32Array(data.control);
+  const requestPort: MessagePort = data.requestPort ?? parentPort;
   const replyPort: MessagePort = data.replyPort;
   const dispatch: IHumanSkinContactWorkerDispatch = createDispatch();
 
@@ -75,13 +76,14 @@ export function runHumanSkinContactWorker(
   process.on("unhandledRejection", onUnhandledRejection);
   process.on("exit", onExit);
 
-  parentPort.on("message", (message: IWorkerRequest): void => {
+  requestPort.on("message", (message: IWorkerRequest): void => {
     if (message.type === "shutdown") {
       shuttingDown = true;
       process.off("uncaughtException", onUncaughtException);
       process.off("unhandledRejection", onUnhandledRejection);
       process.off("exit", onExit);
       dispatch.clearBake();
+      if (requestPort !== parentPort) requestPort.close();
       replyPort.close();
       parentPort!.close();
       return;
@@ -154,6 +156,7 @@ interface IWorkerBootData {
   readonly kind: "automovie-human-contact-worker";
   readonly workerId: number;
   readonly control: SharedArrayBuffer;
+  readonly requestPort?: MessagePort;
   readonly replyPort: MessagePort;
 }
 

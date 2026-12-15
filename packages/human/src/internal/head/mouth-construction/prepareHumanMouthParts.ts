@@ -85,31 +85,39 @@ export function prepareHumanMouthParts(
     };
     for (const { node, contract, detail } of diagnostics)
       gum.diagnostics.push(`${node} (${contract}): ${detail}`);
-    const crown: boolean[] = mesh.owners.map((name: string): boolean =>
-      name.startsWith("mouth.tooth."),
-    );
-    const enamelIndices: Map<number, number> = new Map();
-    const gumIndices: Map<number, number> = new Map();
+    const crown: Uint8Array = new Uint8Array(mesh.owners.length);
+    for (let o: number = 0; o < mesh.owners.length; ++o)
+      if (mesh.owners[o]!.startsWith("mouth.tooth.")) crown[o] = 1;
+    const vertexCount: number = mesh.positions.length / 3;
+    const enamelRemap: Int32Array = new Int32Array(vertexCount).fill(-1);
+    const gumRemap: Int32Array = new Int32Array(vertexCount).fill(-1);
+    const meshPositions: readonly number[] = mesh.positions;
+    const meshIndices: readonly number[] = mesh.indices;
+    const meshCoords: readonly number[] = mesh.coordinates;
     // Assign a boundary triangle by majority. The material seam duplicates
     // the same positions and both pieces ride the same rigid jaw transform.
-    for (let i: number = 0; i < mesh.indices.length; i += 3) {
-      let count: number = 0;
-      for (let k: number = i; k < i + 3; ++k)
-        if (crown[mesh.coordinates[3 * mesh.indices[k]!]!]) ++count;
-      const piece: IHumanMouthPiece = count >= 2 ? enamel : gum;
-      const remap: Map<number, number> = count >= 2
-        ? enamelIndices
-        : gumIndices;
+    for (let i: number = 0; i < meshIndices.length; i += 3) {
+      const v0: number = meshIndices[i]!;
+      const v1: number = meshIndices[i + 1]!;
+      const v2: number = meshIndices[i + 2]!;
+      const count: number =
+        crown[meshCoords[3 * v0]!]! +
+        crown[meshCoords[3 * v1]!]! +
+        crown[meshCoords[3 * v2]!]!;
+      const isEnamel: boolean = count >= 2;
+      const piece: IHumanMouthPiece = isEnamel ? enamel : gum;
+      const remap: Int32Array = isEnamel ? enamelRemap : gumRemap;
       for (let k: number = i; k < i + 3; ++k) {
-        const v: number = mesh.indices[k]!;
-        let index: number | undefined = remap.get(v);
-        if (index === undefined) {
+        const v: number = meshIndices[k]!;
+        let index: number = remap[v]!;
+        if (index < 0) {
           index = piece.positions.length / 3;
-          remap.set(v, index);
+          remap[v] = index;
+          const off: number = 3 * v;
           piece.positions.push(
-            mesh.positions[3 * v]!,
-            mesh.positions[3 * v + 1]!,
-            mesh.positions[3 * v + 2]!,
+            meshPositions[off]!,
+            meshPositions[off + 1]!,
+            meshPositions[off + 2]!,
           );
         }
         piece.indices.push(index);

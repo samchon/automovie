@@ -26,6 +26,13 @@ export interface IHumanSkinPreparationProps {
   workers?: number;
 
   /**
+   * Optional host-owned compiled bundle cache keyed by resolved root and entry
+   * path, reusing one esbuild bundle across multiple cold preparations within
+   * a single CLI server lifetime.
+   */
+  bundleCache?: Map<string, string>;
+
+  /**
    * Each stderr chunk of the child, forwarded live. Defaults to the CLI
    * host's own stderr, where capture callers already watch.
    */

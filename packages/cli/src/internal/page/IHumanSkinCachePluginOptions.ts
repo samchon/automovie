@@ -17,6 +17,19 @@ export interface IHumanSkinCachePluginOptions {
   prepare?: IHumanSkinPrepareRunner;
 
   /**
+   * Absolute path of the served subject module inside `root`, allowing
+   * preparation entries declared relative to the module's package root (or
+   * sibling `./` paths) to resolve when invoked from a monorepo root.
+   */
+  modulePath?: string;
+
+  /**
+   * Retain compiled preparation bundles in memory for this plugin's lifetime
+   * so multiple cold archives in one capture or render invocation bundle once.
+   */
+  reuseBundles?: boolean;
+
+  /**
    * The most wall-clock time one preparation child may take.
    *
    * Thirty minutes by default: a cold spike replaces a browser-tab
