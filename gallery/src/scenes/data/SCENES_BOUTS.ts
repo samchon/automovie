@@ -120,7 +120,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
           ),
           // Give Kai time to recover the teep before the next high block.
           act("strikeGuard", { duration: 0.8, style: "kickboxing" }),
-          act("step", { direction: "forward", steps: 1, length: RING_STEP }),
+          // Ren closes the remaining distance after Kai's recoil. The
+          // shin meets the temple before the ankle reaches full extension.
+          act("step", { direction: "forward", steps: 2, length: RING_STEP }),
           act(
             "jab",
             { at: at("blu", "face"), feint: 0.5 },
@@ -140,9 +142,9 @@ export const SCENES_BOUTS: readonly IScene[] = [
         "blu",
         "m2",
         0,
-        // Leave three shuffles for Ren's approach. The opening miss and
-        // the final moving kick also need room inside their reach.
-        9 * RING_STEP,
+        // Keep the opening exchange one shuffle nearer than the long
+        // approach so Kai can recover the moving miss into his guard.
+        8 * RING_STEP,
         180,
         [
           act("strikeGuard", {

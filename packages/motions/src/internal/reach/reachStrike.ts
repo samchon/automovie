@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -35,6 +36,7 @@ import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
 import { observeHumanReach } from "../reach-placement/observeHumanReach";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
+import { soleSocket } from "../reach-placement/prepare-human-reach-trajectory-leg/soleSocket";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
 import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
 import { readHumanReachMiddleBone as middleBone } from "../reach-placement/readHumanReachMiddleBone";
@@ -106,9 +108,20 @@ export function reachStrike<Instant extends string>(
   const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
   const prepare: typeof prepareHumanReachTrajectoryArmResult | typeof prepareHumanReachTrajectoryLeg =
     arm ? prepareHumanReachTrajectoryArmResult : prepareHumanReachTrajectoryLeg;
+  const effector: typeof props.goal.effector = props.goal.effector;
+  // The ball of the foot presses the target plane. A turn about the
+  // sole normal keeps that material point fixed and the sole facing it.
+  const turnSole: boolean = effector.type === "foot" && effector.point === "ball" &&
+    props.goal.align === "contact" && props.goal.freedom === undefined;
   const goal: ReturnType<typeof prepare> = prepare(context, {
     side: props.side,
-    goal: props.goal,
+    goal: turnSole ? {
+      ...props.goal,
+      freedom: {
+        type: "slab",
+        normal: soleSocket(context, props.side, "ball").normal,
+      },
+    } : props.goal,
     shape: "relaxed",
     opening: time,
     contact: time,
@@ -239,7 +252,7 @@ export function reachStrike<Instant extends string>(
     prepareHumanBeneathObservation(context);
   const touching: ReturnType<typeof beneath> = beneath(time);
   if (!touching.success) return withContactWarnings(touching, driven, goal, measure, coordination, preparation, driving);
-  const contactRoot: IAutoMovieVector3 = check(touching.value, ZERO).root;
+  const { root: contactRoot, length }: IAutoMovieMotionHumanReach.ICheck = check(touching.value, ZERO);
   function ride(posture: IAutoMovieMotionHumanPosture, point: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieCoreVector3.subtract(
       check(posture, point).root,
@@ -334,7 +347,21 @@ export function reachStrike<Instant extends string>(
           );
     const { elbow: _rule, ...hinted } = goal;
     const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(wrist, shift);
-    const carried: IAutoMovieVector3 = ride(posture, point);
+    let carried: IAutoMovieVector3 = ride(posture, point);
+    // The root translation cancels in the reach vector. Fit only a
+    // generated preparation or recovery key inside the two-link sphere.
+    // A named chamber and the contact itself stay exact. The prescribed
+    // polynomial keeps its tangent through the contact.
+    if (t !== time && ((t === windup && aim === undefined) || t === through)) {
+      const radial: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(point, contactRoot);
+      const distance: number = AutoMovieCoreVector3.length(radial);
+      const limit: number = length - AutoMovieCoreFilmTolerance.REFINEMENT;
+      if (distance > limit)
+        carried = AutoMovieCoreVector3.add(
+          carried,
+          AutoMovieCoreVector3.scale(radial, (limit - distance) / distance),
+        );
+    }
     return {
       ...(initial === undefined ? goal : hinted),
       point: AutoMovieCoreVector3.add(point, carried),
@@ -458,6 +485,17 @@ export function reachStrike<Instant extends string>(
     if (carryEntry && t >= end) return entryAt(posture);
     return laid(posture, t, read(posture, t), windupRead?.(posture, t));
   }
+  // Keep the same off-axis contact fit at the fine approach keys as at
+  // impact. Otherwise a free foot turn would be lost just before contact.
+  const driveKeys: ITrajectoryKey[] = [
+    { time: windup, type: "stop" },
+    ...[2, 1]
+      .map((steps: number): number => time - steps * HUMAN_PATH_FINEST)
+      .filter((t: number): boolean => t > windup)
+      .map((t: number): ITrajectoryKey => ({ time: t, type: "pass" })),
+    { time, type: "pass" },
+    { time: through, type: "stop" },
+  ];
   const trajectory: ITrajectory = {
     read: Object.assign(sample, { observe }),
     // The path's onset in the chain, within the first half of its way to
@@ -465,6 +503,7 @@ export function reachStrike<Instant extends string>(
     start: trajectoryStart,
     ready: windup,
     relax: through,
+    ...(turnSole ? { contactKeys: new Set(driveKeys.map((key: ITrajectoryKey): number => key.time)) } : {}),
     // A rigidly aimed face needs the wrist attitude as well as its point.
     // Keep the velocity key and both sides of the drive free to move.
     ...(arm && props.goal.effector.type === "held" &&
@@ -476,16 +515,7 @@ export function reachStrike<Instant extends string>(
     // The drive's last stretch is keyed at the finest step a recording
     // resolves, so the displayed effector meets the contact at the drive's
     // rate and along its line rather than at a joint interpolation's.
-    keys: [
-      { time: windup, type: "stop" },
-      ...[2, 1]
-        .map((steps: number): number => time - steps * HUMAN_PATH_FINEST)
-        .filter((t: number): boolean => t > windup)
-        .map((t: ITrajectoryKey["time"]): ITrajectoryKey => ({ time: t, type: "pass" })),
-      { time, type: "pass" },
-      { time: through, type: "stop" },
-      ...(carryEntry ? [{ time: end, type: "stop" as const }] : []),
-    ],
+    keys: carryEntry ? [...driveKeys, { time: end, type: "stop" }] : driveKeys,
   };
   const position: IStrikePosition = {
     windup,

@@ -1,5 +1,7 @@
+import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGuard,
@@ -10,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
@@ -94,7 +97,9 @@ export function prepareHumanGuardHold<Instant extends string>(
   const keys: IHumanGuardKey[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];
-  for (const time of readHumanGuardFitTimes(beneath, start, end)) {
+  // The weight curve already brings the displayed arm into the guard.
+  // Only the head-relative destination needs fitting, from ready onward.
+  for (const time of readHumanGuardFitTimes(beneath, ready, end)) {
     // The closing key still belongs to the outgoing head and trunk tracks.
     // Reading the next posture here draws the guard towards the next action.
     const sample: ReturnType<typeof read> = read(humanOutgoingTrackSecond(time, end));
@@ -109,7 +114,7 @@ export function prepareHumanGuardHold<Instant extends string>(
     };
     const pose: IAutoMoviePose = resolve(posture);
     keys.push({
-      type: time === start || time === end ? "stop" : "pass",
+      type: time === ready || time === end ? "stop" : "pass",
       time,
       posture,
       pose,
@@ -135,19 +140,41 @@ export function prepareHumanGuardHold<Instant extends string>(
     );
     const shown: IHumanShownGoalKey[] = [];
     for (const [index, key] of keys.entries()) {
-      context.work?.({
-        kind: "fit",
-        operation: "fitHumanLimb",
-        command: "AutoMovieMotionHumanGuard.hold",
-      });
-      const fitted: ReturnType<typeof fit> = fit(
-        key.pose,
-        key.goals[limb],
-        [],
-        undefined,
-        undefined,
-        context.offset + key.time,
-      );
+      const goal: IAutoMovieHumanLimbGoal = key.goals[limb];
+      function place(candidate: IAutoMovieHumanLimbGoal): ReturnType<typeof fit> {
+        context.work?.({
+          kind: "fit",
+          operation: "fitHumanLimb",
+          command: "AutoMovieMotionHumanGuard.hold",
+        });
+        return fit(key.pose, candidate, [], undefined, undefined, context.offset + key.time);
+      }
+      let fitted: ReturnType<typeof fit> = place(goal);
+      if (fitted.success && fitted.value.seed === null && fitted.value.unseeded === "alternative") {
+        // A guard covers a region. Where the nominal bend cannot replay,
+        // move the glove within one forearm radius toward the jaw or out
+        // beside it. Keep the elbow pole and the original collision checks.
+        const other: IAutoMovieVector3 = key.goals[side === "left" ? "rightArm" : "leftArm"].point;
+        const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(goal.point, other);
+        const outside: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({ ...across, y: 0 });
+        const ahead: IAutoMovieVector3 = side === "left"
+          ? { x: -outside.z, y: 0, z: outside.x }
+          : { x: outside.z, y: 0, z: -outside.x };
+        for (const direction of [{ x: 0, y: -1, z: 0 }, outside, ahead]) {
+          const trial: ReturnType<typeof fit> = place({
+            ...goal,
+            point: AutoMovieCoreVector3.add(
+              goal.point,
+              AutoMovieCoreVector3.scale(direction, context.body.measure.forearmRadius),
+            ),
+          });
+          if (trial.success && trial.value.seed !== null && !trial.value.seed.unreached &&
+              !trial.value.seed.vanished && (trial.value.value?.overshoot ?? 0) <= 0) {
+            fitted = trial;
+            break;
+          }
+        }
+      }
       function locate(error: IAutoMovieMotionError): IAutoMovieMotionError {
         const axis: string = `keys[${index}].${error.axis}`;
         const performer: string = error.performer || context.subject;

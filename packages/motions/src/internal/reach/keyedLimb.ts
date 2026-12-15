@@ -107,7 +107,7 @@ export function keyedLimb(
   const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
     prepareHumanReachTrajectoryBlend();
   const rise: (ratio: number) => number = trajectory.rise ?? share;
-  type IGoalRead = IAutoMovieResult<IHumanLimbKey["goal"], IAutoMovieMotionError, null>;
+  type IGoalRead = IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null>;
   function goalAt(posture: IAutoMovieMotionHumanPosture, time: number): IGoalRead {
     if (time === trajectory.start || time === trajectory.end) return { success: true, value: entry };
     const retreat: boolean = trajectory.end !== undefined && time > trajectory.relax;
@@ -136,14 +136,12 @@ export function keyedLimb(
             ),
           )
         : observed.value;
-    return {
-      ...observed,
-      value: { ...goal, rotation: goal.rotation ?? entry.rotation },
-    };
+    return { ...observed, value: goal };
   }
   interface ISample {
     posture: IAutoMovieMotionHumanPosture;
     goal: IHumanLimbKey["goal"];
+    freeAnkle?: true;
     frame?: IAutoMovieRigidTransform;
   }
   type ISampleRead = IAutoMovieResult<ISample, IAutoMovieMotionError, null>;
@@ -155,16 +153,25 @@ export function keyedLimb(
     const posture: IAutoMovieMotionHumanPosture = observed.value;
     const aimed: IGoalRead = goalAt(posture, time);
     if (!aimed.success) return withContactWarnings(aimed, observed);
+    // An unconstrained shin needs a placeholder rotation for interpolation
+    // only. Carry its free ankle through any change of reference frame.
+    const value: ISample = {
+      posture,
+      goal: { ...aimed.value, rotation: aimed.value.rotation ?? entry.rotation },
+      ...(aimed.value.rotation === undefined && props.limb.endsWith("Leg")
+        ? { freeAnkle: true }
+        : {}),
+    };
     if (ridden === undefined)
-      return withContactWarnings({ ...aimed, value: { posture, goal: aimed.value } }, observed);
+      return withContactWarnings({ ...aimed, value }, observed);
     const frame: ReturnType<typeof ridden.frame> = ridden.frame(posture, time);
     return withContactWarnings(
       frame.success
         ? {
             ...frame,
             value: {
-              posture,
-              goal: ridden.local(aimed.value, frame.value),
+              ...value,
+              goal: ridden.local(value.goal, frame.value),
               frame: frame.value,
             },
           }
@@ -179,7 +186,7 @@ export function keyedLimb(
     const placed: IHumanLimbKey = {
       ...key,
       goal,
-      ...(goal.bendPlaced === true ? { freeAnkle: true as const } : {}),
+      ...(read.freeAnkle || goal.bendPlaced === true ? { freeAnkle: true as const } : {}),
       ...(read.frame === undefined ? {} : { frame: read.frame }),
       pose: assemble === undefined ? context.entry.pose : assemble(posture).pose,
       ...(trajectory.fixedWristKeys?.has(key.time) === true

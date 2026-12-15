@@ -300,6 +300,31 @@ test("takes an authored place curve in place of the fitted one", () => {
   assert.deepEqual(seen, [props.keys]);
 });
 
+test("a prescribed drive uses the joint frames that kept the contact fixed", () => {
+  const { keys }: IScene = scene();
+  const props: IHumanLimbTrackKeys = keys({});
+  const rotation: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
+  const turned: IHumanLimbKey[] = props.keys.map((key: IHumanLimbKey): IHumanLimbKey => ({
+    ...key,
+    goal: { ...key.goal, point: { x: -0.1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    fitted: { swivel: 0, twist: 0, wrist: { position: { x: 0.1, y: 0, z: 0 }, rotation } },
+  }));
+  const track: IAutoMovieMotionHumanPreparedLimb = requireMotionValue(prepareHumanLimbTrackResult({
+    ...props,
+    keys: turned,
+    position: (given: readonly IHumanLimbKey[]): IAutoMovieMotionHumanPreparedCurve => {
+      for (const { goal } of given) {
+        const point: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint({
+          position: goal.point, rotation: goal.rotation,
+        })({ x: 0.1, y: 0, z: 0 });
+        assert.equal(AutoMovieCoreVector3.length(point), 0);
+      }
+      return { times: [0, 1], width: 3, degree: 0, coefficients: [given[0]!.goal.point.x, 0, 0] };
+    },
+  }));
+  assert.equal(track.position.coefficients[0], 0.1);
+});
+
 test("refuses a path faster than the pace, 1.875 d / T at its peak", () => {
   const { keys }: IScene = scene();
   // A straight minimum-jerk stop-to-stop move of d = 0.1·√2 m over T = 1 s

@@ -129,7 +129,12 @@ export function prepareHumanLimbTrackResult(
       value: prepareHumanCurve(channel, false, read.value),
     };
   }
-  let position: IAutoMovieMotionHumanPreparedCurve | undefined = placed?.value ?? props.position?.(props.keys);
+  // A free turn about a material contact changes the joint's position.
+  // The prescribed drive must join the same fitted frames as the rotation.
+  let position: IAutoMovieMotionHumanPreparedCurve | undefined = placed?.value ??
+    props.position?.(fittedKeys.some((seed: IFittedHumanLimbKey): boolean => seed.wrist !== undefined)
+      ? fitted.map(({ key }: IFitted): IHumanLimbKey => key)
+      : props.keys);
   if (position === undefined) {
     const path: ReturnType<typeof curve> = curve({
       type: "vector",

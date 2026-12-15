@@ -30,6 +30,16 @@ Following the distinction between the requested and reached endpoint in the ozz-
 
 In the kickboxing takes the opening miss exceeded reach by up to 124 mm and the late novice kick by 150 mm. Start nine 120 mm steps apart and retain the three-step advance and later step. The switch kick had only 0.5 s to recover before the roll against a nominal novice recoil of 0.91 s. Allow 1.2 s after impact and hold guard for 0.8 s after the teep reaction before advancing. Check both transitions through foot replanting. The timing hypothesis and reach on the displayed moving bodies still need verification.
 
+## Moving guards and leg keys
+
+On `eca3e065bc`, playback session `3210` refused all four kickboxing takes. Three entered a guard with a bend that could not replay. The first moving miss exceeded arm reach by 69 and 155 mm in takes 1 and 2. A round kick exceeded leg reach by 176 mm in take 3. The failed plans never reached the foot replant check.
+
+Use the guard weight to leave the entry pose. Fit the first head-relative destination at the ready instant. If the preferred bend has no replayable seed, try the jaw, outside and forward boundaries of a glove region one forearm radius across each direction. This adapts the bounded point in Drake `a09e1934c7ef`, `multibody/inverse_kinematics/position_constraint.cc`, to the existing guard dimensions. Testing three boundary points costs at most three extra arm fits per refused key and can miss an interior solution.
+
+The two-link reach check follows the root-relative distance calculation in ozz-animation `744eb9d99f60`, `src/animation/runtime/ik_two_bone_job.cc`, `SoftenTarget`. Limit only automatic windup and follow-through positions to the reach sphere with the film refinement margin. Preserve authored chambers, impact positions and the drive tangent. Stage the opening at eight 120 mm shuffles and advance twice after recoil to bring the later shin target closer. Recheck all partner clearances and synchronization on the moving performers.
+
+For a shin goal, leave the ankle free until the key fit. For the ball of the foot on a plane, keep the contact offset and allow a turn about the sole normal. The prescribed position curve and the rotation curve must both use the reached joint frames. Check both ankles after recoil, the contact site and the cost of extra turn trials. The new regression cases and the four takes await the batch run.
+
 ## Pending batch verification
 
 Read all four takes of each affected scene, including stage-slap. Compare all preparation findings, the displayed partner check, the supported walk at both endpoints and interior keys, and the elapsed preparation and sampling costs. The new tests and implementation have not yet run. The old 1.9466 m error on the borne role at 0.517 s may also reflect an upstream bearer failure. Check the carrier before attributing it to a frame conversion.

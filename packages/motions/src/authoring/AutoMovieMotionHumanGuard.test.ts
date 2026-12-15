@@ -128,6 +128,14 @@ describe("guard hold", () => {
       ), "each style is its own place");
 
     const phases = clock(here);
+    const forming = requireMotionValue(AutoMovieMotionHumanGuard.hold(here, {
+      phases, start: "start", ready: "end", end: "end", sides: ["left"],
+    }));
+    const raised = forming.tracks[0]!;
+    assert.ok(raised.type === "limb" && raised.weight !== undefined);
+    assert.deepEqual(raised.weight.times, [0, phases.end]);
+    assert.deepEqual(raised.position.times, [phases.end],
+      "the entry supplies the starting arm and the guard fits at ready");
     const single = hold(here, { sides: ["left"] });
     const entry = bones.map(here.entry.pose);
     assert.deepEqual(single.motion.tracks.flatMap((track) =>

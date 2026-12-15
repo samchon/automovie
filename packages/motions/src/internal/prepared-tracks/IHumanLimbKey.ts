@@ -19,7 +19,7 @@ export interface IHumanLimbKey {
   /** The goal in the input's frame, its rotation the hand's or foot's. */
   goal: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion };
 
-  /** A named knee places the bend and leaves the ankle turn to the fit. */
+  /** A knee or shin goal can leave the ankle turn to the fit. */
   freeAnkle?: true;
 
   /** Retain the fitted wrist that holds this material contact. */

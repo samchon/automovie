@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -149,6 +149,17 @@ describe("AutoMovieMotionHumanStrike.kick", () => {
         read(time("impact"), [], undefined, kicked.entry.posture),
       ).bones;
       assert.equal(nearest(bones, mark), bone, `${technique} strikes with ${bone}`);
+      const foot: AutoMovieHumanoidBone = technique === "round"
+        ? `${stance.rear}Foot`
+        : `${stance.lead}Foot`;
+      const landed: IAutoMovieResolvedBones = display(
+        read(motion.end, [], undefined, kicked.entry.posture),
+      ).bones;
+      const entered: IAutoMovieResolvedBones = display(kicked.entry.posture).bones;
+      assert.ok(
+        AutoMovieCoreVector3.distance(joint(landed, foot), joint(entered, foot)) <= AutoMovieCoreFilmTolerance.SITE,
+        `${technique} returns the striking ankle to its plant`,
+      );
       assert.deepStrictEqual(motion.weapons, [], `${technique} lands on the bag and offers no weapon`);
       if (technique === "round") {
         // The support foot turns on its ball with the heel raised through the
