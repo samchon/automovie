@@ -10,7 +10,7 @@ import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineC
 import { normal } from "../../surface-frame/engineLoftFrame/normal";
 import { place } from "../../surface-frame/engineLoftFrame/place";
 import { phase as capPhase } from "../engineLoftCapRead/phase";
-import { phase as reliefPhase } from "../engineLoftReliefCompose/phase";
+import { prepareReliefPhaseStation } from "../engineLoftReliefCompose/prepareReliefPhaseStation";
 import { phase as sectionPhase } from "../engineLoftSection/phase";
 import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
@@ -63,6 +63,8 @@ export function phaseSampler(
   const n: [number, number, number] = normal(f);
   const l: number[] | null = readLoftChainLift(chain, s);
   const lifted: number[] | null = l === null ? null : [...l, ...l];
+  const applyRelief: ReturnType<typeof prepareReliefPhaseStation> =
+    prepareReliefPhaseStation(chain.reliefs ?? [], s);
   return { ...source, value(t: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
     const at = source.value?.(t);
     if (at?.success === false) return at;
@@ -83,7 +85,8 @@ export function phaseSampler(
         dt[k]! += h[2] * n[k]!;
       }
     }
-    const relieved: ReturnType<typeof reliefPhase> = reliefPhase({ p, t: dt }, chain.reliefs ?? [], s, t);
+    if (applyRelief === null) return { success: true, value: { p, t: dt } };
+    const relieved: ReturnType<NonNullable<typeof applyRelief>> = applyRelief({ p, t: dt }, t);
     return relieved.success ? { ...relieved, value: { p, t: dt } } : relieved;
   } };
 }

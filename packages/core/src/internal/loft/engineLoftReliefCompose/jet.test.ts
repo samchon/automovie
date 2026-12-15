@@ -9,8 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { jet } from "./jet";
+import { phase } from "./phase";
+import { point } from "./point";
 import { prepareReliefJet1Station } from "./prepareReliefJet1Station";
 import { prepareReliefJetStation } from "./prepareReliefJetStation";
+import { prepareReliefPhaseStation } from "./prepareReliefPhaseStation";
+import { prepareReliefPointStation } from "./prepareReliefPointStation";
 
 const bump: IAutoMovieLoftRelief = {
   name: "bump",
@@ -241,5 +245,137 @@ describe("jet", () => {
           Object.is(jet1SignedTarget[key][k], directSignedTarget[key][k]),
           `signed-zero ${key}[${k}]`,
         );
+  });
+
+  test("prepared station closures never reread relief.stations or relief.phases across 32 phase queries and match point/phase/jet bitwise", (): void => {
+    const rawTurned: IAutoMovieLoftRelief = {
+      ...bump,
+      name: "turned",
+      turn: [0, 0, 1],
+    };
+    const rawBearing: IAutoMovieLoftRelief = {
+      ...bump,
+      name: "bearing",
+      stations: { start: 14, end: 34 },
+      turn: [0, 0, 1],
+      bearing: {
+        turn: Array.from(
+          { length: 49 },
+          (_: unknown, index: number): number =>
+            0.2 + 0.015 * (index % 7) - 0.01 * Math.floor(index / 7),
+        ),
+        tilt: Array.from(
+          { length: 49 },
+          (_: unknown, index: number): number =>
+            -0.1 + 0.012 * Math.floor(index / 7) + 0.008 * (index % 7),
+        ),
+      },
+    };
+    let stationReads: number = 0;
+    let phaseWindowReads: number = 0;
+    const trackRelief = (raw: IAutoMovieLoftRelief): IAutoMovieLoftRelief => ({
+      ...raw,
+      get stations(): IAutoMovieLoftRelief["stations"] {
+        ++stationReads;
+        return raw.stations;
+      },
+      get phases(): IAutoMovieLoftRelief["phases"] {
+        ++phaseWindowReads;
+        return raw.phases;
+      },
+    });
+    const rawReliefs: readonly IAutoMovieLoftRelief[] = [
+      bump,
+      rawTurned,
+      rawBearing,
+    ];
+    const trackedReliefs: readonly IAutoMovieLoftRelief[] =
+      rawReliefs.map(trackRelief);
+
+    const applyPoint: ReturnType<typeof prepareReliefPointStation> =
+      prepareReliefPointStation(trackedReliefs, 20, false);
+    const applyPhase: ReturnType<typeof prepareReliefPhaseStation> =
+      prepareReliefPhaseStation(trackedReliefs, 20, false);
+    const applyJet1: ReturnType<typeof prepareReliefJet1Station> =
+      prepareReliefJet1Station(trackedReliefs, 20);
+    const applyJet: ReturnType<typeof prepareReliefJetStation> =
+      prepareReliefJetStation(trackedReliefs, 20);
+    assert.ok(applyPoint !== null);
+    assert.ok(applyPhase !== null);
+    assert.ok(applyJet1 !== null);
+    assert.ok(applyJet !== null);
+    assert.ok(stationReads > 0);
+    assert.ok(phaseWindowReads > 0);
+    const preparedStationReads: number = stationReads;
+    const preparedPhaseWindowReads: number = phaseWindowReads;
+
+    for (let i: number = 0; i < 32; ++i) {
+      const t: number = (1.1 * i) / 31;
+      const pPrepared: AutoMovieVector3Tuple = [1, 2, 3];
+      const pDirect: AutoMovieVector3Tuple = [1, 2, 3];
+      assert.equal(applyPoint(pPrepared, t).success, true);
+      assert.equal(point(pDirect, rawReliefs, 20, t, false).success, true);
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(Object.is(pPrepared[k], pDirect[k]), `point[${k}] at ${t}`);
+
+      const phPrepared: { p: AutoMovieVector3Tuple; t: AutoMovieVector3Tuple } =
+        { p: [1, 2, 3], t: [0.1, -0.2, 0.3] };
+      const phDirect: { p: AutoMovieVector3Tuple; t: AutoMovieVector3Tuple } = {
+        p: [1, 2, 3],
+        t: [0.1, -0.2, 0.3],
+      };
+      assert.equal(applyPhase(phPrepared, t).success, true);
+      assert.equal(phase(phDirect, rawReliefs, 20, t, false).success, true);
+      for (let k: number = 0; k < 3; ++k) {
+        assert.ok(
+          Object.is(phPrepared.p[k], phDirect.p[k]),
+          `phase.p[${k}] at ${t}`,
+        );
+        assert.ok(
+          Object.is(phPrepared.t[k], phDirect.t[k]),
+          `phase.t[${k}] at ${t}`,
+        );
+      }
+
+      const j1Prepared: {
+        p: AutoMovieVector3Tuple;
+        s: AutoMovieVector3Tuple;
+        t: AutoMovieVector3Tuple;
+      } = { p: [1, 2, 3], s: [0.2, 0, 0], t: [0, 0.3, 0] };
+      const jPrepared: IAutoMovieLoftSurfaceJet = {
+        p: [1, 2, 3],
+        s: [0.2, 0, 0],
+        t: [0, 0.3, 0],
+        ss: [0, 0, 0],
+        st: [0, 0, 0],
+        tt: [0, 0, 0],
+      };
+      const jDirect: IAutoMovieLoftSurfaceJet = {
+        p: [1, 2, 3],
+        s: [0.2, 0, 0],
+        t: [0, 0.3, 0],
+        ss: [0, 0, 0],
+        st: [0, 0, 0],
+        tt: [0, 0, 0],
+      };
+      assert.equal(applyJet1(j1Prepared, t).success, true);
+      assert.equal(applyJet(jPrepared, t).success, true);
+      assert.equal(jet(jDirect, rawReliefs, 20, t).success, true);
+      for (const key of ["p", "s", "t"] as const)
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(
+            Object.is(j1Prepared[key][k], jDirect[key][k]),
+            `jet1.${key}[${k}] at ${t}`,
+          );
+      for (const key of ["p", "s", "t", "ss", "st", "tt"] as const)
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(
+            Object.is(jPrepared[key][k], jDirect[key][k]),
+            `jet.${key}[${k}] at ${t}`,
+          );
+    }
+
+    assert.equal(stationReads, preparedStationReads);
+    assert.equal(phaseWindowReads, preparedPhaseWindowReads);
   });
 });

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet, IAutoMovieViewJointedPath, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieLoftSectionFrame,
+  IAutoMovieResult,
+  IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+  IAutoMovieViewJointedPath,
+} from "@automovie/interface";
 
 
 import { create } from "./create";
@@ -55,4 +63,93 @@ void test("rotates the chart at the turn's middle at its peak angular rate", ():
   const rate: number = (turn.angle * 30) / 16 / (2 * turn.half);
   assert.ok(near(jet!.first.origin, [Math.SQRT1_2, Math.SQRT1_2, 0]));
   assert.ok(near(jet!.second.origin, [-rate * Math.SQRT1_2, rate * Math.SQRT1_2, 0]));
+});
+
+void test("precomputes multi-turn checkpoints once in create so returned at/jet never reread turns or input vectors", (): void => {
+  const path: IAutoMovieResult<
+    IAutoMovieViewJointedPath.IPath,
+    IAutoMovieGeometryError,
+    null
+  > = prepare(
+    [
+      [0, 0, 0],
+      [10, 0, 0],
+      [10, 12, 0],
+      [10, 12, 14],
+      [22, 12, 14],
+    ],
+    [1.5, 2.0, 1.25],
+  );
+  assert.ok(path.success);
+  const rawOrigin: AutoMovieVector3Tuple = [0, 0, 0];
+  const rawDirection: AutoMovieVector3Tuple = [...path.value.directions[0]!];
+  const rawFirst: AutoMovieVector3Tuple = [0, 0, 1];
+  const rawTurns: readonly IAutoMovieViewJointedPath.ITurn[] = path.value.turns;
+
+  let turnReads: number = 0;
+  let vectorReads: number = 0;
+  const trackedTurns: readonly IAutoMovieViewJointedPath.ITurn[] = new Proxy(
+    rawTurns.map(
+      (turn: IAutoMovieViewJointedPath.ITurn): IAutoMovieViewJointedPath.ITurn =>
+        new Proxy(turn, {
+          get(
+            target: IAutoMovieViewJointedPath.ITurn,
+            prop: string | symbol,
+          ): unknown {
+            ++turnReads;
+            return Reflect.get(target, prop);
+          },
+        }),
+    ),
+    {
+      get(
+        target: readonly IAutoMovieViewJointedPath.ITurn[],
+        prop: string | symbol,
+      ): unknown {
+        ++turnReads;
+        return Reflect.get(target, prop);
+      },
+    },
+  );
+  const trackVec = (v: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+    new Proxy(v, {
+      get(target: AutoMovieVector3Tuple, prop: string | symbol): unknown {
+        ++vectorReads;
+        return Reflect.get(target, prop);
+      },
+    });
+
+  const axis: IAutoMovieViewAxis.IAxis = create(
+    trackVec(rawOrigin),
+    trackVec(rawDirection),
+    trackVec(rawFirst),
+    trackedTurns,
+  );
+  assert.ok(turnReads > 0);
+  assert.ok(vectorReads > 0);
+  const preparedTurnReads: number = turnReads;
+  const preparedVectorReads: number = vectorReads;
+
+  // Query 30 stations before, inside, between, and after all three turns.
+  const lastTurn: IAutoMovieViewJointedPath.ITurn =
+    rawTurns[rawTurns.length - 1]!;
+  const maxStation: number = lastTurn.start + 2 * lastTurn.half + 10;
+  for (let i: number = 0; i < 30; ++i) {
+    const s: number = (maxStation * i) / 29;
+    const frame: IAutoMovieLoftSectionFrame = axis.at(s);
+    const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet!(s);
+    assert.ok(jet !== null);
+    assert.deepEqual(jet.value.origin, frame.origin);
+    assert.deepEqual(jet.value.u, frame.u);
+    assert.deepEqual(jet.value.v, frame.v);
+  }
+  assert.equal(turnReads, preparedTurnReads);
+  assert.equal(vectorReads, preparedVectorReads);
+
+  // Verify the final frame lands on the last waypoint along +X.
+  const endStation: number =
+    lastTurn.start + 2 * lastTurn.half + 12 - lastTurn.setback;
+  const endFrame: IAutoMovieLoftSectionFrame = axis.at(endStation);
+  assert.ok(near(endFrame.origin, [22, 12, 14], 1e-8));
+  assert.ok(near(axis.jet!(endStation)!.first.origin, [1, 0, 0], 1e-12));
 });

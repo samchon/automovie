@@ -72,7 +72,7 @@ export function prepareReliefJet1Station(
       if ("relief" in entry) {
         preparedEntry = entry;
         relief = entry.relief;
-        const offset: number = wrap(t - relief.phases.start);
+        const offset: number = wrap(t - entry.phaseStart);
         if (offset >= entry.span) continue;
         const vCoord: number = (offset / entry.span) * (relief.columns - 3);
         const [iv, wv, dv] = basis(vCoord, relief.columns);
@@ -190,11 +190,38 @@ export function prepareReliefJet1Station(
         applyReliefBearingDisplacement1(value, e, es, et, h0, h1, h2);
         continue;
       }
-      const [e, e1]: [
-        AutoMovieVector3Tuple,
-        AutoMovieVector3Tuple,
-        AutoMovieVector3Tuple,
-      ] = direction(relief, t);
+      let e: AutoMovieVector3Tuple;
+      let e1: AutoMovieVector3Tuple;
+      if (preparedEntry !== null) {
+        const a: AutoMovieVector3Tuple = relief.axis;
+        if (relief.turn === undefined) {
+          e = a;
+          e1 = [0, 0, 0];
+        } else {
+          const b: AutoMovieVector3Tuple = relief.turn;
+          const x: number = t - preparedEntry.phaseCenter;
+          const c: number = Math.cos(x);
+          const sn: number = Math.sin(x);
+          e = [
+            c * a[0] + sn * b[0],
+            c * a[1] + sn * b[1],
+            c * a[2] + sn * b[2],
+          ];
+          e1 = [
+            c * b[0] - sn * a[0],
+            c * b[1] - sn * a[1],
+            c * b[2] - sn * a[2],
+          ];
+        }
+      } else {
+        const [dir0, dir1]: [
+          AutoMovieVector3Tuple,
+          AutoMovieVector3Tuple,
+          AutoMovieVector3Tuple,
+        ] = direction(relief, t);
+        e = dir0;
+        e1 = dir1;
+      }
       applyReliefDirectionDisplacement1(value, e, e1, h0, h1, h2);
     }
     if (value !== null) {

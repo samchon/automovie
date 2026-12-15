@@ -18,14 +18,17 @@ export function prepareReliefStationEntries(
   const active: (IPreparedReliefStationEntry | IAutoMovieLoftRelief)[] = [];
   for (let i: number = 0; i < reliefs.length; ++i) {
     const relief: IAutoMovieLoftRelief = reliefs[i]!;
-    const s0: number = relief.stations.start;
-    const s1: number = relief.stations.end;
+    const stations: IAutoMovieLoftRelief["stations"] = relief.stations;
+    const s0: number = stations.start;
+    const s1: number = stations.end;
     if (s <= s0 || s >= s1) continue;
     if (relief.shift !== undefined) {
       active.push(relief);
       continue;
     }
+    const phaseStart: number = relief.phases.start;
     const span: number = width(relief);
+    const phaseCenter: number = phaseStart + span / 2;
     const su: number = (relief.rows - 3) / (s1 - s0);
     const sv: number = (relief.columns - 3) / span;
     const [iu, wu, du, eu] = second(
@@ -49,7 +52,19 @@ export function prepareReliefStationEntries(
         ];
       }
     }
-    active.push({ relief, span, su, sv, iu, wu, du, eu, bearingCross });
+    active.push({
+      relief,
+      phaseStart,
+      span,
+      phaseCenter,
+      su,
+      sv,
+      iu,
+      wu,
+      du,
+      eu,
+      bearingCross,
+    });
   }
   return active;
 }

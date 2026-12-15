@@ -15,6 +15,19 @@ import { integrate } from "./integrate";
 
 const smoothstep: (ratio: number) => number = prepareMinimumJerk().share;
 
+interface IPreparedJointedTurn {
+  readonly turn: IAutoMovieViewJointedPath.ITurn;
+  readonly full: number;
+  readonly startPoint: AutoMovieVector3Tuple;
+  readonly startU: AutoMovieVector3Tuple;
+  readonly startTangent: AutoMovieVector3Tuple;
+  readonly endAt: number;
+  readonly endPoint: AutoMovieVector3Tuple;
+  readonly endU: AutoMovieVector3Tuple;
+  readonly endTangent: AutoMovieVector3Tuple;
+  readonly endV: AutoMovieVector3Tuple;
+}
+
 /** Evaluate an admitted path from its first origin, tangent and chart axis. */
 export function create(
   origin: AutoMovieVector3Tuple,
@@ -22,49 +35,219 @@ export function create(
   first: AutoMovieVector3Tuple,
   turns: readonly IAutoMovieViewJointedPath.ITurn[],
 ): IAutoMovieViewAxis.IAxis {
-  function read(station: number): ISample {
-    let point: AutoMovieVector3Tuple = [...origin];
-    let u: AutoMovieVector3Tuple = first;
-    let tangent: AutoMovieVector3Tuple = direction;
-    let at: number = 0;
-    let active: IAutoMovieViewJointedPath.ITurn | undefined;
-    let offset: number = 0;
-    let inside: boolean = false;
-    for (const turn of turns) {
-      if (station <= turn.start) break;
-      point = AutoMovieCoreSolidVector.add(point, AutoMovieCoreSolidVector.scale(tangent, turn.start - at));
-      at = turn.start;
-      const share: number = Math.min(2 * turn.half, station - at);
-      if (turn.angle > 0) {
-        point = AutoMovieCoreSolidVector.add(point, integrate(tangent, turn, share));
-        const x: number = share / (2 * turn.half);
-        const angle: number = turn.angle * smoothstep(x);
-        u = AutoMovieCoreSolidVector.rotate(u, turn.axis, angle);
-        tangent = AutoMovieCoreSolidVector.rotate(tangent, turn.axis, angle);
-        if (share < 2 * turn.half) {
-          inside = true;
-          active = turn;
-          offset = x;
-        }
-      } else point = AutoMovieCoreSolidVector.add(point, AutoMovieCoreSolidVector.scale(tangent, share));
-      at += share;
-      if (share < 2 * turn.half) break;
+  const origin0: AutoMovieVector3Tuple = [origin[0], origin[1], origin[2]];
+  const direction0: AutoMovieVector3Tuple = [
+    direction[0],
+    direction[1],
+    direction[2],
+  ];
+  const first0: AutoMovieVector3Tuple = [first[0], first[1], first[2]];
+  const v0: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+    first0,
+    direction0,
+  );
+
+  const prepared: IPreparedJointedTurn[] = [];
+  let point: AutoMovieVector3Tuple = origin0;
+  let u: AutoMovieVector3Tuple = first0;
+  let tangent: AutoMovieVector3Tuple = direction0;
+  let at: number = 0;
+  let monotonic: boolean = true;
+  let previousEnd: number = -Infinity;
+  for (let i: number = 0; i < turns.length; ++i) {
+    const raw: IAutoMovieViewJointedPath.ITurn = turns[i]!;
+    const turn: IAutoMovieViewJointedPath.ITurn = {
+      centre: raw.centre,
+      start: raw.start,
+      half: raw.half,
+      angle: raw.angle,
+      axis: [raw.axis[0], raw.axis[1], raw.axis[2]],
+      setback: raw.setback,
+    };
+    const full: number = 2 * turn.half;
+    if (turn.start < previousEnd) monotonic = false;
+    const startPoint: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+      point,
+      AutoMovieCoreSolidVector.scale(tangent, turn.start - at),
+    );
+    const startU: AutoMovieVector3Tuple = u;
+    const startTangent: AutoMovieVector3Tuple = tangent;
+    let endPoint: AutoMovieVector3Tuple;
+    let endU: AutoMovieVector3Tuple;
+    let endTangent: AutoMovieVector3Tuple;
+    if (turn.angle > 0) {
+      endPoint = AutoMovieCoreSolidVector.add(
+        startPoint,
+        integrate(startTangent, turn, full),
+      );
+      const x: number = full / full;
+      const angle: number = turn.angle * smoothstep(x);
+      endU = AutoMovieCoreSolidVector.rotate(startU, turn.axis, angle);
+      endTangent = AutoMovieCoreSolidVector.rotate(
+        startTangent,
+        turn.axis,
+        angle,
+      );
+    } else {
+      endPoint = AutoMovieCoreSolidVector.add(
+        startPoint,
+        AutoMovieCoreSolidVector.scale(startTangent, full),
+      );
+      endU = startU;
+      endTangent = startTangent;
     }
-    const v: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(u, tangent);
+    const endAt: number = turn.start + full;
+    const endV: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+      endU,
+      endTangent,
+    );
+    prepared.push({
+      turn,
+      full,
+      startPoint,
+      startU,
+      startTangent,
+      endAt,
+      endPoint,
+      endU,
+      endTangent,
+      endV,
+    });
+    point = endPoint;
+    u = endU;
+    tangent = endTangent;
+    at = endAt;
+    previousEnd = endAt;
+  }
+
+  function read(station: number): ISample {
+    const count: number = prepared.length;
+    if (count === 0)
+      return {
+        value: {
+          origin: AutoMovieCoreSolidVector.add(
+            origin0,
+            AutoMovieCoreSolidVector.scale(direction0, station),
+          ),
+          u: [first0[0], first0[1], first0[2]],
+          v: [v0[0], v0[1], v0[2]],
+        },
+        tangent: direction0,
+        active: undefined,
+        offset: 0,
+      };
+
+    let matched: number = -1;
+    if (monotonic) {
+      if (station > prepared[0]!.turn.start) {
+        let lo: number = 0;
+        let hi: number = count - 1;
+        while (lo < hi) {
+          const mid: number = (lo + hi + 1) >> 1;
+          if (station > prepared[mid]!.turn.start) lo = mid;
+          else hi = mid - 1;
+        }
+        matched = lo;
+      }
+    } else {
+      for (let i: number = 0; i < count; ++i) {
+        const entry: IPreparedJointedTurn = prepared[i]!;
+        if (station <= entry.turn.start) break;
+        matched = i;
+        if (station - entry.turn.start < entry.full) break;
+      }
+    }
+
+    if (matched < 0)
+      return {
+        value: {
+          origin: AutoMovieCoreSolidVector.add(
+            origin0,
+            AutoMovieCoreSolidVector.scale(direction0, station),
+          ),
+          u: [first0[0], first0[1], first0[2]],
+          v: [v0[0], v0[1], v0[2]],
+        },
+        tangent: direction0,
+        active: undefined,
+        offset: 0,
+      };
+
+    const entry: IPreparedJointedTurn = prepared[matched]!;
+    const turn: IAutoMovieViewJointedPath.ITurn = entry.turn;
+    const share: number = Math.min(entry.full, station - turn.start);
+    if (share < entry.full) {
+      if (turn.angle > 0) {
+        const atPoint: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+          entry.startPoint,
+          integrate(entry.startTangent, turn, share),
+        );
+        const x: number = share / entry.full;
+        const angle: number = turn.angle * smoothstep(x);
+        const curU: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.rotate(
+          entry.startU,
+          turn.axis,
+          angle,
+        );
+        const curTangent: AutoMovieVector3Tuple =
+          AutoMovieCoreSolidVector.rotate(entry.startTangent, turn.axis, angle);
+        const curV: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+          curU,
+          curTangent,
+        );
+        return {
+          value: {
+            origin: atPoint,
+            u: [curU[0], curU[1], curU[2]],
+            v: curV,
+          },
+          tangent: curTangent,
+          active: turn,
+          offset: x,
+        };
+      }
+      const midPoint: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.add(
+        entry.startPoint,
+        AutoMovieCoreSolidVector.scale(entry.startTangent, share),
+      );
+      const midAt: number = turn.start + share;
+      const curV: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+        entry.startU,
+        entry.startTangent,
+      );
+      return {
+        value: {
+          origin: AutoMovieCoreSolidVector.add(
+            midPoint,
+            AutoMovieCoreSolidVector.scale(
+              entry.startTangent,
+              station - midAt,
+            ),
+          ),
+          u: [entry.startU[0], entry.startU[1], entry.startU[2]],
+          v: curV,
+        },
+        tangent: entry.startTangent,
+        active: undefined,
+        offset: 0,
+      };
+    }
+
     return {
       value: {
-        origin: inside
-          ? point
-          : AutoMovieCoreSolidVector.add(
-              point,
-              AutoMovieCoreSolidVector.scale(tangent, station - at),
-            ),
-        u: [...u],
-        v,
+        origin: AutoMovieCoreSolidVector.add(
+          entry.endPoint,
+          AutoMovieCoreSolidVector.scale(
+            entry.endTangent,
+            station - entry.endAt,
+          ),
+        ),
+        u: [entry.endU[0], entry.endU[1], entry.endU[2]],
+        v: [entry.endV[0], entry.endV[1], entry.endV[2]],
       },
-      tangent,
-      active,
-      offset,
+      tangent: entry.endTangent,
+      active: undefined,
+      offset: 0,
     };
   }
   return {

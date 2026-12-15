@@ -67,6 +67,15 @@ export function solidBlendChainOf(
       2 * Math.PI,
     );
   }
+  const hostWidths: number[] = new Array<number>(count);
+  const partWidths: (number | null)[] = new Array<number | null>(count);
+  for (let k: number = 0; k < count; ++k) {
+    const w: ReturnType<IAutoMovieSolidJoin.IJoin["widths"]> = join.widths(
+      seed + (2 * Math.PI * k) / count,
+    );
+    hostWidths[k] = w.host;
+    partWidths[k] = w.part;
+  }
   return {
     chain,
     length: L,
@@ -108,14 +117,8 @@ export function solidBlendChainOf(
       ],
     ),
     widths: {
-      host: columns.map(
-        (_: IAutoMovieSolidJoin.IColumn, k: number): number =>
-          join.widths(seed + (2 * Math.PI * k) / count).host,
-      ),
-      part: columns.map(
-        (_: IAutoMovieSolidJoin.IColumn, k: number): number | null =>
-          join.widths(seed + (2 * Math.PI * k) / count).part,
-      ),
+      host: hostWidths,
+      part: partWidths,
     },
     parameter: join.curve.parameter.kind,
     sigma: r0.rail.sigma > 0 ? 1 : -1,
