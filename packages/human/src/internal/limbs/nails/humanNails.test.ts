@@ -5,13 +5,11 @@ import type {
   IAutoMovieHumanNail,
   IAutoMovieHumanNailPlate,
   IAutoMovieHumanSegmentFrame,
-  IAutoMovieViewLoft,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
-import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
 import { humanConicLoftResolver } from "../../conic/conic-loft/humanConicLoftResolver";
 import { humanConicSectionBilateral } from "../../conic/conic-section/humanConicSectionBilateral";
 import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
@@ -902,7 +900,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     );
   });
 
-  test("buildHumanDigitNail reuses optional resolver or compatible pre-nail skinLoft bit-identically and falls back on incompatible lofts", (): void => {
+  test("buildHumanDigitNail reuses optional memoized section resolver bit-identically with cache hits", (): void => {
     const shoulder: number = Math.SQRT2 - 1;
     const family: IAutoMovieHumanConicLoft.IFamily = {
       name: "synthetic.ray",
@@ -965,84 +963,69 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       digitParams,
     );
 
-    // 1. Optional memoized resolver produces bit-identical nail while recording resolver hits.
+    // 1. Fresh memoized resolver populates shared section cache and matches canonical bit-identically.
     const resolver: IHumanConicLoftResolver = humanConicLoftResolver(family);
-    const withResolver: IHumanDigitNailResult = buildHumanDigitNail(
+    const firstWithResolver: IHumanDigitNailResult = buildHumanDigitNail(
       family,
       frames,
       digitParams,
       resolver,
     );
     assert.ok(resolver.reads > 0);
-    assert.strictEqual(withResolver.nail.readings.roll, canonical.nail.readings.roll);
-    assert.strictEqual(withResolver.nail.readings.pitch, canonical.nail.readings.pitch);
-    assert.deepStrictEqual(withResolver.nail.bed.heights, canonical.nail.bed.heights);
+    assert.strictEqual(
+      firstWithResolver.nail.readings.roll,
+      canonical.nail.readings.roll,
+    );
+    assert.strictEqual(
+      firstWithResolver.nail.readings.pitch,
+      canonical.nail.readings.pitch,
+    );
+    assert.deepStrictEqual(
+      firstWithResolver.nail.bed.heights,
+      canonical.nail.bed.heights,
+    );
+    assert.deepStrictEqual(
+      firstWithResolver.nail.strip.heights,
+      canonical.nail.strip.heights,
+    );
+    assert.deepStrictEqual(
+      firstWithResolver.nail.plate.values,
+      canonical.nail.plate.values,
+    );
 
-    // 2. Compatible pre-nail identical skinLoft reuses the chain bit-identically without resolver reads.
-    const count: number = Math.ceil(18 - 0) + 1;
-    const requestedStations: number[] = Array.from(
-      { length: count },
-      (_: unknown, i: number): number => (18 * i) / (count - 1),
-    );
-    const compatibleLoft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
-      family,
-      requestedStations,
-      resolver,
-    );
-    const readsBeforeLoftReuse: number = resolver.reads;
-    const withCompatibleLoft: IHumanDigitNailResult = buildHumanDigitNail(
+    // 2. Reusing the populated resolver hits every previously resolved station with zero drift.
+    const readsAfterFirst: number = resolver.reads;
+    const hitsAfterFirst: number = resolver.hits;
+    const secondWithResolver: IHumanDigitNailResult = buildHumanDigitNail(
       family,
       frames,
       digitParams,
       resolver,
-      compatibleLoft,
     );
-    assert.strictEqual(resolver.reads, readsBeforeLoftReuse);
+    assert.ok(resolver.reads > readsAfterFirst);
     assert.strictEqual(
-      withCompatibleLoft.nail.readings.roll,
+      resolver.hits - hitsAfterFirst,
+      resolver.reads - readsAfterFirst,
+    );
+    assert.strictEqual(
+      secondWithResolver.nail.readings.roll,
       canonical.nail.readings.roll,
     );
-    assert.strictEqual(
-      withCompatibleLoft.nail.readings.pitch,
-      canonical.nail.readings.pitch,
-    );
     assert.deepStrictEqual(
-      withCompatibleLoft.nail.bed.heights,
+      secondWithResolver.nail.bed.heights,
       canonical.nail.bed.heights,
     );
 
-    // 3. Incompatible lofts (wrong name, attached nail-bed relief, mismatched stations, or diagnostics)
-    // must fall back cleanly to canonical humanConicLoftCreate.
-    const wrongNameLoft: IAutoMovieViewLoft.IResult = {
-      ...compatibleLoft,
-      chain:
-        compatibleLoft.chain === null
-          ? null
-          : { ...compatibleLoft.chain, name: "other.ray" },
-    };
-    const relievedLoft: IAutoMovieViewLoft.IResult = {
-      ...compatibleLoft,
-      chain:
-        compatibleLoft.chain === null
-          ? null
-          : { ...compatibleLoft.chain, reliefs: [canonical.nail.bed] },
-    };
-    const differentStationsLoft: IAutoMovieViewLoft.IResult =
-      humanConicLoftCreate(family, [2, 10, 18]);
-    for (const badLoft of [wrongNameLoft, relievedLoft, differentStationsLoft]) {
-      const readsBeforeFallback: number = resolver.reads;
-      const fallbackResult: IHumanDigitNailResult = buildHumanDigitNail(
-        family,
-        frames,
-        digitParams,
-        resolver,
-        badLoft,
-      );
-      assert.ok(resolver.reads > readsBeforeFallback);
-      assert.deepStrictEqual(
-        fallbackResult.nail.bed.heights,
-        canonical.nail.bed.heights,
-      );
-    }
+    // 3. Bedded family preserves the exact resolver inputs (knots, values, layout, curvatureMatch)
+    // by reference equality so downstream leaf construction can safely share the same resolver.
+    const beddedFamily: IAutoMovieHumanConicLoft.IFamily = applyHumanNailBed(
+      family,
+      firstWithResolver.nail,
+      false,
+    );
+    assert.strictEqual(beddedFamily.knots, family.knots);
+    assert.strictEqual(beddedFamily.values, family.values);
+    assert.strictEqual(beddedFamily.layout, family.layout);
+    assert.strictEqual(beddedFamily.curvatureMatch, family.curvatureMatch);
   });
 });
