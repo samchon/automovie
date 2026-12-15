@@ -7,23 +7,31 @@ import {
   AutoMovieCoreRigidTransform,
 } from "@automovie/core";
 import type {
+  AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieFitDigitToTarget,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
+  IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
+import { readHumanArmObstacleBones } from "../arm-clearance/obstacles/readHumanArmObstacleBones";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 
-/** Refine a hand's point contact with its wrist free to turn. */
+/**
+ * Refine a hand's point contact with its wrist free to turn. An optional
+ * anchor carries the world contact just measured on this same goal.
+ */
 export function prepareFitHumanLimbKeyContact(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
@@ -32,60 +40,95 @@ export function prepareFitHumanLimbKeyContact(
   goal: IAutoMovieHumanLimbGoal,
   placed: readonly AutoMovieHumanSide[],
   pointTolerance?: number,
+  anchor?: IAutoMovieVector3,
 ) => IAutoMovieSeededChainFit {
-  const limb = `${side}Arm` as const;
-  const chain = body.chains[limb]!.chain;
-  const bones = [chain.upper, chain.lower, chain.effector];
+  const limb: AutoMovieHumanLimb = `${side}Arm`;
+  const chain: IAutoMoviePlantChain = body.chains[limb]!.chain;
+  const bones: AutoMovieHumanoidBone[] = [chain.upper, chain.lower, chain.effector];
+  const joints: ReadonlySet<AutoMovieHumanoidBone> = new Set(bones);
   const readSeed: ReturnType<typeof prepareReadHumanLimbSeed> =
     prepareReadHumanLimbSeed(body, limb);
   const elbow: number = AutoMovieCoreBoneIndex[chain.lower];
   const wrist: number = AutoMovieCoreBoneIndex[chain.effector];
-  const room = prepareHumanArmOvershoot(body, side);
-  return (fitted, goal, placed, pointTolerance): IAutoMovieSeededChainFit => {
-    if (goal.contact === undefined || goal.rotation === undefined) return fitted;
-    const frame: IAutoMovieRigidTransform = {
-      position: goal.point,
-      rotation: goal.rotation,
-    };
-    const target: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(frame)(
-      goal.contact,
-    );
-    const contact: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitToTarget> =
-      AutoMovieCoreKinematics.prepareFitDigitToTarget({
+  const room: ReturnType<typeof prepareHumanArmOvershoot> = prepareHumanArmOvershoot(body, side);
+  interface IPlacement {
+    read: ReturnType<typeof preparePoseBones>;
+    obstacles: ReturnType<typeof prepareHumanArmObstacles>;
+  }
+  const placements: Map<readonly AutoMovieHumanoidBone[], IPlacement> = new Map();
+  interface ISocket {
+    point: IAutoMovieVector3;
+    tolerance: number | undefined;
+    fit: ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitToTarget>;
+  }
+  // Bind the anatomy and material point only. The core reader takes a new
+  // pose and target for each descent and owns scratch during that call.
+  let available: ISocket | undefined;
+  function prepareSocket(point: IAutoMovieVector3, pointTolerance?: number): ISocket {
+    const local: IAutoMovieVector3 = { x: point.x, y: point.y, z: point.z };
+    return {
+      point: local,
+      tolerance: pointTolerance,
+      fit: AutoMovieCoreKinematics.prepareFitDigitToTarget({
         skeleton: body.skeleton,
-        topology: body.topology,
         rig: body.poseResolution,
         bones,
         ...(pointTolerance === undefined ? {} : { pointTolerance }),
         effector: {
           bone: chain.effector,
-          point: goal.contact,
+          point: local,
           normal: { x: 0, y: -1, z: 0 },
         },
         jointAxes: AutoMovieCoreHumanoidJointAxes,
         restFrames: AutoMovieCoreHumanoidRestFrame,
-      });
+      }),
+    };
+  }
+  return (
+    fitted: IAutoMovieSeededChainFit,
+    goal: IAutoMovieHumanLimbGoal,
+    placed: readonly AutoMovieHumanSide[],
+    pointTolerance?: number,
+    anchor?: IAutoMovieVector3,
+  ): IAutoMovieSeededChainFit => {
+    if (goal.contact === undefined || goal.rotation === undefined) return fitted;
+    const point: IAutoMovieVector3 = goal.contact;
+    const target: IAutoMovieVector3 = anchor ?? AutoMovieCoreRigidTransform.preparePoint({
+      position: goal.point,
+      rotation: goal.rotation,
+    })(point);
+    const socket: ISocket = available !== undefined &&
+      Object.is(available.point.x, point.x) &&
+      Object.is(available.point.y, point.y) &&
+      Object.is(available.point.z, point.z) &&
+      Object.is(available.tolerance, pointTolerance)
+      ? available : prepareSocket(point, pointTolerance);
     // The hinged wrist fit can lose the contact if the preferred hand turn
     // has no reachable wrist. Prioritize the actual hand point over its turn.
-    const closed: IAutoMovieFitDigitToTarget.IResult = contact(
-      fitted.pose,
-      target,
-    );
+    available = undefined;
+    const closed: IAutoMovieFitDigitToTarget.IResult = socket.fit(fitted.pose, target);
+    available = socket;
     if (closed.residual > (pointTolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT)) return fitted;
-    const joints = new Set(bones);
     const candidate: IAutoMoviePose = {
       ...fitted.pose,
       joints: [
-        ...fitted.pose.joints.filter(({ bone }) => !joints.has(bone)),
+        ...fitted.pose.joints.filter(({ bone }: IAutoMovieJointPose): boolean => !joints.has(bone)),
         ...closed.joints,
       ],
     };
-    const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-      candidate,
-    );
-    const obstacles: ReturnType<typeof prepareHumanArmObstacles> =
-      prepareHumanArmObstacles(body, placed);
-    const blockage: number = room(obstacles(shown), undefined, goal.bend)(
+    // The four obstacle subsets are canonical. The elbow and wrist also
+    // need displayed frames even when this arm is absent from the subset.
+    const names: readonly AutoMovieHumanoidBone[] = readHumanArmObstacleBones(placed);
+    let placement: IPlacement | undefined = placements.get(names);
+    if (placement === undefined) {
+      placement = {
+        read: preparePoseBones(body, [...new Set([...names, chain.lower, chain.effector])]),
+        obstacles: prepareHumanArmObstacles(body, placed),
+      };
+      placements.set(names, placement);
+    }
+    const shown: IAutoMovieResolvedBones = placement.read(candidate);
+    const blockage: number = room(placement.obstacles(shown), undefined, goal.bend)(
       shown[elbow]!.worldPosition,
       shown[wrist]!.worldPosition,
     );

@@ -248,7 +248,8 @@ export function prepareFitHumanLimbKey(
         );
         if (AutoMovieCoreVector3.distance(anchor, actual) >
             (key.contactTolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT)) {
-          props.work?.({
+          const report: IHumanLimbTrackKeys["work"] = props.work;
+          report?.call(props, {
             kind: "fit",
             operation: "prepareFitHumanLimbKeyContact",
             command,
@@ -258,6 +259,9 @@ export function prepareFitHumanLimbKey(
             goal,
             key.placed ?? [],
             key.contactTolerance,
+            // A reporter can change the caller's goal. Read the target
+            // again across that boundary, otherwise use the measured point.
+            report === undefined ? anchor : undefined,
           );
           if (candidate !== fitted) {
             fitted = candidate;
