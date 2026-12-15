@@ -628,7 +628,9 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
         },
       });
 
-    // 1. Neutral identity: passing zero nativeFields reproduces neutral bit-identically.
+    // 1. Neutral identity: passing zero nativeFields or the unchanged
+    // baseFrames reference reproduces neutral bit-identically and reuses
+    // cached neutral skeleton transforms.
     const neutralFrame: IHumanParametricShapeFrame = session.evaluate({
       nativeFields: zero,
     });
@@ -637,6 +639,15 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       assert.equal(Object.is(neutralFrame.positions[i], masterPositions[i]), true);
       assert.equal(Object.is(neutralFrame.normals[i], masterNormals[i]), true);
     }
+    const sameSkeletonFrame: IHumanParametricShapeFrame = session.evaluate({
+      skeletonFrames: original.frames,
+    });
+    assert.equal(sameSkeletonFrame.identity, true);
+    assert.strictEqual(
+      sameSkeletonFrame.restTransforms,
+      neutralFrame.restTransforms,
+    );
+    assert.strictEqual(sameSkeletonFrame.restFrames, neutralFrame.restFrames);
 
     // 2. Extreme anisotropic stature + girth + cranial wall edit.
     const editedFields: IAutoMovieHumanF1NativeLaw.IFields = {

@@ -17,14 +17,20 @@ export function evaluateSparseMorphNormal(
   if (offsets === null || entries === null) return target;
   const start: number = offsets[vertexIndex]!;
   const end: number = offsets[vertexIndex + 1]!;
+  let dx: number = 0;
+  let dy: number = 0;
+  let dz: number = 0;
   for (let e: number = start; e < end; ++e) {
     const src: number = e * 4;
     const t: number = Math.round(THREE.DataUtils.fromHalfFloat(entries[src + 3]!));
     const weight: number = influences[t] ?? 0;
     if (weight === 0) continue;
-    target.x += weight * THREE.DataUtils.fromHalfFloat(entries[src]!);
-    target.y += weight * THREE.DataUtils.fromHalfFloat(entries[src + 1]!);
-    target.z += weight * THREE.DataUtils.fromHalfFloat(entries[src + 2]!);
+    dx += weight * THREE.DataUtils.fromHalfFloat(entries[src]!);
+    dy += weight * THREE.DataUtils.fromHalfFloat(entries[src + 1]!);
+    dz += weight * THREE.DataUtils.fromHalfFloat(entries[src + 2]!);
   }
+  target.x += dx;
+  target.y += dy;
+  target.z += dz;
   return target;
 }

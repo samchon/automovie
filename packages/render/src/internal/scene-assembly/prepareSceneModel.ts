@@ -58,6 +58,7 @@ import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { carriesVisemeTargets } from "./carriesVisemeTargets";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
+import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
 import { placeUndrawnModelPart } from "./placeUndrawnModelPart";
 import { prepareApplyShape } from "./prepareApplyShape";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
@@ -127,6 +128,13 @@ export function prepareSceneModel(
       let geo: THREE.BufferGeometry = built.value;
       const geoIndex: number = sharedGeometries.length;
       sharedGeometries.push(geo);
+      if (skin !== null || partSkin !== undefined)
+        normalizeGeometrySkinWeights(
+          geo,
+          drawnGeometry.type === "mesh"
+            ? (drawnGeometry.mesh.skin ?? drawnGeometry.mesh.partSkin)?.weights
+            : null,
+        );
       const regions: IPreparedRegionTemplate[] = pieces
         .slice(1)
         .map((piece: IAutoMovieMesh): IPreparedRegionTemplate => {
@@ -135,6 +143,7 @@ export function prepareSceneModel(
             mesh: piece,
           }).value!;
           sharedGeometries.push(geometry);
+          normalizeGeometrySkinWeights(geometry, piece.skin?.weights);
           morphBytes += readSparseMorphLayout(geometry)?.bytes ?? 0;
           return { geometry, driven: listDrivenMorphTargets(piece.targets) };
         });

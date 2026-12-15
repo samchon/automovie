@@ -184,7 +184,11 @@ export function prepareHumanParametricShape(
       | ReadonlyMap<string, IAutoMovieHumanSegmentFrame>
       | undefined;
     if (request.skeletonFrames !== undefined) {
-      explicitFrames = request.skeletonFrames;
+      explicitFrames =
+        skeletonConfig !== undefined &&
+        request.skeletonFrames === skeletonConfig.baseFrames
+          ? undefined
+          : request.skeletonFrames;
     } else if (adaptedNative !== null) {
       explicitFrames = adaptedNative.skeletonIdentity
         ? undefined

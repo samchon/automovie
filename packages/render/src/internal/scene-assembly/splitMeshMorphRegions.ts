@@ -178,8 +178,9 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
       kept.sort((a: number, b: number): number => a - b);
       for (let i: number = 0; i < keptCount; ++i) local[kept[i]!] = i;
     }
+    // Reserve 0xFFFF for WebGL2 PRIMITIVE_RESTART_FIXED_INDEX (matches Three.js arrayNeedsUint32).
     const pieceIndices: Uint16Array | Uint32Array | number[] = typedIndices
-      ? keptCount <= 65536
+      ? keptCount <= 65535
         ? new Uint16Array(3 * triangleSpan)
         : new Uint32Array(3 * triangleSpan)
       : new Array<number>(3 * triangleSpan);

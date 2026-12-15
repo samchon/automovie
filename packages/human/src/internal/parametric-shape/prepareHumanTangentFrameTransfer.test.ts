@@ -652,4 +652,41 @@ describe("prepareHumanTangentFrameTransfer (#5154)", () => {
     assert.ok(Math.abs(hugeOut.positions[1]! - -0.02 * 10) < 1e-5);
     assert.ok(Math.abs(hugeOut.positions[2]! - 0.005 * 10) < 1e-5);
   });
+
+  test("rejects mismatched target.normals length on both dense and sparse targets", () => {
+    const patch = buildCurvedPatch(3, 3, 0.1);
+    assert.throws(
+      () =>
+        prepareHumanTangentFrameTransfer({
+          positions: patch.positions,
+          normals: patch.normals,
+          indices: patch.indices,
+          targets: [
+            {
+              name: "badDenseNormals",
+              positions: new Float32Array(patch.positions.length),
+              normals: new Float32Array(3),
+            },
+          ],
+        }),
+      /dense target "badDenseNormals" normal length mismatch/,
+    );
+    assert.throws(
+      () =>
+        prepareHumanTangentFrameTransfer({
+          positions: patch.positions,
+          normals: patch.normals,
+          indices: patch.indices,
+          targets: [
+            {
+              name: "badSparseNormals",
+              indices: [0, 1],
+              positions: [0, 0, 0, 0, 0, 0],
+              normals: [0, 0, 0],
+            },
+          ],
+        }),
+      /sparse target "badSparseNormals" normal length mismatch/,
+    );
+  });
 });

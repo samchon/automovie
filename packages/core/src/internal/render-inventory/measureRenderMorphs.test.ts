@@ -372,7 +372,7 @@ describe("measureRenderMorphs", (): void => {
     );
   });
 
-  test("keeps a 60k-vertex sparse-morph F1-LOD workload well below the 15 MiB VRAM budget", (): void => {
+  test("keeps a 60k-vertex sparse-morph master-LOD workload well below the 15 MiB VRAM budget", (): void => {
     const vertexCount: number = 60000;
     const positions: Float32Array = new Float32Array(vertexCount * 3);
     // 93 sparse facial targets (~500 verts each, 12 with normal deltas) + 20 body correctives (~800 verts each).
@@ -419,7 +419,7 @@ describe("measureRenderMorphs", (): void => {
       configurable: true,
     });
     const model: IAutoMovieModel = {
-      id: "lod-f1",
+      id: "lod-60k",
       name: null,
       origin: "generated",
       asset: null,

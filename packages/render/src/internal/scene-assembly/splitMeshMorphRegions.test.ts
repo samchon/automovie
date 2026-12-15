@@ -543,4 +543,58 @@ describe("splitMeshMorphRegions", (): void => {
       }
     }
   });
+
+  test("upgrades typed piece indices to Uint32Array at 65536 vertices to avoid WebGL2 primitive restart 0xFFFF", (): void => {
+    const vertexCount: number = 65539;
+    const positions: Float32Array = new Float32Array(vertexCount * 3);
+    const normals: Float32Array = new Float32Array(vertexCount * 3);
+    for (let v: number = 0; v < vertexCount; ++v) {
+      positions[3 * v] = v * 0.001;
+      normals[3 * v + 2] = 1;
+    }
+    // 65536 unique vertices in static triangles (0..65535) plus 1 morphed triangle (65536..65538).
+    const staticTriangles: number = 65534;
+    const indices: Uint32Array = new Uint32Array((staticTriangles + 1) * 3);
+    for (let t: number = 0; t < staticTriangles; ++t) {
+      indices[3 * t] = 0;
+      indices[3 * t + 1] = t + 1;
+      indices[3 * t + 2] = t + 2;
+    }
+    const morphBase: number = staticTriangles * 3;
+    indices[morphBase] = 65536;
+    indices[morphBase + 1] = 65537;
+    indices[morphBase + 2] = 65538;
+
+    const mesh: IAutoMovieMesh = {
+      positions: [],
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: null,
+      targets: [
+        {
+          name: "tip",
+          indices: new Uint32Array([65536]),
+          positions: new Float32Array([0, 0, 0.05]),
+          normals: null,
+        },
+      ],
+    };
+    Object.defineProperty(mesh, Symbol.for("automovie.preparedMeshBuffers"), {
+      value: { positions, normals, indices },
+      enumerable: false,
+      configurable: true,
+    });
+
+    const pieces: IAutoMovieMesh[] = splitMeshMorphRegions(mesh);
+    assert.equal(pieces.length, 2);
+    const staticPieceBuffers = readPreparedMeshBuffers(pieces[0]!)!;
+    const morphPieceBuffers = readPreparedMeshBuffers(pieces[1]!)!;
+    assert.ok(staticPieceBuffers.positions instanceof Float32Array);
+    assert.equal(staticPieceBuffers.positions.length / 3, 65536);
+    assert.ok(staticPieceBuffers.indices instanceof Uint32Array);
+    assert.ok(morphPieceBuffers.positions instanceof Float32Array);
+    assert.equal(morphPieceBuffers.positions.length / 3, 3);
+    assert.ok(morphPieceBuffers.indices instanceof Uint16Array);
+  });
 });

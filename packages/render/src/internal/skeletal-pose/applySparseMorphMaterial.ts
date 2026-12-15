@@ -41,21 +41,23 @@ export function applySparseMorphMaterial(material: THREE.Material): void {
   });
   const previous: THREE.Material["onBeforeRender"] = material.onBeforeRender;
   const stock: boolean = previous === THREE.Material.prototype.onBeforeRender;
-  const hook: THREE.Material["onBeforeRender"] = (
+  const hook: THREE.Material["onBeforeRender"] = function (
+    this: THREE.Material,
     renderer: THREE.WebGLRenderer,
     scene: THREE.Scene,
     camera: THREE.Camera,
     geometry: THREE.BufferGeometry,
     object: THREE.Object3D,
     group: THREE.Group,
-  ): void => {
-    if (!stock) previous.call(material, renderer, scene, camera, geometry, object, group);
+  ): void {
+    if (!stock)
+      previous.call(this, renderer, scene, camera, geometry, object, group);
     const influences: readonly number[] | undefined = isMesh(object)
       ? object.morphTargetInfluences
       : undefined;
     syncSparseMorphUniforms(uniforms, geometry, influences);
-    if (isShaderMaterial(material)) {
-      material.uniformsNeedUpdate = true;
+    if (isShaderMaterial(this)) {
+      this.uniformsNeedUpdate = true;
     } else {
       // Built-in materials skip WebGLUniforms.upload when consecutive draws
       // share material.id; clearing the cached program forces refreshMaterial

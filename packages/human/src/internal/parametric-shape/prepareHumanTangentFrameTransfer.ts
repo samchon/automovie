@@ -71,6 +71,10 @@ export function prepareHumanTangentFrameTransfer(
         throw new Error(
           `tangent-frame dense target "${target.name}" position length mismatch`,
         );
+      if (target.normals !== null && target.normals.length !== 3 * vertexCount)
+        throw new Error(
+          `tangent-frame dense target "${target.name}" normal length mismatch`,
+        );
       for (let v: number = 0; v < vertexCount; ++v) {
         const o: number = 3 * v;
         const dx: number = target.positions[o]!;
@@ -88,6 +92,10 @@ export function prepareHumanTangentFrameTransfer(
       if (target.positions.length !== 3 * indices.length)
         throw new Error(
           `tangent-frame sparse target "${target.name}" position length mismatch`,
+        );
+      if (target.normals !== null && target.normals.length !== 3 * indices.length)
+        throw new Error(
+          `tangent-frame sparse target "${target.name}" normal length mismatch`,
         );
       for (let k: number = 0; k < indices.length; ++k) {
         const v: number = indices[k]!;

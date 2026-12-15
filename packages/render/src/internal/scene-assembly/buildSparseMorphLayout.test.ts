@@ -661,4 +661,78 @@ describe("buildSparseMorphLayout", (): void => {
       clonedMat.dispose();
     }
   });
+
+  test("binds ShaderMaterial hook receiver dynamically on cloned materials and accumulates normal deltas locally", (): void => {
+    const built = buildGeometry({
+      type: "mesh",
+      mesh: {
+        positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+        normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+        uvs: null,
+        indices: [0, 1, 2],
+        skin: null,
+        targets: [
+          {
+            name: "n0",
+            indices: [0],
+            positions: [0, 0, 0.01],
+            normals: [0.25, -0.125, 0],
+          },
+          {
+            name: "n1",
+            indices: [0],
+            positions: [0, 0, 0.02],
+            normals: [-0.125, 0.375, 0.0625],
+          },
+        ],
+      },
+    });
+    assert.ok(built.success);
+    const geo: THREE.BufferGeometry = built.value;
+    const shaderMat: THREE.ShaderMaterial = new THREE.ShaderMaterial({
+      vertexShader: "void main() { gl_Position = vec4(0.0); }",
+      fragmentShader: "void main() { gl_FragColor = vec4(1.0); }",
+    });
+    const receivedThis: THREE.Material[] = [];
+    shaderMat.onBeforeRender = function (this: THREE.Material): void {
+      receivedThis.push(this);
+    };
+    applySparseMorphMaterial(shaderMat);
+    const clonedShader: THREE.ShaderMaterial = shaderMat.clone();
+    clonedShader.onBeforeRender = shaderMat.onBeforeRender;
+    shaderMat.uniformsNeedUpdate = false;
+    clonedShader.uniformsNeedUpdate = false;
+    try {
+      const mesh: THREE.Mesh = new THREE.Mesh(geo, clonedShader);
+      bindSparseMorphTargets(mesh);
+      mesh.morphTargetInfluences![0] = 0.5;
+      mesh.morphTargetInfluences![1] = 0.25;
+      clonedShader.onBeforeRender(
+        {} as THREE.WebGLRenderer,
+        new THREE.Scene(),
+        new THREE.Camera(),
+        geo,
+        mesh,
+        null as unknown as THREE.Group,
+      );
+      assert.equal(clonedShader.uniformsNeedUpdate, true);
+      assert.equal(shaderMat.uniformsNeedUpdate, false);
+      assert.deepEqual(receivedThis, [clonedShader]);
+
+      // Local-delta accumulation matches summing Float16 deltas before adding to base normal.
+      const layout: ISparseMorphLayout = readSparseMorphLayout(geo)!;
+      const out: THREE.Vector3 = new THREE.Vector3(0, 0, 1);
+      evaluateSparseMorphNormal(layout, 0, [0.5, 0.25], out);
+      const expectedDx: number = 0.5 * 0.25 + 0.25 * -0.125;
+      const expectedDy: number = 0.5 * -0.125 + 0.25 * 0.375;
+      const expectedDz: number = 0.25 * 0.0625;
+      assert.equal(out.x, expectedDx);
+      assert.equal(out.y, expectedDy);
+      assert.equal(out.z, 1 + expectedDz);
+    } finally {
+      geo.dispose();
+      shaderMat.dispose();
+      clonedShader.dispose();
+    }
+  });
 });

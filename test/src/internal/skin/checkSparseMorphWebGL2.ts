@@ -29,7 +29,7 @@ import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
  * outline morph paths, post-`applyShape` (`positions` + `morphDeltas` +
  * `restTransforms` and `morphDeltas`-only) GPU readback parity, 1,000-step
  * `renderer.info.memory` leak invariance, and `measureAutoMovieRenderInventory`
- * VRAM agreement up to a 60k-vertex F1-LOD workload (#5149, #5154, #5151 B7).
+ * VRAM agreement up to a 60k-vertex master-LOD workload (#5149, #5154, #5151 B7).
  */
 export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
