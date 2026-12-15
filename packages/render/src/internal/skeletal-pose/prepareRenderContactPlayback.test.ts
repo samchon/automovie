@@ -9,10 +9,11 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderModelInstance } from "../../scene/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderShapeDiagnostics } from "../../scene/IAutoMovieRenderShapeDiagnostics";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
@@ -26,6 +27,7 @@ function createSeparatedContactTubeModel(): {
   readonly model: IAutoMovieModel;
   readonly mesh: IAutoMovieMesh;
   readonly skeleton: IAutoMovieSkeleton;
+  readonly getHrbfReads: () => number;
 } {
   const model: IAutoMovieModel = createMorphRegionTubeModel();
   const geometry: IAutoMovieGeometry = model.parts[0]!.geometry;
@@ -35,12 +37,13 @@ function createSeparatedContactTubeModel(): {
 
   // Place two regions on opposite ends of the 17-ring tube so rest and small
   // bends keep their carried HRBF support boxes strictly separated, while a
-  // deep 150-degree bend brings them into overlap.
+  // deep 170-degree bend brings them into overlap.
   const vertexRegions: number[] = Array.from(
     { length: mesh.positions.length / 3 },
     (_: unknown, i: number): number =>
       i < 16 * 3 ? 0 : i >= 16 * 14 ? 1 : -1,
   );
+  let hrbfReads: number = 0;
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map(
     (r: number): IAutoMovieImplicitRegion => {
       const members: number[] = vertexRegions.flatMap(
@@ -58,7 +61,18 @@ function createSeparatedContactTubeModel(): {
           32,
         );
       assert.ok(field);
-      return field;
+      const rawAlphas: number[] | Float64Array = field.alphas;
+      const countedRegion: IAutoMovieImplicitRegion = {
+        centres: field.centres,
+        betas: field.betas,
+        radius: field.radius,
+        bounds: field.bounds,
+        get alphas(): number[] | Float64Array {
+          hrbfReads += 1;
+          return rawAlphas;
+        },
+      };
+      return countedRegion;
     },
   );
   mesh.contact = {
@@ -68,7 +82,12 @@ function createSeparatedContactTubeModel(): {
     pairs: [[0, 1]],
     clearance: 0.00025,
   };
-  return { model, mesh, skeleton };
+  return {
+    model,
+    mesh,
+    skeleton,
+    getHrbfReads: (): number => hrbfReads,
+  };
 }
 
 describe("skeletal-pose playback optimizations", (): void => {
@@ -119,15 +138,7 @@ describe("skeletal-pose playback optimizations", (): void => {
   });
 
   test("defers prepareRegionIndex and prepareMeshContact until first overlapping pose and skips separated playback frames", (): void => {
-    const { model, skeleton } = createSeparatedContactTubeModel();
-    const regionSpy = vi.spyOn(
-      AutoMovieCoreImplicitSkinning,
-      "prepareRegionIndex",
-    );
-    const contactSpy = vi.spyOn(
-      AutoMovieCoreImplicitSkinning,
-      "prepareMeshContact",
-    );
+    const { model, skeleton, getHrbfReads } = createSeparatedContactTubeModel();
     const neutral: IAutoMoviePose = {
       skeleton: skeleton.id,
       root: null,
@@ -145,11 +156,10 @@ describe("skeletal-pose playback optimizations", (): void => {
     const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
     const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
     try {
-      // Neither prepareSceneModel nor instantiate builds HRBF region indices eagerly.
-      assert.equal(regionSpy.mock.calls.length, 0);
-      assert.equal(contactSpy.mock.calls.length, 0);
+      // Neither prepareSceneModel nor instantiate reads HRBF field weights eagerly.
+      assert.equal(getHrbfReads(), 0);
 
-      // Separated poses (rest and slight non-overlapping bend) run broad-phase only.
+      // Separated poses (rest and 25 slight non-overlapping bends) run broad-phase only.
       const observed: [number, number][] = [];
       const onContact: (ms: number, regions: number, verts: number) => void = (
         _ms: number,
@@ -159,45 +169,55 @@ describe("skeletal-pose playback optimizations", (): void => {
         observed.push([regions, verts]);
       };
       instance.applyPose(neutral, onContact);
-      instance.applyPose(slightBend, onContact);
-      assert.deepEqual(observed, [
-        [0, 0],
-        [0, 0],
-      ]);
-      assert.equal(regionSpy.mock.calls.length, 0);
-      assert.equal(contactSpy.mock.calls.length, 0);
+      for (let i: number = 0; i < 25; ++i)
+        instance.applyPose(slightBend, onContact);
+      assert.equal(observed.length, 26);
+      for (const entry of observed) assert.deepEqual(entry, [0, 0]);
+      assert.equal(getHrbfReads(), 0);
 
-      // Even after an applyShape rest-position edit on a separated pose,
-      // transported region AABBs compute lazily without baking HRBF grids.
+      // 25 repeated applyShape rest-position drags on a separated pose detach
+      // geometry exactly once (step 0) and keep HRBF grids completely unbaked.
       const meshGeom: IAutoMovieGeometry = model.parts[0]!.geometry;
       assert.equal(meshGeom.type, "mesh");
-      const shifted: Float32Array = Float32Array.from(
-        meshGeom.mesh.positions,
-        (v: number, idx: number): number => (idx % 3 === 0 ? v + 0.002 : v),
+      const shifted: Float32Array = new Float32Array(
+        meshGeom.mesh.positions.length,
       );
-      instance.applyShape({
-        positions: new Map<string, Float32Array>([
-          [model.parts[0]!.id, shifted],
-        ]),
-      });
-      instance.applyPose(slightBend, onContact);
-      assert.deepEqual(observed.at(-1), [0, 0]);
-      assert.equal(regionSpy.mock.calls.length, 0);
-      assert.equal(contactSpy.mock.calls.length, 0);
+      let totalDetachedGeometries: number = 0;
+      for (let step: number = 0; step < 25; ++step) {
+        const dx: number = 0.0005 * (step + 1);
+        for (let i: number = 0; i < shifted.length; ++i)
+          shifted[i] = meshGeom.mesh.positions[i]! + (i % 3 === 0 ? dx : 0);
+        let diag: IAutoMovieRenderShapeDiagnostics | undefined;
+        instance.applyShape({
+          positions: new Map<string, Float32Array>([
+            [model.parts[0]!.id, shifted],
+          ]),
+          onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+            diag = d;
+          },
+        });
+        assert.ok(diag !== undefined);
+        totalDetachedGeometries += diag.geometriesDetached;
+        if (step > 0) assert.equal(diag.geometriesDetached, 0);
+        instance.applyPose(slightBend, onContact);
+        assert.deepEqual(observed.at(-1), [0, 0]);
+      }
+      assert.ok(totalDetachedGeometries >= 1);
+      assert.equal(getHrbfReads(), 0);
 
-      // First overlapping pose lazily builds the shared template projector once.
+      // First overlapping pose lazily samples HRBF region grids once.
       instance.applyPose(deepFold, onContact);
-      assert.equal(regionSpy.mock.calls.length, 1);
-      assert.equal(contactSpy.mock.calls.length, 1);
+      const readsAfterFirstOverlap: number = getHrbfReads();
+      assert.ok(readsAfterFirstOverlap > 0);
 
-      // Returning to separated pose clears corrections and never rebuilds.
-      instance.applyPose(slightBend, onContact);
-      assert.deepEqual(observed.at(-1), [0, 0]);
-      assert.equal(regionSpy.mock.calls.length, 1);
-      assert.equal(contactSpy.mock.calls.length, 1);
+      // Repeated overlapping and separated frames never re-bake HRBF grids.
+      for (let i: number = 0; i < 5; ++i) {
+        instance.applyPose(deepFold, onContact);
+        instance.applyPose(slightBend, onContact);
+        assert.deepEqual(observed.at(-1), [0, 0]);
+      }
+      assert.equal(getHrbfReads(), readsAfterFirstOverlap);
     } finally {
-      regionSpy.mockRestore();
-      contactSpy.mockRestore();
       instance.dispose();
       prepared.dispose(true);
     }
@@ -225,29 +245,45 @@ describe("skeletal-pose playback optimizations", (): void => {
       foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
       instance.model.object.add(foreign);
 
+      // Input-owned counting sentinel child observes every Object3D.traverse pass
+      // without replacing any Three.js method or global.
+      let sentinelVisits: number = 0;
+      const sentinel: THREE.Object3D = new THREE.Object3D();
+      const emptyChildren: THREE.Object3D[] = [];
+      Object.defineProperty(sentinel, "children", {
+        configurable: true,
+        get(): THREE.Object3D[] {
+          sentinelVisits += 1;
+          return emptyChildren;
+        },
+      });
+      instance.model.object.add(sentinel);
+
       const bound: IRebindableApplyPose = prepareRebindableApplyPose(
         instance.model,
         model.skeleton!,
       );
-      const traverseSpy = vi.spyOn(instance.model.object, "traverse");
+      assert.equal(sentinelVisits, 1);
+
       const pose: IAutoMoviePose = {
         skeleton: model.skeleton!.id,
         root: null,
         joints: [{ bone: "spine", flexion: 30, abduction: null, twist: null }],
       };
-      // Populate bounds before apply so invalidation is observable.
-      for (const mesh of posed) mesh.computeBoundingSphere();
-      assert.ok(posed[0]!.boundingSphere !== null);
-      assert.ok(foreign.boundingSphere !== null);
+      // Populate bounds before apply and verify 25 playback frames perform 0 traversals.
+      for (let frame: number = 0; frame < 25; ++frame) {
+        for (const mesh of posed) mesh.computeBoundingSphere();
+        foreign.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+        assert.ok(posed[0]!.boundingSphere !== null);
+        assert.ok(foreign.boundingSphere !== null);
 
-      bound.apply(pose);
+        bound.apply(pose);
 
-      // Zero scene-graph traversal on playback apply, yet both own and foreign skins invalidated.
-      assert.equal(traverseSpy.mock.calls.length, 0);
-      for (const mesh of posed) assert.equal(mesh.boundingSphere, null);
-      assert.equal(foreign.boundingSphere, null);
+        for (const mesh of posed) assert.equal(mesh.boundingSphere, null);
+        assert.equal(foreign.boundingSphere, null);
+      }
+      assert.equal(sentinelVisits, 1);
 
-      traverseSpy.mockRestore();
       foreignGeom.dispose();
     } finally {
       instance.dispose();
@@ -316,7 +352,8 @@ describe("skeletal-pose playback optimizations", (): void => {
   });
 
   test("preserves unboxed buffers, lazy HRBF deferral, and zero-CPU-skinning culling bounds across multi-piece (>64 targets) decoded-archive playback", (): void => {
-    const { model, mesh, skeleton } = createSeparatedContactTubeModel();
+    const { model, mesh, skeleton, getHrbfReads } =
+      createSeparatedContactTubeModel();
     const vertexCount: number = mesh.positions.length / 3;
     const rawPositions: Float32Array = Float32Array.from(mesh.positions);
     const rawNormals: Float32Array = Float32Array.from(mesh.normals!);
@@ -381,14 +418,6 @@ describe("skeletal-pose playback optimizations", (): void => {
       configurable: true,
     });
 
-    const regionSpy = vi.spyOn(
-      AutoMovieCoreImplicitSkinning,
-      "prepareRegionIndex",
-    );
-    const contactSpy = vi.spyOn(
-      AutoMovieCoreImplicitSkinning,
-      "prepareMeshContact",
-    );
     const neutral: IAutoMoviePose = {
       skeleton: skeleton.id,
       root: null,
@@ -414,8 +443,7 @@ describe("skeletal-pose playback optimizations", (): void => {
       assert.ok(posed.length >= 2);
       assert.ok((prepared.morphBytes ?? 0) > 0);
       assert.equal(boxedReads, 0);
-      assert.equal(regionSpy.mock.calls.length, 0);
-      assert.equal(contactSpy.mock.calls.length, 0);
+      assert.equal(getHrbfReads(), 0);
 
       // Drive live expression + viseme channels and a separated pose.
       applySceneExpression(
@@ -434,8 +462,7 @@ describe("skeletal-pose playback optimizations", (): void => {
       instance.applyPose(slightBend);
       instance.model.object.updateMatrixWorld(true);
       assert.equal(boxedReads, 0);
-      assert.equal(regionSpy.mock.calls.length, 0);
-      assert.equal(contactSpy.mock.calls.length, 0);
+      assert.equal(getHrbfReads(), 0);
 
       // Every split piece must compute its culling sphere without CPU vertex skinning,
       // and strictly contain every posed + morphed vertex.
@@ -457,22 +484,32 @@ describe("skeletal-pose playback optimizations", (): void => {
         }
       }
 
-      // In-place applyShape on a separated pose stays lazy with zero HRBF bake.
+      // Repeated in-place applyShape on a separated pose detaches geometries
+      // once (step 0) and stays lazy with zero HRBF bake.
       const shifted: Float32Array = new Float32Array(rawPositions.length);
-      for (let i: number = 0; i < vertexCount * 3; ++i)
-        shifted[i] = rawPositions[i]! + (i % 3 === 0 ? 0.001 : 0);
-      instance.applyShape({
-        positions: new Map<string, Float32Array>([
-          [model.parts[0]!.id, shifted],
-        ]),
-      });
-      instance.applyPose(slightBend);
+      for (let step: number = 0; step < 5; ++step) {
+        const dx: number = 0.001 * (step + 1);
+        for (let i: number = 0; i < vertexCount * 3; ++i)
+          shifted[i] = rawPositions[i]! + (i % 3 === 0 ? dx : 0);
+        let diag: IAutoMovieRenderShapeDiagnostics | undefined;
+        instance.applyShape({
+          positions: new Map<string, Float32Array>([
+            [model.parts[0]!.id, shifted],
+          ]),
+          onDiagnostics: (d: IAutoMovieRenderShapeDiagnostics): void => {
+            diag = d;
+          },
+        });
+        assert.ok(diag !== undefined);
+        if (step === 0) assert.equal(diag.geometriesDetached, posed.length);
+        else assert.equal(diag.geometriesDetached, 0);
+        instance.applyPose(slightBend);
+      }
       assert.equal(boxedReads, 0);
-      assert.equal(regionSpy.mock.calls.length, 0);
-      assert.equal(contactSpy.mock.calls.length, 0);
+      assert.equal(getHrbfReads(), 0);
 
-      // First overlapping pose lazily builds HRBF index & projector once (no extra
-      // geodesic prepareRegionIndex for disconnected pairs) and clears on separation.
+      // First overlapping pose lazily samples HRBF region grids once and
+      // subsequent frames (overlapping or separated) never re-bake them.
       const observed: [number, number][] = [];
       const onContact: (ms: number, regions: number, verts: number) => void = (
         _ms: number,
@@ -483,16 +520,15 @@ describe("skeletal-pose playback optimizations", (): void => {
       };
       instance.applyPose(deepFold, onContact);
       assert.equal(boxedReads, 0);
-      assert.equal(regionSpy.mock.calls.length, 1);
-      assert.equal(contactSpy.mock.calls.length, 1);
+      const readsAfterFirstOverlap: number = getHrbfReads();
+      assert.ok(readsAfterFirstOverlap > 0);
 
       instance.applyPose(slightBend, onContact);
       assert.deepEqual(observed.at(-1), [0, 0]);
-      assert.equal(regionSpy.mock.calls.length, 1);
-      assert.equal(contactSpy.mock.calls.length, 1);
+      assert.equal(getHrbfReads(), readsAfterFirstOverlap);
+      instance.applyPose(deepFold, onContact);
+      assert.equal(getHrbfReads(), readsAfterFirstOverlap);
     } finally {
-      regionSpy.mockRestore();
-      contactSpy.mockRestore();
       instance.dispose();
       prepared.dispose(true);
     }

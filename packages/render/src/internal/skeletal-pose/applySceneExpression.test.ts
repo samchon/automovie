@@ -223,4 +223,72 @@ describe("applySceneExpression", (): void => {
     assert.deepEqual(mesh.morphTargetInfluences, [0.42, 0.55]);
     assert.equal(Object.keys(mesh.morphTargetInfluences).length, 2);
   });
+
+  test("reuses compiled morph dictionaries with single snapshot pass on repeated frames, isolates unrelated meshes, and recompiles once on mutation", (): void => {
+    const buildCountedMesh = (
+      initialIndex: number,
+    ): {
+      readonly mesh: THREE.Mesh;
+      readonly group: THREE.Group;
+      readonly setIndex: (next: number) => void;
+      readonly getReads: () => number;
+    } => {
+      let currentIndex: number = initialIndex;
+      let reads: number = 0;
+      const dictionary: Record<string, number> = {};
+      Object.defineProperty(dictionary, "JawOpen", {
+        enumerable: true,
+        configurable: true,
+        get(): number {
+          reads += 1;
+          return currentIndex;
+        },
+      });
+      dictionary.mouthSmileLeft = 1;
+      const mesh: THREE.Mesh = new THREE.Mesh();
+      mesh.morphTargetDictionary = dictionary;
+      mesh.morphTargetInfluences = [0, 0, 0];
+      return {
+        mesh,
+        group: new THREE.Group().add(mesh),
+        setIndex: (next: number): void => {
+          currentIndex = next;
+        },
+        getReads: (): number => reads,
+      };
+    };
+
+    const a = buildCountedMesh(0);
+    const b = buildCountedMesh(2);
+    const expr: IAutoMovieExpression = {
+      preset: "neutral",
+      intensity: 1,
+      blendshapes: [{ channel: "jawOpen", weight: 0.5 }],
+    };
+
+    // Frame 0 compiles dictionary A (1 read of JawOpen during initial compile).
+    sink(expr, undefined, a.group);
+    assert.equal(a.getReads(), 1);
+    assert.equal(a.mesh.morphTargetInfluences![0], 0.5);
+
+    // 20 repeated frames hit the cached snapshot (exact 1 snapshot read per frame, 0 recompiles).
+    for (let i: number = 0; i < 20; ++i) sink(expr, undefined, a.group);
+    assert.equal(a.getReads(), 21);
+
+    // Unrelated mesh B compiles independently and causes 0 reads on A.
+    sink(expr, undefined, b.group);
+    assert.equal(b.getReads(), 1);
+    assert.equal(a.getReads(), 21);
+    sink(expr, undefined, a.group);
+    assert.equal(a.getReads(), 22);
+
+    // Mutating A's dictionary triggers snapshot mismatch (+1 read) + recompile (+1 read = +2 total),
+    // then returns to 1 read per frame on subsequent cache hits.
+    a.setIndex(2);
+    sink(expr, undefined, a.group);
+    assert.equal(a.getReads(), 24);
+    assert.equal(a.mesh.morphTargetInfluences![2], 0.5);
+    sink(expr, undefined, a.group);
+    assert.equal(a.getReads(), 25);
+  });
 });

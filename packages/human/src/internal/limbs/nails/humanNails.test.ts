@@ -1027,5 +1027,106 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     assert.strictEqual(beddedFamily.values, family.values);
     assert.strictEqual(beddedFamily.layout, family.layout);
     assert.strictEqual(beddedFamily.curvatureMatch, family.curvatureMatch);
+
+    // 4. An unrelated second digit resolver is isolated from the first resolver's counters.
+    const unrelatedResolver: IHumanConicLoftResolver =
+      humanConicLoftResolver(family);
+    const firstReadsBeforeUnrelated: number = resolver.reads;
+    const firstHitsBeforeUnrelated: number = resolver.hits;
+    buildHumanDigitNail(family, frames, digitParams, unrelatedResolver);
+    assert.strictEqual(resolver.reads, firstReadsBeforeUnrelated);
+    assert.strictEqual(resolver.hits, firstHitsBeforeUnrelated);
+    assert.ok(unrelatedResolver.reads > 0);
+  });
+
+  test("buildHumanNail work-count guard: monotone grids make zero fallback skin reads and non-monotone bisection scales independently of grid row density", (): void => {
+    const shaft: number = 14;
+    const cap: number = 6;
+    const a: number = 8;
+    const b: number = 6;
+    const frame: IAutoMovieHumanNail.IFrame = {
+      origin: [0, 0, 0],
+      distal: [1, 0, 0],
+      dorsal: [0, 1, 0],
+    };
+    const analyticSkin: IAutoMovieHumanNail.ISkin = syntheticDigitSkin(
+      shaft,
+      cap,
+      a,
+      b,
+    );
+    const first: number = analyticSkin.first;
+    const tip: number = analyticSkin.tip;
+    const phaseSamples: number = 36;
+
+    const buildGrid = (
+      rows: number,
+      nonMonotoneTip: boolean,
+    ): IHumanNailSkinGrid => {
+      const pitch: number = (tip - first) / (rows - 1);
+      const net: Float64Array = new Float64Array(rows * phaseSamples * 3);
+      for (let i: number = 0; i < rows; ++i) {
+        const s: number = i === rows - 1 ? tip : first + pitch * i;
+        for (let j: number = 0; j < phaseSamples; ++j) {
+          const phi: number = (2 * Math.PI * j) / phaseSamples;
+          const pt: readonly [number, number, number] = analyticSkin.point(
+            s,
+            phi,
+          );
+          const off: number = (i * phaseSamples + j) * 3;
+          net[off] = pt[0];
+          net[off + 1] = pt[1];
+          net[off + 2] = pt[2];
+        }
+      }
+      if (nonMonotoneTip) {
+        for (let j: number = 0; j < phaseSamples; ++j) {
+          const prevOff: number = ((rows - 2) * phaseSamples + j) * 3;
+          const lastOff: number = ((rows - 1) * phaseSamples + j) * 3;
+          net[prevOff] = net[lastOff]! + 0.35;
+        }
+      }
+      return { net, rows, phaseSamples, first, pitch };
+    };
+
+    const runWithGrid = (grid: IHumanNailSkinGrid): number => {
+      let skinPointCalls: number = 0;
+      const countedSkin: IAutoMovieHumanNail.ISkin = {
+        first: grid.first,
+        tip,
+        point: (s: number, phi: number): AutoMovieVector3Tuple => {
+          skinPointCalls += 1;
+          return sampleHumanNailSkinGrid(grid, s, phi);
+        },
+      };
+      buildHumanNail(
+        "nail.wc",
+        "nailbed.wc",
+        frame,
+        countedSkin,
+        SYNTHETIC_PROPORTIONS,
+        0.7,
+        0.4,
+        SYNTHETIC_SOLVER,
+        grid,
+      );
+      return skinPointCalls;
+    };
+
+    // Monotone grids at both 16 and 32 rows must stay strictly on the O(1)/col
+    // fast path with exact 0 fallback skin.point calls.
+    assert.strictEqual(runWithGrid(buildGrid(16, false)), 0);
+    assert.strictEqual(runWithGrid(buildGrid(32, false)), 0);
+
+    // Non-monotone fallback uses bounded bisection per column rather than linear
+    // row scanning: doubling rows (16 -> 32) must not double skin.point calls.
+    const fallbackCalls16: number = runWithGrid(buildGrid(16, true));
+    const fallbackCalls32: number = runWithGrid(buildGrid(32, true));
+    assert.ok(fallbackCalls16 > 0);
+    assert.ok(fallbackCalls32 > 0);
+    assert.ok(
+      fallbackCalls32 <= fallbackCalls16 + 64,
+      `Expected row-independent bisection calls: rows=16 used ${fallbackCalls16}, rows=32 used ${fallbackCalls32}`,
+    );
   });
 });
