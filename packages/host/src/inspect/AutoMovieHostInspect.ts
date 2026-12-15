@@ -36,7 +36,7 @@ export namespace AutoMovieHostInspect {
   /** Format request values as the inspector URL's query in their given order. */
   export function formatUrl(
     base: string,
-    values: readonly (readonly [key: string, value: string][]),
+    values: readonly (readonly [key: string, value: string])[],
   ): string {
     return formatInspectorUrl(base, values);
   }

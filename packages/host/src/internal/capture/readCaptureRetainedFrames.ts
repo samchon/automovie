@@ -1,4 +1,3 @@
-import type { AutoMovieRenderCapture } from "@automovie/render";
 import type { AutoMovieCoreCaptureRecord } from "@automovie/core";
 import type {
   IAutoMovieRetainedFrameError,

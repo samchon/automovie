@@ -12,7 +12,6 @@ import type {
   IAutoMovieResult,
   IAutoMovieRetainedFrameError,
 } from "@automovie/interface";
-import type { AutoMovieRenderCapture } from "@automovie/render";
 
 import type { IAutoMovieHostChromium } from "./IAutoMovieHostChromium";
 

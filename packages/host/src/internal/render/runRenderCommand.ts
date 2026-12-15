@@ -1,5 +1,4 @@
 import type {
-  AutoMovieRenderCapture,
   IAutoMovieRenderDrawActivity,
 } from "@automovie/render";
 import { assertRenderRequestKeys } from "./assertRenderRequestKeys";

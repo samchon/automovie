@@ -1,4 +1,3 @@
-import type { AutoMovieRenderCapture } from "@automovie/render";
 import type {
   IAutoMovieVideoEncodingError,
   IAutoMovieInspectionViewError,

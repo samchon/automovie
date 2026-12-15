@@ -12,7 +12,6 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type {
-  AutoMovieRenderCapture,
   AutoMovieRenderAudio,
   AutoMovieRenderCaptureFolder,
   AutoMovieRenderDrawSession,
