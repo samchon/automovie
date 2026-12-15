@@ -17,8 +17,7 @@ import type {
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import type { IReachDisc } from "./prepare-human-reach-leg-shift/IReachDisc";
 import { nearestInDiscs } from "./prepare-human-reach-leg-shift/nearestInDiscs";
@@ -60,9 +59,9 @@ export function prepareAutomaticLegBase(
   const ankle: "leftFoot" | "rightFoot" = `${standing}Foot`;
   const hip: "leftUpperLeg" | "rightUpperLeg" = `${side}UpperLeg`;
   const planted: "leftUpperLeg" | "rightUpperLeg" = `${standing}UpperLeg`;
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(body);
-  const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [hip, planted, ankle]);
-  const original: IAutoMovieResolvedBones = resolve(assemble(base).pose);
+  const resolve: ReturnType<typeof prepareDirectPostureBones> =
+    prepareDirectPostureBones(body, [hip, planted, ankle]);
+  const original: IAutoMovieResolvedBones = resolve(base);
   const root: IAutoMovieVector3 = original[AutoMovieCoreBoneIndex[hip]]!.worldPosition;
   if (AutoMovieCoreVector3.distance(root, mark) <= reach || reserve >= reach) return undefined;
   const support: IAutoMovieResolvedBone = original[AutoMovieCoreBoneIndex[ankle]]!;
@@ -90,7 +89,7 @@ export function prepareAutomaticLegBase(
     prepareHumanBeneathObservation({ ...context, beneath: [...context.beneath, part] });
   const shifted: ReturnType<typeof observe> = observe(time);
   if (!shifted.success) return undefined;
-  const shown: IAutoMovieResolvedBones = resolve(assemble(shifted.value).pose);
+  const shown: IAutoMovieResolvedBones = resolve(shifted.value);
   const foot: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex[ankle]]!;
   if (AutoMovieCoreVector3.distance(shown[AutoMovieCoreBoneIndex[hip]]!.worldPosition, mark) > reach ||
       AutoMovieCoreVector3.distance(foot.worldPosition, support.worldPosition) > AutoMovieCoreFilmTolerance.REFINEMENT ||

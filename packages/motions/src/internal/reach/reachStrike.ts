@@ -15,9 +15,11 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
+  IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSuperposeMinimumJerk,
@@ -29,6 +31,7 @@ import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHu
 import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareDirectPostureBones } from "../body-kinematics/prepareDirectPostureBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -628,12 +631,11 @@ export function reachStrike<Instant extends string>(
     : { warnings };
   if (!fitted.success) return { ...fitted, ...notes };
   if (landing !== undefined) {
-    const lay = prepareLayPreparedLimb(context.body, fitted.value.track);
-    const assembleLeg = prepareAssembleHumanPosture(context.body);
-    const { lower, effector: ankle } = context.body.chains[props.limb]!.chain;
-    const resolve = preparePoseBones(context.body, [lower, ankle]);
+    const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(context.body, fitted.value.track);
+    const { lower, effector: ankle }: IAutoMoviePlantChain = context.body.chains[props.limb]!.chain;
+    const resolve: ReturnType<typeof prepareDirectPostureBones> = prepareDirectPostureBones(context.body, [lower, ankle]);
     function displayed(t: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-      const bones = resolve(assembleLeg(lay(t, [], posture)).pose);
+      const bones: IAutoMovieResolvedBones = resolve(lay(t, [], posture));
       return AutoMovieCoreVector3.prepareLerp(
         bones[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
         bones[AutoMovieCoreBoneIndex[ankle]]!.worldPosition,
