@@ -202,6 +202,7 @@ interface IExtractedPreparationProfiles {
   readonly constructionProfile: Record<string, unknown> | null;
   readonly realizationProfile: Record<string, unknown> | null;
   readonly skinProfile: Record<string, unknown> | null;
+  readonly workerProfile: Record<string, unknown> | null;
   readonly stages: readonly Record<string, unknown>[];
 }
 
@@ -209,6 +210,7 @@ interface IPreparationProfileDiagnostics {
   readonly constructionPresent: boolean;
   readonly realizationPresent: boolean;
   readonly skinPresent: boolean;
+  readonly workerPresent: boolean;
   readonly complete: boolean;
   readonly missing: readonly string[];
   readonly summary: {
@@ -226,6 +228,14 @@ interface IPreparationProfileDiagnostics {
     readonly skinStages: number;
     readonly skinEncodeSubStages: number;
     readonly skinEncodeHashedBytes: number | null;
+    readonly workerCount: number | null;
+    readonly workerFitItems: number | null;
+    readonly workerSampleItems: number | null;
+    readonly workerSampleWaves: number | null;
+    readonly workerInitBakeCalls: number | null;
+    readonly workerClearBakeCalls: number | null;
+    readonly workerPerWorkerEntries: number;
+    readonly workerTruncated: boolean | null;
   };
 }
 
@@ -261,6 +271,8 @@ interface IWorkspaceBridge {
     realizationProfile: unknown,
     skinProfile: unknown,
     expectedArchiveBytes?: number | null,
+    workerProfile?: unknown,
+    expectedWorkerCount?: number | null,
   ) => IPreparationProfileDiagnostics;
   readonly AutoMovieHumanF1: {
     masterLod(): unknown;
@@ -443,6 +455,7 @@ interface IVerificationReport {
   readonly constructionProfile: Record<string, unknown> | null;
   readonly realizationProfile: Record<string, unknown> | null;
   readonly skinProfile: Record<string, unknown> | null;
+  readonly workerProfile: Record<string, unknown> | null;
   readonly profileDiagnostics: IPreparationProfileDiagnostics;
   readonly integrityIssues: readonly string[];
   readonly gates: readonly IGateResult[];
@@ -1688,6 +1701,7 @@ async function main(): Promise<void> {
     let constructionProfile: Record<string, unknown> | null = null;
     let realizationProfile: Record<string, unknown> | null = null;
     let skinProfile: Record<string, unknown> | null = null;
+    let workerProfile: Record<string, unknown> | null = null;
     let baselineLabel: string | null = null;
     let baselineBytes: Buffer | null = null;
     let baselineSha256: string | null = null;
@@ -1744,17 +1758,24 @@ async function main(): Promise<void> {
       const start: number = performance.now();
       let runRecord: IDeterminismRun;
       // Enable opt-in construction, core realization, and skin/archive
-      // sub-stage profiling only on the existing 0-worker parity run so the
-      // cold gate path stays untouched and 0/1/N byte equality proves
+      // sub-stage profiling only on the existing 0-worker parity run, and
+      // enable CLI contact worker pool profiling only on the existing 1-worker
+      // parity run, so cold-w4 stays untouched and 0/1/N byte equality proves
       // profiling changes zero archive bytes.
       const enableConstructionProfile: boolean = workers === 0;
+      const enableWorkerProfile: boolean = workers === 1;
       const previousProfileEnv: string | undefined =
         process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE;
       const previousSkinProfileEnv: string | undefined =
         process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE;
+      const previousWorkerProfileEnv: string | undefined =
+        process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE;
       if (enableConstructionProfile) {
         process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE = "1";
         process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE = "1";
+      }
+      if (enableWorkerProfile) {
+        process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE = "1";
       }
       try {
         const outcome: IHumanSkinPrepareOutcome =
@@ -1777,6 +1798,9 @@ async function main(): Promise<void> {
           constructionProfile = extracted.constructionProfile;
           realizationProfile = extracted.realizationProfile;
           skinProfile = extracted.skinProfile;
+        }
+        if (enableWorkerProfile) {
+          workerProfile = extracted.workerProfile;
         }
         const filteredStages: readonly Record<string, unknown>[] =
           extracted.stages;
@@ -1862,6 +1886,13 @@ async function main(): Promise<void> {
           else
             process.env.AUTOMOVIE_HUMAN_SKIN_PROFILE = previousSkinProfileEnv;
         }
+        if (enableWorkerProfile) {
+          if (previousWorkerProfileEnv === undefined)
+            delete process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE;
+          else
+            process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE =
+              previousWorkerProfileEnv;
+        }
         await rm(outputFile, { force: true });
       }
       determinismRuns.push(runRecord);
@@ -1906,16 +1937,24 @@ async function main(): Promise<void> {
     const parityZeroRun: IDeterminismRun | undefined = determinismRuns.find(
       (run: IDeterminismRun): boolean => run.workers === 0,
     );
+    const parityOneRun: IDeterminismRun | undefined = determinismRuns.find(
+      (run: IDeterminismRun): boolean => run.workers === 1,
+    );
     const profileDiagnostics: IPreparationProfileDiagnostics =
       bridge.inspectHumanPreparationProfiles(
         constructionProfile,
         realizationProfile,
         skinProfile,
         parityZeroRun?.bytes ?? null,
+        workerProfile,
+        parityOneRun?.workers ?? 1,
       );
-    if (parityZeroRun?.ok === true && !profileDiagnostics.complete) {
+    if (
+      (parityZeroRun?.ok === true || parityOneRun?.ok === true) &&
+      !profileDiagnostics.complete
+    ) {
       process.stderr.write(
-        `[verify-human] WARNING: incomplete parity-w0 profile telemetry (${profileDiagnostics.missing.length} issue(s)): ${profileDiagnostics.missing.join("; ")}\n`,
+        `[verify-human] WARNING: incomplete parity profile telemetry (${profileDiagnostics.missing.length} issue(s)): ${profileDiagnostics.missing.join("; ")}\n`,
       );
     }
 
@@ -2127,6 +2166,7 @@ async function main(): Promise<void> {
       constructionProfile,
       realizationProfile,
       skinProfile,
+      workerProfile,
       profileDiagnostics,
       integrityIssues,
       gates,

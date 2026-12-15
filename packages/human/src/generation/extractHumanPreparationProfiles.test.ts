@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { extractHumanPreparationProfiles } from "./extractHumanPreparationProfiles";
 
 describe("extractHumanPreparationProfiles", (): void => {
-  test("extracts construction, realization, and skin profile payloads while preserving normal timing stages", (): void => {
+  test("extracts construction, realization, skin, and worker profile payloads while preserving normal timing stages", (): void => {
     const constructionPayload: Record<string, unknown> = {
       stages: [{ stage: "assemble", milliseconds: 1.5 }],
       viewLoftsBuilt: 4,
@@ -29,6 +29,15 @@ describe("extractHumanPreparationProfiles", (): void => {
         },
       ],
     };
+    const workerPayload: Record<string, unknown> = {
+      workerCount: 1,
+      deferReady: true,
+      spawnMs: 2.0,
+      readyWaitMs: 1.5,
+      sharedPackMs: 0.3,
+      closeMs: 0.8,
+      truncated: false,
+    };
     const stages: readonly Record<string, unknown>[] = [
       { phase: "construction", elapsedMs: 1.0 },
       { phase: "realization", elapsedMs: 15.0 },
@@ -38,6 +47,7 @@ describe("extractHumanPreparationProfiles", (): void => {
       { phase: "prepare", elapsedMs: 26.0 },
       { phase: "encode", elapsedMs: 30.0 },
       { phase: "skin.profile", profile: skinPayload },
+      { phase: "worker.profile", profile: workerPayload },
     ];
 
     const extracted: ReturnType<typeof extractHumanPreparationProfiles> =
@@ -46,6 +56,7 @@ describe("extractHumanPreparationProfiles", (): void => {
     assert.deepEqual(extracted.constructionProfile, constructionPayload);
     assert.deepEqual(extracted.realizationProfile, realizationPayload);
     assert.deepEqual(extracted.skinProfile, skinPayload);
+    assert.deepEqual(extracted.workerProfile, workerPayload);
     assert.deepEqual(
       extracted.stages.map(
         (entry: Record<string, unknown>): unknown => entry.phase,
@@ -60,6 +71,7 @@ describe("extractHumanPreparationProfiles", (): void => {
       { phase: "construction.profile", profile: null },
       { phase: "realization.profile", profile: ["not", "a", "record"] },
       { phase: "skin.profile", profile: "malformed" },
+      { phase: "worker.profile", profile: 42 },
       { phase: "encode", elapsedMs: 5.0 },
     ];
 
@@ -69,6 +81,7 @@ describe("extractHumanPreparationProfiles", (): void => {
     assert.equal(extracted.constructionProfile, null);
     assert.equal(extracted.realizationProfile, null);
     assert.equal(extracted.skinProfile, null);
+    assert.equal(extracted.workerProfile, null);
     assert.deepEqual(
       extracted.stages.map(
         (entry: Record<string, unknown>): unknown => entry.phase,
