@@ -108,6 +108,30 @@ test("corrects a near-miss of the bottle attitude at the 0.744 s grasp key", asy
   assert.ok(AutoMovieCoreVector3.distance(contact, position) <= HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000);
   assert.ok(degrees(held.hand, site.rotation!) <= AutoMovieCoreRomTolerance);
 
+  // Reuse this admissible pose at its exact pad. The quadratic model needs
+  // the variable count, but an already valid candidate needs no such model.
+  const centred: IProblem = staged({ ...site, point: contact });
+  const centreAt: ReturnType<typeof prepareHumanArmSeedInstant> =
+    prepareHumanArmSeedInstant(centred);
+  let widths: number = 0;
+  const counted: typeof centreAt = (around, moved) => {
+    const point: ReturnType<typeof centreAt> = centreAt(around, moved);
+    return {
+      ...point,
+      get width(): number {
+        ++widths;
+        return point.width;
+      },
+    };
+  };
+  const accepted = prepareHumanArmSeedHold(
+    centred, centreAt([0, 1, 2]), 1, counted,
+  )(undefined, [solved!]);
+  assert.equal(accepted.success, true);
+  assert.equal(widths, 0);
+  assert.ok(AutoMovieCoreVector3.distance(place(accepted.value[0]!).wrist, held.wrist)
+    <= HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000);
+
   const beyond: IProblem = staged({ ...site, point: { ...position, z: position.z + 2 } });
   const unreachable: ReturnType<typeof prepareHumanArmSeedInstant> = prepareHumanArmSeedInstant(beyond);
   const model: ReturnType<typeof unreachable> = unreachable([0, 1, 2]);

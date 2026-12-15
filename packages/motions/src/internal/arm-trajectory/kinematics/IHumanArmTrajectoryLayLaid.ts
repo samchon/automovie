@@ -7,7 +7,8 @@ export interface IHumanArmTrajectoryLayLaid {
    */
   ratios: number[];
   /**
-   * The original joint arc's speed bound, metres per second.
+   * The original joint arc's speed bound in metres per second, or zero
+   * when the enclosing trajectory already supplies the bound.
    */
   pace: number;
   /**

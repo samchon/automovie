@@ -1,4 +1,4 @@
-import { prepareHumanArmSeedHold } from "../../prepareHumanArmSeedHold";
+import type { prepareHumanArmSeedHold } from "../../prepareHumanArmSeedHold";
 
 /**
  * A hold solved for.
@@ -10,7 +10,7 @@ export interface IHoldSolved {
   kind: "solved";
 
   /**
-   * Its solve.
+   * Bound on the first attempt that reaches this knot.
    */
-  solve: ReturnType<typeof prepareHumanArmSeedHold>;
+  solve?: ReturnType<typeof prepareHumanArmSeedHold>;
 }
