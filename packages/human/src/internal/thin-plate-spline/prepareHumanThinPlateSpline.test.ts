@@ -111,6 +111,58 @@ describe("prepareHumanThinPlateSpline", (): void => {
     assert.ok(!near(moved.map(SOURCE[4]!, [0, 0, 0]), expected[6]!, 1e-3));
   });
 
+  test("snapshots the landmarks once and maps without reading them", (): void => {
+    for (const n of [8, 16]) {
+      let reads: number = 0;
+      // Scattered landmarks, each coordinate behind a counting getter.
+      const plain: number[][] = Array.from({ length: n }, (_: unknown, i: number): number[] => [
+        Math.sin(1.7 * i + 0.3),
+        Math.cos(2.3 * i + 0.1),
+        Math.sin(0.9 * i * i + 1.1),
+      ]);
+      const source: number[][] = plain.map((coords: number[]): number[] => {
+        const point: number[] = [0, 0, 0];
+        for (let c: number = 0; c < 3; ++c)
+          Object.defineProperty(point, c, {
+            get: (): number => {
+              ++reads;
+              return coords[c]!;
+            },
+          });
+        return point;
+      });
+      const target: number[][] = plain.map((p: number[], i: number): number[] => [
+        p[0]! + 0.1,
+        2 * p[1]!,
+        p[2]! - 0.05 * i,
+      ]);
+      const spline = prepareHumanThinPlateSpline(source, target);
+      assert.equal(reads, 3 * n, `${n} landmarks`);
+      const probes: number[][] = [
+        [0.1, 0.2, 0.3],
+        [-0.7, 0.4, 0.05],
+        [0.9, -0.6, -0.2],
+      ];
+      const expected: number[][] = probes.map((p: number[]): number[] =>
+        spline.map(p, [0, 0, 0]),
+      );
+      for (const k of [0, 1, 2, 2, 1, 0, 1])
+        assert.ok(near(spline.map(probes[k]!, [0, 0, 0]), expected[k]!, 1e-15));
+      assert.equal(reads, 3 * n);
+
+      // Moving a landmark after preparation leaves the prepared spline
+      // alone; a spline prepared on the moved landmark carries it instead.
+      const original: number[] = [...plain[4]!];
+      plain[4]![2] = plain[4]![2]! + 0.5;
+      assert.ok(near(spline.map(original, [0, 0, 0]), target[4]!, 1e-9));
+      assert.ok(near(spline.map(probes[1]!, [0, 0, 0]), expected[1]!, 1e-15));
+      assert.equal(reads, 3 * n);
+      const moved = prepareHumanThinPlateSpline(source, target);
+      assert.ok(near(moved.map(plain[4]!, [0, 0, 0]), target[4]!, 1e-9));
+      assert.ok(!near(moved.map(original, [0, 0, 0]), target[4]!, 1e-3));
+    }
+  });
+
   test("refuses fewer than four landmark pairs", (): void => {
     assert.throws(() =>
       prepareHumanThinPlateSpline(SOURCE.slice(0, 3), SOURCE.slice(0, 3)),
