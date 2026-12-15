@@ -3,33 +3,41 @@ on:
   pull_request:
     paths:
       - ".github/workflows/e2e.yml"
+      - ".github/workflows/test-run.yml"
       - ".agents/skills/**"
       - "config/**"
       - "experimental/e2e-template.ts"
       - "scripts/copy-package-files.ts"
-      - "test/src/fixtures/e2e-template-sdk/**"
-      - "test/src/internal/people/M_AVERAGE.ts"
-      - "test/src/internal/people/IMotionHumanPerson.ts"
       - "packages/*/src/**/*.ts"
       - "packages/*/src/**/*.tsx"
       - "packages/*/src/**/*.mts"
-      - "!packages/*/src/**/*.test.ts"
-      - "!packages/*/src/**/*.test.tsx"
-      - "!packages/*/src/**/*.test.mts"
       - "packages/*/tsconfig*.json"
       - "packages/*/lint.config.ts"
+      - "packages/*/vitest.config.ts"
       - "packages/*/package.json"
       - "packages/template/build/**"
       - "packages/template/scaffold/**"
+      - "gallery/src/**/*.ts"
+      - "gallery/src/**/*.tsx"
+      - "gallery/vitest.config.ts"
+      - "gallery/tsconfig.json"
+      - "gallery/package.json"
+      - "test/src/**"
+      - "test/package.json"
+      - "test/tsconfig.json"
+      # The host scenario runs the website's motion profiler in a separate Node process.
+      - "website/build/profile*"
+      - "website/build/profile*/**"
+      - "website/src/motions/MotionUsage.ts"
+      - "website/src/motions/MOTION_SOLO_TRIALS.ts"
+      - "website/src/scenes/internal/scene-take-key/digestSceneComposition.ts"
+      - "website/package.json"
+      - "website/build/tsconfig.json"
+      - "website/tsconfig.json"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
   workflow_dispatch:
-  workflow_call:
-    inputs:
-      host_only:
-        type: boolean
-        required: true
 
 permissions:
   contents: read
@@ -39,14 +47,11 @@ defaults:
     shell: pwsh
 
 concurrency:
-  # A reusable workflow inherits the caller's name. Keep its group distinct.
-  group: ${{ github.workflow }}-e2e-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # test-run requests the host on PRs. Manual E2E runs exercise both jobs.
   host:
-    if: inputs.host_only || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,7 +67,6 @@ jobs:
         run: pnpm test
 
   template:
-    if: ${{ !inputs.host_only }}
     name: Install and build a production
     runs-on: ubuntu-latest
     steps:

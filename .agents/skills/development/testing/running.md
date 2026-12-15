@@ -21,8 +21,8 @@ Record the selected cases, the behavior they exercise and the results.
 | --- | --- |
 | `build.yml` | Builds, type-checks and lints the packages |
 | `test-build.yml` | Type-checks and lints the test program from package source |
-| [test-run.yml](../../../../.github/workflows/test-run.yml) | Runs `pnpm test:unit` and calls the workspace host job in `e2e.yml`. The `test` check requires both to pass. |
-| [e2e.yml](../../../../.github/workflows/e2e.yml) | Runs workspace host scenarios with `pnpm test` from the root when called. Its separate template job installs and builds a scaffolded production and runs the SDK cases there. Manual dispatch runs both jobs. |
+| [test-run.yml](../../../../.github/workflows/test-run.yml) | The `unit` job runs `pnpm test:unit`, ranks motion test durations and uploads `motion-test-profile`. |
+| [e2e.yml](../../../../.github/workflows/e2e.yml) | The `host` job runs workspace scenarios with `pnpm test` from the root. The `template` job installs and builds a scaffolded production and runs its SDK cases. Both jobs run on matching pull requests and manual dispatch. |
 | `website.yml` | Type-checks, bakes, smoke-tests and scene-checks `website` and `gallery` |
 
 `pnpm test:unit` runs `pnpm -r --no-bail --no-sort test` across `config`, `packages/**` and `gallery`, excluding `test/` and `website/`. Each package runs Vitest with its own configuration. Every package reports its verdict even if a dependency fails. Any failure fails the job.

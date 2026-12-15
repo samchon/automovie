@@ -94,7 +94,7 @@ No row timed out. All refusals came from scenes. The six slowest rows by elapsed
 
 On `bb709b98b4`, the [unit suites](https://github.com/samchon/automovie/actions/runs/49462658785/job/152263300653) passed 26,530 of 26,553 cases. Motions accounted for 21 failures, human for one and CLI for one. [Integration](https://github.com/samchon/automovie/actions/runs/49462658785/job/152263300279) passed all 18 cases. The [aggregate job](https://github.com/samchon/automovie/actions/runs/49462658785/job/152269493440) propagated the unit failure.
 
-For runs containing `04ee1eb0b2`, `0824091aeb` and `233f58ded3`, follow the nine in-memory cases in the archetypes unit suite and the nine host scenarios in [E2E](../../.github/workflows/e2e.yml). [Test run](../../.github/workflows/test-run.yml) combines both outcomes. The 18 passes above predate this change.
+The 18 passes above predate the split in `04ee1eb0b2`, `0824091aeb` and `233f58ded3`. Check the in-memory cases in the [unit job](../../.github/workflows/test-run.yml) and the workspace host scenarios and installed SDK cases in [E2E](../../.github/workflows/e2e.yml). Each job reports its own verdict.
 
 ### Earlier test runs
 

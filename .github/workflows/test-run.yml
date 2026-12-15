@@ -22,7 +22,6 @@ on:
       - "test/src/**"
       - "test/package.json"
       - "test/tsconfig.json"
-      # The host scenario runs the website's motion profiler in a separate Node process.
       - "website/build/profile*"
       - "website/build/profile*/**"
       - "website/src/motions/MotionUsage.ts"
@@ -44,11 +43,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  e2e:
-    uses: ./.github/workflows/e2e.yml
-    with:
-      host_only: true
-
   unit:
     runs-on: ubuntu-latest
     defaults:
@@ -76,16 +70,3 @@ jobs:
           name: motion-test-profile
           path: ${{ runner.temp }}/motion-tests.json
           if-no-files-found: error
-
-  # Keep the test check sensitive to failures in either suite.
-  test:
-    needs: [unit, e2e]
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require both test jobs to pass
-        shell: pwsh
-        run: |
-          if ('${{ needs.unit.result }}' -ne 'success' -or '${{ needs.e2e.result }}' -ne 'success') {
-            throw 'Unit suites reported ${{ needs.unit.result }} and workspace E2E scenarios reported ${{ needs.e2e.result }}.'
-          }
