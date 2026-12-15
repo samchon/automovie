@@ -60,6 +60,7 @@ import { palmRecess } from "./palmRecess";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { presented } from "./presented";
 import { restsOf } from "./restsOf";
+import { retryPointingTouch } from "./retryPointingTouch";
 import { touchLegAlternatives } from "./touchLegAlternatives";
 
 /**
@@ -476,7 +477,10 @@ export function act(
   ): IAutoMovieMotionHumanRepeat.IStroke | null => {
     if (form.still) return null;
     const { offset: _offset, ...base }: IAutoMovieMotionHumanEffectorGoal = goal;
-    const at: IAutoMovieMotionFrameTarget = siteOf(goal);
+    // On a pointing retry the offset turns only the wrist. Apply it after
+    // the stroke and its raised waypoint, both in the receiving frame.
+    const at: IAutoMovieMotionFrameTarget = pointing ? goal.target : siteOf(goal);
+    const moving: IAutoMovieMotionHumanEffectorGoal = pointing ? goal : base;
     const position: IAutoMovieVector3 = {
       x: p.tangent === "across" ? slide : 0,
       y: lift,
@@ -484,9 +488,9 @@ export function act(
     };
     return {
       type: "between",
-      from: { ...base, target: at },
+      from: { ...moving, target: at },
       to: {
-        ...base,
+        ...moving,
         target: {
           type: "offset",
           of: at,
@@ -796,38 +800,36 @@ export function act(
         stroke === null ? normalApproach : raised !== undefined && lateralPartner,
         stroke === null ? normalApproach : hold > 0 && lateralPartner,
       );
-      function alternatives(
-        goal: IAutoMovieMotionHumanEffectorGoal,
-        full: typeof nominal,
-        label: string,
-      ): Plan | undefined {
-        let compact: typeof nominal | undefined;
-        for (const leg of legs) {
-          compact = armOf(first, goal, leg.approach, leg.retreat);
-          const closer: Plan | undefined = retry(label + leg.label, compact);
+      if (pointing) {
+        const tilted: Plan | undefined = retryPointingTouch<Plan>(
+          first,
+          firstGoal,
+          legs,
+          (
+            label: string,
+            directed: IAutoMovieMotionHumanEffectorGoal,
+            path?: (typeof legs)[number],
+          ): Plan | undefined =>
+            retry(label, armOf(first, directed, path?.approach, path?.retreat)),
+        );
+        if (tilted !== undefined) return tilted;
+      }
+      let compact: typeof nominal | undefined;
+      for (const leg of legs) {
+        compact = armOf(first, firstGoal, leg.approach, leg.retreat);
+        const closer: Plan | undefined = retry(leg.label, compact);
+        if (closer !== undefined) return closer;
+      }
+      if (elbow !== undefined) {
+        const alternate: Plan | undefined = retry("alternate elbow", { ...nominal, elbow });
+        if (alternate !== undefined) return alternate;
+        if (compact !== undefined) {
+          const closer: Plan | undefined = retry(
+            legs[legs.length - 1]!.label + " with alternate elbow",
+            { ...compact, elbow },
+          );
           if (closer !== undefined) return closer;
         }
-        if (elbow === undefined) return undefined;
-        const alternate: Plan | undefined = retry(label + "alternate elbow", { ...full, elbow });
-        if (alternate !== undefined || compact === undefined) return alternate;
-        return retry(label + legs[legs.length - 1]!.label + " with alternate elbow", { ...compact, elbow });
-      }
-      const alternative: Plan | undefined = alternatives(firstGoal, nominal, "");
-      if (alternative !== undefined) return alternative;
-      // A folded thumb can cross the torso when the fingertip approaches
-      // squarely. Keep the same touch and clocks, but use the outer half
-      // of the legal cone throughout the approach, taps and withdrawal.
-      const cone: IAutoMovieMotionHumanEffectorGoal["freedom"] = firstGoal.freedom;
-      if (pointing && cone?.type === "cone" && cone.from < cone.to) {
-        const inclined: IAutoMovieMotionHumanEffectorGoal = {
-          ...firstGoal,
-          freedom: { ...cone, from: (cone.from + cone.to) / 2 },
-        };
-        const full: typeof nominal = armOf(first, inclined);
-        const tilted: Plan | undefined =
-          retry("inclined fingertip", full) ??
-          alternatives(inclined, full, "inclined fingertip with ");
-        if (tilted !== undefined) return tilted;
       }
       if (timingFailure !== undefined) return timingFailure;
       if (failures.length > 0) {

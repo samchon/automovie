@@ -1,0 +1,102 @@
+import { nclose, vclose } from "@automovie/config";
+import { AutoMovieCoreQuaternion } from "@automovie/core";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { retryPointingTouch } from "./retryPointingTouch";
+import { touchLegAlternatives } from "./touchLegAlternatives";
+
+function tip(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
+  return {
+    target: { type: "root" },
+    effector: { type: "hand", side, surface: "indexTip" },
+    align: "contact",
+    freedom: { type: "cone", axis: { x: 0, y: 1, z: 0 }, from: 0, to: 60 },
+  };
+}
+
+test("both wrists move outward without changing the tip, release line or legal slopes", (): void => {
+  const legs: ReturnType<typeof touchLegAlternatives> = touchLegAlternatives(0.1, 0.04, true, true);
+  for (const side of ["left", "right"] as const) {
+    const goal: IAutoMovieMotionHumanEffectorGoal = tip(side);
+    let calls: number = 0;
+    const result: number | undefined = retryPointingTouch(
+      side,
+      goal,
+      legs,
+      (
+        _label: string,
+        directed: IAutoMovieMotionHumanEffectorGoal,
+        leg?: (typeof legs)[number],
+      ): number => {
+        ++calls;
+        assert.ok(leg && nclose(leg.approach, 0.04, 0) && nclose(leg.retreat, 0.04, 0));
+        assert.equal(directed.target, goal.target);
+        assert.ok(directed.offset && directed.approach && directed.freedom?.type === "cone");
+        assert.ok(vclose(directed.offset.position, { x: 0, y: 0, z: 0 }, 0));
+        const outward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          directed.offset.rotation,
+          { x: 0, y: 1, z: 0 },
+        );
+        assert.ok(side === "right" ? outward.x > 0 : outward.x < 0);
+        const slope: number = Math.acos(outward.y) * 180 / Math.PI;
+        assert.ok(nclose(slope - directed.freedom.to, 30, 1e-12));
+        assert.ok(nclose(slope + directed.freedom.to, 60, 1e-12));
+        const incoming: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+          directed.offset.rotation,
+          directed.approach,
+        );
+        assert.ok(vclose(incoming, { x: 0, y: -1, z: 0 }, 1e-12));
+        return 0;
+      },
+    );
+    assert.equal(result, 0);
+    assert.equal(calls, 1);
+    assert.equal(goal.offset, undefined);
+  }
+});
+
+test("a refused wrist tries each distinct coupled length once and never multiplies mixed paths", (): void => {
+  for (const lift of [0, 0.04, 0.1]) {
+    const legs: ReturnType<typeof touchLegAlternatives> = touchLegAlternatives(0.1, lift, true, true);
+    const calls: boolean[] = [];
+    retryPointingTouch(
+      "right",
+      tip("right"),
+      legs,
+      (
+        _label: string,
+        _directed: IAutoMovieMotionHumanEffectorGoal,
+        leg?: (typeof legs)[number],
+      ): undefined => {
+        calls.push(leg !== undefined);
+        return undefined;
+      },
+    );
+    assert.deepEqual(calls, lift === 0.04 ? [true, false] : [false]);
+  }
+});
+
+test("a fixed direction or preplaced contact never launches a wrist trial", (): void => {
+  const goal: IAutoMovieMotionHumanEffectorGoal = tip("left");
+  const pinned: readonly IAutoMovieMotionHumanEffectorGoal[] = [
+    { ...goal, freedom: { type: "fixed" } },
+    { ...goal, freedom: { type: "cone", axis: { x: 0, y: 1, z: 0 }, from: 10, to: 10 } },
+    {
+      ...goal,
+      offset: {
+        position: { x: 0, y: 0.02, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    },
+  ];
+  for (const contact of pinned)
+    assert.equal(retryPointingTouch("left", contact, [], (): never => {
+      assert.fail("a restricted goal must retain its own orientation");
+    }), undefined);
+});
