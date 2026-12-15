@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -43,9 +44,17 @@ test("insertion retries share topology but follow the displayed hand and deforme
     },
   });
   let placements: number = 0;
+  let fingerBindings: number = 0;
   const result: ReturnType<typeof prepareHumanGloveStalls> = prepareHumanGloveStalls({
     stalls: { thumb: stall(0), index: stall(1), middle: stall(2), ring: stall(3), little: stall(4) },
     side: "right", body, indices, clearance: points,
+    fingers: [{
+      type: "joint", bone: "rightIndexDistal", start: 0, end: 1, blend: "replace",
+      get angles(): IAutoMovieMotionHumanPreparedCurve {
+        ++fingerBindings;
+        return { degree: 0, width: 3, times: [0], coefficients: [0, 0, 0] };
+      },
+    }],
     samples: [{ time: 0, points }, { time: 1, points }],
     probes: bones.map((bone: AutoMovieHumanoidBone, slot: number): IHumanGloveProbe => ({
       bone, slot, shape: bone, digit: true, corners: [origin], local, lever: 0,
@@ -78,9 +87,12 @@ test("insertion retries share topology but follow the displayed hand and deforme
   );
   assert.equal(assigned.admitClear(pose, 0, displayed), undefined);
   assert.equal(placements, 4);
+  assert.equal(fingerBindings, 0);
   for (let angle: number = 0; angle < 8; ++angle)
     assert.equal(assigned.certifyPassage([], (): IAutoMovieMotionHumanPosture => pose, 0), undefined);
   assert.equal(placements, 12);
+  // One reader for joint admissibility and one for the swept travel bound.
+  assert.equal(fingerBindings, 2);
   // Both sampled buffers now put the apex exactly on the thumb.
   points[4]!.z = 0.25;
   assert.match(assigned.certifyPassage([], (): IAutoMovieMotionHumanPosture => pose, 0)?.[0]?.reason ?? "",
@@ -88,6 +100,7 @@ test("insertion retries share topology but follow the displayed hand and deforme
   points[4]!.z = 1;
   assert.equal(assigned.certifyPassage([], (): IAutoMovieMotionHumanPosture => pose, 0), undefined);
   assert.equal(reads, 0);
+  assert.equal(fingerBindings, 2);
 });
 
 test("reports each invalid digit seam at the displayed clear cue", async () => {

@@ -45,7 +45,7 @@ import { prepareHumanGloveJointBounds } from "./prepareHumanGloveJointBounds";
  * @see https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/narrowphase/detail/traversal/distance/shape_conservative_advancement_traversal_node-inl.h#L75-L95
  */
 export function prepareHumanGloveStalls({
-  stalls, side, body, indices, clearance, samples, probes, place, palm, axis, offset, clear,
+  stalls, side, body, indices, clearance, samples, probes, place, palm, axis, offset, clear, fingers = [],
 }: IProps): IAutoMovieResult<IStallPassage, IAutoMovieMotionError, null> {
   const selected: Set<number> = new Set();
   const bone = humanHandPrepareBone(side);
@@ -168,6 +168,8 @@ export function prepareHumanGloveStalls({
   // A static material recording has one resident surface for every angle.
   // Recheck its coordinates before reuse because callers can move vertices.
   let fixed: ReturnType<NonNullable<typeof surfacesFor.value>> | undefined;
+  let fingerRanges: ReturnType<typeof prepareHumanGloveJointBounds> | undefined;
+  let bindTravel: ReturnType<typeof prepareGloveTravel> | undefined;
   const passage: IStallPassage = {
     depth(place, minimum): number | undefined {
       let near: number = minimum;
@@ -219,7 +221,8 @@ export function prepareHumanGloveStalls({
       }
       const ranges: ReturnType<typeof prepareHumanGloveJointBounds> =
         prepareHumanGloveJointBounds(body, tracks);
-      const travel: ReturnType<typeof prepareGloveTravel> = prepareGloveTravel(body, tracks);
+      const travel: ReturnType<ReturnType<typeof prepareGloveTravel>> =
+        (bindTravel ??= prepareGloveTravel(body, fingers))(tracks);
       const budget: IAutoMovieMeshQueryBudget = { remaining: Number.MAX_SAFE_INTEGER };
       const prepareSurfaces: typeof surfacesFor.value = surfacesFor.value;
       let stationary: ReturnType<typeof prepareSurfaces> | undefined;
@@ -266,10 +269,13 @@ export function prepareHumanGloveStalls({
             // At the motion grid limit, refine only the joint proof. Keep
             // the cloth interval and its full travel envelope unchanged.
             let blocked: AutoMovieHumanoidBone | undefined;
-            const withinRange: boolean = ranges(
-              start, end, end - start <= finest,
-              (bone: AutoMovieHumanoidBone): void => { blocked = bone; },
-            );
+            const report: (bone: AutoMovieHumanoidBone) => void =
+              (bone: AutoMovieHumanoidBone): void => { blocked = bone; };
+            const refine: boolean = end - start <= finest;
+            const withinRange: boolean = ranges(start, end, refine, report) &&
+              (fingers.length === 0 || (fingerRanges ??= prepareHumanGloveJointBounds(body, fingers))(
+                start, end, refine, report,
+              ));
             if (withinRange) {
               const drift: number = cloth * ((end - start) / (last.time - first.time));
               let clears: boolean = true;

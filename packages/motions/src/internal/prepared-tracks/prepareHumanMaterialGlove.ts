@@ -256,6 +256,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
         body,
         indices: domain.indices,
         samples,
+        fingers: digitTracks,
         probes,
         place: placeBones,
         clearance: samples.find(({ time }): boolean => time === clear)!.points,
@@ -410,7 +411,7 @@ export function prepareHumanMaterialGlove<Instant extends string>(
           blockedStall ??= fit;
           continue;
         }
-        const passage = assigned.certifyPassage(tracks, read, clear);
+        const passage = assigned.certifyPassage(direct, read, clear);
         if (passage !== undefined) {
           blockedPassage ??= passage;
           continue;

@@ -9,6 +9,13 @@ import type {
 import type { IHumanTravel } from "../prepared-motion-travel/IHumanTravel";
 import { prepareTravelHumanJoint } from "../prepared-motion-travel/prepareTravelHumanJoint";
 
+type Travel = (bone: AutoMovieHumanoidBone, start: number, end: number) => IHumanTravel;
+
+interface IGroup {
+  readonly tracks: IAutoMovieMotionHumanPreparedJoint[];
+  turn?: ReturnType<typeof prepareTravelHumanJoint>;
+}
+
 /**
  * A named stall has a stationary root and joint tracks only. Apply the
  * prepareTravelHumanBone recurrence once per ancestor and span, retaining
@@ -16,17 +23,33 @@ import { prepareTravelHumanJoint } from "../prepared-motion-travel/prepareTravel
  */
 export function prepareGloveTravel(
   body: IAutoMovieMotionHumanBody,
+  fingers: readonly IAutoMovieMotionHumanPreparedJoint[],
+): (arm: readonly IAutoMovieMotionHumanPreparedJoint[]) => Travel {
+  const digits: Map<AutoMovieHumanoidBone, IGroup> = groupByBone(fingers);
+  return (arm: readonly IAutoMovieMotionHumanPreparedJoint[]): Travel =>
+    prepareAngle(body, digits, groupByBone(arm));
+}
+
+function groupByBone(
   tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
-): (bone: AutoMovieHumanoidBone, start: number, end: number) => IHumanTravel {
+): Map<AutoMovieHumanoidBone, IGroup> {
+  const groups: Map<AutoMovieHumanoidBone, IGroup> = new Map();
+  for (const track of tracks) {
+    const group: IGroup | undefined = groups.get(track.bone);
+    if (group === undefined) groups.set(track.bone, { tracks: [track] });
+    else group.tracks.push(track);
+  }
+  return groups;
+}
+
+function prepareAngle(
+  body: IAutoMovieMotionHumanBody,
+  digits: ReadonlyMap<AutoMovieHumanoidBone, IGroup>,
+  arm: ReadonlyMap<AutoMovieHumanoidBone, IGroup>,
+): Travel {
   type Read = (start: number, end: number) => IHumanTravel;
   const fixed: IHumanTravel = { place: 0, turn: 0 };
-  if (tracks.length === 0) return (): IHumanTravel => fixed;
-  const groups: Map<AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedJoint[]> = new Map();
-  for (const track of tracks) {
-    const group: IAutoMovieMotionHumanPreparedJoint[] | undefined = groups.get(track.bone);
-    if (group === undefined) groups.set(track.bone, [track]);
-    else group.push(track);
-  }
+  if (digits.size === 0 && arm.size === 0) return (): IHumanTravel => fixed;
   const readers: Map<AutoMovieHumanoidBone, Read> = new Map();
   function bind(bone: AutoMovieHumanoidBone): Read {
     const existing: Read | undefined = readers.get(bone);
@@ -34,9 +57,14 @@ export function prepareGloveTravel(
     const own: IAutoMovieBone = body.bones[AutoMovieCoreBoneIndex[bone]]!;
     const parent: Read | undefined = own.parent === null ? undefined : bind(own.parent);
     const lever: number = AutoMovieCoreVector3.length(own.rest.translation);
-    const group: IAutoMovieMotionHumanPreparedJoint[] | undefined = groups.get(bone);
+    const direct: IGroup | undefined = arm.get(bone);
+    const finger: IGroup | undefined = digits.get(bone);
+    // If the two layers target one bone, keep the original summation order.
+    const group: IGroup | undefined = direct !== undefined && finger !== undefined
+      ? { tracks: [...direct.tracks, ...finger.tracks] }
+      : direct ?? finger;
     const joint: ReturnType<typeof prepareTravelHumanJoint> | undefined =
-      group === undefined ? undefined : prepareTravelHumanJoint(group, bone);
+      group === undefined ? undefined : (group.turn ??= prepareTravelHumanJoint(group.tracks, bone));
     let from: number;
     let until: number;
     let previous: IHumanTravel | undefined;

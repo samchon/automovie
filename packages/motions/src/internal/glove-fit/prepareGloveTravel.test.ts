@@ -21,7 +21,8 @@ test("two fingertips share the same wrist setup and current travel span", async 
       return { degree: 1, width: 3, times: [0, 1], coefficients: [0, 30, 0, 0, 0, 0] };
     },
   };
-  const travel: ReturnType<typeof prepareGloveTravel> = prepareGloveTravel(body, [hand]);
+  const bind: ReturnType<typeof prepareGloveTravel> = prepareGloveTravel(body, [hand]);
+  const travel: ReturnType<typeof bind> = bind([]);
   assert.equal(bindings, 0);
   assert.ok(nclose(travel("leftHand", 0, 1).turn, 0, 0));
   assert.equal(bindings, 0);
@@ -35,5 +36,11 @@ test("two fingertips share the same wrist setup and current travel span", async 
   assert.strictEqual(travel("rightIndexDistal", 0, 1), full);
   assert.ok(nclose(travel("rightIndexDistal", 0.25, 0.75).place, full.place / 2, 1e-14));
   assert.ok(nclose(travel("rightHand", 0, 1).turn, limit, 1e-14));
+  const moved: ReturnType<typeof bind> = bind([{
+    type: "joint", bone: "rightLowerArm", start: 0, end: 1, blend: "replace",
+    angles: { degree: 1, width: 3, times: [0, 1], coefficients: [0, 15, 0, 0, 0, 0] },
+  }]);
+  assert.ok(nclose(moved("rightIndexDistal", 0, 1).turn, 1.5 * limit, 1e-14));
+  assert.ok(nclose(travel("rightIndexDistal", 0, 1).turn, limit, 1e-14));
   assert.equal(bindings, 1);
 });

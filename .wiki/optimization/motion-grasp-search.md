@@ -405,7 +405,12 @@ cavity and the stationary passage. These new checks await batch verification.
 The same eight insertion attempts share prepared finger writers. Bind
 the three fitted arm joints for each angle, apply them before the fingers
 and give each read its own joint table. At the clear cue the cuff and
-stall checks consume the same displayed bone frames.
+stall checks consume the same displayed bone frames. A rejected angle
+that never reaches passage certification binds no finger bounds.
+Across eight certifications one fixed digit supplies its curve once for
+the joint range check and once for swept travel. Only the joint's local
+turn function survives between angles. Its world travel still depends
+on the newly fitted arm.
 
 Only joint tracks enter a named stall and the root stays still. The
 travel bound can therefore share the wrist and upper chain across all
