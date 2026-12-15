@@ -62,3 +62,21 @@ test("a wider approach refit invalidates earlier probes and pins its accepted ke
   assert.equal(checks.approach(arm, 1, 0.75).start, 0.625);
   assert.equal(reads.at(-1), 1.1);
 });
+
+test("reopening a free approach retains all interior clearance obligations", () => {
+  const checks = preparePickUpChecks([0.25, 0.5, 0.75, 1, 1.1]);
+  checks.approach(arm, 1, 0.5);
+  checks.changed(0, 0.25, 1, arm);
+  checks.changed(0.25, 0.75, 1, arm);
+  checks.changed(0.75, 1, 1.1, arm);
+  assert.deepEqual(checks.interior(0.25, 0.75), []);
+  assert.deepEqual(checks.interior(0, 1), [0.25, 0.75]);
+  while (checks.next() !== undefined) {
+    // Consume the original checks before changing both flanks.
+  }
+  checks.changed(0, 0.5, 1, arm);
+  const visited: number[] = [];
+  for (let site = checks.next(); site !== undefined; site = checks.next())
+    if (site.tried) visited.push(site.time);
+  assert.deepEqual(visited, [0.25, 0.5, 0.75]);
+});

@@ -5,7 +5,9 @@ import { readHumanArmFrameGrid } from "../arm-trajectory/readHumanArmFrameGrid";
 /**
  * Keep the verification grid independent of the free approach's fixed keys.
  * As in MoveIt2 5399d2990c18 validateAndImproveInterval, each accepted
- * correction splits a span into two spans with fixed endpoints.
+ * correction first splits a span into two spans with fixed endpoints.
+ * A failed local fit can reopen the free approach if it rechecks the
+ * previously accepted sites on the new trajectory.
  */
 export function preparePickUpChecks(instants: readonly number[]) {
   const times: number[] = [...instants];
@@ -67,6 +69,9 @@ export function preparePickUpChecks(instants: readonly number[]) {
     }
     return undefined;
   }
+  function interior(start: number, end: number): number[] {
+    return [...repaired].filter((at: number): boolean => start < at && at < end);
+  }
   function changed(
     start: number,
     time: number,
@@ -89,5 +94,5 @@ export function preparePickUpChecks(instants: readonly number[]) {
     probes.add(start + (time - start) / 2);
     if (time < end) probes.add(time + (end - time) / 2);
   }
-  return { next, approach, changed, probes, times };
+  return { next, approach, interior, changed, probes, times };
 }

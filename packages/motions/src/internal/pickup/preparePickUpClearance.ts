@@ -183,9 +183,10 @@ export function preparePickUpClearance(
         }
       }
       const { time, at, posture: shown, bones } = peak;
-      let rateFailure: boolean = false;
-      const withinRates: ReturnType<typeof preparePickUpRates> =
+      const rejected = { bounds: 0, reach: 0, collision: 0, speed: 0, prior: 0, playback: 0 };
+      let withinRates: ReturnType<typeof preparePickUpRates> =
         preparePickUpRates(start, time, until, coordinates(baseline), track);
+      let recheck: number[] = [];
       failures.length = 0;
       function admitTrial(trial: IAutoMovieMotionHumanPreparedLimb): boolean {
         const next: IAutoMovieMotionHumanPreparedPart = {
@@ -193,8 +194,17 @@ export function preparePickUpClearance(
           tracks: part.tracks.map((item) => item === track ? trial : item),
         };
         const read: ReturnType<typeof reader> = reader(next);
+        // A correction across a previous peak must keep every such peak
+        // clear. Reject it here so the fit can try another direction.
+        for (const key of recheck) {
+          const prior: ReturnType<typeof read> = read(key);
+          if (!prior.success || tangle(resolve(assemble(prior.value).pose), undefined, positive) > 0) {
+            ++rejected.prior;
+            return false;
+          }
+        }
         if (!withinRates(coordinates(read))) {
-          rateFailure = true;
+          ++rejected.playback;
           return false;
         }
         // Keep this reader for the ordinary contact and collision checks.
@@ -202,13 +212,32 @@ export function preparePickUpClearance(
         sample = read;
         return true;
       }
-      const changed: IAutoMovieMotionHumanPreparedLimb | undefined = repairPickUpLimb(
-        context, side, track, shown, bones, hit.obstacle, hit.segment,
-        start, time, until, closed, tangle, admitTrial,
-      );
-      if (changed === undefined)
+      const repair = (): IAutoMovieMotionHumanPreparedLimb | undefined =>
+        repairPickUpLimb(
+          context, side, track, shown, bones, hit.obstacle, hit.segment,
+          start, time, until, closed, tangle, admitTrial, rejected,
+        );
+      let changed: IAutoMovieMotionHumanPreparedLimb | undefined = repair();
+      if (changed === undefined && time < closed) {
+        // Earlier repairs are via points, not grip events. Make one
+        // wider attempt between entry and closure on the same track.
+        const from: number = Math.max(0, track.start);
+        const to: number = Math.min(closed, track.end);
+        if (from < start || until < to) {
+          start = from;
+          until = to;
+          recheck = checks.interior(from, to);
+          withinRates = preparePickUpRates(start, time, until, coordinates(baseline), track);
+          changed = repair();
+        }
+      }
+      if (changed === undefined) {
+        const reason: string = rejected.playback > 0
+          ? "no candidate passed playback and joint rate checks" : "clearance candidates exhausted";
+        const counts: string = Object.entries(rejected).map(([key, count]) => key + "=" + count).join(", ");
         return { success: false, value: null, errors: [finding(hit, offset + at,
-          rateFailure ? "no candidate passed playback and joint rate checks" : "clearance candidates exhausted"), ...failures] };
+          `${reason}, rejected trials over [${start}, ${until}] s including local attempts, ${counts}`), ...failures] };
+      }
       for (const key of inspected.keys())
         if ((start < key && key < until) || key === time) inspected.delete(key);
       checks.changed(start, time, until, changed);

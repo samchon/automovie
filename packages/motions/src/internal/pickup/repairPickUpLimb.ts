@@ -34,6 +34,7 @@ import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepare
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { preparePickUpExcursion } from "./preparePickUpExcursion";
+import { projectPickUpApproach } from "./projectPickUpApproach";
 
 /**
  * Refit one obstructed key on the composed posture, preserving finger tracks.
@@ -56,6 +57,7 @@ export function repairPickUpLimb(
   closed: number,
   tangle: ReturnType<typeof prepareArm>,
   withinRates: (changed: IAutoMovieMotionHumanPreparedLimb) => boolean,
+  rejected: IRejected,
 ): IAutoMovieMotionHumanPreparedLimb | undefined {
   if (time <= start || start < track.start || end > track.end)
     return undefined;
@@ -103,30 +105,37 @@ export function repairPickUpLimb(
     displacement?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanPreparedLimb | undefined {
     if (Math.abs(turn) > limits.swivel || Math.abs(roll) > limits.twist ||
-        (displacement !== undefined && AutoMovieCoreVector3.length(displacement) > limits.position))
+        (displacement !== undefined && AutoMovieCoreVector3.length(displacement) > limits.position)) {
+      ++rejected.bounds;
       return undefined;
+    }
     const position: IAutoMovieVector3 = displacement === undefined
       ? requested.position : AutoMovieCoreVector3.add(requested.position, displacement);
     place(turn, roll, position);
     const reached: IAutoMovieRigidTransform = wrist(trial);
     // The acquisition was certified on the displayed wrist, which may have
     // been clamped. A change of its frame invalidates the material receipt.
-    if (time >= closed &&
-        AutoMovieCoreQuaternion.angle(reached.rotation, hand.worldRotation) > AutoMovieCoreRomTolerance * radians)
+    if ((time >= closed &&
+        AutoMovieCoreQuaternion.angle(reached.rotation, hand.worldRotation) > AutoMovieCoreRomTolerance * radians) ||
+        AutoMovieCoreVector3.distance(
+          displacement === undefined ? hand.worldPosition : position, reached.position,
+        ) > AutoMovieCoreFilmTolerance.REFINEMENT) {
+      ++rejected.reach;
       return undefined;
-    if (AutoMovieCoreVector3.distance(
-      displacement === undefined ? hand.worldPosition : position, reached.position,
-    ) > AutoMovieCoreFilmTolerance.REFINEMENT)
+    }
+    if (tangle(bones(assemble(trial).pose), undefined, (x: number): boolean => x > 0) > 0) {
+      ++rejected.collision;
       return undefined;
-    if (tangle(bones(assemble(trial).pose), undefined, (x: number): boolean => x > 0) > 0)
+    }
+    const rolled: ReturnType<typeof bendTwist> = bendTwist([roll]);
+    const moved: ReturnType<typeof bendPosition> = rolled === undefined || displacement === undefined
+      ? track.position : bendPosition([displacement.x, displacement.y, displacement.z]);
+    if (rolled === undefined || moved === undefined) {
+      ++rejected.speed;
       return undefined;
+    }
     const turned: ReturnType<typeof bendSwivel> = bendSwivel([turn]);
     if (turned === undefined) return undefined;
-    const rolled: ReturnType<typeof bendTwist> = bendTwist([roll]);
-    if (rolled === undefined) return undefined;
-    const moved: ReturnType<typeof bendPosition> = displacement === undefined
-      ? track.position : bendPosition([displacement.x, displacement.y, displacement.z]);
-    if (moved === undefined) return undefined;
     const changed: IAutoMovieMotionHumanPreparedLimb = {
       ...track, swivel: turned, twist: rolled, position: moved,
     };
@@ -165,39 +174,40 @@ export function repairPickUpLimb(
   }
   if (time >= closed || end > closed) return undefined;
 
-  // Project the free wrist out of the collision before closure. As in
-  // prepareKeepHumanClearanceRestore, take central differences on the
-  // displayed arm. Here the score is in degrees, so divide by its slope
-  // in degrees per metre to recover the displacement (Newton projection).
-  const h: number = AutoMovieCoreFilmTolerance.REFINEMENT;
-  function score(point: IAutoMovieVector3): number {
-    place(0, 0, point);
+  function score(turn: number, roll: number, point: IAutoMovieVector3): number {
+    place(turn, roll, point);
     return tangle(bones(assemble(trial).pose));
   }
-  let point: IAutoMovieVector3 = hand.worldPosition;
-  for (let step: number = 0; step < HUMAN_CLEARANCE_ROUNDS; ++step) {
-    const { x, y, z } = point;
-    const excess: number = score(point);
-    if (excess === 0) break;
-    const descent: IAutoMovieVector3 = {
-      x: score({ x: x - h, y, z }) - score({ x: x + h, y, z }),
-      y: score({ x, y: y - h, z }) - score({ x, y: y + h, z }),
-      z: score({ x, y, z: z - h }) - score({ x, y, z: z + h }),
-    };
-    const length: number = AutoMovieCoreVector3.length(descent);
-    if (length === 0) break;
-    const distance: number = Math.min(body.measure.forearmRadius, h + 2 * h * excess / length);
-    point = AutoMovieCoreVector3.add(point, AutoMovieCoreVector3.scale(descent, distance / length));
-    const moved: ReturnType<typeof candidate> =
-      candidate(0, 0, AutoMovieCoreVector3.subtract(point, requested.position));
-    if (moved !== undefined) return moved;
+  function admit(turn: number, roll: number, point: IAutoMovieVector3): ReturnType<typeof candidate> {
+    return candidate(turn, roll, AutoMovieCoreVector3.subtract(point, requested.position));
+  }
+  const radius: number = body.measure.forearmRadius;
+  const translated: ReturnType<typeof candidate> =
+    projectPickUpApproach(hand.worldPosition, radius, 0, false, score, admit);
+  if (translated !== undefined) return translated;
+
+  // A clamped wrist or an authored clinical wrist can move a fingertip
+  // with the elbow. Project translation, swivel and forearm twist
+  // together, also for distal collisions.
+  const coupled: ReturnType<typeof candidate> =
+    projectPickUpApproach(hand.worldPosition, radius, 0, true, score, admit);
+  if (coupled !== undefined) return coupled;
+  for (let i: number = 1; i <= HUMAN_CLEARANCE_ROUNDS; ++i) {
+    for (const turn of [i * step, -i * step]) {
+      if (!proximal) {
+        const rotated: ReturnType<typeof candidate> = candidate(turn, 0) ?? candidate(0, turn);
+        if (rotated !== undefined) return rotated;
+      }
+      const moved: ReturnType<typeof candidate> =
+        projectPickUpApproach(hand.worldPosition, radius, turn, true, score, admit);
+      if (moved !== undefined) return moved;
+    }
   }
   // A flat or changing active pair can leave the local gradient blocked.
   // Follow the shoulder pole away from the obstacle, bounded by arm reach.
   const away: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shoulder.worldPosition, shown[AutoMovieCoreBoneIndex[obstacle]]!.worldPosition,
   );
-  const radius: number = body.measure.forearmRadius;
   if (AutoMovieCoreVector3.length(away) === 0 || radius <= 0) return undefined;
   const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(away);
   const reach: number = body.measure.upperArm + body.measure.forearm;
@@ -209,4 +219,11 @@ export function repairPickUpLimb(
     if (moved !== undefined) return moved;
   }
   return undefined;
+}
+
+interface IRejected {
+  bounds: number;
+  reach: number;
+  collision: number;
+  speed: number;
 }
