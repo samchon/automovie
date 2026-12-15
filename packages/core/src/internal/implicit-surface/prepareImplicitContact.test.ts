@@ -298,6 +298,39 @@ describe("prepareImplicitContact", () => {
     assert.equal(links, 1);
   });
 
+  test("a winding query reads one direction per vertex of a tetrahedron", (): void => {
+    const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const prepare: (() => IRegionSurfaceQuery) | null = prepareRegionSurface(
+      positions,
+      Int32Array.of(0, 1, 2, 3),
+      [0, 0, 0, 0],
+      0,
+      (_x: number, _y: number, _z: number, out: Float64Array): number => {
+        out.fill(0);
+        return 0;
+      },
+      [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3],
+    );
+    assert.ok(prepare);
+    const surface: IRegionSurfaceQuery = prepare();
+    surface.refit(positions);
+    let reads: number = 0;
+    const counted: number[] = new Proxy(positions, {
+      get(values: number[], key: string | symbol): unknown {
+        if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+        return Reflect.get(values, key);
+      },
+    });
+    for (const x of [0.125, -0.125, 0.125]) {
+      reads = 0;
+      const distance: number = surface.signedDistance(x, 0.125, 0.125, counted);
+      assert.equal(Math.sign(distance), -Math.sign(x));
+      // Four nearby triangles read nine coordinates each for distance.
+      // The winding sum needs only four new three-coordinate directions.
+      assert.equal(reads, 4 * 9 + 4 * 3);
+    }
+  });
+
   test("rejects the empty corners of a rotated support box", (): void => {
     const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([0, 0, 1], 0));
     const surface: IAutoMovieImplicitRegion = {

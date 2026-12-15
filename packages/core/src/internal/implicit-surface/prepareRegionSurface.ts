@@ -225,41 +225,20 @@ function pointBoxDist2(
  * (Van Oosterom & Strackee 1983; SideFX `UTsignedSolidAngleTri`, MIT).
  */
 function signedSolidAngleTriangle(
-  ax: number,
-  ay: number,
-  az: number,
-  bx: number,
-  by: number,
-  bz: number,
-  cx: number,
-  cy: number,
-  cz: number,
-  qx: number,
-  qy: number,
-  qz: number,
+  vectors: Float64Array,
+  a: number,
+  b: number,
+  c: number,
 ): number {
-  let qax: number = ax - qx;
-  let qay: number = ay - qy;
-  let qaz: number = az - qz;
-  let qbx: number = bx - qx;
-  let qby: number = by - qy;
-  let qbz: number = bz - qz;
-  let qcx: number = cx - qx;
-  let qcy: number = cy - qy;
-  let qcz: number = cz - qz;
-  const al: number = Math.hypot(qax, qay, qaz);
-  const bl: number = Math.hypot(qbx, qby, qbz);
-  const cl: number = Math.hypot(qcx, qcy, qcz);
-  if (al === 0 || bl === 0 || cl === 0) return 0;
-  qax /= al;
-  qay /= al;
-  qaz /= al;
-  qbx /= bl;
-  qby /= bl;
-  qbz /= bl;
-  qcx /= cl;
-  qcy /= cl;
-  qcz /= cl;
+  const qax: number = vectors[a]!;
+  const qay: number = vectors[a + 1]!;
+  const qaz: number = vectors[a + 2]!;
+  const qbx: number = vectors[b]!;
+  const qby: number = vectors[b + 1]!;
+  const qbz: number = vectors[b + 2]!;
+  const qcx: number = vectors[c]!;
+  const qcy: number = vectors[c + 1]!;
+  const qcz: number = vectors[c + 2]!;
   const bax: number = qbx - qax;
   const bay: number = qby - qay;
   const baz: number = qbz - qaz;
@@ -528,6 +507,20 @@ function prepareTriangleSurface(
     }
   }
 
+  // Directions depend on the query and the posed vertex. Attribute copies
+  // welded for edge counting may move apart, so index the original ids.
+  const localSlots: Int32Array = new Int32Array(triVerts.length);
+  const slotOf: Map<number, number> = new Map();
+  for (let i: number = 0; i < triVerts.length; ++i) {
+    const v: number = triVerts[i]!;
+    let slot: number | undefined = slotOf.get(v);
+    if (slot === undefined) {
+      slot = slotOf.size;
+      slotOf.set(v, slot);
+    }
+    localSlots[i] = slot;
+  }
+  const localCount: number = slotOf.size;
   const bvh = buildStaticBvh(triCount, restBounds);
 
   return function instantiate(): IRegionSurfaceQuery {
@@ -910,12 +903,42 @@ function prepareTriangleSurface(
       }
     }
 
+    const directions: Float64Array = new Float64Array(3 * localCount);
+    const stamps: Uint32Array = new Uint32Array(localCount);
+    let query: number = 0;
+    function direction(
+      corner: number,
+      positions: ArrayLike<number>,
+      px: number,
+      py: number,
+      pz: number,
+    ): number {
+      const slot: number = localSlots[corner]!;
+      const offset: number = 3 * slot;
+      if (stamps[slot] === query) return offset;
+      const v: number = 3 * triVerts[corner]!;
+      const x: number = positions[v]! - px;
+      const y: number = positions[v + 1]! - py;
+      const z: number = positions[v + 2]! - pz;
+      const length: number = Math.hypot(x, y, z);
+      if (length === 0) return -1;
+      directions[offset] = x / length;
+      directions[offset + 1] = y / length;
+      directions[offset + 2] = z / length;
+      stamps[slot] = query;
+      return offset;
+    }
+
     function windingNumber(
       px: number,
       py: number,
       pz: number,
       positions: ArrayLike<number>,
     ): number {
+      if (++query > 0xffffffff) {
+        stamps.fill(0);
+        query = 1;
+      }
       let omega: number = 0;
       let sp: number = 0;
       stack[sp++] = 0;
@@ -992,23 +1015,11 @@ function prepareTriangleSurface(
           const s: number = bvh.start[node]!;
           for (let k: number = s; k < s + c; ++k) {
             const t: number = bvh.order[k]!;
-            const a: number = triVerts[3 * t]!;
-            const b: number = triVerts[3 * t + 1]!;
-            const ci: number = triVerts[3 * t + 2]!;
-            omega += signedSolidAngleTriangle(
-              positions[3 * a]!,
-              positions[3 * a + 1]!,
-              positions[3 * a + 2]!,
-              positions[3 * b]!,
-              positions[3 * b + 1]!,
-              positions[3 * b + 2]!,
-              positions[3 * ci]!,
-              positions[3 * ci + 1]!,
-              positions[3 * ci + 2]!,
-              px,
-              py,
-              pz,
-            );
+            const a: number = direction(3 * t, positions, px, py, pz);
+            const b: number = direction(3 * t + 1, positions, px, py, pz);
+            const ci: number = direction(3 * t + 2, positions, px, py, pz);
+            if (a >= 0 && b >= 0 && ci >= 0)
+              omega += signedSolidAngleTriangle(directions, a, b, ci);
           }
         } else {
           stack[sp++] = bvh.right[node]!;
