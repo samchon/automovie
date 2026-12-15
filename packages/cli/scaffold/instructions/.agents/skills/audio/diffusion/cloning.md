@@ -1,10 +1,10 @@
 # Voice cloning
 
-Voice cloning uses reference audio to condition a speaker's identity. For new words, use reference-conditioned text-to-speech; for an existing delivery, use performance conversion. Voice design from description belongs to [prompts](prompts.md#voice-design).
+Use reference-conditioned speech synthesis for new words in an existing voice. Convert a performance to retain its delivery. For a new voice, use [voice design](prompts.md#voice-design).
 
 ## Reference and transcript
 
-Choose a checkpoint whose documentation supports cloning in the required language, and check reference permission under [source choice](../acquisition.md#source-choice).
+Check permission under [source choice](../acquisition.md#source-choice) before cloning or converting a voice. Verify cloning support in the required language.
 
 Use a clean single-speaker reference whose delivery fits the task. Continuation carries its emotion, pace and recording character. Trim at complete phrase boundaries and retain the padding the model requires.
 
@@ -12,9 +12,9 @@ Match reference length and format to the model. Verify any reference transcript 
 
 ## New speech
 
-Bind each character to its accepted reference bytes. Use the checkpoint's recommended reference-only or transcript-conditioned input for the task.
+Bind each character to the same accepted reference bytes throughout. Follow the checkpoint’s instructions for reference-only or transcript-conditioned input.
 
-Write new lines and delivery controls under [prompts](prompts.md). Verify a [first take](prompts.md#first-take) before running a batch. Reuse the accepted reference for later lines. Check each take, because a fixed reference can still vary between requests.
+Use [prompts](prompts.md) for lines and delivery. Verify a [first take](prompts.md#first-take) before batching. Check each take for variation even with a fixed reference.
 
 Record reference digest, conditioning mode and transcript when used under [media records](../../production/media-records.md#records). Fine-tuning also needs training recordings and separate verification.
 

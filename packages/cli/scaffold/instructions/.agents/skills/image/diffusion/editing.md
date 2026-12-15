@@ -1,12 +1,12 @@
 # Editing
 
-Change only the targeted part of an accepted image and keep the rest intact.
+Edit a copy of the accepted image. Preserve everything outside the requested change.
 
 ## Instruction edits
 
 <!-- @reference [FreqEdit](https://arxiv.org/abs/2512.01755) examines detail lost over successive image edits. -->
 
-Group edits from one inspection by cause. Name the base image, the affected object and the intended change. State the defining traits, pose, framing and lighting that must survive. Check the whole result before the next round. Return to frozen canon references when detail drifts.
+Group edits from one inspection by cause. Name the base, target and change. Specify which traits, pose, framing and lighting must survive. Inspect the whole result before another round. Restore frozen references if detail drifts.
 
 > Use image 1 as the base. Replace only the apron with the ochre canvas apron from image 2. Keep the face, the counter covering both wrists and the direction of the window light.
 

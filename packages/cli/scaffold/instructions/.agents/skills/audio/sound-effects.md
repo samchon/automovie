@@ -1,6 +1,6 @@
 # Sound effects
 
-Build effects for a requested voice preview, a commissioned soundtrack, or a bed or effect a generated film's sound needs beyond its takes. A generated film's own effects come first from its prompts.
+Build effects for a preview only when requested. For generated films, request effects in the video prompt first. Add separate effects or beds for missing cues or a commissioned soundtrack.
 
 Match the event, material, action, intensity, distance and space with recorded sound, Foley or generation. Keep close effects separate from ambience and speech.
 
@@ -10,7 +10,7 @@ Check each recording's origin, recording method and license under [acquisition](
 
 Record Foley when the required material or movement is missing, capturing isolated variations that differ usefully in intensity and perspective.
 
-Choose a purpose-built generator under [effects and ambience](diffusion/models.md#effects-and-ambience) and write its [prompt](diffusion/prompts.md#effects-and-ambience). Audition a short result under [listening](listening.md#listening-and-acceptance) before expanding.
+For generation, choose an [effects model](diffusion/models.md#effects-and-ambience) and write its [prompt](diffusion/prompts.md#effects-and-ambience). [Audition](listening.md#listening-and-acceptance) a short result before expanding.
 
 ## Editing to picture
 

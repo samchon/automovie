@@ -1,8 +1,8 @@
 # Audio models
 
-Choose an endpoint that takes the required input. That can be exact words, a voice reference, an existing performance, a picture or a score plan. Verify the chosen checkpoint and endpoint in their own documentation.
+Match the endpoint to the required language, performance and inputs, such as exact words, a voice reference, an existing delivery, a picture or a score plan.
 
-Choose against the requested language, reference material, performance and rights. Check the exact checkpoint's terms under [source choice](../acquisition.md#source-choice), because code and weights can have different licenses.
+Verify the exact release in its documentation. Check code and weight licenses separately under [source choice](../acquisition.md#source-choice).
 
 ## Speech
 
@@ -10,7 +10,7 @@ Choose against the requested language, reference material, performance and right
 
 [VoxCPM2](https://github.com/OpenBMB/VoxCPM) designs voices from text, clones from reference audio, or continues a reference with its transcript. It supports Korean among 30 languages, with Apache-2.0 code and weights. Earlier VoxCPM releases have different language coverage.
 
-[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) separates Base checkpoints for reference cloning, VoiceDesign for descriptions, and CustomVoice for provided speakers. Its ten languages include Korean. Its releases use Apache-2.0. Choose Base when cloning an arbitrary reference.
+[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) uses Base for arbitrary reference cloning, VoiceDesign for descriptions and CustomVoice for supplied speakers. Its Apache-2.0 releases cover ten languages including Korean.
 
 [CosyVoice3](https://github.com/QwenAudio/CosyVoice) offers cross-language reference cloning and performance instructions. The [Fun-CosyVoice3-0.5B-2512 checkpoint](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512) supports Korean among nine languages under Apache-2.0. Its [examples](https://github.com/QwenAudio/CosyVoice/blob/main/example.py) distinguish instruction and reference modes.
 
@@ -22,7 +22,7 @@ Choose against the requested language, reference material, performance and right
 
 ### Voice design and dialogue
 
-[MOSS-TTS](https://github.com/OpenMOSS/MOSS-TTS) has separate long-speech, dialogue, voice-design, realtime and effects models. Choose the model built for the task. Its [v1.5 speech checkpoint](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5) supports reference cloning and duration control across 31 languages including Korean under Apache-2.0.
+[MOSS-TTS](https://github.com/OpenMOSS/MOSS-TTS) separates long speech, dialogue, voice design, realtime speech and effects. Its Apache-2.0 [v1.5 speech checkpoint](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5) supports cloning and duration control across 31 languages including Korean.
 
 [MOSS-TTSD](https://github.com/OpenMOSS/MOSS-TTSD) uses speaker-bound references and transcript prefixes for continued dialogue. Its speaker and language support belong to that release, separately from the single-speaker model.
 

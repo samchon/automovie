@@ -1,6 +1,6 @@
 # Image models
 
-Choose by what the image must do. For a new reference, verify that the endpoint admits the needed input roles and views. For a shot frame, choose structural conditioning if required geometry drifts. For a local edit, compare its available region controls and preservation.
+For new references, check input roles and views. For shot frames, compare structural controls against the geometry required. For local edits, compare region controls and preservation.
 
 ## Reference generation and instruction edits
 
@@ -24,9 +24,9 @@ Choose by what the image must do. For a new reference, verify that the endpoint 
 
 ## Structure and identity adapters
 
-[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) supplies structural signals such as edges, pose or depth. [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) supplies appearance or identity. Match both to the base checkpoint. Where the pipeline supports separate scales, tune each role against the result under [conditioning](conditioning.md#routes).
+[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) guides edges, pose or depth. [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) guides appearance or identity. Match each to the base checkpoint. Tune separate scales under [conditioning](conditioning.md#routes) where supported.
 
-A character LoRA is another identity route. Check the chosen base, adapter, face encoder and annotator's terms independently, because an open code license does not establish the rights of every weight file.
+Check the base, adapters including character LoRAs, face encoder and annotator separately. Verify weight licenses independently of code licenses.
 
 ## Multi-view and finishing
 

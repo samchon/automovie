@@ -1,28 +1,28 @@
 # Conditioning
 
-Conditioning uses a render to guide an image's pose, camera and shape, while frozen canon references supply appearance. Choose the inputs the chosen model's documentation admits.
+Use a render for pose, camera and shape, and accepted canon references for appearance. Follow the model’s input contract.
 
 ## Routes
 
-Use an ordinary render reference when an approximate composition serves the shot. Label it as the pose and camera reference. For a neutral pose reference, show the required hands or feet. For a shot frame, preserve the intended occlusion.
+For approximate composition, label the render as the pose and camera reference. Show required hands or feet in neutral poses. Preserve intended occlusion in shot frames.
 
 For required geometry, choose a supported structural control. Render it in the adapter's convention under [channel alignment](../../motion/control-channels.md#channel-alignment). Match the output size and use supported masks and strengths. See [dense channels](../../motion/control-channels.md#dense-channels) for coarse shapes.
 
-When restyling the render, use the documented image-to-image control and add structural controls if the result drifts. Compare one frame at a time, changing the conflicting input or control before increasing its influence.
+Restyle with image-to-image control. If geometry drifts, add structural controls. Compare individual frames and resolve conflicting inputs before increasing control strength.
 
 ## Shot frames
 
-For an endpoint that anchors to an input frame, align it to the corresponding instant in the shot. When the endpoint also takes a motion guide, keep their poses and cameras consistent.
+Match each frame anchor to its shot instant. If the endpoint also accepts a motion guide, match their poses and cameras.
 
-Render the hint's first frame in the video input aspect. If the image endpoint needs another size or aspect, choose a mapping that preserves the intended composition. Verify the frame after mapping it back to the video input.
+Render the opening hint frame at the video input aspect ratio. If the image endpoint requires another size or aspect, preserve composition and verify it after mapping back.
 
-Generate the frame from the render and canon references through the matching route. [Overlay](../../visual-debugging/comparison.md#reading-the-difference) it on the render. Check silhouettes, facing, horizon and which forms hide required details. Preserve each planned reveal.
+Generate the frame from the render and canon references. [Overlay](../../visual-debugging/comparison.md#reading-the-difference) it on the render. Check silhouettes, facing, horizon, occlusions and planned reveals.
 
-When supported, derive needed last frames or keyframes from matching hint frames for cuts, still-frame outcomes, later entrances or appearance in loose-reference requests.
+For cuts, held outcomes, later entrances or loose appearance guidance, derive supported end frames or keyframes from the corresponding hint frames.
 
 ## Place angles
 
-Make a place's view at each camera angle a scene uses from the set's coarse form, rendered from that shot's camera. Restyle it against the canon plate, so every angle keeps one layout.
+Render the coarse set from each shot camera. Restyle each angle against the same canon plate to preserve the layout.
 
 ## Control images
 

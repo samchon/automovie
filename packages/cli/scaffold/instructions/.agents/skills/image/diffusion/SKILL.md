@@ -5,8 +5,6 @@ description: Generates, conditions, edits and finishes images with an external m
 
 # Image diffusion
 
-Generate or edit an image using the controls its intended use requires.
-
 | Read | To |
 | --- | --- |
 | [Models](models.md) | Compare generators and compatible controls |
@@ -18,6 +16,6 @@ Generate or edit an image using the controls its intended use requires.
 
 ## Model documentation
 
-Choose the model and endpoint within the recorded [authority](../../production/project-context.md#authority-and-open-choices). Record the choice. Check the checkpoint's input roles, reference limits, masks, controls, output size and alpha support before planning requests.
+Choose and record the model and endpoint within the [delegated authority](../../production/project-context.md#authority-and-open-choices). Before planning requests, check input roles, reference limits, masks, controls, output sizes and alpha support.
 
-Its current documentation owns prompt syntax, rewriting and grounding, seed behavior, usage terms and price. A hosted endpoint and downloadable weights can expose different controls and licenses.
+Check current documentation for prompt syntax, rewriting, grounding, seed behavior, terms and price. Hosted endpoints and downloadable weights can differ in controls and licensing.

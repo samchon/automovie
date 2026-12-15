@@ -1,6 +1,6 @@
 # Audio acquisition
 
-Adopt and clear audio sourced apart from the video model, including voice previews, dialogue, beds, scores and commissioned soundtracks.
+Use this route for audio sourced separately from video, including previews and standalone audio.
 
 Before wiring audio, check the installed format and mixing contracts and the delivery host's supported path. Follow [source layout](../development/source-layout.md) for setup and secrets.
 
@@ -16,24 +16,26 @@ Clone or design a voice after a real person only with that person's recorded con
 
 ### Generating speech
 
-Write speech and voice descriptions as audio prompts, or clone a reference voice or convert an existing performance, under this skill's audio generation pages.
+Use audio prompts for text and voice design, reference-conditioned synthesis for new lines in an accepted voice, or performance conversion to retain an existing delivery.
 
 ### Voice preview
 
-Make a preview, generated as above, only when the user wants to hear voices before video generation, with effects only when requested too.
+Generate a voice preview only when the user requests one before video generation. Include effects only on request.
 
-Play the preview alongside the motion hint for the requested review. Carry the film's required sound in its generation request.
+Play it alongside the motion hint. Include the required sound in the film request even after preview approval.
 
 ## Takes
 
 ### Take adoption
 
-Keep accepted bytes and their record under [media records](../production/media-records.md#records). Treat a regeneration as a new take for [listening](listening.md#listening-and-acceptance).
+<!-- @reference `IAutoMovieProductionTtsReceipt` in `@automovie/interface` defines the generated line, original samples and receipt version. -->
 
-Store each generated line in a direct 3D film's sound list as a mono 32-bit float WAVE file at the model's own rate. Put a version 7 `IAutoMovieProductionTtsReceipt` beside it, whose JSDoc defines its fields. Generate the file once and keep the bytes, because the receipt pins its samples and the render resamples the line itself. Record a line again rather than editing its file or receipt.
+Keep accepted bytes under [media records](../production/media-records.md#records). Treat every regeneration as a new take for [listening](listening.md#listening-and-acceptance).
 
-Convert a take for any other output to a format the installed packages admit, at the sample rate that output requires, keeping the original.
+For each synthesized line in a direct 3D sound list, keep the original mono 32-bit float WAVE at the model’s sample rate beside a version 7 `IAutoMovieProductionTtsReceipt`. Follow its JSDoc. The receipt identifies the samples and the render resamples them.
 
-Measure durations and trims from the accepted bytes, and place dialogue, captions, cuts and cues against them. When a line does not fit, edit the take, script or shot deliberately and [listen](listening.md#listening-and-acceptance) to the result.
+For other outputs, retain the original and convert a copy to an admitted format at the required rate.
 
-Keep each accepted music take's tempo map with it for screenplay events and scene timing. Make the cue sheet from the locked cut under assembly.
+Measure duration and trims from the accepted bytes. Time dialogue, captions, cuts and cues to them. If a line does not fit, adjust the script or shot, or revise the take. Regenerate a receipt-bound line instead of editing its file or receipt. [Listen again](listening.md#listening-and-acceptance) after changes.
+
+Keep each accepted music take’s tempo map for screenplay and scene timing. Make the cue sheet from the locked cut.

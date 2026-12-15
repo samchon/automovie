@@ -5,7 +5,7 @@ description: Chooses audio models, writes sound prompts and clones voices.
 
 # Audio generation
 
-Generate separate audio from the text, picture or performance the task supplies. Clear the inputs and adopt results under [acquisition](../acquisition.md).
+Clear inputs and adopt generated audio under [acquisition](../acquisition.md).
 
 | Read | To |
 | --- | --- |

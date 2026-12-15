@@ -1,12 +1,12 @@
 # Audio prompts
 
-Translate the screenplay's audible cues into the chosen [endpoint's](models.md) speech, effects or music inputs. Use supported settings for output format, duration, language and speaker binding.
+Map screenplay cues to [endpoint](models.md) inputs. Use supported settings for format, duration, language and speaker binding.
 
 ## Speech
 
 ### Spoken text
 
-Give the exact lines in the requested language. Resolve ambiguous numbers, dates and abbreviations into their intended spoken reading. Keep the transcript of a reference recording separate from the new lines.
+Write the exact lines in the requested language. Resolve ambiguous numbers, dates and abbreviations to their intended readings. For [direct 3D synthesis](../acquisition.md#take-adoption), match the text sent to both the dialogue line and its receipt.
 
 Use supported pronunciation dictionaries, aliases or phonemes for readings that matter. Check whether a language setting controls normalization, accent or both.
 
@@ -24,19 +24,19 @@ Describe the line's intent in audible terms. Use the documented delivery field o
 
 Assign each speaker's voice or reference through the endpoint's roles. Generate an exchange together where it supports the required turn-taking. If timing or overlap is critical, place separate takes against the cut when the endpoint cannot deliver it.
 
-For the line in this example, keep the words unchanged in the transcript. Send the direction through the endpoint's supported delivery input.
+Send the transcript and delivery direction separately when supported.
 
 > Take the blue cup. Leave the rest.
 
 > Speak quietly and pause briefly after "cup".
 
-Set a duration control when available. Fit the measured take under [take adoption](../acquisition.md#take-adoption).
+Use duration control when available. Measure the resulting take before placing it.
 
 ### First take
 
 Try a complete representative line or exchange with the hardest reading or delivery. Compare voices on the same words when casting. [Listen](../listening.md#listening-and-acceptance) for those cues before batching.
 
-Adopt the accepted take under [take adoption](../acquisition.md#take-adoption), with the request's text, controls and inputs in its record. An accepted designed voice can become the cloning reference for later lines. A seed alone cannot preserve identity.
+[Adopt the take](../acquisition.md#take-adoption) with its text, controls and inputs. Reuse a designed voice’s accepted audio as a cloning reference. A seed alone cannot preserve identity.
 
 ## Effects and ambience
 
