@@ -12,12 +12,10 @@ import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import type { IHumanNailSolverParams } from "./IHumanNailSolverParams";
 import { humanNailSinkClosedForm } from "./humanNailSinkClosedForm";
 import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
+import { minimizeHumanNailRoll } from "./minimizeHumanNailRoll";
 
 /** Quarter-ellipse conic shoulder `sqrt(2) - 1` (`Derived`). */
 const ELLIPSE: number = Math.SQRT2 - 1;
-
-/** Golden-section contraction ratio `(sqrt(5) - 1) / 2` (`Derived`). */
-const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
 
 /**
  * Construct a complete biometric nail unit (rigid dorsal plate conic loft,
@@ -325,7 +323,6 @@ export function buildHumanNail(
   ];
   let taken: { wanted: number[]; move: number[] } | null = null;
   let finalRollForLevelling: number = roll;
-  const sampled: Float64Array = new Float64Array(49);
   for (
     let i: number = 0, last: number = Infinity;
     i < 24 && Math.abs(last) > 1e-7;
@@ -339,51 +336,12 @@ export function buildHumanNail(
       cut.ringYZ(bed0[k]!, ringY, ringZ, k * ringCount);
     }
 
-    const error: number = fitRmsMm / half;
-    function cost(by: number): number {
-      const turnVal: number = evaluateTurn(by);
-      return (turnVal / error) ** 2 + ((roll + by) / spread) ** 2;
-    }
-    const from: number = -Math.PI / 2 - roll;
-    const to: number = Math.PI / 2 - roll;
-    for (let n: number = 0; n <= 48; ++n)
-      sampled[n] = cost(from + ((to - from) * n) / 48);
-    let fewest: number = Infinity;
-    let angle: number = 0;
-    for (let n: number = 0; n <= 48; ++n) {
-      if (
-        (n > 0 && sampled[n - 1]! < sampled[n]!) ||
-        (n < 48 && sampled[n + 1]! < sampled[n]!)
-      )
-        continue;
-      let shy: number = Math.max(from, from + ((to - from) * (n - 1)) / 48);
-      let past: number = Math.min(to, from + ((to - from) * (n + 1)) / 48);
-      let inner: number = past - (past - shy) * GOLDEN;
-      let outer: number = shy + (past - shy) * GOLDEN;
-      let fInner: number = cost(inner);
-      let fOuter: number = cost(outer);
-      for (let k: number = 0; k < 40; ++k) {
-        if (fInner < fOuter) {
-          past = outer;
-          outer = inner;
-          fOuter = fInner;
-          inner = past - (past - shy) * GOLDEN;
-          if (k + 1 < 40) fInner = cost(inner);
-        } else {
-          shy = inner;
-          inner = outer;
-          fInner = fOuter;
-          outer = shy + (past - shy) * GOLDEN;
-          if (k + 1 < 40) fOuter = cost(outer);
-        }
-      }
-      const midAngle: number = (shy + past) / 2;
-      const found: number = cost(midAngle);
-      if (found < fewest) {
-        fewest = found;
-        angle = midAngle;
-      }
-    }
+    const [angle, fewest] = minimizeHumanNailRoll(
+      evaluateTurn,
+      roll,
+      spread,
+      fitRmsMm / half,
+    );
     conditioning =
       (evaluateTurn(angle - 0.05) - evaluateTurn(angle + 0.05)) / 0.1;
     const atAngle: {
