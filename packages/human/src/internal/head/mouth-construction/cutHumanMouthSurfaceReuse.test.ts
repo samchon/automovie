@@ -15,6 +15,7 @@ import { describe, test } from "vitest";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
 import { cutHumanMouth } from "./cutHumanMouth";
+import { humanOralSacRails } from "./humanOralSacRails";
 
 const PROFILE: readonly [number, number][] = [
   [-45, 78],
@@ -203,5 +204,68 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
         ),
       /does not match host face/,
     );
+  });
+
+  test("humanOralSacRails reads surface.point without calling surface.jet and matches jet-only surfaces bit-identically", (): void => {
+    const sources: Map<string, IAutoMovieViewPart> = new Map([
+      ["face", syntheticFace()],
+    ]);
+    const built = cutHumanMouth(
+      PLACEMENT,
+      { type: "source", name: "face", source: "face" },
+      "face",
+      sources,
+      PARAMS,
+    );
+    const sac: IAutoMovieViewPart | undefined = sources.get("mouth.sac");
+    assert.ok(sac !== undefined);
+    const lofted: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(sac);
+    assert.ok(lofted.surface !== null && lofted.chain !== null);
+    const rawSurface: IAutoMovieSolidSurface = lofted.surface;
+    assert.ok(rawSurface.point !== undefined);
+
+    let pointCalls: number = 0;
+    let jetCalls: number = 0;
+    const countedSurface: IAutoMovieSolidSurface = {
+      ...rawSurface,
+      point: (u: number, v: number) => {
+        ++pointCalls;
+        return rawSurface.point!(u, v);
+      },
+      jet: (u: number, v: number) => {
+        ++jetCalls;
+        return rawSurface.jet(u, v);
+      },
+    };
+    const jetOnlySurface: IAutoMovieSolidSurface = {
+      name: rawSurface.name,
+      period: rawSurface.period,
+      domain: rawSurface.domain,
+      orientation: rawSurface.orientation,
+      jet: rawSurface.jet,
+    };
+    const back: number = lofted.chain.layers[0]!.y;
+    const front: number = lofted.chain.layers.at(-1)!.y;
+
+    const pointRails: number[] = humanOralSacRails(
+      countedSurface,
+      built.mouth.mouth,
+      back,
+      front,
+      16,
+    );
+    const jetRails: number[] = humanOralSacRails(
+      jetOnlySurface,
+      built.mouth.mouth,
+      back,
+      front,
+      16,
+    );
+
+    assert.ok(pointCalls > 0, "expected point fast path to be invoked");
+    assert.equal(jetCalls, 0, "expected point fast path to skip jet evaluation");
+    assert.equal(pointRails.length, jetRails.length);
+    for (let i: number = 0; i < pointRails.length; ++i)
+      assert.ok(Object.is(pointRails[i], jetRails[i]), `rail ${i}`);
   });
 });

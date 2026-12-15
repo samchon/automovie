@@ -10,7 +10,7 @@ import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineC
 import { normal } from "../../surface-frame/engineLoftFrame/normal";
 import { place } from "../../surface-frame/engineLoftFrame/place";
 import { phase as capPhase } from "../engineLoftCapRead/phase";
-import { point as reliefPoint } from "../engineLoftReliefCompose/point";
+import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
 import { phase as sectionPhase } from "../engineLoftSection/phase";
 import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
@@ -50,6 +50,8 @@ export function whole(
   const l: number[] | null = readLoftChainLift(chain, s);
   const lifted: number[] | null = l === null ? null : [...l, ...l];
   const n: [number, number, number] = normal(f);
+  const applyRelief: ReturnType<typeof prepareReliefPointStation> =
+    prepareReliefPointStation(chain.reliefs ?? [], s);
 
   return { ...source, value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
     const at = source.value?.(t);
@@ -65,7 +67,8 @@ export function whole(
       )[0];
       for (let k: number = 0; k < 3; k++) q[k]! += h * n[k]!;
     }
-    const relieved: ReturnType<typeof reliefPoint> = reliefPoint(q, chain.reliefs ?? [], s, t);
+    if (applyRelief === null) return { success: true, value: q };
+    const relieved: ReturnType<typeof applyRelief> = applyRelief(q, t);
     return relieved.success ? { ...relieved, value: q } : relieved;
   } };
 }

@@ -455,16 +455,25 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       }),
     ),
   ].sort((a: Row, b: Row): number => a.station - b.station);
+  const phis: Float64Array = new Float64Array(N);
+  const cosPhi: Float64Array = new Float64Array(N);
+  const sinPhi: Float64Array = new Float64Array(N);
+  const points: [number, number][] = new Array<[number, number]>(N);
+  for (let m: number = 0; m < N; ++m) {
+    const phi: number = (2 * Math.PI * m) / N;
+    phis[m] = phi;
+    cosPhi[m] = Math.cos(phi);
+    sinPhi[m] = Math.sin(phi);
+    points[m] = [0, 0];
+  }
   const layers: IAutoMovieLoftChain.ILayer[] = [];
   for (const row of rows) {
-    const points: [number, number][] = Array.from(
-      { length: N },
-      (_: unknown, m: number): [number, number] => {
-        const phi: number = (2 * Math.PI * m) / N;
-        const r: number = row.radius(phi);
-        return [r * Math.cos(phi), r * Math.sin(phi)];
-      },
-    );
+    for (let m: number = 0; m < N; ++m) {
+      const r: number = row.radius(phis[m]!);
+      const pt: [number, number] = points[m]!;
+      pt[0] = r * cosPhi[m]!;
+      pt[1] = r * sinPhi[m]!;
+    }
     const coefficients: number[] =
       AutoMovieCoreSplineCurve.interpolate(points);
     layers.push({

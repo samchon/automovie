@@ -2,6 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
+  IAutoMovieLoftSectionNative,
   IAutoMovieLoftSurfaceJet,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -13,6 +14,8 @@ import { AutoMovieCoreLoftPoint } from "../../geometry/AutoMovieCoreLoftPoint";
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { axis } from "../loft/engineLoftChain/axis";
+import { withSectionReading } from "../loft/withSectionReading";
+import { sampler as loftJetSampler } from "../surface-frame/engineLoftJet/sampler";
 
 export function solidChainSurface(
   chain: IAutoMovieLoftChain,
@@ -61,6 +64,15 @@ export function solidChainSurface(
     sign = facing > 0 !== (chain.mirrored === true) ? 1 : -1;
   }
 
+  let cachedPointStation: number = NaN;
+  let cachedPointSampler: IAutoMovieResult<
+    IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+    IAutoMovieGeometryError,
+    null
+  > | null = null;
+  let cachedJetStation: number = NaN;
+  let cachedJetSampler: ReturnType<typeof loftJetSampler> | null = null;
+
   const value: IAutoMovieSolidSurface = {
     name: chain.name,
     period: 2 * Math.PI,
@@ -68,26 +80,40 @@ export function solidChainSurface(
     orientation: sign,
     point: (u, v) => {
       if (u < domain[0] || u > domain[1])
-        return refuseGeometry("surface",
+        return refuseGeometry(
+          "surface",
           "The requested point is outside the loft's owned original domain.",
           { path: "$input.u", value: u },
         );
-      return AutoMovieCoreLoftPoint.point(chain, u, v);
+      if (cachedPointSampler === null || !Object.is(u, cachedPointStation)) {
+        cachedPointStation = u;
+        cachedPointSampler = AutoMovieCoreLoftPoint.sampler(chain, u);
+      }
+      return withSectionReading(
+        cachedPointSampler,
+        (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) =>
+          read(v),
+      );
     },
     jet: (u, v) => {
       if (u < domain[0] || u > domain[1])
-        return refuseGeometry("surface",
+        return refuseGeometry(
+          "surface",
           "The requested jet is outside the loft's owned original domain.",
           { path: "$input.u", value: u },
         );
-      const result = AutoMovieCoreLoftJet.at(
-        chain,
-        u,
-        v,
-      );
+      if (cachedJetSampler === null || !Object.is(u, cachedJetStation)) {
+        cachedJetStation = u;
+        cachedJetSampler = loftJetSampler(chain, u);
+      }
+      if (!cachedJetSampler.success) return cachedJetSampler;
+      const result = cachedJetSampler.value(v);
       if (!result.success) return result;
       const q = result.value;
-      return { success: true, value: { p: q.p, u: q.s, v: q.t, uu: q.ss, uv: q.st, vv: q.tt } };
+      return {
+        success: true,
+        value: { p: q.p, u: q.s, v: q.t, uu: q.ss, uv: q.st, vv: q.tt },
+      };
     },
   };
   return { success: true, value };

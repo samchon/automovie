@@ -10,17 +10,30 @@ export function interpolatePeriodicBSpline(
 ): number[] {
   const n: number = samples.length;
   const out: number[] = new Array<number>(2 * n).fill(0);
-  samples.forEach((p: readonly [number, number], m: number): void => {
-    for (
-      let k: number = -PERIODIC_BSPLINE_KNOT_FILTER.length + 1;
-      k < PERIODIC_BSPLINE_KNOT_FILTER.length;
-      k++
-    ) {
-      const j: number = (((m + k) % n) + n) % n;
-      const w: number = PERIODIC_BSPLINE_KNOT_FILTER[Math.abs(k)]!;
-      out[j]! += w * p[0];
-      out[n + j]! += w * p[1];
+  if (n === 0) return out;
+  const filter: readonly number[] = PERIODIC_BSPLINE_KNOT_FILTER;
+  const half: number = filter.length - 1;
+  const w0: number = filter[0]!;
+  for (let m: number = 0; m < n; ++m) {
+    const p: readonly [number, number] = samples[m]!;
+    const px: number = p[0];
+    const py: number = p[1];
+    let j: number = (((m - half) % n) + n) % n;
+    for (let k: number = half; k > 0; --k) {
+      const w: number = filter[k]!;
+      out[j]! += w * px;
+      out[n + j]! += w * py;
+      j = j + 1 === n ? 0 : j + 1;
     }
-  });
+    out[j]! += w0 * px;
+    out[n + j]! += w0 * py;
+    j = j + 1 === n ? 0 : j + 1;
+    for (let k: number = 1; k <= half; ++k) {
+      const w: number = filter[k]!;
+      out[j]! += w * px;
+      out[n + j]! += w * py;
+      j = j + 1 === n ? 0 : j + 1;
+    }
+  }
   return out;
 }

@@ -14,7 +14,7 @@ import { normal } from "../../surface-frame/engineLoftFrame/normal";
 import { place } from "../../surface-frame/engineLoftFrame/place";
 import { controls } from "../engineLoftCoefficientSource/controls";
 import { weights as coefficientWeights } from "../engineLoftCoefficientSource/weights";
-import { point as reliefPoint } from "../engineLoftReliefCompose/point";
+import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
 import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { readLoftChainLayerBracket } from "../loftChainSampling/readLoftChainLayerBracket";
@@ -125,6 +125,8 @@ export function lazy(
     }
     filled[j] = 1;
   }
+  const applyRelief: ReturnType<typeof prepareReliefPointStation> =
+    prepareReliefPointStation(chain.reliefs ?? [], s);
   const value = (t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> => {
     // The four controls `evaluatePeriodicBSpline` reads at t.
     const i: number = Math.min(
@@ -142,12 +144,8 @@ export function lazy(
       const h: number = AutoMovieCoreSplineCurve.evaluate(lifted, N, t)[0];
       for (let k: number = 0; k < 3; k++) q[k]! += h * n[k]!;
     }
-    const relieved: ReturnType<typeof reliefPoint> = reliefPoint(
-      q,
-      chain.reliefs ?? [],
-      s,
-      t,
-    );
+    if (applyRelief === null) return { success: true, value: q };
+    const relieved: ReturnType<typeof applyRelief> = applyRelief(q, t);
     return relieved.success ? { ...relieved, value: q } : relieved;
   };
   return { ...frame, value };

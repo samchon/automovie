@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
 
 import { jet } from "./jet";
+import { prepareReliefJetStation } from "./prepareReliefJetStation";
 
 const bump: IAutoMovieLoftRelief = {
   name: "bump",
@@ -64,5 +65,57 @@ describe("jet", () => {
     const value: IAutoMovieLoftSurfaceJet = zero();
     assert.ok(jet(value, [bump], 40, 0.5).success);
     assert.deepEqual(value, zero());
+  });
+
+  test("prepareReliefJetStation skips inactive stations and matches jet bit-identically", () => {
+    const turned: IAutoMovieLoftRelief = {
+      ...bump,
+      name: "turned",
+      turn: [0, 0, 1],
+    };
+    const fieldBearing: IAutoMovieLoftRelief = {
+      ...bump,
+      name: "bearing",
+      stations: { start: 14, end: 34 },
+      turn: [0, 0, 1],
+      bearing: { turn: new Array<number>(49).fill(0.3) },
+    };
+    const shifted: IAutoMovieLoftRelief = {
+      ...bump,
+      name: "shifted",
+      axis: [0, 1, 0],
+      shift: Array.from({ length: 49 }, (_: unknown, index: number): number =>
+        index === 24 ? 1.25 : 0,
+      ),
+    };
+    const reliefs: readonly IAutoMovieLoftRelief[] = [
+      bump,
+      turned,
+      fieldBearing,
+      shifted,
+    ];
+
+    assert.equal(prepareReliefJetStation([], 20), null);
+    assert.equal(prepareReliefJetStation(reliefs, 10), null);
+    assert.equal(prepareReliefJetStation(reliefs, 34), null);
+    assert.equal(prepareReliefJetStation(reliefs, 50), null);
+
+    for (const station of [12, 20, 26, 31]) {
+      const apply = prepareReliefJetStation(reliefs, station);
+      assert.ok(apply !== null);
+      for (const phase of [-0.25, 0.0, 0.35, 0.5, 0.8, 1.5]) {
+        const preparedTarget: IAutoMovieLoftSurfaceJet = zero();
+        const directTarget: IAutoMovieLoftSurfaceJet = zero();
+        const preparedResult = apply(preparedTarget, phase);
+        const directResult = jet(directTarget, reliefs, station, phase);
+        assert.equal(preparedResult.success, directResult.success);
+        for (const key of ["p", "s", "t", "ss", "st", "tt"] as const)
+          for (let k: number = 0; k < 3; ++k)
+            assert.ok(
+              Object.is(preparedTarget[key][k], directTarget[key][k]),
+              `${key}[${k}]`,
+            );
+      }
+    }
   });
 });

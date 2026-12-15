@@ -53,26 +53,30 @@ export function bisect(
       const m: number = (a + b) / 2;
       const rm: IAutoMovieResult<Ring, IAutoMovieGeometryError, null> = at(m);
       if (!rm.success) return rm;
-      let error: number = 0;
-      rm.value.forEach((p: [number, number, number], i: number): void => {
-        error = Math.max(
-          error,
+      const mid: Ring = rm.value;
+      let exceeded: boolean = false;
+      for (let i: number = 0; i < mid.length; ++i) {
+        const p: [number, number, number] = mid[i]!;
+        if (
           Math.hypot(
             p[0] - (ra[i]![0] + rb[i]![0]) / 2,
             p[1] - (ra[i]![1] + rb[i]![1]) / 2,
             p[2] - (ra[i]![2] + rb[i]![2]) / 2,
-          ),
-        );
-      });
-      if (error > tolerance) {
+          ) > tolerance
+        ) {
+          exceeded = true;
+          break;
+        }
+      }
+      if (exceeded) {
         const left: IAutoMovieResult<null, IAutoMovieGeometryError> = split(
           a,
           m,
           level + 1,
           ra,
-          rm.value,
+          mid,
         );
-        return left.success ? split(m, b, level + 1, rm.value, rb) : left;
+        return left.success ? split(m, b, level + 1, mid, rb) : left;
       }
     }
     out.push(b);

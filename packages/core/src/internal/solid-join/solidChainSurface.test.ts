@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
+import type { IAutoMovieLoftChain, IAutoMovieLoftRelief } from "@automovie/interface";
 
+import { AutoMovieCoreLoftJet } from "../../geometry/AutoMovieCoreLoftJet";
+import { AutoMovieCoreLoftPoint } from "../../geometry/AutoMovieCoreLoftPoint";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidChainSurface } from "./solidChainSurface";
@@ -57,5 +59,72 @@ describe("solidChainSurface", () => {
         assert.match(readMissingGeometryRefusal(surface.jet(outside, 0)), /owned original domain/);
       }
     }
+  });
+
+  test("caches repeated station preparation across phases for point and jet bit-identically", () => {
+    const bump: IAutoMovieLoftRelief = {
+      name: "bump",
+      stations: { start: 0.1, end: 0.9 },
+      phases: { start: 0.2, end: 2.2 },
+      axis: [1, 0, 0],
+      rows: 7,
+      columns: 7,
+      heights: Array.from({ length: 49 }, (_: unknown, index: number): number =>
+        index === 24 ? 0.15 : 0,
+      ),
+    };
+    const base: IAutoMovieLoftChain = { ...tube(0, 1), reliefs: [bump] };
+    let reliefReads: number = 0;
+    const counted: IAutoMovieLoftChain = { ...base };
+    Object.defineProperty(counted, "reliefs", {
+      enumerable: true,
+      get: (): readonly IAutoMovieLoftRelief[] => {
+        ++reliefReads;
+        return base.reliefs!;
+      },
+    });
+    const surface = requireGeometryValue(solidChainSurface(counted));
+    assert(surface.point !== undefined);
+    // Reset counter after solidChainSurface's own middle-station outward probe.
+    reliefReads = 0;
+
+    const phases: number[] = Array.from(
+      { length: 8 },
+      (_: unknown, k: number): number => (2 * Math.PI * k) / 8,
+    );
+    const stations: number[] = [0.5, 0.25, 0.5];
+    for (const station of stations) {
+      for (const phase of phases) {
+        const cachedPoint = requireGeometryValue(surface.point(station, phase));
+        const directPoint = requireGeometryValue(
+          AutoMovieCoreLoftPoint.point(base, station, phase),
+        );
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(Object.is(cachedPoint[k], directPoint[k]), `point[${k}]`);
+
+        const cachedJet = requireGeometryValue(surface.jet(station, phase));
+        const directJet = requireGeometryValue(
+          AutoMovieCoreLoftJet.at(base, station, phase),
+        );
+        const jetPairs: readonly [readonly number[], readonly number[]][] = [
+          [cachedJet.p, directJet.p],
+          [cachedJet.u, directJet.s],
+          [cachedJet.v, directJet.t],
+          [cachedJet.uu, directJet.ss],
+          [cachedJet.uv, directJet.st],
+          [cachedJet.vv, directJet.tt],
+        ];
+        for (const [actual, expected] of jetPairs)
+          for (let k: number = 0; k < 3; ++k)
+            assert.ok(Object.is(actual[k], expected[k]), `jet[${k}]`);
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(
+            Math.abs(cachedPoint[k]! - cachedJet.p[k]!) <= 1e-15,
+            `point vs jet.p[${k}]`,
+          );
+      }
+    }
+    // Three distinct station transitions, prepared once each for point and once each for jet.
+    assert.equal(reliefReads, stations.length * 2);
   });
 });

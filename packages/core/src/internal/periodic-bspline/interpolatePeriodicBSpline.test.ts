@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
+import { PERIODIC_BSPLINE_KNOT_FILTER } from "./PERIODIC_BSPLINE_KNOT_FILTER";
 import { evaluatePeriodicBSpline } from "./evaluatePeriodicBSpline";
 import { interpolatePeriodicBSpline } from "./interpolatePeriodicBSpline";
 
@@ -37,6 +38,40 @@ describe("interpolatePeriodicBSpline", () => {
     for (let j: number = 0; j < 6; j++) {
       assert.ok(Math.abs(coefficients[j]! - 5) <= 1e-12);
       assert.ok(Math.abs(coefficients[6 + j]! + 1) <= 1e-12);
+    }
+  });
+
+  it("matches direct periodic knot-filter convolution bit-identically across ring sizes", () => {
+    assert.deepEqual(interpolatePeriodicBSpline([]), []);
+    for (const n of [4, 8, 16, 64, 96]) {
+      const samples: [number, number][] = Array.from(
+        { length: n },
+        (_: unknown, m: number): [number, number] => {
+          const phase: number = (2 * Math.PI * m) / n;
+          return [
+            2.5 * Math.cos(phase) - 0.4 * Math.sin(3 * phase),
+            1.7 * Math.sin(phase) + 0.25 * Math.cos(2 * phase),
+          ];
+        },
+      );
+      const expected: number[] = new Array<number>(2 * n).fill(0);
+      for (let m: number = 0; m < n; ++m) {
+        const p: [number, number] = samples[m]!;
+        for (
+          let k: number = -PERIODIC_BSPLINE_KNOT_FILTER.length + 1;
+          k < PERIODIC_BSPLINE_KNOT_FILTER.length;
+          ++k
+        ) {
+          const j: number = (((m + k) % n) + n) % n;
+          const w: number = PERIODIC_BSPLINE_KNOT_FILTER[Math.abs(k)]!;
+          expected[j]! += w * p[0];
+          expected[n + j]! += w * p[1];
+        }
+      }
+      const actual: number[] = interpolatePeriodicBSpline(samples);
+      assert.equal(actual.length, expected.length);
+      for (let i: number = 0; i < expected.length; ++i)
+        assert.ok(Object.is(actual[i], expected[i]), `n=${n} idx=${i}`);
     }
   });
 });

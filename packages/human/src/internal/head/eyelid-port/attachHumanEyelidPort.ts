@@ -223,8 +223,12 @@ export function attachHumanEyelidPort(
       side * eye.origin[2],
     ];
     function read(station: number, phase: number): AutoMovieVector2Tuple {
+      const point: AutoMovieVector3Tuple =
+        wall!.point !== undefined
+          ? humanCalibratedValue(wall!.point(station, phase))
+          : humanCalibratedValue(wall!.jet(station, phase)).p;
       const d: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-        humanCalibratedValue(wall!.jet(station, phase)).p,
+        point,
         origin,
       );
       const y: number =

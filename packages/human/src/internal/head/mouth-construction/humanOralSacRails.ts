@@ -28,10 +28,18 @@ export function humanOralSacRails(
   return Array.from({ length: count }, (_: unknown, k: number): number => {
     const phase: number = (2 * Math.PI * k) / count;
     function ahead(station: number): number {
-      const sampled = surface.jet(station, phase);
-      if (!sampled.success)
-        throw new Error(`oral sac rail sample failed at (${station}, ${phase}): ${sampled.errors.map((e) => e.reason).join("; ")}`);
-      const p = sampled.value.p;
+      let p: readonly [number, number, number];
+      if (surface.point !== undefined) {
+        const sampled = surface.point(station, phase);
+        if (!sampled.success)
+          throw new Error(`oral sac rail sample failed at (${station}, ${phase}): ${sampled.errors.map((e) => e.reason).join("; ")}`);
+        p = sampled.value;
+      } else {
+        const sampled = surface.jet(station, phase);
+        if (!sampled.success)
+          throw new Error(`oral sac rail sample failed at (${station}, ${phase}): ${sampled.errors.map((e) => e.reason).join("; ")}`);
+        p = sampled.value.p;
+      }
       return p[0] - humanMouthVestibuleWall(mouth, p[2]);
     }
     let low: number = back;

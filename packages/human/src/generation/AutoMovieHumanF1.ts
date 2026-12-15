@@ -1508,6 +1508,18 @@ export namespace AutoMovieHumanF1 {
     } {
       if ((family.reliefs ?? []).length === 0)
         return { stations, probePart: null, probeLoft: null, unchanged: true };
+      const fold: IHumanBodyConstructionParams["sampling"]["fold"] =
+        sampling.fold;
+      const minSplitSpan: number = 2 * fold.least;
+      let hasSplittableSpan: boolean = false;
+      for (let i: number = 1; i < stations.length; ++i) {
+        if (stations[i]! - stations[i - 1]! > minSplitSpan) {
+          hasSplittableSpan = true;
+          break;
+        }
+      }
+      if (!hasSplittableSpan)
+        return { stations, probePart: null, probeLoft: null, unchanged: true };
       const probePart: IAutoMovieViewPart = AutoMovieHumanConicLoft.part(
         family.turn === undefined ? family : { ...family, turn: undefined },
         stations,
@@ -1519,8 +1531,6 @@ export namespace AutoMovieHumanF1 {
         return { stations, probePart: null, probeLoft: null, unchanged: true };
       const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> =
         loft.chain;
-      const fold: IHumanBodyConstructionParams["sampling"]["fold"] =
-        sampling.fold;
       const coarseCount: number = fold.phases;
       const fineCount: number = fold.fine;
       function between(
@@ -1530,7 +1540,7 @@ export namespace AutoMovieHumanF1 {
         high: Float64Array,
         out: number[],
       ): void {
-        if (b - a <= 2 * fold.least) return;
+        if (b - a <= minSplitSpan) return;
         const middle: number = (a + b) / 2;
         const mid: Float64Array = sampleFlatRing(chain, middle, coarseCount);
         let off: boolean = false;
@@ -1552,13 +1562,27 @@ export namespace AutoMovieHumanF1 {
         out.push(middle);
         between(middle, mid, b, high, out);
       }
-      const rings: Float64Array[] = stations.map(
-        (s: number): Float64Array => sampleFlatRing(chain, s, coarseCount),
-      );
+      const rings: (Float64Array | undefined)[] = new Array<
+        Float64Array | undefined
+      >(stations.length);
+      function ringAt(index: number): Float64Array {
+        let cached: Float64Array | undefined = rings[index];
+        if (cached === undefined) {
+          cached = sampleFlatRing(chain, stations[index]!, coarseCount);
+          rings[index] = cached;
+        }
+        return cached;
+      }
       const cut: number[] = [];
       for (let i: number = 0; i < stations.length; ++i) {
-        if (i > 0)
-          between(stations[i - 1]!, rings[i - 1]!, stations[i]!, rings[i]!, cut);
+        if (i > 0 && stations[i]! - stations[i - 1]! > minSplitSpan)
+          between(
+            stations[i - 1]!,
+            ringAt(i - 1),
+            stations[i]!,
+            ringAt(i),
+            cut,
+          );
         cut.push(stations[i]!);
       }
 
@@ -1601,7 +1625,7 @@ export namespace AutoMovieHumanF1 {
         high: Float64Array,
         out: number[],
       ): void {
-        if (b - a <= 2 * fold.least) return;
+        if (b - a <= minSplitSpan) return;
         const middle: number = (a + b) / 2;
         const mid: Float64Array = sampleFlatRing(chain, middle, fineCount);
         let off: boolean = false;
@@ -1623,18 +1647,22 @@ export namespace AutoMovieHumanF1 {
         }
         return false;
       }
-      const sharp: (Float64Array | null)[] = cut.map(
-        (s: number, i: number): Float64Array | null =>
-          inside(cut[Math.max(0, i - 1)]!, s) ||
-          inside(s, cut[Math.min(cut.length - 1, i + 1)]!)
-            ? sampleFlatRing(chain, s, fineCount)
-            : null,
-      );
+      const sharp: (Float64Array | undefined)[] = new Array<
+        Float64Array | undefined
+      >(cut.length);
+      function sharpAt(index: number): Float64Array {
+        let cached: Float64Array | undefined = sharp[index];
+        if (cached === undefined) {
+          cached = sampleFlatRing(chain, cut[index]!, fineCount);
+          sharp[index] = cached;
+        }
+        return cached;
+      }
       const out: number[] = [];
       for (let i: number = 0; i < cut.length; ++i) {
         const s: number = cut[i]!;
-        if (i > 0 && inside(cut[i - 1]!, s))
-          bend(cut[i - 1]!, sharp[i - 1]!, s, sharp[i]!, out);
+        if (i > 0 && s - cut[i - 1]! > minSplitSpan && inside(cut[i - 1]!, s))
+          bend(cut[i - 1]!, sharpAt(i - 1), s, sharpAt(i), out);
         out.push(s);
       }
       const unchanged: boolean = out.length === stations.length;
