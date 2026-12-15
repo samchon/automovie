@@ -4,7 +4,7 @@
 
 Create only locations the production uses.
 
-Commit instructions and manuscripts. Keep review records local. Identify each current record by its inputs and record material conclusions there.
+Commit instructions, manuscripts and acceptance records. Keep draft reviews local. Identify each review by its inputs.
 
 | Location, when used | Owns |
 | --- | --- |
@@ -26,9 +26,7 @@ Commit instructions and manuscripts. Keep review records local. Identify each cu
 
 Number treatments by event order and keep the event files flat. Keep first-draft scripts with their release partitions and part indexes.
 
-Unit review files mirror the manuscript, and the current verdict covers the full population.
-
-The verdict file also holds the findings and the author's decisions on them.
+Keep findings and author decisions for the entire pass in its verdict file.
 
 The screenplay takes one folder per delivered video, from whose path the [film name](../development/source-layout.md#source) derives, and one file per scene, ordered by its number. On the long route the file is `NNN-part/NNN-episode/NNN-<scene>.md`.
 

@@ -2,7 +2,7 @@
 
 ## Auditor
 
-A dedicated audit subagent, the auditor, runs every audit. It inspects work after the fact and passively: it reads artifacts — diffs, commits, files, checks, logs, dossiers and the live process state — and contacts no worker except to warn a violation. It approves nothing in advance, holds or sequences no work, asks no agent for a report and adds no condition to future work. Measure progress from the work itself.
+One dedicated auditor inspects completed actions and reads the live process state. It contacts workers only to warn them of violations. It requests no reports, approves nothing and sets no conditions on future work.
 
 An audit hunts every violation of a user order, a brief, `AGENTS.md` or a skill page by any agent, the lead included. Send each warning straight to the violating agent the moment the violation appears, without going through the lead. Name the agent, the violated rule and the locations. The violator corrects its work by cause within its scope.
 
@@ -10,7 +10,7 @@ Never answer a violation with a status digest or hold its warning for the next p
 
 ## Inspect the work
 
-- Read the actual diff, commits, new files and live process state.
+- Read the diff, commits, files, dossiers and live process state.
 - Compare scope, decisions and method with every rule that applies:
   - user orders, `AGENTS.md` and skill pages, named in the brief or not.
 - Flag every violation, including:

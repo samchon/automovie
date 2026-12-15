@@ -1,10 +1,10 @@
 ---
 name: multi-agent
-description: Resumes an interrupted production worker.
+description: Checks worker departures and resumes unfinished production work.
 ---
 
 # Multi-agent
 
 | Read | To |
 | --- | --- |
-| [Continuing](continuing.md) | Resume a Claude Code subagent that stopped mid-task |
+| [Continuing](continuing.md) | Check departures and resume unfinished work |

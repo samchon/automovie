@@ -7,7 +7,7 @@ description: Captures, compares and corrects a production's pictures.
 
 Use diagnostic stills for form, placement and contact. Judge pace in continuous playback.
 
-Never judge continuous motion from 1 fps overview sheets alone. Inspect chronological 5 to 10 fps sheets across the scene, consecutive 30 fps frame strips around decisive contacts and actions, and normal-speed MP4 playback.
+Start diagnosis with chronological 5 fps sheets across the scene. Increase sampling to 10 fps for closer inspection. Use consecutive 30 fps strips around decisive contacts, actions and joins. For final review, follow the [capture timing rules](capture.md#times) and watch the MP4 at normal speed.
 
 The inspector and capture share a renderer request. Use the capture and dev commands, and the JSDoc of `AutoMovieRenderInspectionKeys` in `@automovie/render` for request keys. Report missing views, passes or selections before judging.
 

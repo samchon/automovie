@@ -4,11 +4,9 @@ As film author, inspect each segment as soon as it plays. Clear its windows befo
 
 ## Review windows
 
-After motion preflight, start with 5 fps contact sheets over the entire segment and 30 fps strips through decisive actions, contacts and joins. Include frame zero and the last frame. Check actor clearance from furniture and other actors at entry. Inspect the delivery framing while standing, throughout a seat transition and while seated whenever those poses occur.
+After motion preflight, start with the [diagnostic sheets and strips](../visual-debugging/SKILL.md) for the entire segment. Include frame zero and the last frame. Check actor clearance from furniture and other actors at entry. Inspect the delivery framing while standing, throughout a seat transition and while seated whenever those poses occur.
 
-For final review inspect at least 10 distinct frames per second and every native frame through decisive actions, contacts, cuts and joins, including adjacent frames.
-
-Inspect the exact cut in order under [visual debugging](../visual-debugging/SKILL.md) and the [capture timing rules](../visual-debugging/capture.md#times), covering the full passage, decisive contacts and both sides of each join alongside normal-speed playback.
+For final review, inspect the exact cut in order under the [capture timing rules](../visual-debugging/capture.md#times) and watch it at normal speed.
 
 Keep the render and captures. Record the revision, hash, scene, frame range, actor and prop entry and exit states, findings and decisions in the [acceptance record](../review/delivery-review.md#acceptance-record).
 

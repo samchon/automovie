@@ -4,7 +4,7 @@ Review the current inputs in a [separate context](../story/workflow/routes.md#se
 
 Read the whole change with its callers, inputs, consumers, error paths and tests. Verify that each public option serves a caller and each representation excludes invalid combinations.
 
-## Truth of answers
+## Documented behavior
 
 Compare each documented behavior with the implementation and the sources it cites. Report any behavior, measurement or limit it claims without support.
 

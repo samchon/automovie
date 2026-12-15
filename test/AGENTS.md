@@ -4,7 +4,7 @@
 
 ## Layout
 
-Put [host E2E scenarios](../.agents/skills/development/testing/e2e.md) in `src/e2e/<workflow>/test_e2e_<behavior>.ts`. Export a function with the same name as the file stem.
+Follow the [workspace host layout](../.agents/skills/development/testing/e2e.md#workspace-hosts) for scenarios and fixtures.
 
 `src/fixtures/e2e-template-sdk/` holds the SDK cases `experimental/e2e-template.ts` copies into a scaffolded production's `test/features/sdk/`, with `src/internal/people/{M_AVERAGE,IMotionHumanPerson}.ts`. They run only there, against the installed packages, so keep their relative paths to `internal/people/` unchanged.
 

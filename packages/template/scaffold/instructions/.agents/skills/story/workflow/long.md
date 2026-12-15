@@ -23,7 +23,7 @@ The author finishes the whole body, inspects it under [inspection](../correction
 
 ### 2. Review
 
-An independent reviewer reads the body, its boundaries and its population under [narrative rounds](../../review/narrative-rounds.md).
+An independent reviewer checks every file in the layer and the transitions between them under [narrative rounds](../../review/narrative-rounds.md).
 
 ### 3. Repair
 

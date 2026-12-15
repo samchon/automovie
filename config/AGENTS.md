@@ -1,6 +1,6 @@
 # Config
 
-`@automovie/config` is the private workspace package that owns shared TypeScript, lint, Vitest and ESM build configuration and shared pure test helpers (`nclose`, `vclose`, `qclose`, `throwsError`) for this repository. Production-shipped configs belong to `packages/template/scaffold`,.
+`@automovie/config` is the private workspace package that owns shared TypeScript, lint, Vitest and ESM build configuration and shared pure test helpers (`nclose`, `vclose`, `qclose`, `throwsError`) for this repository. Production-shipped configs belong to `packages/template/scaffold`.
 
 ## Shared configs
 

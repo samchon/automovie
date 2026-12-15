@@ -8,21 +8,17 @@ Stay responsive to the user throughout.
 
 ## Cadence
 
-Bind the audit cadence the session sets to a scheduled trigger that fires on its own. A cadence kept by memory or by incoming messages is no cadence.
+Schedule an automatic trigger at the interval set for the session. Before replacing the auditor, confirm that its assignment ended and no audit process remains.
 
 At every tick, [check departures](continuing.md) and send the user the auditor's roster and changes with the outcome of each recovery. Keep the scheduled instructions consistent with the current rules.
 
 ## Roster
 
-Run at most 8 main workers at once. More workers become the bottleneck instead of a speed-up and ruin the whole effort:
-
-- coordinating them slows the work more than their parallelism speeds it up;
-- knowledge stops accumulating in one worker;
-- their scopes shrink below what the [workflow](../development/workflow.md) needs to expose shared causes.
+Use the user's concurrency limit when specified. Otherwise run at most eight main workers at once.
 
 The cap excludes the auditor, a small extra or side job the user asks for, and a separate subagent the lead opens to stay responsive.
 
-Give each main worker a whole subject: the sources, causes and tests that change together.
+Give each main worker the sources, causes and tests that change together under the [workflow](../development/workflow.md).
 
 - Give each source one writer.
 - Give each cause one owner, even when its fix spans files.
@@ -65,9 +61,7 @@ Deliver each order directly into the live recipient's current turn. For a stoppe
 
 ## Models
 
-Launch every subagent on the supervisor's own provider, model and speed, unless the user orders otherwise.
-
-Give each worker the smallest model that can do its work without judgment calls.
+Follow the user's provider, model and speed choices. Inherit unspecified settings from the supervisor. Apply these tiers only when the user delegates model selection.
 
 | Tier | Work |
 | --- | --- |
