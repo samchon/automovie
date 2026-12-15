@@ -60,7 +60,7 @@ import { palmRecess } from "./palmRecess";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { presented } from "./presented";
 import { restsOf } from "./restsOf";
-import { retryPointingTouch } from "./retryPointingTouch";
+import { retryTouchArm } from "./retryTouchArm";
 import { touchLegAlternatives } from "./touchLegAlternatives";
 
 /**
@@ -800,37 +800,10 @@ export function act(
         stroke === null ? normalApproach : raised !== undefined && lateralPartner,
         stroke === null ? normalApproach : hold > 0 && lateralPartner,
       );
-      if (pointing) {
-        const tilted: Plan | undefined = retryPointingTouch<Plan>(
-          first,
-          firstGoal,
-          legs,
-          (
-            label: string,
-            directed: IAutoMovieMotionHumanEffectorGoal,
-            path?: (typeof legs)[number],
-          ): Plan | undefined =>
-            retry(label, armOf(first, directed, path?.approach, path?.retreat)),
-        );
-        if (tilted !== undefined) return tilted;
-      }
-      let compact: typeof nominal | undefined;
-      for (const leg of legs) {
-        compact = armOf(first, firstGoal, leg.approach, leg.retreat);
-        const closer: Plan | undefined = retry(leg.label, compact);
-        if (closer !== undefined) return closer;
-      }
-      if (elbow !== undefined) {
-        const alternate: Plan | undefined = retry("alternate elbow", { ...nominal, elbow });
-        if (alternate !== undefined) return alternate;
-        if (compact !== undefined) {
-          const closer: Plan | undefined = retry(
-            legs[legs.length - 1]!.label + " with alternate elbow",
-            { ...compact, elbow },
-          );
-          if (closer !== undefined) return closer;
-        }
-      }
+      const alternative: Plan | undefined = retryTouchArm(
+        nominal, firstGoal, pointing, legs, elbow, armOf, retry,
+      );
+      if (alternative !== undefined) return alternative;
       if (timingFailure !== undefined) return timingFailure;
       if (failures.length > 0) {
         const times: string = (["lower", "strokeStart", "strokeEnd", "relax", "end"] as const)
