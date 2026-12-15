@@ -40,16 +40,16 @@ export const LANDING_FILM: ILandingFilm = {
     {
       anchor: "s01-b04",
       title: "The teep",
-      text: "Kai's teep lands on Ren's body. Ren flinches and walks straight back in.",
+      text: "Kai's teep lands on Ren's body. Ren flinches, holds his guard as Kai recovers, then steps back in.",
       cites: ["kai.md#guard", "gym.md#ring"],
-      spans: { red: [13, 14], blu: [10, 10] },
+      spans: { red: [13, 15], blu: [10, 10] },
     },
     {
       anchor: "s01-b05",
       title: "The finish",
       text: "Ren feints the jab, digs a lead hook into Kai's liver, and the head kick puts him down. Ren raises his arms.",
       cites: ["ren.md#temper", "ren.md#stance"],
-      spans: { red: [15, 18], blu: [11, 13] },
+      spans: { red: [16, 19], blu: [11, 13] },
     },
   ],
   brief: {
