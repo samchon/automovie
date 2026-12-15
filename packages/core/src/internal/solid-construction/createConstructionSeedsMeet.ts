@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidDomainContains } from "../solid-trace/solidDomainContains";
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { CONSTRUCTION_SEEDS_STEPS } from "./CONSTRUCTION_SEEDS_STEPS";
 import { CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS } from "./CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS";
@@ -99,42 +100,117 @@ export function createConstructionSeedsMeet(
     let weight: number = 1;
     let moved: boolean = false;
     let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null = null;
+    const partPoint: IAutoMovieSolidSurface["point"] | undefined = part.point;
+    const hostPoint: IAutoMovieSolidSurface["point"] | undefined = host.point;
     for (let trial: number = 0; trial < CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS; trial++, weight /= 2) {
-      const next: AutoMovieVector3Tuple = [
-        x[0] + weight * dx[0],
-        x[1] + weight * dx[1],
-        x[2] + weight * dx[2],
-      ];
-      const partRead: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
-        part,
-        next[0],
-        phase,
-      );
-      if (!partRead.success) {
-        failure ??= partRead;
+      const nextU: number = x[0] + weight * dx[0];
+      const nextY: number = x[1] + weight * dx[1];
+      const nextTheta: number = x[2] + weight * dx[2];
+      // Domain rejection is pure scalar; check both surfaces before any evaluation.
+      if (!solidDomainContains(part, nextU) || !solidDomainContains(host, nextY))
         continue;
+      let partPos: AutoMovieVector3Tuple;
+      let acceptedPartJet: ISolidSurfaceJet1 | null = null;
+      if (partPoint !== undefined) {
+        const partRead: ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =
+          partPoint(nextU, phase);
+        if (!partRead.success) {
+          failure ??= partRead;
+          continue;
+        }
+        partPos = partRead.value;
+      } else {
+        const partRead: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+          part,
+          nextU,
+          phase,
+        );
+        if (!partRead.success) {
+          failure ??= partRead;
+          continue;
+        }
+        if (partRead.value === null) continue;
+        acceptedPartJet = partRead.value;
+        partPos = acceptedPartJet.p;
       }
-      const hostRead: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
-        host,
-        next[1],
-        next[2],
-      );
-      if (!hostRead.success) {
-        failure ??= hostRead;
-        continue;
+      let hostPos: AutoMovieVector3Tuple;
+      let acceptedHostJet: ISolidSurfaceJet1 | null = null;
+      if (hostPoint !== undefined) {
+        const hostRead: ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =
+          hostPoint(nextY, nextTheta);
+        if (!hostRead.success) {
+          failure ??= hostRead;
+          continue;
+        }
+        hostPos = hostRead.value;
+      } else {
+        const hostRead: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+          host,
+          nextY,
+          nextTheta,
+        );
+        if (!hostRead.success) {
+          failure ??= hostRead;
+          continue;
+        }
+        if (hostRead.value === null) continue;
+        acceptedHostJet = hostRead.value;
+        hostPos = acceptedHostJet.p;
       }
-      const partJet: ISolidSurfaceJet1 | null = partRead.value;
-      const hostJet: ISolidSurfaceJet1 | null = hostRead.value;
-      if (partJet === null || hostJet === null) continue;
       const residual: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
-        partJet.p,
-        hostJet.p,
+        partPos,
+        hostPos,
       );
       const distance: number = AutoMovieCoreSolidVector.norm(residual);
       if (distance > gap * Math.sqrt(1 - 2 * CREATE_CONSTRUCTION_SEEDS_DECREASE * weight)) continue;
+      const next: AutoMovieVector3Tuple = [nextU, nextY, nextTheta];
+      // Only compute D1 tangents once an Armijo step is accepted and needs another Newton step.
+      if (distance <= tolerance) {
+        x = next;
+        f = residual;
+        gap = distance;
+        moved = true;
+        if (trace !== undefined)
+          emitConstructionSeedTrace(trace, {
+            kind: "iteration",
+            phase,
+            start: x0[0],
+            chart: x,
+            gap,
+            iteration: k + 1,
+            reason: "accepted-step",
+          });
+        break;
+      }
+      if (acceptedPartJet === null) {
+        const partRead: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+          part,
+          nextU,
+          phase,
+        );
+        if (!partRead.success) {
+          failure ??= partRead;
+          continue;
+        }
+        if (partRead.value === null) continue;
+        acceptedPartJet = partRead.value;
+      }
+      if (acceptedHostJet === null) {
+        const hostRead: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+          host,
+          nextY,
+          nextTheta,
+        );
+        if (!hostRead.success) {
+          failure ??= hostRead;
+          continue;
+        }
+        if (hostRead.value === null) continue;
+        acceptedHostJet = hostRead.value;
+      }
       x = next;
-      p = partJet;
-      h = hostJet;
+      p = acceptedPartJet;
+      h = acceptedHostJet;
       f = residual;
       gap = distance;
       moved = true;

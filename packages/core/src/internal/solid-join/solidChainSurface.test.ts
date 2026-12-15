@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieLoftRelief } from "@automovie/interface";
+import type { IAutoMovieLoftChain, IAutoMovieLoftRelief, IAutoMovieViewAxis } from "@automovie/interface";
 
 import { AutoMovieCoreLoftJet } from "../../geometry/AutoMovieCoreLoftJet";
 import { AutoMovieCoreLoftPoint } from "../../geometry/AutoMovieCoreLoftPoint";
+import { AutoMovieCoreViewAxis } from "../../geometry/AutoMovieCoreViewAxis";
+import { retain } from "../surface-frame/engineLoftFrameSource/retain";
 import { readMissingGeometryRefusal } from "../test/engine/geometry/readMissingGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidChainSurface } from "./solidChainSurface";
+import { solidSurfaceJet1 } from "./solidSurfaceJet1";
 
 /*
  * A straight spline tube along +y between two stations. Its section is the
@@ -140,5 +143,47 @@ describe("solidChainSurface", () => {
     requireGeometryValue(surface.point(0.25, 0));
     requireGeometryValue(surface.jet(0.25, 0));
     assert.equal(reliefReads, beforeEvicted + 2);
+  });
+
+  test("probes orientation once via axis.jet with zero axis.at calls and warms the middle D1 cache", (): void => {
+    const baseAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.straight(
+      [0, 0, 0],
+      [0, 1, 0],
+      [1, 0, 0],
+    );
+    let atCalls: number = 0;
+    let jetCalls: number = 0;
+    const countedAxis: IAutoMovieViewAxis.IAxis = {
+      at(station: number): ReturnType<IAutoMovieViewAxis.IAxis["at"]> {
+        atCalls += 1;
+        return baseAxis.at(station);
+      },
+      jet(
+        station: number,
+        parameter?: Parameters<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>>[1],
+      ): ReturnType<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>> {
+        jetCalls += 1;
+        return baseAxis.jet!(station, parameter);
+      },
+    };
+    const raw: IAutoMovieLoftChain = tube(0, 1);
+    const { orientation: _omit, ...withoutOrientation } = raw;
+    void _omit;
+    const retained: IAutoMovieLoftChain = retain(withoutOrientation, countedAxis);
+    // Reset counters after retain so solidChainSurface's own orientation probe cost is measured independently.
+    atCalls = 0;
+    jetCalls = 0;
+    const surface = requireGeometryValue(solidChainSurface(retained));
+    assert.equal(atCalls, 0);
+    assert.equal(jetCalls, 1);
+    assert.equal(surface.orientation, 1);
+    const read1: ReturnType<typeof solidSurfaceJet1.get> =
+      solidSurfaceJet1.get(surface);
+    assert.ok(read1 !== undefined);
+    // Middle station (0.5) was warmed during orientation probe; reading phases at 0.5 needs 0 new axis.jet calls.
+    requireGeometryValue(read1(0.5, 0.25));
+    requireGeometryValue(read1(0.5, 1.5));
+    assert.equal(atCalls, 0);
+    assert.equal(jetCalls, 1);
   });
 });

@@ -98,18 +98,22 @@ describe("create", () => {
     }
   });
 
-  test("calls axis.at once per station and matches scalar AutoMovieCoreViewChain.radius bitwise on split-quarter lofts", (): void => {
+  test("evaluates axis once per station with zero duplicate orientation calls and matches AutoMovieCoreViewChain.radius bitwise", (): void => {
     let atCalls: number = 0;
+    let jetCalls: number = 0;
+    const baseJet: NonNullable<IAutoMovieViewAxis.IAxis["jet"]> = part.axis.jet!;
     const countedAxis: IAutoMovieViewAxis.IAxis = {
       at(station: number): ReturnType<IAutoMovieViewAxis.IAxis["at"]> {
         atCalls += 1;
         return part.axis.at(station);
       },
-      ...(part.axis.jet === undefined
-        ? {}
-        : {
-            jet: part.axis.jet,
-          }),
+      jet(
+        station: number,
+        parameter?: Parameters<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>>[1],
+      ): ReturnType<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>> {
+        jetCalls += 1;
+        return baseJet(station, parameter);
+      },
     };
     const stations: readonly number[] = part.stations;
     const makeConst = (tag: string, value: number): IAutoMovieViewPart.IOutline => ({
@@ -144,8 +148,9 @@ describe("create", () => {
     const loft: IAutoMovieViewLoft.IResult = create(splitPart);
     assert.deepEqual(loft.diagnostics, []);
     assert.ok(loft.chain !== null);
-    // One axis.at per station plus one middle-station outward orientation probe in solidChainSurface.
-    assert.equal(atCalls, stations.length + 1);
+    // Axis has jet: each station is read once via axis.jet, retain reuses it, and middle=0.5 reuses layer[1].frameSource.jet.
+    assert.equal(atCalls, 0);
+    assert.equal(jetCalls, stations.length);
     assert.equal(loft.chains.length, stations.length);
     for (let sIdx: number = 0; sIdx < loft.chains.length; ++sIdx) {
       const st: IAutoMovieViewLoft.IChainStation = loft.chains[sIdx]!;
@@ -162,10 +167,21 @@ describe("create", () => {
       const actualCoeffs: readonly number[] = loft.chain.layers[sIdx]!.coefficients;
       assert.equal(actualCoeffs.length, expectedCoeffs.length);
       for (let k: number = 0; k < expectedCoeffs.length; ++k)
-        assert.ok(
-          Math.abs(actualCoeffs[k]! - expectedCoeffs[k]!) <= 1e-12,
-          `coeff[${k}]: ${actualCoeffs[k]} vs ${expectedCoeffs[k]}`,
-        );
+        assert.ok(Object.is(actualCoeffs[k], expectedCoeffs[k]));
     }
+
+    // When middle=(first+last)/2 is not a declared station, orientation probes axis.jet once more (still 0 axis.at calls).
+    atCalls = 0;
+    jetCalls = 0;
+    const unevenStations: readonly number[] = [0, 0.25, 1];
+    const unevenPart: IAutoMovieViewPart = {
+      ...splitPart,
+      stations: [...unevenStations],
+    };
+    const unevenLoft: IAutoMovieViewLoft.IResult = create(unevenPart);
+    assert.deepEqual(unevenLoft.diagnostics, []);
+    assert.ok(unevenLoft.chain !== null);
+    assert.equal(atCalls, 0);
+    assert.equal(jetCalls, unevenStations.length + 1);
   });
 });

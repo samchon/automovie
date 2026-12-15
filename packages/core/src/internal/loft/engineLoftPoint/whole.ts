@@ -46,7 +46,7 @@ export function whole(
   // whose z block repeats it.
   const l: number[] | null = readLoftChainLift(chain, s);
   const lifted: number[] | null = l === null ? null : [...l, ...l];
-  const n: [number, number, number] = normal(f);
+  const n: [number, number, number] | null = lifted === null ? null : normal(f);
   const applyRelief: ReturnType<typeof prepareReliefPointStation> =
     prepareReliefPointStation(chain.reliefs ?? [], s);
 
@@ -62,7 +62,9 @@ export function whole(
         chain.order,
         t,
       )[0];
-      for (let k: number = 0; k < 3; k++) q[k]! += h * n[k]!;
+      q[0] += h * n![0];
+      q[1] += h * n![1];
+      q[2] += h * n![2];
     }
     if (applyRelief === null) return { success: true, value: q };
     const relieved: ReturnType<typeof applyRelief> = applyRelief(q, t);

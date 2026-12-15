@@ -13,11 +13,15 @@ import { copyFrame } from "./copyFrame";
 export function retain(
   chain: IAutoMovieLoftChain,
   axis: IAutoMovieViewAxis.IAxis,
+  precomputed?: ReadonlyMap<number, IAutoMovieViewAxisJet.IJet | null>,
 ): IAutoMovieLoftChain {
   if (axis.jet === undefined) return chain;
   const layers: IAutoMovieLoftChain.ILayer[] = [];
   for (const layer of chain.layers) {
-    const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet(layer.y);
+    const jet: IAutoMovieViewAxisJet.IJet | null =
+      precomputed !== undefined && precomputed.has(layer.y)
+        ? precomputed.get(layer.y)!
+        : axis.jet(layer.y);
     const frame: IAutoMovieLoftSectionFrame = jet?.value ?? axis.at(layer.y);
 
     const retained: IAutoMovieLoftChain.ILayer = {

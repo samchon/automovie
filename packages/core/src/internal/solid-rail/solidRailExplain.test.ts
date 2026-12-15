@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieSolidAtlas, IAutoMovieSolidIntersection, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
 
+import type { ISolidRailContactCache } from "./ISolidRailContactCache";
 import { solidRailExplain } from "./solidRailExplain";
 
 const CHORD: number = 2;
@@ -86,5 +87,115 @@ describe("solidRailExplain", () => {
     const hostOff = solidRailExplain(part, host, { ...at([0, 1, 1, 0]), y: -500 }, "outside", { station: 1 }, CHORD);
     assert.equal(hostOff.refusal, "the host face has no jet at the curve point");
     assert.equal(hostOff.quantities.partStation, 1);
+  });
+
+  test("reuses cached host and part rail solves across projectLeanAtRail toggles with bitwise parity and mutation isolation", (): void => {
+    let partJetCalls: number = 0;
+    let hostJetCalls: number = 0;
+    const shifted: IAutoMovieSolidSurface = {
+      name: "shifted part",
+      orientation: 1,
+      domain: [-10, 10],
+      jet: (s: number, t: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+        partJetCalls += 1;
+        return {
+          success: true,
+          value: {
+            p: [t + (s * s) / 10, 0, s],
+            u: [s / 5, 0, 1],
+            v: [1, 0, 0],
+            uu: [0.2, 0, 0],
+            uv: zero,
+            vv: zero,
+          },
+        };
+      },
+    };
+    const countedHost: IAutoMovieSolidAtlas = {
+      name: "counted host",
+      faces: [
+        {
+          name: "host",
+          orientation: 1,
+          domain: [-100, 100],
+          jet: (s: number, t: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+            hostJetCalls += 1;
+            return {
+              success: true,
+              value: {
+                p: [s, t, 0],
+                u: [1, 0, 0],
+                v: [0, 1, 0],
+                uu: zero,
+                uv: zero,
+                vv: zero,
+              },
+            };
+          },
+        },
+      ],
+      kept: () => ({ success: true, value: true }),
+      across: () => ({ success: true, value: null }),
+    };
+    const contactSlot: { value: ISolidRailContactCache | undefined } = {
+      value: undefined,
+    };
+    const curvePt: IAutoMovieSolidIntersection.IPoint = at([0, 1, 1, 0]);
+    const first: IAutoMovieSolidRail.IExplanation = solidRailExplain(
+      shifted,
+      countedHost,
+      curvePt,
+      "outside",
+      CHORD,
+      CHORD,
+      "lean",
+      undefined,
+      1,
+      false,
+      undefined,
+      contactSlot,
+    );
+    assert(first.rail !== null, first.refusal ?? "");
+    const partAfterFirst: number = partJetCalls;
+    const hostAfterFirst: number = hostJetCalls;
+
+    // Mutate returned arrays to verify cached jets/rails stay isolated.
+    first.rail.partPoint[0] = 9999;
+    first.rail.hostPoint[0] = -9999;
+
+    // Flipping projectLeanAtRail reuses both cached part and host rail solves (0 extra jet calls).
+    const second: IAutoMovieSolidRail.IExplanation = solidRailExplain(
+      shifted,
+      countedHost,
+      curvePt,
+      "outside",
+      CHORD,
+      CHORD,
+      "lean",
+      undefined,
+      1,
+      true,
+      undefined,
+      contactSlot,
+    );
+    assert(second.rail !== null, second.refusal ?? "");
+    assert.equal(partJetCalls, partAfterFirst);
+    assert.equal(hostJetCalls, hostAfterFirst);
+
+    const direct: IAutoMovieSolidRail.IExplanation = solidRailExplain(
+      shifted,
+      countedHost,
+      curvePt,
+      "outside",
+      CHORD,
+      CHORD,
+      "lean",
+      undefined,
+      1,
+      true,
+    );
+    assert(direct.rail !== null, direct.refusal ?? "");
+    assert.deepEqual(second.rail, direct.rail);
+    assert.deepEqual(second.quantities, direct.quantities);
   });
 });

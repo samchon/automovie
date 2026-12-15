@@ -24,6 +24,20 @@ export function actual(
   if (!owned.success) return owned;
   const axis = owned.value;
   if (axis === null) return { success: true, value: null };
+  if (parameter === undefined) {
+    if (
+      Object.is(station, a.y) &&
+      a.frameSource?.jet !== undefined &&
+      a.frameSource.jet !== null
+    )
+      return { success: true, value: a.frameSource.jet };
+    if (
+      Object.is(station, b.y) &&
+      b.frameSource?.jet !== undefined &&
+      b.frameSource.jet !== null
+    )
+      return { success: true, value: b.frameSource.jet };
+  }
   const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet!(station, parameter);
   if (jet === null)
     return refuseGeometry("surface",

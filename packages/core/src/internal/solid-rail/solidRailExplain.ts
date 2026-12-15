@@ -175,94 +175,131 @@ export function solidRailExplain(
   }
 
   // The part's kept side: along its station, or square to the curve.
+  const partWidthType: "chord" | "station" = width.type;
+  const partWidthValue: number =
+    width.type === "chord" ? width.chord : width.station;
   let s: number;
   let phi: number = curve.phi;
   let partAcross: [number, number];
   let sigma: number;
-  if (mode === "station") {
-    // A declared loop names the kept direction itself; the normals name it through the kept side.
-    const facing: number = AutoMovieCoreSolidVector.dot(
-      a.u,
-      toward === undefined ? nB : toward.part,
-    );
-    quantities.facing = facing;
-    quantities.stationSpeed = AutoMovieCoreSolidVector.norm(a.u);
-    if (Math.abs(facing) <= 0)
-      return refuse(
-        "the part's station line is parallel to the host (facing 0)",
+  let cachedPartJet: IAutoMovieSolidSurface.IJet | null = null;
+  let freshPartQuantities: Record<string, number> | undefined;
+  if (
+    activeContact !== undefined &&
+    activeContact.partRailJet !== undefined &&
+    activeContact.partRailMode === mode &&
+    activeContact.partRailWidthType === partWidthType &&
+    Object.is(activeContact.partRailWidthValue, partWidthValue) &&
+    Object.is(activeContact.partRailLean, lean)
+  ) {
+    s = activeContact.partRailS!;
+    phi = activeContact.partRailPhi!;
+    sigma = activeContact.partRailSigma!;
+    partAcross = [
+      activeContact.partRailAcross![0],
+      activeContact.partRailAcross![1],
+    ];
+    cachedPartJet = activeContact.partRailJet;
+    if (activeContact.partRailQuantities !== undefined)
+      for (const [k, v] of Object.entries(activeContact.partRailQuantities))
+        quantities[k] = v;
+  } else {
+    const partQuantities: Record<string, number> = {};
+    if (mode === "station") {
+      // A declared loop names the kept direction itself; the normals name it through the kept side.
+      const facing: number = AutoMovieCoreSolidVector.dot(
+        a.u,
+        toward === undefined ? nB : toward.part,
       );
-    const side: number =
-      facing > 0 === (toward !== undefined || keep === "outside") ? 1 : -1;
-    quantities.side = side;
-    sigma = side;
-    partAcross = [side / AutoMovieCoreSolidVector.norm(a.u), 0];
-    if (width.type === "chord") {
+      quantities.facing = facing;
+      partQuantities.facing = facing;
+      const stationSpeed: number = AutoMovieCoreSolidVector.norm(a.u);
+      quantities.stationSpeed = stationSpeed;
+      partQuantities.stationSpeed = stationSpeed;
+      if (Math.abs(facing) <= 0)
+        return refuse(
+          "the part's station line is parallel to the host (facing 0)",
+        );
+      const side: number =
+        facing > 0 === (toward !== undefined || keep === "outside") ? 1 : -1;
+      quantities.side = side;
+      partQuantities.side = side;
+      sigma = side;
+      partAcross = [side / stationSpeed, 0];
+      if (width.type === "chord") {
+        const lambda: number | null = solidRailOffset(
+          (l: number): ISolidSurfaceJet1 | null =>
+            l === 0 ? a : readJet1(part, curve.s + side * l, curve.phi),
+          [side, 0],
+          curve.point,
+          width.chord,
+        );
+        if (lambda === null)
+          return refuse(
+            "the part's chord along its station line found no solution",
+          );
+        quantities.lambda = lambda;
+        partQuantities.lambda = lambda;
+        s = curve.s + side * lambda;
+      } else {
+        if (side * (width.station - curve.s) <= 0)
+          return refuse(
+            `the part's rail station ${width.station} does not lie on its kept side (side ${side}) of the curve point's station ${curve.s}`,
+          );
+        s = width.station;
+      }
+    } else {
+      if (width.type !== "chord")
+        return refuse("a fixed part station needs the station mode");
+      const e: [number, number] | null = solidRailSquare(
+        a,
+        [curve.rate[0], curve.rate[1]],
+        toward === undefined ? nB : toward.part,
+        toward !== undefined || keep === "outside" ? 1 : -1,
+        partQuantities,
+        "part",
+      );
+      for (const [k, v] of Object.entries(partQuantities)) quantities[k] = v;
+      if (e === null)
+        return refuse(
+          "the part's square direction failed (metric solve, vanishing speed or no side toward the host's normal)",
+        );
+      if (mode === "lean") solidRailLeaned(a, e, lean);
+      quantities.partSquareS = e[0];
+      quantities.partSquarePhi = e[1];
+      partQuantities.partSquareS = e[0];
+      partQuantities.partSquarePhi = e[1];
+      partAcross = e;
+      sigma = e[0] >= 0 ? 1 : -1;
       const lambda: number | null = solidRailOffset(
         (l: number): ISolidSurfaceJet1 | null =>
-          l === 0 ? a : readJet1(part, curve.s + side * l, curve.phi),
-        [side, 0],
+          l === 0 ? a : readJet1(part, curve.s + l * e[0], curve.phi + l * e[1]),
+        e,
         curve.point,
         width.chord,
       );
       if (lambda === null)
         return refuse(
-          "the part's chord along its station line found no solution",
+          "the part's chord along its square direction found no solution",
         );
       quantities.lambda = lambda;
-      s = curve.s + side * lambda;
-    } else {
-      if (side * (width.station - curve.s) <= 0)
-        return refuse(
-          `the part's rail station ${width.station} does not lie on its kept side (side ${side}) of the curve point's station ${curve.s}`,
-        );
-      s = width.station;
+      partQuantities.lambda = lambda;
+      const section = solidRailSection(
+        part,
+        [curve.s + lambda * e[0], curve.phi + lambda * e[1]],
+        curve.point,
+        solidRailPlane(a, e),
+        width.chord,
+      );
+      if (section.warnings !== undefined) warnings.push(...section.warnings);
+      if (!section.success) sourceErrors = section.errors;
+      const refined = section.value;
+      if (refined === null)
+        return refuse("the part's normal-section refinement did not converge");
+      s = refined[0];
+      phi = refined[1];
     }
-  } else {
-    if (width.type !== "chord")
-      return refuse("a fixed part station needs the station mode");
-    const e: [number, number] | null = solidRailSquare(
-      a,
-      [curve.rate[0], curve.rate[1]],
-      toward === undefined ? nB : toward.part,
-      toward !== undefined || keep === "outside" ? 1 : -1,
-      quantities,
-      "part",
-    );
-    if (e === null)
-      return refuse(
-        "the part's square direction failed (metric solve, vanishing speed or no side toward the host's normal)",
-      );
-    if (mode === "lean") solidRailLeaned(a, e, lean);
-    quantities.partSquareS = e[0];
-    quantities.partSquarePhi = e[1];
-    partAcross = e;
-    sigma = e[0] >= 0 ? 1 : -1;
-    const lambda: number | null = solidRailOffset(
-      (l: number): ISolidSurfaceJet1 | null =>
-        l === 0 ? a : readJet1(part, curve.s + l * e[0], curve.phi + l * e[1]),
-      e,
-      curve.point,
-      width.chord,
-    );
-    if (lambda === null)
-      return refuse(
-        "the part's chord along its square direction found no solution",
-      );
-    quantities.lambda = lambda;
-    const section = solidRailSection(
-      part,
-      [curve.s + lambda * e[0], curve.phi + lambda * e[1]],
-      curve.point,
-      solidRailPlane(a, e),
-      width.chord,
-    );
-    if (section.warnings !== undefined) warnings.push(...section.warnings);
-    if (!section.success) sourceErrors = section.errors;
-    const refined = section.value;
-    if (refined === null)
-      return refuse("the part's normal-section refinement did not converge");
-    s = refined[0];
-    phi = refined[1];
+    freshPartQuantities = partQuantities;
   }
   quantities.partS = s;
   quantities.partPhi = phi;
@@ -332,15 +369,29 @@ export function solidRailExplain(
   }
   quantities.acrossY = across[0];
   quantities.acrossTheta = across[1];
-  const report: IAutoMovieSolidRailSolve.IAtlasReport = {
-    reason: "",
-    numbers: {},
-  };
+  let settled: IAutoMovieSolidRailSolveAtlasSection | null;
+  let cachedHostJet: IAutoMovieSolidSurface.IJet | null = null;
+  let freshHostReportNumbers: Record<string, number> | undefined;
   const atlasJet: ISolidRailAtlasJet = { jet: null, warned: false };
-  // The initial chart displacement selects a local branch; every equation
-  // is subsequently read on its actual retained face, including neighbours.
-  const settled: IAutoMovieSolidRailSolveAtlasSection | null =
-    solidRailSolveAtlas(
+  if (
+    activeContact !== undefined &&
+    activeContact.hostRailSettled !== undefined &&
+    activeContact.hostRailJet !== undefined &&
+    Object.is(activeContact.hostRailWidth, hostWidth)
+  ) {
+    settled = activeContact.hostRailSettled;
+    cachedHostJet = activeContact.hostRailJet;
+    if (activeContact.hostRailNumbers !== undefined)
+      for (const [key, value] of Object.entries(activeContact.hostRailNumbers))
+        quantities["atlas." + key] = value;
+  } else {
+    const report: IAutoMovieSolidRailSolve.IAtlasReport = {
+      reason: "",
+      numbers: {},
+    };
+    // The initial chart displacement selects a local branch; every equation
+    // is subsequently read on its actual retained face, including neighbours.
+    settled = solidRailSolveAtlas(
       host,
       curve.face,
       [curve.y + hostWidth * across[0], curve.theta + hostWidth * across[1]],
@@ -354,27 +405,71 @@ export function solidRailExplain(
       report,
       atlasJet,
     );
-  for (const [key, value] of Object.entries(report.numbers))
-    quantities["atlas." + key] = value;
-  if (settled === null) {
-    sourceErrors = report.errors;
-    return refuse(
-      "the host's normal-section solve across the atlas: " + report.reason,
-    );
+    for (const [key, value] of Object.entries(report.numbers))
+      quantities["atlas." + key] = value;
+    if (settled === null) {
+      sourceErrors = report.errors;
+      return refuse(
+        "the host's normal-section solve across the atlas: " + report.reason,
+      );
+    }
+    freshHostReportNumbers = report.numbers;
   }
   const face: number = settled.face;
-  const hostChart: [number, number] = settled.chart;
-  const direction: [number, number] = settled.direction;
+  const hostChart: [number, number] = [settled.chart[0], settled.chart[1]];
+  const direction: [number, number] = [
+    settled.direction[0],
+    settled.direction[1],
+  ];
   quantities.hostFace = face;
   quantities.hostY = hostChart[0];
   quantities.hostTheta = hostChart[1];
-  const partJet: IAutoMovieSolidSurface.IJet | null = readJet(part, s, phi);
+  const warningsBeforePartJet: number = warnings.length;
+  const partJet: IAutoMovieSolidSurface.IJet | null =
+    cachedPartJet !== null ? cachedPartJet : readJet(part, s, phi);
   if (partJet === null) return refuse("the part has no jet at its rail");
+  if (
+    cachedPartJet === null &&
+    activeContact !== undefined &&
+    warnings.length === 0 &&
+    warningsBeforePartJet === 0
+  ) {
+    activeContact.partRailMode = mode;
+    activeContact.partRailWidthType = partWidthType;
+    activeContact.partRailWidthValue = partWidthValue;
+    activeContact.partRailLean = lean;
+    activeContact.partRailS = s;
+    activeContact.partRailPhi = phi;
+    activeContact.partRailSigma = sigma;
+    activeContact.partRailAcross = [partAcross[0], partAcross[1]];
+    activeContact.partRailJet = partJet;
+    if (freshPartQuantities !== undefined)
+      activeContact.partRailQuantities = freshPartQuantities;
+  }
+  const warningsBeforeHostJet: number = warnings.length;
   const hostJet: IAutoMovieSolidSurface.IJet | null =
-    !atlasJet.warned && atlasJet.jet !== null
-      ? atlasJet.jet
-      : readJet(host.faces[face]!, hostChart[0], hostChart[1]);
+    cachedHostJet !== null
+      ? cachedHostJet
+      : !atlasJet.warned && atlasJet.jet !== null
+        ? atlasJet.jet
+        : readJet(host.faces[face]!, hostChart[0], hostChart[1]);
   if (hostJet === null) return refuse("the host face has no jet at its rail");
+  if (
+    cachedHostJet === null &&
+    activeContact !== undefined &&
+    !atlasJet.warned &&
+    warnings.length === warningsBeforeHostJet
+  ) {
+    activeContact.hostRailWidth = hostWidth;
+    activeContact.hostRailSettled = {
+      face,
+      chart: [hostChart[0], hostChart[1]],
+      direction: [direction[0], direction[1]],
+    };
+    activeContact.hostRailJet = hostJet;
+    if (freshHostReportNumbers !== undefined)
+      activeContact.hostRailNumbers = freshHostReportNumbers;
+  }
   if (mode === "lean" && projectLeanAtRail) {
     // The lean is chosen on the contact chart. Carry the same direction in
     // world space to the rail, as the host's normal-section solve does.
@@ -399,11 +494,11 @@ export function solidRailExplain(
       phi,
       sigma,
       partAcross,
-      partPoint: partJet.p,
+      partPoint: [partJet.p[0], partJet.p[1], partJet.p[2]],
       hostFace: face,
       host: hostChart,
       across: direction,
-      hostPoint: hostJet.p,
+      hostPoint: [hostJet.p[0], hostJet.p[1], hostJet.p[2]],
     },
     refusal: null,
     quantities,

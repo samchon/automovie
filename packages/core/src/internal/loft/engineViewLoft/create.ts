@@ -3,11 +3,13 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
+  IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewRead,
   IAutoMovieLoftViewSource,
   IAutoMoviePolarSector,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
+  IAutoMovieViewAxisJet,
   IAutoMovieViewChain,
   IAutoMovieViewLoft,
   IAutoMovieViewLoftInputsInputs,
@@ -277,6 +279,16 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
 
   const sections: IAutoMovieViewLoft.IStation[] = [];
   const chains: IAutoMovieViewLoft.IChainStation[] = [];
+  const axisJets: Map<number, IAutoMovieViewAxisJet.IJet | null> | undefined =
+    part.axis.jet === undefined ? undefined : new Map();
+  function readStationFrame(station: number): IAutoMovieLoftSectionFrame {
+    if (axisJets !== undefined) {
+      const jet: IAutoMovieViewAxisJet.IJet | null = part.axis.jet!(station);
+      axisJets.set(station, jet);
+      if (jet !== null) return jet.value;
+    }
+    return part.axis.at(station);
+  }
   for (const s of stations) {
     const at: string = `station ${s} mm`;
     const reading: IAutoMovieResult<IAutoMovieLoftViewRead.IValues, IAutoMovieGeometryError, null> | null =
@@ -349,7 +361,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       }
       chains.push({
         station: s,
-        frame: part.axis.at(s),
+        frame: readStationFrame(s),
         chain: prepared.value,
       });
       continue;
@@ -412,7 +424,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
       }
     }
     if (section === null) continue;
-    sections.push({ station: s, frame: part.axis.at(s), section });
+    sections.push({ station: s, frame: readStationFrame(s), section });
   }
   const emitted: number = sections.length + chains.length;
   if (emitted < 2) {
@@ -460,21 +472,44 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   const phis: Float64Array = new Float64Array(N);
   const cosPhi: Float64Array = new Float64Array(N);
   const sinPhi: Float64Array = new Float64Array(N);
+  const rayCos: Float64Array = new Float64Array(N);
+  const raySin: Float64Array = new Float64Array(N);
   const outUV: Float64Array = new Float64Array(2 * N);
   const points: [number, number][] = new Array<[number, number]>(N);
+  const twoPi: number = 2 * Math.PI;
   for (let m: number = 0; m < N; ++m) {
-    const phi: number = (2 * Math.PI * m) / N;
+    const phi: number = (twoPi * m) / N;
     phis[m] = phi;
     cosPhi[m] = Math.cos(phi);
     sinPhi[m] = Math.sin(phi);
     points[m] = [0, 0];
   }
+  let cachedRayFirst: number = NaN;
   const layers: IAutoMovieLoftChain.ILayer[] = [];
   for (const row of rows) {
-    if (
-      row.chain !== undefined &&
-      ringPoints(row.chain, phis, cosPhi, sinPhi, outUV)
-    ) {
+    let batched: boolean = false;
+    if (row.chain !== undefined && row.chain.arcs.length > 0) {
+      const chainFirst: number = row.chain.arcs[0]!.span[0];
+      let activeCos: Float64Array = cosPhi;
+      let activeSin: Float64Array = sinPhi;
+      if (chainFirst !== 0) {
+        if (!Object.is(chainFirst, cachedRayFirst)) {
+          // Match solveChainRay's exact phase reduction `p = first + ((phi - first) % 2*PI)` for 0-ULP parity.
+          for (let m: number = 0; m < N; ++m) {
+            let offset: number = (phis[m]! - chainFirst) % twoPi;
+            if (offset < 0) offset += twoPi;
+            const p: number = chainFirst + offset;
+            rayCos[m] = Math.cos(p);
+            raySin[m] = Math.sin(p);
+          }
+          cachedRayFirst = chainFirst;
+        }
+        activeCos = rayCos;
+        activeSin = raySin;
+      }
+      batched = ringPoints(row.chain, phis, activeCos, activeSin, outUV);
+    }
+    if (batched) {
       for (let m: number = 0; m < N; ++m) {
         const off: number = 2 * m;
         const r: number = Math.hypot(outUV[off]!, outUV[off + 1]!);
@@ -536,7 +571,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     }
     chain = coefficients.value;
   }
-  const source: IAutoMovieLoftChain = retain(chain, part.axis);
+  const source: IAutoMovieLoftChain = retain(chain, part.axis, axisJets);
   const continued = continueSeamStations(source, []);
   if (!continued.success) {
     report(

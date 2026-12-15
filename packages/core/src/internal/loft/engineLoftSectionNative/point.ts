@@ -12,7 +12,7 @@ import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain
 import { CHAIN_RAY_HIT } from "../../conic/engineViewChain/CHAIN_RAY_HIT";
 import type { ICompiledChainSection } from "../../conic/engineViewChain/ICompiledChainSection";
 import { compileChainSection } from "../../conic/engineViewChain/compileChainSection";
-import { solveChainRay } from "../../conic/engineViewChain/solveChainRay";
+import { solveCompiledArcRay } from "../../conic/engineViewChain/solveCompiledArcRay";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { cartesian } from "./cartesian";
 import { controls0 } from "./controls0";
@@ -48,12 +48,46 @@ export function point(
     const compiled: ICompiledChainSection | null = compileChainSection(section);
     if (compiled === null)
       return refuseGeometry("surface", "The split-quarter chain is faulted.");
+    const twoPi: number = 2 * Math.PI;
+    const firstPhase: number = compiled.first;
+    const arcCount: number = compiled.count;
+    const spanStart: Float64Array = compiled.spanStart;
+    let cursor: number = 0;
     return {
       ...mapped,
       value(
         phi: number,
       ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> {
-        if (!solveChainRay(compiled, phi))
+        let offset: number = (phi - firstPhase) % twoPi;
+        if (offset < 0) offset += twoPi;
+        const p: number = firstPhase + offset;
+        // O(1) monotone cursor check across ascending ring phases, with exact binary-search fallback.
+        let index: number = cursor;
+        if (
+          !(
+            spanStart[index]! <= p &&
+            (index + 1 === arcCount || p < spanStart[index + 1]!)
+          )
+        ) {
+          if (
+            index + 1 < arcCount &&
+            spanStart[index + 1]! <= p &&
+            (index + 2 === arcCount || p < spanStart[index + 2]!)
+          ) {
+            index += 1;
+          } else {
+            let lo: number = 0;
+            let hi: number = arcCount - 1;
+            while (lo < hi) {
+              const mid: number = (lo + hi + 1) >> 1;
+              if (spanStart[mid]! <= p) lo = mid;
+              else hi = mid - 1;
+            }
+            index = lo;
+          }
+          cursor = index;
+        }
+        if (!solveCompiledArcRay(compiled, index, p, Math.cos(p), Math.sin(p)))
           return refuseGeometry(
             "surface",
             "The split-quarter chain has no admitted phase reading.",

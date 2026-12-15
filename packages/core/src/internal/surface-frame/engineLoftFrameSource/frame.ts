@@ -11,6 +11,7 @@ import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStat
 import { horizontal as horizontalLoftFrame } from "../engineLoftFrame/horizontal";
 import { interpolate as interpolateLoftFrame } from "../engineLoftFrame/interpolate";
 import { rate as rateLoftFrame } from "../engineLoftFrame/rate";
+import { copyFrame } from "./copyFrame";
 import { owner } from "./owner";
 
 /**
@@ -29,6 +30,10 @@ export function frame(
   if (!owned.success) return owned;
   const axis = owned.value;
   if (axis !== null) {
+    if (Object.is(s, a.y) && a.frameSource !== undefined)
+      return { success: true, value: copyFrame(a.frameSource.frame) };
+    if (Object.is(s, b.y) && b.frameSource !== undefined)
+      return { success: true, value: copyFrame(b.frameSource.frame) };
     const value: IAutoMovieLoftSectionFrame = axis.at(s);
     return { success: true, value };
   }
