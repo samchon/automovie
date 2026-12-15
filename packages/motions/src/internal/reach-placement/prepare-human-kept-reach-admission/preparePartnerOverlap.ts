@@ -63,6 +63,11 @@ export function preparePartnerOverlap(
   }
   const own: (ITarget | undefined)[] = parts.map(depths);
   const their: (ITarget | undefined)[] = partner.parts.map(depths);
+  // When the arm part cannot receive a deeper probe, only the remaining
+  // partner targets need a pair test. Keep their original profile indices.
+  const receivers: number[] = [];
+  for (let j: number = 0; j < their.length; ++j)
+    if (their[j] !== undefined) receivers.push(j);
   return (
     time: number,
     posture: IAutoMovieMotionHumanPosture,
@@ -79,7 +84,10 @@ export function preparePartnerOverlap(
       const a: Part = parts[i]!;
       const armTarget: ITarget | undefined = own[i];
       let target: Target | undefined;
-      for (let j: number = 0; j < their.length; ++j) {
+      const both: boolean = armTarget !== undefined && armTarget.limit >= depth;
+      const count: number = both ? their.length : receivers.length;
+      for (let k: number = 0; k < count; ++k) {
+        const j: number = both ? k : receivers[k]!;
         const partnerTarget: ITarget | undefined = their[j];
         const forward: boolean = partnerTarget !== undefined && partnerTarget.limit >= depth;
         if (!forward && (armTarget === undefined || armTarget.limit < depth)) continue;

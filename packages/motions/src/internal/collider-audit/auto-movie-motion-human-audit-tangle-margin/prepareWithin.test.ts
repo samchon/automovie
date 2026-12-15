@@ -127,6 +127,16 @@ describe("prepareWithin", () => {
     assert.equal(peak(probes, cube, 0.035), 0);
     // A probe at the cube centre attains the limiting depth exactly.
     assert.ok(Math.abs(peak([cube.pose.position], cube, HALF) - HALF) <= ROUNDING);
+    let reads: number = 0;
+    const counted: IAutoMovieVector3 = {
+      get x(): number { ++reads; return 0; },
+      y: 0, z: 0,
+    };
+    // Even the cube's enclosing ball cannot contain a 10 cm radius.
+    assert.equal(peak([counted], cube, 0.1), 0);
+    assert.equal(reads, 0);
+    assert.ok(Math.abs(peak([counted], cube, HALF) - HALF) <= ROUNDING);
+    assert.ok(reads > 0);
     const room: Float64Array = new Float64Array(probes.length);
     const values: Float64Array = depths(probes, cube, room);
     for (const [index, expected] of [0.03, 0.01, 0].entries()) {

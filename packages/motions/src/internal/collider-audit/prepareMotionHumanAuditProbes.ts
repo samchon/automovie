@@ -84,16 +84,30 @@ export function prepareMotionHumanAuditProbes(
       const posY: number = position.y;
       const posZ: number = position.z;
       const wantRoom: boolean = room !== undefined;
+      // A single solid's inset box applies to every probe. Test each
+      // coordinate as it becomes available, before rotating the next one.
+      // Full readings must still write every depth and requested room.
+      const single: boolean = typeof output === "number" && shapeCount === 1 && !wantRoom;
+      const minX: number = single ? bounds[0]! + minimum : -Infinity;
+      const minY: number = single ? bounds[1]! + minimum : -Infinity;
+      const minZ: number = single ? bounds[2]! + minimum : -Infinity;
+      const maxX: number = single ? bounds[3]! - minimum : Infinity;
+      const maxY: number = single ? bounds[4]! - minimum : Infinity;
+      const maxZ: number = single ? bounds[5]! - minimum : Infinity;
+      if (minX > maxX || minY > maxY || minZ > maxZ) return 0;
       for (let k: number = 0; k < probes.length; k++) {
         const probe: IAutoMovieVector3 = probes[k]!;
         const lx: number = posX + m00 * probe.x + m01 * probe.y + m02 * probe.z;
+        if (lx < minX || lx > maxX) continue;
         const ly: number = posY + m10 * probe.x + m11 * probe.y + m12 * probe.z;
+        if (ly < minY || ly > maxY) continue;
         const lz: number = posZ + m20 * probe.x + m21 * probe.y + m22 * probe.z;
+        if (lz < minZ || lz > maxZ) continue;
         let local: IAutoMovieVector3 | undefined;
         let deepest: number = peak;
         let roomy: number = -Infinity;
         for (let s: number = 0; s < shapeCount; s++) {
-          if (!wantRoom) {
+          if (!wantRoom && !single) {
             const b: number = s * 6;
             if (
               lx < bounds[b]! + minimum ||
