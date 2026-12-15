@@ -323,23 +323,13 @@ export function validateModel(
       collector.range(`${mp}.thickness`, m.thickness, 0, Infinity, "thickness");
     if (m.volumeAttenuation !== undefined) {
       const path: string = `${mp}.volumeAttenuation`;
-      const { color, distance } = m.volumeAttenuation ?? {};
-      if (!(distance > 0 && Number.isFinite(distance)))
-        collector.push("range", `${path}.distance`, "expected positive finite metres", distance);
-      if (color === null || color === undefined)
-        collector.push("type", `${path}.color`, "expected a linear color", color);
-      else {
-        const channels = ["r", "g", "b"] as const;
-        if (channels.every((channel): boolean => Number.isFinite(color[channel])))
-          validateColor(color, `${path}.color`, collector);
-        else
-          for (const channel of channels)
-            if (!Number.isFinite(color[channel]) || color[channel] < 0 || color[channel] > 1)
-              collector.push("range", `${path}.color.${channel}`, "expected a finite channel in [0, 1]", color[channel]);
-      }
+      const { color, distance }: IAutoMovieMaterial.IVolumeAttenuation = m.volumeAttenuation;
+      if (distance <= 0)
+        collector.push("range", `${path}.distance`, "expected positive metres", distance);
+      validateColor(color, `${path}.color`, collector);
       for (const name of ["thickness", "transmission"] as const)
-        if (!((m[name] ?? 0) > 0 && Number.isFinite(m[name])))
-          collector.push("range", `${mp}.${name}`, "volume attenuation requires a positive finite value", m[name]);
+        if ((m[name] ?? 0) <= 0)
+          collector.push("range", `${mp}.${name}`, "volume attenuation requires a positive value", m[name]);
     }
     if (m.clearcoat !== undefined)
       collector.range(`${mp}.clearcoat`, m.clearcoat, 0, 1, "clearcoat");

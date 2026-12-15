@@ -239,7 +239,7 @@ export namespace IAutoMovieMaterial {
     color: IAutoMovieColor;
 
     /**
-     * Positive finite reference distance in world metres.
+     * Positive reference distance in world metres.
      *
      * @exclusiveMinimum 0
      */

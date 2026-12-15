@@ -120,7 +120,7 @@ test("refuses the budget before reading vertices and keeps queries off the scene
   }));
   mesh.position.z = 2;
   const scene: THREE.Scene = new THREE.Scene().add(mesh);
-  for (const triangleBudget of [-1, 1.5, Infinity, 1]) {
+  for (const triangleBudget of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1, 1]) {
     const result = AutoMovieRenderInspection.prepareRayQuery({
       scene, camera: new THREE.PerspectiveCamera(), triangleBudget, opaqueOnly: false,
     });
@@ -158,7 +158,7 @@ test("reports skipped-only coverage and still validates an empty query", (): voi
   assert.deepEqual(ray.all(origin, direction, Infinity), []);
   assert.throws(() => ray.nearest(origin, [0, 0, 0], 1), /direction/);
   assert.throws(() => ray.all(origin, direction, 1, 2), /minimum/);
-  assert.throws(() => ray.blocked([Infinity, 0, 0], direction, 2), /origin/);
+  assert.throws(() => ray.blocked([0, 0], direction, 2), /origin/);
   batch.dispose();
 });
 

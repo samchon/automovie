@@ -10,9 +10,9 @@ import type { IAutoMovieMeshRayQueryOptions } from "./IAutoMovieMeshRayQueryOpti
  * includes both endpoints and requires a nonnegative minimum, defaulting to
  * zero, and a maximum at least as large. Positive infinity makes the maximum
  * unbounded. Exclusions address original triangle ordinals. A null answer
- * indicates no unexcluded intersection in that interval. Invalid vectors,
- * travel bounds and triangle ordinals throw before traversal. Unrepresentable
- * intersection arithmetic also throws.
+ * indicates no unexcluded intersection in that interval. Wrong vector lengths,
+ * a zero direction, invalid travel bounds and invalid triangle ordinals throw
+ * before traversal. Unrepresentable intersection arithmetic also throws.
  *
  * The caster tests both windings and includes triangle edges. A determinant
  * within 1e-18 of zero counts as parallel. Each synchronous query owns its

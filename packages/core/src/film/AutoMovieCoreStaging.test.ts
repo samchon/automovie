@@ -135,7 +135,7 @@ describe("AutoMovieCoreStaging.validateCameraClearanceEnvelope", (): void => {
 });
 
 describe("AutoMovieCoreStaging.validateLightPlacementShape", (): void => {
-  test("admits finite ordered orthographic bounds only for casting directional lights", (): void => {
+  test("admits ordered orthographic bounds only for casting directional lights", (): void => {
     const directional: IAutoMovieLightShadow.IDirectional = {
       anchor: { x: 8, y: 0, z: 0 }, left: -2, right: 2, bottom: -1, top: 3,
     };
@@ -157,12 +157,23 @@ describe("AutoMovieCoreStaging.validateLightPlacementShape", (): void => {
     assert.ok(paths({ ...lamp, type: "spot", position: directional.anchor }).includes("$light.shadow.directional"));
     assert.ok(paths({ node: "bulb", type: "point", position: directional.anchor,
       intensity: 1, castShadow: true, shadow }).includes("$light.shadow.directional"));
-    for (const patch of [
-      { left: 2 }, { right: -3 }, { top: -1 }, { bottom: 4 },
-      { right: Infinity }, { left: NaN }, { anchor: { x: 1, y: NaN, z: 0 } },
-    ])
-      assert.ok(paths({ ...lamp, shadow: { ...shadow, directional: { ...directional, ...patch } } })
-        .some((path: string): boolean => path.startsWith("$light.shadow.directional.")));
+    for (const [patch, field] of [
+      [{ left: 2 }, "right"],
+      [{ right: -3 }, "right"],
+      [{ top: -1 }, "top"],
+      [{ bottom: 4 }, "top"],
+    ] as const)
+      assert.deepEqual(
+        paths({ ...lamp, shadow: { ...shadow, directional: { ...directional, ...patch } } }),
+        [`$light.shadow.directional.${field}`],
+      );
+    for (const [patch, field] of [
+      [{ near: 0 }, "near"],
+      [{ near: -1 }, "near"],
+      [{ far: shadow.near }, "far"],
+      [{ far: 0 }, "far"],
+    ] as const)
+      assert.deepEqual(paths({ ...lamp, shadow: { ...shadow, ...patch } }), [`$light.shadow.${field}`]);
   });
 
   /**

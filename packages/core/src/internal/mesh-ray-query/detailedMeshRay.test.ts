@@ -96,6 +96,7 @@ test("visits each candidate at most once and stops a visibility query at the fir
       excludedTriangles: new Set([ordinal]),
     }), /original triangles/);
   assert.throws(() => caster.nearestDetailed(origin, direction, 1, 2), /minimum/);
-  assert.throws(() => caster.allHits(origin, [0, Infinity, 0], 1), /direction/);
-  assert.throws(() => caster.allHits([0, 0, NaN], direction, Infinity), /origin/);
+  assert.throws(() => caster.allHits(origin, [0, 0, 0], 1), /direction/);
+  assert.throws(() => caster.allHits([0, 0], direction, Infinity), /origin/);
+  assert.throws(() => caster.allHits(origin, direction, Infinity, -1), /minimum/);
 });

@@ -11,6 +11,8 @@
 
 Keep authored values in `interface`, deterministic geometric queries and validation in `core`, and runtime shader hooks and GPU resources in `render`. The installed Three.js 0.187.0 matches the release version in the local [Three source](https://github.com/mrdoob/three.js/tree/7817146e973c0c02deb8f854665f920e9d36a277). Reuse its physical materials, lighting, textures and shadow maps. The [material hooks](https://threejs.org/docs/pages/Material.html) used here depend on WebGLRenderer. A WebGPU implementation would need separate shader integration.
 
+The [input contract](../../.agents/skills/development/convention.md#inputs) assigns numeric validity to the typed caller. Check the constraints specific to each operation, including ray travel order, shadow plane order, positive reference distance and RGB ranges. [Three.js Raycaster](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/core/Raycaster.js#L21-L23) and [MeshPhysicalMaterial](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/materials/MeshPhysicalMaterial.js#L325-L327) both use positive infinity as a default. Keep that distinction when checking unbounded travel and clear media.
+
 ## Choose the query by its answer
 
 | Question | Existing entry | Decision |

@@ -480,17 +480,9 @@ export namespace AutoMovieCoreStaging {
       const name: string = `${path}.shadow.directional`;
       if (type !== "directional" || light.castShadow !== true)
         out.push("type", name, "requires a shadow-casting directional light", directional);
-      for (const axis of ["x", "y", "z"] as const) {
-        const coordinate: number = directional?.anchor?.[axis];
-        if (!Number.isFinite(coordinate))
-          out.push("range", `${name}.anchor.${axis}`, "expected finite world metres", coordinate);
-      }
-      for (const edge of ["left", "right", "bottom", "top"] as const)
-        if (!Number.isFinite(directional?.[edge]))
-          out.push("range", `${name}.${edge}`, "expected finite camera metres", directional?.[edge]);
-      if (directional?.left >= directional?.right)
+      if (directional.left >= directional.right)
         out.push("range", `${name}.right`, "right must exceed left", directional.right);
-      if (directional?.bottom >= directional?.top)
+      if (directional.bottom >= directional.top)
         out.push("range", `${name}.top`, "top must exceed bottom", directional.top);
     }
     const mapSize: number = shadow.mapSize;
@@ -503,14 +495,14 @@ export namespace AutoMovieCoreStaging {
       );
     const near: number = shadow.near;
     const far: number = shadow.far;
-    if (!(near > 0 && Number.isFinite(near)))
+    if (near <= 0)
       out.push(
         "range",
         `${path}.shadow.near`,
         "shadow near must be greater than zero",
         near,
       );
-    if (!(far > near && Number.isFinite(far)))
+    if (far <= near)
       out.push(
         "range",
         `${path}.shadow.far`,

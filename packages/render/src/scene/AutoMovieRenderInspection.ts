@@ -508,7 +508,8 @@ export namespace AutoMovieRenderInspection {
    *
    * Each ray takes a finite XYZ origin and a finite nonzero direction.
    * Travel in metres includes both bounds. Minimum defaults to zero and
-   * maximum may be positive infinity. Invalid rays throw.
+   * maximum may be positive infinity. Wrong vector lengths, zero directions,
+   * negative minimum travel and reversed bounds throw.
    * A miss cannot establish clear space when skipped paths remain.
    */
   export interface IRayQuery {

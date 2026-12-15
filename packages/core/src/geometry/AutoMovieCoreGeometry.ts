@@ -512,7 +512,8 @@ export namespace AutoMovieCoreGeometry {
    *
    * @param mesh Resident triangle mesh in local metres, copied into the index.
    * @returns Visibility, nearest and ordered intersection reads over one index.
-   * @throws Error for malformed geometry or ray queries, or unrepresentable
+   * @throws Error for malformed geometry, wrong ray vector lengths, a zero
+   *   direction, invalid travel bounds or triangle ordinals, or unrepresentable
    *   triangle intersection arithmetic.
    * @see https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/accelerators/bvh.cpp#L294
    * @see https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/accelerators/bvh.cpp#L662

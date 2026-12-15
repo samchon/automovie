@@ -2430,6 +2430,44 @@ describe("AutoMovieCoreModelValidation.validateModel", (): void => {
 });
 
 describe("AutoMovieCoreModelValidation.validateModel materials", (): void => {
+  test("requires positive optical distances and linear transmittance on an opaque volume", (): void => {
+    const base: IAutoMovieModel = createModel();
+    const color: IAutoMovieColor = { r: 0, g: 0.5, b: 1, a: null, hex: null };
+    const glass: IAutoMovieMaterial = {
+      ...base.materials[0]!,
+      opacity: 1,
+      alphaMode: "opaque",
+      thickness: 0.02,
+      transmission: 1,
+      volumeAttenuation: { color, distance: 0.02 },
+    };
+    function check(patch: Partial<IAutoMovieMaterial>): IAutoMovieConstraintValidation {
+      return AutoMovieCoreModelValidation.validateModel({
+        model: { ...base, materials: [{ ...glass, ...patch }] },
+      });
+    }
+    assert.ok(check({}).success);
+    for (const distance of [0, -1])
+      assert.ok(hasViolation(check({ volumeAttenuation: { distance, color } }), "range", ".volumeAttenuation.distance"));
+    for (const channel of ["r", "g", "b"] as const)
+      for (const value of [-0.1, 1.1])
+        assert.ok(hasViolation(
+          check({ volumeAttenuation: { distance: 1, color: { ...color, [channel]: value } } }),
+          "range",
+          `.volumeAttenuation.color.${channel}`,
+        ));
+    assert.ok(hasViolation(
+      check({ volumeAttenuation: { distance: 1, color: { ...color, hex: "#ffffff" } } }),
+      "type",
+      ".volumeAttenuation.color.hex",
+    ));
+    for (const field of ["transmission", "thickness"] as const)
+      for (const value of [undefined, 0, -1])
+        assert.ok(hasViolation(check({ [field]: value }), "range", "." + field));
+    for (const alphaMode of ["mask", "blend"] as const)
+      assert.ok(hasViolation(check({ alphaMode }), "type", ".transmission"));
+  });
+
   /**
    * Selected `validateModel` material branches: texture bindings, scalar ranges,
    * alpha and transmission coverage, colours, lobes, overlays, procedural
@@ -2452,31 +2490,6 @@ describe("AutoMovieCoreModelValidation.validateModel materials", (): void => {
    *    part's geometry); an overlay of strength 2; a procedural seed -1 (range);
    *    wear with neither layer (type).
    */
-  test("requires a complete finite attenuation record on a transmissive opaque volume", (): void => {
-    const base: IAutoMovieModel = createModel();
-    const color: IAutoMovieColor = { r: 0, g: 0.5, b: 1, a: null, hex: null };
-    const glass: IAutoMovieMaterial = {
-      ...base.materials[0]!, opacity: 1, alphaMode: "opaque", thickness: 0.02, transmission: 1,
-      volumeAttenuation: { color, distance: 0.02 },
-    };
-    function check(patch: Partial<IAutoMovieMaterial>): IAutoMovieConstraintValidation {
-      return AutoMovieCoreModelValidation.validateModel({
-        model: { ...base, materials: [{ ...glass, ...patch }] },
-      });
-    }
-    assert.ok(check({}).success);
-    for (const distance of [0, -1, Infinity, NaN])
-      assert.ok(hasViolation(check({ volumeAttenuation: { distance, color } }), "range", ".volumeAttenuation.distance"));
-    for (const g of [-0.1, 1.1, NaN, Infinity])
-      assert.ok(hasViolation(check({ volumeAttenuation: { distance: 1, color: { ...color, g } } }), "range", ".volumeAttenuation.color.g"));
-    for (const json of ['null', '{}', '{"distance":1}', '{"distance":1,"color":{"r":"1"}}'])
-      assert.equal(check({ volumeAttenuation: JSON.parse(json) }).success, false);
-    for (const field of ["transmission", "thickness"] as const)
-      assert.ok(hasViolation(check({ [field]: 0 }), "range", "." + field));
-    for (const alphaMode of ["mask", "blend"] as const)
-      assert.ok(hasViolation(check({ alphaMode }), "type", ".transmission"));
-  });
-
   test("selected validateModel material branches: texture bindings, scalar ranges, alpha and transmission coverage, colours, lobes, overlays, procedural surfaces and wear", (): void => {
     const base: IAutoMovieModel = createModel();
     const misses: string[] = [];

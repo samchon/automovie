@@ -31,16 +31,9 @@ export function castRayHierarchy(tree: IRayHierarchy): IAutoMovieDetailedMeshRay
     if (
       origin.length !== 3 ||
       direction.length !== 3 ||
-      !Number.isFinite(origin[0]) ||
-      !Number.isFinite(origin[1]) ||
-      !Number.isFinite(origin[2]) ||
-      !Number.isFinite(direction[0]) ||
-      !Number.isFinite(direction[1]) ||
-      !Number.isFinite(direction[2]) ||
       (direction[0] === 0 && direction[1] === 0 && direction[2] === 0) ||
-      !Number.isFinite(minimumTravel) ||
       minimumTravel < 0 ||
-      !(maximum >= minimumTravel)
+      minimumTravel > maximum
     )
       throw new Error(
         "A ray needs a three-coordinate origin, a nonzero direction and 0 <= minimum <= maximum.",
