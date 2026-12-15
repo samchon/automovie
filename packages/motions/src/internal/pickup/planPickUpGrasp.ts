@@ -663,7 +663,17 @@ export function planPickUpGrasp(
         ? {}
         : {
             transports: [
-              { start: end, ready: duration, relax: duration, end: duration },
+              {
+                start: end,
+                ready: duration,
+                relax: duration,
+                end: duration,
+                // A slower action lengthens the carry independently of the
+                // reach. Its warm path starts at lift completion.
+                ...(interception === undefined
+                  ? { together: humanArmPlannedTogether(context.handover, true, context.tempo) }
+                  : {}),
+              },
             ],
           }),
     });

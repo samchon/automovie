@@ -33,6 +33,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { preparePickUpClearance } from "./preparePickUpClearance";
+import { preparePickUpReplacement } from "./preparePickUpReplacement";
 import { resolvePickUpLift } from "./resolvePickUpLift";
 
 /**
@@ -357,14 +358,10 @@ export function preparePickUp(
     }
   }
   if (retry !== undefined && !gripped.success) {
-    const cleared: ReturnType<typeof planCalibratedPickUpGrasp> =
-      planCalibratedPickUpGrasp(context, side, liftPlan, retry);
+    const cleared: ReturnType<typeof preparePickUpReplacement> =
+      preparePickUpReplacement(planCalibratedPickUpGrasp(context, side, liftPlan, retry));
     let rejected: readonly IAutoMovieMotionError[] = cleared.success ? [] : cleared.errors;
-    if (
-      cleared.success &&
-      cleared.value?.contact !== undefined &&
-      cleared.value.events.some((event) => event.name === "gripClosed")
-    ) {
+    if (cleared.success && cleared.value !== undefined) {
       const replacement: ReturnType<typeof preparePickUp> = fromTrajectory(
         cleared.value,
         [...warnings, ...(cleared.warnings ?? [])],

@@ -15,3 +15,13 @@ MoveIt2 `5399d2990c18`, `moveit_core/robot_state/src/cartesian_interpolator.cpp`
 The action clock replans only a single actionable duration refusal. For a stationary alternative with that sole failure, pass the original error through so the arm group can identify its own clock. The obsolete direct collision belongs to a different path. Scale reach, lift and return during replanning. Preserve preload and moving interception times.
 
 Recheck motion session `36474` cases, the wrist and stance regressions, all four ball-yard and dinner takes, displayed contact, support, joint rates and preparation cost together. The new paths have no runtime or timing result yet. CI `49431912189` predates these changes.
+
+## Stationary pickup retries
+
+At `7cd72809d2`, gallery session `96280` reported a minimum carry time of 1.607 s for ball-yard takes 0, 1 and 3. Take 2 needed 3.124 s on the first span. The refused composition dropped its contact before the stationary replacement checked for closure. The next opportunity to read the failure came after placement, when the action clock was fixed. Dinner take 2 began seated and failed clearance before a stationary retry was eligible.
+
+[Prepare the replacement](../../packages/motions/src/internal/pickup/preparePickUpReplacement.ts) before inspecting its contact. A refusal keeps its original error object so the pace planner can recognize the group. A successful placement reuses the prepared arm and retains the displayed finger check. Settlement still fits the digits to the wrist on the placed film.
+
+The reach and carry share an action tempo. Each has its own group ordinal, so the carry can report a duration and reuse its own previous joint path. The load interval stays fixed and moving targets retain their interception clock. Ruckig `14c9814ff00e`, `include/ruckig/calculator_target.hpp` (`synchronize`), distinguishes the axes participating in time synchronization. MoveIt2 `5399d2990c18`, `moveit_core/trajectory_processing/src/time_optimal_trajectory_generation.cpp` (`computeTimeStamps`), applies velocity and acceleration limits to the active joints. Here the existing arm solver supplies the limit for each successive span.
+
+Reading the deferred result during placement can cost an extra preparation when the placed film changes. Check refusal identity, independent carry state, closure, support, finger contact, retry count and preparation cost in the next batch. The new cases and gallery recovery remain unverified.
