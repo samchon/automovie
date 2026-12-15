@@ -108,6 +108,12 @@ Keep distinct keys at contact onset and release, a prescribed velocity change, a
 
 A future coupled correction would need the material-point Jacobian in a common frame, as in [Drake at a09e1934c7ef](https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/multibody/plant/multibody_plant.h#L5178). [Pinocchio at b4a22836a550](https://github.com/stack-of-tasks/pinocchio/blob/b4a22836a550cc3f76d9706bcc15d42ee7c9835e/examples/inverse-kinematics.cpp#L39-L72) transforms a pose residual into its local Jacobian and uses damping. [Buss and Kim](https://mathweb.ucsd.edu/~sbuss/ResearchWeb/ikmethods/SdlsPaper.pdf) damp singular directions separately. Both add work and introduce convergence and branch choices. No iterative global solver is added here.
 
+## Reusing a live link reader
+
+[Folded reach](../../packages/motions/src/internal/reach-placement/prepareFoldHumanReach.ts) previously captured a new posture function in a newly bound frame for every sample. That rebuilt the selector, posture resolver and bone demand. Bind the live link once and pass the posture only to its timed read. The [regression](../../packages/motions/src/internal/reach-placement/prepareFoldHumanReach.test.ts) requires a single upper-leg demand through 32 alternating reads and observations, including changed root heights at the same second. Every target callback still runs. No timestamp or mutable posture serves as a cache key.
+
+The two endpoints of a material segment both vary at every sample. Evaluate that single interpolation directly. A refused key needs the upper frame and rest length only on the first refusal. Later refusals reuse those rig constants and resolve the current pose again.
+
 ## Coupled leg placement
 
 The nine-file check on `aa3bd4c174` admitted 34 of 39 cases. Three requested material points lay outside the two-link reach. Two other cases passed the site check but missed the velocity check by 39.6423 m/s. The latter reads the actual forward kinematics at two keys 2 ms on either side of contact. The polynomial tangent correction vanishes at both endpoints.

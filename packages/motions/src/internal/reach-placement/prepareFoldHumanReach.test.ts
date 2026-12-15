@@ -2,7 +2,15 @@ import { nclose, vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -23,6 +31,59 @@ describe("prepareFoldHumanReach", async () => {
     rotation: identity,
   });
   const toward = () => ({ x: -0.45, y: 0.95, z: 0.1 });
+
+  test("one link binding follows changed postures at the same and shuffled seconds", (): void => {
+    let bindings: number = 0;
+    const instrumented: IAutoMovieMotionHumanActionContext = {
+      ...context,
+      body: {
+        ...body,
+        poseResolution: {
+          ...body.poseResolution,
+          prepareBones(names: readonly AutoMovieHumanoidBone[]): IAutoMovieSkeletonPoseResolution.IBoneDemand {
+            if (names.length === 1 && names[0] === "rightUpperLeg") ++bindings;
+            return body.poseResolution.prepareBones(names);
+          },
+        },
+      },
+    };
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const hip: IAutoMovieVector3 = requireMotionValue(
+      prepareHumanFrame(context, { type: "link", link: "rightUpperLeg" })((): IAutoMovieMotionHumanPosture => entry).at(0),
+    ).position;
+    const lowered: IAutoMovieMotionHumanPosture = {
+      ...entry, root: { ...entry.root, y: entry.root.y - body.measure.thigh },
+    };
+    const knee: IAutoMovieVector3 = { ...hip, z: hip.z + body.measure.thigh };
+    const transform: IAutoMovieRigidTransform = { position: knee, rotation: identity };
+    let targets: number = 0;
+    const folded: ReturnType<typeof prepareFoldHumanReach> = prepareFoldHumanReach(
+      instrumented,
+      {
+        side: "right", shape: "relaxed", fold: 0,
+        goal: { effector: { type: "knee", side: "right" }, target: { type: "world", transform } },
+        opening: 0, contact: 0.5, back: 0, uses: [], variations: [],
+      },
+      "leg", 0,
+      (): IAutoMovieRigidTransform => { ++targets; return transform; },
+      undefined,
+    );
+    for (let i: number = 0; i < 32; ++i) {
+      const moved: boolean = i % 2 !== 0;
+      const pose: IAutoMovieMotionHumanPosture = moved ? lowered : entry;
+      const time: number = i % 4 < 2 ? 0.5 : 0.125;
+      const goal: IAutoMovieHumanLimbGoal = i % 3 === 0
+        ? requireMotionValue(observeHumanReach(folded.read, pose, time))
+        : folded.read(pose, time);
+      const diagonal: number = body.measure.shank / Math.SQRT2;
+      assert.ok(vclose(goal.point, {
+        x: knee.x, y: knee.y + (moved ? diagonal : 0),
+        z: knee.z + (moved ? diagonal : body.measure.shank),
+      }, 1e-12));
+      assert.equal(targets, i + 1);
+      assert.equal(bindings, 1);
+    }
+  });
 
   test("places an elbow goal directly on the contact at maximum flexion and backs off a forearm goal by share * forearm", () => {
     const target = { type: "world" as const, transform: frame() };

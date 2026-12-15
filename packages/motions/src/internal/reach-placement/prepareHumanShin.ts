@@ -11,10 +11,9 @@ import type {
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { DOWN } from "../reference-frames/DOWN";
-import { FORWARD } from "../reference-frames/FORWARD";
-import { ZERO } from "../reference-frames/ZERO";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { readHumanLegLengths } from "./readHumanLegLengths";
+import { readHumanLimbPoint } from "./readHumanLimbPoint";
+import { readHumanReachForward } from "./readHumanReachForward";
 
 /** Carry the resting knee plane onto the current line of reach. */
 interface IHeading {
@@ -81,14 +80,15 @@ export function prepareHumanShin(
     else if (pole.progress === 0 || height === 0)
       hint = AutoMovieCoreVector3.subtract(pole.origin, hip);
     else {
-      const front: IAutoMovieVector3 = prepareHumanFramePoint({ origin: ZERO, yaw: pole.yaw })(FORWARD);
+      const front: IAutoMovieVector3 = readHumanReachForward(pole.yaw);
       const toward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(swing(axis), front);
       hint = pole.progress === 1
         ? toward
-        : AutoMovieCoreVector3.prepareLerp(
+        : readHumanLimbPoint(
             AutoMovieCoreVector3.subtract(pole.origin, hip),
             AutoMovieCoreVector3.scale(toward, thigh),
-          )(pole.progress);
+            pole.progress,
+          );
     }
     const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       hint, axis, -AutoMovieCoreVector3.dot(axis, hint),

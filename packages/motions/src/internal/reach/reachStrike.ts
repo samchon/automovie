@@ -41,6 +41,7 @@ import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTraj
 import { observeHumanReach } from "../reach-placement/observeHumanReach";
 import { prepareAutomaticLegBase } from "../reach-placement/prepareAutomaticLegBase";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
+import { readHumanLimbPoint } from "../reach-placement/readHumanLimbPoint";
 import { SHIN } from "../reach-placement/prepare-human-reach-trajectory-leg/SHIN";
 import { soleSocket } from "../reach-placement/prepare-human-reach-trajectory-leg/soleSocket";
 import { prepareHumanReachTrajectoryArmResult } from "../reach-placement/prepareHumanReachTrajectoryArmResult";
@@ -361,7 +362,7 @@ export function reachStrike<Instant extends string>(
       ? goal.bend
       : automaticKnee
         ? initial.bend
-        : AutoMovieCoreVector3.prepareLerp(initial.bend, goal.bend)(progress);
+        : readHumanLimbPoint(initial.bend, goal.bend, progress);
     if (shin !== undefined) {
       const hip: IAutoMovieVector3 = check(posture, goal.point).root;
       const mark: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
@@ -636,10 +637,11 @@ export function reachStrike<Instant extends string>(
     const resolve: ReturnType<typeof prepareDirectPostureBones> = prepareDirectPostureBones(context.body, [lower, ankle]);
     function displayed(t: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       const bones: IAutoMovieResolvedBones = resolve(lay(t, [], posture));
-      return AutoMovieCoreVector3.prepareLerp(
+      return readHumanLimbPoint(
         bones[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
         bones[AutoMovieCoreBoneIndex[ankle]]!.worldPosition,
-      )(share);
+        share,
+      );
     }
     const expected: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       landing.value.point, adjustment(time) ?? ZERO,

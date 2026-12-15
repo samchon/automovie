@@ -20,13 +20,12 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { DOWN } from "../reference-frames/DOWN";
 import { FORWARD } from "../reference-frames/FORWARD";
-import { ZERO } from "../reference-frames/ZERO";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import type { IFolded } from "./prepare-fold-human-reach/IFolded";
 import { prepareHumanReachGoalSample } from "./prepareHumanReachGoalSample";
 import { prepareHumanShin } from "./prepareHumanShin";
+import { readHumanReachForward } from "./readHumanReachForward";
 
 /**
  * A middle-joint goal's read (an elbow, a forearm's point, a knee or a shin's
@@ -107,7 +106,7 @@ export function prepareFoldHumanReach(
   const fold: number = (flexion * Math.PI) / 180;
   const axial: number = Math.cos(fold);
   const lateral: number = Math.sin(fold);
-  const linked: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+  const linked: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
     context,
     { type: "link", link: root },
   );
@@ -120,14 +119,14 @@ export function prepareFoldHumanReach(
     pole: IAutoMovieVector3 | undefined,
   ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> {
     const at: IAutoMovieVector3 = target.position;
-    const observed: ReturnType<ReturnType<typeof linked>["at"]> = linked(
-      (): IAutoMovieMotionHumanPosture => posture,
-    ).at(t);
+    const observed: ReturnType<typeof linked.at> = linked.at(
+      (): IAutoMovieMotionHumanPosture => posture, t,
+    );
     if (!observed.success) return observed;
     const shoulder: IAutoMovieVector3 = observed.value.position;
     const front: IAutoMovieVector3 | undefined =
       pole === undefined
-        ? prepareHumanFramePoint({ origin: ZERO, yaw: posture.yaw })(FORWARD)
+        ? readHumanReachForward(posture.yaw)
         : undefined;
     function awayFromPole(along: IAutoMovieVector3, joint: IAutoMovieVector3): IAutoMovieVector3 {
       const offset: IAutoMovieVector3 =

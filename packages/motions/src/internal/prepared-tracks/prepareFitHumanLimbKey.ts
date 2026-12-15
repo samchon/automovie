@@ -28,6 +28,7 @@ import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFix
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { describeUnseededLimb } from "../limb-chain-placement/describeUnseededLimb";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { readHumanLimbPoint } from "../reach-placement/readHumanLimbPoint";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import type { IFittedHumanLimbKey } from "./prepare-fit-human-limb-key/IFittedHumanLimbKey";
@@ -61,6 +62,10 @@ export function prepareFitHumanLimbKey(
   continueStraight: boolean = false,
 ): (key: IHumanLimbKey, index: number) => IAutoMovieResult<IFittedHumanLimbKey, IAutoMovieMotionError, null> {
   const { input, limb, body, command }: typeof props = props;
+  let refusalGeometry: {
+    length: number;
+    upper: ReturnType<typeof prepareFrameHumanBone>;
+  } | undefined;
   const side: AutoMovieHumanSide | undefined =
     limb === "leftArm" ? "left" : limb === "rightArm" ? "right" : undefined;
   const pending: typeof serves = serves.filter(
@@ -246,11 +251,11 @@ export function prepareFitHumanLimbKey(
         let continueShin: IFittedHumanLimbKey["continueShin"];
         if (key.shinShare !== undefined) {
           const share: number = key.shinShare;
-          const mark: IAutoMovieVector3 = AutoMovieCoreVector3.prepareLerp(goal.bend, goal.point)(share);
+          const mark: IAutoMovieVector3 = readHumanLimbPoint(goal.bend, goal.point, share);
           function miss(bones: IAutoMovieResolvedBones): number {
-            return AutoMovieCoreVector3.distance(mark, AutoMovieCoreVector3.prepareLerp(
-              bones[lower]!.worldPosition, bones[end]!.worldPosition,
-            )(share));
+            return AutoMovieCoreVector3.distance(mark, readHumanLimbPoint(
+              bones[lower]!.worldPosition, bones[end]!.worldPosition, share,
+            ));
           }
           const gap: number = miss(shown);
           if (gap > AutoMovieCoreFilmTolerance.REFINEMENT) {
@@ -395,19 +400,17 @@ export function prepareFitHumanLimbKey(
     goal: IAutoMovieHumanLimbGoal,
     tried: IAutoMovieSeededChainFit | undefined,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    const chain = body.chains[limb]!.chain;
-    const length: number =
-      AutoMovieCoreVector3.distance(
-        body.rest[AutoMovieCoreBoneIndex[chain.upper]]!,
-        body.rest[AutoMovieCoreBoneIndex[chain.lower]]!,
-      ) +
-      AutoMovieCoreVector3.distance(
-        body.rest[AutoMovieCoreBoneIndex[chain.lower]]!,
-        body.rest[AutoMovieCoreBoneIndex[chain.effector]]!,
-      );
-    const root: IAutoMovieVector3 = prepareFrameHumanBone(body, chain.upper)(
-      body.poseResolution.read(key.pose),
-    ).position;
+    if (refusalGeometry === undefined) {
+      const chain: IAutoMoviePlantChain = body.chains[limb]!.chain;
+      const middle: IAutoMovieVector3 = body.rest[AutoMovieCoreBoneIndex[chain.lower]]!;
+      refusalGeometry = {
+        length: AutoMovieCoreVector3.distance(body.rest[AutoMovieCoreBoneIndex[chain.upper]]!, middle) +
+          AutoMovieCoreVector3.distance(middle, body.rest[AutoMovieCoreBoneIndex[chain.effector]]!),
+        upper: prepareFrameHumanBone(body, chain.upper),
+      };
+    }
+    const { length, upper }: typeof refusalGeometry = refusalGeometry;
+    const root: IAutoMovieVector3 = upper(body.poseResolution.read(key.pose)).position;
     const apart: number = AutoMovieCoreVector3.distance(root, goal.point);
     const axis: string = `keys[${index}].goal`;
     if (apart > length + AutoMovieCoreFilmTolerance.REFINEMENT)
