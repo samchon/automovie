@@ -337,6 +337,48 @@ The new checks cover a single finite pickup promotion, retained final
 probes, a certified two-sided subdivision, rejected point-only samples
 and an invalid finger endpoint. Runtime confirmation remains pending.
 
+## Repeated pickup checks and glove insertion angles
+
+The pickup rate check keeps one failed interval index per repair grid.
+An independent trial reads its own two secant endpoints or seven local
+polynomial samples first. A passing interval still leaves all other
+intervals to check. Like the ordered and boolean variants of
+[OMPL's discrete motion validator](https://github.com/ompl/ompl/blob/8aac764d8497befd46c85908a9708999807b2926/src/ompl/base/src/DiscreteMotionValidator.cpp#L47-L137),
+the diagnostic path stays chronological. The same applies to external
+layers, live inputs, callback tracks and custom joint projections.
+The grid belongs to one obstruction and is discarded on a wider retry.
+
+The local pickup run at `5e47783098` passed 12 checks across
+`preparePickUpExcursion.test.ts` and `preparePickUpClearance.test.ts`.
+The two and seven read limits cover repeated rejection. The successful
+path reads each distinct instant once per candidate. The separate
+`scene:tray-service:3` run at `b71697c1a4` retained digest
+`134e079344805722` at 24 fps and refused both pickups at preparation.
+The left and right lower arms crossed the spine by 18.791 and 65.264 mm.
+The placement observer recorded 15.499 s of 28.939 s, with the longest
+pickup at 10.575 s. No playback timing exists for this refusal. The
+[earlier CI run](https://github.com/samchon/automovie/actions/runs/49477447920)
+ran on different hardware and code, so these timings cannot isolate a
+speed change.
+
+For a prepared glove, up to eight insertion angles share the indexed
+cloth and five directed seam caps. Bind all six index runs once per
+assignment. A new topology requires a new assignment. As in
+[FCL's model replacement](https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/geometry/bvh/BVH_model-inl.h#L594-L621),
+changed coordinates require new spatial bounds. Compare the original
+clear shape component by component before using its five winding and
+separation queries. A stationary recording can share one full surface.
+Moving cloth binds each interval's positions and only builds the cap
+queries after the clear cue. Every attempt retains its own joint ranges,
+travel bounds, placement, query budget and located failures.
+
+The [work-count tests](work-count-tests.md) separate index reads from
+pose cost. One triangle requires three source indices. Interleaved
+snapshots reverse which plane clears a known gap. Eight calls through
+the assigned passage must read zero more cloth indices, while still
+placing the hand eight times. A changed apex invalidates both the clear
+cavity and the stationary passage. These new checks await batch verification.
+
 ## Verification scope
 
 The fixed-target tests count wrist construction, reach classifications,
