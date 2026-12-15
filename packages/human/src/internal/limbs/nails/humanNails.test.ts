@@ -1006,11 +1006,18 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       },
     };
 
+    let lofts: number = 0;
+    function onLoft(): void {
+      ++lofts;
+    }
     const canonical: IHumanDigitNailResult = buildHumanDigitNail(
       family,
       frames,
       digitParams,
+      undefined,
+      onLoft,
     );
+    assert.equal(lofts, 0);
 
     // 1. Fresh memoized resolver populates shared section cache and matches canonical bit-identically.
     const resolver: IHumanConicLoftResolver = humanConicLoftResolver(family);
@@ -1140,6 +1147,8 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     assert.strictEqual(beddedFamily.values, family.values);
     assert.strictEqual(beddedFamily.layout, family.layout);
     assert.strictEqual(beddedFamily.curvatureMatch, family.curvatureMatch);
+    buildHumanDigitNail(beddedFamily, frames, digitParams, resolver, onLoft);
+    assert.equal(lofts, 1);
 
     // 4. An unrelated second digit resolver is isolated from the first resolver's counters.
     const unrelatedResolver: IHumanConicLoftResolver =

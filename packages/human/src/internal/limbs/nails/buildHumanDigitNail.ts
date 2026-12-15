@@ -28,7 +28,8 @@ import { sampleViewPartGrid } from "./sampleViewPartGrid";
  * - Maps the distal segment frame into `(distal, dorsal)` coordinates per ISB
  *   phalanx convention (`hand`: `-Y` distal, `-X` dorsal; `foot`: `+X` distal,
  *   `+Y` dorsal).
- * - Lofts the distal digit skin once and caches a bilinear sampling grid of
+ * - Samples the distal digit skin directly when possible. Reports a fallback
+ *   loft through `onLoft` only when constructed. Caches a bilinear grid of
  *   step `params.skinSampling.stationStepMm` by `2pi / params.skinSampling.phaseSamples`
  *   starting `params.skinSampling.beforeJointMm` proximal of the last joint.
  * - Delegates plate, bed, strip, and frame synthesis to `buildHumanNail` with
@@ -40,6 +41,7 @@ export function buildHumanDigitNail(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   params: IHumanDigitNailsParams,
   resolver?: IHumanConicLoftResolver,
+  onLoft?: () => void,
 ): IHumanDigitNailResult {
   if (params.chordMm <= 0)
     throw new Error("digit nail builder requires positive chordMm");
@@ -140,6 +142,7 @@ export function buildHumanDigitNail(
     const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(part);
     if (loft.chain === null)
       throw new Error("digit " + family.name + " does not loft for its nail");
+    onLoft?.();
     net = sampleSplineLoftGrid(
       loft.chain,
       first,
