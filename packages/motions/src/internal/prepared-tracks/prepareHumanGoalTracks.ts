@@ -45,7 +45,14 @@ export function prepareHumanGoalTracks(
       .filter((bone: AutoMovieHumanoidBone): boolean => channels.includes(motionHumanChannel(bone)));
   if (limbs.length === 0 && bones.length === 0) return [];
   const display: (key: IHumanGoalKey) => IAutoMoviePose =
-    prepareDisplayHumanGoalKey(context);
+    prepareDisplayHumanGoalKey(context, [
+      ...bones,
+      ...limbs.flatMap((limb: AutoMovieHumanLimb): AutoMovieHumanoidBone[] => {
+        const on: AutoMovieHumanoidBone | undefined = first.limbs[limb]!.on;
+        const effector: AutoMovieHumanoidBone = context.body.chains[limb]!.chain.effector;
+        return on === undefined ? [effector] : [effector, on];
+      }),
+    ]);
   const shown: readonly IHumanShownGoalKey[] = keys.map(
     (key: IHumanGoalKey): IHumanShownGoalKey => ({
       ...key,

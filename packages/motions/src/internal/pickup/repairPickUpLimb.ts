@@ -55,6 +55,7 @@ export function repairPickUpLimb(
   end: number,
   closed: number,
   tangle: ReturnType<typeof prepareArm>,
+  withinRates: (changed: IAutoMovieMotionHumanPreparedLimb) => boolean,
 ): IAutoMovieMotionHumanPreparedLimb | undefined {
   if (track.weight || track.mask || track.source !== undefined ||
       track.on !== undefined || track.input !== undefined || time <= start ||
@@ -127,8 +128,11 @@ export function repairPickUpLimb(
     if (rolled === undefined) return undefined;
     const moved: ReturnType<typeof bendPosition> = displacement === undefined
       ? track.position : bendPosition([displacement.x, displacement.y, displacement.z]);
-    return moved === undefined ? undefined
-      : { ...track, swivel: turned, twist: rolled, position: moved };
+    if (moved === undefined) return undefined;
+    const changed: IAutoMovieMotionHumanPreparedLimb = {
+      ...track, swivel: turned, twist: rolled, position: moved,
+    };
+    return withinRates(changed) ? changed : undefined;
   }
   const proximal: boolean = segment === chain.upper || segment === chain.lower;
   // Only a proximal collision can be resolved by swivelling a fixed hand.

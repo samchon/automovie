@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { pickUpCurveSpeed } from "./pickUpCurveSpeed";
 import { preparePickUpExcursion } from "./preparePickUpExcursion";
+import { preparePickUpRates } from "./preparePickUpRates";
 
 const still: IAutoMovieMotionHumanPreparedCurve = {
   times: [0], degree: 0, width: 1, coefficients: [0],
@@ -14,19 +15,46 @@ test("the shorter outgoing flank bounds a repair, except at the terminal key", (
   const brief = preparePickUpExcursion(0, 1, 1.05);
   const terminal = preparePickUpExcursion(0, 1, 1);
   const degree: number = Math.PI / 180;
-  assert.equal(brief.prepare("swivel", still)([degree]), undefined);
-  assert.equal(brief.prepare("swivel", still)([-degree]), undefined);
+  assert.ok(brief.prepare("swivel", still)([degree]));
+  assert.ok(brief.prepare("swivel", still)([-degree]));
+  assert.equal(brief.prepare("twist", still)([degree * 20]), undefined);
+  assert.ok(terminal.prepare("twist", still)([degree * 20]));
   const held = terminal.prepare("swivel", still)([degree]);
   assert.ok(held);
   assert.ok(nclose(pickUpCurveSpeed(held, 0, 1), 1.875 * degree, 1e-12));
-  assert.equal(terminal.prepare("swivel", still)([Math.PI]), undefined);
+  assert.equal(terminal.prepare("swivel", still)([Math.PI + degree]), undefined);
+});
+
+test("short repairs depend on displayed shoulder and elbow travel in both directions", () => {
+  const check = preparePickUpRates(0, 1, 1.05, () => [0, 0, 0, 0, 0, 0], {
+    position: still, rotation: still, swivel: still, twist: still,
+  });
+  for (const sign of [-1, 1]) {
+    const rate = (t: number): number => sign * Math.max(0, t - 1);
+    assert.ok(check((t) => [40 * rate(t), 0, 0, 0, 0, 0]));
+    assert.ok(!check((t) => [240 * rate(t), 0, 0, 0, 0, 0]));
+    assert.ok(!check((t) => [0, 0, 0, 500 * rate(t), 0, 0]));
+  }
+});
+
+test("a reversal at an authored key cannot hide inside a frame", () => {
+  const key: number = 0.01;
+  function moving(t: number): number[] {
+    return [0, 0, 0, 0, 0, 800 * t];
+  }
+  const check = preparePickUpRates(0, 0.06, 0.06, moving, {
+    position: still, rotation: still, swivel: { ...still, times: [key] }, twist: still,
+  });
+  assert.ok(check(moving));
+  assert.ok(!check((t) => t === key ? [0, 0, 0, 0, 0, 9] : moving(t)));
+  assert.ok(!check((t) => t === key ? undefined : moving(t)));
 });
 
 test("combined angular speed can exceed the limit even when the correction alone fits", () => {
-  const turn = preparePickUpExcursion(0, 1, 1).prepare("swivel", {
-    times: [0, 1], degree: 1, width: 1, coefficients: [0, 0.5],
+  const turn = preparePickUpExcursion(0, 1, 1).prepare("twist", {
+    times: [0, 1], degree: 1, width: 1, coefficients: [0, 12.48],
   });
-  // The original rate is 0.5 rad/s. The second trial brakes before the hold.
+  // The original rate is just under 716 degrees/s. The second trial brakes.
   assert.equal(turn([0.02]), undefined);
   assert.ok(turn([-0.02]));
 });

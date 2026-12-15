@@ -1,5 +1,6 @@
 import type {
-  IAutoMovieHumanLimbGoal,
+  AutoMovieHumanoidBone,
+  AutoMovieHumanLimb,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
@@ -7,6 +8,7 @@ import type {
 
 import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 
 /**
  * The pose a posture displays, as a performance's evaluator shows it: the
@@ -21,29 +23,31 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
  * Parameter body: The performer's body.
  * Parameter base: A pose whose joints stand for the bones the posture neither
  * sets nor solves; clinical zero when absent.
+ * Parameter requested: World frames to preserve through fitting and planting.
  * Returns: The reader of the displayed pose, a fresh pose, from the posture.
  */
 export function prepareDisplayHumanPosture(
   body: IAutoMovieMotionHumanBody,
   base?: IAutoMoviePose,
+  requested?: readonly AutoMovieHumanoidBone[],
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
+    prepareResolveHumanPosture(body, requested);
   const refit: ReturnType<typeof prepareRefitHumanPosture> =
     prepareRefitHumanPosture(body);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => {
-    const resolved: IAutoMoviePose = resolve(posture, { base }).pose;
-    const clamped: IAutoMoviePose = body.projection(resolved);
-    const plants: IAutoMovieMotionHumanPosture["limbs"] = Object.fromEntries(
-      Object.entries(posture.limbs).filter(
-        ([, goal]: [string, IAutoMovieHumanLimbGoal]): boolean =>
-          goal.planted === true,
-      ),
-    );
-    const displayed: IAutoMoviePose =
-      Object.keys(plants).length === 0
-        ? clamped
-        : refit(clamped, plants, {}).pose;
+    const resolved: ReturnType<typeof resolve> = resolve(posture, { base });
+    const clamped: IAutoMoviePose = body.projection(resolved.pose);
+    // Every fitted limb has a seed entry, including null. A refusal supplies
+    // only a prefix, so retain the ordinary retry of all plants in that case.
+    const partial: boolean = requested !== undefined && resolved.admission?.success !== false;
+    let plants: IAutoMovieMotionHumanPosture["limbs"] | undefined;
+    for (const limb of HUMAN_POSTURE_LIMBS) {
+      if (partial && resolved.seeds[limb] === undefined) continue;
+      const goal: IAutoMovieMotionHumanPosture["limbs"][AutoMovieHumanLimb] = posture.limbs[limb];
+      if (goal?.planted) (plants ??= {})[limb] = goal;
+    }
+    const displayed: IAutoMoviePose = plants === undefined ? clamped : refit(clamped, plants, {}).pose;
     return posture.compression === undefined
       ? displayed
       : { ...displayed, compression: posture.compression };

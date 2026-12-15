@@ -15,9 +15,8 @@ import {
 
 /**
  * Select world limb fits needed by explicit bone observations. All directly
- * authored joints are already clamped/admitted by the caller. Any requested arm
- * solve, attached/reference/external goal or digit context keeps the complete
- * original fit request.
+ * authored joints are already clamped/admitted by the caller. Searched arms
+ * keep the pair solve. A prescribed world arm needs only its own placement.
  */
 export function prepareSelectHumanPostureGoals(
   body: IAutoMovieMotionHumanBody,
@@ -29,6 +28,8 @@ export function prepareSelectHumanPostureGoals(
     (bone): AutoMovieHumanoidBone[] => lineage(body, bone),
   );
   const ancestors: AutoMovieHumanoidBone[] = paths.flat();
+  const arm: "leftArm" | "rightArm" | undefined = paths.length === 1 && requested[0] === "leftHand" ? "leftArm"
+    : paths.length === 1 && requested[0] === "rightHand" ? "rightArm" : undefined;
   // The trunk is already assembled. Independent legs fit before either
   // arm, so a subsequent hand contact cannot change an observed foot.
   // Demand both legs to preserve the prefix when the first leg refuses.
@@ -60,6 +61,20 @@ export function prepareSelectHumanPostureGoals(
   ): IAutoMovieMotionHumanPosture["limbs"] => {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
     if (posture.digits !== undefined) return limbs;
+    if (arm !== undefined) {
+      const goal: IAutoMovieHumanLimbGoal | undefined = limbs[arm];
+      // A refused leg or earlier searched arm stops the original fit before
+      // the hand. Attachments can also reorder that prefix or form a cycle.
+      if (limbs.leftLeg !== undefined || limbs.rightLeg !== undefined ||
+          limbs.leftArm?.on !== undefined || limbs.rightArm?.on !== undefined ||
+          (arm === "rightArm" && limbs.leftArm !== undefined && limbs.leftArm.seed === undefined))
+        return limbs;
+      if (goal?.seed !== undefined && goal.reference === undefined &&
+          goal.clearanceOn === undefined && goal.elbow === undefined && goal.limits === undefined &&
+          goal.rests === undefined && goal.restsOwn === undefined &&
+          goal.clear === undefined && goal.clearExternal === undefined)
+        return { [arm]: goal };
+    }
     for (const { limb, simple } of choices) {
       const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
       if (goal !== undefined && !simple(goal)) return limbs;

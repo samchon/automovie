@@ -1,5 +1,11 @@
 # Shared motion primitives in PR #5159
 
+## Partial goal tracks
+
+Pass the selected effectors, attachment frames and digit bones into posture resolution. Use the fitted seed entries, including null entries, to refit the same plants after projection. A refusal returns only a prefix, so retry every plant in that case. A prescribed world hand can skip an independent opposite arm. Keep joint collision searches, attachments and earlier fits that can refuse before the hand. In [ozz-animation at 744eb9d](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d/samples/foot_ik/sample_foot_ik.cc), the foot IK sample bounds the local-to-model update between hip and ankle before updating descendants. Here the dependency set includes the goal carrier as well. The regression compares the selected track with an isolated hand and counts opposite target reads. Runtime parity and cost remain unverified.
+
+## Preparation profile
+
 Start with preparation. It accounted for 92.8% of the three timed stages across 865 completed cases in the [motion profile](https://github.com/samchon/automovie/actions/runs/49431912258/artifacts/16828994555). The PR head was `70e51b568f`. The artifact records merge revision `e4559efd5d`.
 
 | Outcome | Cases | Preparation | Sampling | Packing |

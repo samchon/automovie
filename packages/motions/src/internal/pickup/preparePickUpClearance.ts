@@ -17,6 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
+import { prepareHumanArmSetup } from "../arm-trajectory/kinematics/prepareHumanArmSetup";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
@@ -24,6 +26,7 @@ import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionEr
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { preparePickUpChecks } from "./preparePickUpChecks";
+import { preparePickUpRates } from "./preparePickUpRates";
 import { repairPickUpLimb } from "./repairPickUpLimb";
 import { verifyPickUpRepair } from "./verifyPickUpRepair";
 
@@ -110,6 +113,25 @@ export function preparePickUpClearance(
     let resolveHand: ReturnType<typeof preparePoseBones> | undefined;
     const inspected: Map<number, IAutoMovieResolvedBone> = new Map();
     const reference: Map<number, IAutoMovieResolvedBone> = new Map();
+    let encode: ReturnType<typeof prepareEncodeHumanArm> | undefined;
+    const failures: IAutoMovieMotionError[] = [];
+    function coordinates(read: ReturnType<typeof reader>): (second: number) => number[] | undefined {
+      const arm: ReturnType<typeof prepareEncodeHumanArm> =
+        encode ??= prepareEncodeHumanArm(prepareHumanArmSetup(body, side));
+      return (second: number): number[] | undefined => {
+        const result: ReturnType<typeof read> = read(humanOutgoingTrackSecond(second, end));
+        if (!result.success) {
+          if (failures.length === 0) failures.push(...result.errors);
+          return undefined;
+        }
+        const { joints } = result.value;
+        return arm({
+          upper: joints[`${side}UpperArm`] ?? [0, 0, 0],
+          lower: joints[`${side}LowerArm`] ?? [0, 0, 0],
+          hand: joints[`${side}Hand`] ?? [0, 0, 0],
+        });
+      };
+    }
     for (let check = checks.next(); check !== undefined; check = checks.next()) {
       const { time, start, end: until, tried } = check;
       const at: number = humanOutgoingTrackSecond(time, end);
@@ -124,19 +146,30 @@ export function preparePickUpClearance(
         (item: IAutoMovieMotionHumanPreparedTrack): item is IAutoMovieMotionHumanPreparedLimb =>
           item.type === "limb" && item.limb === `${side}Arm` && item.start <= at && at < item.end,
       );
-      const changed: IAutoMovieMotionHumanPreparedLimb | undefined =
-        track === undefined || tried ? undefined : repairPickUpLimb(
-          context, side, track, observed.value, bones, hit.obstacle, hit.segment,
-          start, time, until, closed,
-          tangle,
-        );
-      if (changed === undefined)
+      if (track === undefined || tried)
         return { success: false, value: null, errors: [finding(hit, offset + at)] };
+      const withinRates: ReturnType<typeof preparePickUpRates> =
+        preparePickUpRates(start, time, until, coordinates(sample), track);
+      failures.length = 0;
+      function admitTrial(trial: IAutoMovieMotionHumanPreparedLimb): boolean {
+        const next: IAutoMovieMotionHumanPreparedPart = {
+          ...part,
+          tracks: part.tracks.map((item) => item === track ? trial : item),
+        };
+        const read: ReturnType<typeof reader> = reader(next);
+        if (!withinRates(coordinates(read))) return false;
+        // Keep this reader for the ordinary contact and collision checks.
+        part = next;
+        sample = read;
+        return true;
+      }
+      const changed: IAutoMovieMotionHumanPreparedLimb | undefined = repairPickUpLimb(
+        context, side, track, observed.value, bones, hit.obstacle, hit.segment,
+        start, time, until, closed, tangle, admitTrial,
+      );
+      if (changed === undefined)
+        return { success: false, value: null, errors: [finding(hit, offset + at), ...failures] };
       checks.changed(start, time, until, changed);
-      part = { ...part, tracks: part.tracks.map((item) => item === track ? changed : item) };
-      // The re-keyed curve must pass the ordinary reader with the original
-      // finger closure, torso, supports, other hand and custody claims.
-      sample = reader(part);
     }
     const errors: readonly IAutoMovieMotionError[] | undefined = verifyPickUpRepair(
       checks.probes, closed, end, subject, side, offset,
