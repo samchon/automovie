@@ -268,10 +268,11 @@ function missing(witness: string): never {
   throw new Error(`Missing ${subject} witness: ${witness}.`);
 }
 
-/** Author a draft measurement and require exact-cut playback at handoff. */
+/** Measure the lift and match the exercise cut to one review attempt. */
 export function exchangeChecks(
   prepare: () => AutoMovieMotionHumanPerformance,
   inputs: readonly string[],
+  reviewDirectory: string = "docs/acceptance/ordinary-prop-exchange/playback-001",
 ): IAutoMovieProductionCheck {
   return {
     id: subject,
@@ -292,8 +293,8 @@ export function exchangeChecks(
         id: "delivery-playback",
         title: "The independent viewer sees the set-down, pause and pickup",
         scope: "Complete delivery camera cut at 1×, frames [0, 240)",
-        file: "media/automovie/ordinary-prop-exchange/film.mp4",
-        observation: "docs/acceptance/ordinary-prop-exchange/playback/review.json",
+        file: "media/automovie/ordinary-prop-exchange/videos/film.mp4",
+        observation: `${reviewDirectory}/review.json`,
         subject,
         viewed: "playback",
         frames: { fromFrame: 0, endFrame: duration * fps },

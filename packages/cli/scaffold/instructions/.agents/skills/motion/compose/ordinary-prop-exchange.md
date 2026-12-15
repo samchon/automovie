@@ -6,7 +6,9 @@ Choose this recipe to pass a carton via a counter. A deliberate hold precedes th
 
 ## Set up the source
 
-Use this multi-export example as a self-contained exercise. For production reuse, split it by [responsibility](../../development/source-layout.md#files).
+This exercise checks lift height and playback. Its `delivery` stage cannot establish production acceptance. The adapter positions the carton in world space and omits `inspectionChecks`.
+
+For production reuse, split the example by [responsibility](../../development/source-layout.md#files). Before rendering, parent the held carton to the holder's socket. Follow the production skill's assembly rules for required support, grip, custody and continuity checks. Add the production's [delivery checks](../../production/checks.md#handoff).
 
 Copy [the sample](ordinary-prop-exchange.ts) to `src/composition/films/ordinary-prop-exchange.ts`. In a workspace, copy it from the workspace root into the production. Record the resolved SDK versions from the lockfile used for this run.
 
@@ -115,7 +117,8 @@ Add the exchange target to `src/executable/check.ts`. For a new file, use the fo
 import { prepare } from "../composition/films/ordinary-prop-exchange-case";
 import { exchangeChecks } from "../composition/films/ordinary-prop-exchange";
 
-export default [exchangeChecks(prepare, ["pnpm-lock.yaml"])];
+const reviewDirectory = "docs/acceptance/ordinary-prop-exchange/playback-001";
+export default [exchangeChecks(prepare, ["pnpm-lock.yaml"], reviewDirectory)];
 ```
 
 ```powershell
@@ -143,16 +146,25 @@ Label people who only show layout. Include a new participant if they change reac
 
 ## Record the cut
 
-Use the existing [acceptance record](../../review/delivery-review.md#acceptance-record) for the planned interval, exact source, film view, participants, observed frames and open findings. A partial capture can support the recorded frames of the passage. Give the independent reviewer the complete candidate and record their first 1× reading of the action, intent and consequence.
+<!-- @reference `reviewPublishedFile` in `@automovie/host` creates review.json exclusively. `automovie render` defaults to media/automovie/<subject>/videos. -->
 
-Render with the same registry. After viewing, set `$reviewer`, `$reading` and `$decision` from the viewer's record. Use `accepted` or `needs-repair`.
+Record the planned interval, source, film view, participants, observed frames and open findings in the [acceptance record](../../review/delivery-review.md#acceptance-record). Partial captures support only the observed frames.
 
 ~~~powershell
-pnpm exec automovie render --module src/subjects.ts --subject ordinary-prop-exchange --out media/automovie/ordinary-prop-exchange
-pnpm exec automovie review --file media/automovie/ordinary-prop-exchange/film.mp4 --from 0 --to 8 --viewed playback --reviewer $reviewer --note $reading --decision $decision --out docs/acceptance/ordinary-prop-exchange/playback
+pnpm exec automovie render --module src/subjects.ts --subject ordinary-prop-exchange
+~~~
+
+Verify the [render report](../../production/media-records.md#render-reports) before showing the entire cut to the independent reviewer. After viewing, set `$reviewer`, `$reading` and `$decision` from their record. Use their first 1× reading of the action, intent and consequence and their decision (`accepted` or `needs-repair`).
+
+Choose an unused directory for every review, including retries. Set `reviewDirectory` in `src/executable/check.ts` and `$reviewDirectory` below to the same path. For example, advance both from `playback-001` to `playback-002`. Keep previous receipts. The review writes `review.json` once and `exchangeChecks` reads it from that directory.
+
+~~~powershell
+$reviewDirectory = "docs/acceptance/ordinary-prop-exchange/playback-001"
+pnpm exec automovie review --file media/automovie/ordinary-prop-exchange/videos/film.mp4 --from 0 --to 8 --viewed playback --reviewer $reviewer --note $reading --decision $decision --out $reviewDirectory
+pnpm exec automovie check --subject ordinary-prop-exchange --only receiver-lift --run
 pnpm exec automovie check --subject ordinary-prop-exchange --require delivery
 ~~~
 
-Keep delivery pending while viewing or a material repair is open.
+Repeat the measurement and delivery check after each review. Keep the exercise open until viewing and repairs are complete and both checks pass.
 
 Record installed versions, commands and media. Before any playback claim, verify the example with the installed build in both a standalone production and a workspace production. [Capture cadence](../../visual-debugging/capture.md#times)
