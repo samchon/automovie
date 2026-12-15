@@ -213,6 +213,41 @@ test("only identical projections share a hold and a return to the entry", (): vo
   assert.equal(solves, 4);
 });
 
+test("distinct endpoints cost at most two point comparisons per key and no rejected pose traversal", (): void => {
+  const { pose }: IScene = scene();
+  // Keep the measured boundary below the fit. Admission and FK legitimately
+  // need joints, but a point mismatch alone decides the projection lookup.
+  for (const size of [16, 512]) {
+    let solves: number = 0;
+    let coordinates: number = 0;
+    const project: ReturnType<typeof prepareKeyProjection> = prepareKeyProjection(
+      (input: IAutoMoviePose): IAutoMovieSeededChainFit => {
+        ++solves;
+        return { pose: input, seed: null };
+      },
+    );
+    for (let index: number = 0; index < size; ++index) {
+      const base: IAutoMoviePose = {
+        ...pose,
+        get joints(): IAutoMoviePose["joints"] { throw new Error("traversed a rejected pose"); },
+      };
+      const goal: IAutoMovieHumanLimbGoal = {
+        point: {
+          get x(): number { ++coordinates; return index / size; },
+          y: 1,
+          z: 0,
+        },
+        get bend(): IAutoMovieVector3 { throw new Error("traversed a rejected goal"); },
+      };
+      project(base, goal, []);
+    }
+    assert.equal(solves, size);
+    // Each comparison reads one x coordinate on each side. The opening
+    // has no predecessor and the second key has only one.
+    assert.ok(coordinates <= 2 * (2 * size - 3), `${coordinates} point reads for ${size} keys`);
+  }
+});
+
 /** Numeric parity includes signed zero and the presence of optional fields. */
 function assertExactReading(actual: unknown, expected: unknown): void {
   assertDeepClose(actual, expected, "limb reading", 0);
