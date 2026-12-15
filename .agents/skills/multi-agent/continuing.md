@@ -1,7 +1,9 @@
 # Continuing
 
-A Claude Code subagent may stop mid-task, saying its context is nearly full and a fresh agent can continue from its notes.
+Compare the previous roster with current assignments and start and stop events. Include workers who both started and stopped between ticks. Check the final message, recent activity, running commands and artifacts. An idle label or a missing handle alone cannot establish an exit.
 
-It can compact its context itself. Resume the same subagent with an explicit order to continue the task and never stop for context; a polite request to resume fails.
+Compare each confirmed exit with the brief's exit conditions. Retire a worker whose work is complete, cancelled or reassigned. Preserve responsibility for deferred checks and failure handling. Resume the owner when those checks become actionable.
 
-Give new work to an idle subagent the same way, instead of starting another subagent against the cap.
+When actionable work remains, the supervisor immediately resumes the same worker with a complete updated brief. First verify that the worker still owns the paths, no other run is doing the work and the roster has capacity. If context ran low, direct the worker to compact and continue.
+
+Confirm the resumed run from activity. If resumption fails, report the reason and keep the unfinished assignment visible until covered. Never count an attempted restart as active work.

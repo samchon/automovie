@@ -34,7 +34,7 @@ Never answer a violation with a status digest or hold its warning for the next p
 - Trace each finding first to the worker's brief.
   - If the brief lacks the missed item, the lead committed the violation.
 - Warn the named owner at once, in a single message: the violation, the rule, the locations and the required correction, grouped by cause.
-  - Resume an idle violator with its findings.
+  - If the violator has stopped, send the findings to the supervisor for [recovery](continuing.md).
   - Ask nothing and request no status. The warning is the entire contact; anything more disturbs the worker's autonomy.
 - Report to the lead each worker that repeats a corrected violation.
 - Recheck open findings at the next audit.
@@ -44,11 +44,12 @@ Never answer a violation with a status digest or hold its warning for the next p
 - Report to the lead at the cadence the session sets.
   - Keep the cadence when one audit runs late.
 - Give the revision, findings, warnings, roster changes and check status.
-- Give the active subagent count and each subagent's current assignment.
+- Give the active count and one short line per subagent with its name and current work. Include the auditor.
+- List everyone who stopped during the last audit interval, even if already back. Include any uncovered time since the previous report. Give each reason or mark it unknown. State explicitly when nobody stopped.
 - Report queued assignments apart from running ones.
-- Count native and delegated subagents alike.
+- Count native and delegated subagents once each by ID.
 - Report product development and production groups apart when both run.
   - A director, customer proxy or production reviewer counts toward production.
-- Keep each report to a few lines of measured numbers.
+- Keep the summary brief without dropping roster entries.
 - Read the clock time as you report.
 - For a late audit, give the scheduled time and the reason.

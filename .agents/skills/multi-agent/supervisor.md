@@ -10,6 +10,8 @@ Stay responsive to the user throughout.
 
 Bind the audit cadence the session sets to a scheduled trigger that fires on its own. A cadence kept by memory or by incoming messages is no cadence.
 
+At every tick, [check departures](continuing.md) and send the user the [roster and changes](audits.md#report), including the outcome of each recovery. Keep the scheduled instructions consistent with the current rules.
+
 ## Roster
 
 Run at most 8 main workers at once. More workers become the bottleneck instead of a speed-up and ruin the whole effort:
@@ -27,7 +29,7 @@ Give each main worker a whole subject: the sources, causes and tests that change
 - Give each SDK feature one owner for code, docs, unit tests and cost.
 - Assign every uncommitted change to the owner of its paths.
 - Give new work to the worker whose subject it fits.
-- [Continue](continuing.md) an idle worker before starting another.
+- [Check for unfinished assignments](continuing.md) before starting another worker.
 - Merge workers whose work overlaps or shares a mutable input.
 - Stop a worker whose subject has no work left.
 - Replace a worker the auditor reports for repeating a corrected violation.
@@ -59,11 +61,11 @@ Send nothing else. Never reply to a completion report or answer a question withi
 
 ## Delivery
 
-Deliver each order directly into the recipient's current turn, or restart an idle recipient with it. Never leave an order queued behind other messages. Deliver a critical order first, then resend the whole brief with every still-valid queued item folded in.
+Deliver each order directly into the live recipient's current turn. For a stopped recipient, follow [Continuing](continuing.md). Never leave an order queued behind other messages. Deliver a critical order first, then resend the whole brief with every still-valid queued item folded in.
 
 ## Models
 
-Launch every subagent on the supervisor's own provider, model and speed, unless the user orders otherwise. Another provider's model is never a default; a skill page that names one product, as [continuing](continuing.md) names Claude Code, describes a workaround for that product's behavior, not a substrate to prefer.
+Launch every subagent on the supervisor's own provider, model and speed, unless the user orders otherwise.
 
 Give each worker the smallest model that can do its work without judgment calls.
 

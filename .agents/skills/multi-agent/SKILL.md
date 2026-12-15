@@ -5,7 +5,7 @@ description: Starts, briefs and audits authorized subagents, and guides subagent
 
 # Multi-agent
 
-Keep every rule in this skill within the [shared skill rules](../prompting/structure.md#shared-skills). [Continuing](continuing.md) names Claude Code because only Claude Code subagents stop this way.
+Keep every rule in this skill within the [shared skill rules](../prompting/structure.md#shared-skills).
 
 ## Shared rules
 
@@ -23,7 +23,7 @@ Send a request for a change in another owner's source straight to that owner.
 
 Apply a user order as written, with no reinterpretation, narrowing or exception. A message that relays it verbatim carries its authority, whichever agent sends it.
 
-Message only live agents. A message to a stopped or replaced agent revives it, and the revived agent overwrites live work.
+Message only live agents. Only the supervisor may [resume a worker who stopped early](continuing.md). Never revive a replaced worker.
 
 ## Pages
 
@@ -32,4 +32,4 @@ Message only live agents. A message to a stopped or replaced agent revives it, a
 | [Supervisor](supervisor.md) | Size the roster, write complete briefs and deliver orders |
 | [Audits](audits.md) | Audit finished work and warn each violator directly |
 | [Worker](worker.md) | Work, commit and push as a subagent in a shared checkout |
-| [Continuing](continuing.md) | Resume a Claude Code subagent that stopped or is idle |
+| [Continuing](continuing.md) | Check departures and resume workers who stopped early |
