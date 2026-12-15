@@ -154,24 +154,26 @@ export function buildHumanNail(
   let conditioning: number = 0;
   const levelling: [number, number][] = [];
 
-  function peakPositive(values: Float64Array, length: number): number {
-    let top: number = 0;
-    for (let k: number = 1; k < length; ++k)
-      if (values[k]! > values[top]!) top = k;
-    const before: number = values[(top + length - 1) % length]!;
+  function peakAtPositive(
+    values: Float64Array,
+    length: number,
+    top: number,
+  ): number {
+    const before: number = values[top === 0 ? length - 1 : top - 1]!;
     const here: number = values[top]!;
-    const after: number = values[(top + 1) % length]!;
+    const after: number = values[top + 1 === length ? 0 : top + 1]!;
     const bend: number = before - 2 * here + after;
     return bend < 0 ? here - (after - before) ** 2 / (8 * bend) : here;
   }
 
-  function peakNegative(values: Float64Array, length: number): number {
-    let top: number = 0;
-    for (let k: number = 1; k < length; ++k)
-      if (values[k]! < values[top]!) top = k;
-    const before: number = -values[(top + length - 1) % length]!;
+  function peakAtNegative(
+    values: Float64Array,
+    length: number,
+    top: number,
+  ): number {
+    const before: number = -values[top === 0 ? length - 1 : top - 1]!;
     const here: number = -values[top]!;
-    const after: number = -values[(top + 1) % length]!;
+    const after: number = -values[top + 1 === length ? 0 : top + 1]!;
     const bend: number = before - 2 * here + after;
     return -(bend < 0 ? here - (after - before) ** 2 / (8 * bend) : here);
   }
@@ -193,14 +195,17 @@ export function buildHumanNail(
       const pz: number = laterals[k]!;
       const qz: number = laterals[next]!;
       if (pz === qz) continue;
+      const hitHi: boolean = (pz - zHi) * (qz - zHi) <= 0;
+      const hitLo: boolean = (pz - zLo) * (qz - zLo) <= 0;
+      if (!hitHi && !hitLo) continue;
       const denom: number = qz - pz;
       const ph: number = heights[k]!;
       const dh: number = heights[next]! - ph;
-      if ((pz - zHi) * (qz - zHi) <= 0) {
+      if (hitHi) {
         const candidateHi: number = ph + (dh * (zHi - pz)) / denom;
         if (candidateHi > bestHi) bestHi = candidateHi;
       }
-      if ((pz - zLo) * (qz - zLo) <= 0) {
+      if (hitLo) {
         const candidateLo: number = ph + (dh * (zLo - pz)) / denom;
         if (candidateLo > bestLo) bestLo = candidateLo;
       }
@@ -222,14 +227,32 @@ export function buildHumanNail(
     let turnSum: number = 0;
     for (let k: number = 0; k < bedStations; ++k) {
       const base: number = k * ringCount;
-      for (let j: number = 0; j < ringCount; ++j) {
+      const py0: number = ringY[base]!;
+      const pz0: number = ringZ[base]!;
+      const tz0: number = pz0 * c - py0 * s;
+      turnedH[0] = py0 * c + pz0 * s;
+      turnedZ[0] = tz0;
+      let minIdx: number = 0;
+      let maxIdx: number = 0;
+      let minVal: number = tz0;
+      let maxVal: number = tz0;
+      for (let j: number = 1; j < ringCount; ++j) {
         const py: number = ringY[base + j]!;
         const pz: number = ringZ[base + j]!;
+        const tz: number = pz * c - py * s;
         turnedH[j] = py * c + pz * s;
-        turnedZ[j] = pz * c - py * s;
+        turnedZ[j] = tz;
+        if (tz < minVal) {
+          minVal = tz;
+          minIdx = j;
+        }
+        if (tz > maxVal) {
+          maxVal = tz;
+          maxIdx = j;
+        }
       }
-      const lo: number = peakNegative(turnedZ, ringCount);
-      const hi: number = peakPositive(turnedZ, ringCount);
+      const lo: number = peakAtNegative(turnedZ, ringCount, minIdx);
+      const hi: number = peakAtPositive(turnedZ, ringCount, maxIdx);
       const midVal: number = (lo + hi) / 2;
       const spanWidth: number = hi - lo;
       if (k === 0) firstSpanWidth = spanWidth;
@@ -255,14 +278,32 @@ export function buildHumanNail(
     let turnSum: number = 0;
     for (let k: number = 0; k < bedStations; ++k) {
       const base: number = k * ringCount;
-      for (let j: number = 0; j < ringCount; ++j) {
+      const py0: number = ringY[base]!;
+      const pz0: number = ringZ[base]!;
+      const tz0: number = pz0 * c - py0 * s;
+      turnedH[0] = py0 * c + pz0 * s;
+      turnedZ[0] = tz0;
+      let minIdx: number = 0;
+      let maxIdx: number = 0;
+      let minVal: number = tz0;
+      let maxVal: number = tz0;
+      for (let j: number = 1; j < ringCount; ++j) {
         const py: number = ringY[base + j]!;
         const pz: number = ringZ[base + j]!;
+        const tz: number = pz * c - py * s;
         turnedH[j] = py * c + pz * s;
-        turnedZ[j] = pz * c - py * s;
+        turnedZ[j] = tz;
+        if (tz < minVal) {
+          minVal = tz;
+          minIdx = j;
+        }
+        if (tz > maxVal) {
+          maxVal = tz;
+          maxIdx = j;
+        }
       }
-      const lo: number = peakNegative(turnedZ, ringCount);
-      const hi: number = peakPositive(turnedZ, ringCount);
+      const lo: number = peakAtNegative(turnedZ, ringCount, minIdx);
+      const hi: number = peakAtPositive(turnedZ, ringCount, maxIdx);
       const midVal: number = (lo + hi) / 2;
       middles[k] = midVal;
       midSum += midVal;
@@ -303,7 +344,8 @@ export function buildHumanNail(
   ) {
     passes = i + 1;
     finalRollForLevelling = roll;
-    const cut: IReader = createReader(skin, frame, ringCount, grid);
+    const cut: IReader =
+      i === 0 ? first : createReader(skin, frame, ringCount, grid);
     for (let k: number = 0; k < bedStations; ++k) {
       cut.ringYZ(bed0[k]!, ringY, ringZ, k * ringCount);
     }
@@ -512,12 +554,25 @@ export function buildHumanNail(
   const distal: AutoMovieVector3Tuple = unit(
     mix(frame.distal, Math.cos(pitch), frame.dorsal, Math.sin(pitch)),
   );
+  const pitchedDorsal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
+    lateral,
+    distal,
+  );
+  const unchangedPitchFrame: boolean =
+    distal[0] === frame.distal[0] &&
+    distal[1] === frame.distal[1] &&
+    distal[2] === frame.distal[2] &&
+    pitchedDorsal[0] === frame.dorsal[0] &&
+    pitchedDorsal[1] === frame.dorsal[1] &&
+    pitchedDorsal[2] === frame.dorsal[2];
   frame = {
     origin: frame.origin,
     distal,
-    dorsal: AutoMovieCoreSolidVector.cross(lateral, distal),
+    dorsal: pitchedDorsal,
   };
-  const read: IReader = createReader(skin, frame, ringCount, grid);
+  const read: IReader = unchangedPitchFrame
+    ? rolled
+    : createReader(skin, frame, ringCount, grid);
 
   const foldLocal: AutoMovieVector3Tuple = read.at(
     foldPoint.station,
@@ -1286,6 +1341,8 @@ function createReader(
     usableGrid !== undefined ? new Uint8Array(gPhases) : null;
   const colMonotone: Uint8Array | null =
     usableGrid !== undefined ? new Uint8Array(gPhases) : null;
+  const colHint: Int32Array | null =
+    usableGrid !== undefined ? new Int32Array(gPhases) : null;
   const colX: Float64Array | null =
     usableGrid !== undefined ? new Float64Array(gPhases * gRows) : null;
   const colY: Float64Array | null =
@@ -1411,11 +1468,30 @@ function createReader(
       }
       let lo: number = 0;
       let hi: number = gRows - 1;
+      const hint: number = colHint![j]!;
+      const xHint: number = cx[b0 + hint]!;
+      if (xHint < x) {
+        if (hint + 1 < gRows && cx[b0 + hint + 1]! >= x) {
+          lo = hint;
+          hi = hint + 1;
+        } else if (hint + 2 < gRows && cx[b0 + hint + 2]! >= x) {
+          lo = hint + 1;
+          hi = hint + 2;
+        } else {
+          lo = hint;
+        }
+      } else if (hint > 0 && cx[b0 + hint - 1]! < x) {
+        lo = hint - 1;
+        hi = hint;
+      } else {
+        hi = hint;
+      }
       while (hi - lo > 1) {
         const mid: number = (lo + hi) >> 1;
         if (cx[b0 + mid]! < x) lo = mid;
         else hi = mid;
       }
+      colHint![j] = lo;
       const x0: number = cx[b0 + lo]!;
       const x1: number = cx[b0 + hi]!;
       if (!(x1 > x0)) return false;
@@ -1454,11 +1530,39 @@ function createReader(
     }
     let lo: number = 0;
     let hi: number = gRows - 1;
+    const hint: number = colHint![j]!;
+    const xHint: number = invT * cx[b0 + hint]! + t * cx[b1 + hint]!;
+    if (xHint < x) {
+      if (
+        hint + 1 < gRows &&
+        invT * cx[b0 + hint + 1]! + t * cx[b1 + hint + 1]! >= x
+      ) {
+        lo = hint;
+        hi = hint + 1;
+      } else if (
+        hint + 2 < gRows &&
+        invT * cx[b0 + hint + 2]! + t * cx[b1 + hint + 2]! >= x
+      ) {
+        lo = hint + 1;
+        hi = hint + 2;
+      } else {
+        lo = hint;
+      }
+    } else if (
+      hint > 0 &&
+      invT * cx[b0 + hint - 1]! + t * cx[b1 + hint - 1]! < x
+    ) {
+      lo = hint - 1;
+      hi = hint;
+    } else {
+      hi = hint;
+    }
     while (hi - lo > 1) {
       const mid: number = (lo + hi) >> 1;
       if (invT * cx[b0 + mid]! + t * cx[b1 + mid]! < x) lo = mid;
       else hi = mid;
     }
+    colHint![j] = lo;
     const x0: number = invT * cx[b0 + lo]! + t * cx[b1 + lo]!;
     const x1: number = invT * cx[b0 + hi]! + t * cx[b1 + hi]!;
     if (!(x1 > x0)) return false;

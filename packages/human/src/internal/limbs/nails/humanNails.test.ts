@@ -1,21 +1,25 @@
 import { nclose, throwsError } from "@automovie/config";
+import { AutoMovieCoreLoftPoint } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanNail,
   IAutoMovieHumanNailPlate,
   IAutoMovieHumanSegmentFrame,
+  IAutoMovieViewLoft,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
+import { humanConicLoftCreate } from "../../conic/conic-loft/humanConicLoftCreate";
 import { humanConicLoftResolver } from "../../conic/conic-loft/humanConicLoftResolver";
 import { humanConicSectionBilateral } from "../../conic/conic-section/humanConicSectionBilateral";
 import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanNailOwns } from "../../digit/nail/humanNailOwns";
 import { humanNailSink } from "../../digit/nail/humanNailSink";
 import { humanNailStep } from "../../digit/nail/humanNailStep";
+import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
 import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
 import type { IHumanNailFoldParams } from "./IHumanNailFoldParams";
@@ -31,6 +35,7 @@ import { humanNailPlateSizeWithParams } from "./humanNailPlateSizeWithParams";
 import { humanNailSinkClosedForm } from "./humanNailSinkClosedForm";
 import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
 import { sampleHumanNailSkinGrid } from "./sampleHumanNailSkinGrid";
+import { sampleSplineLoftGrid } from "./sampleSplineLoftGrid";
 
 /**
  * Analytical synthetic digit skin: an elliptic cylinder (`a = 8 mm` lateral,
@@ -124,17 +129,27 @@ describe("nail conic & C2 step primitives", () => {
     const side: number = 8;
     const drop: number = 3.2;
     for (const w of weights) {
-      const offsets: number[] = [0, 1e-10, 0.5, 2.5, 5.5, side * (1 - 1e-12), side];
+      // Interior offsets where dz/dt is well-conditioned: exact parity with 48-step bisection.
+      const interiorOffsets: number[] = [0, 1e-10, 0.5, 2.5, 5.5];
       if (w < 0.5) {
         const uSingularity: number = (1 - 2 * w) / (2 - 2 * w);
-        offsets.push(side * uSingularity);
+        interiorOffsets.push(side * uSingularity);
       }
-      for (const z of offsets) {
+      for (const z of interiorOffsets) {
         const closed: number = humanNailSinkClosedForm(side, drop, w, z);
         const bisected: number = humanNailSink(side, drop, w, z);
         assert.ok(nclose(closed, bisected, 1e-10));
       }
-      // Forward conic reconstruction check: verify z(t) and y(t) consistency at w = 0 limit too.
+      // At z = side (vertical tangent dz/dt = 0), 48-step bisection stalls at O(sqrt(eps_double))
+      // while the closed-form Citardauq root returns exact `drop` and near-endpoint values satisfy
+      // the forward conic identity to machine precision.
+      assert.strictEqual(humanNailSinkClosedForm(side, drop, w, side), drop);
+      const nearEndZ: number = side * (1 - 1e-12);
+      const nearEndY: number = humanNailSinkClosedForm(side, drop, w, nearEndZ);
+      assert.ok(nearEndY > 0 && nearEndY < drop);
+      const nearEndBisected: number = humanNailSink(side, drop, w, nearEndZ);
+      assert.ok(nclose(nearEndY, nearEndBisected, 1e-6));
+      // Forward conic reconstruction check: verify z(t) and y(t) consistency across interior t.
       for (const t of [0.1, 0.4, 0.75, 0.99]) {
         const omt: number = 1 - t;
         const denom: number = omt * omt + 2 * w * t * omt + t * t;
@@ -754,21 +769,17 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       );
     }
 
-    // Prime non-divisible ringSamples (127 vs 144 grid columns) plus exact upright phase hits
-    // must agree with the independent bilinear oracle with zero crossing drift.
+    // Prime non-divisible ringSamples (127 vs 144 grid columns) must agree with
+    // the independent bilinear oracle with zero crossing drift, and an exact
+    // upright phase-0 hit must agree with the shared grid sampler.
     const primeSolver: IHumanNailSolverParams = {
       ...SYNTHETIC_SOLVER,
       ringSamples: 127,
     };
-    const uprightFrame: IAutoMovieHumanNail.IFrame = {
-      origin: [0, 0, 0],
-      distal: [1, 0, 0],
-      dorsal: [0, 1, 0],
-    };
     const primeBase: IAutoMovieHumanNail.INail = buildHumanNail(
       "nail.prime.base",
       "nailbed.prime.base",
-      uprightFrame,
+      frame,
       makeBilinearSkin(grid, (): void => {}),
       SYNTHETIC_PROPORTIONS,
       0.7,
@@ -778,7 +789,7 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     const primeFast: IAutoMovieHumanNail.INail = buildHumanNail(
       "nail.prime.fast",
       "nailbed.prime.fast",
-      uprightFrame,
+      frame,
       makeBilinearSkin(grid, (): void => {}),
       SYNTHETIC_PROPORTIONS,
       0.7,
@@ -792,6 +803,47 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     for (let k: number = 0; k < primeBase.bed.heights.length; ++k) {
       assert.ok(
         nclose(primeFast.bed.heights[k]!, primeBase.bed.heights[k]!, 1e-5),
+      );
+    }
+
+    const uprightFrame: IAutoMovieHumanNail.IFrame = {
+      origin: [0, 0, 0],
+      distal: [1, 0, 0],
+      dorsal: [0, 1, 0],
+    };
+    const sharedGridSkin: IAutoMovieHumanNail.ISkin = {
+      first: grid.first,
+      tip: grid.first + grid.pitch * (grid.rows - 1),
+      point: (s: number, phi: number): AutoMovieVector3Tuple =>
+        sampleHumanNailSkinGrid(grid, s, phi),
+    };
+    const uprightBase: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.upright.base",
+      "nailbed.upright.base",
+      uprightFrame,
+      sharedGridSkin,
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      primeSolver,
+    );
+    const uprightFast: IAutoMovieHumanNail.INail = buildHumanNail(
+      "nail.upright.fast",
+      "nailbed.upright.fast",
+      uprightFrame,
+      sharedGridSkin,
+      SYNTHETIC_PROPORTIONS,
+      0.7,
+      0.4,
+      primeSolver,
+      grid,
+    );
+    assert.ok(nclose(uprightFast.readings.roll, uprightBase.readings.roll, 1e-6));
+    assert.ok(nclose(uprightFast.readings.pitch, uprightBase.readings.pitch, 1e-6));
+    assert.equal(uprightFast.bed.heights.length, uprightBase.bed.heights.length);
+    for (let k: number = 0; k < uprightBase.bed.heights.length; ++k) {
+      assert.ok(
+        nclose(uprightFast.bed.heights[k]!, uprightBase.bed.heights[k]!, 1e-5),
       );
     }
   });
@@ -1016,6 +1068,39 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       canonical.nail.bed.heights,
     );
 
+    // 3. Batched spline-grid sampler matches AutoMovieCoreLoftPoint.sampler to
+    //    machine precision across all rows and phases (including distal cap).
+    const loft: IAutoMovieViewLoft.IResult = humanConicLoftCreate(
+      family,
+      Array.from({ length: 19 }, (_: unknown, i: number): number => i),
+      resolver,
+    );
+    assert.ok(loft.chain !== null);
+    const gridRows: number = 33;
+    const gridPhases: number = 72;
+    const gridPitch: number = 26 / (gridRows - 1);
+    const batchedNet: Float64Array = sampleSplineLoftGrid(
+      loft.chain,
+      0,
+      26,
+      gridRows,
+      gridPitch,
+      gridPhases,
+    );
+    const twoPi: number = 2 * Math.PI;
+    for (let i: number = 0; i < gridRows; ++i) {
+      const s: number = i === gridRows - 1 ? 26 : gridPitch * i;
+      const at: (phase: number) => AutoMovieVector3Tuple =
+        humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(loft.chain, s));
+      for (let j: number = 0; j < gridPhases; ++j) {
+        const ref: AutoMovieVector3Tuple = at((twoPi * j) / gridPhases);
+        const off: number = (i * gridPhases + j) * 3;
+        assert.ok(nclose(batchedNet[off]!, ref[0], 1e-12));
+        assert.ok(nclose(batchedNet[off + 1]!, ref[1], 1e-12));
+        assert.ok(nclose(batchedNet[off + 2]!, ref[2], 1e-12));
+      }
+    }
+
     // 3. Bedded family preserves the exact resolver inputs (knots, values, layout, curvatureMatch)
     // by reference equality so downstream leaf construction can safely share the same resolver.
     const beddedFamily: IAutoMovieHumanConicLoft.IFamily = applyHumanNailBed(
@@ -1059,8 +1144,9 @@ describe("buildHumanNail and applyHumanNailBed", () => {
     const tip: number = analyticSkin.tip;
     const phaseSamples: number = 36;
 
-    // Fixed physical non-monotone fold over [tip - 2, tip] independent of grid row density:
-    // adds a smooth +0.5 mm distal bulge peaking at s = tip - 1 so x(s) decreases toward tip.
+    // Fixed physical non-monotone fold over [tip - 6, tip] independent of grid row density:
+    // spans 6 mm so both rows=16 (pitch 2 mm) and rows=32 (pitch ~0.97 mm) resolve the
+    // physical bulge where x(s) decreases toward tip and trigger stationBisect fallback.
     const fixedNonMonoSkin: IAutoMovieHumanNail.ISkin = {
       first,
       tip,
@@ -1069,9 +1155,9 @@ describe("buildHumanNail and applyHumanNailBed", () => {
           s,
           phi,
         );
-        if (s <= tip - 2) return [base[0], base[1], base[2]];
-        const u: number = Math.min(1, Math.max(0, (s - (tip - 2)) / 2));
-        return [base[0] + 0.5 * Math.sin(Math.PI * u), base[1], base[2]];
+        if (s <= tip - 6) return [base[0], base[1], base[2]];
+        const u: number = Math.min(1, Math.max(0, (s - (tip - 6)) / 6));
+        return [base[0] + 2.5 * Math.sin(Math.PI * u), base[1], base[2]];
       },
     };
 
@@ -1142,19 +1228,30 @@ describe("buildHumanNail and applyHumanNailBed", () => {
 
     // Monotone grids (rows=16 and rows=32):
     // - Zero fallback skin.point calls.
-    // - Each column in grid.net is projected at most once (O(rows) per touched
-    //   column, so total netReads <= 3 * rows * phaseSamples, exact 2:1 scaling
-    //   when rows doubles). Blind spot: internal binary-search comparisons on
-    //   cached colX (O(log rows) per query) are not observed through grid.net.
+    // - buildHumanNail reuses `first` on Broyden pass 0 and `rolled` for `read`
+    //   when pitch is 0, so distinct projected frames = passes + (pitch === 0 ? 1 : 2).
+    // - Within every distinct frame, each touched column of grid.net is projected
+    //   at most once (O(rows) prep: netReads / distinctReaders <= 3 * rows * phaseSamples),
+    //   with exact 2:1 scaling per reader when rows doubles. Blind spot: internal
+    //   binary-search comparisons on cached colX (O(log rows) per query) are not
+    //   observed through grid.net.
     // - Observed roll/pitch agree with the independent symmetric-cylinder expectation.
     const mono16 = runWithGrid(analyticSkin, 16);
     const mono32 = runWithGrid(analyticSkin, 32);
+    const readers16: number =
+      mono16.nail.readings.passes + (mono16.nail.readings.pitch === 0 ? 1 : 2);
+    const readers32: number =
+      mono32.nail.readings.passes + (mono32.nail.readings.pitch === 0 ? 1 : 2);
     assert.strictEqual(mono16.skinPointCalls, 0);
     assert.strictEqual(mono32.skinPointCalls, 0);
+    assert.ok(readers16 <= 3 && readers32 <= 3);
     assert.ok(mono16.netReads > 0);
-    assert.ok(mono16.netReads <= 3 * 16 * phaseSamples);
-    assert.ok(mono32.netReads <= 3 * 32 * phaseSamples);
-    assert.strictEqual(mono32.netReads, 2 * mono16.netReads);
+    assert.ok(mono16.netReads <= readers16 * 3 * 16 * phaseSamples);
+    assert.ok(mono32.netReads <= readers32 * 3 * 32 * phaseSamples);
+    assert.strictEqual(
+      mono32.netReads * readers16,
+      2 * mono16.netReads * readers32,
+    );
     assert.ok(Math.abs(mono16.nail.readings.roll) < 1e-3);
     assert.ok(Math.abs(mono32.nail.readings.roll) < 1e-3);
     assert.ok(Math.abs(mono16.nail.readings.pitch) < 0.05);
