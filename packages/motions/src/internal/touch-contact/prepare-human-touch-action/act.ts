@@ -60,6 +60,7 @@ import { palmRecess } from "./palmRecess";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { presented } from "./presented";
 import { restsOf } from "./restsOf";
+import { touchLegAlternatives } from "./touchLegAlternatives";
 
 /**
  * The touch's act: the phases, the entered base and the touching arms.
@@ -599,12 +600,13 @@ export function act(
   const armOf = (
     side: AutoMovieHumanSide,
     goal: IAutoMovieMotionHumanEffectorGoal,
-    leg: number = approachHeight,
+    approach: number = approachHeight,
+    retreat: number = approachHeight,
   ): IAutoMovieMotionHumanReach.IArm<TouchInstant> => {
     const own: IAutoMovieMotionHumanRepeat.IStroke | null =
       goal === firstGoal ? stroke : strokeOf(goal);
     const waypoint: IAutoMovieMotionHumanEffectorGoal | undefined =
-      leg === approachHeight && own === stroke ? raised : raisedAt(leg, own);
+      approach === approachHeight && own === stroke ? raised : raisedAt(approach, own);
     const site: IAutoMovieMotionTarget | undefined = side === first
       ? p.target
       : p.other;
@@ -627,7 +629,7 @@ export function act(
               {
                 type: "goal",
                 goal: normalApproach
-                  ? { ...goal, setback: leg, retreat: leg }
+                  ? { ...goal, setback: approach, retreat }
                   : goal,
                 start: "strokeStart",
                 end: "relax",
@@ -657,7 +659,7 @@ export function act(
                       ...goal,
                       delay: 0,
                       // Lift from the surface before returning a lateral/shoulder touch to rest.
-                      ...(lateralPartner && lift > 0 ? { retreat: leg } : {}),
+                      ...(lateralPartner && lift > 0 ? { retreat } : {}),
                     },
                     start: "relax" as const,
                     ...(partnerContact ? { touch: true as const } : {}),
@@ -788,22 +790,27 @@ export function act(
       const elbow: IAutoMovieMotionHumanReach.IElbow | undefined =
         p.elbow !== undefined ? undefined :
           backhand ? { type: "preset", preset: "raised" } : { type: "level" };
+      const legs: ReturnType<typeof touchLegAlternatives> = touchLegAlternatives(
+        approachHeight,
+        lift,
+        stroke === null ? normalApproach : raised !== undefined && lateralPartner,
+        stroke === null ? normalApproach : hold > 0 && lateralPartner,
+      );
       function alternatives(
         goal: IAutoMovieMotionHumanEffectorGoal,
         full: typeof nominal,
         label: string,
       ): Plan | undefined {
-        const compact: typeof nominal | undefined = lift > 0 && lift < approachHeight
-          ? armOf(first, goal, lift)
-          : undefined;
-        if (compact !== undefined) {
-          const closer: Plan | undefined = retry(label + "short approach", compact);
+        let compact: typeof nominal | undefined;
+        for (const leg of legs) {
+          compact = armOf(first, goal, leg.approach, leg.retreat);
+          const closer: Plan | undefined = retry(label + leg.label, compact);
           if (closer !== undefined) return closer;
         }
         if (elbow === undefined) return undefined;
         const alternate: Plan | undefined = retry(label + "alternate elbow", { ...full, elbow });
         if (alternate !== undefined || compact === undefined) return alternate;
-        return retry(label + "short approach with alternate elbow", { ...compact, elbow });
+        return retry(label + legs[legs.length - 1]!.label + " with alternate elbow", { ...compact, elbow });
       }
       const alternative: Plan | undefined = alternatives(firstGoal, nominal, "");
       if (alternative !== undefined) return alternative;
