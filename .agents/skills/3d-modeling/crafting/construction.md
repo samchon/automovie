@@ -22,7 +22,7 @@ Build code CAD from dimensioned primitives with extrusion, revolution, sweeps an
 
 ## Metaballs
 
-<!-- @reference AutoMovieCoreMetaball.prepare and AutoMovieCoreMetaball.test.ts define the extraction checks. [Blender's compact cubic kernel](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L401) gives the radial falloff. -->
+<!-- @reference AutoMovieCoreMetaball.prepare returns the field for AutoMovieCoreMetaball.IPrepared.extract. [Blender's compact cubic kernel](https://github.com/blender/blender/blob/93044e114a5ba9a8faa154882ad3f6b4e4d2d95c/source/blender/blenkernel/intern/mball_tessellate.cc#L397-L401) gives the radial falloff. -->
 
 Choose metaballs when moving a rounded mass should reshape its neighbours. Loft the part when a section or guide must keep its profile. Keep a fixed mesh when deformation needs stable vertex identities.
 
