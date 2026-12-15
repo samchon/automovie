@@ -11,9 +11,11 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../../geometry/AutoMovieCoreSolidVector";
 import { AutoMovieCoreStationHermite } from "../../../geometry/AutoMovieCoreStationHermite";
 import { jet as readCapJet } from "../../loft/engineLoftCapRead/jet";
+import { jet1 as readCapJet1 } from "../../loft/engineLoftCapRead/jet1";
 import { controls } from "../../loft/engineLoftCoefficientSource/controls";
 import { weights as readCoefficientWeights } from "../../loft/engineLoftCoefficientSource/weights";
 import { jet as prepareSectionJet } from "../../loft/engineLoftSection/jet";
+import { jet1 as prepareSectionJet1 } from "../../loft/engineLoftSection/jet1";
 import { admitLayerStation } from "../../loft/loftChainSampling/admitLayerStation";
 import { readLoftChainLayerBracket } from "../../loft/loftChainSampling/readLoftChainLayerBracket";
 import { actual as readActualFrame } from "../engineLoftFrameSource/actual";
@@ -26,10 +28,25 @@ export function stationOf(
   s: number,
   maxOrder: 1 | 2 = 2,
 ): IAutoMovieResult<IStation, IAutoMovieGeometryError, null> {
-  const cap: ReturnType<typeof readCapJet> = readCapJet(chain, s);
-  if (!cap.success) return cap;
-  if (cap.value !== null)
-    return { ...cap, value: { controls: null, ...cap.value } };
+  if (maxOrder === 1) {
+    const cap1: ReturnType<typeof readCapJet1> = readCapJet1(chain, s);
+    if (!cap1.success) return cap1;
+    if (cap1.value !== null)
+      return {
+        ...cap1,
+        value: {
+          controls: null,
+          native: null,
+          native1: cap1.value.native1,
+          f: cap1.value.f,
+        },
+      };
+  } else {
+    const cap: ReturnType<typeof readCapJet> = readCapJet(chain, s);
+    if (!cap.success) return cap;
+    if (cap.value !== null)
+      return { ...cap, value: { controls: null, ...cap.value } };
+  }
   const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
     chain,
     s,
@@ -43,12 +60,27 @@ export function stationOf(
   const b: IAutoMovieLoftChain.ILayer = chain.layers[hi]!;
   const H: number = b.y - a.y;
   const u: number = Math.min(1, Math.max(0, (s - a.y) / H));
-  const prepared: ReturnType<typeof prepareSectionJet> = prepareSectionJet(
-    chain,
-    s,
-  );
-  if (!prepared.success) return prepared;
-  const native: IStation["native"] = prepared.value;
+  let native: IStation["native"] = null;
+  let native1: IStation["native1"] = null;
+  let preparedWarnings: readonly IAutoMovieGeometryError[] | undefined;
+  if (maxOrder === 1) {
+    const prepared1: ReturnType<typeof prepareSectionJet1> = prepareSectionJet1(
+      chain,
+      s,
+    );
+    if (!prepared1.success) return prepared1;
+    native1 = prepared1.value;
+    preparedWarnings = prepared1.warnings;
+  } else {
+    const prepared: ReturnType<typeof prepareSectionJet> = prepareSectionJet(
+      chain,
+      s,
+    );
+    if (!prepared.success) return prepared;
+    native = prepared.value;
+    preparedWarnings = prepared.warnings;
+  }
+  const hasNative: boolean = native !== null || native1 !== null;
   const orders: readonly (0 | 1 | 2)[] = maxOrder === 1 ? [0, 1] : [0, 1, 2];
   const w: number[][] = orders.map((order: 0 | 1 | 2): number[] =>
     AutoMovieCoreStationHermite.weights(u, H, order, true),
@@ -56,9 +88,9 @@ export function stationOf(
 
   // Section coefficients and plane up to the requested station derivative order.
   const source: IAutoMovieLoftCoefficientSource.IControls | null =
-    native === null ? controls(chain, s) : null;
+    !hasNative ? controls(chain, s) : null;
   const coefficientWeights: number[][] =
-    native !== null
+    hasNative
       ? []
       : source === null
         ? w
@@ -77,7 +109,7 @@ export function stationOf(
   };
   const n: number = chain.order;
   const lazy: boolean =
-    native === null &&
+    !hasNative &&
     chain.basis === "spline" &&
     n > 0 &&
     a.coefficients.length === 2 * n &&
@@ -91,8 +123,8 @@ export function stationOf(
   );
   const frame: ReturnType<typeof readActualFrame> = readActualFrame(a, b, s);
   if (!frame.success)
-    return prepared.warnings === undefined ? frame : {
-      ...frame, warnings: [...prepared.warnings, ...(frame.warnings ?? [])],
+    return preparedWarnings === undefined ? frame : {
+      ...frame, warnings: [...preparedWarnings, ...(frame.warnings ?? [])],
     };
   const actual: typeof frame.value = frame.value;
   let f: number[][];
@@ -119,10 +151,11 @@ export function stationOf(
   }
   const station: IStation = {
     controls:
-      native === null
+      !hasNative
         ? { a: ca, b: cb, weights: coefficientWeights, c }
         : null,
     native,
+    ...(native1 !== null ? { native1 } : {}),
     f,
   };
   if (lazy) station.filled = new Uint8Array(n);
@@ -180,11 +213,11 @@ export function stationOf(
       directions,
     };
   }
-  return frame.warnings === undefined
-    ? { ...prepared, value: station }
-    : {
-        success: true,
-        value: station,
-        warnings: [...(prepared.warnings ?? []), ...frame.warnings],
-      };
+  if (frame.warnings === undefined && preparedWarnings === undefined)
+    return { success: true, value: station };
+  return {
+    success: true,
+    value: station,
+    warnings: [...(preparedWarnings ?? []), ...(frame.warnings ?? [])],
+  };
 }

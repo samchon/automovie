@@ -1,0 +1,63 @@
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieLoftChain,
+  IAutoMovieLoftSectionNative,
+  IAutoMovieLoftSectionPhase,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
+import { point as sectionPoint } from "../engineLoftSectionNative/point";
+import { values as viewValues } from "../engineLoftViewRead/values";
+import { withSectionReading } from "../withSectionReading";
+import type { Owner } from "./Owner";
+import { phase } from "./phase";
+import { present } from "./present";
+import { owner } from "./types/owner";
+
+/**
+ * Prepare the point-only (`D0`) section reader at a station.
+ *
+ * Returns `null` for a chain without explicit section sources or a station
+ * without an owner. Delegates `family` and `mixed` spans to `phase` while
+ * bypassing derivative evaluation on direct `source` and `native` spans.
+ */
+export function point(
+  chain: IAutoMovieLoftChain,
+  station: number,
+): IAutoMovieResult<
+  IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple> | null,
+  IAutoMovieGeometryError,
+  null
+> {
+  if (!present(chain)) return { success: true, value: null };
+  const admitted: ReturnType<typeof owner> = owner(chain, station);
+  if (!admitted.success) return admitted;
+  const selected: Owner | null = admitted.value;
+  if (selected === null) return { success: true, value: null };
+  if (selected.kind === "source")
+    return withSectionReading(viewValues(selected.data, station), sectionPoint);
+  if (selected.kind === "span" && selected.span.kind === "native")
+    return withSectionReading(
+      boundaryValues(selected.span.law, station),
+      sectionPoint,
+    );
+  const full: ReturnType<typeof phase> = phase(chain, station);
+  if (!full.success || full.value === null) return full;
+  const readPhase: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> =
+    full.value;
+  return {
+    ...full,
+    value(
+      phi: number,
+    ): IAutoMovieResult<AutoMovieVector2Tuple, IAutoMovieGeometryError, null> {
+      const at: IAutoMovieResult<
+        IAutoMovieLoftSectionPhase,
+        IAutoMovieGeometryError,
+        null
+      > = readPhase(phi);
+      return at.success ? { ...at, value: at.value.p } : at;
+    },
+  };
+}

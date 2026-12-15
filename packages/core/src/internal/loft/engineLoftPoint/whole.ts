@@ -9,9 +9,9 @@ import type {
 import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
 import { normal } from "../../surface-frame/engineLoftFrame/normal";
 import { place } from "../../surface-frame/engineLoftFrame/place";
-import { phase as capPhase } from "../engineLoftCapRead/phase";
+import { point as capPoint } from "../engineLoftCapRead/point";
 import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
-import { phase as sectionPhase } from "../engineLoftSection/phase";
+import { point as sectionPoint } from "../engineLoftSection/point";
 import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
@@ -23,20 +23,17 @@ export function whole(
   chain: IAutoMovieLoftChain,
   s: number,
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>, IAutoMovieGeometryError, null> {
-  const cap: ReturnType<typeof capPhase> = capPhase(chain, s);
+  const cap: ReturnType<typeof capPoint> = capPoint(chain, s);
   if (!cap.success) return cap;
-  const capRead = cap.value;
-  if (capRead !== null)
-    return { ...cap, value(t: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-      const at: ReturnType<typeof capRead> = capRead(t);
-      return at.success ? { ...at, value: at.value.p } : at;
-    } };
+  const capRead: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple> | null =
+    cap.value;
+  if (capRead !== null) return { ...cap, value: capRead };
   const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
     chain,
     s,
   );
   if (!admitted.success) return admitted;
-  const source: ReturnType<typeof sectionPhase> = sectionPhase(chain, s);
+  const source: ReturnType<typeof sectionPoint> = sectionPoint(chain, s);
   if (!source.success) return source;
   const c: number[] | null =
     source.value === null ? readLoftChainCoefficients(chain, s) : null;
@@ -57,7 +54,7 @@ export function whole(
     const at = source.value?.(t);
     if (at?.success === false) return at;
     const p: readonly number[] =
-      at === undefined ? readLoftChainSection(chain, c!, t) : at.value.p;
+      at === undefined ? readLoftChainSection(chain, c!, t) : at.value;
     const q: [number, number, number] = place(f, p[0]!, p[1]!);
     if (lifted !== null) {
       const h: number = AutoMovieCoreSplineCurve.evaluate(

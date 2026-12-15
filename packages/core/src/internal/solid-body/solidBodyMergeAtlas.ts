@@ -11,6 +11,7 @@ import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
 import { solidCycleFoot } from "../solid-cycle/solidCycleFoot";
 import { solidCycleHeld } from "../solid-cycle/solidCycleHeld";
 import { solidCyclePiece } from "../solid-cycle/solidCyclePiece";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ISolidBodyMergeAtlasBest } from "./ISolidBodyMergeAtlasBest";
 import { solidBodyMergeKept } from "./solidBodyMergeKept";
 
@@ -77,9 +78,15 @@ export function solidBodyMergeAtlas(
       faces: index.map((k: number): IAutoMovieSolidSurface => {
         const { surface, inverted }: IAutoMovieSolidBody.IFace =
           body.faces[k]!;
-        return inverted === true
-          ? { ...surface, orientation: surface.orientation === 1 ? -1 : 1 }
-          : surface;
+        if (inverted !== true) return surface;
+        const flipped: IAutoMovieSolidSurface = {
+          ...surface,
+          orientation: surface.orientation === 1 ? -1 : 1,
+        };
+        const jet1Reader: ReturnType<typeof solidSurfaceJet1.get> =
+          solidSurfaceJet1.get(surface);
+        if (jet1Reader !== undefined) solidSurfaceJet1.set(flipped, jet1Reader);
+        return flipped;
       }),
       kept: (i: number, u: number, v: number): ReturnType<IAutoMovieSolidAtlas["kept"]> =>
         solidBodyMergeKept(face(i), u, v, preparedOf(i)),

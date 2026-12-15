@@ -79,8 +79,13 @@ export function sampler1(
       t: number,
     ): IAutoMovieResult<ISurfaceJet1, IAutoMovieGeometryError, null> {
       fill(station, n, t);
-      const source: ReturnType<NonNullable<IStation["native"]>> | undefined =
-        station.native?.(t);
+      const source:
+        | ReturnType<NonNullable<IStation["native1"]>>
+        | ReturnType<NonNullable<IStation["native"]>>
+        | undefined =
+        station.native1 !== undefined && station.native1 !== null
+          ? station.native1(t)
+          : station.native?.(t);
       if (source?.success === false)
         return preparedWarnings === undefined
           ? source

@@ -1,0 +1,146 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftSectionNative,
+  IAutoMovieLoftViewRead,
+  IAutoMovieResult,
+  IAutoMovieViewChain,
+  IAutoMovieViewConic,
+  IAutoMovieViewSectionField,
+} from "@automovie/interface";
+
+import { AutoMovieCoreViewSectionField } from "../../../geometry/AutoMovieCoreViewSectionField";
+import { AutoMovieCoreViewSectionReading } from "../../../geometry/AutoMovieCoreViewSectionReading";
+import { evaluate1 } from "../../conic/engineViewSectionReading/evaluate1";
+import { mapGeometryFailureReason } from "../../geometry-result/mapGeometryFailureReason";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import type { Direction } from "./Direction";
+import type { ISectionJet1 } from "./ISectionJet1";
+import type { Reader } from "./Reader";
+import { controls } from "./controls";
+import { declares } from "./declares";
+import { lists } from "./lists";
+import { locate } from "./locate";
+import { met } from "./met";
+import { towards } from "./towards";
+import { direction } from "./types/direction";
+import { reader } from "./types/reader";
+
+function cartesianJet1(
+  at: Direction,
+  r0: number,
+  rS: number,
+  rPhi: number,
+): ISectionJet1 {
+  return {
+    p: [...at.p],
+    s: [rS * at.radial[0], rS * at.radial[1]],
+    t: [
+      rPhi * at.radial[0] + r0 * at.turn[0],
+      rPhi * at.radial[1] + r0 * at.turn[1],
+    ],
+  };
+}
+
+/**
+ * Prepare a native section's first-order (`D1`) jet reader `(p, s, t)`.
+ *
+ * On four-quarter conic sections (`!declares(inputs)`), evaluates `[r, r_s,
+ * r_phi]` via scalar `evaluate1` without allocating 6-element AD jets or
+ * computing second-order derivatives.
+ */
+export function jet1(
+  inputs: IAutoMovieLoftViewRead.IJets,
+): IAutoMovieResult<
+  IAutoMovieLoftSectionNative.Reader<ISectionJet1>,
+  IAutoMovieGeometryError,
+  null
+> {
+  if (declares(inputs)) {
+    const split: ReturnType<typeof lists> = lists(inputs.splits, inputs.pieces);
+    if (!split.success)
+      return mapGeometryFailureReason(
+        split,
+        (reason: string): string => `Native split-quarter chain: ${reason}`,
+      );
+    const controlled: IAutoMovieResult<
+      IAutoMovieViewChain.IFieldInput,
+      IAutoMovieGeometryError,
+      null
+    > = controls(inputs.extents, inputs.shoulders, inputs.touch, split.value);
+    if (!controlled.success)
+      return mapGeometryFailureReason(
+        controlled,
+        (reason: string): string => `Native split-quarter chain: ${reason}`,
+      );
+    const read: IAutoMovieResult<Reader, IAutoMovieGeometryError, null> =
+      reader(controlled.value);
+    if (!read.success)
+      return mapGeometryFailureReason(
+        read,
+        (reason: string): string => `Native split-quarter chain: ${reason}`,
+      );
+    return {
+      ...read,
+      value(
+        phi: number,
+      ): IAutoMovieResult<ISectionJet1, IAutoMovieGeometryError, null> {
+        const at: IAutoMovieResult<
+          IAutoMovieViewChain.IReading,
+          IAutoMovieGeometryError,
+          null
+        > = met(read.value, phi);
+        if (!at.success) return at;
+        const axis: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> =
+          towards(at.value.point);
+        if (!axis.success) return axis;
+        const radial: readonly number[] = at.value.radial;
+        return {
+          ...axis,
+          value: cartesianJet1(axis.value, radial[0]!, radial[1]!, radial[2]!),
+        };
+      },
+    };
+  }
+  const prepared: IAutoMovieViewSectionField.IPreparation =
+    AutoMovieCoreViewSectionField.prepare(inputs.extents, inputs.shoulders);
+  if (!prepared.success)
+    return mapGeometryFailureReason(
+      prepared,
+      (reason: string): string => `Native physical source2: ${reason}`,
+    );
+  const source: IAutoMovieViewSectionField.IPrepared = prepared.value;
+  let verified: boolean = false;
+  return {
+    ...prepared,
+    value(
+      phi: number,
+    ): IAutoMovieResult<ISectionJet1, IAutoMovieGeometryError, null> {
+      const ray: IAutoMovieResult<
+        IAutoMovieViewConic.IRay,
+        IAutoMovieGeometryError,
+        null
+      > = locate(source.geometry, phi);
+      if (!ray.success) return ray;
+      const fault: string | null = verified
+        ? null
+        : AutoMovieCoreViewSectionReading.validate(source);
+      if (fault !== null)
+        return refuseGeometry("surface", `Native physical source2: ${fault}`);
+      verified = true;
+      const radial: ReturnType<typeof evaluate1> = evaluate1(source, ray.value);
+      if (!radial.success)
+        return mapGeometryFailureReason(
+          radial,
+          (reason: string): string => `Native physical source2: ${reason}`,
+        );
+      const axis: IAutoMovieResult<Direction, IAutoMovieGeometryError, null> =
+        direction(ray.value);
+      if (!axis.success) return axis;
+      const r: readonly [number, number, number] = radial.value;
+      return {
+        ...radial,
+        value: cartesianJet1(axis.value, r[0], r[1], r[2]),
+      };
+    },
+  };
+}

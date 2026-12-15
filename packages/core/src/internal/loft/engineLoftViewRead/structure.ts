@@ -6,53 +6,61 @@ import type {
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
+const OK_STRUCTURE: IAutoMovieResult<null, IAutoMovieGeometryError> =
+  Object.freeze({ success: true, value: null });
+
 /** Admit the declared station domain and its cap supports. */
 export function structure(source: IAutoMovieLoftViewSource.ISource): IAutoMovieResult<null, IAutoMovieGeometryError> {
-  if (source.domain[1] <= source.domain[0] || source.caps.length > 2)
+  const d0: number = source.domain[0];
+  const d1: number = source.domain[1];
+  const caps: IAutoMovieLoftViewSource.ISource["caps"] = source.caps;
+  const capCount: number = caps.length;
+  if (d1 <= d0 || capCount > 2)
     return refuseGeometry("surface", "The present view source is malformed.");
-  const poles: Set<number> = new Set();
-  for (const entry of source.caps) {
-    if (!source.domain.includes(entry.pole) || poles.has(entry.pole))
+  if (capCount === 0) return OK_STRUCTURE;
+  let seenLower: boolean = false;
+  let seenUpper: boolean = false;
+  let lowerNear: number | null = null;
+  let upperNear: number | null = null;
+  let bothFiniteSpans: boolean = capCount === 2;
+  for (let i: number = 0; i < capCount; ++i) {
+    const entry: IAutoMovieLoftViewSource.ISource["caps"][number] = caps[i]!;
+    const pole: number = entry.pole;
+    if (pole === d0) {
+      if (seenLower)
+        return refuseGeometry("surface", "A present cap has no unique declared domain endpoint.");
+      seenLower = true;
+    } else if (pole === d1) {
+      if (seenUpper)
+        return refuseGeometry("surface", "A present cap has no unique declared domain endpoint.");
+      seenUpper = true;
+    } else {
       return refuseGeometry("surface", "A present cap has no unique declared domain endpoint.");
-    poles.add(entry.pole);
+    }
     if (entry.span === null) {
       if (entry.near !== null)
         return refuseGeometry("surface", "A constant cap has an inconsistent support endpoint.");
+      bothFiniteSpans = false;
     } else if (
       entry.span <= 0 ||
       entry.near === null ||
-      entry.span !== Math.abs(entry.near - entry.pole) ||
-      !(entry.pole === source.domain[0]
-        ? entry.near > entry.pole
-        : entry.near < entry.pole)
-    )
+      entry.span !== Math.abs(entry.near - pole) ||
+      !(pole === d0 ? entry.near > pole : entry.near < pole)
+    ) {
       return refuseGeometry(
         "surface",
         "A present cap has no consistent positive source-knot span.",
       );
+    } else if (pole === d0) {
+      lowerNear = entry.near;
+    } else {
+      upperNear = entry.near;
+    }
   }
-  if (
-    source.caps.length === 2 &&
-    source.caps.every(
-      (entry: IAutoMovieLoftViewSource.ISource["caps"][number]): boolean =>
-        entry.span !== null,
-    )
-  ) {
-    const lower: IAutoMovieLoftViewSource.ISource["caps"][number] =
-      source.caps.find(
-        (entry: IAutoMovieLoftViewSource.ISource["caps"][number]): boolean =>
-          entry.pole === source.domain[0],
-      )!;
-    const upper: IAutoMovieLoftViewSource.ISource["caps"][number] =
-      source.caps.find(
-        (entry: IAutoMovieLoftViewSource.ISource["caps"][number]): boolean =>
-          entry.pole === source.domain[1],
-      )!;
-    if (lower.near! > upper.near!)
-      return refuseGeometry(
-        "surface",
-        "Present cap supports overlap and do not admit a regular maximum source2.",
-      );
-  }
-  return { success: true, value: null };
+  if (bothFiniteSpans && lowerNear! > upperNear!)
+    return refuseGeometry(
+      "surface",
+      "Present cap supports overlap and do not admit a regular maximum source2.",
+    );
+  return OK_STRUCTURE;
 }

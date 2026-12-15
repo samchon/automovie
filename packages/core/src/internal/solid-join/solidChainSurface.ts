@@ -67,16 +67,54 @@ export function solidChainSurface(
     sign = facing > 0 !== (chain.mirrored === true) ? 1 : -1;
   }
 
-  let cachedPointStation: number = NaN;
-  let cachedPointSampler: IAutoMovieResult<
+  const STATION_CACHE_LIMIT: number = 8;
+  const pointStations: number[] = [];
+  const pointSamplers: IAutoMovieResult<
     IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
     IAutoMovieGeometryError,
     null
-  > | null = null;
-  let cachedJetStation: number = NaN;
-  let cachedJetSampler: ReturnType<typeof loftJetSampler> | null = null;
-  let cachedJet1Station: number = NaN;
-  let cachedJet1Sampler: ReturnType<typeof loftJetSampler1> | null = null;
+  >[] = [];
+  const jetStations: number[] = [];
+  const jetSamplers: ReturnType<typeof loftJetSampler>[] = [];
+  const jet1Stations: number[] = [];
+  const jet1Samplers: ReturnType<typeof loftJetSampler1>[] = [];
+
+  function lookupStation<T>(
+    stations: number[],
+    entries: T[],
+    u: number,
+    create: (station: number) => T,
+  ): T {
+    const count: number = stations.length;
+    if (count > 0 && Object.is(u, stations[count - 1]))
+      return entries[count - 1]!;
+    for (let i: number = count - 2; i >= 0; --i) {
+      if (Object.is(u, stations[i])) {
+        const hitStation: number = stations[i]!;
+        const hitEntry: T = entries[i]!;
+        for (let j: number = i; j < count - 1; ++j) {
+          stations[j] = stations[j + 1]!;
+          entries[j] = entries[j + 1]!;
+        }
+        stations[count - 1] = hitStation;
+        entries[count - 1] = hitEntry;
+        return hitEntry;
+      }
+    }
+    const created: T = create(u);
+    if (count < STATION_CACHE_LIMIT) {
+      stations.push(u);
+      entries.push(created);
+    } else {
+      for (let j: number = 0; j < STATION_CACHE_LIMIT - 1; ++j) {
+        stations[j] = stations[j + 1]!;
+        entries[j] = entries[j + 1]!;
+      }
+      stations[STATION_CACHE_LIMIT - 1] = u;
+      entries[STATION_CACHE_LIMIT - 1] = created;
+    }
+    return created;
+  }
 
   const value: IAutoMovieSolidSurface = {
     name: chain.name,
@@ -90,10 +128,20 @@ export function solidChainSurface(
           "The requested point is outside the loft's owned original domain.",
           { path: "$input.u", value: u },
         );
-      if (cachedPointSampler === null || !Object.is(u, cachedPointStation)) {
-        cachedPointStation = u;
-        cachedPointSampler = AutoMovieCoreLoftPoint.sampler(chain, u);
-      }
+      const cachedPointSampler: IAutoMovieResult<
+        IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+        IAutoMovieGeometryError,
+        null
+      > = lookupStation(
+        pointStations,
+        pointSamplers,
+        u,
+        (station: number): IAutoMovieResult<
+          IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>,
+          IAutoMovieGeometryError,
+          null
+        > => AutoMovieCoreLoftPoint.sampler(chain, station),
+      );
       return withSectionReading(
         cachedPointSampler,
         (read: IAutoMovieLoftSectionNative.Reader<AutoMovieVector3Tuple>) =>
@@ -107,10 +155,13 @@ export function solidChainSurface(
           "The requested jet is outside the loft's owned original domain.",
           { path: "$input.u", value: u },
         );
-      if (cachedJetSampler === null || !Object.is(u, cachedJetStation)) {
-        cachedJetStation = u;
-        cachedJetSampler = loftJetSampler(chain, u);
-      }
+      const cachedJetSampler: ReturnType<typeof loftJetSampler> = lookupStation(
+        jetStations,
+        jetSamplers,
+        u,
+        (station: number): ReturnType<typeof loftJetSampler> =>
+          loftJetSampler(chain, station),
+      );
       if (!cachedJetSampler.success) return cachedJetSampler;
       const result = cachedJetSampler.value(v);
       if (!result.success) return result;
@@ -133,10 +184,14 @@ export function solidChainSurface(
           "The requested jet is outside the loft's owned original domain.",
           { path: "$input.u", value: u },
         );
-      if (cachedJet1Sampler === null || !Object.is(u, cachedJet1Station)) {
-        cachedJet1Station = u;
-        cachedJet1Sampler = loftJetSampler1(chain, u);
-      }
+      const cachedJet1Sampler: ReturnType<typeof loftJetSampler1> =
+        lookupStation(
+          jet1Stations,
+          jet1Samplers,
+          u,
+          (station: number): ReturnType<typeof loftJetSampler1> =>
+            loftJetSampler1(chain, station),
+        );
       if (!cachedJet1Sampler.success) return cachedJet1Sampler;
       const result = cachedJet1Sampler.value(v);
       if (!result.success) return result;

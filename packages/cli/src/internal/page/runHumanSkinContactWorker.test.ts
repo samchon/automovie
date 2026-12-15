@@ -3,10 +3,17 @@ import { describe, test } from "vitest";
 
 import type { IHumanSkinContactSampleResult } from "./IHumanSkinContactSampleResult";
 import type { IHumanSkinContactWorkerDispatch } from "./IHumanSkinContactWorkerDispatch";
-import {
-  collectTransferableSampleBuffers,
-  runHumanSkinContactWorker,
-} from "./runHumanSkinContactWorker";
+import { collectTransferableSampleBuffers } from "./collectTransferableSampleBuffers";
+import { runHumanSkinContactWorker } from "./runHumanSkinContactWorker";
+
+function collectFromArray(
+  results: readonly IHumanSkinContactSampleResult[],
+): readonly ArrayBuffer[] {
+  return collectTransferableSampleBuffers(
+    results.length,
+    (index: number): IHumanSkinContactSampleResult => results[index]!,
+  );
+}
 
 describe("runHumanSkinContactWorker", (): void => {
   test("refuses execution on the main thread", (): void => {
@@ -24,28 +31,24 @@ describe("runHumanSkinContactWorker", (): void => {
   test("collectTransferableSampleBuffers handles 0, 1, 2, 3+ distinct buffers, aliases, slices, and SharedArrayBuffers", (): void => {
     const emptyI32: Int32Array = new Int32Array(0);
     const emptyF64: Float64Array = new Float64Array(0);
-    assert.deepEqual(collectTransferableSampleBuffers([]), []);
+    assert.deepEqual(collectFromArray([]), []);
     assert.deepEqual(
-      collectTransferableSampleBuffers([
-        { vertices: emptyI32, shifts: emptyF64 },
-      ]),
+      collectFromArray([{ vertices: emptyI32, shifts: emptyF64 }]),
       [],
     );
 
     const oneV: Int32Array = new Int32Array([1, 2]);
     assert.deepEqual(
-      collectTransferableSampleBuffers([
-        { vertices: oneV, shifts: emptyF64 },
-      ]),
+      collectFromArray([{ vertices: oneV, shifts: emptyF64 }]),
       [oneV.buffer],
     );
 
     const twoV: Int32Array = new Int32Array([1, 2]);
     const twoS: Float64Array = new Float64Array([0.1, 0.2, 0.3]);
-    assert.deepEqual(
-      collectTransferableSampleBuffers([{ vertices: twoV, shifts: twoS }]),
-      [twoV.buffer, twoS.buffer],
-    );
+    assert.deepEqual(collectFromArray([{ vertices: twoV, shifts: twoS }]), [
+      twoV.buffer,
+      twoS.buffer,
+    ]);
 
     const sharedAliasV: Int32Array = new Int32Array([7]);
     const uniqueS1: Float64Array = new Float64Array([1, 2, 3]);
@@ -61,7 +64,7 @@ describe("runHumanSkinContactWorker", (): void => {
       { vertices: uniqueV2, shifts: subSliceS },
       { vertices: sabV, shifts: emptyF64 },
     ];
-    assert.deepEqual(collectTransferableSampleBuffers(results), [
+    assert.deepEqual(collectFromArray(results), [
       uniqueS1.buffer,
       uniqueS2.buffer,
       uniqueV2.buffer,

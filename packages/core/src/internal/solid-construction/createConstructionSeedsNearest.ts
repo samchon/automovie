@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { solidDomainJet } from "../solid-trace/solidDomainJet";
+import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { CONSTRUCTION_SEEDS_GRID } from "./CONSTRUCTION_SEEDS_GRID";
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 
@@ -32,26 +32,39 @@ export function createConstructionSeedsNearest(
     let count: number = 0;
     let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null =
       null;
+    const pointReader: IAutoMovieSolidSurface["point"] | undefined =
+      surface.point;
     for (let i: number = 0; i <= rows; i++) {
       const u: number = u0 + ((u1 - u0) * i) / rows;
       for (let j: number = 0; j < cols; j++) {
         const v: number = (period * j) / cols;
-        const read: ReturnType<typeof solidDomainJet> = solidDomainJet(
-          surface,
-          u,
-          v,
-        );
-        if (!read.success) {
-          failure ??= read;
-          continue;
+        let pt: AutoMovieVector3Tuple;
+        if (pointReader !== undefined) {
+          const read: ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> =
+            pointReader(u, v);
+          if (!read.success) {
+            failure ??= read;
+            continue;
+          }
+          pt = read.value;
+        } else {
+          const read: ReturnType<typeof solidDomainJet1> = solidDomainJet1(
+            surface,
+            u,
+            v,
+          );
+          if (!read.success) {
+            failure ??= read;
+            continue;
+          }
+          if (read.value === null) continue;
+          pt = read.value.p;
         }
-        const at: IAutoMovieSolidSurface.IJet | null = read.value;
-        if (at === null) continue;
         us[count] = u;
         vs[count] = v;
-        px[count] = at.p[0];
-        py[count] = at.p[1];
-        pz[count] = at.p[2];
+        px[count] = pt[0];
+        py[count] = pt[1];
+        pz[count] = pt[2];
         count += 1;
       }
     }
