@@ -369,7 +369,7 @@ export function reachStrike<Instant extends string>(
       // contact at acquisition. Carry both the hip and the observed target
       // continuously into that exact key, with zero relative endpoint rate.
       const carry: number = t <= time ? 1 - approach!(t) : exit!(t);
-      const target: IAutoMovieVector3 = landing === undefined || t === time || carry === 1
+      const target: IAutoMovieVector3 = !landing?.success || t === time || carry === 1
         ? goal.point
         : readHumanLimbPoint(landing.value.point, goal.point, carry);
       const mark: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
