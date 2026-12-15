@@ -91,28 +91,43 @@ export function prepareHumanReachTrajectoryLeg(
   if (effector.type === "knee" || effector.type === "shin") {
     // A driven shin moves the material target before resolving the knee.
     // Leave the target and its pole in world space until the drive is known.
+    const share: number = effector.type === "shin" ? (effector.at ?? SHIN) : 0;
+    const target: ReturnType<typeof prepareHumanReachEffectorFrame> =
+      prepareHumanReachEffectorFrame(context, props);
+    function pointReader(): HumanReachTrajectoryRead {
+      return prepareHumanReachGoalSample(
+        target,
+        knee,
+        props.trace,
+        (
+          _posture: IAutoMovieMotionHumanPosture,
+          _time: number,
+          at: IAutoMovieRigidTransform,
+          bend: IAutoMovieVector3,
+        ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => ({
+          success: true,
+          value: { point: at.position, bend },
+        }),
+      );
+    }
     if (props.driveShin && effector.type === "shin")
-      return {
-        success: true,
-        value: prepareHumanReachGoalSample(
-          prepareHumanReachEffectorFrame(context, props),
-          knee,
-          undefined,
-          (_posture, _time, at, bend) => ({
-            success: true,
-            value: { point: at.position, bend },
-          }),
-        ),
-      };
+      return { success: true, value: pointReader() };
     const folded: ReturnType<typeof prepareFoldHumanReach> = prepareFoldHumanReach(
       context,
       props,
       "leg",
-      effector.type === "shin" ? (effector.at ?? SHIN) : 0,
-      prepareHumanReachEffectorFrame(context, props),
+      share,
+      target,
       pole === undefined ? undefined : knee,
     );
     props.uses.push(...folded.uses);
+    if (props.shift && props.fold === undefined && share > 0) {
+      // Measure the requested point before solving the knee. The same
+      // target reader owns the frozen opening and its findings in both stages.
+      const radius: number = context.body.measure.thigh + share * context.body.measure.shank;
+      const material: { read: HumanReachTrajectoryRead; radius: number } = { read: pointReader(), radius };
+      folded.read.material = (): typeof material => material;
+    }
     return { success: true, value: folded.read };
   }
   const socket: IAutoMovieHumanoidSurfaces.IFrame = soleSocket(

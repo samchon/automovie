@@ -381,7 +381,9 @@ export function stages(
       const held: IHumanReachTrajectoryHold | undefined = approached.at(-1);
       type IGoalRead = ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>>;
       const preceding: IGoalRead | undefined = held === undefined
-        ? undefined : observeHumanReach(held.read, posture, held.end);
+        ? undefined : observeHumanReach(
+            held.read.material?.(held.end)?.read ?? held.read, posture, held.end,
+          );
       warnings.push(...(preceding?.warnings ?? []));
       if (preceding !== undefined && !preceding.success) return preceding;
       const before: IAutoMovieVector3 = preceding?.value.point ?? entry;
@@ -391,8 +393,10 @@ export function stages(
       function orient(axes: IAutoMovieQuaternion): void {
         rotation = axes;
       }
+      const target: ReturnType<NonNullable<HumanReachTrajectoryRead["material"]>> =
+        nominal.material?.(reachTime);
       const reached: IGoalRead = observeHumanReach(
-        nominal, posture, reachTime,
+        target?.read ?? nominal, posture, reachTime,
         tolerance?.position === undefined || tolerance.position.type === "ball" ? undefined : orient,
       );
       warnings.push(...(reached.warnings ?? []));
@@ -484,17 +488,25 @@ export function stages(
           bend: AutoMovieCoreVector3.add(placed.bend, shift),
         };
       }
-      function read(now: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
-        return adjust(nominal(now, t), t);
+      function adjusted(source: HumanReachTrajectoryRead): HumanReachTrajectoryRead {
+        function read(now: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
+          return adjust(source(now, t), t);
+        }
+        function observe(now: IAutoMovieMotionHumanPosture, t: number): IGoalRead {
+          const result: IGoalRead = observeHumanReach(source, now, t);
+          return result.success ? { ...result, value: adjust(result.value, t) } : result;
+        }
+        return Object.assign(read, { observe });
       }
-      function observe(now: IAutoMovieMotionHumanPosture, t: number): IGoalRead {
-        const result: IGoalRead = observeHumanReach(nominal, now, t);
-        return result.success ? { ...result, value: adjust(result.value, t) } : result;
+      const read: HumanReachTrajectoryRead = adjusted(nominal);
+      if (target !== undefined) {
+        const material: NonNullable<typeof target> = { ...target, read: adjusted(target.read) };
+        read.material = (): typeof material => material;
       }
       const hold: IHumanReachTrajectoryHold = {
         start: reachTime,
         end: leaveTime,
-        read: Object.assign(read, { observe }),
+        read,
         progress,
       };
       const retreat: number = stage.goal.retreat ?? 0;
