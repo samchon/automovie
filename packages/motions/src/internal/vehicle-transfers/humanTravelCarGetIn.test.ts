@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { vclose } from "@automovie/config";
 import { describe, test } from "vitest";
 import { AutoMovieArchetypeCar } from "@automovie/archetypes";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
@@ -27,6 +28,7 @@ import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAng
 import type { IProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
 import { prepareHumanArmTrajectoryContext } from "../arm-trajectory/prepareHumanArmTrajectoryContext";
 import { readHumanArmRestInside } from "../arm-trajectory/solver/readHumanArmRestInside";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { humanTravelCarGetIn } from "./humanTravelCarGetIn";
@@ -69,8 +71,8 @@ function getIn(
  *    mm in one step.
  */
 describe("humanTravelCarGetIn", () => {
-  test("leaves the steering arm clear at the fixed start of a seated ride", async () => {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("f-average");
+  test.each(["f-average", "m-average"] as const)("leaves the steering arm clear at the fixed start of a seated ride (%s)", async (fixture) => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody(fixture);
     const car = requireArchetypeFixture(AutoMovieArchetypeCar.create({ kind: "sedan" }));
     const placement: IAutoMovieMotionHumanObject.IPlacement = {
       at: { x: 0, y: 0, z: 0 },
@@ -107,6 +109,18 @@ describe("humanTravelCarGetIn", () => {
     };
     const atRest = prepareHumanArmTrajectoryContext(body, ["right"])(problem);
     assert.equal(readHumanArmRestInside(atRest, problem), undefined);
+    const resolve = prepareResolveHumanPosture(body);
+    const bones = preparePoseBones(body, ["rightHand", "head"]);
+    const selected = entry.preparePosture!(["root", "trunk", "head", "rightArm"]);
+    const seated: number = entry.events.find((event) => event.name === "seated")!.time;
+    const middle: number = (seated + entry.end) / 2;
+    const expected = bones(resolve(entry.posture(middle)).pose);
+    for (const time of [entry.end, middle, seated, middle]) {
+      const direct = time === middle ? expected : bones(resolve(entry.posture(time)).pose);
+      const partial = bones(resolve(selected(time)).pose);
+      for (const index of [AutoMovieCoreBoneIndex.rightHand, AutoMovieCoreBoneIndex.head])
+        assert.ok(vclose(partial[index]!.worldPosition, direct[index]!.worldPosition, 1e-9));
+    }
   });
 
   test("ducks through the stock opening and leaves the reach key without a hand jump", async () => {
@@ -148,7 +162,7 @@ describe("humanTravelCarGetIn", () => {
       });
     }
 
-    enter(door.height);
+    assert.deepEqual(enter(door.height).errors, []);
     const refusal = enter(0.3).errors.find((error) => error.axis === "aperture");
     const feasible = refusal?.feasible;
     assert.ok(refusal?.axis === "aperture" &&

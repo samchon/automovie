@@ -255,6 +255,19 @@ export function HumanRideHands(
       AutoMovieCoreQuaternion.inverse(frame.rotation),
     );
   }
+  function inEntryFrame(
+    point: IAutoMovieVector3,
+    frame: IAutoMovieRigidTransform,
+    back: IAutoMovieQuaternion,
+  ): IAutoMovieVector3 {
+    return AutoMovieCoreVector3.add(
+      origin.position,
+      AutoMovieCoreQuaternion.rotateVector(
+        back,
+        AutoMovieCoreVector3.subtract(point, frame.position),
+      ),
+    );
+  }
   function wristPoints(
     grips: Grips,
     frame: IAutoMovieRigidTransform,
@@ -264,13 +277,7 @@ export function HumanRideHands(
     for (const side of holding) {
       const grip: IHumanRideHandsMaterialGrip | undefined = grips[side];
       if (grip === undefined) continue;
-      const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
-        origin.position,
-        AutoMovieCoreQuaternion.rotateVector(
-          back,
-          AutoMovieCoreVector3.subtract(grip.point, frame.position),
-        ),
-      );
+      const point: IAutoMovieVector3 = inEntryFrame(grip.point, frame, back);
       // The two-link reach ends at the wrist even on a non-working seat.
       points[side] = wrist(riding, {
         ...grip,
@@ -305,13 +312,7 @@ export function HumanRideHands(
               seatAt(heldAt, state());
             if (current?.rotation === undefined) return undefined;
             return {
-              position: AutoMovieCoreVector3.add(
-                origin.position,
-                AutoMovieCoreQuaternion.rotateVector(
-                  back,
-                  AutoMovieCoreVector3.subtract(current.point, frame.position),
-                ),
-              ),
+              position: inEntryFrame(current.point, frame, back),
               rotation: AutoMovieCoreQuaternion.multiply(back, current.rotation),
             };
           },
@@ -346,14 +347,11 @@ export function HumanRideHands(
       // On a sliding rowing seat, pitch the trunk back into finish layback
       // when the oar handles draw toward or behind the hips (Agius et al. 2023),
       // while keeping the pelvis rolled for hip flexion at the catch.
-      const points: WristPoints = wristPoints(grips, frame);
+      const back: IAutoMovieQuaternion = entryRotation(frame);
       const seatLocal: IAutoMovieVector3 =
         seatOffset === undefined
           ? { x: 0, y: 0, z: 0 }
-          : AutoMovieCoreQuaternion.rotateVector(
-              entryRotation(frame),
-              seatOffset,
-            );
+          : AutoMovieCoreQuaternion.rotateVector(back, seatOffset);
       const seatNow: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         AutoMovieCoreVector3.addScaled(bearing, station.shift, taken),
         seatLocal,
@@ -361,8 +359,11 @@ export function HumanRideHands(
       let aheadSum: number = 0;
       let aheadCount: number = 0;
       for (const side of holding) {
-        const pt: IAutoMovieVector3 | undefined = points[side];
-        if (pt === undefined) continue;
+        // Layback clears the actual shaft. Rolling the wrist about it must
+        // not translate the shaft relative to the sliding seat.
+        const grip: IHumanRideHandsMaterialGrip | undefined = grips[side];
+        if (grip === undefined) continue;
+        const pt: IAutoMovieVector3 = inEntryFrame(grip.point, frame, back);
         aheadSum += AutoMovieCoreVector3.dot(
           AutoMovieCoreVector3.subtract(pt, seatNow),
           rowerForward,

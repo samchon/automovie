@@ -36,6 +36,15 @@ test("scales the moving spans by the tempo and keeps the lead and final hold in 
   assert.ok(near(clock.end, 3.7));
 });
 
+test("reserves the anticipation interval without shifting the ball or its give", () => {
+  const clock = requireMotionValue(prepareCatchClock(2, 0.5, 2, "thrower", 0.15, "prepare"));
+  assert.ok(near(clock.time("reach"), 0.9));
+  assert.ok(near(clock.time("prepare"), 1.9));
+  assert.ok(near(clock.time("contact"), 2));
+  assert.ok(near(clock.time("secured"), 2.3));
+  assert.ok(near(clock.end, 3.7));
+});
+
 test("starts the reach at zero when the travel exceeds the time before contact", () => {
   const clock = requireMotionValue(prepareCatchClock(0.3, 1, 1, "thrower", 0.15));
   assert.equal(clock.time("reach"), 0);
