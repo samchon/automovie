@@ -4,8 +4,9 @@ import { COMPILED_CHAIN_SECTIONS } from "./COMPILED_CHAIN_SECTIONS";
 import type { ICompiledChainSection } from "./ICompiledChainSection";
 
 /**
- * Return the cached SoA representation of a valid view chain section, or `null`
- * for a faulted or empty section. Lazily compiles sections created outside `of`.
+ * Pack each arc's data on the section's first read.
+ *
+ * Faulted and empty sections have no readable arcs and return `null`.
  */
 export function compileChainSection(
   section: IAutoMovieViewChain.ISection,

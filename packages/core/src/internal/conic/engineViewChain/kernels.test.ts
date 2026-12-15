@@ -138,6 +138,18 @@ describe("engineViewChain D0/D1/D2 kernels", (): void => {
     }
 
     const outRing: Float64Array = new Float64Array(2 * n);
+    assert.equal(
+      ringPoints(section, phis, cosPhi.subarray(1), sinPhi, outRing),
+      false,
+    );
+    assert.equal(
+      ringPoints(section, phis, cosPhi, sinPhi.subarray(1), outRing),
+      false,
+    );
+    assert.equal(
+      ringPoints(section, phis, cosPhi, sinPhi, outRing.subarray(1)),
+      false,
+    );
     assert.equal(ringPoints(section, phis, cosPhi, sinPhi, outRing), true);
 
     const outSingle: Float64Array = new Float64Array(4);

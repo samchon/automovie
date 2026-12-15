@@ -101,6 +101,23 @@ export namespace AutoMovieCoreViewChain {
   }
 
   /**
+   * Write interleaved chart coordinates in millimetres for one ring.
+   *
+   * Supply phase angles in radians and their precomputed cosine and sine.
+   * Keep the output separate from the inputs. A faulted section, short buffer
+   * or missed ray returns false. Discard any partial output on failure.
+   */
+  export function ringPoints(
+    section: IAutoMovieViewChain.ISection,
+    phases: ArrayLike<number>,
+    cosines: ArrayLike<number>,
+    sines: ArrayLike<number>,
+    output: Float64Array,
+  ): boolean {
+    return implementation.ringPoints(section, phases, cosines, sines, output);
+  }
+
+  /**
    * The chain's radius at a phase.
    *
    * @param section A prepared chain.
