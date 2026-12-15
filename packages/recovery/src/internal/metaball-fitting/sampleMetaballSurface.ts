@@ -26,15 +26,17 @@ export function sampleMetaballSurface(
       stratum = end;
       if (!weight) continue;
     }
-    const inward: Point = V.scale(face.normal, -1);
+    const centroid: Point = face.centroid;
+    const normal: Point = face.normal;
+    const inward: Point = V.scale(normal, -1);
     const thickness: number = surface.ray(face, inward);
     if (!Number.isFinite(thickness)) throw new RangeError("Unresolved inward ray.");
-    const clearance: number = surface.ray(face, face.normal);
+    const clearance: number = surface.ray(face, normal);
     samples.push({
-      face, weight, thickness,
+      centroid, normal, weight, thickness,
       alignment: Math.min(1, tolerance / thickness),
-      inside: V.add(face.centroid, V.scale(inward, Math.min(tolerance, thickness / 2))),
-      outside: V.add(face.centroid, V.scale(face.normal, Math.min(tolerance, clearance / 2))),
+      inside: V.add(centroid, V.scale(inward, Math.min(tolerance, thickness / 2))),
+      outside: V.add(centroid, V.scale(normal, Math.min(tolerance, clearance / 2))),
     });
   }
   return samples;

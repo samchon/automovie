@@ -16,17 +16,17 @@ export function metaballResiduals(
   const field: AutoMovieCoreMetaball.IPrepared = AutoMovieCoreMetaball.prepare(model);
   const values: number[] = [];
   const surfaces: AutoMovieCoreMetaball.ISample[] = [];
-  for (const { face, inside, outside, alignment } of samples) {
-    const s: AutoMovieCoreMetaball.ISample = field.sample(face.centroid);
+  for (const { centroid, normal, inside, outside, alignment } of samples) {
+    const s: AutoMovieCoreMetaball.ISample = field.sample(centroid);
     const n: Point = s.normal ?? [0, 0, 0];
     surfaces.push(s);
     values.push(
       s.density - 1,
       Math.min(0, field.density(inside) - 1),
       Math.max(0, field.density(outside) - 1),
-      alignment * (n[0] - face.normal[0]),
-      alignment * (n[1] - face.normal[1]),
-      alignment * (n[2] - face.normal[2]),
+      alignment * (n[0] - normal[0]),
+      alignment * (n[1] - normal[1]),
+      alignment * (n[2] - normal[2]),
     );
   }
   return { values, surfaces };

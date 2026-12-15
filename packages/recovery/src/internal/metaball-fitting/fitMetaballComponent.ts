@@ -36,7 +36,7 @@ export function fitMetaballComponent(
     } : null;
   }
   function inward(probe: IMetaballProbe, fraction: number): Point {
-    return V.sub(probe.face.centroid, V.scale(probe.face.normal, probe.thickness * fraction));
+    return V.sub(probe.centroid, V.scale(probe.normal, probe.thickness * fraction));
   }
   const first: IAutoMovieMetaball.IBall | null =
     seed(surface.center) ?? seed(inward(samples[0]!, 0.5));
@@ -58,6 +58,7 @@ export function fitMetaballComponent(
     const score: number = objective(trial.values);
     if (!(score < loss)) return false;
     evaluation = trial;
+    summarize();
     failedInsertion = false;
     loss = score;
     field.balls = balls;
@@ -67,25 +68,18 @@ export function fitMetaballComponent(
   // Changing the damping affects the step, never these four seed candidates.
   let failedInsertion: boolean = false;
   let iterations: number = 0;
+  // Damping retries change the step, never the accepted probe residuals.
+  let missing: number = 0;
+  let worst: number = -1;
+  let deficit: number = 0;
   let coverage: number = 0;
   let rms: number = 0;
-  function finish(termination: Artifact.Termination): Artifact.IPart {
-    return {
-      id, field, termination, iterations, coverage, residual: rms,
-      diagnostics: termination === "tolerance" ? [] : [termination],
-    };
-  }
-  // A decade of damping per rejected sweep keeps even rank-deficient
-  // updates bounded. After four attempts grow the field or stop.
-  let rejected: number = 0;
-  let damping: number = 0.001;
-  let index: number = 0;
-  for (;;) {
+  function summarize(): void {
     const residuals: number[] = evaluation.values;
-    let missing: number = 0;
+    missing = 0;
     let sum: number = 0;
-    let worst: number = -1;
-    let deficit: number = 0;
+    worst = -1;
+    deficit = 0;
     for (const [i, probe] of samples.entries()) {
       const value: number = residuals[6 * i]!;
       sum += probe.weight * value * value;
@@ -98,6 +92,20 @@ export function fitMetaballComponent(
     }
     coverage = Math.max(0, 1 - missing);
     rms = Math.sqrt(sum);
+  }
+  summarize();
+  function finish(termination: Artifact.Termination): Artifact.IPart {
+    return {
+      id, field, termination, iterations, coverage, residual: rms,
+      diagnostics: termination === "tolerance" ? [] : [termination],
+    };
+  }
+  // A decade of damping per rejected sweep keeps even rank-deficient
+  // updates bounded. After four attempts grow the field or stop.
+  let rejected: number = 0;
+  let damping: number = 0.001;
+  let index: number = 0;
+  for (;;) {
     if (cancelled()) return finish("cancelled");
     if (missing === 0) return finish("tolerance");
     if (iterations >= policy.maxIterations) return finish("iteration-limit");

@@ -27,10 +27,10 @@ export function stepMetaballFit(
   }
   const inverse: number = 1 / ball.radius;
   for (const [i, probe] of samples.entries()) {
-    const points: Point[] = [probe.face.centroid, probe.inside, probe.outside];
-    for (const [k, point] of points.entries()) {
+    for (let k: number = 0; k < 3; ++k) {
       const residual: number = evaluation.values[6 * i + k]!;
       if (k !== 0 && residual === 0) continue;
+      const point: Point = k === 0 ? probe.centroid : k === 1 ? probe.inside : probe.outside;
       const u: Point = V.scale(V.sub(point, ball.center), inverse);
       const squared: number = V.dot(u, u);
       const q: number = 1 - squared;
