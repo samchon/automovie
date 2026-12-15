@@ -11,7 +11,7 @@ import type { ISdkInventory } from "./ISdkInventory.ts";
 import { sdkRelativePath as relativePath } from "./sdkRelativePath.ts";
 import { sdkSourceLocation as location } from "./sdkSourceLocation.ts";
 
-/** Compare declaration identities, including merged namespaces and renamed exports. */
+/** Compare symbol identities, including merged namespaces and renamed exports. */
 export function inspectSdk(
   project: Project,
   directory: string,

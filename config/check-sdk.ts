@@ -6,7 +6,7 @@ import { API, type Project, type Snapshot } from "typescript/unstable/sync";
 
 import type { ISdkInventory } from "./src/ISdkInventory.ts";
 import { crossPackageImports } from "./src/crossPackageImports.ts";
-import { inspectSdk } from "./src/sdkBoundary.ts";
+import { inspectSdk } from "./src/inspectSdk.ts";
 
 interface IManifest {
   name: string;

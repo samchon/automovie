@@ -6,7 +6,7 @@ import { describe, it } from "vitest";
 
 import type { ISdkInventory } from "./ISdkInventory";
 import { crossPackageImports } from "./crossPackageImports";
-import { inspectSdk } from "./sdkBoundary";
+import { inspectSdk } from "./inspectSdk";
 
 /** Exercise TypeScript binding and module resolution without writing a workspace. */
 function fixture(
