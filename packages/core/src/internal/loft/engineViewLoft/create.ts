@@ -26,6 +26,7 @@ import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineC
 import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
 import { AutoMovieCoreViewSection } from "../../../geometry/AutoMovieCoreViewSection";
 import { AutoMovieCoreViewSectionConic } from "../../../geometry/AutoMovieCoreViewSectionConic";
+import { ringPoints } from "../../conic/engineViewChain/ringPoints";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { continueSeamStations } from "../../seam-station/continueSeamStations";
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
@@ -451,6 +452,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         frame: st.frame,
         radius: (phi: number): number =>
           AutoMovieCoreViewChain.radius(st.chain, phi),
+        chain: st.chain,
         view: undefined,
       }),
     ),
@@ -458,6 +460,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   const phis: Float64Array = new Float64Array(N);
   const cosPhi: Float64Array = new Float64Array(N);
   const sinPhi: Float64Array = new Float64Array(N);
+  const outUV: Float64Array = new Float64Array(2 * N);
   const points: [number, number][] = new Array<[number, number]>(N);
   for (let m: number = 0; m < N; ++m) {
     const phi: number = (2 * Math.PI * m) / N;
@@ -468,11 +471,24 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   }
   const layers: IAutoMovieLoftChain.ILayer[] = [];
   for (const row of rows) {
-    for (let m: number = 0; m < N; ++m) {
-      const r: number = row.radius(phis[m]!);
-      const pt: [number, number] = points[m]!;
-      pt[0] = r * cosPhi[m]!;
-      pt[1] = r * sinPhi[m]!;
+    if (
+      row.chain !== undefined &&
+      ringPoints(row.chain, phis, cosPhi, sinPhi, outUV)
+    ) {
+      for (let m: number = 0; m < N; ++m) {
+        const off: number = 2 * m;
+        const r: number = Math.hypot(outUV[off]!, outUV[off + 1]!);
+        const pt: [number, number] = points[m]!;
+        pt[0] = r * cosPhi[m]!;
+        pt[1] = r * sinPhi[m]!;
+      }
+    } else {
+      for (let m: number = 0; m < N; ++m) {
+        const r: number = row.radius(phis[m]!);
+        const pt: [number, number] = points[m]!;
+        pt[0] = r * cosPhi[m]!;
+        pt[1] = r * sinPhi[m]!;
+      }
     }
     const coefficients: number[] =
       AutoMovieCoreSplineCurve.interpolate(points);

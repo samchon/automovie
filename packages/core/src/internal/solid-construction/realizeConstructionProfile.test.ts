@@ -222,6 +222,7 @@ describe("realizeConstruction opt-in profiling", (): void => {
       measured.mesh.indices.length / 3,
     );
 
+    assert.equal(profile.phases["merge.atlas"]?.calls, 1);
     assert.ok(profile.phases["merge.seeds"] !== undefined);
     assert.ok(profile.phases["merge.rail"] !== undefined);
     assert.ok(profile.phases["merge.normals"] !== undefined);
@@ -278,6 +279,7 @@ describe("realizeConstruction opt-in profiling", (): void => {
     assert.equal(diffProfile.families["post"]!.loftsCreated, 1);
     assert.equal(diffProfile.counters.meshFacesDrawn, 0);
     assert.equal(diffProfile.counters.verticesTotal, 0);
+    assert.equal(diffProfile.phases["diff.atlas"]?.calls, 1);
     assert.ok(diffProfile.phases["diff.seeds"] !== undefined);
     assert.ok(diffProfile.phases["diff.rail"] !== undefined);
     assert.equal(diffProfile.phases["merge.rail"], undefined);

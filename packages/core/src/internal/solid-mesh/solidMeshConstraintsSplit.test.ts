@@ -63,4 +63,79 @@ describe("solidMeshConstraintsSplit", () => {
       "subconstraints 0 and 1 cross without a supplied shared vertex",
     );
   });
+
+  test("scales subconstraint splitting linearly across unrelated distant segments", (): void => {
+    function measureSplitGets(segmentCount: number): {
+      readonly gets: number;
+      readonly edgeCount: number;
+    } {
+      const backing: Map<number, AutoMovieVector2Tuple> = new Map();
+      const constraints: { a: number; b: number; turn: number }[] = [];
+      for (let i: number = 0; i < segmentCount; ++i) {
+        const aId: number = i * 2;
+        const bId: number = i * 2 + 1;
+        const baseU: number = i * 3;
+        backing.set(aId, [baseU, 0.25]);
+        backing.set(bId, [baseU + 1, 1.25]);
+        constraints.push({ a: aId, b: bId, turn: 0 });
+      }
+      let gets: number = 0;
+      const counting: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>> = {
+        get size(): number {
+          return backing.size;
+        },
+        get(key: number): Readonly<AutoMovieVector2Tuple> | undefined {
+          gets += 1;
+          return backing.get(key);
+        },
+        has(key: number): boolean {
+          return backing.has(key);
+        },
+        forEach(
+          callbackfn: (
+            value: Readonly<AutoMovieVector2Tuple>,
+            key: number,
+            map: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
+          ) => void,
+        ): void {
+          backing.forEach(
+            (value: AutoMovieVector2Tuple, key: number): void =>
+              callbackfn(value, key, counting),
+          );
+        },
+        entries(): MapIterator<[number, Readonly<AutoMovieVector2Tuple>]> {
+          return backing.entries();
+        },
+        keys(): MapIterator<number> {
+          return backing.keys();
+        },
+        values(): MapIterator<Readonly<AutoMovieVector2Tuple>> {
+          return backing.values();
+        },
+        [Symbol.iterator](): MapIterator<
+          [number, Readonly<AutoMovieVector2Tuple>]
+        > {
+          return backing[Symbol.iterator]();
+        },
+      };
+      const result: ReturnType<typeof solidMeshConstraintsSplit> =
+        solidMeshConstraintsSplit(counting, constraints, period);
+      assert(
+        result.success,
+        result.success ? undefined : readGeometryFailureReason(result),
+      );
+      return { gets, edgeCount: result.value.length };
+    }
+
+    const small: { readonly gets: number; readonly edgeCount: number } =
+      measureSplitGets(40);
+    const large: { readonly gets: number; readonly edgeCount: number } =
+      measureSplitGets(160);
+    assert.equal(small.edgeCount, 40);
+    assert.equal(large.edgeCount, 160);
+    // Exact linear map lookups: 2 gets per segment + 2 gets per prepared edge.
+    assert.equal(small.gets, 40 * 4);
+    assert.equal(large.gets, 160 * 4);
+    assert.ok(large.gets / small.gets <= 4.5);
+  });
 });

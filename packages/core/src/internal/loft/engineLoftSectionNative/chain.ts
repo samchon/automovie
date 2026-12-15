@@ -7,8 +7,8 @@ import type {
 
 import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { controls0 } from "./controls0";
 import { declares } from "./declares";
-import { valued } from "./valued";
 
 /**
  * Build the numeric chain section of a view source.
@@ -20,11 +20,11 @@ export function chain(
 ): IAutoMovieResult<IAutoMovieViewChain.ISection, IAutoMovieGeometryError, null> {
   if (!declares(inputs))
     return refuseGeometry("surface", "the source declares no touch offset or split; it is a four-quarter section");
-  const input: IAutoMovieResult<IAutoMovieViewChain.IFieldInput, IAutoMovieGeometryError, null> =
-    valued(inputs);
+  const input: IAutoMovieResult<IAutoMovieViewChain.IInput, IAutoMovieGeometryError, null> =
+    controls0(inputs);
   if (!input.success) return input;
   const prepared: IAutoMovieViewChain.ISection = AutoMovieCoreViewChain.of(
-    AutoMovieCoreViewChain.primal(input.value),
+    input.value,
   );
   return prepared.fault === null
     ? { ...input, value: prepared }

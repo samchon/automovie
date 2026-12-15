@@ -8,8 +8,9 @@ import type {
 } from "@automovie/interface";
 
 
-import { prepareSolidMeshProbeIndex } from "./prepareSolidMeshProbeIndex";
+import { solidMeshPlanComponents } from "../solid-mesh/solidMeshPlanComponents";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
+import { prepareSolidMeshProbeIndex } from "./prepareSolidMeshProbeIndex";
 import { probeSolidMesh } from "./probeSolidMesh";
 
 describe("probeSolidMesh", () => {
@@ -119,5 +120,95 @@ describe("probeSolidMesh", () => {
       index,
     );
     assert.deepEqual(indexed, raw);
+  });
+
+  test("scales solidMeshPlanComponents vertex lookups linearly with walk count instead of O(W * E)", (): void => {
+    function measurePlanGets(cellCount: number): {
+      readonly gets: number;
+      readonly components: number;
+    } {
+      const backing: Map<number, AutoMovieVector2Tuple> = new Map();
+      const edges: IAutoMovieSolidMeshConstraints.ISegment[] = [];
+      for (let i: number = 0; i < cellCount; ++i) {
+        const baseId: number = i * 4;
+        const u0: number = i * 2;
+        const u1: number = u0 + 1;
+        backing.set(baseId, [u0, 0]);
+        backing.set(baseId + 1, [u1, 0]);
+        backing.set(baseId + 2, [u1, 1]);
+        backing.set(baseId + 3, [u0, 1]);
+        edges.push(
+          { a: baseId, b: baseId + 1, turn: 0 },
+          { a: baseId + 1, b: baseId + 2, turn: 0 },
+          { a: baseId + 2, b: baseId + 3, turn: 0 },
+          { a: baseId + 3, b: baseId, turn: 0 },
+        );
+      }
+      let gets: number = 0;
+      const counting: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>> = {
+        get size(): number {
+          return backing.size;
+        },
+        get(key: number): Readonly<AutoMovieVector2Tuple> | undefined {
+          gets += 1;
+          return backing.get(key);
+        },
+        has(key: number): boolean {
+          return backing.has(key);
+        },
+        forEach(
+          callbackfn: (
+            value: Readonly<AutoMovieVector2Tuple>,
+            key: number,
+            map: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
+          ) => void,
+        ): void {
+          backing.forEach(
+            (value: AutoMovieVector2Tuple, key: number): void =>
+              callbackfn(value, key, counting),
+          );
+        },
+        entries(): MapIterator<[number, Readonly<AutoMovieVector2Tuple>]> {
+          return backing.entries();
+        },
+        keys(): MapIterator<number> {
+          return backing.keys();
+        },
+        values(): MapIterator<Readonly<AutoMovieVector2Tuple>> {
+          return backing.values();
+        },
+        [Symbol.iterator](): MapIterator<
+          [number, Readonly<AutoMovieVector2Tuple>]
+        > {
+          return backing[Symbol.iterator]();
+        },
+      };
+      const result: ReturnType<typeof solidMeshPlanComponents> =
+        solidMeshPlanComponents(
+          counting,
+          edges,
+          (): boolean => true,
+          undefined,
+        );
+      if (!result.success) assert.fail(readGeometryFailureReason(result));
+      return { gets, components: result.value.length };
+    }
+
+    const small: { readonly gets: number; readonly components: number } =
+      measurePlanGets(16);
+    const large: { readonly gets: number; readonly components: number } =
+      measurePlanGets(64);
+    assert.equal(small.components, 16);
+    assert.equal(large.components, 64);
+    // Unindexed O(W * E) probing performs ~24 * N^2 map lookups (~98k at N=64,
+    // 16x growth from N=16). With ISolidMeshProbeIndex, map lookups scale ~4x.
+    assert.ok(
+      large.gets <= 30 * (64 * 4),
+      `expected linear probe vertex lookups, got ${large.gets}`,
+    );
+    assert.ok(
+      large.gets / small.gets < 6.5,
+      `expected sub-quadratic scaling ratio < 6.5, got ${large.gets / small.gets}`,
+    );
   });
 });

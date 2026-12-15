@@ -4,7 +4,11 @@ import type { AutoMovieVector2Tuple, IAutoMovieSolidMeshIncidence } from "@autom
 
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
+import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundaryCorner";
 import { triangulateSolidBoundary } from "./triangulateSolidBoundary";
+import { triangulateSolidBoundaryEar } from "./triangulateSolidBoundaryEar";
+import { triangulateSolidBoundaryIdentity } from "./triangulateSolidBoundaryIdentity";
+import { triangulateSolidBoundaryPrecedes } from "./triangulateSolidBoundaryPrecedes";
 
 const PERIOD: number = 8;
 
@@ -120,6 +124,146 @@ describe("triangulateSolidBoundary", () => {
       polygonTwiceArea += p[0] * q[1] - q[0] * p[1];
     }
     assert.ok(Math.abs(twiceArea - polygonTwiceArea) < 1e-10);
+  });
+
+  test("matches brute-force minimum-arc ear clipping identically and performs exactly N vertex map reads", (): void => {
+    const n: number = 24;
+    const backing: Map<number, AutoMovieVector2Tuple> = new Map();
+    const walkVertices: number[] = [];
+    const walkLifts: number[] = [];
+    // Construct a 24-vertex sawtooth concave ring with alternating inner/outer radii.
+    for (let k: number = 0; k < n; ++k) {
+      const angle: number = (2 * Math.PI * k) / n;
+      const r: number = k % 2 === 0 ? 4.0 : 2.3 + 0.25 * Math.sin(3 * angle);
+      backing.set(k, [r * Math.cos(angle), r * Math.sin(angle)]);
+      walkVertices.push(k);
+      walkLifts.push(0);
+    }
+    let gets: number = 0;
+    const counting: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>> = {
+      get size(): number {
+        return backing.size;
+      },
+      get(key: number): Readonly<AutoMovieVector2Tuple> | undefined {
+        gets += 1;
+        return backing.get(key);
+      },
+      has(key: number): boolean {
+        return backing.has(key);
+      },
+      forEach(
+        callbackfn: (
+          value: Readonly<AutoMovieVector2Tuple>,
+          key: number,
+          map: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
+        ) => void,
+      ): void {
+        backing.forEach(
+          (value: AutoMovieVector2Tuple, key: number): void =>
+            callbackfn(value, key, counting),
+        );
+      },
+      entries(): MapIterator<[number, Readonly<AutoMovieVector2Tuple>]> {
+        return backing.entries();
+      },
+      keys(): MapIterator<number> {
+        return backing.keys();
+      },
+      values(): MapIterator<Readonly<AutoMovieVector2Tuple>> {
+        return backing.values();
+      },
+      [Symbol.iterator](): MapIterator<
+        [number, Readonly<AutoMovieVector2Tuple>]
+      > {
+        return backing[Symbol.iterator]();
+      },
+    };
+    const walk: IAutoMovieSolidMeshIncidence.IWalk = {
+      vertices: walkVertices,
+      lifts: walkLifts,
+      winding: 0,
+    };
+    const occupied: Set<string> = new Set(["0/2", "4/6"]);
+    const fastTriangles: readonly {
+      readonly vertices: readonly number[];
+      readonly lifts: readonly number[];
+    }[] = requireGeometryValue(
+      triangulateSolidBoundary(counting, walk, undefined, false, occupied),
+    );
+    assert.equal(gets, n);
+
+    // Brute-force reference using triangulateSolidBoundaryEar in original order.
+    const corners: ITriangulateSolidBoundaryCorner[] = walkVertices.map(
+      (id: number): ITriangulateSolidBoundaryCorner => {
+        const pt: AutoMovieVector2Tuple = backing.get(id)!;
+        return { id, lift: 0, point: pt, original: pt };
+      },
+    );
+    const working: number[] = corners.map(
+      (_c: ITriangulateSolidBoundaryCorner, idx: number): number => idx,
+    );
+    const links: Map<string, number> = new Map();
+    for (let k: number = 0; k < n; ++k) {
+      const [key, turn]: [string, number] = triangulateSolidBoundaryIdentity(
+        corners[k]!,
+        corners[(k + 1) % n]!,
+      );
+      links.set(key, turn);
+    }
+    const refTriangles: { vertices: [number, number, number]; lifts: [number, number, number] }[] = [];
+    while (working.length >= 3) {
+      let at: number = -1;
+      let bestArc: number = Infinity;
+      let bestId: number = Infinity;
+      let bestLift: number = Infinity;
+      for (let idx: number = 0; idx < working.length; ++idx) {
+        const b: ITriangulateSolidBoundaryCorner = corners[working[idx]!]!;
+        const gap: number = Math.abs(
+          working[(idx + working.length - 1) % working.length]! -
+            working[(idx + 1) % working.length]!,
+        );
+        const arc: number = Math.min(gap, n - gap);
+        if (
+          (at >= 0 &&
+            !triangulateSolidBoundaryPrecedes(arc, b, bestArc, bestId, bestLift)) ||
+          !triangulateSolidBoundaryEar(
+            corners,
+            working,
+            idx,
+            undefined,
+            links,
+            false,
+            Infinity,
+            occupied,
+          )
+        )
+          continue;
+        at = idx;
+        bestArc = arc;
+        bestId = b.id;
+        bestLift = b.lift;
+      }
+      assert.ok(at >= 0);
+      const a: ITriangulateSolidBoundaryCorner =
+        corners[working[(at + working.length - 1) % working.length]!]!;
+      const b: ITriangulateSolidBoundaryCorner = corners[working[at]!]!;
+      const c: ITriangulateSolidBoundaryCorner =
+        corners[working[(at + 1) % working.length]!]!;
+      refTriangles.push({ vertices: [a.id, b.id, c.id], lifts: [0, 0, 0] });
+      for (const edge of [
+        [a, b],
+        [b, c],
+        [c, a],
+      ]) {
+        const [key, turn]: [string, number] = triangulateSolidBoundaryIdentity(
+          edge[0]!,
+          edge[1]!,
+        );
+        links.set(key, turn);
+      }
+      working.splice(at, 1);
+    }
+    assert.deepEqual(fastTriangles, refTriangles);
   });
 });
 

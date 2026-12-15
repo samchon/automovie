@@ -11,11 +11,13 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidSurface,
+  IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieCoreLoftChain } from "../../../geometry/AutoMovieCoreLoftChain";
 import { AutoMovieCoreSolidMeshWrite } from "../../../geometry/AutoMovieCoreSolidMeshWrite";
 import { AutoMovieCoreViewAxis } from "../../../geometry/AutoMovieCoreViewAxis";
 import { AutoMovieCoreViewLoft } from "../../../geometry/AutoMovieCoreViewLoft";
@@ -482,5 +484,69 @@ describe("engineLoftJet sampler1 and gridSolidMesh parity", (): void => {
         expectedReason,
       );
     }
+  });
+
+  test("AutoMovieCoreLoftChain.ring samples 48 phases on D0 with exactly 1 axis.at and 0 axis.jet calls", (): void => {
+    const stations: number[] = [0, 50, 100];
+    const outlineOf = (tag: string, value: number): {
+      knots: { site: string; station: number; value: number }[];
+    } => ({
+      knots: stations.map(
+        (
+          station: number,
+          i: number,
+        ): { site: string; station: number; value: number } => ({
+          site: `${tag}.${i}`,
+          station,
+          value,
+        }),
+      ),
+    });
+    const baseAxis: IAutoMovieViewAxis.IAxis = AutoMovieCoreViewAxis.straight(
+      [0, 0, 0],
+      [0, 1, 0],
+      [1, 0, 0],
+    );
+    let atCalls: number = 0;
+    let jetCalls: number = 0;
+    const countedAxis: IAutoMovieViewAxis.IAxis = {
+      at(station: number): ReturnType<typeof baseAxis.at> {
+        atCalls += 1;
+        return baseAxis.at(station);
+      },
+      jet(
+        station: number,
+        parameter?: Parameters<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>>[1],
+      ): IAutoMovieViewAxisJet.IJet | null {
+        jetCalls += 1;
+        return baseAxis.jet!(station, parameter);
+      },
+    };
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create({
+      name: "ring.workcount",
+      axis: countedAxis,
+      stations,
+      front: { positive: outlineOf("fp", 12), negative: outlineOf("fn", -12) },
+      side: { positive: outlineOf("sp", 10), negative: outlineOf("sn", -10) },
+      fullness: {
+        kind: "shoulder",
+        shoulder: outlineOf("s", AutoMovieCoreViewSection.ELLIPSE),
+      },
+      order: 12,
+      samples: 24,
+    });
+    assert.ok(loft.chain !== null);
+    const phases: number[] = Array.from(
+      { length: 48 },
+      (_: unknown, k: number): number => (2 * Math.PI * k) / 48,
+    );
+    atCalls = 0;
+    jetCalls = 0;
+    const ring: AutoMovieVector3Tuple[] = requireGeometryValue(
+      AutoMovieCoreLoftChain.ring(loft.chain, 35, phases),
+    );
+    assert.equal(ring.length, 48);
+    assert.equal(atCalls, 1);
+    assert.equal(jetCalls, 0);
   });
 });

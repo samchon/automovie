@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftChain, IAutoMovieViewLoft, IAutoMovieViewPart } from "@automovie/interface";
+import type {
+  IAutoMovieLoftChain,
+  IAutoMovieViewAxis,
+  IAutoMovieViewLoft,
+  IAutoMovieViewPart,
+} from "@automovie/interface";
 
+import { AutoMovieCoreSplineCurve } from "../../../geometry/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreViewChain } from "../../../geometry/AutoMovieCoreViewChain";
 import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { CONTINUITY } from "./CONTINUITY";
 import { create } from "./create";
@@ -88,6 +95,73 @@ describe("create", () => {
       assert.deepEqual(contracts(result), ["ring phases"]);
       // The diagnosed sections stay for inspection.
       assert.equal(result.sections.length, 3);
+    }
+  });
+
+  test("calls axis.at once per station and matches scalar AutoMovieCoreViewChain.radius bitwise on split-quarter lofts", (): void => {
+    let atCalls: number = 0;
+    const countedAxis: IAutoMovieViewAxis.IAxis = {
+      at(station: number): ReturnType<IAutoMovieViewAxis.IAxis["at"]> {
+        atCalls += 1;
+        return part.axis.at(station);
+      },
+      ...(part.axis.jet === undefined
+        ? {}
+        : {
+            jet: part.axis.jet,
+          }),
+    };
+    const stations: readonly number[] = part.stations;
+    const makeConst = (tag: string, value: number): IAutoMovieViewPart.IOutline => ({
+      knots: stations.map(
+        (station: number, i: number): IAutoMovieViewPart.IKnot => ({
+          site: `${tag}.${i}`,
+          station,
+          value,
+        }),
+      ),
+    });
+    const splitPart: IAutoMovieViewPart = {
+      ...part,
+      axis: countedAxis,
+      order: 16,
+      fullness: {
+        kind: "top",
+        shoulders: [
+          makeConst("sh0", 0.55),
+          makeConst("sh1", 0.52),
+          makeConst("sh2", 0.54),
+          makeConst("sh3", 0.53),
+        ],
+        touch: [
+          makeConst("t0", 0.08),
+          makeConst("t1", -0.05),
+          makeConst("t2", 0.04),
+          makeConst("t3", -0.06),
+        ],
+      },
+    };
+    const loft: IAutoMovieViewLoft.IResult = create(splitPart);
+    assert.deepEqual(loft.diagnostics, []);
+    assert.ok(loft.chain !== null);
+    assert.equal(atCalls, stations.length);
+    assert.equal(loft.chains.length, stations.length);
+    for (let sIdx: number = 0; sIdx < loft.chains.length; ++sIdx) {
+      const st: IAutoMovieViewLoft.IChainStation = loft.chains[sIdx]!;
+      const expectedPts: [number, number][] = Array.from(
+        { length: splitPart.order },
+        (_: unknown, m: number): [number, number] => {
+          const phi: number = (2 * Math.PI * m) / splitPart.order;
+          const r: number = AutoMovieCoreViewChain.radius(st.chain, phi);
+          return [r * Math.cos(phi), r * Math.sin(phi)];
+        },
+      );
+      const expectedCoeffs: number[] =
+        AutoMovieCoreSplineCurve.interpolate(expectedPts);
+      const actualCoeffs: readonly number[] = loft.chain.layers[sIdx]!.coefficients;
+      assert.equal(actualCoeffs.length, expectedCoeffs.length);
+      for (let k: number = 0; k < expectedCoeffs.length; ++k)
+        assert.ok(Object.is(actualCoeffs[k], expectedCoeffs[k]));
     }
   });
 });

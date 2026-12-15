@@ -120,4 +120,32 @@ describe("fitHermiteField", (): void => {
       null,
     );
   });
+
+  it("reads centres and normals in a single quadratic assembly pass with exact access counts", (): void => {
+    const m: number = 12;
+    const rawCentres: number[] = centres.slice(0, m * 3);
+    const rawNormals: number[] = normals.slice(0, m * 3);
+    let centreReads: number = 0;
+    let normalReads: number = 0;
+    const countingCentres: ArrayLike<number> = new Proxy<number[]>(rawCentres, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) centreReads += 1;
+        return Reflect.get(target, prop);
+      },
+    });
+    const countingNormals: ArrayLike<number> = new Proxy<number[]>(rawNormals, {
+      get(target: number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) normalReads += 1;
+        return Reflect.get(target, prop);
+      },
+    });
+    const fitted: IHermiteField | null = fitHermiteField(
+      countingCentres,
+      countingNormals,
+    );
+    assert.ok(fitted !== null);
+    // Exact read count: outer loop reads 3*m, inner loop reads 3*m*m, final Float64Array.from reads 3*m.
+    assert.equal(centreReads, 3 * m + 3 * m * m + 3 * m);
+    assert.equal(normalReads, 3 * m);
+  });
 });
