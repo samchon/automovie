@@ -29,6 +29,8 @@ import type { IStages } from "./prepare-human-grasp-search/IStages";
 import type { IStroke } from "./prepare-human-grasp-search/IStroke";
 import { orderCarryGrasps } from "./prepare-human-grasp-search/orderCarryGrasps";
 import { prepareFit } from "./prepare-human-grasp-search/prepareFit";
+import type { GraspStance } from "./prepare-human-grasp-search/GraspStance";
+import { prepareGraspStance } from "./prepare-human-grasp-search/prepareGraspStance";
 import { rankFixedGrasps } from "./prepare-human-grasp-search/rankFixedGrasps";
 import { reached } from "./prepare-human-grasp-search/reached";
 
@@ -80,13 +82,16 @@ export function prepareHumanGraspSearch(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   fixedPosture: boolean = false,
+  stances?: ReadonlyMap<IAutoMovieMotionHumanPosture, () => GraspStance>,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   bend: IAutoMovieVector3,
   reusePlacements?: boolean,
 ) => IQuery {
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const fit: ReturnType<typeof prepareFit> = prepareFit(body, side);
+  const evaluate: ReturnType<typeof prepareFit> = prepareFit(body, side);
+  const prepareStance: ReturnType<typeof prepareGraspStance> | undefined =
+    fixedPosture && stances === undefined ? prepareGraspStance(body) : undefined;
   const referenceOf: ReturnType<typeof prepareHumanLimbReference> =
     prepareHumanLimbReference(limb);
   return (
@@ -94,6 +99,23 @@ export function prepareHumanGraspSearch(
     bend: IAutoMovieVector3,
     reusePlacements: boolean = false,
   ): IQuery => {
+    // A moving course may share its explicit immutable support keys. Other
+    // stroke callbacks can change posture between successive candidates.
+    let stance: GraspStance | undefined;
+    function fit(
+      key: IAutoMovieMotionHumanGrasp.IKey,
+      reference: IAutoMovieHumanLimbReference | undefined,
+      full: boolean,
+      handJudge?: boolean,
+    ): IFitted {
+      let fixed: GraspStance | undefined;
+      if (key.posture.rotation === undefined && key.posture.digits === undefined) {
+        if (prepareStance !== undefined && key.posture === posture)
+          fixed = (stance ??= prepareStance(posture));
+        else fixed = stances?.get(key.posture)?.();
+      }
+      return evaluate(key, reference, full, handJudge, fixed);
+    }
     // Only overlapping immutable lists at this exact posture and elbow share
     // the initial fit and its fixed lift. Demands and winners stay per query.
     const fits: WeakMap<IHumanGraspPlacement, ICandidate> | undefined =

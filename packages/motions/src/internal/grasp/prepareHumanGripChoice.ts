@@ -206,7 +206,7 @@ export function prepareHumanGripChoice(
             ),
         };
   const search: ReturnType<ReturnType<typeof prepareHumanGraspSearch>> =
-    prepareHumanGraspSearch(body, side, true)(posture, bend, required === undefined);
+    prepareHumanGraspSearch(body, side, true, props.stances)(posture, bend, required === undefined);
   const rides: readonly IAutoMovieRigidTransform[] = props.rides ?? [];
   // Each later placement the prop rides to, as the frame its wrist is placed in.
   const riders: readonly ((

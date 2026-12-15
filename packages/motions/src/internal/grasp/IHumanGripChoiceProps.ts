@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { GraspStance } from "../body-kinematics/prepare-human-grasp-search/GraspStance";
 import type { IStroke } from "../body-kinematics/prepare-human-grasp-search/IStroke";
 
 /**
@@ -32,6 +33,8 @@ export interface IHumanGripChoiceProps {
   shoulders?: readonly IAutoMovieVector3[];
   /** Later poses of a moving support, including the body that follows it. */
   course?: IStroke;
+  /** Fixed support poses shared across all wrist turns of this course. */
+  stances?: ReadonlyMap<IAutoMovieMotionHumanPosture, () => GraspStance>;
   /** The next action's material poses for the hand taking custody. */
   demands?: IAutoMovieMotionHumanActionContext.Demands;
   /**

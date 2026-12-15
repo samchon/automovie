@@ -18,6 +18,7 @@ import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
 import type { IFitted } from "./IFitted";
 import { angle } from "./angle";
 import { departureOf } from "./departureOf";
+import type { GraspStance } from "./GraspStance";
 
 /**
  * Fit one key, admitting all digit goals when the full pose is requested.
@@ -32,6 +33,7 @@ export function prepareFit(
   reference: IAutoMovieHumanLimbReference | undefined,
   full: boolean,
   handJudge?: boolean,
+  stance?: GraspStance,
 ) => IFitted {
   const left: boolean = side === "left";
   const upperBone: AutoMovieHumanoidBone = left
@@ -79,6 +81,7 @@ export function prepareFit(
     reference: IAutoMovieHumanLimbReference | undefined,
     full: boolean,
     handJudge: boolean = false,
+    stance?: GraspStance,
   ): IFitted => {
     // A key another action asks is fitted as that action fits its pose:
     // its own goal, on its own arm solution, not the grasp's.
@@ -95,14 +98,15 @@ export function prepareFit(
       }),
       ...(anchored === undefined ? {} : { reference: anchored }),
     };
-    const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = (
-      partial && key.posture.digits !== undefined ? resolveChain : resolveBody
-    )({
-      ...key.posture,
-      limbs: left
-        ? { ...key.posture.limbs, leftArm: goal }
-        : { ...key.posture.limbs, rightArm: goal },
-    });
+    const limbs: typeof key.posture.limbs = left
+      ? { ...key.posture.limbs, leftArm: goal }
+      : { ...key.posture.limbs, rightArm: goal };
+    const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
+      stance !== undefined
+        ? stance(limbs)
+        : (partial && key.posture.digits !== undefined ? resolveChain : resolveBody)(
+            { ...key.posture, limbs },
+          );
     const pose: IAutoMoviePose = resolved.pose;
     const bones: IAutoMovieResolvedBones = arm
       ? readArm(pose)

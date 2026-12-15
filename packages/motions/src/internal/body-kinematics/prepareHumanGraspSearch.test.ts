@@ -22,6 +22,37 @@ import type { IQuery } from "./prepare-human-grasp-search/IQuery";
 import type { IStages } from "./prepare-human-grasp-search/IStages";
 import { prepareHumanGraspSearch } from "./prepareHumanGraspSearch";
 
+test("assemble one walked stance across grasp turns and a lift", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const posture: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+  const { bones }: motionActionContext.IDisplay = motionActionContext.prepareDisplay(body)(posture);
+  const hand: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.rightHand]!;
+  const bend: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightLowerArm]!.worldPosition;
+  const wrist: IAutoMovieMotionHumanHand.IWrist = {
+    point: hand.worldPosition, rotation: hand.worldRotation,
+  };
+  const placements: IHumanGraspPlacement[] = [
+    graspPlacement(-30, 0, wrist),
+    graspPlacement(30, 0, wrist),
+  ];
+  let reads: number = 0;
+  const fixed: IAutoMovieMotionHumanPosture = {
+    ...posture,
+    joints: {
+      ...posture.joints,
+      get head(): readonly [number, number, number] {
+        ++reads;
+        return [0, 0, 0];
+      },
+    },
+  };
+  const search: IQuery = prepareHumanGraspSearch(body, "right", true)(fixed, bend);
+  const result: GraspReach = search(placements, [], undefined, [],
+    { bound: 1, measure: (): number => 2 }, undefined, { lift: () => wrist });
+  assert.equal(result.keys.length, 2);
+  assert.equal(reads, 1);
+});
+
 /**
  * Overlapping turn lists may reuse only the initial fit for one posture.
  *

@@ -30,6 +30,8 @@ import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import type { GraspStance } from "../body-kinematics/prepare-human-grasp-search/GraspStance";
+import { prepareGraspStance } from "../body-kinematics/prepare-human-grasp-search/prepareGraspStance";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
@@ -309,6 +311,14 @@ export function prepareCustodyPush<Instant extends string>(
     prop: (): IAutoMovieMotionHumanPropReader => stopped,
   };
   const hands: IAutoMovieMotionHumanPreparedPart[] = [];
+  // Both hands rank against the same direct pose and planted feet. Prepare
+  // each support only if some candidate reaches that key of the course.
+  const supportAt: ReturnType<typeof prepareGraspStance> = prepareGraspStance(context.body);
+  const stances: Map<IAutoMovieMotionHumanPosture, () => GraspStance> = new Map();
+  for (const { posture, pose } of keys) {
+    let stance: GraspStance | undefined;
+    stances.set(posture, (): GraspStance => (stance ??= supportAt(posture, pose)));
+  }
   // A wrist that reaches the opening bar can run out of rotation as the
   // walker turns. Carry each candidate in bar coordinates through the same
   // keys as the track, keeping each key's actual trunk and planted feet.
@@ -373,6 +383,7 @@ export function prepareCustodyPush<Instant extends string>(
         side,
         posture: openingKey.posture,
         openingBend: hangBend,
+        stances,
         ...(course.length === 0 ? {} : { course: follow }),
         ...(handle.length === undefined
           ? {}
