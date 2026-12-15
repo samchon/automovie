@@ -7,6 +7,28 @@ const EXPECTED_CONSTRUCTION_STAGES: readonly string[] = [
   "mouthPieces",
 ];
 
+const EXPECTED_SKIN_STAGES: readonly string[] = [
+  "weights",
+  "weld",
+  "bodyTransfer",
+  "bodyWeights",
+  "faceBinding",
+  "lining",
+  "faceUnits",
+  "model",
+  "encode",
+];
+
+const EXPECTED_ENCODE_SUB_STAGES: readonly string[] = [
+  "planAndJson",
+  "writeTensors",
+  "digest",
+];
+
+const ARCHIVE_PREFIX_BYTES: number = 8;
+
+const ARCHIVE_TRAILER_BYTES: number = 32;
+
 const CONSTRUCTION_COUNTERS: readonly string[] = [
   "resolverReads",
   "resolverHits",
@@ -91,17 +113,21 @@ const REALIZATION_COUNTERS: readonly string[] = [
 ];
 
 /**
- * Inspect captured `construction.profile` and `realization.profile` records for
- * missing payloads, omitted stages, or dropped counter keys so silent
- * telemetry loss is surfaced immediately in diagnostic output (#5146).
+ * Inspect captured `construction.profile`, `realization.profile`, and
+ * `skin.profile` records for missing payloads, omitted stages, dropped counter
+ * keys, or archive-encode byte mismatches so silent telemetry loss is surfaced
+ * immediately in diagnostic output (#5146, #5148, #5151).
  */
 export function inspectHumanPreparationProfiles(
   constructionProfile: unknown,
   realizationProfile: unknown,
+  skinProfile: unknown,
+  expectedArchiveBytes?: number | null,
 ): IHumanPreparationProfileDiagnostics {
   const missing: string[] = [];
   const constructionPresent: boolean = isPlainRecord(constructionProfile);
   const realizationPresent: boolean = isPlainRecord(realizationProfile);
+  const skinPresent: boolean = isPlainRecord(skinProfile);
 
   let constructionStages: number = 0;
   let constructionPhases: number = 0;
@@ -211,9 +237,33 @@ export function inspectHumanPreparationProfiles(
     }
   }
 
+  let skinSubStages: number = 0;
+  let skinStages: number = 0;
+  let skinEncodeSubStages: number = 0;
+  let skinEncodeHashedBytes: number | null = null;
+
+  if (!skinPresent) {
+    missing.push("skinProfile: missing payload from parity-w0");
+  } else {
+    const skin: Record<string, unknown> = skinProfile as Record<
+      string,
+      unknown
+    >;
+    const skinCheck: ISkinProfileCheck = checkSkinSubStages(
+      skin.subStages,
+      expectedArchiveBytes,
+      missing,
+    );
+    skinSubStages = skinCheck.subStages;
+    skinStages = skinCheck.stages;
+    skinEncodeSubStages = skinCheck.encodeSubStages;
+    skinEncodeHashedBytes = skinCheck.encodeHashedBytes;
+  }
+
   return {
     constructionPresent,
     realizationPresent,
+    skinPresent,
     complete: missing.length === 0,
     missing,
     summary: {
@@ -227,8 +277,19 @@ export function inspectHumanPreparationProfiles(
       realizationFaces,
       realizationVertices,
       realizationTriangles,
+      skinSubStages,
+      skinStages,
+      skinEncodeSubStages,
+      skinEncodeHashedBytes,
     },
   };
+}
+
+interface ISkinProfileCheck {
+  readonly subStages: number;
+  readonly stages: number;
+  readonly encodeSubStages: number;
+  readonly encodeHashedBytes: number | null;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -441,4 +502,222 @@ function checkRealizationFamilies(value: unknown, missing: string[]): number {
     }
   }
   return entries.length;
+}
+
+function checkSkinSubStages(
+  value: unknown,
+  expectedArchiveBytes: number | null | undefined,
+  missing: string[],
+): ISkinProfileCheck {
+  if (!Array.isArray(value)) {
+    missing.push("skinProfile.subStages: expected array");
+    return {
+      subStages: 0,
+      stages: 0,
+      encodeSubStages: 0,
+      encodeHashedBytes: null,
+    };
+  }
+  if (value.length === 0) {
+    missing.push("skinProfile.subStages: expected at least one sub-stage");
+    return {
+      subStages: 0,
+      stages: 0,
+      encodeSubStages: 0,
+      encodeHashedBytes: null,
+    };
+  }
+
+  const seenStages: Set<string> = new Set<string>();
+  const encodeRecords: Map<string, Record<string, unknown>> = new Map<
+    string,
+    Record<string, unknown>
+  >();
+
+  for (let i: number = 0; i < value.length; ++i) {
+    const entry: unknown = value[i];
+    if (!isPlainRecord(entry)) {
+      missing.push(`skinProfile.subStages[${i}]: expected object`);
+      continue;
+    }
+    const stage: unknown = entry.stage;
+    const subStage: unknown = entry.subStage;
+    if (typeof stage !== "string" || stage.length === 0) {
+      missing.push(
+        `skinProfile.subStages[${i}].stage: expected non-empty string`,
+      );
+    } else {
+      seenStages.add(stage);
+    }
+    if (typeof subStage !== "string" || subStage.length === 0) {
+      missing.push(
+        `skinProfile.subStages[${i}].subStage: expected non-empty string`,
+      );
+    }
+    if (!isNonNegativeNumber(entry.milliseconds)) {
+      missing.push(
+        `skinProfile.subStages[${i}].milliseconds: expected finite non-negative number`,
+      );
+    }
+    if (entry.counts !== undefined) {
+      if (!isPlainRecord(entry.counts)) {
+        missing.push(`skinProfile.subStages[${i}].counts: expected object`);
+      } else {
+        for (const [key, count] of Object.entries(entry.counts)) {
+          if (!isNonNegativeNumber(count))
+            missing.push(
+              `skinProfile.subStages[${i}].counts.${key}: expected finite non-negative number`,
+            );
+        }
+      }
+    }
+    if (stage === "encode" && typeof subStage === "string" && subStage.length > 0)
+      encodeRecords.set(subStage, entry);
+  }
+
+  for (const stage of EXPECTED_SKIN_STAGES) {
+    if (!seenStages.has(stage))
+      missing.push(`skinProfile.subStages: missing "${stage}" stage`);
+  }
+  for (const subStage of EXPECTED_ENCODE_SUB_STAGES) {
+    if (!encodeRecords.has(subStage))
+      missing.push(
+        `skinProfile.subStages: missing archive "encode.${subStage}" sub-stage`,
+      );
+  }
+
+  const planCounts: Record<string, unknown> | null = readSubStageCounts(
+    encodeRecords.get("planAndJson"),
+  );
+  const writeCounts: Record<string, unknown> | null = readSubStageCounts(
+    encodeRecords.get("writeTensors"),
+  );
+  const digestCounts: Record<string, unknown> | null = readSubStageCounts(
+    encodeRecords.get("digest"),
+  );
+
+  let planTensors: number | null = null;
+  let planHeaderBytes: number | null = null;
+  let planPayloadBytes: number | null = null;
+  if (encodeRecords.has("planAndJson")) {
+    if (planCounts === null) {
+      missing.push("skinProfile.encode.planAndJson.counts: expected object");
+    } else {
+      if (isPositiveInteger(planCounts.tensors)) planTensors = planCounts.tensors;
+      else
+        missing.push(
+          "skinProfile.encode.planAndJson.counts.tensors: expected positive integer",
+        );
+      if (isPositiveInteger(planCounts.headerBytes))
+        planHeaderBytes = planCounts.headerBytes;
+      else
+        missing.push(
+          "skinProfile.encode.planAndJson.counts.headerBytes: expected positive integer",
+        );
+      if (isNonNegativeInteger(planCounts.payloadBytes))
+        planPayloadBytes = planCounts.payloadBytes;
+      else
+        missing.push(
+          "skinProfile.encode.planAndJson.counts.payloadBytes: expected finite non-negative integer",
+        );
+    }
+  }
+
+  let writeTensors: number | null = null;
+  let writePayloadBytes: number | null = null;
+  if (encodeRecords.has("writeTensors")) {
+    if (writeCounts === null) {
+      missing.push("skinProfile.encode.writeTensors.counts: expected object");
+    } else {
+      if (isPositiveInteger(writeCounts.tensors))
+        writeTensors = writeCounts.tensors;
+      else
+        missing.push(
+          "skinProfile.encode.writeTensors.counts.tensors: expected positive integer",
+        );
+      if (isNonNegativeInteger(writeCounts.payloadBytes))
+        writePayloadBytes = writeCounts.payloadBytes;
+      else
+        missing.push(
+          "skinProfile.encode.writeTensors.counts.payloadBytes: expected finite non-negative integer",
+        );
+      if (!isPositiveInteger(writeCounts.totalElements))
+        missing.push(
+          "skinProfile.encode.writeTensors.counts.totalElements: expected positive integer",
+        );
+    }
+  }
+
+  let encodeHashedBytes: number | null = null;
+  if (encodeRecords.has("digest")) {
+    if (digestCounts === null) {
+      missing.push("skinProfile.encode.digest.counts: expected object");
+    } else {
+      if (isPositiveInteger(digestCounts.hashedBytes))
+        encodeHashedBytes = digestCounts.hashedBytes;
+      else
+        missing.push(
+          "skinProfile.encode.digest.counts.hashedBytes: expected positive integer",
+        );
+      if (!isPositiveInteger(digestCounts.sha256Blocks))
+        missing.push(
+          "skinProfile.encode.digest.counts.sha256Blocks: expected positive integer",
+        );
+    }
+  }
+
+  if (
+    planTensors !== null &&
+    writeTensors !== null &&
+    planTensors !== writeTensors
+  ) {
+    missing.push(
+      `skinProfile.encode tensor count mismatch: planAndJson (${planTensors}) !== writeTensors (${writeTensors})`,
+    );
+  }
+  if (
+    planPayloadBytes !== null &&
+    writePayloadBytes !== null &&
+    planPayloadBytes !== writePayloadBytes
+  ) {
+    missing.push(
+      `skinProfile.encode payloadBytes mismatch: planAndJson (${planPayloadBytes}) !== writeTensors (${writePayloadBytes})`,
+    );
+  }
+  if (
+    planHeaderBytes !== null &&
+    planPayloadBytes !== null &&
+    encodeHashedBytes !== null &&
+    ARCHIVE_PREFIX_BYTES + planHeaderBytes + planPayloadBytes !==
+      encodeHashedBytes
+  ) {
+    missing.push(
+      `skinProfile.encode hashedBytes (${encodeHashedBytes}) !== ${ARCHIVE_PREFIX_BYTES} + headerBytes (${planHeaderBytes}) + payloadBytes (${planPayloadBytes})`,
+    );
+  }
+  if (
+    expectedArchiveBytes !== undefined &&
+    expectedArchiveBytes !== null &&
+    isPositiveInteger(expectedArchiveBytes) &&
+    encodeHashedBytes !== null &&
+    encodeHashedBytes + ARCHIVE_TRAILER_BYTES !== expectedArchiveBytes
+  ) {
+    missing.push(
+      `skinProfile.encode archive size mismatch: hashedBytes (${encodeHashedBytes}) + ${ARCHIVE_TRAILER_BYTES} !== archive bytes (${expectedArchiveBytes})`,
+    );
+  }
+
+  return {
+    subStages: value.length,
+    stages: seenStages.size,
+    encodeSubStages: encodeRecords.size,
+    encodeHashedBytes,
+  };
+}
+
+function readSubStageCounts(
+  entry: Record<string, unknown> | undefined,
+): Record<string, unknown> | null {
+  if (entry === undefined) return null;
+  return isPlainRecord(entry.counts) ? entry.counts : null;
 }

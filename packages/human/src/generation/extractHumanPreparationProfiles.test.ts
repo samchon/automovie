@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 import { extractHumanPreparationProfiles } from "./extractHumanPreparationProfiles";
 
 describe("extractHumanPreparationProfiles", (): void => {
-  test("extracts construction and realization profile payloads while preserving normal timing stages", (): void => {
+  test("extracts construction, realization, and skin profile payloads while preserving normal timing stages", (): void => {
     const constructionPayload: Record<string, unknown> = {
       stages: [{ stage: "assemble", milliseconds: 1.5 }],
       viewLoftsBuilt: 4,
@@ -12,6 +12,22 @@ describe("extractHumanPreparationProfiles", (): void => {
     const realizationPayload: Record<string, unknown> = {
       totalMs: 12.25,
       counters: { faces: 3, verticesTotal: 40, trianglesTotal: 72 },
+    };
+    const skinPayload: Record<string, unknown> = {
+      subStages: [
+        {
+          stage: "weights",
+          subStage: "kernelSetup",
+          milliseconds: 0.4,
+          counts: { owners: 2 },
+        },
+        {
+          stage: "encode",
+          subStage: "digest",
+          milliseconds: 1.1,
+          counts: { hashedBytes: 128, sha256Blocks: 2 },
+        },
+      ],
     };
     const stages: readonly Record<string, unknown>[] = [
       { phase: "construction", elapsedMs: 1.0 },
@@ -21,6 +37,7 @@ describe("extractHumanPreparationProfiles", (): void => {
       { phase: "realization.profile", profile: realizationPayload },
       { phase: "prepare", elapsedMs: 26.0 },
       { phase: "encode", elapsedMs: 30.0 },
+      { phase: "skin.profile", profile: skinPayload },
     ];
 
     const extracted: ReturnType<typeof extractHumanPreparationProfiles> =
@@ -28,8 +45,11 @@ describe("extractHumanPreparationProfiles", (): void => {
 
     assert.deepEqual(extracted.constructionProfile, constructionPayload);
     assert.deepEqual(extracted.realizationProfile, realizationPayload);
+    assert.deepEqual(extracted.skinProfile, skinPayload);
     assert.deepEqual(
-      extracted.stages.map((entry: Record<string, unknown>): unknown => entry.phase),
+      extracted.stages.map(
+        (entry: Record<string, unknown>): unknown => entry.phase,
+      ),
       ["construction", "realization", "pieces", "prepare", "encode"],
     );
   });
@@ -39,6 +59,7 @@ describe("extractHumanPreparationProfiles", (): void => {
       { phase: "construction", elapsedMs: 1.0 },
       { phase: "construction.profile", profile: null },
       { phase: "realization.profile", profile: ["not", "a", "record"] },
+      { phase: "skin.profile", profile: "malformed" },
       { phase: "encode", elapsedMs: 5.0 },
     ];
 
@@ -47,8 +68,11 @@ describe("extractHumanPreparationProfiles", (): void => {
 
     assert.equal(extracted.constructionProfile, null);
     assert.equal(extracted.realizationProfile, null);
+    assert.equal(extracted.skinProfile, null);
     assert.deepEqual(
-      extracted.stages.map((entry: Record<string, unknown>): unknown => entry.phase),
+      extracted.stages.map(
+        (entry: Record<string, unknown>): unknown => entry.phase,
+      ),
       ["construction", "encode"],
     );
   });

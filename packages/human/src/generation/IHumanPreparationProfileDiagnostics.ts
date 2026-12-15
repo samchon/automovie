@@ -1,9 +1,11 @@
 /**
- * Completeness diagnostics for opt-in construction and core realization
- * profiles captured during a profiled `parity-w0` preparation run (#5146).
+ * Completeness diagnostics for opt-in construction, core realization, and
+ * skin-rig/archive sub-stage profiles captured during a profiled `parity-w0`
+ * preparation run (#5146, #5148, #5151).
  *
- * Diagnostics report missing payloads, omitted stages, or dropped counter keys
- * without altering normal preparation behavior or cold-load acceptance gates.
+ * Diagnostics report missing payloads, omitted stages, dropped counter keys,
+ * or archive-encode byte mismatches without altering normal preparation
+ * behavior or cold-load acceptance gates.
  */
 export interface IHumanPreparationProfileDiagnostics {
   /** Whether a non-null `construction.profile` object was captured. */
@@ -12,7 +14,10 @@ export interface IHumanPreparationProfileDiagnostics {
   /** Whether a non-null `realization.profile` object was captured. */
   readonly realizationPresent: boolean;
 
-  /** True when both profiles are present and every expected counter group propagated. */
+  /** Whether a non-null `skin.profile` object was captured. */
+  readonly skinPresent: boolean;
+
+  /** True when all three profiles are present and every expected counter group propagated. */
   readonly complete: boolean;
 
   /** Ordered list of missing payloads, omitted stages, or malformed counter paths. */
@@ -30,5 +35,9 @@ export interface IHumanPreparationProfileDiagnostics {
     readonly realizationFaces: number | null;
     readonly realizationVertices: number | null;
     readonly realizationTriangles: number | null;
+    readonly skinSubStages: number;
+    readonly skinStages: number;
+    readonly skinEncodeSubStages: number;
+    readonly skinEncodeHashedBytes: number | null;
   };
 }

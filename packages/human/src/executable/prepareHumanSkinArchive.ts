@@ -55,6 +55,8 @@ export async function prepareHumanSkinArchive(
   const enableRealizationProfile: boolean =
     enableConstructionProfile ||
     env?.AUTOMOVIE_HUMAN_REALIZATION_PROFILE === "1";
+  const enableSkinProfile: boolean =
+    enableConstructionProfile || env?.AUTOMOVIE_HUMAN_SKIN_PROFILE === "1";
   const profile: IHumanConstructionProfile | undefined =
     enableConstructionProfile ? createHumanConstructionProfile() : undefined;
   const realizationProfile:
@@ -62,11 +64,23 @@ export async function prepareHumanSkinArchive(
     | undefined = enableRealizationProfile
     ? AutoMovieCoreConstruction.createRealizationProfile()
     : undefined;
+  const skinSubStages:
+    | AutoMovieHumanPreparedSkin.ISubStageProfile[]
+    | undefined = enableSkinProfile ? [] : undefined;
+  const onSubStage:
+    | ((entry: AutoMovieHumanPreparedSkin.ISubStageProfile) => void)
+    | undefined =
+    skinSubStages === undefined
+      ? undefined
+      : (entry: AutoMovieHumanPreparedSkin.ISubStageProfile): void => {
+          skinSubStages.push(entry);
+        };
   const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
     spec,
     {
       phase,
       onStage,
+      ...(onSubStage === undefined ? {} : { onSubStage }),
       ...(host?.runContact === undefined
         ? {}
         : { runContact: host.runContact }),
@@ -98,16 +112,32 @@ export async function prepareHumanSkinArchive(
       inputs.options,
     );
   phase("encode");
+  const encodeOptions: AutoMovieHumanPreparedSkin.IEncodeOptions | undefined =
+    spec.includeCoordinates === undefined && onSubStage === undefined
+      ? undefined
+      : {
+          ...(spec.includeCoordinates === undefined
+            ? {}
+            : { includeCoordinates: spec.includeCoordinates }),
+          ...(onSubStage === undefined ? {} : { onSubStage }),
+        };
+  const archive: Uint8Array = AutoMovieHumanPreparedSkin.encode(
+    prepared,
+    identity,
+    AutoMovieCoreMath.pow(1024, 3),
+    encodeOptions,
+  );
+  if (skinSubStages !== undefined)
+    console.error(
+      "human.skin.stage " +
+        JSON.stringify({
+          phase: "skin.profile",
+          profile: { subStages: skinSubStages },
+        }),
+    );
   return {
     identity,
-    archive: AutoMovieHumanPreparedSkin.encode(
-      prepared,
-      identity,
-      AutoMovieCoreMath.pow(1024, 3),
-      spec.includeCoordinates === undefined
-        ? undefined
-        : { includeCoordinates: spec.includeCoordinates },
-    ),
+    archive,
   };
 }
 

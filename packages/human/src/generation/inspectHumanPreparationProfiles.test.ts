@@ -9,6 +9,7 @@ import type {
   IAutoMovieConstructionView,
 } from "@automovie/interface";
 
+import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanConstructionProfile } from "./IHumanConstructionProfile";
 import type { IHumanPreparationProfileDiagnostics } from "./IHumanPreparationProfileDiagnostics";
 import { createHumanConstructionPhaseTimer } from "./createHumanConstructionPhaseTimer";
@@ -111,8 +112,105 @@ function buildCompleteConstructionProfile(): IHumanConstructionProfile {
   return profile;
 }
 
+function buildCompleteSkinProfile(): {
+  readonly subStages: readonly IHumanSkinSubStageProfile[];
+  readonly archiveBytes: number;
+} {
+  const headerBytes: number = 128;
+  const payloadBytes: number = 512;
+  const hashedBytes: number = 8 + headerBytes + payloadBytes;
+  const archiveBytes: number = hashedBytes + 32;
+  const subStages: readonly IHumanSkinSubStageProfile[] = [
+    {
+      stage: "weights",
+      subStage: "kernelSetup",
+      milliseconds: 0.4,
+      counts: { owners: 1, canonicalJoints: 2, paletteJoints: 2 },
+    },
+    {
+      stage: "weights",
+      subStage: "evaluateAndPack",
+      milliseconds: 0.6,
+      counts: { vertices: 12 },
+    },
+    {
+      stage: "weld",
+      subStage: "coincidentGroups",
+      milliseconds: 0.2,
+      counts: { vertices: 12, weldedGroups: 0, weldedVertices: 0 },
+    },
+    {
+      stage: "bodyTransfer",
+      subStage: "vertexQuery",
+      milliseconds: 1.2,
+      counts: { totalVertices: 12, matchedVertices: 12, missingVertices: 0 },
+    },
+    {
+      stage: "bodyWeights",
+      subStage: "shareHelpers",
+      milliseconds: 0.3,
+      counts: { vertices: 12, stride: 4, paletteJoints: 2 },
+    },
+    {
+      stage: "faceBinding",
+      subStage: "bindQuery",
+      milliseconds: 1.5,
+      counts: { vertices: 12, eigenSolves: 4 },
+    },
+    {
+      stage: "lining",
+      subStage: "mouthLiningHarmonic",
+      milliseconds: 0.3,
+      counts: { liningVertices: 6, harmonicSolves: 1 },
+    },
+    {
+      stage: "faceUnits",
+      subStage: "carry",
+      milliseconds: 0.8,
+      counts: { carriedTargets: 2, boundVertices: 12 },
+    },
+    {
+      stage: "model",
+      subStage: "compact",
+      milliseconds: 0.5,
+      counts: { bodyVertices: 12, bodyTargets: 2 },
+    },
+    {
+      stage: "encode",
+      subStage: "planAndJson",
+      milliseconds: 0.4,
+      counts: {
+        tensors: 4,
+        headerBytes,
+        payloadBytes,
+        directCopyTensors: 4,
+      },
+    },
+    {
+      stage: "encode",
+      subStage: "writeTensors",
+      milliseconds: 0.3,
+      counts: {
+        tensors: 4,
+        payloadBytes,
+        totalElements: 128,
+      },
+    },
+    {
+      stage: "encode",
+      subStage: "digest",
+      milliseconds: 0.2,
+      counts: {
+        hashedBytes,
+        sha256Blocks: Math.floor(hashedBytes / 64),
+      },
+    },
+  ];
+  return { subStages, archiveBytes };
+}
+
 describe("inspectHumanPreparationProfiles", (): void => {
-  test("propagates every construction and core realization counter end-to-end without changing realized mesh", (): void => {
+  test("propagates every construction, core realization, and skin/archive counter end-to-end without changing realized mesh", (): void => {
     const construction: IAutoMovieConstruction =
       syntheticCylinderConstruction();
     const unprofiled: IAutoMovieConstructionRealization.IRealization =
@@ -130,13 +228,19 @@ describe("inspectHumanPreparationProfiles", (): void => {
 
     const constructionProfile: IHumanConstructionProfile =
       buildCompleteConstructionProfile();
+    const skinSample: {
+      readonly subStages: readonly IHumanSkinSubStageProfile[];
+      readonly archiveBytes: number;
+    } = buildCompleteSkinProfile();
     const wireStages: readonly Record<string, unknown>[] = JSON.parse(
       JSON.stringify([
         { phase: "construction", elapsedMs: 5 },
         { phase: "realization", elapsedMs: 12 },
         { phase: "construction.profile", profile: constructionProfile },
         { phase: "realization.profile", profile: realizationProfile },
+        { phase: "prepare", elapsedMs: 14 },
         { phase: "encode", elapsedMs: 15 },
+        { phase: "skin.profile", profile: { subStages: skinSample.subStages } },
       ]),
     ) as readonly Record<string, unknown>[];
 
@@ -146,10 +250,13 @@ describe("inspectHumanPreparationProfiles", (): void => {
       inspectHumanPreparationProfiles(
         extracted.constructionProfile,
         extracted.realizationProfile,
+        extracted.skinProfile,
+        skinSample.archiveBytes,
       );
 
     assert.equal(diagnostics.constructionPresent, true);
     assert.equal(diagnostics.realizationPresent, true);
+    assert.equal(diagnostics.skinPresent, true);
     assert.equal(diagnostics.complete, true);
     assert.equal(diagnostics.missing.length, 0);
     assert.equal(diagnostics.summary.constructionStages, 4);
@@ -167,6 +274,13 @@ describe("inspectHumanPreparationProfiles", (): void => {
     assert.equal(
       diagnostics.summary.realizationTriangles,
       realizationProfile.counters.trianglesTotal,
+    );
+    assert.equal(diagnostics.summary.skinSubStages, skinSample.subStages.length);
+    assert.equal(diagnostics.summary.skinStages, 9);
+    assert.equal(diagnostics.summary.skinEncodeSubStages, 3);
+    assert.equal(
+      diagnostics.summary.skinEncodeHashedBytes,
+      skinSample.archiveBytes - 32,
     );
     assert.ok(diagnostics.summary.realizationPhases > 0);
     assert.ok(diagnostics.summary.realizationFamilies > 0);
@@ -192,12 +306,13 @@ describe("inspectHumanPreparationProfiles", (): void => {
     assert.ok(Math.abs(familySum - extractedRealization.totalMs) <= 1e-6);
   });
 
-  test("detects missing profile payloads cleanly", (): void => {
+  test("detects missing construction, realization, and skin profile payloads cleanly", (): void => {
     const diagnostics: IHumanPreparationProfileDiagnostics =
-      inspectHumanPreparationProfiles(null, null);
+      inspectHumanPreparationProfiles(null, null, null);
 
     assert.equal(diagnostics.constructionPresent, false);
     assert.equal(diagnostics.realizationPresent, false);
+    assert.equal(diagnostics.skinPresent, false);
     assert.equal(diagnostics.complete, false);
     assert.ok(
       diagnostics.missing.some((entry: string): boolean =>
@@ -209,6 +324,11 @@ describe("inspectHumanPreparationProfiles", (): void => {
         entry.includes("realizationProfile: missing payload"),
       ),
     );
+    assert.ok(
+      diagnostics.missing.some((entry: string): boolean =>
+        entry.includes("skinProfile: missing payload"),
+      ),
+    );
   });
 
   test("detects omitted construction stages, missing leaf breakdown fields, and invalid counters", (): void => {
@@ -218,6 +338,10 @@ describe("inspectHumanPreparationProfiles", (): void => {
       chord: 0.005,
       profile: realizationProfile,
     });
+    const skinSample: {
+      readonly subStages: readonly IHumanSkinSubStageProfile[];
+      readonly archiveBytes: number;
+    } = buildCompleteSkinProfile();
     const brokenConstruction: Record<string, unknown> = JSON.parse(
       JSON.stringify(buildCompleteConstructionProfile()),
     ) as Record<string, unknown>;
@@ -234,7 +358,12 @@ describe("inspectHumanPreparationProfiles", (): void => {
     delete brokenConstruction.viewLoftsCached;
 
     const diagnostics: IHumanPreparationProfileDiagnostics =
-      inspectHumanPreparationProfiles(brokenConstruction, realizationProfile);
+      inspectHumanPreparationProfiles(
+        brokenConstruction,
+        realizationProfile,
+        { subStages: skinSample.subStages },
+        skinSample.archiveBytes,
+      );
 
     assert.equal(diagnostics.complete, false);
     assert.ok(
@@ -268,8 +397,14 @@ describe("inspectHumanPreparationProfiles", (): void => {
       chord: 0.005,
       profile: baseRealization,
     });
+    const skinSample: {
+      readonly subStages: readonly IHumanSkinSubStageProfile[];
+      readonly archiveBytes: number;
+    } = buildCompleteSkinProfile();
 
-    const counterKeys: readonly string[] = Object.keys(baseRealization.counters);
+    const counterKeys: readonly string[] = Object.keys(
+      baseRealization.counters,
+    );
     assert.ok(counterKeys.length >= 29);
     for (const key of counterKeys) {
       const mutated: Record<string, unknown> = JSON.parse(
@@ -281,7 +416,12 @@ describe("inspectHumanPreparationProfiles", (): void => {
       >;
       delete counters[key];
       const diagnostics: IHumanPreparationProfileDiagnostics =
-        inspectHumanPreparationProfiles(baseConstruction, mutated);
+        inspectHumanPreparationProfiles(
+          baseConstruction,
+          mutated,
+          { subStages: skinSample.subStages },
+          skinSample.archiveBytes,
+        );
       assert.equal(diagnostics.complete, false);
       assert.ok(
         diagnostics.missing.some((entry: string): boolean =>
@@ -308,7 +448,12 @@ describe("inspectHumanPreparationProfiles", (): void => {
     delete families[firstFamilyName]!.railExplainCacheHits;
 
     const diagnostics: IHumanPreparationProfileDiagnostics =
-      inspectHumanPreparationProfiles(baseConstruction, zeroMesh);
+      inspectHumanPreparationProfiles(
+        baseConstruction,
+        zeroMesh,
+        { subStages: skinSample.subStages },
+        skinSample.archiveBytes,
+      );
 
     assert.equal(diagnostics.complete, false);
     assert.ok(
@@ -342,6 +487,142 @@ describe("inspectHumanPreparationProfiles", (): void => {
         entry.includes(
           `realizationProfile.families.${firstFamilyName}.railExplainCacheHits`,
         ),
+      ),
+    );
+  });
+
+  test("detects missing skin sub-stages, omitted archive encode phases, and archive byte mismatches", (): void => {
+    const baseConstruction: IHumanConstructionProfile =
+      buildCompleteConstructionProfile();
+    const baseRealization: AutoMovieCoreConstruction.IRealizationProfile =
+      AutoMovieCoreConstruction.createRealizationProfile();
+    AutoMovieCoreConstruction.realize(syntheticCylinderConstruction(), {
+      chord: 0.005,
+      profile: baseRealization,
+    });
+    const skinSample: {
+      readonly subStages: readonly IHumanSkinSubStageProfile[];
+      readonly archiveBytes: number;
+    } = buildCompleteSkinProfile();
+
+    const emptySkin: IHumanPreparationProfileDiagnostics =
+      inspectHumanPreparationProfiles(
+        baseConstruction,
+        baseRealization,
+        { subStages: [] },
+        skinSample.archiveBytes,
+      );
+    assert.equal(emptySkin.complete, false);
+    assert.ok(
+      emptySkin.missing.some((entry: string): boolean =>
+        entry.includes("skinProfile.subStages: expected at least one sub-stage"),
+      ),
+    );
+
+    const requiredStages: readonly string[] = [
+      "weights",
+      "weld",
+      "bodyTransfer",
+      "bodyWeights",
+      "faceBinding",
+      "lining",
+      "faceUnits",
+      "model",
+      "encode",
+    ];
+    for (const omitted of requiredStages) {
+      const reduced: readonly IHumanSkinSubStageProfile[] =
+        skinSample.subStages.filter(
+          (entry: IHumanSkinSubStageProfile): boolean =>
+            entry.stage !== omitted,
+        );
+      const result: IHumanPreparationProfileDiagnostics =
+        inspectHumanPreparationProfiles(
+          baseConstruction,
+          baseRealization,
+          { subStages: reduced },
+          skinSample.archiveBytes,
+        );
+      assert.equal(result.complete, false);
+      assert.ok(
+        result.missing.some((entry: string): boolean =>
+          entry.includes(`skinProfile.subStages: missing "${omitted}" stage`),
+        ),
+        `expected omitted stage ${omitted} to be reported`,
+      );
+    }
+
+    const withoutDigest: readonly IHumanSkinSubStageProfile[] =
+      skinSample.subStages.filter(
+        (entry: IHumanSkinSubStageProfile): boolean =>
+          !(entry.stage === "encode" && entry.subStage === "digest"),
+      );
+    const missingDigest: IHumanPreparationProfileDiagnostics =
+      inspectHumanPreparationProfiles(
+        baseConstruction,
+        baseRealization,
+        { subStages: withoutDigest },
+        skinSample.archiveBytes,
+      );
+    assert.equal(missingDigest.complete, false);
+    assert.ok(
+      missingDigest.missing.some((entry: string): boolean =>
+        entry.includes('missing archive "encode.digest" sub-stage'),
+      ),
+    );
+
+    const brokenArchiveSizes: IHumanSkinSubStageProfile[] = JSON.parse(
+      JSON.stringify(skinSample.subStages),
+    ) as IHumanSkinSubStageProfile[];
+    const writeIndex: number = brokenArchiveSizes.findIndex(
+      (entry: IHumanSkinSubStageProfile): boolean =>
+        entry.stage === "encode" && entry.subStage === "writeTensors",
+    );
+    const digestIndex: number = brokenArchiveSizes.findIndex(
+      (entry: IHumanSkinSubStageProfile): boolean =>
+        entry.stage === "encode" && entry.subStage === "digest",
+    );
+    brokenArchiveSizes[writeIndex] = {
+      ...brokenArchiveSizes[writeIndex]!,
+      counts: {
+        tensors: 3,
+        payloadBytes: 400,
+        totalElements: 128,
+      },
+    };
+    brokenArchiveSizes[digestIndex] = {
+      ...brokenArchiveSizes[digestIndex]!,
+      counts: {
+        hashedBytes: 700,
+        sha256Blocks: 10,
+      },
+    };
+    const sizeMismatch: IHumanPreparationProfileDiagnostics =
+      inspectHumanPreparationProfiles(
+        baseConstruction,
+        baseRealization,
+        { subStages: brokenArchiveSizes },
+        skinSample.archiveBytes + 16,
+      );
+    assert.equal(sizeMismatch.complete, false);
+    assert.ok(
+      sizeMismatch.missing.some((entry: string): boolean =>
+        entry.includes("skinProfile.encode tensor count mismatch"),
+      ),
+    );
+    assert.ok(
+      sizeMismatch.missing.some((entry: string): boolean =>
+        entry.includes("skinProfile.encode payloadBytes mismatch"),
+      ),
+    );
+    assert.ok(
+      sizeMismatch.missing.some((entry: string): boolean =>
+        entry.includes("skinProfile.encode hashedBytes (700) !== 8 + headerBytes"),
+      ),
+    );
+    assert.ok(
+      sizeMismatch.missing.some((entry: string): boolean =>
+        entry.includes("skinProfile.encode archive size mismatch"),
       ),
     );
   });

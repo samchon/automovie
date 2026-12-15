@@ -10,6 +10,7 @@ import type { IHumanCaptureSkinFallback } from "../capture/IHumanCaptureSkinFall
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
 import type { IHumanConstructionProfile } from "../generation/IHumanConstructionProfile";
 import type { IHumanContactRunner } from "../internal/self-contact/IHumanContactRunner";
+import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { hydrateHumanSkinMouthLod } from "./hydrateHumanSkinMouthLod";
 
@@ -23,6 +24,7 @@ export function constructHumanSkinArchiveInputs(
   hooks?: {
     readonly phase?: (name: string) => void;
     readonly onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
+    readonly onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
     readonly runContact?: IHumanContactRunner;
     readonly profile?: IHumanConstructionProfile;
     readonly realizationProfile?: AutoMovieCoreConstruction.IRealizationProfile;
@@ -136,6 +138,9 @@ export function constructHumanSkinArchiveInputs(
         ? {}
         : { onContactProgress: (part: string): void => phase(`contact.${part}`) }),
       ...(hooks?.onStage === undefined ? {} : { onStage: hooks.onStage }),
+      ...(hooks?.onSubStage === undefined
+        ? {}
+        : { onSubStage: hooks.onSubStage }),
       eyePieces: eyes,
       mouthPieces,
       mouth,
