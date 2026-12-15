@@ -274,10 +274,12 @@ export function prepareHumanGripChoice(
   function rankPlacements(
     placements: readonly IHumanGraspPlacement[],
     nearest: boolean,
+    carryTier?: ReadonlyMap<IHumanGraspPlacement, number>,
   ): IAutoMovieMotionHumanGrasp.IReach {
     if (prepareUse !== undefined)
       return search(placements, [], undefined, [], required, closes, {
         ...(stroke === undefined ? {} : { before: stroke }),
+        ...(demands === undefined ? {} : { worstKey: true }),
         use: { read: undefined, prepare: prepareUse },
       });
     return search(
@@ -287,7 +289,14 @@ export function prepareHumanGripChoice(
       [],
       required,
       closes,
-      nearest ? { carryTolerance: tolerance } : undefined,
+      required !== undefined
+        ? { worstKey: true }
+        : nearest
+          ? {
+              carryTolerance: tolerance,
+              ...(carryTier === undefined ? {} : { carryTier }),
+            }
+          : undefined,
     );
   }
   // Without a use, the grasp as declared is taken where the arm holds it, and
@@ -494,12 +503,10 @@ export function prepareHumanGripChoice(
   // when the ranked grasps fail (`src/EGPlanner/onLineGraspInterface.cpp`,
   // 83a6d4c). Then the grasp the arm holds is taken, else one whose closure
   // ends clear, else the one the arm misses least.
-  // Prune symmetric candidates by the arm's exact two-bone reach annulus
-  // across the grasp and all carried placements before running digit closure
-  // or 7-DOF IK (GraspIt reachability-first pruning, Miller et al. 2003). For
-  // admissible searches, query the shoulder-facing hemisphere first in one
-  // `prepareHumanGraspSearch` call with `carryTolerance` early exit so
-  // `complete()` runs once and natural approaches are preferred over back-side wraps.
+  // Prioritize the two-bone reach annulus across the grasp and its rides
+  // before digit closure or IK (GraspIt, Miller et al. 2003). Within that
+  // set, try the shoulder-facing hemisphere first. An outlying wrist can
+  // still win the unrestricted fallback.
   function searchOrdered(
     triedTilts: readonly number[],
     turnedList: readonly number[],
@@ -514,28 +521,22 @@ export function prepareHumanGripChoice(
     )
       return rankPlacements(all, stopOnAdmissible);
     const reachable: IHumanGraspPlacement[] = [];
-    const front: IHumanGraspPlacement[] = [];
+    const tier: Map<IHumanGraspPlacement, number> = new Map();
     for (const placement of all) {
       if (reachLowerBoundMm(placement.wrist) > tolerance) continue;
       reachable.push(placement);
-      if (
+      if (!stopOnAdmissible) continue;
+      const front: boolean =
         thetaStar !== undefined &&
-        Math.abs(((((placement.turn - thetaStar) % 360) + 540) % 360) - 180) <= 90
-      ) front.push(placement);
+        Math.abs(((((placement.turn - thetaStar) % 360) + 540) % 360) - 180) <= 90;
+      tier.set(placement, front ? 0 : 1);
     }
     if (reachable.length === 0)
       return rankPlacements(all, stopOnAdmissible);
-    // Only overlapping passes share a fit. Each ranks its own stroke keys
-    // in the original order and completes its winner's digit goals.
-    const nearFirst: boolean =
-      stopOnAdmissible && front.length > 0 && front.length < reachable.length;
-    if (nearFirst) {
-      const near: IAutoMovieMotionHumanGrasp.IReach = rankPlacements(
-        front,
-        true,
-      );
-      if (near.miss <= tolerance && closes(near.wrist)) return near;
-    }
+    // A failed subset cannot contribute a held, closed grasp. Visit each
+    // placement once in its earliest tier and rank only the final fallback
+    // in the original family order, including out-of-annulus wrists.
+    if (stopOnAdmissible) return rankPlacements(all, true, tier);
     const batched: IAutoMovieMotionHumanGrasp.IReach = rankPlacements(
       reachable,
       stopOnAdmissible,

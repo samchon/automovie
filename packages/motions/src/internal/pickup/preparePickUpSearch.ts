@@ -188,10 +188,15 @@ export function preparePickUpSearch(
   const close: ReturnType<typeof prepareCloseHumanGrip> | undefined = wraps
     ? prepareCloseHumanGrip(body, side, authored.grip)
     : undefined;
+  // Stances change the shoulder and floor admission. The material hand
+  // and colliders of a placement stay fixed for this pickup alone.
+  const closed: WeakMap<IAutoMovieMotionHumanHand.IWrist, boolean> = new WeakMap();
   function closes(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
+    const known: boolean | undefined = closed.get(wrist);
+    if (known !== undefined) return known;
     const gaps: ReturnType<ReturnType<typeof prepareCloseHumanGrip>>["gaps"] =
       close!(wrist, authored.colliders).gaps;
-    return [
+    const accepted: boolean = [
       gaps.Index,
       gaps.Middle,
       gaps.Ring,
@@ -201,6 +206,8 @@ export function preparePickUpSearch(
       (gap: number | undefined): boolean =>
         gap === undefined || gap >= -HUMAN_GRIP_PAD,
     );
+    closed.set(wrist, accepted);
+    return accepted;
   }
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
@@ -297,6 +304,7 @@ export function preparePickUpSearch(
         admits,
         {
           before: lifting,
+          ...(demands === undefined ? {} : { worstKey: true }),
           ...(prepareUse === undefined
             ? {}
             : { use: { read: previous?.readUse, prepare: prepareUse } }),
