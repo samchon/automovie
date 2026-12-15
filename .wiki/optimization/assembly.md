@@ -37,3 +37,13 @@ Three.js [OBB.intersectsOBB](https://github.com/mrdoob/three.js/blob/7817146e9/e
 [Unit run 49477447984](https://github.com/samchon/automovie/actions/runs/49477447984/job/152312394761) at `b8aba7fb0b` passed all 3,598 archetype tests and all 23 template tests. Other packages failed the job. The [rounded profile](rounded-profile.md) correction came later.
 
 Check [vehicle scene results](https://github.com/samchon/automovie/actions/runs/49477447779/job/152312394579) separately. In takes 0 and 2 of `van-and-pickup`, the [loading checks](../../gallery/src/checks/checkVehicleScenes.ts) sample hand contact and project each load's four base corners through its final orientation. Review the vehicle floor seams and crib connections in captures. Unit tests alone leave these checks open.
+
+## Loading and grip contact
+
+At `7b87dc8c89`, the [loaders](../../gallery/src/scenes/data/SCENES_PLANNED.ts) pick up their bags outside the crouching thigh. The opener stands clear of the full tailgate arc, then steps in to load. The placement solver chooses a resting heading. The existing corner checks still reject overhang. All four takes played locally, but the two grip checks measured a 24.3 mm gap to the van handle axis against a 20 mm limit.
+
+The stock grip socket assumes a 25 mm radius. The van rod has a 10 mm radius. Correcting that difference at the middle knuckle still left just 7.730 mm between the palm and the nearest point on the 120 mm axis. The [regression](../../packages/motions/src/internal/hand-kinematics/prepareHumanHandMovingTarget.test.ts) checks both wrists and the full segment.
+
+At `62b46d1a86`, the drive binds the declared diameter and length. [Fit the axis](../../packages/motions/src/internal/hand-kinematics/fitHumanHandleAxis.ts) once in the wrist frame. The skin support plane bounds the outward search for tangency. The wrist used for reach and the displayed target share that offset. [MoveIt AttachedBody::computeTransform](https://github.com/moveit/moveit2/blob/5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b/moveit_core/robot_state/src/attached_body.cpp#L105-L112) likewise keeps each shape's attachment local while its parent moves. The contact solve here uses the project's own signed segment distance.
+
+All four local takes passed the gallery reader. A separate check included both stroke endpoints and eleven evenly spaced interior samples alongside the four published fractions. Across both body sets, all 102 readings passed. Peak palm distances were 12.265 mm and 12.262 mm for the rear doors and 22.093 mm for the tailgate, rounded up. These samples leave motion between readings and the rendered appearance unverified.
