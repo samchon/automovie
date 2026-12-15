@@ -124,4 +124,78 @@ describe("sampleHumanConicRing", (): void => {
     );
     assert.equal(direct, null);
   });
+
+  test("tail-sliced crown cap loft with 32 lead-in stations matches full-length loft to <= 1e-12 mm", (): void => {
+    const knots: number[] = [0, 40, 80, 120, 160, 200, 240];
+    const radiusU: number[] = [40, 42, 39, 36, 33, 28, 18];
+    const radiusV: number[] = [32, 34, 31, 29, 27, 23, 15];
+    const values: number[][] = [
+      radiusU,
+      knots.map((): number => 0.3),
+      knots.map((): number => -0.2),
+      radiusV,
+      radiusU.map((r: number): number => -r),
+      knots.map((): number => -0.2),
+      knots.map((): number => 0.2),
+      radiusV.map((r: number): number => -r),
+      knots.map((): number => 0.44),
+      knots.map((): number => 0.43),
+      knots.map((): number => 0.44),
+      knots.map((): number => 0.43),
+    ];
+    const family: IAutoMovieHumanConicLoft.IFamily = {
+      name: "synthetic.crowned",
+      centres: [
+        [0, 0, 0],
+        [0, 240, 0],
+      ],
+      halves: [],
+      up: [1, 0, 0],
+      layout: AutoMovieHumanConicSection.limb(0),
+      knots,
+      values,
+      tips: [null, { from: 228, tip: 244, centre: [4, 0], own: true }],
+    };
+    const stations: number[] = Array.from(
+      { length: 121 },
+      (_: unknown, i: number): number => i * 2,
+    );
+    const from: number = 200;
+    let firstNeeded: number = 0;
+    while (firstNeeded < stations.length && stations[firstNeeded]! < from)
+      ++firstNeeded;
+    const tailStations: number[] = stations.slice(Math.max(0, firstNeeded - 32));
+    assert.ok(tailStations.length < stations.length);
+
+    const resolver: IHumanConicLoftResolver = humanConicLoftResolver(family);
+    const fullLoft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
+      family,
+      stations,
+      resolver,
+    );
+    const tailLoft: IAutoMovieViewLoft.IResult = AutoMovieHumanConicLoft.create(
+      family,
+      tailStations,
+      resolver,
+    );
+    assert.ok(fullLoft.chain !== null && tailLoft.chain !== null);
+
+    for (const s of [200, 220, 228, 232, 236, 240]) {
+      const fullReader: (phase: number) => number[] = humanCalibratedSection(
+        AutoMovieCoreLoftPoint.sampler(fullLoft.chain, s),
+      );
+      const tailReader: (phase: number) => number[] = humanCalibratedSection(
+        AutoMovieCoreLoftPoint.sampler(tailLoft.chain, s),
+      );
+      for (let j: number = 0; j < 24; ++j) {
+        const phi: number = (2 * Math.PI * j) / 24;
+        const a: number[] = fullReader(phi);
+        const b: number[] = tailReader(phi);
+        assert.ok(
+          Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) <= 1e-12,
+          `station ${s} phase ${j} mismatch`,
+        );
+      }
+    }
+  });
 });

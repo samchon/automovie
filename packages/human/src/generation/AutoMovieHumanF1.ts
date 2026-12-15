@@ -1508,28 +1508,11 @@ export namespace AutoMovieHumanF1 {
         IAutoMovieHumanConicLoft.ITip | null,
         IAutoMovieHumanConicLoft.ITip | null,
       ] = family.tips ?? [null, null];
-      let canSampleDirectly: boolean =
-        reusedChain === null && family.native === undefined;
-      if (canSampleDirectly) {
-        for (let i: number = 1; i < stations.length; ++i) {
-          const prev: number = stations[i - 1]!;
-          if (prev < from) continue;
-          const curr: number = stations[i]!;
-          if (
-            (bottom !== null && (prev < bottom.from || curr < bottom.from)) ||
-            (top !== null && (prev > top.from || curr > top.from))
-          ) {
-            canSampleDirectly = false;
-            break;
-          }
-        }
-      }
       let activeChain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> | null =
         reusedChain;
       let loftBuilt: boolean = false;
-      const directPath: IAutoMovieViewAxis.IAxis | null = canSampleDirectly
-        ? AutoMovieHumanConicLoft.axis(family)
-        : null;
+      const directPath: IAutoMovieViewAxis.IAxis | null =
+        family.native === undefined ? AutoMovieHumanConicLoft.axis(family) : null;
       const rings: (Float64Array | undefined)[] = new Array<
         Float64Array | undefined
       >(stations.length);
@@ -1538,9 +1521,25 @@ export namespace AutoMovieHumanF1 {
       > | null {
         if (activeChain === null && !loftBuilt) {
           loftBuilt = true;
+          // Natural-cubic boundary influence decays by ~0.27 per knot
+          // (humanConicLoftPart.ts:22-24); 32 lead-in wall stations before
+          // `from` keep spline values at `>= from` exact to machine epsilon
+          // (0.27^32 < 1e-18) while avoiding lofting hundreds of unused lower
+          // stations on long trunks.
+          let loftStations: number[] = stations;
+          if (family.native === undefined && bottom === null) {
+            let firstNeeded: number = 0;
+            while (
+              firstNeeded < stations.length &&
+              stations[firstNeeded]! < from
+            )
+              ++firstNeeded;
+            const tailStart: number = Math.max(0, firstNeeded - 32);
+            if (tailStart > 0) loftStations = stations.slice(tailStart);
+          }
           activeChain = AutoMovieHumanConicLoft.create(
             { ...family, reliefs: undefined, turn: undefined },
-            stations,
+            loftStations,
             resolver,
           ).chain;
         }
@@ -1550,7 +1549,10 @@ export namespace AutoMovieHumanF1 {
         let cached: Float64Array | undefined = rings[index];
         if (cached !== undefined) return cached;
         const station: number = stations[index]!;
-        if (directPath !== null && activeChain === null) {
+        const inWall: boolean =
+          (bottom === null || station >= bottom.from) &&
+          (top === null || station <= top.from);
+        if (directPath !== null && inWall) {
           const direct: Float64Array | null = sampleHumanConicRing(
             resolver.resolve(station).input,
             directPath.at(station),
@@ -1886,6 +1888,68 @@ export namespace AutoMovieHumanF1 {
         loft.chain;
       const coarseCount: number = fold.phases;
       const fineCount: number = fold.fine;
+      const windows: [number, number][] = fold.creases
+        .filter(
+          (crease: {
+            readonly family: string;
+            readonly stations: readonly [number, number];
+          }): boolean => crease.family === family.name,
+        )
+        .map(
+          (crease: {
+            readonly family: string;
+            readonly stations: readonly [number, number];
+          }): [number, number] => [
+            placed.station(family.name, crease.stations[0]),
+            placed.station(family.name, crease.stations[1]),
+          ],
+        );
+      // When fineCount is a power-of-two multiple of coarseCount (e.g., 192 =
+      // 2 * 96), every stride-th fine phase equals the coarse phase bit-for-bit
+      // in IEEE 754, so crease windows reuse already-sampled coarse rings.
+      const fineStride: number =
+        windows.length > 0 &&
+        fineCount > coarseCount &&
+        fineCount % coarseCount === 0
+          ? fineCount / coarseCount
+          : 0;
+      const canReuseCoarseInFine: boolean =
+        fineStride > 1 && (fineStride & (fineStride - 1)) === 0;
+      const coarseInWindows: Map<number, Float64Array> | null =
+        canReuseCoarseInFine ? new Map<number, Float64Array>() : null;
+      function inAnyWindow(station: number): boolean {
+        for (let w: number = 0; w < windows.length; ++w) {
+          const win: [number, number] = windows[w]!;
+          if (station >= win[0] && station <= win[1]) return true;
+        }
+        return false;
+      }
+      function sampleFineRing(station: number): Float64Array {
+        const coarse: Float64Array | undefined =
+          coarseInWindows?.get(station);
+        if (coarse === undefined)
+          return sampleFlatRing(chain, station, fineCount);
+        const at: (phase: number) => number[] = humanCalibratedSection(
+          AutoMovieCoreLoftPoint.sampler(chain, station),
+        );
+        const outRing: Float64Array = new Float64Array(3 * fineCount);
+        const twoPi: number = 2 * Math.PI;
+        for (let j: number = 0; j < fineCount; ++j) {
+          const off: number = 3 * j;
+          if (j % fineStride === 0) {
+            const cOff: number = 3 * (j / fineStride);
+            outRing[off] = coarse[cOff]!;
+            outRing[off + 1] = coarse[cOff + 1]!;
+            outRing[off + 2] = coarse[cOff + 2]!;
+          } else {
+            const p: number[] = at((twoPi * j) / fineCount);
+            outRing[off] = p[0]!;
+            outRing[off + 1] = p[1]!;
+            outRing[off + 2] = p[2]!;
+          }
+        }
+        return outRing;
+      }
       function between(
         a: number,
         low: Float64Array,
@@ -1896,6 +1960,8 @@ export namespace AutoMovieHumanF1 {
         if (b - a <= minSplitSpan) return;
         const middle: number = (a + b) / 2;
         const mid: Float64Array = sampleFlatRing(chain, middle, coarseCount);
+        if (coarseInWindows !== null && inAnyWindow(middle))
+          coarseInWindows.set(middle, mid);
         let off: boolean = false;
         for (let j: number = 0; j < coarseCount; ++j) {
           const idx: number = 3 * j;
@@ -1921,8 +1987,11 @@ export namespace AutoMovieHumanF1 {
       function ringAt(index: number): Float64Array {
         let cached: Float64Array | undefined = rings[index];
         if (cached === undefined) {
-          cached = sampleFlatRing(chain, stations[index]!, coarseCount);
+          const s: number = stations[index]!;
+          cached = sampleFlatRing(chain, s, coarseCount);
           rings[index] = cached;
+          if (coarseInWindows !== null && inAnyWindow(s))
+            coarseInWindows.set(s, cached);
         }
         return cached;
       }
@@ -1938,23 +2007,6 @@ export namespace AutoMovieHumanF1 {
           );
         cut.push(stations[i]!);
       }
-
-      const windows: [number, number][] = fold.creases
-        .filter(
-          (crease: {
-            readonly family: string;
-            readonly stations: readonly [number, number];
-          }): boolean => crease.family === family.name,
-        )
-        .map(
-          (crease: {
-            readonly family: string;
-            readonly stations: readonly [number, number];
-          }): [number, number] => [
-            placed.station(family.name, crease.stations[0]),
-            placed.station(family.name, crease.stations[1]),
-          ],
-        );
       if (windows.length === 0) {
         const unchanged: boolean = cut.length === stations.length;
         if (originFamilyName === undefined) {
@@ -1998,7 +2050,7 @@ export namespace AutoMovieHumanF1 {
       ): void {
         if (b - a <= minSplitSpan) return;
         const middle: number = (a + b) / 2;
-        const mid: Float64Array = sampleFlatRing(chain, middle, fineCount);
+        const mid: Float64Array = sampleFineRing(middle);
         let off: boolean = false;
         for (let j: number = 0; j < fineCount; ++j) {
           if (turned(low, mid, high, 3 * j) > fold.turn) {
@@ -2024,7 +2076,7 @@ export namespace AutoMovieHumanF1 {
       function sharpAt(index: number): Float64Array {
         let cached: Float64Array | undefined = sharp[index];
         if (cached === undefined) {
-          cached = sampleFlatRing(chain, cut[index]!, fineCount);
+          cached = sampleFineRing(cut[index]!);
           sharp[index] = cached;
         }
         return cached;
