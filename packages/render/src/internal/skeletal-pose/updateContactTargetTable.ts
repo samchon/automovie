@@ -8,26 +8,27 @@ import type { IContactTargetTable } from "./IContactTargetTable";
  * Copy-on-write update of one instance's contact/strain morph target table
  * from validated `applyShape.morphDeltas` (#5154).
  *
- * On first call, clones each target into a compact fixed-support `Uint32Array`
- * union of template nonzero position and normal vertices (matching `#5149` CSR
- * sparsity) with instance-owned `Float32Array` buffers so mutating caller
- * scratch arrays never corrupts subsequent poses and sibling instances keep
- * the immutable template targets untouched. Sparse updates zero omitted
- * support vertices (`writeShapeMorphDeltas` semantics), omitted `delta.normals`
- * preserves existing target normals without changing `indices.length`, and
- * strain targets quantize updated normal deltas through `RGBA16F` half-float
- * round-trip (`three.js` `7817146e9` `DataUtils.toHalfFloat`/`fromHalfFloat`)
- * so CPU normal subtraction matches GPU shader addition bit-for-bit.
+ * On first call, builds each target's fixed compact support `Uint32Array` from
+ * the unquantized `rawTemplateTargets` (matching `buildSparseMorphLayout`'s
+ * pre-quantization nonzero admission so vertices whose template normal delta
+ * underflows `RGBA16F` half-float keep their slot in sync with the GPU CSR
+ * table). Initial and updated strain normal deltas are quantized through
+ * `RGBA16F` half-float round-trip (`three.js` `7817146e9`
+ * `DataUtils.toHalfFloat`/`fromHalfFloat`) so CPU normal subtraction matches
+ * GPU shader addition bit-for-bit, while sparse updates zero omitted support
+ * vertices and omitted `delta.normals` preserve existing normal deltas without
+ * changing `indices.length`.
  */
 export function updateContactTargetTable(
   existing: IContactTargetTable | null,
-  templateTargets: readonly IAutoMovieMeshMorphTarget[],
+  rawTemplateTargets: readonly IAutoMovieMeshMorphTarget[],
   vertexCount: number,
   deltas: readonly IAutoMovieRenderShapeMorphDelta[],
   quantizeNormals: boolean,
 ): IContactTargetTable {
   const table: IContactTargetTable =
-    existing ?? createContactTargetTable(templateTargets, vertexCount);
+    existing ??
+    createContactTargetTable(rawTemplateTargets, vertexCount, quantizeNormals);
   const { targets, indexByName, vertexToOffset }: IContactTargetTable = table;
 
   for (let d: number = 0; d < deltas.length; ++d) {
@@ -127,16 +128,16 @@ export function updateContactTargetTable(
 }
 
 function createContactTargetTable(
-  templateTargets: readonly IAutoMovieMeshMorphTarget[],
+  rawTemplateTargets: readonly IAutoMovieMeshMorphTarget[],
   vertexCount: number,
+  quantizeNormals: boolean,
 ): IContactTargetTable {
   const indexByName: Map<string, number> = new Map();
-  const targets: IAutoMovieMeshMorphTarget[] = new Array<IAutoMovieMeshMorphTarget>(
-    templateTargets.length,
-  );
+  const targets: IAutoMovieMeshMorphTarget[] =
+    new Array<IAutoMovieMeshMorphTarget>(rawTemplateTargets.length);
 
-  for (let t: number = 0; t < templateTargets.length; ++t) {
-    const src: IAutoMovieMeshMorphTarget = templateTargets[t]!;
+  for (let t: number = 0; t < rawTemplateTargets.length; ++t) {
+    const src: IAutoMovieMeshMorphTarget = rawTemplateTargets[t]!;
     indexByName.set(src.name, t);
     const srcIndices: ArrayLike<number> | null = src.indices ?? null;
     const srcPos: ArrayLike<number> = src.positions;
@@ -177,9 +178,21 @@ function createContactTargetTable(
         positions[dst + 1] = py;
         positions[dst + 2] = pz;
         if (normals !== null) {
-          normals[dst] = nx;
-          normals[dst + 1] = ny;
-          normals[dst + 2] = nz;
+          if (quantizeNormals) {
+            normals[dst] = THREE.DataUtils.fromHalfFloat(
+              THREE.DataUtils.toHalfFloat(nx),
+            );
+            normals[dst + 1] = THREE.DataUtils.fromHalfFloat(
+              THREE.DataUtils.toHalfFloat(ny),
+            );
+            normals[dst + 2] = THREE.DataUtils.fromHalfFloat(
+              THREE.DataUtils.toHalfFloat(nz),
+            );
+          } else {
+            normals[dst] = nx;
+            normals[dst + 1] = ny;
+            normals[dst + 2] = nz;
+          }
         }
         at += 1;
       }

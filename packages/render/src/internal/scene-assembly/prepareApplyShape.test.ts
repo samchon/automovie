@@ -1897,4 +1897,117 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       template.dispose(true);
     }
   });
+
+  test("preserves CPU/GPU strain normal support when initial template normal underflows RGBA16F (#5154)", (): void => {
+    function buildSubnormalTargetModel(initialNormX: number): IAutoMovieModel {
+      const model: IAutoMovieModel = createMorphRegionTubeModel();
+      const geo = model.parts[0]!.geometry;
+      assert.equal(geo.type, "mesh");
+      const mesh: IAutoMovieMesh = geo.mesh;
+      mesh.skin!.strain = { maximum: 2, radii: [0.2, 0.2] };
+      const ring8: number[] = Array.from(
+        { length: 16 },
+        (_: unknown, i: number): number => 16 * 8 + i,
+      );
+      // Vertex ring8[0] has zero position delta and a normal delta below
+      // binary16 subnormal floor (`1e-10`), which still gets a GPU CSR slot
+      // in `buildSparseMorphLayout` and `normBits` in `buildPartMorphSupport`.
+      const positions: number[] = ring8.flatMap((): number[] => [0, 0, 0]);
+      const normals: number[] = ring8.flatMap(
+        (_: number, i: number): number[] =>
+          i === 0 ? [initialNormX, 0, 0] : [0, 0, 0],
+      );
+      mesh.targets!.push({
+        name: "subnormalNormalPin",
+        indices: ring8,
+        positions,
+        normals,
+      });
+      return model;
+    }
+
+    const baseModel: IAutoMovieModel = buildSubnormalTargetModel(1e-10);
+    const refModel: IAutoMovieModel = buildSubnormalTargetModel(0.1);
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(baseModel);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const refTemplate: IAutoMovieRenderPreparedModel =
+      prepareSceneModel(refModel);
+    const reference: IAutoMovieRenderModelInstance = refTemplate.instantiate();
+
+    const bent: IAutoMoviePose = {
+      skeleton: "tube-rig",
+      root: null,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    };
+
+    try {
+      const pinVertex: number = 16 * 8;
+      live.applyShape({
+        morphDeltas: new Map([
+          [
+            "tube",
+            [
+              {
+                name: "subnormalNormalPin",
+                indices: [pinVertex],
+                positions: new Float32Array([0, 0, 0]),
+                normals: new Float32Array([0.1, 0, 0]),
+              },
+            ],
+          ],
+        ]),
+      });
+
+      for (const instance of [live, reference]) {
+        for (const piece of piecesOf(instance)) {
+          const idx: number | undefined =
+            piece.morphTargetDictionary?.["subnormalNormalPin"];
+          if (idx !== undefined && piece.morphTargetInfluences !== undefined)
+            piece.morphTargetInfluences[idx] = 1;
+        }
+      }
+
+      live.applyPose(bent);
+      reference.applyPose(bent);
+
+      const liveBySource: Map<number, [number, number, number]> = new Map();
+      const refBySource: Map<number, [number, number, number]> = new Map();
+      for (const piece of piecesOf(live)) {
+        const attr = piece.geometry.getAttribute("normal");
+        const map: Int32Array | undefined =
+          piece.geometry.userData.automovieSourceVertices;
+        for (let local: number = 0; local < attr.count; ++local)
+          liveBySource.set(map?.[local] ?? local, [
+            attr.getX(local),
+            attr.getY(local),
+            attr.getZ(local),
+          ]);
+      }
+      for (const piece of piecesOf(reference)) {
+        const attr = piece.geometry.getAttribute("normal");
+        const map: Int32Array | undefined =
+          piece.geometry.userData.automovieSourceVertices;
+        for (let local: number = 0; local < attr.count; ++local)
+          refBySource.set(map?.[local] ?? local, [
+            attr.getX(local),
+            attr.getY(local),
+            attr.getZ(local),
+          ]);
+      }
+
+      const actualPin: [number, number, number] = liveBySource.get(pinVertex)!;
+      const expectedPin: [number, number, number] = refBySource.get(pinVertex)!;
+      assert.ok(
+        Math.abs(actualPin[0] - expectedPin[0]) <= 1e-5 &&
+          Math.abs(actualPin[1] - expectedPin[1]) <= 1e-5 &&
+          Math.abs(actualPin[2] - expectedPin[2]) <= 1e-5,
+        `subnormal-promoted normal mismatch at vertex ${pinVertex}: actual=${actualPin.join(",")} expected=${expectedPin.join(",")}`,
+      );
+    } finally {
+      live.dispose();
+      reference.dispose();
+      template.dispose(true);
+      refTemplate.dispose(true);
+    }
+  });
 });

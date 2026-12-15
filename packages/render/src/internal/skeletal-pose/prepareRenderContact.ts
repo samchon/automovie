@@ -540,11 +540,13 @@ export function prepareRenderContact(
       if (
         patch.morphDeltas !== undefined &&
         patch.morphDeltas.length !== 0 &&
-        templateContactTargets !== undefined
+        source.targets !== undefined
       ) {
+        // Select support indices from the unquantized `source.targets` to match
+        // `buildSparseMorphLayout` while quantizing stored strain normals to RGBA16F.
         ownedTargets = updateContactTargetTable(
           ownedTargets,
-          templateContactTargets,
+          source.targets,
           vertexCount,
           patch.morphDeltas,
           hasStrain,
