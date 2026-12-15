@@ -1,13 +1,13 @@
 import type { IHumanFramePerson } from "./IHumanFramePerson";
 
 /**
- * Associate each temporary readiness callback with its own placement.
- * The weak key leaves no reference to the performance after settlement.
+ * Only the current settlement pass may consume a known action index.
+ * Release the binding on both successful and interrupted preparation.
  */
 export const HUMAN_SETTLEMENT_READERS: WeakMap<
-  NonNullable<IHumanFramePerson["ready"]>,
+  IHumanFramePerson,
   {
-    person: IHumanFramePerson;
+    ready: NonNullable<IHumanFramePerson["ready"]>;
     selector: NonNullable<IHumanFramePerson["entered"]>;
     ensure: (index: number) => void;
   }

@@ -82,6 +82,7 @@ export function settleHumanSegments(
     else own.push(strike);
   }
   const placed: IPlacedAction[] = [];
+  let active: boolean = true;
   for (const person of people) {
     const changed: boolean[] = [];
     const segments: IAutoMovieMotionHumanSegment[] = person.segments;
@@ -108,24 +109,38 @@ export function settleHumanSegments(
     function ready(t: number): void {
       // A live partner can ask for the same interval at every trajectory
       // probe. Only settlement readiness is shared. Pose reads stay live.
-      if (through + 1 === segments.length) return;
+      if (!active || through + 1 === segments.length) return;
       if (ordered && t < segments[through + 1]!.entryTime) return;
       const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
       if (shown !== undefined) ensure(shown.index);
     }
-    HUMAN_SETTLEMENT_READERS.set(ready, { person, selector: entered, ensure });
+    HUMAN_SETTLEMENT_READERS.set(person, { ready, selector: entered, ensure });
     person.ready = ready;
   }
-  placed.sort(
-    (a: IPlacedAction, b: IPlacedAction): number =>
-      a.segment.entryTime - b.segment.entryTime ||
-      a.segment.entry - b.segment.entry,
-  );
-  for (const action of placed) action.ensure(action.segment.index);
-  for (const person of people) {
-    person.ready = undefined;
-    if (person.holds.length !== 0 || person.overlays.length !== 0)
-      composeHumanPerson(person);
+  let released: number = 0;
+  try {
+    placed.sort(
+      (a: IPlacedAction, b: IPlacedAction): number =>
+        a.segment.entryTime - b.segment.entryTime ||
+        a.segment.entry - b.segment.entry,
+    );
+    for (const action of placed) action.ensure(action.segment.index);
+    for (const person of people) {
+      HUMAN_SETTLEMENT_READERS.delete(person);
+      person.ready = undefined;
+      ++released;
+      if (person.holds.length !== 0 || person.overlays.length !== 0)
+        composeHumanPerson(person);
+    }
+  } finally {
+    // A failed writer can leave unsolved successors. A retained callback
+    // from this pass must never start them against a later placement.
+    active = false;
+    for (; released < people.length; ++released) {
+      const person: IAutoMovieMotionHumanSegment.IPerson = people[released]!;
+      HUMAN_SETTLEMENT_READERS.delete(person);
+      person.ready = undefined;
+    }
   }
   for (const state of self.props) {
     const result: IAutoMovieResult<null, IAutoMovieMotionError> | undefined = state.driven?.settle();

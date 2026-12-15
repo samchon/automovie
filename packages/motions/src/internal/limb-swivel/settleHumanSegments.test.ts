@@ -22,6 +22,8 @@ import type {
 import { indexHumanPerformanceView } from "../test/motions/indexHumanPerformanceView";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
+import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
+import type { IHumanFrameSegment } from "../frame-composition/IHumanFrameSegment";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { prepareReadHumanDisplay } from "../frame-composition/prepareReadHumanDisplay";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
@@ -103,6 +105,63 @@ test("frame reads keep custom readiness live at each probe, including signed zer
     for (let i: number = 0; i < times.length; ++i)
       assert.ok(Object.is(observed[i], times[i]));
   }
+});
+
+test("display crosses a shared entry in reverse when a representative leaves its action", async (): Promise<void> => {
+  const { state }: standingPerformanceState.IResult = await standingPerformanceState();
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const first: IAutoMovieMotionHumanSegment = person.segments[0]!;
+  const last: IAutoMovieMotionHumanSegment = person.segments[1]!;
+  first.end = 1.5;
+  const instant: IAutoMovieMotionHumanSegment = {
+    ...last,
+    end: last.entryTime,
+    composed: { ...last.composed, representative: (): never => assert.fail("shadowed entry") },
+  };
+  person.segments.splice(1, 0, instant);
+  first.composed.representative = (t: number): number => t;
+  last.composed.representative = (t: number): number => t === 1.75 ? 0.5 : t;
+  person.entered = prepareFindSettledHumanSegment(person.segments);
+  const display: (t: number) => IHumanFrameSegment | undefined = prepareReadHumanDisplay(
+    person,
+    (_time: number, segment: IHumanFrameSegment | undefined): IHumanFrameSegment | undefined => segment,
+  );
+  assert.equal(display(1), last);
+  assert.equal(display(1.75), first);
+  assert.equal(display(1.25), last);
+  assert.equal(display(0.75), first);
+  assert.equal(display(-1), undefined);
+  assert.equal(display(1), last);
+});
+
+test("an interrupted settlement releases its reader before a new pass", async (): Promise<void> => {
+  const { state }: standingPerformanceState.IResult = await standingPerformanceState();
+  const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const first: IAutoMovieMotionHumanSegment = person.segments[0]!;
+  const second: IAutoMovieMotionHumanSegment = person.segments[1]!;
+  const failure: Error = new Error("interrupted preparation");
+  const readers: ((t: number) => void)[] = [];
+  const writers: string[] = [];
+  first.prepare = (): Prepared => {
+    readers.push(person.ready!);
+    if (readers.length === 1) throw failure;
+    writers.push("first");
+    person.ready!(1);
+    writers.push("resume");
+    return { success: true, value: first.motion };
+  };
+  second.prepare = (): Prepared => {
+    writers.push("second");
+    return { success: true, value: second.motion };
+  };
+  assert.throws((): void => settleHumanSegments(state), (error: unknown): boolean => error === failure);
+  assert.equal(person.ready, undefined);
+  readers[0]!(1);
+  assert.equal(writers.length, 0);
+  settleHumanSegments(state);
+  assert.notEqual(readers[0], readers[1]);
+  assert.deepEqual(writers, ["first", "second", "resume"]);
+  assert.equal(person.ready, undefined);
 });
 
 test("an earlier late placement still settles its predecessors before its own writer", async (): Promise<void> => {

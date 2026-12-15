@@ -53,9 +53,9 @@ export function prepareReadHumanDisplay<Sample>(
     const ready: IHumanFramePerson["ready"] = person.ready;
     if (ready !== undefined) {
       const owner: ReturnType<typeof HUMAN_SETTLEMENT_READERS.get> =
-        HUMAN_SETTLEMENT_READERS.get(ready);
+        HUMAN_SETTLEMENT_READERS.get(person);
       if (
-        owner?.person === person && owner.selector === settled &&
+        owner?.ready === ready && owner.selector === settled &&
         at !== undefined &&
         (shown === clamped || (at.entryTime <= shown && shown <= clamped)) &&
         "index" in at && typeof at.index === "number"
