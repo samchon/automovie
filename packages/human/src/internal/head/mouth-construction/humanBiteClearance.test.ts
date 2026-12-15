@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCorePhysics } from "@automovie/core";
+import { AutoMovieCoreMath, AutoMovieCorePhysics } from "@automovie/core";
 import type {
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
@@ -8,6 +8,8 @@ import type {
 
 import { HUMAN_MOUTH_CLOSED } from "../mouth/HUMAN_MOUTH_CLOSED";
 import { humanBiteClearance } from "./humanBiteClearance";
+import { humanMouthArchEnvelope } from "./humanMouthArchEnvelope";
+import { humanToothCrownSections } from "./humanToothCrownSections";
 
 /** Eight corners of an axis-aligned box spanning `[min, max]` per axis, metres. */
 function box(
@@ -80,5 +82,92 @@ describe("humanBiteClearance", (): void => {
       drop >= expected - 1e-6 && drop <= expected + HUMAN_MOUTH_CLOSED + 1e-6,
       `expected drop in [${expected}, ${expected + HUMAN_MOUTH_CLOSED}] mm, got ${drop} mm`,
     );
+
+    // Laterally disjoint extra crown must not change clearance.
+    const farLower: IAutoMovieHumanToothPlacement = {
+      ...incisor("lower", -8),
+      name: "lower.right.secondMolar",
+      neck: [-40, -8, 30],
+    };
+    const withDisjoint: number = humanBiteClearance([
+      incisor("upper", 10),
+      incisor("lower", -10 + overlap),
+      farLower,
+    ]);
+    assert.equal(withDisjoint, drop);
+  });
+
+  test("humanMouthArchEnvelope matches direct Minkowski 32-gon expansion across positive and zero clearance", (): void => {
+    const teeth: IAutoMovieHumanToothPlacement[] = [
+      incisor("upper", 10),
+      {
+        ...incisor("lower", -10),
+        name: "lower.right.canine",
+        neck: [-6, -10, 14],
+      },
+      {
+        ...incisor("upper", 10),
+        name: "upper.left.canine",
+        neck: [-6, 10, -14],
+      },
+    ];
+    for (const clearance of [0, 1.8]) {
+      const fast: (x: number) => number = humanMouthArchEnvelope(
+        teeth,
+        clearance,
+      );
+      const radius: number = clearance / Math.cos(Math.PI / 32);
+      const rawPoints: IAutoMovieVector3[] = [];
+      for (const tooth of teeth) {
+        const crown: ReturnType<typeof humanToothCrownSections> =
+          humanToothCrownSections(tooth);
+        const r: number = (1 + crown.shoulder) / 2;
+        for (const [above, half, labial, lingual] of crown.held) {
+          const cx: number = tooth.neck[0] + crown.axis[0] * above;
+          const cz: number = tooth.neck[2] + crown.axis[2] * above;
+          const reaches: readonly [number, number][] = [
+            [half, 0],
+            [-half, 0],
+            [0, labial],
+            [0, -lingual],
+            [r * half, r * labial],
+            [-r * half, r * labial],
+            [r * half, -r * lingual],
+            [-r * half, -r * lingual],
+          ];
+          for (const [a, b] of reaches) {
+            const px: number = cx + crown.u[0] * a + crown.v[0] * b;
+            const pz: number = cz + crown.u[2] * a + crown.v[2] * b;
+            for (let k: number = 0; k < 32; ++k) {
+              const angle: number = (2 * Math.PI * k) / 32;
+              rawPoints.push({
+                x: px + radius * Math.cos(angle),
+                y: 0,
+                z: pz + radius * Math.sin(angle),
+              });
+            }
+          }
+        }
+      }
+      const refHull: IAutoMovieVector3[] =
+        AutoMovieCoreMath.prepareConvexHull2D()(rawPoints);
+      function reference(x: number): number {
+        let reach: number = 0;
+        for (let i: number = 0; i < refHull.length; ++i) {
+          const a: IAutoMovieVector3 = refHull[i]!;
+          const b: IAutoMovieVector3 = refHull[(i + 1) % refHull.length]!;
+          if ((a.x - x) * (b.x - x) > 0 || a.x === b.x) continue;
+          const z: number = a.z + ((b.z - a.z) * (x - a.x)) / (b.x - a.x);
+          reach = Math.max(reach, Math.abs(z));
+        }
+        return reach;
+      }
+      for (const x of [-12, -8, -4, 0, 2, 5]) {
+        assert.ok(
+          Math.abs(fast(x) - reference(x)) <= 1e-12,
+          `clearance=${clearance} x=${x}: ${fast(x)} vs ${reference(x)}`,
+        );
+      }
+    }
   });
 });

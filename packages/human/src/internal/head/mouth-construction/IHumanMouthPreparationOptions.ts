@@ -1,3 +1,4 @@
+import type { AutoMovieCoreConstruction } from "@automovie/core";
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
 /**
@@ -27,4 +28,14 @@ export interface IHumanMouthPreparationOptions {
 
   /** Display-grid budget applied to `mouth.tongue`. */
   readonly tongueGrid?: IAutoMovieConstructionRealization.IFaceGrid;
+
+  /**
+   * Optional opt-in core realization profiling sink invoked once per realized
+   * oral unit (`mouth.arch.upper`, `mouth.arch.lower`, `mouth.tongue`). Absent,
+   * no realization profiler is created.
+   */
+  readonly onRealizeProfile?: (
+    name: string,
+    profile: AutoMovieCoreConstruction.IRealizationProfile,
+  ) => void;
 }

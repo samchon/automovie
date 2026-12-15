@@ -1,3 +1,5 @@
+import type { AutoMovieCoreConstruction } from "@automovie/core";
+
 /**
  * Construction instrumentation for the generation pipeline (#5146): pass one
  * record to `assemble`, `constructionFrom`, `eyePieces` and `mouthPieces` and
@@ -119,4 +121,11 @@ export interface IHumanConstructionProfile {
    * instead of realized independently.
    */
   eyeGlobesReflected: number;
+
+  /**
+   * Optional per-unit core realization profiles captured during `mouthPieces`
+   * (`mouth.arch.upper`, `mouth.arch.lower`, `mouth.tongue`). Populated only
+   * when `AutoMovieHumanF1.mouthPieces` runs with an opt-in profile.
+   */
+  mouthRealizations?: Record<string, AutoMovieCoreConstruction.IRealizationProfile>;
 }

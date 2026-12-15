@@ -348,4 +348,87 @@ describe("cutHumanMouth hostSurface and loft reuse", (): void => {
     assert.equal(xLabrale, xBack);
     assert.ok(Number.isFinite(xFarJump) && xFarJump > 60);
   });
+
+  test("readHumanMouthInputs recovers the global extremum under narrow multi-root profiles and stays on the front sheet", (): void => {
+    // Analytic closed cylinder x(y, p) = R(y) * cos(p), z(y, p) = 60 * sin(p)
+    // with two distinct valleys in [-6, +6]:
+    //   - shallower wide dip at y = -2.5 (depth 1.5 mm, sigma = 1.0 mm)
+    //   - deeper narrow dip at y = +0.5 (depth 4.0 mm, sigma = 0.22 mm)
+    // and two upper-lip peaks in [0.5, 20]:
+    //   - shallower bump at y = +4.5 (height 2.0 mm, sigma = 1.2 mm)
+    //   - taller narrow peak at y = +8.5 (height 5.5 mm, sigma = 0.35 mm)
+    function radiusAndDeriv(y: number): [number, number] {
+      const e1: number = Math.exp(-((y + 2.5) ** 2) / (2 * 1.0 * 1.0));
+      const e2: number = Math.exp(-((y - 0.5) ** 2) / (2 * 0.22 * 0.22));
+      const e3: number = Math.exp(-((y - 4.5) ** 2) / (2 * 1.2 * 1.2));
+      const e4: number = Math.exp(-((y - 8.5) ** 2) / (2 * 0.35 * 0.35));
+      const r: number = 88 - 1.5 * e1 - 4.0 * e2 + 2.0 * e3 + 5.5 * e4;
+      const dr: number =
+        1.5 * ((y + 2.5) / (1.0 * 1.0)) * e1 +
+        4.0 * ((y - 0.5) / (0.22 * 0.22)) * e2 -
+        2.0 * ((y - 4.5) / (1.2 * 1.2)) * e3 -
+        5.5 * ((y - 8.5) / (0.35 * 0.35)) * e4;
+      return [r, dr];
+    }
+    const analyticSurface: IAutoMovieSolidSurface = {
+      name: "analytic.multiroot",
+      period: 2 * Math.PI,
+      domain: [0, 120],
+      orientation: 1,
+      point: (
+        u: number,
+        v: number,
+      ): ReturnType<NonNullable<IAutoMovieSolidSurface["point"]>> => {
+        const y: number = u + FLOOR;
+        const [r]: [number, number] = radiusAndDeriv(y);
+        return {
+          success: true,
+          value: [r * Math.cos(v), y, 60 * Math.sin(v)],
+        };
+      },
+      jet: (
+        u: number,
+        v: number,
+      ): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+        const y: number = u + FLOOR;
+        const [r, dr]: [number, number] = radiusAndDeriv(y);
+        const c: number = Math.cos(v);
+        const s: number = Math.sin(v);
+        return {
+          success: true,
+          value: {
+            p: [r * c, y, 60 * s],
+            u: [dr * c, 1, 0],
+            v: [-r * s, 0, 60 * c],
+            uu: [0, 0, 0],
+            uv: [0, 0, 0],
+            vv: [0, 0, 0],
+          },
+        };
+      },
+    };
+    const result: {
+      inputs: ReturnType<typeof readHumanMouthInputs>["inputs"];
+      valley: IHumanMouthValleyRow[];
+    } = readHumanMouthInputs(PLACEMENT, analyticSurface, {
+      ...PARAMS,
+      contactSamples: 4,
+    });
+    const middle: IHumanMouthValleyRow = result.valley[0]!;
+    assert.ok(
+      Math.abs(middle.y - 0.5) < 1e-5,
+      `expected deeper narrow valley at y=0.5, got ${middle.y}`,
+    );
+    assert.ok(middle.x > 80, `must remain on front sheet (x > 80), got ${middle.x}`);
+    const labraleY: number = result.inputs.stomion + result.inputs.upper;
+    assert.ok(
+      Math.abs(labraleY - 8.5) < 1e-5,
+      `expected taller upper-lip peak at y=8.5, got ${labraleY}`,
+    );
+    for (let k: number = 0; k < result.valley.length; ++k) {
+      const row: IHumanMouthValleyRow = result.valley[k]!;
+      assert.ok(!Object.is(row.y, -0), `row ${k} y must not be -0`);
+      assert.ok(!Object.is(row.phase, -0), `row ${k} phase must not be -0`);
+    }
+  });
 });

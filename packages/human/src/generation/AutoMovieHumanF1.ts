@@ -35,6 +35,7 @@ import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicL
 import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
 import { HUMAN_F1_MOUTH_PARAMS } from "../internal/head/HUMAN_F1_MOUTH_PARAMS";
 import { reflectHumanMeshPiece } from "../internal/head/eye-construction/reflectHumanMeshPiece";
+import type { IHumanMouthPreparationOptions } from "../internal/head/mouth-construction/IHumanMouthPreparationOptions";
 import { prepareHumanMouthParts } from "../internal/head/mouth-construction/prepareHumanMouthParts";
 import { applyHumanDigitTipDome } from "../internal/limbs/tip-dome/applyHumanDigitTipDome";
 import type { IHumanBodyConstructionParams } from "../internal/native-body/construction-params/IHumanBodyConstructionParams";
@@ -2417,13 +2418,30 @@ export namespace AutoMovieHumanF1 {
   ): IAutoMovieHumanF1.IPiece[] {
     if (declared.mouth === undefined) return [];
     const start: number = profile === undefined ? 0 : performance.now();
+    const mouthRealizations:
+      | Record<string, AutoMovieCoreConstruction.IRealizationProfile>
+      | undefined = profile === undefined ? undefined : {};
+    const mouthOptions: IHumanMouthPreparationOptions | undefined =
+      mouthRealizations === undefined
+        ? lod
+        : {
+            ...(lod ?? {}),
+            onRealizeProfile: (
+              name: string,
+              realizeProfile: AutoMovieCoreConstruction.IRealizationProfile,
+            ): void => {
+              mouthRealizations[name] = realizeProfile;
+            },
+          };
     const pieces: IAutoMovieHumanF1.IPiece[] = prepareHumanMouthParts(
       declared.mouth.mouth,
       AutoMovieHumanF1MouthConstruction.parts(declared.mouth.mouth),
       lod?.chord ?? AutoMovieHumanF1MouthConstruction.chord(),
-      lod,
+      mouthOptions,
     ).assemble();
     if (profile !== undefined) {
+      if (mouthRealizations !== undefined)
+        profile.mouthRealizations = mouthRealizations;
       for (const piece of pieces)
         profile.pieces.push({
           owner: piece.name,

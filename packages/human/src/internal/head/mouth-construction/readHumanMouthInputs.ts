@@ -41,12 +41,39 @@ export function readHumanMouthInputs(
   const width: number = placed.point("cheilion")[2]!;
   if (!(width > 0)) throw new Error("mouth requires a cheilion on +Z");
 
+  function normalizeZero(value: number): number {
+    return value === 0 ? 0 : value;
+  }
+
+  function wrappedPhaseDistance(a: number, b: number): number {
+    const twoPi: number = 2 * Math.PI;
+    let delta: number = (a - b) % twoPi;
+    if (delta > Math.PI) delta -= twoPi;
+    else if (delta < -Math.PI) delta += twoPi;
+    return Math.abs(delta);
+  }
+
+  /**
+   * Verify that a warm-started Newton root stayed on the same surface branch
+   * as `fallbackSeed` rather than jumping across a closed-surface sheet (for
+   * example, from the face front onto the back of the head or a far crease).
+   */
+  function sameBranch(
+    sample: IProjectedSample,
+    fallbackSeed: readonly [number, number],
+  ): boolean {
+    return (
+      Math.abs(sample.station - fallbackSeed[0]) <= 20 &&
+      wrappedPhaseDistance(sample.phase, fallbackSeed[1]) <= Math.PI / 3
+    );
+  }
+
   /**
    * Solve the skin point at height `y` and lateral coordinate `z` via 2D
    * Newton on `surface.jet`, returning the exact implicit constant-`z` slope
    * `dx/dy = (x_s z_p - x_p z_s) / (y_s z_p - z_s y_p)` from the converged
    * 1-jet. Warm starts fall back automatically to `fallbackSeed` on any
-   * non-convergent or singular step.
+   * non-convergent, singular, or off-branch step.
    */
   function solveProject(
     y: number,
@@ -68,7 +95,12 @@ export function readHumanMouthInputs(
       if (Math.hypot(dy, dz) < 1e-10) {
         const dxdy: number =
           det !== 0 ? (j.u[0] * j.v[2] - j.v[0] * j.u[2]) / det : NaN;
-        return { x: j.p[0], station: s, phase: p, dxdy };
+        return {
+          x: normalizeZero(j.p[0]),
+          station: normalizeZero(s),
+          phase: normalizeZero(p),
+          dxdy: normalizeZero(dxdy),
+        };
       }
       if (det === 0) return null;
       s -= (dy * j.v[2] - dz * j.v[1]) / det;
@@ -83,9 +115,12 @@ export function readHumanMouthInputs(
     seed: readonly [number, number],
     fallbackSeed: readonly [number, number] = seed,
   ): IProjectedSample {
+    const isWarm: boolean =
+      seed[0] !== fallbackSeed[0] || seed[1] !== fallbackSeed[1];
     const primary: IProjectedSample | null = solveProject(y, z, seed);
-    if (primary !== null) return primary;
-    if (seed[0] !== fallbackSeed[0] || seed[1] !== fallbackSeed[1]) {
+    if (primary !== null && (!isWarm || sameBranch(primary, fallbackSeed)))
+      return primary;
+    if (isWarm) {
       const retry: IProjectedSample | null = solveProject(y, z, fallbackSeed);
       if (retry !== null) return retry;
     }
@@ -111,9 +146,12 @@ export function readHumanMouthInputs(
   }
 
   /**
-   * Refine a smooth extremum bracket `[a, b]` where `dx/dy` changes sign
-   * (negative to positive for `sense = -1`, positive to negative for
-   * `sense = 1`) using safeguarded Illinois secant-bisection to `1e-9 mm`.
+   * Refine a strict opposite-sign extremum bracket `[low.y, high.y]` where
+   * `sense * dx/dy` transitions strictly from positive (`fa > 0`) to negative
+   * (`fb < 0`) using safeguarded Illinois secant-bisection to `1e-9 mm`
+   * (modeled on SciPy `brentq.c` strict bracket discipline). Returns `null` on
+   * any zero-slope, non-finite, or non-unimodal multi-root signature so the
+   * caller falls back to `golden`.
    */
   function refineSlopeRoot(
     evaluate: (y: number) => IProjectedSample,
@@ -125,27 +163,31 @@ export function readHumanMouthInputs(
     let b: number = high.y;
     let fa: number = sense * low.sample.dxdy;
     let fb: number = sense * high.sample.dxdy;
-    if (!Number.isFinite(fa) || !Number.isFinite(fb) || fa * fb > 0)
+    if (!Number.isFinite(fa) || !Number.isFinite(fb) || !(fa > 0 && fb < 0))
       return null;
+    const floorScore: number = Math.min(
+      sense * low.sample.x,
+      sense * high.sample.x,
+    );
     let best: IScanSample =
       sense * low.sample.x >= sense * high.sample.x ? low : high;
-    if (fa === 0) return low;
-    if (fb === 0) return high;
-    let side: number = 0;
+    let side: -1 | 0 | 1 = 0;
     for (let iter: number = 0; iter < 32 && b - a > 1e-9; ++iter) {
       let next: number = (a + b) / 2;
-      if (fb !== fa) {
+      if (iter % 4 !== 3 && fb !== fa) {
         const secant: number = b - (fb * (b - a)) / (fb - fa);
         const margin: number = 0.05 * (b - a);
         if (secant > a + margin && secant < b - margin) next = secant;
       }
       const sample: IProjectedSample = evaluate(next);
       if (!Number.isFinite(sample.dxdy)) return null;
-      const cur: IScanSample = { y: next, sample };
-      if (sense * sample.x > sense * best.sample.x) best = cur;
+      const curScore: number = sense * sample.x;
+      if (curScore < floorScore - 1e-9) return null;
+      const cur: IScanSample = { y: normalizeZero(next), sample };
+      if (curScore > sense * best.sample.x) best = cur;
       const fm: number = sense * sample.dxdy;
       if (Math.abs(fm) <= 1e-12) return cur;
-      if ((fa > 0 && fm > 0) || (fa < 0 && fm < 0)) {
+      if (fm > 0) {
         a = next;
         fa = fm;
         if (side === -1) fb *= 0.5;
@@ -159,90 +201,122 @@ export function readHumanMouthInputs(
     }
     const mid: number = (a + b) / 2;
     const finalSample: IProjectedSample = evaluate(mid);
-    const candidate: IScanSample = { y: mid, sample: finalSample };
-    return sense * candidate.sample.x >= sense * best.sample.x
-      ? candidate
-      : best;
+    const finalScore: number = sense * finalSample.x;
+    if (finalScore < floorScore - 1e-9) return null;
+    const candidate: IScanSample = {
+      y: normalizeZero(mid),
+      sample: finalSample,
+    };
+    return finalScore >= sense * best.sample.x ? candidate : best;
   }
 
-  /** Scan `[startY, endY]` with warm-started projection and derivative root refinement. */
+  /**
+   * Scan `[startY, endY]` at the exact original `step` with branch-guarded
+   * linear warm-starting, then refine `[bestY - step, bestY + step]` via
+   * strict 3-point stencil slope root-finding with automatic `golden` fallback
+   * for boundaries, inflections, or multiple roots.
+   */
   function findExtremum(
     z: number,
     startY: number,
     endY: number,
-    coarseStep: number,
-    fineStep: number,
+    step: number,
     fallbackSeed: readonly [number, number],
     sense: 1 | -1,
   ): IScanSample {
     let warmSeed: [number, number] = [fallbackSeed[0], fallbackSeed[1]];
-    function sampleAt(y: number): IProjectedSample {
-      const q: IProjectedSample = project(y, z, warmSeed, fallbackSeed);
+    let prev1: IProjectedSample | null = null;
+    let prev2: IProjectedSample | null = null;
+    function sampleAt(y: number, useLinearPredictor: boolean): IProjectedSample {
+      let guess: readonly [number, number] = warmSeed;
+      if (useLinearPredictor && prev1 !== null && prev2 !== null) {
+        const predicted: readonly [number, number] = [
+          2 * prev1.station - prev2.station,
+          2 * prev1.phase - prev2.phase,
+        ];
+        const linearHit: IProjectedSample | null = solveProject(
+          y,
+          z,
+          predicted,
+        );
+        if (linearHit !== null && sameBranch(linearHit, fallbackSeed)) {
+          prev2 = prev1;
+          prev1 = linearHit;
+          warmSeed = [linearHit.station, linearHit.phase];
+          return linearHit;
+        }
+        guess = [prev1.station, prev1.phase];
+      }
+      const q: IProjectedSample = project(y, z, guess, fallbackSeed);
+      if (useLinearPredictor) {
+        prev2 = prev1;
+        prev1 = q;
+      } else {
+        prev2 = null;
+        prev1 = null;
+      }
       warmSeed = [q.station, q.phase];
       return q;
     }
 
-    const coarse: IScanSample[] = [];
-    for (let y: number = startY; y <= endY + 1e-9; y += coarseStep) {
-      const clamped: number = Math.min(y, endY);
-      coarse.push({ y: clamped, sample: sampleAt(clamped) });
-      if (clamped >= endY) break;
+    const scanned: IScanSample[] = [];
+    let bestIdx: number = 0;
+    let bestScore: number = -Infinity;
+    for (let y: number = startY; y <= endY; y += step) {
+      const sample: IProjectedSample = sampleAt(y, true);
+      const idx: number = scanned.length;
+      scanned.push({ y: normalizeZero(y), sample });
+      const score: number = sense * sample.x;
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = idx;
+      }
     }
-    if (coarse.length > 0 && coarse[coarse.length - 1]!.y < endY - 1e-9) {
-      coarse.push({ y: endY, sample: sampleAt(endY) });
-    }
+    const center: IScanSample = scanned[bestIdx]!;
+    warmSeed = [center.sample.station, center.sample.phase];
 
-    let bestRoot: IScanSample | null = null;
-    for (let i: number = 0; i + 1 < coarse.length; ++i) {
-      const a: IScanSample = coarse[i]!;
-      const b: IScanSample = coarse[i + 1]!;
-      const sa: number = sense * a.sample.dxdy;
-      const sb: number = sense * b.sample.dxdy;
-      if (Number.isFinite(sa) && Number.isFinite(sb) && sa >= 0 && sb <= 0) {
+    if (bestIdx > 0 && bestIdx + 1 < scanned.length) {
+      const left: IScanSample = scanned[bestIdx - 1]!;
+      const right: IScanSample = scanned[bestIdx + 1]!;
+      const sl: number = sense * left.sample.dxdy;
+      const sc: number = sense * center.sample.dxdy;
+      const sr: number = sense * right.sample.dxdy;
+      if (
+        Number.isFinite(sl) &&
+        Number.isFinite(sc) &&
+        Number.isFinite(sr) &&
+        sl > 0 &&
+        sr < 0
+      ) {
+        if (sc === 0) return center;
+        const bracketLow: IScanSample = sc < 0 ? left : center;
+        const bracketHigh: IScanSample = sc < 0 ? center : right;
         const refined: IScanSample | null = refineSlopeRoot(
-          sampleAt,
-          a,
-          b,
+          (y: number): IProjectedSample => sampleAt(y, false),
+          bracketLow,
+          bracketHigh,
           sense,
         );
         if (
           refined !== null &&
-          (bestRoot === null || sense * refined.sample.x > sense * bestRoot.sample.x)
-        ) {
-          bestRoot = refined;
-        }
+          sense * refined.sample.x >= bestScore - 1e-12
+        )
+          return refined;
       }
-    }
-    if (bestRoot !== null) {
-      // Confirm no coarse boundary point strictly beats the interior stationary point.
-      let beatsAll: boolean = true;
-      for (const entry of coarse) {
-        if (sense * entry.sample.x > sense * bestRoot.sample.x + 1e-9) {
-          beatsAll = false;
-          break;
-        }
-      }
-      if (beatsAll) return bestRoot;
     }
 
-    // Fallback to fine scan + golden-section search (warm-started) if no clean
-    // interior derivative root won over the coarse scan.
-    let bestY: number = startY;
-    let bestScore: number = -Infinity;
-    for (let y: number = startY; y <= endY; y += fineStep) {
-      const score: number = sense * sampleAt(y).x;
-      if (score > bestScore) {
-        bestScore = score;
-        bestY = y;
-      }
-    }
+    // Fallback to exact golden-section search on `[bestY - step, bestY + step]`
+    // whenever `bestIdx` lies on a boundary, has non-finite slope, or exhibits
+    // a multiple-root / non-unimodal stencil.
+    const bestY: number = center.y;
+    warmSeed = [center.sample.station, center.sample.phase];
     const yOpt: number = golden(
-      (y: number): number => sampleAt(y).x,
-      bestY - fineStep,
-      bestY + fineStep,
+      (y: number): number => sampleAt(y, false).x,
+      bestY - step,
+      bestY + step,
       sense,
     );
-    return { y: yOpt, sample: sampleAt(yOpt) };
+    return { y: normalizeZero(yOpt), sample: sampleAt(yOpt, false) };
   }
 
   // The valley at a lateral place, searched about a neighbour's height.
@@ -255,7 +329,6 @@ export function readHumanMouthInputs(
       z,
       near - params.valleyReachMm,
       near + params.valleyReachMm,
-      0.6,
       0.2,
       seed,
       -1,
@@ -298,7 +371,6 @@ export function readHumanMouthInputs(
     0,
     middle.y,
     subnasale,
-    0.75,
     0.25,
     midline,
     1,

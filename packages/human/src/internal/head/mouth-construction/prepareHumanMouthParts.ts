@@ -41,25 +41,50 @@ export function prepareHumanMouthParts(
   function leaf(name: string): IAutoMovieConstructionNode {
     return { name, type: "source", source: name };
   }
-  function realize(name: string, root: IAutoMovieConstructionNode): IAutoMovieConstructionRealization.IRealization {
-    return AutoMovieCoreConstruction.realize(
-      { name, root },
-      {
-        chord,
-        ...(options?.chords === undefined ? {} : { chords: options.chords }),
-        ...(resolvedGrid === undefined ? {} : { grid: resolvedGrid }),
-        sources,
-      },
-    );
+  function realize(
+    name: string,
+    root: IAutoMovieConstructionNode,
+    scopedSources: ReadonlyMap<string, IAutoMovieViewPart>,
+  ): IAutoMovieConstructionRealization.IRealization {
+    const realizationProfile:
+      | AutoMovieCoreConstruction.IRealizationProfile
+      | undefined =
+      options?.onRealizeProfile === undefined
+        ? undefined
+        : AutoMovieCoreConstruction.createRealizationProfile();
+    const result: IAutoMovieConstructionRealization.IRealization =
+      AutoMovieCoreConstruction.realize(
+        { name, root },
+        {
+          chord,
+          ...(options?.chords === undefined ? {} : { chords: options.chords }),
+          ...(resolvedGrid === undefined ? {} : { grid: resolvedGrid }),
+          sources: scopedSources,
+          ...(realizationProfile === undefined
+            ? {}
+            : { profile: realizationProfile }),
+        },
+      );
+    if (realizationProfile !== undefined && options?.onRealizeProfile !== undefined)
+      options.onRealizeProfile(name, realizationProfile);
+    return result;
   }
   const arches: Partial<Record<"upper" | "lower", [IHumanMouthPiece, IHumanMouthPiece]>> = {};
   function arch(jaw: "upper" | "lower"): [IHumanMouthPiece, IHumanMouthPiece] {
     if (arches[jaw]) return arches[jaw];
     const hostFace: string = `mouth.gum.${jaw}`;
+    const jawSources: Map<string, IAutoMovieViewPart> = new Map<
+      string,
+      IAutoMovieViewPart
+    >();
+    const gumPart: IAutoMovieViewPart | undefined = sources.get(hostFace);
+    if (gumPart !== undefined) jawSources.set(hostFace, gumPart);
     let host: IAutoMovieConstructionNode = leaf(hostFace);
     for (const tooth of mouth.teeth) {
       if (tooth.jaw !== jaw) continue;
       const partFace: string = `mouth.tooth.${tooth.name}`;
+      const toothPart: IAutoMovieViewPart | undefined = sources.get(partFace);
+      if (toothPart !== undefined) jawSources.set(partFace, toothPart);
       const breadth: number = (tooth.crown.width - tooth.crown.neck) / 8;
       host = AutoMovieHumanRootMerge.merge({
         name: `collar.${tooth.name}`, host, hostFace, part: leaf(partFace), partFace,
@@ -70,7 +95,7 @@ export function prepareHumanMouthParts(
       });
     }
     const { mesh, diagnostics }: IAutoMovieConstructionRealization.IRealization =
-      realize(`mouth.arch.${jaw}`, host);
+      realize(`mouth.arch.${jaw}`, host, jawSources);
     const enamel: IHumanMouthPiece = {
       name: `mouth.teeth.${jaw}`,
       positions: [],
@@ -134,9 +159,16 @@ export function prepareHumanMouthParts(
       "lower",
     );
     const name: string = "mouth.tongue";
+    const tongueSources: Map<string, IAutoMovieViewPart> = new Map<
+      string,
+      IAutoMovieViewPart
+    >();
+    const tonguePart: IAutoMovieViewPart | undefined = sources.get(name);
+    if (tonguePart !== undefined) tongueSources.set(name, tonguePart);
     const tongue: IAutoMovieConstructionRealization.IRealization = realize(
       name,
       leaf(name),
+      tongueSources,
     );
     pieces = [top, bottom, maxilla, mandible, {
       name,

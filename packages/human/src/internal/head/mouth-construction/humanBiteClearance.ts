@@ -1,7 +1,6 @@
 import {
   AutoMovieCorePhysics,
   AutoMovieCoreViewSection,
-  AutoMovieCoreSolidVector as Vector,
   type AutoMovieCorePhysicsGjkTypes,
 } from "@automovie/core";
 import type {
@@ -33,66 +32,148 @@ export function humanBiteClearance(
   const right: IAutoMovieHumanToothPlacement[] = teeth.filter(
     (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.neck[2] > 0,
   );
-  function row(jaw: "upper" | "lower"): AutoMovieCorePhysicsGjkTypes.ISolid[] {
-    return right.filter((tooth: IAutoMovieHumanToothPlacement): boolean => tooth.jaw === jaw).map(
-      hull,
-    );
+  function row(jaw: "upper" | "lower"): IBoundedSolid[] {
+    return right
+      .filter(
+        (tooth: IAutoMovieHumanToothPlacement): boolean => tooth.jaw === jaw,
+      )
+      .map(hull);
   }
-  const upper: AutoMovieCorePhysicsGjkTypes.ISolid[] = row("upper");
-  const lower: AutoMovieCorePhysicsGjkTypes.ISolid[] = row("lower");
+  const upper: IBoundedSolid[] = row("upper");
+  const lower: IBoundedSolid[] = row("lower");
   let drop: number = 0;
-  for (const a of upper)
-    for (const b of lower) {
+  for (let ai: number = 0; ai < upper.length; ++ai) {
+    const a: IBoundedSolid = upper[ai]!;
+    for (let bi: number = 0; bi < lower.length; ++bi) {
+      const b: IBoundedSolid = lower[bi]!;
+      const sep: number = a.solid.radius + b.solid.radius + 1e-12;
+      if (
+        a.maxX + sep < b.minX ||
+        b.maxX + sep < a.minX ||
+        a.maxZ + sep < b.minZ ||
+        b.maxZ + sep < a.minZ ||
+        b.maxY - drop + sep < a.minY
+      )
+        continue;
+      const bPoints: readonly IAutoMovieVector3[] = b.solid.points;
+      const shiftedPoints: IAutoMovieVector3[] = b.shiftedPoints;
+      const shiftedSolid: AutoMovieCorePhysicsGjkTypes.ISolid = {
+        points: shiftedPoints,
+        radius: b.solid.radius,
+      };
       function clear(slide: number): boolean {
-      return distance(a, {
-          points: b.points.map(({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x, y: y - slide, z })),
-          radius: b.radius,
-        }).lower > 0;
-    }
+        for (let k: number = 0; k < bPoints.length; ++k) {
+          shiftedPoints[k]!.y = bPoints[k]!.y - slide;
+        }
+        return distance(a.solid, shiftedSolid).lower > 0;
+      }
       if (clear(drop)) continue;
       // The Minkowski difference is convex. On the vertical ray from an
       // occupied point it ends once, no later than separated height ranges.
       let low: number = drop;
-      let high: number = Math.max(...b.points.map((p: IAutoMovieVector3): number => p.y)) -
-        Math.min(...a.points.map((p: IAutoMovieVector3): number => p.y)) + 2 * (a.radius + b.radius);
-      while (high - low > a.radius) {
+      let high: number = b.maxY - a.minY + 2 * (a.solid.radius + b.solid.radius);
+      while (high - low > a.solid.radius) {
         const middle: number = (low + high) / 2;
         if (clear(middle)) high = middle;
         else low = middle;
       }
       drop = high;
     }
+  }
   return drop * 1000;
 }
 
+interface IBoundedSolid {
+  readonly solid: AutoMovieCorePhysicsGjkTypes.ISolid;
+  readonly shiftedPoints: IAutoMovieVector3[];
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+const CROWN_ANGLES: Float64Array = Float64Array.from(
+  { length: HUMAN_CROWN_SAMPLES },
+  (_: unknown, i: number): number => (2 * Math.PI * i) / HUMAN_CROWN_SAMPLES,
+);
+
+const CROWN_COS: Float64Array = Float64Array.from(
+  { length: HUMAN_CROWN_SAMPLES },
+  (_: unknown, i: number): number => Math.cos(CROWN_ANGLES[i]!),
+);
+
+const CROWN_SIN: Float64Array = Float64Array.from(
+  { length: HUMAN_CROWN_SAMPLES },
+  (_: unknown, i: number): number => Math.sin(CROWN_ANGLES[i]!),
+);
+
 /** Sample the conic crowns at the same angular resolution as their lofts. */
-function hull(tooth: IAutoMovieHumanToothPlacement): AutoMovieCorePhysicsGjkTypes.ISolid {
+function hull(tooth: IAutoMovieHumanToothPlacement): IBoundedSolid {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
   const w: number = crown.shoulder;
   const points: IAutoMovieVector3[] = [];
+  const shiftedPoints: IAutoMovieVector3[] = [];
+  let minX: number = Infinity;
+  let maxX: number = -Infinity;
+  let minY: number = Infinity;
+  let maxY: number = -Infinity;
+  let minZ: number = Infinity;
+  let maxZ: number = -Infinity;
+  const nx: number = tooth.neck[0];
+  const ny: number = tooth.neck[1];
+  const nz: number = tooth.neck[2];
+  const ax: number = crown.axis[0];
+  const ay: number = crown.axis[1];
+  const az: number = crown.axis[2];
+  const ux: number = crown.u[0];
+  const uy: number = crown.u[1];
+  const uz: number = crown.u[2];
+  const vx: number = crown.v[0];
+  const vy: number = crown.v[1];
+  const vz: number = crown.v[2];
   function append(height: number, u: number, v: number): void {
-    const [x, y, z] = Vector.combine([
-      [1, tooth.neck],
-      [height, crown.axis],
-      [u, crown.u],
-      [v, crown.v],
-    ]);
-    points.push({ x: x / 1000, y: y / 1000, z: z / 1000 });
+    const x: number = (nx + height * ax + u * ux + v * vx) / 1000;
+    const y: number = (ny + height * ay + u * uy + v * vy) / 1000;
+    const z: number = (nz + height * az + u * uz + v * vz) / 1000;
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z;
+    if (z > maxZ) maxZ = z;
+    points.push({ x, y, z });
+    shiftedPoints.push({ x, y, z });
   }
   append(tooth.crown.height, 0, 0);
-  for (const [height, half, labial, lingual] of humanToothCrownRows(
+  const rows: [number, number, number, number][] = humanToothCrownRows(
     crown,
     tooth.crown.height,
-  )) {
+  );
+  for (let ri: number = 0; ri < rows.length; ++ri) {
+    const [height, half, labial, lingual]: [number, number, number, number] =
+      rows[ri]!;
     const section: IAutoMovieViewSection.ISection = AutoMovieCoreViewSection.bare(
       { extents: [half, labial, half, lingual] },
       [w, w, w, w],
     );
     for (let i: number = 0; i < HUMAN_CROWN_SAMPLES; ++i) {
-      const angle: number = (2 * Math.PI * i) / HUMAN_CROWN_SAMPLES;
-      const [radius] = AutoMovieCoreViewSection.radius(section, angle);
-      append(height, radius * Math.cos(angle), radius * Math.sin(angle));
+      const [radius]: [number, ...number[]] = AutoMovieCoreViewSection.radius(
+        section,
+        CROWN_ANGLES[i]!,
+      );
+      append(height, radius * CROWN_COS[i]!, radius * CROWN_SIN[i]!);
     }
   }
-  return { points, radius: HUMAN_MOUTH_CLOSED / 1000 };
+  return {
+    solid: { points, radius: HUMAN_MOUTH_CLOSED / 1000 },
+    shiftedPoints,
+    minX,
+    maxX,
+    minY,
+    maxY,
+    minZ,
+    maxZ,
+  };
 }
