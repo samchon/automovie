@@ -12,6 +12,7 @@ import {
   IAutoMovieProductionFrameRate,
   IAutoMovieQuaternion,
   type IAutoMovieResolvedCamera,
+  type IAutoMovieSampledChannel,
   IAutoMovieTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,7 +24,14 @@ import {
   AutoMovieCoreFramingHeightFraction,
   AutoMovieCoreProjection,
   AutoMovieCoreQuaternion,
+  AutoMovieCoreSequence,
 } from "../index";
+import { bindCameraTracks } from "../internal/camera-moves/bindCameraTracks";
+import { prepareResolveCameraAt } from "../internal/camera-moves/prepareResolveCameraAt";
+import { ClipPlaybackInputError } from "../internal/keyframes/clip-playback/ClipPlaybackInputError";
+import type { IPreparedTrack } from "../internal/keyframes/clip-playback/IPreparedTrack";
+import type { IPreparedTracks } from "../internal/keyframes/clip-playback/IPreparedTracks";
+import { prepareTracks } from "../internal/keyframes/clip-playback/prepareTracks";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { qunit } from "../internal/test/archetypes/qunit";
 import { test12ValuesClose } from "../internal/test/engine/test12ValuesClose";
@@ -1284,6 +1292,154 @@ describe("AutoMovieCoreCamera.compileCameraMove", (): void => {
 });
 
 describe("AutoMovieCoreCamera.prepareResolveCameraAt", (): void => {
+  function move(
+    interpolation: IAutoMovieTrack["interpolation"],
+    loop: IAutoMovieClip["loop"],
+    rotationTimes: number[] = [0.25, 1, 2],
+  ): IAutoMovieClip {
+    function values(keys: number[][]): number[] {
+      if (interpolation !== "cubicspline") return keys.flat();
+      return keys.flatMap((key: number[]): number[] => {
+        const zero: number[] = key.map((): number => 0);
+        return [...zero, ...key, ...zero];
+      });
+    }
+    return {
+      id: "move", name: null, duration: 2, loop,
+      tracks: [
+        {
+          channel: { kind: "node", node: "cam", path: "rotation" },
+          interpolation,
+          times: rotationTimes,
+          values: values([[0, 0, 0, 1], [0, 0, 0.6, 0.8], [0, 0, 1, 0]]),
+        },
+        {
+          channel: { kind: "node", node: "other", path: "translation" },
+          interpolation: "linear",
+          times: [0, 0.5, 2],
+          values: [0, 0, 0, 1, 1, 1, 2, 2, 2],
+        },
+        {
+          channel: { kind: "node", node: "cam", path: "translation" },
+          interpolation,
+          times: [0.25, 1, 2],
+          values: values([[1, 0, -1], [2, -3, 0], [0, 1, 4]]),
+        },
+      ],
+    };
+  }
+
+  test("searches only the distinct selected clocks and reads each camera value once", (): void => {
+    const base: IAutoMovieCamera["transform"] = camera().transform;
+    for (const shared of [true, false]) {
+      const clip: IPreparedTracks = prepareTracks(
+        move("linear", "repeat", shared ? [0.25, 1, 2] : [0, 1.5, 2]),
+      );
+      const reads: number[] = [0, 0, 0];
+      const searches: number[] = [0, 0, 0];
+      const counted: IPreparedTracks = {
+        ...clip,
+        tracks: clip.tracks.map((track: IPreparedTrack, i: number): IPreparedTrack => ({
+          ...track,
+          read(time: number, segment: number): number[] {
+            ++reads[i]!;
+            return track.read(time, segment);
+          },
+        })),
+        clocks: clip.clocks.map(
+          (clock: (time: number) => number, i: number): ((time: number) => number) =>
+            (time: number): number => {
+              ++searches[i]!;
+              return clock(time);
+            },
+        ),
+      };
+      const read: ReturnType<typeof bindCameraTracks> = bindCameraTracks(base, counted, "cam");
+      const other: ReturnType<typeof bindCameraTracks> = bindCameraTracks(base, counted, "missing");
+      for (const t of [1, 0.75, -1, 2, 0, 1, 0.75]) {
+        reads.fill(0);
+        searches.fill(0);
+        read(t);
+        other(t);
+        assert.deepEqual(reads, [1, 0, 1]);
+        assert.deepEqual(searches, [1, 0, shared ? 0 : 1]);
+      }
+    }
+  });
+
+  test("matches full playback on pre-key holds, exact keys and loop seams", (): void => {
+    const live: IAutoMovieCamera = camera();
+    for (const mode of ["step", "linear", "cubicspline"] as const)
+      for (const loop of ["none", "repeat", "mirror"] as const) {
+        const clip: IAutoMovieClip = move(mode, loop, [0.25, 1.5, 2]);
+        const read: ReturnType<typeof prepareResolveCameraAt> =
+          AutoMovieCoreCamera.prepareResolveCameraAt(live.transform, clip, live.id);
+        const full: ReturnType<typeof AutoMovieCoreSequence.prepareSampleClip> =
+          AutoMovieCoreSequence.prepareSampleClip(clip);
+        for (const t of [1.5, -0.25, 0, 2, 1, 0.25, -2, 1.25, 4, 0.1, 1.5]) {
+          const sample: IAutoMovieSampledChannel[] = full.sample(t);
+          const actual: IAutoMovieResolvedCamera = read(t);
+          const p: number[] = sample[2]!.value;
+          const q: number[] = sample[0]!.value;
+          // The same interpolants must preserve even the authored quaternion sign.
+          for (const [i, axis] of (["x", "y", "z", "w"] as const).entries()) {
+            assert.ok(nclose(actual.rotation[axis], q[i]!, 0));
+            if (axis !== "w") assert.ok(nclose(actual.position[axis], p[i]!, 0));
+          }
+          p[0] = 99;
+          assert.notEqual(full.sample(t)[2]!.value[0], 99);
+        }
+      }
+  });
+
+  test("borrows missing components and still normalizes a non-null clip with no matches", (): void => {
+    const base: IAutoMovieCamera["transform"] = camera().transform;
+    const clip: IAutoMovieClip = move("linear", "none");
+    clip.tracks = [
+      { ...clip.tracks[2]!, times: [0, 2], values: [0, 0, 0, 2, 0, 0] },
+      { ...clip.tracks[0]!, times: [1], values: [0, 0, 1, 0] },
+    ];
+    for (const tracks of [clip.tracks, clip.tracks.slice(0, 1), clip.tracks.slice(1)]) {
+      const result: IAutoMovieResolvedCamera =
+        AutoMovieCoreCamera.prepareResolveCameraAt(base, { ...clip, tracks }, "cam")(1);
+      if (tracks.includes(clip.tracks[0]!)) assert.equal(result.position.x, 1);
+      else assert.equal(result.position, base.translation);
+      if (tracks.includes(clip.tracks[1]!)) assert.equal(result.rotation.z, 1);
+      else assert.equal(result.rotation, base.rotation);
+    }
+    const absent: IAutoMovieResolvedCamera =
+      AutoMovieCoreCamera.prepareResolveCameraAt(base, null, "cam")(NaN);
+    assert.equal(absent.position, base.translation);
+    assert.equal(absent.rotation, base.rotation);
+    const refused: Error = new Error("invalid sample time");
+    const read: ReturnType<typeof bindCameraTracks> = bindCameraTracks(base, {
+      ...prepareTracks(clip),
+      normalize(): never { throw refused; },
+    }, "missing");
+    assert.throws((): IAutoMovieResolvedCamera => read(-1), (error: unknown): boolean => error === refused);
+  });
+
+  test("reports admission faults on unrelated tracks at their original clip paths", (): void => {
+    const clip: IAutoMovieClip = move("linear", "none");
+    const other: IAutoMovieTrack = clip.tracks[1]!;
+    const cases: [IAutoMovieTrack, string][] = [
+      [other, "channel"],
+      [{ ...other, times: [0, 0, 2] }, "times[1]"],
+      [{ ...other, values: [0] }, "values"],
+    ];
+    for (const [track, field] of cases) {
+      const duplicate: boolean = field === "channel";
+      const tracks: IAutoMovieTrack[] = duplicate ? [...clip.tracks, track] : [clip.tracks[0]!, track];
+      assert.throws(
+        (): ReturnType<typeof prepareResolveCameraAt> =>
+          prepareResolveCameraAt(camera().transform, { ...clip, tracks }, "cam", "$shot.move"),
+        (error: unknown): boolean =>
+          error instanceof ClipPlaybackInputError &&
+          error.path === `$shot.move.tracks[${duplicate ? 3 : 1}].${field}`,
+      );
+    }
+  });
+
   const HEIGHT: number = 1.7;
 
   const ASPECT: number = 16 / 9;

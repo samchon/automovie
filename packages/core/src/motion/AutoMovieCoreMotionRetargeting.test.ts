@@ -1,18 +1,32 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieConstraintViolation,
+  IAutoMovieJointPose,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
+  IAutoMoviePreserveRetargetContacts,
   IAutoMovieRetargetContactProps,
+  IAutoMovieRetargetHandContact,
   IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import {
+  AutoMovieCoreBoneIndex,
   AutoMovieCoreMotionRetargeting,
+  AutoMovieCoreViolationCollector,
   type IAutoMovieCoreMotionRetargetChains as Chains,
 } from "../index";
+import { indexSkeletonTopology } from "../internal/kinematics/forward-kinematics/indexSkeletonTopology";
+import type { IContactEffector } from "../internal/motion-retargeting/IContactEffector";
+import type { IFramePin } from "../internal/motion-retargeting/IFramePin";
+import { prepareCorrectFrame } from "../internal/motion-retargeting/prepareCorrectFrame";
+import { prepareEffectors } from "../internal/motion-retargeting/prepareEffectors";
+import { retargetMotion } from "../internal/motion-retargeting/retargetMotion";
 import { hasViolation } from "../internal/test/archetypes/hasViolation";
+import { createRetargetContactRig } from "../internal/test/engine/createRetargetContactRig";
 import {
   retargetValidationFixture,
 } from "../internal/test/engine/retargetValidationFixture";
@@ -22,6 +36,153 @@ function frame(x: number, y: number, z: number): IAutoMovieRigidTransform {
 }
 
 const { motion, skeleton } = retargetValidationFixture;
+
+describe("AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts", (): void => {
+  const left: IAutoMovieRetargetHandContact = {
+    hand: "leftHand", upper: "leftUpperArm", lower: "leftLowerArm", start: 0.5, end: 0.75,
+  };
+  const right: IAutoMovieRetargetHandContact = {
+    hand: "rightHand", upper: "rightUpperArm", lower: "rightLowerArm", start: 0.25, end: 0.5,
+  };
+  const source: IAutoMovieSkeleton = createRetargetContactRig("source-rig", 1);
+  const target: IAutoMovieSkeleton = createRetargetContactRig("target-rig", 0.75);
+  const fixed: Omit<IAutoMoviePreserveRetargetContacts.IProps, "sourceMotion" | "retargeted" | "collector" | "contacts"> = {
+    source, target, sourceFloor: 0, rootScale: 1,
+    sourceJointAxes: {}, sourceRestFrames: {}, targetJointAxes: {}, targetRestFrames: {},
+  };
+
+  test("keeps dense correction, declaration order, prior pose and the first tied warning", (): void => {
+    const collector: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+    const ground: number[] = [];
+    const correct: ReturnType<typeof AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts> =
+      AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts({
+        ...fixed, collector,
+        contacts: {
+          hands: [
+            { ...left, upper: "hips" },
+            right,
+            { ...left, start: 0.25, end: 0.5 },
+            left,
+          ],
+          groundY(x: number): number {
+            ground.push(x);
+            return 0;
+          },
+        },
+      });
+    const sourceMotion: IAutoMovieMotion = motion(0, [0, 0.25, 0.5, 0.75, 1]);
+    // A bent hand after the tied straight reaches exercises continuity.
+    sourceMotion.keyframes[3]!.pose.joints.push({
+      bone: "leftLowerArm", flexion: 100, abduction: 0, twist: 0,
+    });
+    const retargeted: IAutoMovieMotion = retargetMotion(sourceMotion, target.id, 1, undefined);
+    const actual: IAutoMovieMotion = correct({ sourceMotion, retargeted });
+    // Both feet stay planted. Their exact pins leave the pose unchanged.
+    assert.equal(ground.length, 10);
+    for (const [i, x] of ground.entries())
+      assert.ok(nclose(x, i < 5 ? 0.125 : -0.125, 0));
+    const effectors: IContactEffector[] = [left, right].map(
+      ({ hand, upper, lower }: IAutoMovieRetargetHandContact): IContactEffector => ({
+        effector: hand, bone: AutoMovieCoreBoneIndex[hand], chain: { effector: hand, upper, lower },
+      }),
+    );
+    const dense: ReturnType<typeof prepareEffectors> = prepareEffectors(
+      source, indexSkeletonTopology(source), {}, {}, ["leftHand", "rightHand"],
+    );
+    const solve: ReturnType<typeof prepareCorrectFrame> = prepareCorrectFrame({
+      effectors, skeleton: target, topology: indexSkeletonTopology(target), jointAxes: {}, restFrames: {},
+    });
+    const order: number[][] = [[], [1, 0], [0, 1], [0], []];
+    const expected: IAutoMovieKeyframe[] = [];
+    for (const [index, keyframe] of retargeted.keyframes.entries()) {
+      const all: ReturnType<typeof dense> = dense(sourceMotion.keyframes[index]!.pose);
+      const pins: IFramePin[] = order[index]!.map((place: number): IFramePin => ({
+        place, target: all[effectors[place]!.bone]!.worldPosition,
+      }));
+      expected.push(solve({ keyframe, pins, referencePose: expected.at(-1)?.pose }).keyframe);
+    }
+    assert.deepEqual({ ...actual, keyframes: [] }, { ...retargeted, keyframes: [] });
+    assert.equal(actual.keyframes.length, expected.length);
+    for (const [index, frame] of actual.keyframes.entries()) {
+      const wanted: IAutoMovieKeyframe = expected[index]!;
+      assert.deepEqual({ ...frame, pose: null }, { ...wanted, pose: null });
+      assert.deepEqual({ ...frame.pose, joints: [] }, { ...wanted.pose, joints: [] });
+      assert.equal(frame.pose.joints.length, wanted.pose.joints.length);
+      for (const [i, joint] of frame.pose.joints.entries()) {
+        const reference: IAutoMovieJointPose = wanted.pose.joints[i]!;
+        assert.equal(joint.bone, reference.bone);
+        for (const key of ["flexion", "abduction", "twist"] as const) {
+          const a: number | null = joint[key];
+          const b: number | null = reference[key];
+          if (a === null || b === null) assert.equal(a, b);
+          else assert.ok(nclose(a, b, 0));
+        }
+      }
+    }
+    assert.deepEqual(collector.items.map((item: IAutoMovieConstraintViolation): string => item.path), [
+      '$input.motion.keyframes[1].pose.joints["rightHand"]',
+      '$input.motion.keyframes[1].pose.joints["leftHand"]',
+    ]);
+  });
+
+  test("skips an unresolved target chain and bypasses the entire disabled pass", (): void => {
+    const sourceMotion: IAutoMovieMotion = motion(0, [0, 0.5, 1]);
+    const incomplete: IAutoMovieSkeleton = skeleton("target-rig", 45);
+    const retargeted: IAutoMovieMotion = retargetMotion(sourceMotion, incomplete.id, 1, undefined);
+    const skip: ReturnType<typeof AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts> =
+      AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts({
+        ...fixed, target: incomplete, contacts: { hands: [left] },
+        collector: new AutoMovieCoreViolationCollector(),
+      });
+    assert.equal(skip({ sourceMotion, retargeted }), retargeted);
+    const disabled: ReturnType<typeof AutoMovieCoreMotionRetargeting.retargetHumanoidMotion> =
+      AutoMovieCoreMotionRetargeting.retargetHumanoidMotion({
+        source, target, motion: sourceMotion,
+        contacts: {
+          enabled: false,
+          hands: [left],
+          groundY(): never { throw new Error("disabled ground read"); },
+        },
+      });
+    assert.ok(disabled.success);
+    assert.equal(disabled.value.characterization.contactPolicy, "carry-joint-angles");
+  });
+
+  test("admits inactive joints before the first ground call and propagates a thrown ground query", (): void => {
+    const failure: Error = new Error("ground unavailable");
+    let calls: number = 0;
+    const policy: IAutoMovieRetargetContactProps = {
+      hands: [left],
+      groundY(): number {
+        ++calls;
+        throw failure;
+      },
+    };
+    const sourceMotion: IAutoMovieMotion = motion(0, [0, 0.5, 1]);
+    const retargeted: IAutoMovieMotion = retargetMotion(sourceMotion, target.id, 1, undefined);
+    const collector: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+    const invalid: ReturnType<typeof AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts> =
+      AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts({
+        ...fixed, collector, contacts: policy,
+        sourceJointAxes: {
+          leftHand: {
+            flexion: { x: 0, y: 0, z: 0 },
+            abduction: { x: 0, y: 0, z: 1 },
+            twist: { x: 0, y: 1, z: 0 },
+          },
+        },
+      });
+    sourceMotion.keyframes[2]!.pose.joints = [
+      { bone: "leftHand", flexion: 0, abduction: 0, twist: 0 },
+    ];
+    assert.throws((): IAutoMovieMotion => invalid({ sourceMotion, retargeted }), /axes.flexion must have non-zero length/);
+    assert.equal(calls, 0);
+    const valid: ReturnType<typeof AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts> =
+      AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts({ ...fixed, collector, contacts: policy });
+    assert.throws((): IAutoMovieMotion => valid({ sourceMotion, retargeted }), (error: unknown): boolean => error === failure);
+    assert.equal(calls, 1);
+  });
+});
 
 describe("AutoMovieCoreMotionRetargeting.retargetChains", (): void => {
   /**

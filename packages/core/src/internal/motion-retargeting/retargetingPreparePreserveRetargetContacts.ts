@@ -3,7 +3,6 @@ import {
   IAutoMovieKeyframe,
   IAutoMovieMotion,
   type IAutoMoviePlantChain,
-  type IAutoMoviePose,
   type IAutoMoviePreserveRetargetContacts,
   type IAutoMovieRetargetContactProps,
   type IAutoMovieRetargetHandContact,
@@ -19,10 +18,11 @@ import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSke
 import { DEFAULT_CONTACT_TOLERANCE } from "./DEFAULT_CONTACT_TOLERANCE";
 import type { IAutoMovieContactWindow } from "./IAutoMovieContactWindow";
 import type { IContactEffector } from "./IContactEffector";
-import type { IContactPoint } from "./IContactPoint";
+import type { IContactSources } from "./IContactSources";
 import type { ICorrectedFrame } from "./ICorrectedFrame";
 import type { IFramePin } from "./IFramePin";
 import type { IWorstFrame } from "./IWorstFrame";
+import { prepareContactSources } from "./prepareContactSources";
 import { prepareCorrectFrame } from "./prepareCorrectFrame";
 import { prepareEffectors } from "./prepareEffectors";
 import { resolvableWindow } from "./resolvableWindow";
@@ -91,9 +91,10 @@ export function retargetingPreparePreserveRetargetContacts(
     ): IAutoMovieMotion => clip.retargeted;
 
   // The windows' effectors, each solved on the chain its last window declares.
-  const chains = new Map<AutoMovieHumanoidBone, IAutoMovieContactWindow["chain"]>();
+  const chains: Map<AutoMovieHumanoidBone, IAutoMovieContactWindow["chain"]> =
+    new Map();
   for (const { chain } of windows) chains.set(chain.effector, chain);
-  const names = [...chains.keys()];
+  const names: AutoMovieHumanoidBone[] = [...chains.keys()];
   const effectors: IContactEffector[] = names.map(
     (effector: AutoMovieHumanoidBone): IContactEffector => ({
       effector,
@@ -105,15 +106,18 @@ export function retargetingPreparePreserveRetargetContacts(
     ({ chain }: IAutoMovieContactWindow): number =>
       names.indexOf(chain.effector),
   );
-  const resolveSource: (
-    pose: IAutoMoviePose,
-  ) => (IContactPoint | undefined)[] = prepareEffectors(
-    props.source,
-    sourceTopology,
-    props.sourceJointAxes,
-    props.sourceRestFrames,
-    names,
-  );
+  const resolveSource: ReturnType<typeof prepareContactSources> =
+    prepareContactSources(
+      windows,
+      (requested: AutoMovieHumanoidBone[]): ReturnType<typeof prepareEffectors> =>
+        prepareEffectors(
+          props.source,
+          sourceTopology,
+          props.sourceJointAxes,
+          props.sourceRestFrames,
+          requested,
+        ),
+    );
   const correctFrame: ReturnType<typeof prepareCorrectFrame> =
     prepareCorrectFrame({
       effectors,
@@ -130,52 +134,47 @@ export function retargetingPreparePreserveRetargetContacts(
     >,
   ): IAutoMovieMotion => {
     const frames: IAutoMovieKeyframe[] = clip.retargeted.keyframes;
-    const sourceResolved: (IContactPoint | undefined)[][] =
-    clip.sourceMotion.keyframes.map(
-      (kf: IAutoMovieKeyframe): (IContactPoint | undefined)[] =>
-        resolveSource(kf.pose),
-    );
+    const { points, ranges }: IContactSources =
+      resolveSource(clip.sourceMotion.keyframes);
 
-  // Per-frame contact pins, already mapped into target space.
+    // Retain first pin order even when a later declaration repeats a bone.
     const pins: IFramePin[][] = frames.map((): IFramePin[] => []);
-  // Where each effector's pin stands in its frame's list, by the effector's
-  // place.
     const pinAt: (number | undefined)[][] = frames.map(
       (): (number | undefined)[] => [],
     );
-    for (const [index, { chain, window }] of windows.entries()) {
+    for (const [index, { chain }] of windows.entries()) {
       const place: number = places[index]!;
-      const { bone } = effectors[place]!;
-      const mask: boolean[] =
-      window === null
-        ? AutoMovieCoreMotionPlanting.prepareContactMask({
-            effector: chain.effector,
-            groundAt,
-            tolerance,
-          })(sourceResolved)
-        : frames.map(
-            (kf: IAutoMovieKeyframe): boolean =>
-              kf.time >= window.start && kf.time <= window.end,
-          );
-      mask.forEach((inContact: boolean, index: number): void => {
-      if (inContact === false) return;
+      const range: IContactSources["ranges"][number] = ranges[index] ?? null;
+      if (range !== null) {
+        for (let i: number = range[0]; i < range[1]; ++i) pin(i, place);
+        continue;
+      }
+      const mask: boolean[] = AutoMovieCoreMotionPlanting.prepareContactMask({
+        effector: chain.effector,
+        groundAt,
+        tolerance,
+      })(points);
+      for (let i: number = 0; i < mask.length; ++i)
+        if (mask[i]) pin(i, place);
+    }
+    function pin(index: number, place: number): void {
       const pinned: IFramePin[] = pins[index]!;
-      const pin: IFramePin = {
+      const bone: number = effectors[place]!.bone;
+      const entry: IFramePin = {
         place,
         target: AutoMovieCoreVector3.scale(
-          sourceResolved[index]![bone]!.worldPosition,
+          points[index]![bone]!.worldPosition,
           props.rootScale,
         ),
       };
       const at: number | undefined = pinAt[index]![place];
       if (at === undefined) {
         pinAt[index]![place] = pinned.length;
-        pinned.push(pin);
-      } else pinned[at] = pin;
-    });
+        pinned.push(entry);
+      } else pinned[at] = entry;
     }
 
-  // Each effector's worst frame, in the order the effectors are first solved.
+    // Each effector's worst frame, in the order the effectors are first solved.
     const worst: IWorstFrame[] = [];
     const worstAt: (number | undefined)[] = [];
     const keyframes: IAutoMovieKeyframe[] = [];
@@ -192,20 +191,20 @@ export function retargetingPreparePreserveRetargetContacts(
           worstAt[place] = worst.length;
           worst.push({ place, residual, index });
         } else if (residual > worst[at]!.residual)
-        worst[at] = { place, residual, index };
+          worst[at] = { place, residual, index };
       }
     }
 
     for (const entry of worst) {
       const { effector } = effectors[entry.place]!;
       if (entry.residual > budget)
-      props.collector.warn(
-        "physics",
-        `$input.motion.keyframes[${entry.index}].pose.joints["${effector}"]`,
-        `${effector} could not hold its retargeted contact: the target rig's proportions leave it ${roundContact(entry.residual)} from the mapped source contact, beyond the ${roundContact(budget)} contact budget (residual slide is implausible, not impossible, retune the rig proportions or the contact tolerance)`,
-        entry.residual,
-        entry.residual - budget,
-      );
+        props.collector.warn(
+          "physics",
+          `$input.motion.keyframes[${entry.index}].pose.joints["${effector}"]`,
+          `${effector} could not hold its retargeted contact: the target rig's proportions leave it ${roundContact(entry.residual)} from the mapped source contact, beyond the ${roundContact(budget)} contact budget (residual slide is implausible, not impossible, retune the rig proportions or the contact tolerance)`,
+          entry.residual,
+          entry.residual - budget,
+        );
     }
 
     return { ...clip.retargeted, keyframes };
