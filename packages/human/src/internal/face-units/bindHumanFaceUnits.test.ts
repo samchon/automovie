@@ -561,11 +561,29 @@ describe("bindHumanFaceUnits", (): void => {
     const smallCounts: Record<string, number> = measureCounts(smallGrid);
     const largeCounts: Record<string, number> = measureCounts(largeGrid);
 
-    assert.equal(smallCounts.poolSortKeys, 0);
-    assert.equal(largeCounts.poolSortKeys, 0);
+    assert.equal(smallCounts.poolBuilds, 0);
+    assert.equal(largeCounts.poolBuilds, 0);
     assert.equal(smallCounts.eigenSolves, 8);
     assert.equal(largeCounts.eigenSolves, 8);
-    // Growing unrelated grid area 4x must keep sample tests bounded well below linear scaling.
+    // Live 33-NN heap updates must stay bounded well below linear grid size
+    // and scale sublinearly across 4x unrelated grid growth (catches full-pool
+    // sort or full-scan regressions on both grid sizes).
+    assert.ok(
+      smallCounts.heapUpdates! >= 8 * 33 &&
+        smallCounts.heapUpdates! < smallGrid.sampleCount,
+      `expected bounded small heap updates: updates=${smallCounts.heapUpdates}, total=${smallGrid.sampleCount}`,
+    );
+    assert.ok(
+      largeCounts.heapUpdates! <= Math.ceil(smallCounts.heapUpdates! * 1.6) &&
+        largeCounts.heapUpdates! < 0.25 * largeGrid.sampleCount,
+      `expected sublinear heap updates across 4x grid growth: small=${smallCounts.heapUpdates}, large=${largeCounts.heapUpdates}, total=${largeGrid.sampleCount}`,
+    );
+    // Growing unrelated grid area 4x must keep visited leaves and sample tests bounded well below linear scaling.
+    assert.ok(
+      largeCounts.gatherCellsVisited! <=
+        Math.ceil(smallCounts.gatherCellsVisited! * 1.6),
+      `expected sublinear BVH leaf visits across 4x grid growth: small=${smallCounts.gatherCellsVisited}, large=${largeCounts.gatherCellsVisited}`,
+    );
     assert.ok(
       largeCounts.gatherSamplesTested! <=
         Math.ceil(smallCounts.gatherSamplesTested! * 1.6),
@@ -576,10 +594,11 @@ describe("bindHumanFaceUnits", (): void => {
       `expected BVH to prune distant samples: tested=${largeCounts.gatherSamplesTested} of ${8 * largeGrid.sampleCount}`,
     );
 
-    // Static region (zero moving target vertices) must skip all pool sorts and 3x3 eigendecompositions.
+    // Static region (zero moving target vertices) must skip all BVH queries, heap updates and 3x3 eigendecompositions.
     const staticGrid: ReturnType<typeof buildGrid> = buildGrid(8, false);
     const staticCounts: Record<string, number> = measureCounts(staticGrid);
-    assert.equal(staticCounts.poolSortKeys, 0);
+    assert.equal(staticCounts.gatherSamplesTested, 0);
+    assert.equal(staticCounts.heapUpdates, 0);
     assert.equal(staticCounts.eigenSolves, 0);
     assert.equal(staticCounts.outputEntries, 0);
   });

@@ -183,6 +183,18 @@ function buildStaticFaceUnitsSubdivision(
     }
   }
 
+  function sortTouched(values: Int32Array, length: number): void {
+    for (let i: number = 1; i < length; ++i) {
+      const key: number = values[i]!;
+      let j: number = i - 1;
+      while (j >= 0 && values[j]! > key) {
+        values[j + 1] = values[j]!;
+        --j;
+      }
+      values[j + 1] = key;
+    }
+  }
+
   for (let level: number = 0; level < levels; ++level) {
     const count: number = vertexCount;
     const fCount: number = faceCount;
@@ -201,7 +213,7 @@ function buildStaticFaceUnitsSubdivision(
         const v: number = faceCorners[q]!;
         accumulateRange(curSources, curWeights, curStarts[v]!, curStarts[v + 1]!, share);
       }
-      if (touchedLen > 1) touched.subarray(0, touchedLen).sort();
+      if (touchedLen > 1) sortTouched(touched, touchedLen);
       const need: number = fpLen + touchedLen;
       if (need > fpCap) {
         while (fpCap < need) fpCap *= 2;
@@ -224,10 +236,13 @@ function buildStaticFaceUnitsSubdivision(
     }
 
     // 2. Undirected edge table + vertex-to-edge / vertex-to-face incidence in
-    // exact traversal order.
-    const edgeOf: Map<number, number> = new Map();
+    // exact traversal order using a flat open-addressed hash table (zero Map boxing).
     const cornerCount: number = faceStarts[fCount]!;
     const maxEdges: number = cornerCount;
+    let edgeHashCap: number = 64;
+    while (edgeHashCap < maxEdges * 2) edgeHashCap <<= 1;
+    const edgeHashMask: number = edgeHashCap - 1;
+    const edgeHashSlots: Int32Array = new Int32Array(edgeHashCap).fill(-1);
     const edgeA: Int32Array = new Int32Array(maxEdges);
     const edgeB: Int32Array = new Int32Array(maxEdges);
     const edgeF0: Int32Array = new Int32Array(maxEdges).fill(-1);
@@ -235,8 +250,7 @@ function buildStaticFaceUnitsSubdivision(
     const edgeFaceCount: Uint8Array = new Uint8Array(maxEdges);
     let edgeCount: number = 0;
 
-    // Store per-vertex incident edges and faces in CSR via two lightweight passes
-    // or compact linked/array lists preserving exact insertion order.
+    // Store per-vertex incident edges and faces in CSR preserving exact insertion order.
     const vEdgeDeg: Int32Array = new Int32Array(count);
     const vFaceDeg: Int32Array = new Int32Array(count);
     const cornerEdge: Int32Array = new Int32Array(cornerCount);
@@ -248,15 +262,28 @@ function buildStaticFaceUnitsSubdivision(
         const a: number = faceCorners[fStart + q]!;
         const b: number = faceCorners[fStart + ((q + 1) % len)]!;
         vFaceDeg[a] = vFaceDeg[a]! + 1;
-        const key: number = a < b ? a * count + b : b * count + a;
-        let e: number | undefined = edgeOf.get(key);
-        if (e === undefined) {
-          e = edgeCount++;
-          edgeOf.set(key, e);
-          edgeA[e] = a;
-          edgeB[e] = b;
-          vEdgeDeg[a] = vEdgeDeg[a]! + 1;
-          vEdgeDeg[b] = vEdgeDeg[b]! + 1;
+        const lo: number = a < b ? a : b;
+        const hi: number = a < b ? b : a;
+        let slot: number =
+          (Math.imul(lo, 0x9e3779b1) ^ Math.imul(hi, 0x85ebca6b)) &
+          edgeHashMask;
+        let e: number = -1;
+        for (;;) {
+          const existing: number = edgeHashSlots[slot]!;
+          if (existing === -1) {
+            e = edgeCount++;
+            edgeHashSlots[slot] = e;
+            edgeA[e] = lo;
+            edgeB[e] = hi;
+            vEdgeDeg[a] = vEdgeDeg[a]! + 1;
+            vEdgeDeg[b] = vEdgeDeg[b]! + 1;
+            break;
+          }
+          if (edgeA[existing] === lo && edgeB[existing] === hi) {
+            e = existing;
+            break;
+          }
+          slot = (slot + 1) & edgeHashMask;
         }
         cornerEdge[fStart + q] = e;
         const fc: number = edgeFaceCount[e]!;
@@ -307,7 +334,7 @@ function buildStaticFaceUnitsSubdivision(
     let nextLen: number = 0;
 
     function flushTouched(outIndex: number): void {
-      if (touchedLen > 1) touched.subarray(0, touchedLen).sort();
+      if (touchedLen > 1) sortTouched(touched, touchedLen);
       const need: number = nextLen + touchedLen;
       if (need > nextCap) {
         while (nextCap < need) nextCap *= 2;

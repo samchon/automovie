@@ -189,52 +189,16 @@ export function prepareHumanTongueLiningQuery(
       triBounds[bo + 4] = ay > by ? (ay > cy ? ay : cy) : by > cy ? by : cy;
       triBounds[bo + 5] = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz;
 
-      // Angle-weighted vertex pseudonormals and edge pseudonormals.
+      // Angle-weighted vertex pseudonormals and edge pseudonormals using the
+      // already-computed cross magnitude `nLen = ||ab x ac|| = ||bc x ba|| = ||ca x cb||`.
       const invAB: number = 1 / Math.sqrt(aa);
       const invAC: number = 1 / Math.sqrt(bb);
       const invBC: number = 1 / Math.sqrt(len2BC);
-      const u0x: number = abx * invAB;
-      const u0y: number = aby * invAB;
-      const u0z: number = abz * invAB;
-      const v0x: number = acx * invAC;
-      const v0y: number = acy * invAC;
-      const v0z: number = acz * invAC;
-      const angle0: number = Math.atan2(
-        Math.hypot(
-          u0y * v0z - u0z * v0y,
-          u0z * v0x - u0x * v0z,
-          u0x * v0y - u0y * v0x,
-        ),
-        u0x * v0x + u0y * v0y + u0z * v0z,
-      );
-      const u1x: number = bcx * invBC;
-      const u1y: number = bcy * invBC;
-      const u1z: number = bcz * invBC;
-      const v1x: number = -u0x;
-      const v1y: number = -u0y;
-      const v1z: number = -u0z;
-      const angle1: number = Math.atan2(
-        Math.hypot(
-          u1y * v1z - u1z * v1y,
-          u1z * v1x - u1x * v1z,
-          u1x * v1y - u1y * v1x,
-        ),
-        u1x * v1x + u1y * v1y + u1z * v1z,
-      );
-      const u2x: number = -v0x;
-      const u2y: number = -v0y;
-      const u2z: number = -v0z;
-      const v2x: number = -u1x;
-      const v2y: number = -u1y;
-      const v2z: number = -u1z;
-      const angle2: number = Math.atan2(
-        Math.hypot(
-          u2y * v2z - u2z * v2y,
-          u2z * v2x - u2x * v2z,
-          u2x * v2y - u2y * v2x,
-        ),
-        u2x * v2x + u2y * v2y + u2z * v2z,
-      );
+      const abbc: number = abx * bcx + aby * bcy + abz * bcz;
+      const acbc: number = acx * bcx + acy * bcy + acz * bcz;
+      const angle0: number = Math.atan2(nLen * invAB * invAC, abac * invAB * invAC);
+      const angle1: number = Math.atan2(nLen * invBC * invAB, -abbc * invBC * invAB);
+      const angle2: number = Math.atan2(nLen * invAC * invBC, acbc * invAC * invBC);
 
       const w0Off: number = 3 * triWelded[base]!;
       vertexNormalRaw[w0Off] = vertexNormalRaw[w0Off]! + nx * angle0;
@@ -370,6 +334,10 @@ export function prepareHumanTongueLiningQuery(
     const ny: number = triData[dOff + 16]!;
     const nz: number = triData[dOff + 17]!;
     const offset: number = (px - ax) * nx + (py - ay) * ny + (pz - az) * nz;
+    const offset2: number = offset * offset;
+    // Every point on the triangle lies in its plane, so `d^2 >= offset^2`.
+    // Guarded margin avoids dropping any exact boundary tie under FP rounding.
+    if (offset2 > bestDist2 * (1 + 1e-12) + 1e-24) return;
     const qx: number = px - offset * nx;
     const qy: number = py - offset * ny;
     const qz: number = pz - offset * nz;

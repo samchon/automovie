@@ -291,7 +291,7 @@ export function bindHumanFaceUnits(
   let poolHits: number = 0;
   let gatherCellsVisited: number = 0;
   let gatherSamplesTested: number = 0;
-  const poolSortKeys: number = 0;
+  let heapUpdates: number = 0;
   let eigenSolves: number = 0;
 
   // A power of two above every sample's index, so a distance in nanometres
@@ -737,7 +737,7 @@ export function bindHumanFaceUnits(
     return d2;
   }
 
-  // Max-heap scratch for direct single-pass 33-NN search (`poolSortKeys === 0`).
+  // Max-heap scratch for direct single-pass 33-NN search (zero full-pool sorting).
   // Tie-breaking at exact equal squared distance uses the 4.5 mm cell-centre
   // nanometre key `Math.floor(d_centre * 1e9) * sampleSpan + s`, computed
   // lazily only when two samples tie at identical squared distance.
@@ -1005,6 +1005,7 @@ export function bindHumanFaceUnits(
           const dz: number = leafPlaces[pOff + 2]! - pz;
           const dSq: number = dx * dx + dy * dy + dz * dz;
           if (size <= NEIGHBOURS) {
+            if (track) ++heapUpdates;
             const s: number = leafSamples[q]!;
             let at: number = size++;
             let sk: number = -1;
@@ -1042,6 +1043,7 @@ export function bindHumanFaceUnits(
               sk = cellTieKey(s, cx, cy, cz);
               if (sk >= wk) continue;
             }
+            if (track) ++heapUpdates;
             let at: number = 0;
             for (;;) {
               const l: number = (at << 1) + 1;
@@ -1391,7 +1393,7 @@ export function bindHumanFaceUnits(
         poolHits,
         gatherCellsVisited,
         gatherSamplesTested,
-        poolSortKeys,
+        heapUpdates,
         eigenSolves,
         outputEntries: outLen,
       },
