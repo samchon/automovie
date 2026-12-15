@@ -26,6 +26,7 @@ import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArm
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { ISwept } from "../human-arm-trajectory-sweep/ISwept";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
@@ -160,6 +161,41 @@ describe("prepareHumanArmTrajectoryEvaluate", () => {
  *    endpoint chord, but the material encounter between them clears.
  */
 describe("prepareHumanArmTrajectoryEvaluate model", () => {
+  test("keeps separate witnesses for two fixed obstacles and an approaching one", async (): Promise<void> => {
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
+      fixture.setup(await humanFixtureBody("m-average"), "right");
+    const clock: number[] = [0, 1, 2, 3, 4];
+    function obstacle(x: number, i: number): IAutoMovieMotionHumanArmGeometry.IShape {
+      const centre: IAutoMovieVector3 = fixture.point(x);
+      const radius: number = 1 / 32;
+      return {
+        bone: `fixture:obstacle${i}`,
+        part: setup.body.tangle.parts.length + i,
+        shape: fixture.sphere(radius),
+        pose: { position: centre, rotation: AutoMovieCoreQuaternion.identity() },
+        centre,
+        radius,
+      };
+    }
+    // The hand centre x=t/4 crosses 3/8, 7/8 and 5/4-t/4 at 1.5, 3.5
+    // and 2.5 seconds. All integer seconds are outside the three spheres.
+    const frames: IAutoMovieMotionHumanArmGeometry.IFrame[] = clock.map(
+      (t: number): IAutoMovieMotionHumanArmGeometry.IFrame => ({
+        ...fixture.frame(setup, t / 4, [0], 1 / 128),
+        shapes: [obstacle(3 / 8, 0), obstacle(7 / 8, 1), obstacle(5 / 4 - t / 4, 2)],
+      }),
+    );
+    const context: IHumanArmTrajectoryModelContext = fixture.context([setup], [frames], clock, false);
+    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+      prepareHumanArmTrajectoryEvaluate(context, [true, false, false, false, true]);
+    const rows: number[][] = clock.map((): number[] => fixture.rest(setup));
+    const reading: IHumanArmTrajectoryModelEvaluation = evaluate([rows]);
+    assert.deepEqual(
+      reading.swept[0]![0]!.map(({ shape, from, other }: ISwept): number[] => [shape, from, other]),
+      [[0, 1, 2], [1, 3, 4], [2, 2, 3]],
+    );
+  });
+
   test("reads a held arm's site and task misses and directed clearance only where asked", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(

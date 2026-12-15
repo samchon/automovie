@@ -5,10 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
-import type { IHumanArmSweepHalfStep } from "./IHumanArmSweepHalfStep";
-import type { IHumanArmSweepStepNear } from "./IHumanArmSweepStepNear";
 import type { IHumanArmSweepStepTravel } from "./IHumanArmSweepStepTravel";
-import { prepareHumanArmSweepHalfStepPoint } from "./prepareHumanArmSweepHalfStepPoint";
+import type { prepareHumanArmSweepHalfStepPoint } from "./prepareHumanArmSweepHalfStepPoint";
 
 /*
  * An arm's trajectory from a read waypoint to the next, as the swept readings take
@@ -24,21 +22,18 @@ import { prepareHumanArmSweepHalfStepPoint } from "./prepareHumanArmSweepHalfSte
  * Parameter c: The context.
  * Parameter a: The arm.
  * Parameter k: The waypoint.
- * Parameter path: The waypoints of the frames on the way to the next read
- * waypoint, in order, each after `k` (`INear.path`, whose steps the reader
- * pairs with them by position: its two callers, `prepareLinks`' own, hand it
- * the list they build `INear.path` of).
- * Returns: The reader of the bounds at the arm placed at `k` and on the way to
- * the next read waypoint.
+ * Parameter path: Waypoints after `k` through the next read waypoint.
+ * Parameter points: Probe readers in sweep order, starting at `k`.
+ * Returns: Travel bounds from the placed arm indexed by waypoint.
  */
 export function prepareHumanArmSweepHalfStepTravel(
   c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
   path: readonly number[],
+  points: readonly ReturnType<typeof prepareHumanArmSweepHalfStepPoint>[],
 ): (
-  placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  near: IHumanArmSweepStepNear,
+  placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
 ) => IHumanArmSweepStepTravel {
   const frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
     c.frames[a]!;
@@ -46,10 +41,6 @@ export function prepareHumanArmSweepHalfStepTravel(
 
   // The probes' places at each frame on the way, and how far each shape gets
   // on it, which no iterate moves.
-  const points: ReturnType<typeof prepareHumanArmSweepHalfStepPoint>[] = path.map(
-    (g: number): ReturnType<typeof prepareHumanArmSweepHalfStepPoint> =>
-      prepareHumanArmSweepHalfStepPoint(frames[g]!),
-  );
   const shapes: Float64Array = new Float64Array(frame.shapes.length);
   for (let pIdx: number = 0; pIdx < path.length; ++pIdx) {
     const on: IAutoMovieMotionHumanArmGeometry.IFrame = frames[path[pIdx]!]!;
@@ -85,15 +76,13 @@ export function prepareHumanArmSweepHalfStepTravel(
     }
   }
   return (
-    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-    near: IHumanArmSweepStepNear,
+    placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
   ): IHumanArmSweepStepTravel => {
     const placedProbes: IAutoMovieMotionHumanArmGeometry.IPlaced["probes"] =
-      placed.probes;
+      placed[k]!.probes;
     const probeCount: number = placedProbes.length;
     const probes: Float64Array = new Float64Array(probeCount);
-    const steps: readonly IHumanArmSweepHalfStep[] = near.path;
-    const stepCount: number = steps.length;
+    const stepCount: number = path.length;
     for (let i: number = 0; i < probeCount; ++i) {
       const from: IAutoMovieVector3 = placedProbes[i]![0];
       const fx: number = from.x;
@@ -102,11 +91,11 @@ export function prepareHumanArmSweepHalfStepTravel(
       let mostSq: number = 0;
       for (let s: number = 0; s < stepCount; ++s) {
         const onPlaced: IAutoMovieMotionHumanArmGeometry.IPlaced =
-          steps[s]!.placed;
+          placed[path[s]!]!;
         const known: readonly [IAutoMovieVector3, number] | undefined =
           onPlaced.probes[i];
         const to: IAutoMovieVector3 =
-          known !== undefined ? known[0] : points[s]!(onPlaced, i);
+          known !== undefined ? known[0] : points[s + 1]!(onPlaced, i);
         const dx: number = fx - to.x;
         const dy: number = fy - to.y;
         const dz: number = fz - to.z;

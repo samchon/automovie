@@ -435,11 +435,7 @@ export function prepareHumanArmTrajectoryContactCircle(
         const step: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [];
         step[interval] = start;
         step[interval + 1] = end;
-        for (const sweep of links!(step, {
-          at: interval + 1,
-          placed: end,
-          path: [{ at: interval + 1, placed: end }],
-        }))
+        for (const sweep of links!(step))
           if (
             1000 * (sweep.lower - sweep.clear) >
             HUMAN_ARM_TRAJECTORY_TOLERANCE

@@ -4,7 +4,7 @@ import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { prepareHumanArmSweepBound } from "../clearance/prepareHumanArmSweepBound";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import type { IContext } from "../human-arm-trajectory-model/IContext";
-import { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmTrajectoryDeepestStep";
+import type { prepareHumanArmTrajectoryDeepestStep } from "../solver/prepareHumanArmTrajectoryDeepestStep";
 
 /**
  * A shape in reach over an interval, and whether the audit leaves it unread
@@ -18,6 +18,7 @@ export interface IReachable {
   fixedSolid: ReturnType<IContext["fixedSolid"]>;
   carries: readonly ReturnType<typeof prepareHumanArmSweepHalfStepCarry>[];
   bound?: ReturnType<typeof prepareHumanArmSweepBound>;
-  steps?: readonly ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];
+  exact?: ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>;
+  steps?: ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];
   related: readonly boolean[];
 }

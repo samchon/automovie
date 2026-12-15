@@ -45,7 +45,7 @@ export function prepareHumanArmTrajectoryDeepestStep(
   a: number,
   k: number,
   shape: number,
-): (g0: number, g1: number, carry0: Carry, carry1: Carry) => IStep {
+): (g0: number, g1: number, carry0: Carry, carry1: Carry, point0?: Point, point1?: Point) => IStep {
   const s: IAutoMovieMotionHumanArmGeometry.IShape =
     c.frames[a]![k]!.shapes[shape]!;
   const sphere: ReturnType<typeof prepareHumanArmSweepHalfStepSphere> =
@@ -59,9 +59,14 @@ export function prepareHumanArmTrajectoryDeepestStep(
     s.shape.kind === "hull" && s.shape.hull !== undefined
       ? preparePlanes(s, s.shape.hull)
       : undefined;
-  return (g0: number, g1: number, carry0: Carry, carry1: Carry): IStep => {
-    const point0: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g0]!);
-    const point1: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g1]!);
+  return (
+    g0: number,
+    g1: number,
+    carry0: Carry,
+    carry1: Carry,
+    point0: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g0]!),
+    point1: Point = prepareHumanArmSweepHalfStepPoint(c.frames[a]![g1]!),
+  ): IStep => {
     // The cast follows a chord. Between free transport knots the played
     // curve can bow into the obstacle. Keep one spatial refinement step
     // inside the film limit there, leaving the prescribed ends and sites

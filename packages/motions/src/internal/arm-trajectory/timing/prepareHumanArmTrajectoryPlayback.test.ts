@@ -15,6 +15,7 @@ import type {
   IHumanArmTrajectoryKnotRates,
 } from "./IHumanArmTrajectoryKnotRates";
 import { prepareClampHumanArmJoint } from "../kinematics/prepareClampHumanArmJoint";
+import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmTrajectoryEvaluate } from "../solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
@@ -212,13 +213,30 @@ describe("prepareHumanArmTrajectoryPlayback", () => {
     assert.ok(nclose(laidDistance(1), 1 / 8, rounding) &&
         nclose(laidDistance(2), 1 / 8, rounding), "the straight right hand is 125 mm from the head centre at both keys");
     assert.ok(nclose(laidDistance(crossing), 0, rounding), "between the clear keys the right hand passes through the head centre");
-    const evaluate = prepareHumanArmTrajectoryEvaluate(context);
-    const refused = evaluate(straight);
+    // The opening participates in the sweep, the ending in both pair
+    // readers, and each interior waypoint in all three checks.
+    type ReadLinks = ReturnType<typeof prepareHumanArmTrajectoryLinks>;
+    const visits: number[][] = setups.map((): number[] => clock.map((): number => 0));
+    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+      prepareHumanArmTrajectoryEvaluate({
+        ...context,
+        linksOf(a: number, frame: IAutoMovieMotionHumanArmGeometry.IFrame): ReadLinks {
+          const k: number = context.frames[a]!.indexOf(frame);
+          const read: ReadLinks = prepareHumanArmTrajectoryLinks(context, a, k);
+          return (...args: Parameters<ReadLinks>): ReturnType<ReadLinks> => {
+            visits[a]![k] = visits[a]![k]! + 1;
+            return read(...args);
+          };
+        },
+      });
+    const refused: ReturnType<typeof evaluate> = evaluate(straight);
+    assert.deepEqual(visits, [[1, 1, 1, 1, 1], [1, 1, 1, 1, 1]]);
     assert.deepStrictEqual({
         term: refused.worst.term,
         edge: refused.swept[0]![1]!.map((hit) => [hit.from, hit.other]),
       }, { term: "swept", edge: [[1, 2]] }, "the checker rejects the intervening head sweep");
     assert.deepStrictEqual(evaluate(detour).failing.some(Boolean), false, "the detour admits both arms");
+    assert.deepEqual(visits, [[2, 2, 2, 2, 2], [2, 2, 2, 2, 2]]);
 
     const repaired = play(detour);
     const clamp = setups.map((setup) => ({

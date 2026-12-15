@@ -18,6 +18,7 @@ import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShape
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { Segment as HumanArmTrajectoryModelSegment } from "../human-arm-trajectory-model/Segment";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
+import type { HumanArmLinkStations } from "../kinematics/HumanArmLinkStations";
 import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
 import { HUMAN_ARM_EXCESS_CROSSING } from "../solver/HUMAN_ARM_EXCESS_CROSSING";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
@@ -60,6 +61,7 @@ export function prepareCrossing(
   second: IAutoMovieMotionHumanArmGeometry.IPlaced,
   excess?: IHumanArmExcess,
   colliders?: readonly IPlacedHumanArmColliders[],
+  stations?: readonly HumanArmLinkStations[],
 ) => IHumanArmTrajectoryOverlapCrossing[] {
   const floor: number = cut / 1000;
   const certifies: boolean = floor < Infinity;
@@ -139,6 +141,7 @@ export function prepareCrossing(
     second: IAutoMovieMotionHumanArmGeometry.IPlaced,
     excess?: IHumanArmExcess,
     colliders?: readonly IPlacedHumanArmColliders[],
+    stations?: readonly HumanArmLinkStations[],
   ) => IHumanArmTrajectoryOverlapCrossing[]) => {
     const arms: readonly ICrossingArm[] = armsByWaypoint[k]!;
     return (
@@ -146,6 +149,7 @@ export function prepareCrossing(
       second: IAutoMovieMotionHumanArmGeometry.IPlaced,
       excess?: IHumanArmExcess,
       colliders?: readonly IPlacedHumanArmColliders[],
+      stations?: readonly HumanArmLinkStations[],
     ): IHumanArmTrajectoryOverlapCrossing[] => {
       const out: IHumanArmTrajectoryOverlapCrossing[] = [];
       const placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[] = [
@@ -196,7 +200,8 @@ export function prepareCrossing(
         const places: readonly number[][] = OWNERS.map((): number[] =>
           new Array<number>(theirCount).fill(-1),
         );
-        const links = arm.links(own, colliders?.[a]);
+        const links: ReturnType<typeof arm.links> =
+          stations?.[a]?.[k] ?? arm.links(own, colliders?.[a]);
         for (let li: number = 0; li < links.length; ++li) {
           const link = links[li]!;
           let probeBox: HumanArmTrajectoryBox | undefined;

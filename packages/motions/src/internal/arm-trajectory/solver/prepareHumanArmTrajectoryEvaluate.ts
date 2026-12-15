@@ -18,8 +18,6 @@ import {
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
-import type { IHumanArmSweepHalfStep } from "../clearance/IHumanArmSweepHalfStep";
-import type { IHumanArmSweepStepNear } from "../clearance/IHumanArmSweepStepNear";
 import { prepareHumanArmTrajectoryMaterialSweep } from "../clearance/prepareHumanArmTrajectoryMaterialSweep";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
@@ -43,6 +41,7 @@ import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "../human-ar
 import { HUMAN_ARM_TRAJECTORY_PATH } from "../kinematics/HUMAN_ARM_TRAJECTORY_PATH";
 import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../kinematics/HUMAN_ARM_TRAJECTORY_ROTATION";
 import { HUMAN_ARM_TRAJECTORY_SITE } from "../kinematics/HUMAN_ARM_TRAJECTORY_SITE";
+import type { HumanArmLinkStations } from "../kinematics/HumanArmLinkStations";
 import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
@@ -367,6 +366,11 @@ export function prepareHumanArmTrajectoryEvaluate(
     // placement within this evaluation. Resolve its solids in the visiting
     // reader's order, so an unused solid cannot supply the first refusal.
     const shaped: (IPlacedHumanArmColliders | undefined)[][] = x.map(() => []);
+    // The sweep, deepest pair and crossing read the same probes at the
+    // same placement. A still single arm has only one of these readers.
+    const stations: HumanArmLinkStations[] | undefined = c.still && x.length === 1
+      ? undefined
+      : x.map((): HumanArmLinkStations => []);
     function colliders(a: number, k: number): IPlacedHumanArmColliders {
       return (shaped[a]![k] ??= arms[a]!.colliders[k]!(placed[a]![k]!));
     }
@@ -374,30 +378,6 @@ export function prepareHumanArmTrajectoryEvaluate(
     // curve's derivatives. Its rows join the chord rows later in this reading.
     function sameInterval(a: number, k: number): boolean {
       return !arms[a]!.native && unchanged(k - 1, following[k]! + 1);
-    }
-    // The arm on the way from read waypoint `k` to its neighbour `m`: every
-    // frame between and the neighbour, the trajectory's swept readings read it
-    // by. `m` is always `following[k]`, after `k`.
-    function nearOf(
-      a: number,
-      k: number,
-      m: number,
-    ): IHumanArmSweepStepNear {
-      return {
-        at: m,
-        placed: placed[a]![m]!,
-        path: placed[a]!
-          .slice(k + 1, m + 1)
-          .map(
-            (
-              arm: IAutoMovieMotionHumanArmGeometry.IPlaced,
-              i: number,
-            ): IHumanArmSweepHalfStep => ({
-              at: k + 1 + i,
-              placed: arm,
-            }),
-          ),
-      };
     }
     // The objective's terms and the violations noted, each in its reading's
     // order, tallied inline so passing checks (`excess <= 0`) allocate neither
@@ -550,8 +530,10 @@ export function prepareHumanArmTrajectoryEvaluate(
             ? []
             : sameInterval(a, k)
               ? kept!.reading.swept[a]![k]!
-              : links[k]!(placed[a]!, nearOf(a, k, next), (at) =>
-                  colliders(a, at),
+              : links[k]!(
+                  placed[a]!,
+                  (at: number): IPlacedHumanArmColliders => colliders(a, at),
+                  stations?.[a],
                 );
         // Placed over the trajectory's nearest step.
         for (let sIdx: number = 0; sIdx < sweeps.length; ++sIdx) {
@@ -708,6 +690,7 @@ export function prepareHumanArmTrajectoryEvaluate(
                   undefined,
                   undefined,
                   colliders(a, k),
+                  stations?.[a],
                 ));
         const embedded: IHumanArmTrajectoryOverlapEmbedded[] =
           known?.embedded ??
@@ -788,10 +771,13 @@ export function prepareHumanArmTrajectoryEvaluate(
         crossing[k] =
           (same(k) ? kept!.reading.crossing[k] : undefined) ??
           (reads[k] === true
-            ? crossings[k]!(placed[0]![k]!, placed[1]![k]!, undefined, [
-                colliders(0, k),
-                colliders(1, k),
-              ])
+            ? crossings[k]!(
+                placed[0]![k]!,
+                placed[1]![k]!,
+                undefined,
+                [colliders(0, k), colliders(1, k)],
+                stations,
+              )
             : []);
         const crossingList: IHumanArmTrajectoryModelEvaluation["crossing"][number] =
           crossing[k]!;

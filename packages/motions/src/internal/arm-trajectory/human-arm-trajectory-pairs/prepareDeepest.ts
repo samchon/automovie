@@ -15,6 +15,7 @@ import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShape
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareExact as humanArmTrajectoryOverlapPrepareExact } from "../human-arm-trajectory-overlap/prepareExact";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
+import type { HumanArmLinkStations } from "../kinematics/HumanArmLinkStations";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
 import { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
@@ -74,6 +75,7 @@ export function prepareDeepest(
   stop?: (short: number) => boolean,
   excess?: IHumanArmExcess,
   colliders?: IPlacedHumanArmColliders,
+  stations?: HumanArmLinkStations,
 ) => IHumanArmTrajectoryPairsPair[] {
   const floor: number = cut / 1000;
   const certifies: boolean = floor < Infinity;
@@ -193,6 +195,7 @@ export function prepareDeepest(
     stop?: (short: number) => boolean,
     excess?: IHumanArmExcess,
     colliders?: IPlacedHumanArmColliders,
+    stations?: HumanArmLinkStations,
   ) => IHumanArmTrajectoryPairsPair[]) => {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const links: ReturnType<typeof prepareHumanArmTrajectoryLinks> =
@@ -207,11 +210,14 @@ export function prepareDeepest(
       stop?: (short: number) => boolean,
       excess?: IHumanArmExcess,
       colliders?: IPlacedHumanArmColliders,
+      stations?: HumanArmLinkStations,
     ): IHumanArmTrajectoryPairsPair[] => {
       const out: IHumanArmTrajectoryPairsPair[] = [];
       const placedProbes: IAutoMovieMotionHumanArmGeometry.IPlaced["probes"] =
         placed.probes;
-      const linkList: IHumanArmTrajectoryLinksLink[] = links(placed, colliders);
+      const linkList: IHumanArmTrajectoryLinksLink[] = stations === undefined
+        ? links(placed, colliders)
+        : (stations[k] ??= links(placed, colliders));
       for (let lIdx: number = 0; lIdx < linkList.length; ++lIdx) {
         const link: IHumanArmTrajectoryLinksLink = linkList[lIdx]!;
         const bucket: number =
