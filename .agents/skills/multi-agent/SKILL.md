@@ -1,35 +1,23 @@
 ---
 name: multi-agent
-description: Starts, briefs and audits authorized subagents, and guides subagents that decide on their own.
+description: Guides supervisors, workers and auditors on authorized teams.
 ---
 
 # Multi-agent
 
-Keep every rule in this skill within the [shared skill rules](../prompting/structure.md#shared-skills).
+Read the project and folder instructions and the skill pages your work requires before research. Apply user orders verbatim, including those relayed by another agent.
 
-## Shared rules
+Decide within your scope using the applicable skills and established practice. Ask the user only for decisions reserved for them. No agent may approve, delay or dictate the order of another agent's work, commits or pushes.
 
-These rules bind the lead and every subagent.
+Follow the [workflow](../development/workflow.md) across the whole mission. While a reply, check or job is pending, continue other work in scope.
 
-Build no approval structure of any kind. No agent approves, holds, gates, sequences or rules on work, commits or pushes within another agent's scope.
+Send requests outside your scope directly to the current owner after confirming the owner is active. If the owner has no active turn, route the request to the supervisor. Only the supervisor may resume a worker.
 
-Decide every open question within your scope yourself, by the skills and common industry practice. Take to the user only a decision the project's instructions reserve for the user.
-
-Before starting work, read `AGENTS.md`, the `AGENTS.md` of each folder the work changes and every skill page the work needs.
-
-Never wait. While a reply, check or background job is pending, keep working under [no waiting](../development/workflow.md#no-waiting).
-
-Send a request for a change in another owner's source straight to that owner.
-
-Apply a user order as written, with no reinterpretation, narrowing or exception. A message that relays it verbatim carries its authority, whichever agent sends it.
-
-Message only live agents. Only the supervisor may [resume unfinished work](continuing.md).
-
-## Pages
-
-| Read | For |
+| Read | To |
 | --- | --- |
-| [Supervisor](supervisor.md) | Size the roster, write complete briefs and deliver orders |
-| [Audits](audits.md) | Audit finished work and warn each violator directly |
-| [Worker](worker.md) | Work, commit and push as a subagent in a shared checkout |
-| [Continuing](continuing.md) | Check departures and resume unfinished work |
+| [Supervisor](supervisor.md) | Assign subjects, brief owners and report progress |
+| [Worker](worker.md) | Complete an assignment in a shared checkout |
+| [Audits](audits.md) | Inspect the work and warn violators |
+| [Continuing](continuing.md) | Check departures, resume owners and transfer work |
+
+Keep changes to this skill within the [shared skill rules](../prompting/structure.md#shared-skills).

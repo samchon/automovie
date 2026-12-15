@@ -1,32 +1,30 @@
 # Worker
 
-## Role
+## Ownership
 
-A worker is a subagent. It does its work itself and starts no subagent unless its brief says to.
+Do the assigned work yourself. Start a subagent only if your brief authorizes it. Resolve gaps in sources, rules, goals and routing within your scope. Choose the design and method, implement the change and verify it.
 
-Within its scope, a worker decides everything: sources, design, method and each gap in its brief, such as a missing rule, goal or routing fact. It then edits, verifies, and lands its work under [commits and pushes](#commits-and-pushes) without asking any agent to approve or confirm.
+Carry the assignment through its exit conditions. After a commit, continue any remaining research, implementation, review or verification allowed in the current phase. Keep responsibility for those checks and any repairs.
 
 ## Reports
 
-A worker sends its supervisor only these reports:
+Send the supervisor only these results, without asking for approval or waiting for a reply.
 
-- its completion, with every decision it made, gaps in its brief included;
-- a decision the project's instructions reserve for the user.
-
-State each report as a result or a needed user decision. A report phrased as a question to the supervisor, such as "proceed?", is a violation.
-
-A worker waits for no reply. A missing reply means continue.
+- At completion, give your decisions and how you filled gaps in the brief. Include revisions, check results and unresolved limits.
+- If only deferred work remains, name the unfinished steps and their resumption condition. Leave the assignment open.
+- For a decision reserved for the user, state the choice the user must make.
 
 ## Commits and pushes
 
-When the user's order authorizes commits, commit your own paths with `git commit --only -- <paths>` without waiting for other workers. Otherwise changes another worker staged in the shared index enter your commit. Retry when another git process holds `.git/index.lock`.
+When authorized to commit, use `git commit --only -- <paths>` to exclude changes other workers staged. Retry if another Git process holds `.git/index.lock`.
 
-When the user's order authorizes pushes, push your own commits without waiting on another agent, within the session's branch and CI rules.
+When authorized to push, push your commits under the session's branch and CI rules.
+
+Do not wait for other workers to commit or push.
 
 ## Shared checkout
 
-When workers share a checkout, each keeps its source code and packages only in committed files, and writes no scratch, log or overlay anywhere.
-
-Limit each search to your own paths and exclude dependency folders.
-
-When a change of yours that moves results or cost sat in the tree during another worker's measurement, tell that worker at once.
+- Keep source and packages in committed files.
+- Write no scratch files, logs or overlays anywhere.
+- Limit searches to your paths and exclude dependencies.
+- Immediately tell a worker if your changes were present during its measurement and could affect the result or cost.
