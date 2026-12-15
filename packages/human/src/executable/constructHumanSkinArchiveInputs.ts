@@ -25,10 +25,14 @@ export function constructHumanSkinArchiveInputs(
     readonly onStage?: (stage: IAutoMovieHumanSkinPreparationStage) => void;
     readonly runContact?: IHumanContactRunner;
     readonly profile?: IHumanConstructionProfile;
+    readonly realizationProfile?: AutoMovieCoreConstruction.IRealizationProfile;
   },
 ): IHumanCaptureSkinFallback {
   const person: string = spec.revision;
   const profile: IHumanConstructionProfile | undefined = hooks?.profile;
+  const realizationProfile:
+    | AutoMovieCoreConstruction.IRealizationProfile
+    | undefined = hooks?.realizationProfile;
   hooks?.phase?.("construction");
   const placed: IAutoMovieHumanF1.IAssembly = AutoMovieHumanF1.assemble(
     undefined,
@@ -83,6 +87,9 @@ export function constructHumanSkinArchiveInputs(
         ...(grid === undefined ? {} : { grid }),
         sources: declared.sources,
         ...(declared.lofts === undefined ? {} : { lofts: declared.lofts }),
+        ...(realizationProfile === undefined
+          ? {}
+          : { profile: realizationProfile }),
       },
     );
   hooks?.phase?.("pieces");

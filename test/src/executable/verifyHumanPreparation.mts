@@ -198,6 +198,31 @@ interface IDecodedPreparedSkin {
   instantiate(): IDecodedSkinInstance;
 }
 
+interface IExtractedPreparationProfiles {
+  readonly constructionProfile: Record<string, unknown> | null;
+  readonly realizationProfile: Record<string, unknown> | null;
+  readonly stages: readonly Record<string, unknown>[];
+}
+
+interface IPreparationProfileDiagnostics {
+  readonly constructionPresent: boolean;
+  readonly realizationPresent: boolean;
+  readonly complete: boolean;
+  readonly missing: readonly string[];
+  readonly summary: {
+    readonly constructionStages: number;
+    readonly constructionPhases: number;
+    readonly constructionFamilies: number;
+    readonly constructionPieces: number;
+    readonly realizationTotalMs: number | null;
+    readonly realizationPhases: number;
+    readonly realizationFamilies: number;
+    readonly realizationFaces: number | null;
+    readonly realizationVertices: number | null;
+    readonly realizationTriangles: number | null;
+  };
+}
+
 interface IWorkspaceBridge {
   readonly createHumanSkinCachePlugin: (
     root: string,
@@ -222,6 +247,13 @@ interface IWorkspaceBridge {
   readonly serializeHumanMasterLodProfile: (
     profile: unknown,
   ) => Record<string, unknown>;
+  readonly extractHumanPreparationProfiles: (
+    stages: readonly Record<string, unknown>[],
+  ) => IExtractedPreparationProfiles;
+  readonly inspectHumanPreparationProfiles: (
+    constructionProfile: unknown,
+    realizationProfile: unknown,
+  ) => IPreparationProfileDiagnostics;
   readonly AutoMovieHumanF1: {
     masterLod(): unknown;
   };
@@ -401,6 +433,8 @@ interface IVerificationReport {
     readonly mismatches: readonly IDeterminismMismatch[];
   };
   readonly constructionProfile: Record<string, unknown> | null;
+  readonly realizationProfile: Record<string, unknown> | null;
+  readonly profileDiagnostics: IPreparationProfileDiagnostics;
   readonly integrityIssues: readonly string[];
   readonly gates: readonly IGateResult[];
   readonly failures: readonly string[];
@@ -536,6 +570,8 @@ async function loadWorkspaceBridge(
     `export { humanCaptureSkinOptions } from "./packages/human/src/capture/humanCaptureSkinOptions";`,
     `export { f1SpecimenDigest } from "./packages/human/src/executable/f1SpecimenDigest";`,
     `export { serializeHumanMasterLodProfile } from "./packages/human/src/executable/serializeHumanMasterLodProfile";`,
+    `export { extractHumanPreparationProfiles } from "./packages/human/src/generation/extractHumanPreparationProfiles";`,
+    `export { inspectHumanPreparationProfiles } from "./packages/human/src/generation/inspectHumanPreparationProfiles";`,
     `export { AutoMovieHumanF1 } from "./packages/human/src/generation/AutoMovieHumanF1";`,
     `export { readPreparedMeshBuffers } from "./packages/human/src/internal/skin-rig/archive/readPreparedMeshBuffers";`,
     `export { AutoMovieHumanPreparedSkin } from "./packages/human/src/skeleton/AutoMovieHumanPreparedSkin";`,
@@ -1641,6 +1677,7 @@ async function main(): Promise<void> {
     const determinismRuns: IDeterminismRun[] = [];
     const determinismMismatches: IDeterminismMismatch[] = [];
     let constructionProfile: Record<string, unknown> | null = null;
+    let realizationProfile: Record<string, unknown> | null = null;
     let baselineLabel: string | null = null;
     let baselineBytes: Buffer | null = null;
     let baselineSha256: string | null = null;
@@ -1696,9 +1733,9 @@ async function main(): Promise<void> {
       );
       const start: number = performance.now();
       let runRecord: IDeterminismRun;
-      // Enable opt-in construction profiling only on the existing 0-worker parity
-      // run so the cold gate path stays untouched and 0/1/N byte equality proves
-      // profiling changes zero archive bytes.
+      // Enable opt-in construction and core realization profiling only on the
+      // existing 0-worker parity run so the cold gate path stays untouched and
+      // 0/1/N byte equality proves profiling changes zero archive bytes.
       const enableConstructionProfile: boolean = workers === 0;
       const previousProfileEnv: string | undefined =
         process.env.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE;
@@ -1719,19 +1756,14 @@ async function main(): Promise<void> {
           });
         const elapsedMs: number = roundMs(performance.now() - start);
         collector.flush();
-        const filteredStages: Record<string, unknown>[] = [];
-        for (const entry of collector.stages) {
-          if (
-            entry.phase === "construction.profile" &&
-            typeof entry.profile === "object" &&
-            entry.profile !== null &&
-            !Array.isArray(entry.profile)
-          ) {
-            constructionProfile = entry.profile as Record<string, unknown>;
-            continue;
-          }
-          filteredStages.push(entry);
+        const extracted: IExtractedPreparationProfiles =
+          bridge.extractHumanPreparationProfiles(collector.stages);
+        if (enableConstructionProfile) {
+          constructionProfile = extracted.constructionProfile;
+          realizationProfile = extracted.realizationProfile;
         }
+        const filteredStages: readonly Record<string, unknown>[] =
+          extracted.stages;
         if (!outcome.success) {
           runRecord = {
             workers,
@@ -1850,6 +1882,20 @@ async function main(): Promise<void> {
       determinismMismatches.length === 0;
     const allByteIdentical: boolean =
       allSha256Identical && determinismMismatches.length === 0;
+
+    const parityZeroRun: IDeterminismRun | undefined = determinismRuns.find(
+      (run: IDeterminismRun): boolean => run.workers === 0,
+    );
+    const profileDiagnostics: IPreparationProfileDiagnostics =
+      bridge.inspectHumanPreparationProfiles(
+        constructionProfile,
+        realizationProfile,
+      );
+    if (parityZeroRun?.ok === true && !profileDiagnostics.complete) {
+      process.stderr.write(
+        `[verify-human] WARNING: incomplete parity-w0 profile telemetry (${profileDiagnostics.missing.length} issue(s)): ${profileDiagnostics.missing.join("; ")}\n`,
+      );
+    }
 
     // -----------------------------------------------------------------------
     // 4. Evaluate every gate independently and emit structured report.
@@ -2057,6 +2103,8 @@ async function main(): Promise<void> {
         mismatches: determinismMismatches,
       },
       constructionProfile,
+      realizationProfile,
+      profileDiagnostics,
       integrityIssues,
       gates,
       failures,

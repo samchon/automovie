@@ -1,4 +1,4 @@
-import { AutoMovieCoreMath } from "@automovie/core";
+import { AutoMovieCoreConstruction, AutoMovieCoreMath } from "@automovie/core";
 import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
@@ -50,10 +50,18 @@ export async function prepareHumanSkinArchive(
       };
     }
   ).process?.env;
+  const enableConstructionProfile: boolean =
+    env?.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1";
+  const enableRealizationProfile: boolean =
+    enableConstructionProfile ||
+    env?.AUTOMOVIE_HUMAN_REALIZATION_PROFILE === "1";
   const profile: IHumanConstructionProfile | undefined =
-    env?.AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE === "1"
-      ? createHumanConstructionProfile()
-      : undefined;
+    enableConstructionProfile ? createHumanConstructionProfile() : undefined;
+  const realizationProfile:
+    | AutoMovieCoreConstruction.IRealizationProfile
+    | undefined = enableRealizationProfile
+    ? AutoMovieCoreConstruction.createRealizationProfile()
+    : undefined;
   const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
     spec,
     {
@@ -63,6 +71,7 @@ export async function prepareHumanSkinArchive(
         ? {}
         : { runContact: host.runContact }),
       ...(profile === undefined ? {} : { profile }),
+      ...(realizationProfile === undefined ? {} : { realizationProfile }),
     },
   );
   if (profile !== undefined)
@@ -71,6 +80,14 @@ export async function prepareHumanSkinArchive(
         JSON.stringify({
           phase: "construction.profile",
           profile,
+        }),
+    );
+  if (realizationProfile !== undefined)
+    console.error(
+      "human.skin.stage " +
+        JSON.stringify({
+          phase: "realization.profile",
+          profile: realizationProfile,
         }),
     );
   phase("prepare");
