@@ -19,7 +19,7 @@ interface IPushGrip extends Omit<
   keys: readonly IContactKey[];
 }
 
-/** Refit missed interior contacts once, then admit the entire displayed grip. */
+/** Fit peak deviations first and admit the entire displayed grip after each change. */
 export function refinePushGrip(
   props: IHumanLimbTrackKeys,
   grip: IPushGrip,
@@ -34,6 +34,8 @@ export function refinePushGrip(
     keys: readonly IHumanLimbKey[],
     misses?: readonly IAutoMovieMotionError[],
     inserted?: ReadonlySet<number>,
+    pending?: readonly IHumanLimbKey[],
+    sampled: IPushGrip = grip,
   ): ReturnType<typeof prepareHumanLimbTrackResult> {
     const fitted: ReturnType<typeof prepareHumanLimbTrackResult> =
       prepareHumanLimbTrackResult({ ...props, keys });
@@ -45,9 +47,9 @@ export function refinePushGrip(
         warnings,
       };
     // MoveIt 2, cartesian_interpolator.cpp at 5399d2990c18. Check both
-    // halves after inserting a key. The budget remains one refit, so a
-    // remaining deviation is a refusal, never an unchecked interpolation.
-    let checks: IPushGrip = grip;
+    // halves of every missed interval, including the ones whose fit was
+    // deferred. Keep these observations for the full correction if needed.
+    let checks: IPushGrip = sampled;
     if (inserted !== undefined && sample !== undefined) {
       const observed: IContactKey[] = [];
       const freedoms: (IAutoMovieMotionContactFreedom | undefined)[] = [];
@@ -69,11 +71,18 @@ export function refinePushGrip(
       }
       checks = { ...grip, keys: observed, freedoms };
     }
+    const errors: number[] = [];
     const contact: ReturnType<typeof verifyHumanDrivenGripKeys> =
-      verifyHumanDrivenGripKeys({ ...checks, body: props.body, track: fitted.value }, offset);
+      verifyHumanDrivenGripKeys(
+        { ...checks, body: props.body, track: fitted.value },
+        offset,
+        misses === undefined
+          ? (index: number, ratio: number): void => { errors[index] = ratio; }
+          : undefined,
+      );
     warnings.push(...(contact.warnings ?? []));
     if (contact.success) return { ...fitted, warnings };
-    if (misses !== undefined) return { ...contact, warnings };
+    if (misses !== undefined && !pending?.length) return { ...contact, warnings };
 
     // A missed stop needs another closure. Inserting keys beside it cannot
     // change the pose at the stop itself.
@@ -86,10 +95,29 @@ export function refinePushGrip(
         return { ...contact, warnings };
       missed.add(time);
     }
+    // AutoKnots (Vitenti et al., 2024): resolve the largest task-space
+    // error within each failed run. Only retained or fixed wrists have
+    // independent fits. A straight elbow can depend on its neighbours.
     const added: IHumanLimbKey[] = [];
-    for (const key of grip.keys)
-      if (missed.has(offset + key.time))
-        added.push({ ...reach(key), type: "pass" });
+    const deferred: IHumanLimbKey[] = [];
+    if (pending !== undefined) added.push(...pending);
+    else for (let i: number = 0; i < grip.keys.length;) {
+      if (!missed.has(offset + grip.keys[i]!.time)) {
+        ++i;
+        continue;
+      }
+      const from: number = i;
+      let peak: number = i;
+      while (i < grip.keys.length && missed.has(offset + grip.keys[i]!.time)) {
+        if (errors[i]! > errors[peak]!) peak = i;
+        ++i;
+      }
+      for (let j: number = from; j < i; ++j) {
+        const key: IHumanLimbKey = { ...reach(grip.keys[j]!), type: "pass" };
+        if (j === peak || (!key.retainFittedWrist && !key.fixedWrist)) added.push(key);
+        else deferred.push(key);
+      }
+    }
     if (added.length === 0) return { ...contact, warnings };
 
     // Keep the accepted endpoint fits in carrier coordinates. Track angles
@@ -109,11 +137,14 @@ export function refinePushGrip(
       },
     );
     for (const key of added) retained.push(key);
-    // Reuse the missed film times without caching the midpoint samples.
+    // A failed sparse curve falls back to the original set of fits. The
+    // retained peaks and original stops are never solved a second time.
     return fit(
       retained.sort((a: IHumanLimbKey, b: IHumanLimbKey): number => a.time - b.time),
-      contact.errors,
-      missed,
+      misses ?? contact.errors,
+      pending === undefined ? missed : undefined,
+      deferred.length === 0 ? undefined : deferred,
+      checks,
     );
   }
 }

@@ -32,6 +32,7 @@ import type { IGripKey } from "./admit-human-driven-grip-keys/IGripKey";
 export function verifyHumanDrivenGripKeys(
   props: IDrivenGripKeys,
   offset?: number,
+  deviation?: (index: number, ratio: number) => void,
 ): IAutoMovieResult<true, IAutoMovieMotionError, null> {
   const { body, track, hand, keys, point, contact, rotation }: IDrivenGripKeys = props;
   const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
@@ -115,6 +116,10 @@ export function verifyHumanDrivenGripKeys(
     const degrees: number =
       (AutoMovieCoreQuaternion.angle(displayed.rotation, expected) * 180) /
       Math.PI;
+    deviation?.(index, Math.max(
+      gap / AutoMovieCoreFilmTolerance.SITE,
+      degrees / AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
+    ));
     if (degrees > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
       errors.push(toHumanMotionError({
         kind: "reach",

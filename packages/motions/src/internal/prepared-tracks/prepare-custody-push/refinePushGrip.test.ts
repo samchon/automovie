@@ -64,4 +64,38 @@ test("keep passing stops and fit only a missed interior site on the moving handl
   assert.equal(missed.errors[0]!.location?.filmTime, 3.5);
   assert.equal(fits, stops + 1);
   assert.deepEqual(inserted, [0.5]);
+
+  // All three probes miss, but an excursion that rises and returns can be
+  // held with a single fitted turning point. Recheck both halves of every
+  // original miss, including those that did not become IK keys.
+  // A plateau requires the remaining fits, without repeating a midpoint.
+  for (const plateau of [false, true]) {
+    fits = 0;
+    const observed: number[] = [];
+    function excursion(time: number): IContactKey {
+      const u: number = plateau ? Math.min(2 * time, 0.5, 2 * (1 - time)) : time;
+      return key(time, 0.025 * Math.sin(Math.PI * u) ** 2);
+    }
+    function retain(at: IContactKey): IHumanLimbKey {
+      return { ...reach(at), retainFittedWrist: true };
+    }
+    const raised: ReturnType<typeof refinePushGrip> = refinePushGrip({
+      start: 0, end: 1, body, limb: "rightArm", input: "carrier",
+      keys: [retain(start), retain(end)], command: "unit",
+      work: (work: IAutoMovieMotionHumanWork): void => {
+        if (work.kind === "fit" && work.operation === "fitHumanLimb") ++fits;
+      },
+    }, {
+      hand: "rightHand",
+      keys: [start, excursion(0.25), excursion(0.5), excursion(0.75), end],
+      point: wrist.worldPosition, rotation: wrist.worldRotation,
+      contact: { x: 0, y: 0, z: 0 },
+    }, 3, retain, (time: number) => {
+      observed.push(time);
+      return { success: true, value: excursion(time) };
+    });
+    assert.ok(raised.success);
+    assert.deepEqual(observed, [0.125, 0.375, 0.625, 0.875]);
+    assert.equal(fits, plateau ? 5 : 3);
+  }
 });
