@@ -109,7 +109,9 @@ export function preparePickUpClearance(
     const resolve: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
     // Only the internally generated base and grip can be read out of order.
     // Inspect the joined inputs at binding so a live source is never read twice.
-    let independent: boolean = true;
+    // A custom clamp can observe each sample. Use the same standard rig
+    // check as preparePlantPreparedPosture before changing the visit order.
+    let independent: boolean = body.projection.joints.values === body.projection.values;
     function local(track: IAutoMovieMotionHumanPreparedTrack): boolean {
       return track.source === undefined && (track.type === "joint" ||
         (track.type === "root" && track.input === undefined) ||
