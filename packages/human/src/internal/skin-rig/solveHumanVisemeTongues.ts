@@ -311,71 +311,99 @@ function levenbergMarquardt(
     return Math.max(0, Math.min(1, v));
   }
   const n: number = origin.length;
+  const m: number = residual.length;
   let x: number[] = origin;
   let r: number[] = residual;
   let c: number = initial;
   let lambda: number = 1e-3;
   let iterations: number = 0;
+
+  // Hoist flat scratch buffers across LM iterations to avoid per-step array
+  // and matrix boxing while preserving exact floating-point evaluation order.
+  const probeUp: number[] = new Array<number>(n);
+  const probeDown: number[] = new Array<number>(n);
+  const cols: Float64Array = new Float64Array(n * m);
+  const normalA: Float64Array = new Float64Array(n * n);
+  const grad: Float64Array = new Float64Array(n);
+  const aug: Float64Array = new Float64Array(n * (n + 1));
+  const step: Float64Array = new Float64Array(n);
+  const nextBuf: number[] = new Array<number>(n);
+
   for (let iteration: number = 0; iteration < 200; ++iteration) {
     ++iterations;
-    const columns: number[][] = x === origin ? first : [];
-    for (let k: number = columns.length; k < n; ++k) {
-      const up: number[] = [...x];
-      const down: number[] = [...x];
-      up[k] = clamp(x[k]! + STEP);
-      down[k] = clamp(x[k]! - STEP);
-      const ru: number[] = up[k] === x[k] ? r : f(up);
-      const rd: number[] = down[k] === x[k] ? r : f(down);
-      const span: number = up[k]! - down[k]!;
-      columns.push(
-        ru.map((v: number, i: number): number => (v - rd[i]!) / span),
-      );
+    const reuseCount: number = x === origin ? first.length : 0;
+    for (let k: number = 0; k < reuseCount; ++k) {
+      const src: number[] = first[k]!;
+      const cOff: number = k * m;
+      for (let i: number = 0; i < m; ++i) cols[cOff + i] = src[i]!;
     }
-    const a: number[][] = columns.map((ci: number[]): number[] =>
-      columns.map((cj: number[]): number =>
-        ci.reduce(
-          (s: number, v: number, i: number): number => s + v * cj[i]!,
-          0,
-        ),
-      ),
-    );
-    const g: number[] = columns.map((ci: number[]): number =>
-      ci.reduce((s: number, v: number, i: number): number => s + v * r[i]!, 0),
-    );
-    for (let k: number = 0; k < n; ++k) {
-      if (!((x[k] === 0 && g[k]! > 0) || (x[k] === 1 && g[k]! < 0))) continue;
+    for (let k: number = reuseCount; k < n; ++k) {
       for (let j: number = 0; j < n; ++j) {
-        a[k]![j] = 0;
-        a[j]![k] = 0;
+        const xv: number = x[j]!;
+        probeUp[j] = xv;
+        probeDown[j] = xv;
       }
-      a[k]![k] = 1;
-      g[k] = 0;
+      const xk: number = x[k]!;
+      const upK: number = clamp(xk + STEP);
+      const downK: number = clamp(xk - STEP);
+      probeUp[k] = upK;
+      probeDown[k] = downK;
+      const ru: number[] = upK === xk ? r : f(probeUp);
+      const rd: number[] = downK === xk ? r : f(probeDown);
+      const span: number = upK - downK;
+      const cOff: number = k * m;
+      for (let i: number = 0; i < m; ++i)
+        cols[cOff + i] = (ru[i]! - rd[i]!) / span;
+    }
+    for (let i: number = 0; i < n; ++i) {
+      const ciOff: number = i * m;
+      for (let j: number = 0; j < n; ++j) {
+        const cjOff: number = j * m;
+        let s: number = 0;
+        for (let l: number = 0; l < m; ++l) s += cols[ciOff + l]! * cols[cjOff + l]!;
+        normalA[i * n + j] = s;
+      }
+      let sg: number = 0;
+      for (let l: number = 0; l < m; ++l) sg += cols[ciOff + l]! * r[l]!;
+      grad[i] = sg;
+    }
+    for (let k: number = 0; k < n; ++k) {
+      if (!((x[k] === 0 && grad[k]! > 0) || (x[k] === 1 && grad[k]! < 0)))
+        continue;
+      for (let j: number = 0; j < n; ++j) {
+        normalA[k * n + j] = 0;
+        normalA[j * n + k] = 0;
+      }
+      normalA[k * n + k] = 1;
+      grad[k] = 0;
     }
     // Rejection changes the damping only. Keep the Jacobian and its
     // normal equations until there is a new point to differentiate.
     for (;;) {
-      const step: number[] = solve(
-        a.map((row: number[], i: number): number[] =>
-          row.map((v: number, j: number): number => (i === j
-            ? v * (1 + lambda)
-            : v)),
-        ),
-        g.map((v: number): number => -v),
-      );
-      const next: number[] = x.map((v: number, k: number): number =>
-        clamp(v + step[k]!),
-      );
-      if (next.every((v: number, k: number): boolean => v === x[k])) {
+      solveLinearFlat(normalA, grad, lambda, n, aug, step);
+      let same: boolean = true;
+      for (let k: number = 0; k < n; ++k) {
+        const v: number = clamp(x[k]! + step[k]!);
+        nextBuf[k] = v;
+        if (v !== x[k]) same = false;
+      }
+      if (same) {
         if (counts !== undefined) counts.lmIterations += iterations;
         return [x, c];
       }
-      const rn: number[] = f(next);
+      const rn: number[] = f(nextBuf);
       const cn: number = squaredCost(rn);
       if (cn < c) {
-        const moved: number = Math.hypot(
-          ...next.map((v: number, k: number): number => v - x[k]!),
-        );
-        x = next;
+        let movedSq: number = 0;
+        const accepted: number[] = new Array<number>(n);
+        for (let k: number = 0; k < n; ++k) {
+          const v: number = nextBuf[k]!;
+          const d: number = v - x[k]!;
+          movedSq += d * d;
+          accepted[k] = v;
+        }
+        const moved: number = Math.sqrt(movedSq);
+        x = accepted;
         r = rn;
         c = cn;
         lambda = Math.max(1e-9, lambda / 3);
@@ -401,32 +429,64 @@ function levenbergMarquardt(
 /** The central difference's half step, field units. */
 const STEP: number = 1e-4;
 
-/** Solve `a x = b` by Gaussian elimination with partial pivoting. */
-function solve(a: number[][], b: number[]): number[] {
-  const n: number = b.length;
-  const m: number[][] = a.map((row: number[], i: number): number[] => [
-    ...row,
-    b[i]!,
-  ]);
+/** Solve `(A + lambda * diag(A)) x = -g` by Gaussian elimination with partial pivoting into `out`. */
+function solveLinearFlat(
+  a: Float64Array,
+  g: Float64Array,
+  lambda: number,
+  n: number,
+  m: Float64Array,
+  out: Float64Array,
+): void {
+  const cols: number = n + 1;
+  const diagScale: number = 1 + lambda;
+  for (let row: number = 0; row < n; ++row) {
+    const aOff: number = row * n;
+    const mOff: number = row * cols;
+    for (let col: number = 0; col < n; ++col) {
+      const v: number = a[aOff + col]!;
+      m[mOff + col] = row === col ? v * diagScale : v;
+    }
+    m[mOff + n] = -g[row]!;
+  }
   for (let col: number = 0; col < n; ++col) {
     let pivot: number = col;
-    for (let row: number = col + 1; row < n; ++row)
-      if (Math.abs(m[row]![col]!) > Math.abs(m[pivot]![col]!)) pivot = row;
-    [m[col], m[pivot]] = [m[pivot]!, m[col]!];
-    const d: number = m[col]![col]!;
+    let best: number = Math.abs(m[col * cols + col]!);
+    for (let row: number = col + 1; row < n; ++row) {
+      const val: number = Math.abs(m[row * cols + col]!);
+      if (val > best) {
+        best = val;
+        pivot = row;
+      }
+    }
+    if (pivot !== col) {
+      const cOff: number = col * cols;
+      const pOff: number = pivot * cols;
+      for (let j: number = col; j <= n; ++j) {
+        const tmp: number = m[cOff + j]!;
+        m[cOff + j] = m[pOff + j]!;
+        m[pOff + j] = tmp;
+      }
+    }
+    const cOff: number = col * cols;
+    const d: number = m[cOff + col]!;
     if (d === 0) continue;
     for (let row: number = col + 1; row < n; ++row) {
-      const k: number = m[row]![col]! / d;
-      for (let j: number = col; j <= n; ++j) m[row]![j] = m[row]![j]! - k * m[col]![j]!;
+      const rOff: number = row * cols;
+      const k: number = m[rOff + col]! / d;
+      for (let j: number = col; j <= n; ++j)
+        m[rOff + j] = m[rOff + j]! - k * m[cOff + j]!;
     }
   }
-  const x: number[] = new Array<number>(n).fill(0);
   for (let row: number = n - 1; row >= 0; --row) {
-    const d: number = m[row]![row]!;
-    if (d === 0) continue;
-    let s: number = m[row]![n]!;
-    for (let j: number = row + 1; j < n; ++j) s -= m[row]![j]! * x[j]!;
-    x[row] = s / d;
+    const rOff: number = row * cols;
+    const d: number = m[rOff + row]!;
+    if (d === 0) {
+      out[row] = 0;
+      continue;
+    }
+    let s: number = m[rOff + n]!;
+    for (let j: number = row + 1; j < n; ++j) s -= m[rOff + j]! * out[j]!;
+    out[row] = s / d;
   }
-  return x;
 }

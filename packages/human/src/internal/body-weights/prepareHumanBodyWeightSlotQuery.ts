@@ -3,10 +3,11 @@ import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieMesh,
-  IAutoMovieSignedMeshQueryHit,
 } from "@automovie/interface";
 
 import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStageProfile";
+import type { IHumanTongueLiningQuery } from "../skin-rig/IHumanTongueLiningQuery";
+import { prepareHumanTongueLiningQuery } from "../skin-rig/prepareHumanTongueLiningQuery";
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import type { IHumanBodyWeightSlotScratch } from "./IHumanBodyWeightSlotScratch";
@@ -79,8 +80,10 @@ export function prepareHumanBodyWeightSlotQuery(
   }
   const tMesh: number = onSubStage === undefined ? 0 : performance.now();
   const mesh: IAutoMovieMesh = AutoMovieCoreGeometry.meshOf(positions, indices);
-  const nearest: (p: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-    AutoMovieCoreGeometry.createSignedMeshQuery(mesh, { boundary: "open" });
+  const surfaceQuery: IHumanTongueLiningQuery = prepareHumanTongueLiningQuery(
+    mesh.positions,
+    mesh.indices!,
+  );
   if (onSubStage !== undefined) {
     onSubStage({
       stage: "bodyTransfer",
@@ -140,6 +143,7 @@ export function prepareHumanBodyWeightSlotQuery(
       },
     });
   }
+  const hitNormal: Float64Array = new Float64Array(3);
   return (
     point: AutoMovieVector3Tuple,
     normal: AutoMovieVector3Tuple,
@@ -150,12 +154,18 @@ export function prepareHumanBodyWeightSlotQuery(
     for (let i: number = 0; i < scratch.count; ++i) values[used[i]!] = 0;
     scratch.count = 0;
     if (queryCounts !== undefined) queryCounts.signedMeshCalls += 1;
-    const hit: IAutoMovieSignedMeshQueryHit = nearest(point);
+    const distance: number = surfaceQuery.queryWithin(
+      point[0],
+      point[1],
+      point[2],
+      limit,
+      hitNormal,
+    );
     if (
-      hit.distance > limit ||
-      hit.normal[0]! * normal[0] +
-        hit.normal[1]! * normal[1] +
-        hit.normal[2]! * normal[2] <
+      distance > limit ||
+      hitNormal[0]! * normal[0] +
+        hitNormal[1]! * normal[1] +
+        hitNormal[2]! * normal[2] <
         cosine
     )
       return false;

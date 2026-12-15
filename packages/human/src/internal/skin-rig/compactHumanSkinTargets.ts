@@ -29,17 +29,15 @@ export function compactHumanSkinTargets(
 function compactMorphNormals(
   normals: number[] | Float32Array,
 ): Float32Array {
-  for (let i: number = 0; i < normals.length; ++i)
-    if (Math.abs(normals[i]!) > 2)
+  const len: number = normals.length;
+  const out: Float32Array = new Float32Array(len);
+  for (let i: number = 0; i < len; ++i) {
+    const v: number = normals[i]!;
+    if (Math.abs(v) > 2)
       return normals instanceof Float32Array
         ? normals
         : Float32Array.from(normals);
-  const out: Float32Array = new Float32Array(normals.length);
-  for (let i: number = 0; i < normals.length; ++i) {
-    const q: number = Math.max(
-      -32767,
-      Math.min(32767, Math.round(normals[i]! * 16383.5)),
-    );
+    const q: number = Math.max(-32767, Math.min(32767, Math.round(v * 16383.5)));
     // Math.round can return -0, which has no distinct I16 representation.
     out[i] = q === 0 ? 0 : q / 16383.5;
   }

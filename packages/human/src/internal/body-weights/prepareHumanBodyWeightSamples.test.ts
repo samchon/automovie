@@ -165,3 +165,71 @@ test("flat iterative quickselect k-d tree matches brute-force 33-nearest Wendlan
     }
   }
 });
+
+test("bucketed leaf k-d tree matches brute-force across count boundaries below, at and above LEAF_LIMIT=8", (): void => {
+  const bones: readonly AutoMovieSkinJoint[] = ["hips", "spine", "chest", "neck"];
+  const normal: AutoMovieVector3Tuple = [0, 0, 1];
+  for (const count of [0, 1, 5, 8, 9, 16, 40]) {
+    const positions: number[] = [];
+    for (let i: number = 0; i < count; ++i) {
+      // Deterministic non-collinear cloud including exact coordinate ties.
+      positions.push((i % 4) * 0.15, Math.floor(i / 4) * 0.12, (i % 3) * 0.05);
+    }
+    const read: ReturnType<typeof prepareHumanBodyWeightSamples> =
+      prepareHumanBodyWeightSamples(
+        positions,
+        (row: Map<AutoMovieSkinJoint, number>, vertex: number, share: number): void => {
+          const bone: AutoMovieSkinJoint = bones[vertex % bones.length]!;
+          row.set(bone, (row.get(bone) ?? 0) + share);
+        },
+        (): number => 1,
+      );
+    const probe: AutoMovieVector3Tuple = [0.22, 0.31, 0.04];
+    const actual: Map<AutoMovieSkinJoint, number> = new Map();
+    read(probe, actual, normal);
+    if (count === 0) {
+      assert.equal(actual.size, 0);
+      continue;
+    }
+    const ranked: { vertex: number; d2: number }[] = [];
+    for (let v: number = 0; v < count; ++v) {
+      const dx: number = probe[0] - positions[3 * v]!;
+      const dy: number = probe[1] - positions[3 * v + 1]!;
+      const dz: number = probe[2] - positions[3 * v + 2]!;
+      ranked.push({ vertex: v, d2: dx * dx + dy * dy + dz * dz });
+    }
+    ranked.sort(
+      (a: { vertex: number; d2: number }, b: { vertex: number; d2: number }): number =>
+        a.d2 - b.d2 || a.vertex - b.vertex,
+    );
+    const limit: number = Math.min(32, count - 1);
+    const uniform: boolean =
+      ranked[0]!.d2 <= 1e-18 || ranked[0]!.d2 === ranked[limit]!.d2;
+    const used: number = uniform ? limit + 1 : limit;
+    const radius: number = uniform ? 0 : Math.sqrt(ranked[limit]!.d2);
+    const weights: number[] = new Array<number>(used);
+    let sum: number = 0;
+    for (let i: number = 0; i < used; ++i) {
+      let w: number = 1;
+      if (!uniform) {
+        const ratio: number = Math.sqrt(ranked[i]!.d2) / radius;
+        const c: number = 1 - ratio;
+        const c2: number = c * c;
+        w = c2 * c2 * (4 * ratio + 1);
+      }
+      weights[i] = w;
+      sum += w;
+    }
+    const expected: Map<AutoMovieSkinJoint, number> = new Map();
+    for (let i: number = 0; i < used; ++i) {
+      const bone: AutoMovieSkinJoint = bones[ranked[i]!.vertex % bones.length]!;
+      expected.set(bone, (expected.get(bone) ?? 0) + weights[i]! / sum);
+    }
+    for (const bone of bones) {
+      assert.ok(
+        Math.abs((actual.get(bone) ?? 0) - (expected.get(bone) ?? 0)) <= 1e-12,
+        `count=${count} bone=${bone}: got ${actual.get(bone)} vs ${expected.get(bone)}`,
+      );
+    }
+  }
+});

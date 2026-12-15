@@ -1,9 +1,15 @@
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsSource } from "./IHumanFaceUnitsSource";
 
+const decodedFaceUnitsCache: WeakMap<
+  IHumanFaceUnitsSource,
+  IHumanFaceUnits
+> = new WeakMap();
+
 /**
  * Decode the converter's base64 arrays of HM08's face targets into typed
- * arrays, little-endian as the converter wrote them.
+ * arrays, little-endian as the converter wrote them, caching once per
+ * immutable source module.
  *
  * @param source The encoded module.
  * @returns The decoded targets and region.
@@ -11,6 +17,8 @@ import type { IHumanFaceUnitsSource } from "./IHumanFaceUnitsSource";
 export function decodeHumanFaceUnits(
   source: IHumanFaceUnitsSource,
 ): IHumanFaceUnits {
+  const cached: IHumanFaceUnits | undefined = decodedFaceUnitsCache.get(source);
+  if (cached !== undefined) return cached;
   const bytes = (text: string): ArrayBuffer => {
     const binary: string = atob(text);
     const out: Uint8Array<ArrayBuffer> = new Uint8Array(binary.length);
@@ -18,7 +26,7 @@ export function decodeHumanFaceUnits(
       out[i] = binary.charCodeAt(i);
     return out.buffer;
   };
-  return {
+  const decoded: IHumanFaceUnits = {
     vertexCount: source.vertexCount,
     teethStart: source.teethStart,
     positions: new Float32Array(bytes(source.positions)),
@@ -30,16 +38,24 @@ export function decodeHumanFaceUnits(
     upperLid: new Float32Array(bytes(source.upperLid)),
     lowerLid: new Float32Array(bytes(source.lowerLid)),
     landmarks: new Map(
-      source.landmarks.map((l): [string, readonly number[]] => [
-        l.name,
-        l.point,
-      ]),
+      source.landmarks.map(
+        (l: IHumanFaceUnitsSource["landmarks"][number]): [string, readonly number[]] => [
+          l.name,
+          l.point,
+        ],
+      ),
     ),
-    targets: source.targets.map((t) => ({
-      name: t.name,
-      pack: t.pack,
-      indices: new Uint16Array(bytes(t.indices)),
-      deltas: new Float32Array(bytes(t.deltas)),
-    })),
+    targets: source.targets.map(
+      (
+        t: IHumanFaceUnitsSource["targets"][number],
+      ): IHumanFaceUnits["targets"][number] => ({
+        name: t.name,
+        pack: t.pack,
+        indices: new Uint16Array(bytes(t.indices)),
+        deltas: new Float32Array(bytes(t.deltas)),
+      }),
+    ),
   };
+  decodedFaceUnitsCache.set(source, decoded);
+  return decoded;
 }

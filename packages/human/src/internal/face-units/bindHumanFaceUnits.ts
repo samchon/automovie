@@ -354,6 +354,7 @@ export function bindHumanFaceUnits(
       if (d2 > dim2) dim2 = d2;
     }
     const starts: Int32Array = new Int32Array(dim0 * dim1 * dim2 + 1);
+    const cellKeys: Int32Array = new Int32Array(memberCount);
     for (let i: number = 0; i < memberCount; ++i) {
       const s: number = members[i]!;
       const k: number =
@@ -361,6 +362,7 @@ export function bindHumanFaceUnits(
           Math.floor((places[3 * s + 1]! - lo1) / cell)) *
           dim2 +
         Math.floor((places[3 * s + 2]! - lo2) / cell);
+      cellKeys[i] = k;
       starts[k + 1] = starts[k + 1]! + 1;
     }
     for (let k: number = 1; k < starts.length; ++k)
@@ -368,15 +370,10 @@ export function bindHumanFaceUnits(
     const items: Int32Array = new Int32Array(memberCount);
     const next: Int32Array = starts.slice(0, -1);
     for (let i: number = 0; i < memberCount; ++i) {
-      const s: number = members[i]!;
-      const k: number =
-        (Math.floor((places[3 * s]! - lo0) / cell) * dim1 +
-          Math.floor((places[3 * s + 1]! - lo1) / cell)) *
-          dim2 +
-        Math.floor((places[3 * s + 2]! - lo2) / cell);
+      const k: number = cellKeys[i]!;
       const pos: number = next[k]!;
       next[k] = pos + 1;
-      items[pos] = s;
+      items[pos] = members[i]!;
     }
     const grid: IHumanFaceUnitsGrid = {
       lo: [lo0, lo1, lo2],
@@ -396,9 +393,11 @@ export function bindHumanFaceUnits(
   const halfDiagonal: number = (cell * Math.sqrt(3)) / 2;
 
   // Every admitted sample within r + 2h of `(px, py, pz)`, unsorted into the
-  // found buffers, ring by ring of cells, the 33 closest distances so far in a
-  // max-heap. Returns r + 2h, infinite when the class admits 32 samples or
-  // fewer.
+  // found buffers, ring by ring of cells, the 33 closest squared distances so
+  // far in a max-heap. Returns r + 2h, infinite when the class admits 32
+  // samples or fewer. Cells whose AABB lies strictly outside `(bound + 1e-12)^2`
+  // are skipped without visiting any sample, and `Math.sqrt` is deferred until
+  // pool compaction so rejected samples never pay square roots.
   let foundDistances: Float64Array = new Float64Array(1 << 12);
   let foundSamples: Int32Array = new Int32Array(1 << 12);
   let foundCount: number = 0;
@@ -410,16 +409,33 @@ export function bindHumanFaceUnits(
     pz: number,
   ): number => {
     const { lo, dims, starts, items } = grid;
+    const lo0: number = lo[0]!;
+    const lo1: number = lo[1]!;
+    const lo2: number = lo[2]!;
     const d0: number = dims[0]!;
     const d1: number = dims[1]!;
     const d2: number = dims[2]!;
-    const ci: number = Math.min(d0 - 1, Math.max(0, Math.floor((px - lo[0]!) / cell)));
-    const cj: number = Math.min(d1 - 1, Math.max(0, Math.floor((py - lo[1]!) / cell)));
-    const ck: number = Math.min(d2 - 1, Math.max(0, Math.floor((pz - lo[2]!) / cell)));
+    const ci: number = Math.min(d0 - 1, Math.max(0, Math.floor((px - lo0) / cell)));
+    const cj: number = Math.min(d1 - 1, Math.max(0, Math.floor((py - lo1) / cell)));
+    const ck: number = Math.min(d2 - 1, Math.max(0, Math.floor((pz - lo2) / cell)));
     foundCount = 0;
     let size: number = 0;
+    let bound: number = Infinity;
+    let boundSq: number = Infinity;
 
     const visit = (i: number, j: number, k: number): void => {
+      if (boundSq < Infinity) {
+        const xLo: number = lo0 + i * cell;
+        const xHi: number = xLo + cell;
+        const dxMin: number = px < xLo ? xLo - px : px > xHi ? px - xHi : 0;
+        const yLo: number = lo1 + j * cell;
+        const yHi: number = yLo + cell;
+        const dyMin: number = py < yLo ? yLo - py : py > yHi ? py - yHi : 0;
+        const zLo: number = lo2 + k * cell;
+        const zHi: number = zLo + cell;
+        const dzMin: number = pz < zLo ? zLo - pz : pz > zHi ? pz - zHi : 0;
+        if (dxMin * dxMin + dyMin * dyMin + dzMin * dzMin > boundSq) return;
+      }
       if (track) ++gatherCellsVisited;
       const key: number = (i * d1 + j) * d2 + k;
       const end: number = starts[key + 1]!;
@@ -430,7 +446,8 @@ export function bindHumanFaceUnits(
         const dx: number = places[sOff]! - px;
         const dy: number = places[sOff + 1]! - py;
         const dz: number = places[sOff + 2]! - pz;
-        const d: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const dSq: number = dx * dx + dy * dy + dz * dz;
+        if (size > NEIGHBOURS && dSq > boundSq) continue;
         if (foundCount === foundDistances.length) {
           const distances: Float64Array = new Float64Array(2 * foundCount);
           const samples: Int32Array = new Int32Array(2 * foundCount);
@@ -439,12 +456,12 @@ export function bindHumanFaceUnits(
           foundDistances = distances;
           foundSamples = samples;
         }
-        foundDistances[foundCount] = d;
+        foundDistances[foundCount] = dSq;
         foundSamples[foundCount] = s;
         ++foundCount;
         if (size <= NEIGHBOURS) {
           let at: number = size++;
-          heap[at] = d;
+          heap[at] = dSq;
           while (at > 0) {
             const parent: number = (at - 1) >> 1;
             const hp: number = heap[parent]!;
@@ -454,8 +471,13 @@ export function bindHumanFaceUnits(
             heap[at] = hp;
             at = parent;
           }
-        } else if (d < heap[0]!) {
-          heap[0] = d;
+          if (size > NEIGHBOURS) {
+            bound = Math.sqrt(heap[0]!) + 2 * halfDiagonal;
+            const guarded: number = bound + 1e-12;
+            boundSq = guarded * guarded;
+          }
+        } else if (dSq < heap[0]!) {
+          heap[0] = dSq;
           let at: number = 0;
           for (;;) {
             const l: number = 2 * at + 1;
@@ -469,14 +491,15 @@ export function bindHumanFaceUnits(
             heap[at] = hm;
             at = most;
           }
+          bound = Math.sqrt(heap[0]!) + 2 * halfDiagonal;
+          const guarded: number = bound + 1e-12;
+          boundSq = guarded * guarded;
         }
       }
     };
 
     const reach: number = Math.max(d0, d1, d2);
     for (let ring: number = 0; ring <= reach; ++ring) {
-      const bound: number =
-        size > NEIGHBOURS ? heap[0]! + 2 * halfDiagonal : Infinity;
       // Every cell not yet searched lies at least (ring - 1) cells away, a
       // point outside the grid farther still.
       if ((ring - 1) * cell > bound) break;
@@ -499,7 +522,7 @@ export function bindHumanFaceUnits(
         }
       }
     }
-    return size > NEIGHBOURS ? heap[0]! + 2 * halfDiagonal : Infinity;
+    return size > NEIGHBOURS ? bound : Infinity;
   };
 
   const pool = (
@@ -524,12 +547,20 @@ export function bindHumanFaceUnits(
     const cy: number = grid.lo[1]! + (iy + 0.5) * cell;
     const cz: number = grid.lo[2]! + (iz + 0.5) * cell;
     const limit: number = gather(grid, cx, cy, cz);
+    const limitGuardSq: number =
+      limit < Infinity ? (limit + 1e-12) * (limit + 1e-12) : Infinity;
     let kept: number = 0;
     let moves: boolean = false;
     for (let i: number = 0; i < foundCount; ++i) {
-      if (foundDistances[i]! <= limit) {
+      const dSq: number = foundDistances[i]!;
+      if (dSq > limitGuardSq) continue;
+      const fd: number = Math.sqrt(dSq);
+      if (fd <= limit) {
+        const s: number = foundSamples[i]!;
+        foundDistances[kept] = fd;
+        foundSamples[kept] = s;
         ++kept;
-        if (movers[foundSamples[i]!] === 1) moves = true;
+        if (movers[s] === 1) moves = true;
       }
     }
     if (kept <= NEIGHBOURS || !moves) {
@@ -539,12 +570,8 @@ export function bindHumanFaceUnits(
     // Ascending by distance floored to the nanometre, then by sample, as one
     // float64 key each; a floored distance bounds the true one from below.
     const keys: Float64Array = new Float64Array(kept);
-    kept = 0;
-    for (let i: number = 0; i < foundCount; ++i) {
-      const fd: number = foundDistances[i]!;
-      if (fd <= limit)
-        keys[kept++] = Math.floor(fd * 1e9) * sampleSpan + foundSamples[i]!;
-    }
+    for (let i: number = 0; i < kept; ++i)
+      keys[i] = Math.floor(foundDistances[i]! * 1e9) * sampleSpan + foundSamples[i]!;
     if (track) poolSortKeys += kept;
     keys.sort();
     const members: Int32Array = new Int32Array(kept);

@@ -20,6 +20,9 @@ import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
 
+const IS_LITTLE_ENDIAN: boolean =
+  new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+
 /**
  * The safetensors layout (safetensors/safetensors, README, Format), followed
  * by the raw SHA-256 of the entire file. The skin metadata refers to each
@@ -191,12 +194,25 @@ export function encodeHumanSkin(
     const field: ArrayLike<number | null> = planned.field;
     const count: number = planned.length;
     if (planned.encoding === "u16-norm") {
-      for (let i: number = 0; i < count; ++i, offset += 2)
-        view.setUint16(
-          offset,
-          Math.max(0, Math.min(65535, Math.round((field[i] as number) * 65535))),
-          true,
-        );
+      if (IS_LITTLE_ENDIAN) {
+        const out: Uint16Array = new Uint16Array(bytes.buffer, offset, count);
+        for (let i: number = 0; i < count; ++i)
+          out[i] = Math.max(
+            0,
+            Math.min(65535, Math.round((field[i] as number) * 65535)),
+          );
+        offset += 2 * count;
+      } else {
+        for (let i: number = 0; i < count; ++i, offset += 2)
+          view.setUint16(
+            offset,
+            Math.max(
+              0,
+              Math.min(65535, Math.round((field[i] as number) * 65535)),
+            ),
+            true,
+          );
+      }
       continue;
     }
     if (planned.encoding === "u8-norm") {
@@ -228,20 +244,30 @@ export function encodeHumanSkin(
       continue;
     }
     if (planned.encoding === "snorm16-2") {
-      for (let i: number = 0; i < count; ++i, offset += 2)
-        view.setInt16(
-          offset,
-          Math.max(
+      if (IS_LITTLE_ENDIAN) {
+        const out: Int16Array = new Int16Array(bytes.buffer, offset, count);
+        for (let i: number = 0; i < count; ++i)
+          out[i] = Math.max(
             -32767,
             Math.min(32767, Math.round((field[i] as number) * 16383.5)),
-          ),
-          true,
-        );
+          );
+        offset += 2 * count;
+      } else {
+        for (let i: number = 0; i < count; ++i, offset += 2)
+          view.setInt16(
+            offset,
+            Math.max(
+              -32767,
+              Math.min(32767, Math.round((field[i] as number) * 16383.5)),
+            ),
+            true,
+          );
+      }
       continue;
     }
     // The fresh buffer starts zeroed, so alignment padding needs no write.
     // A matching typed array copies as one block; anything else writes per
-    // element through the same little-endian layout.
+    // element through aligned little-endian typed views (or DataView fallback).
     if (copiesMatching(planned.dtype, field)) {
       const byteLength: number = count * skinTensorElementSize(planned.dtype);
       const target: Uint8Array = new Uint8Array(bytes.buffer, offset, byteLength);
@@ -256,6 +282,52 @@ export function encodeHumanSkin(
       continue;
     }
     const element: number = skinTensorElementSize(planned.dtype);
+    if (IS_LITTLE_ENDIAN) {
+      switch (planned.dtype) {
+        case "F64": {
+          const out: Float64Array = new Float64Array(bytes.buffer, offset, count);
+          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          break;
+        }
+        case "F32": {
+          const out: Float32Array = new Float32Array(bytes.buffer, offset, count);
+          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          break;
+        }
+        case "I32": {
+          const out: Int32Array = new Int32Array(bytes.buffer, offset, count);
+          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          break;
+        }
+        case "U32": {
+          const out: Uint32Array = new Uint32Array(bytes.buffer, offset, count);
+          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          break;
+        }
+        case "U16": {
+          const out: Uint16Array = new Uint16Array(bytes.buffer, offset, count);
+          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          break;
+        }
+        case "I16": {
+          const out: Int16Array = new Int16Array(bytes.buffer, offset, count);
+          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          break;
+        }
+        case "U8": {
+          for (let i: number = 0; i < count; ++i)
+            bytes[offset + i] = field[i] ?? -1;
+          break;
+        }
+        case "I8": {
+          const out: Int8Array = new Int8Array(bytes.buffer, offset, count);
+          for (let i: number = 0; i < count; ++i) out[i] = field[i] ?? -1;
+          break;
+        }
+      }
+      offset += count * element;
+      continue;
+    }
     for (let i: number = 0; i < count; ++i) {
       const value: number = field[i] ?? -1;
       switch (planned.dtype) {

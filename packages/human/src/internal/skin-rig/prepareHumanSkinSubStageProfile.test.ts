@@ -397,6 +397,7 @@ describe("human skin opt-in sub-stage profiling", (): void => {
 
     assert.deepEqual(profU, baseU);
     assert.deepEqual(profV, baseV);
+    assert.notEqual(profU, profV);
     assert.ok(Math.abs(profU[0]! - 3.5) <= 1e-12);
     assert.ok(Math.abs(profV[0]! - 1.5) <= 1e-12);
     assert.equal(profile.solves, 2);

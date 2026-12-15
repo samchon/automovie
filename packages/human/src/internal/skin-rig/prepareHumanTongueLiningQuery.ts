@@ -991,5 +991,110 @@ export function prepareHumanTongueLiningQuery(
     };
   }
 
-  return { refit, query };
+  function queryWithin(
+    px: number,
+    py: number,
+    pz: number,
+    maxDistance: number,
+    outNormal?: Float64Array,
+  ): number {
+    if (maxDistance < 0) return Infinity;
+    const ex: number = Math.max(
+      Math.abs(px - nodeBounds[0]!),
+      Math.abs(px - nodeBounds[3]!),
+    );
+    const ey: number = Math.max(
+      Math.abs(py - nodeBounds[1]!),
+      Math.abs(py - nodeBounds[4]!),
+    );
+    const ez: number = Math.max(
+      Math.abs(pz - nodeBounds[2]!),
+      Math.abs(pz - nodeBounds[5]!),
+    );
+    if (ex * ex + ey * ey + ez * ez === Infinity)
+      throw new Error("Signed mesh query arithmetic must remain finite.");
+
+    const bounded: boolean = Number.isFinite(maxDistance);
+    const guarded: number = bounded ? maxDistance + 1e-12 : Infinity;
+    bestDist2 = bounded ? guarded * guarded : Infinity;
+    bestTri = Infinity;
+    bestFeature = "face";
+    bestBoundary = false;
+    hasBest = false;
+    const seed: number = recentTri;
+    if (
+      seed >= 0 &&
+      (!bounded || boxDist2(triBounds, seed, px, py, pz) <= bestDist2)
+    )
+      considerTriangle(seed, px, py, pz);
+
+    const rootDist2: number = boxDist2(nodeBounds, 0, px, py, pz);
+    if (rootDist2 <= bestDist2) {
+      let top: number = 1;
+      stackNode[0] = 0;
+      stackBound[0] = rootDist2;
+      while (top > 0) {
+        --top;
+        if (stackBound[top]! > bestDist2) continue;
+        const id: number = stackNode[top]!;
+        const c: number = nodeCount[id]!;
+        if (c > 0) {
+          const end: number = nodeStart[id]! + c;
+          for (let k: number = nodeStart[id]!; k < end; ++k) {
+            const t: number = order[k]!;
+            if (t === seed) continue;
+            if (boxDist2(triBounds, t, px, py, pz) <= bestDist2)
+              considerTriangle(t, px, py, pz);
+          }
+          continue;
+        }
+        const left: number = nodeLeft[id]!;
+        const right: number = nodeRight[id]!;
+        const dl: number = boxDist2(nodeBounds, left, px, py, pz);
+        const dr: number = boxDist2(nodeBounds, right, px, py, pz);
+        ensureStack(top + 2);
+        if (dl <= dr) {
+          if (dr <= bestDist2) {
+            stackNode[top] = right;
+            stackBound[top] = dr;
+            ++top;
+          }
+          if (dl <= bestDist2) {
+            stackNode[top] = left;
+            stackBound[top] = dl;
+            ++top;
+          }
+        } else {
+          if (dl <= bestDist2) {
+            stackNode[top] = left;
+            stackBound[top] = dl;
+            ++top;
+          }
+          if (dr <= bestDist2) {
+            stackNode[top] = right;
+            stackBound[top] = dr;
+            ++top;
+          }
+        }
+      }
+    }
+
+    if (!hasBest) return Infinity;
+    const distance: number = Math.sqrt(bestDist2);
+    if (!Number.isFinite(distance))
+      throw new Error("Signed mesh query arithmetic must remain finite.");
+    if (distance > maxDistance) return Infinity;
+
+    recentTri = bestTri;
+    if (outNormal !== undefined) {
+      const nLen: number = Math.hypot(bestNx, bestNy, bestNz);
+      const invN: number = nLen > 0 ? 1 / nLen : 0;
+      outNormal[0] = bestNx * invN;
+      outNormal[1] = bestNy * invN;
+      outNormal[2] = bestNz * invN;
+    }
+    return distance;
+  }
+
+  return { refit, query, queryWithin };
 }

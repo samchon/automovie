@@ -10,4 +10,17 @@ export interface IHumanTongueLiningQuery {
   refit(positions: ArrayLike<number>): void;
   /** Nearest oriented surface query matching `AutoMovieCoreGeometry.createSignedMeshQuery(..., { boundary: "open" })`. */
   query(point: readonly number[]): IAutoMovieSignedMeshQueryHit;
+  /**
+   * Zero-allocation distance query pruned by `maxDistance`, writing the unit
+   * angle-weighted pseudonormal into `outNormal[0..2]` when provided and a
+   * surface point lies within `maxDistance`. Returns `Infinity` when every
+   * triangle lies beyond `maxDistance`.
+   */
+  queryWithin(
+    px: number,
+    py: number,
+    pz: number,
+    maxDistance: number,
+    outNormal?: Float64Array,
+  ): number;
 }

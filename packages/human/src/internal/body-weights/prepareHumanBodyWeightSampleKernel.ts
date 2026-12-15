@@ -1,14 +1,20 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+const LEAF_LIMIT: number = 8;
+
 /**
- * Flat iterative typed-array k-d tree with `O(n log n)` deterministic
- * quickselect construction and Wendland C2 compact RBF weighting over the 32
- * nearest donors (radius `R` = 33rd nearest).
+ * Flat iterative typed-array bucketed k-d tree (`LEAF_LIMIT = 8`) with
+ * `O(n log n)` deterministic quickselect construction and Wendland C2 compact
+ * RBF weighting over the 32 nearest donors (radius `R` = 33rd nearest).
  *
  * Parameterized by `TRow` so `prepareHumanBodyWeightSamples` keeps a
  * monomorphic `Map<AutoMovieSkinJoint, number>` signature while
  * `prepareHumanBodyWeightSlotQuery` writes directly into flat slot scratch
  * arrays without duplicating the tree.
+ *
+ * Storing up to 8 contiguous donor points per leaf cuts tree nodes and
+ * quickselect partitions by ~8x while preserving exact `(squared, vertex)`
+ * tie-breaking and bit-identical Wendland C2 weights.
  *
  * References: Point Cloud Library `3346843ea6` (BSD-3-Clause) and `pbrt-v3`
  * `13d871faae` (BSD-2-Clause) flat iterative spatial trees; H. Wendland
@@ -24,11 +30,17 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
   normal: AutoMovieVector3Tuple,
 ) => void {
   const count: number = positions.length / 3;
-  const nodeSource: Int32Array = new Int32Array(count);
-  const nodeCoords: Float64Array = new Float64Array(3 * count);
-  const nodeAxis: Uint8Array = new Uint8Array(count);
-  const nodeLeft: Int32Array = new Int32Array(count).fill(-1);
-  const nodeRight: Int32Array = new Int32Array(count).fill(-1);
+  // Every leaf holds >= 4 points once count > LEAF_LIMIT (or 1 leaf for count <= 8),
+  // so total tree nodes is always <= max(1, count).
+  const maxNodes: number = Math.max(1, count);
+  const nodeAxis: Uint8Array = new Uint8Array(maxNodes);
+  const nodeSplit: Float64Array = new Float64Array(maxNodes);
+  const nodeLeft: Int32Array = new Int32Array(maxNodes).fill(-1);
+  const nodeRight: Int32Array = new Int32Array(maxNodes).fill(-1);
+  const nodeStart: Int32Array = new Int32Array(maxNodes);
+  const nodeCount: Int32Array = new Int32Array(maxNodes);
+  const leafSource: Int32Array = new Int32Array(count);
+  const leafCoords: Float64Array = new Float64Array(3 * count);
 
   if (count > 0) {
     const order: Int32Array = new Int32Array(count);
@@ -92,6 +104,7 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
     buildParent[0] = -1;
     buildSide[0] = 0;
     let nextNode: number = 0;
+    let leafCursor: number = 0;
 
     while (buildTop > 0) {
       --buildTop;
@@ -99,6 +112,27 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
       const hi: number = buildHi[buildTop]!;
       const parent: number = buildParent[buildTop]!;
       const side: number = buildSide[buildTop]!;
+      const nodeId: number = nextNode++;
+      if (parent >= 0) {
+        if (side === 0) nodeLeft[parent] = nodeId;
+        else nodeRight[parent] = nodeId;
+      }
+      const spanLen: number = hi - lo + 1;
+      if (spanLen <= LEAF_LIMIT) {
+        nodeStart[nodeId] = leafCursor;
+        nodeCount[nodeId] = spanLen;
+        for (let i: number = lo; i <= hi; ++i) {
+          const v: number = order[i]!;
+          const dst: number = leafCursor++;
+          leafSource[dst] = v;
+          const vOff: number = 3 * v;
+          const dOff: number = 3 * dst;
+          leafCoords[dOff] = positions[vOff]!;
+          leafCoords[dOff + 1] = positions[vOff + 1]!;
+          leafCoords[dOff + 2] = positions[vOff + 2]!;
+        }
+        continue;
+      }
       let minX: number = Infinity;
       let maxX: number = -Infinity;
       let minY: number = Infinity;
@@ -128,33 +162,22 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
       }
       if (spanZ > span) split = 2;
 
-      const middle: number = lo + ((hi - lo + 1) >>> 1);
-      if (lo < hi) nthElement(lo, hi, middle, split);
-      const vertex: number = order[middle]!;
-      const nodeId: number = nextNode++;
-      nodeSource[nodeId] = vertex;
-      nodeCoords[3 * nodeId] = positions[3 * vertex]!;
-      nodeCoords[3 * nodeId + 1] = positions[3 * vertex + 1]!;
-      nodeCoords[3 * nodeId + 2] = positions[3 * vertex + 2]!;
+      const middle: number = lo + (spanLen >>> 1);
+      nthElement(lo, hi, middle, split);
       nodeAxis[nodeId] = split;
-      if (parent >= 0) {
-        if (side === 0) nodeLeft[parent] = nodeId;
-        else nodeRight[parent] = nodeId;
-      }
-      if (middle + 1 <= hi) {
-        buildLo[buildTop] = middle + 1;
-        buildHi[buildTop] = hi;
-        buildParent[buildTop] = nodeId;
-        buildSide[buildTop] = 1;
-        ++buildTop;
-      }
-      if (lo <= middle - 1) {
-        buildLo[buildTop] = lo;
-        buildHi[buildTop] = middle - 1;
-        buildParent[buildTop] = nodeId;
-        buildSide[buildTop] = 0;
-        ++buildTop;
-      }
+      nodeSplit[nodeId] = positions[3 * order[middle]! + split]!;
+
+      buildLo[buildTop] = middle;
+      buildHi[buildTop] = hi;
+      buildParent[buildTop] = nodeId;
+      buildSide[buildTop] = 1;
+      ++buildTop;
+
+      buildLo[buildTop] = lo;
+      buildHi[buildTop] = middle - 1;
+      buildParent[buildTop] = nodeId;
+      buildSide[buildTop] = 0;
+      ++buildTop;
     }
   }
 
@@ -182,29 +205,36 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
       --top;
       if (stackBound[top]! > distances[limit]!) continue;
       const node: number = stackNode[top]!;
-      const offset: number = 3 * node;
-      const x: number = px - nodeCoords[offset]!;
-      const y: number = py - nodeCoords[offset + 1]!;
-      const z: number = pz - nodeCoords[offset + 2]!;
-      const squared: number = x * x + y * y + z * z;
-      const vertex: number = nodeSource[node]!;
-      const worst: number = distances[limit]!;
-      if (squared < worst || (squared === worst && vertex < ids[limit]!)) {
-        let at: number = limit;
-        while (
-          at > 0 &&
-          (distances[at - 1]! > squared ||
-            (distances[at - 1] === squared && ids[at - 1]! > vertex))
-        ) {
-          distances[at] = distances[at - 1]!;
-          ids[at] = ids[at - 1]!;
-          --at;
+      const leafLen: number = nodeCount[node]!;
+      if (leafLen > 0) {
+        const end: number = nodeStart[node]! + leafLen;
+        for (let k: number = nodeStart[node]!; k < end; ++k) {
+          const offset: number = 3 * k;
+          const x: number = px - leafCoords[offset]!;
+          const y: number = py - leafCoords[offset + 1]!;
+          const z: number = pz - leafCoords[offset + 2]!;
+          const squared: number = x * x + y * y + z * z;
+          const vertex: number = leafSource[k]!;
+          const worst: number = distances[limit]!;
+          if (squared < worst || (squared === worst && vertex < ids[limit]!)) {
+            let at: number = limit;
+            while (
+              at > 0 &&
+              (distances[at - 1]! > squared ||
+                (distances[at - 1] === squared && ids[at - 1]! > vertex))
+            ) {
+              distances[at] = distances[at - 1]!;
+              ids[at] = ids[at - 1]!;
+              --at;
+            }
+            distances[at] = squared;
+            ids[at] = vertex;
+          }
         }
-        distances[at] = squared;
-        ids[at] = vertex;
+        continue;
       }
       const ax: number = nodeAxis[node]!;
-      const delta: number = ax === 0 ? x : ax === 1 ? y : z;
+      const delta: number = (ax === 0 ? px : ax === 1 ? py : pz) - nodeSplit[node]!;
       const near: number = delta < 0 ? nodeLeft[node]! : nodeRight[node]!;
       const far: number = delta < 0 ? nodeRight[node]! : nodeLeft[node]!;
       const delta2: number = delta * delta;

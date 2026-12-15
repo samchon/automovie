@@ -66,20 +66,22 @@ export function prepareHumanHarmonicField(
   const nodes: number[] = [];
   const degree: number[] = [];
   const count: number[] = [];
+  function registerEndpoint(node: number, w: number): void {
+    if (free[node] === 0) return;
+    if (unknown[node] === -1) {
+      unknown[node] = nodes.length;
+      nodes.push(node);
+      degree.push(0);
+      count.push(0);
+    }
+    const i: number = unknown[node]!;
+    degree[i] = degree[i]! + w;
+    count[i] = count[i]! + 1;
+  }
   for (const [key, w] of edges) {
     if (w <= 0) continue;
-    for (const node of [Math.floor(key / vertexCount), key % vertexCount]) {
-      if (free[node] === 0) continue;
-      if (unknown[node] === -1) {
-        unknown[node] = nodes.length;
-        nodes.push(node);
-        degree.push(0);
-        count.push(0);
-      }
-      const i: number = unknown[node]!;
-      degree[i] = degree[i]! + w;
-      count[i] = count[i]! + 1;
-    }
+    registerEndpoint(Math.floor(key / vertexCount), w);
+    registerEndpoint(key % vertexCount, w);
   }
   const n: number = nodes.length;
   if (n === 0) return null;
@@ -124,20 +126,27 @@ export function prepareHumanHarmonicField(
       out[i] = s;
     }
   }
+  // Reusable internal CG scratch buffers per prepared field; each `solve()`
+  // still returns a fresh `x` so callers holding multiple solutions never alias.
+  const r: Float64Array = new Float64Array(n);
+  const z: Float64Array = new Float64Array(n);
+  const p: Float64Array = new Float64Array(n);
+  const q: Float64Array = new Float64Array(n);
+
   function solve(rhs: Float64Array): Float64Array {
     if (profile !== undefined) profile.solves += 1;
     const x: Float64Array = new Float64Array(n);
-    const r: Float64Array = rhs.slice();
-    const z: Float64Array = new Float64Array(n);
+    r.set(rhs);
     let scale: number = 0;
     let rz: number = 0;
     for (let i: number = 0; i < n; ++i) {
-      z[i] = r[i]! / degree[i]!;
-      scale += r[i]! * r[i]!;
-      rz += r[i]! * z[i]!;
+      const ri: number = r[i]!;
+      const zi: number = ri / degree[i]!;
+      z[i] = zi;
+      p[i] = zi;
+      scale += ri * ri;
+      rz += ri * zi;
     }
-    const p: Float64Array = z.slice();
-    const q: Float64Array = new Float64Array(n);
     const tolerance: number = 1e-12 * scale;
     let iterations: number = 0;
     for (let iteration: number = 0; iteration < n; ++iteration) {
@@ -151,10 +160,12 @@ export function prepareHumanHarmonicField(
       let next: number = 0;
       for (let i: number = 0; i < n; ++i) {
         x[i] = x[i]! + alpha * p[i]!;
-        r[i] = r[i]! - alpha * q[i]!;
-        z[i] = r[i]! / degree[i]!;
-        rr += r[i]! * r[i]!;
-        next += r[i]! * z[i]!;
+        const ri: number = r[i]! - alpha * q[i]!;
+        r[i] = ri;
+        const zi: number = ri / degree[i]!;
+        z[i] = zi;
+        rr += ri * ri;
+        next += ri * zi;
       }
       if (rr <= tolerance) break;
       const beta: number = next / rz;

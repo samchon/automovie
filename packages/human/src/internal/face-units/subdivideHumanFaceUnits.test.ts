@@ -109,4 +109,40 @@ describe("subdivideHumanFaceUnits", (): void => {
         );
     }
   });
+
+  test("reuses cached static topology across distinct warped buffers without aliasing positions", (): void => {
+    const shifted: Float64Array = Float64Array.from(
+      UNITS.positions,
+      (value: number, idx: number): number =>
+        2 * value + (idx % 3 === 0 ? 0.5 : idx % 3 === 1 ? -0.25 : 0.125),
+    );
+    const second: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      UNITS,
+      shifted,
+      LEVELS,
+    );
+    assert.notEqual(second.positions, SUBDIVISION.positions);
+    assert.equal(second.vertexCount, SUBDIVISION.vertexCount);
+    assert.deepEqual(second.quads, SUBDIVISION.quads);
+    assert.deepEqual(second.stencilStarts, SUBDIVISION.stencilStarts);
+    for (let v: number = 0; v < second.vertexCount; ++v) {
+      const o: number = 3 * v;
+      assert.ok(
+        Math.abs(second.positions[o]! - (2 * SUBDIVISION.positions[o]! + 0.5)) <= 1e-12,
+      );
+      assert.ok(
+        Math.abs(second.positions[o + 1]! - (2 * SUBDIVISION.positions[o + 1]! - 0.25)) <= 1e-12,
+      );
+      assert.ok(
+        Math.abs(second.positions[o + 2]! - (2 * SUBDIVISION.positions[o + 2]! + 0.125)) <= 1e-12,
+      );
+    }
+    const zeroLevel: IHumanFaceUnitsSubdivision = subdivideHumanFaceUnits(
+      UNITS,
+      Float64Array.from(UNITS.positions),
+      0,
+    );
+    assert.equal(zeroLevel.vertexCount, UNITS.vertexCount);
+    assert.equal(zeroLevel.quads.length, 4 * N * N);
+  });
 });

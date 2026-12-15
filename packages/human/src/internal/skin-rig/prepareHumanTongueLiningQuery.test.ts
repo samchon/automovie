@@ -107,6 +107,40 @@ describe("prepareHumanTongueLiningQuery", (): void => {
             `pose ${poseIndex} normal[${k}] mismatch`,
           );
         }
+        const hitNormal: Float64Array = new Float64Array(3);
+        const withinExact: number = liningQuery.queryWithin(
+          p[0]!,
+          p[1]!,
+          p[2]!,
+          expected.distance + 1e-9,
+          hitNormal,
+        );
+        assert.ok(
+          Math.abs(withinExact - expected.distance) <= 1e-12,
+          `pose ${poseIndex} queryWithin accepted distance mismatch`,
+        );
+        for (let k: number = 0; k < 3; ++k) {
+          assert.ok(
+            Math.abs(hitNormal[k]! - expected.normal[k]!) <= 1e-12,
+            `pose ${poseIndex} queryWithin normal[${k}] mismatch`,
+          );
+        }
+        if (expected.distance > 1e-6) {
+          assert.equal(
+            liningQuery.queryWithin(
+              p[0]!,
+              p[1]!,
+              p[2]!,
+              expected.distance - 1e-9,
+            ),
+            Infinity,
+            `pose ${poseIndex} queryWithin must prune beyond maxDistance`,
+          );
+        }
+        assert.equal(
+          liningQuery.queryWithin(p[0]!, p[1]!, p[2]!, -1e-6),
+          Infinity,
+        );
       }
     }
   });
