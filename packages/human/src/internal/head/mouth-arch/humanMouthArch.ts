@@ -4,8 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_INTERMOLAR } from "../mouth-prior/HUMAN_MOUTH_PRIOR_INTERMOLAR";
+import { HUMAN_MOUTH_ARCH_BETA } from "./HUMAN_MOUTH_ARCH_BETA";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
-import { humanMouthArchBeta } from "./humanMouthArchBeta";
+import { humanMouthArchShape } from "./humanMouthArchShape";
 import { humanMouthArchWalk } from "./humanMouthArchWalk";
 
 /**
@@ -38,12 +39,19 @@ export function humanMouthArch(
       ) +
     teeth[5]!.width / 4;
   const buccal: number = teeth[5]!.depth / 4;
+  // The unit-width lateral samples do not move during the ratio solve.
+  // Keep the depth multiplication before the shape factor for exact parity.
+  const steps: number = 2000;
+  const shape: Float64Array = new Float64Array(steps + 1);
+  for (let i: number = 0; i <= steps; i++)
+    shape[i] = humanMouthArchShape(0.5 * (i / steps));
+
   function sized(ratio: number): IAutoMovieHumanMouthArch.IArch {
     // Chord lengths are positively homogeneous in width. Keep the former
     // solve's bounds, including saturation, without remeasuring 60 scales.
     const w: number = Math.min(
       4 * total,
-      Math.max(1, total / halfLength({ width: 1, depth: ratio })),
+      Math.max(1, total / halfLength(shape, ratio)),
     );
     return { width: w, depth: ratio * w };
   }
@@ -53,25 +61,26 @@ export function humanMouthArch(
     const r: number = (lo + hi) / 2;
 
     // A deeper arch for the same length is narrower at the molars.
-    const step: IHumanMouthArchStep = humanMouthArchWalk(sized(r), cusp);
+    const step: IHumanMouthArchStep = humanMouthArchWalk(sized(r), [cusp])[0]!;
     if ((step.lateral + buccal * step.out[0]) * 2 > HUMAN_MOUTH_PRIOR_INTERMOLAR) lo = r;
     else hi = r;
   }
   return sized((lo + hi) / 2);
 }
 
-/**
- * Half arc length of an arch, mm, walked in 2000 chords.
- */
-function halfLength(a: IAutoMovieHumanMouthArch.IArch): number {
+/** Arc length of one side at unit width. */
+function halfLength(shape: Float64Array, ratio: number): number {
+  const steps: number = shape.length - 1;
+  const scale: number = HUMAN_MOUTH_ARCH_BETA * ratio;
   let travelled: number = 0;
-  let previous: [number, number] = [0, humanMouthArchBeta(a, 0)];
-  const steps: number = 2000;
+  let previousLateral: number = 0;
+  let previousDepth: number = scale * shape[0]!;
   for (let i: number = 1; i <= steps; i++) {
-    const lateral: number = (a.width / 2) * (i / steps);
-    const point: [number, number] = [lateral, humanMouthArchBeta(a, lateral)];
-    travelled += Math.hypot(point[0] - previous[0], point[1] - previous[1]);
-    previous = point;
+    const lateral: number = 0.5 * (i / steps);
+    const depth: number = scale * shape[i]!;
+    travelled += Math.hypot(lateral - previousLateral, depth - previousDepth);
+    previousLateral = lateral;
+    previousDepth = depth;
   }
   return travelled;
 }

@@ -1,7 +1,7 @@
-import { AutoMovieCoreMath } from "@automovie/core";
 import type { IAutoMovieHumanMouthArch } from "@automovie/interface";
 
-import { HUMAN_MOUTH_PRIOR_ARCH_POWER } from "../mouth-prior/HUMAN_MOUTH_PRIOR_ARCH_POWER";
+import { HUMAN_MOUTH_ARCH_BETA } from "./HUMAN_MOUTH_ARCH_BETA";
+import { humanMouthArchShape } from "./humanMouthArchShape";
 
 /**
  * Depth of the beta arch in plan at a lateral place, mm.
@@ -13,17 +13,5 @@ export function humanMouthArchBeta(
   a: IAutoMovieHumanMouthArch.IArch,
   lateral: number,
 ): number {
-  const s: number = lateral / a.width;
-  const q: number = Math.max(0, (0.5 + s) * (0.5 - s));
-  return (
-    BETA *
-    a.depth *
-    AutoMovieCoreMath.pow(q, HUMAN_MOUTH_PRIOR_ARCH_POWER)
-  );
+  return HUMAN_MOUTH_ARCH_BETA * a.depth * humanMouthArchShape(lateral / a.width);
 }
-
-/**
- * Normalisation of the beta arch, so its front lies at its depth (Braun et
- * al. 1998).
- */
-const BETA: number = 3.0314;
