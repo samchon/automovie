@@ -176,8 +176,9 @@ describe("AutoMovieCoreLoftJet.at", (): void => {
       actual.p[0] = -100;
     }
     assert.ok(near(requireGeometryValue(held(0.77)), Made.oracle(0.5, 0.77, 1).p), "retained original point");
-    assert.deepEqual(valueReads, queries.length + 1, "axis values read");
-    assert.deepEqual(jetReads, queries.length, "axis jets read");
+    // Two distinct query stations (0.5, 0.125) plus the initial pointAt(0.5); repeated 0.5 hits the 8-slot LRU.
+    assert.deepEqual(valueReads, 3, "axis values read");
+    assert.deepEqual(jetReads, 2, "axis jets read");
   });
 });
 

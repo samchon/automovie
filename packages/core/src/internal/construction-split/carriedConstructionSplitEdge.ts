@@ -12,6 +12,9 @@ import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVecto
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
 import { carrySurfaceConstructionSplitEdge } from "./carrySurfaceConstructionSplitEdge";
 
 export function carriedConstructionSplitEdge(
@@ -72,11 +75,50 @@ export function carriedConstructionSplitEdge(
       },
     };
   }
+  const readChild1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(child);
+
+  /** Read the child's rail point at a band clock with first derivative only (`D1`). */
+  function edge1(
+    c: number,
+  ): IAutoMovieResult<ISplitEdgeLoopJet1, IAutoMovieGeometryError, null> {
+    const [phaseCorrection, correctionFirst]: [number, number, number] =
+      delta.at(c);
+    const chi: number = sense * c + phaseCorrection;
+    const chi1: number = sense + correctionFirst;
+    const root: ReturnType<IAutoMovieConstructionSkinCut.ICut["at"]> =
+      rail(chi);
+    if (!root.success) return root;
+    const { station: r, first: r1 }: { station: number; first: number } =
+      root.value;
+    const sampled: IAutoMovieResult<
+      ISolidSurfaceJet1,
+      IAutoMovieGeometryError,
+      null
+    > = readChild1 !== undefined ? readChild1(r, chi) : child.jet(r, chi);
+    if (!sampled.success) return sampled;
+    const j: ISolidSurfaceJet1 = sampled.value;
+    const along: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.combine([
+      [r1, j.u],
+      [1, j.v],
+    ]);
+    return {
+      ...sampled,
+      value: {
+        p: j.p,
+        d1: AutoMovieCoreSolidVector.combine([[chi1, along]]),
+      },
+    };
+  }
   function phaseValue(c: number): number {
     return sense * c + delta.at(c)[0];
   }
   const value: IAutoMovieConstructionBandEdge = {
-    surface: carrySurfaceConstructionSplitEdge(strip, length, edge, start),
+    surface: carrySurfaceConstructionSplitEdge(strip, length, edge, start, edge1),
     rail(c: number): ReturnType<IAutoMovieConstructionBandEdge["rail"]> {
       const chi: number = phaseValue(c);
       const root = rail(chi);

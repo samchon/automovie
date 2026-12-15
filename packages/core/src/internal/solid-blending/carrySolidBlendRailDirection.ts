@@ -9,7 +9,7 @@ import { prepareBlendRailChart } from "./prepareBlendRailChart";
 /** The traced transverse field scaled by the local chord between the rails. */
 export function carrySolidBlendRailDirection(
   across: readonly CarrySolidBlendRailV2[],
-  jets: readonly IAutoMovieSolidSurface.IJet[],
+  jets: readonly Pick<IAutoMovieSolidSurface.IJet, "u" | "v">[],
   widths: readonly number[],
 ): ICarrySolidBlendRailAcross | null {
   const scale: number[] = across.map(([u, v], k) => {

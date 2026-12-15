@@ -27,7 +27,7 @@ export function bisect(
   rings?: Map<number, Ring>,
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const probes: readonly number[] = PROBES_PHASES;
-  const tolSq: number = tolerance * tolerance;
+  const tolSq: number = tolerance < 0 ? -1 : tolerance * tolerance;
   const marks: number[] = [
     from,
     ...chain.layers

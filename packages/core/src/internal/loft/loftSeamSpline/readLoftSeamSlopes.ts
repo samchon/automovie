@@ -7,15 +7,30 @@ export function readLoftSeamSlopes(
   M: readonly (readonly number[])[] = readLoftSeamCurvatures(t, values),
 ): number[][] {
   const n: number = t.length;
-  return t.map((_: number, i: number): number[] => {
+  const out: number[][] = new Array<number[]>(n);
+  for (let i: number = 0; i < n; ++i) {
     // Left end of the interval to the right, or right end of the last.
-    const lo: number = Math.min(i, n - 2);
-    const h: number = t[lo + 1]! - t[lo]!;
-    return values[i]!.map((_v: number, col: number): number => {
-      const secant: number = (values[lo + 1]![col]! - values[lo]![col]!) / h;
-      return i === lo
-        ? secant - (h * (2 * M[lo]![col]! + M[lo + 1]![col]!)) / 6
-        : secant + (h * (M[lo]![col]! + 2 * M[lo + 1]![col]!)) / 6;
-    });
-  });
+    const lo: number = i < n - 1 ? i : n - 2;
+    const hi: number = lo + 1;
+    const h: number = t[hi]! - t[lo]!;
+    const vLo: readonly number[] = values[lo]!;
+    const vHi: readonly number[] = values[hi]!;
+    const mLo: readonly number[] = M[lo]!;
+    const mHi: readonly number[] = M[hi]!;
+    const width: number = values[i]!.length;
+    const row: number[] = new Array<number>(width);
+    if (i === lo) {
+      for (let col: number = 0; col < width; ++col) {
+        const secant: number = (vHi[col]! - vLo[col]!) / h;
+        row[col] = secant - (h * (2 * mLo[col]! + mHi[col]!)) / 6;
+      }
+    } else {
+      for (let col: number = 0; col < width; ++col) {
+        const secant: number = (vHi[col]! - vLo[col]!) / h;
+        row[col] = secant + (h * (mLo[col]! + 2 * mHi[col]!)) / 6;
+      }
+    }
+    out[i] = row;
+  }
+  return out;
 }

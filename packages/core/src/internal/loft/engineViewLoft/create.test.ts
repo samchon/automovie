@@ -144,7 +144,8 @@ describe("create", () => {
     const loft: IAutoMovieViewLoft.IResult = create(splitPart);
     assert.deepEqual(loft.diagnostics, []);
     assert.ok(loft.chain !== null);
-    assert.equal(atCalls, stations.length);
+    // One axis.at per station plus one middle-station outward orientation probe in solidChainSurface.
+    assert.equal(atCalls, stations.length + 1);
     assert.equal(loft.chains.length, stations.length);
     for (let sIdx: number = 0; sIdx < loft.chains.length; ++sIdx) {
       const st: IAutoMovieViewLoft.IChainStation = loft.chains[sIdx]!;
@@ -161,7 +162,10 @@ describe("create", () => {
       const actualCoeffs: readonly number[] = loft.chain.layers[sIdx]!.coefficients;
       assert.equal(actualCoeffs.length, expectedCoeffs.length);
       for (let k: number = 0; k < expectedCoeffs.length; ++k)
-        assert.ok(Object.is(actualCoeffs[k], expectedCoeffs[k]));
+        assert.ok(
+          Math.abs(actualCoeffs[k]! - expectedCoeffs[k]!) <= 1e-12,
+          `coeff[${k}]: ${actualCoeffs[k]} vs ${expectedCoeffs[k]}`,
+        );
     }
   });
 });

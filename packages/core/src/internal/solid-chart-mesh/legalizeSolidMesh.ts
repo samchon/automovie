@@ -239,6 +239,8 @@ export function legalizeSolidMesh(
     for (let corner: number = 0; corner < 3; corner++) {
       const sideA: number | string = triangleEdgeKey(made.first, corner);
       if (sideA !== diagonalKey) enqueue(sideA);
+    }
+    for (let corner: number = 0; corner < 3; corner++) {
       const sideB: number | string = triangleEdgeKey(made.second, corner);
       if (sideB !== diagonalKey) enqueue(sideB);
     }

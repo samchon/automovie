@@ -1,11 +1,15 @@
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidBlend as Blend } from "../../geometry/AutoMovieCoreSolidBlend";
 import { AutoMovieCoreSolidVector as Vector } from "../../geometry/AutoMovieCoreSolidVector";
 import { powBinary64 } from "../binary64/binary64Operations";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { IRoundSplitBandFork } from "./IRoundSplitBandFork";
 import type { RoundSplitBandForksCoefficients } from "./RoundSplitBandForksCoefficients";
 import { roundSplitBandForksCorrection } from "./roundSplitBandForksCorrection";
@@ -117,7 +121,13 @@ export function roundSplitBandForks(
     }
     return sampled;
   }
-  return {
+  const readSurface1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(surface);
+  const roundedSurface: IAutoMovieSolidSurface = {
     ...surface,
     jet,
     ...(surface.point === undefined
@@ -127,4 +137,40 @@ export function roundSplitBandForks(
           return sampled.success ? { ...sampled, value: sampled.value.p } : sampled;
         } }),
   };
+  solidSurfaceJet1.set(
+    roundedSurface,
+    (
+      u: number,
+      v: number,
+    ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
+      if (u <= 0 || u >= length)
+        return readSurface1 !== undefined
+          ? readSurface1(u, v)
+          : surface.jet(u, v);
+      const s: number = u / length;
+      const h: number = s * (3 - s * (3 - s));
+      let insideFork: boolean = false;
+      for (let i: number = 0; i < forks.length; ++i) {
+        const fork = forks[i]!;
+        const x: number =
+          v - fork.clock - turn * Math.round((v - fork.clock) / turn);
+        const width: number = (u * h * h) / fork.speed;
+        if (Math.abs(x) < width) {
+          insideFork = true;
+          break;
+        }
+      }
+      if (!insideFork)
+        return readSurface1 !== undefined
+          ? readSurface1(u, v)
+          : surface.jet(u, v);
+      const full: ReturnType<IAutoMovieSolidSurface["jet"]> = jet(u, v);
+      if (!full.success) return full;
+      return {
+        ...full,
+        value: { p: full.value.p, u: full.value.u, v: full.value.v },
+      };
+    },
+  );
+  return roundedSurface;
 }

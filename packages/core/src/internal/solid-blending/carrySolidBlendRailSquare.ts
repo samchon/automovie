@@ -7,6 +7,8 @@ import type {
 import { AutoMovieCoreConicFieldJet } from "../../geometry/AutoMovieCoreConicFieldJet";
 import { AutoMovieCoreSolidVector as Vector } from "../../geometry/AutoMovieCoreSolidVector";
 import { periodicConstructionPortField } from "../construction-port/periodicConstructionPortField";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { CARRY_SOLID_BLEND_RAIL_REPAIR_REACH } from "./CARRY_SOLID_BLEND_RAIL_REPAIR_REACH";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailScalar } from "./CarrySolidBlendRailScalar";
@@ -34,10 +36,21 @@ export function carrySolidBlendRailSquare(
   let maximum: number = 0;
   let maximumTrace: number = 0;
   let minimumEigenvalue: number = Infinity;
+  const readOwner1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(owner);
   for (let i: number = 0; i < count; ++i) {
-    const sample = owner.jet(...rail.at(i * step).p);
+    const p: readonly [number, number] = rail.at(i * step).p;
+    const sample: IAutoMovieResult<
+      ISolidSurfaceJet1,
+      IAutoMovieGeometryError,
+      null
+    > = readOwner1 !== undefined ? readOwner1(p[0], p[1]) : owner.jet(p[0], p[1]);
     if (!sample.success) return sample;
-    const jet = sample.value;
+    const jet: ISolidSurfaceJet1 = sample.value;
     const area = Vector.cross(jet.u, jet.v);
     const determinant: number = Vector.dot(area, area);
     if (determinant <= 0) return { success: true, value: null };

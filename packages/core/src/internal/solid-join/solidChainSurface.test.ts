@@ -124,7 +124,21 @@ describe("solidChainSurface", () => {
           );
       }
     }
-    // Three distinct station transitions, prepared once each for point and once each for jet.
-    assert.equal(reliefReads, stations.length * 2);
+    // Two distinct stations ([0.5, 0.25, 0.5] hits the 8-slot LRU on the return to 0.5),
+    // prepared once each for point and once each for jet.
+    assert.equal(reliefReads, 4);
+    // Visiting 9 distinct stations evicts the oldest (0.5) so returning to 0.5 re-prepares once.
+    for (let k: number = 1; k <= 8; ++k) {
+      const s: number = k / 10;
+      requireGeometryValue(surface.point(s, 0));
+      requireGeometryValue(surface.jet(s, 0));
+    }
+    const beforeEvicted: number = reliefReads;
+    requireGeometryValue(surface.point(0.5, 0));
+    requireGeometryValue(surface.jet(0.5, 0));
+    assert.equal(reliefReads, beforeEvicted);
+    requireGeometryValue(surface.point(0.25, 0));
+    requireGeometryValue(surface.jet(0.25, 0));
+    assert.equal(reliefReads, beforeEvicted + 2);
   });
 });

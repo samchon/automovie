@@ -187,7 +187,11 @@ describe("probeSolidMesh", () => {
         solidMeshPlanComponents(
           counting,
           edges,
-          (): boolean => true,
+          (u: number, v: number): boolean => {
+            if (v <= 0 || v >= 1 || u < 0 || u >= cellCount * 2) return false;
+            const localU: number = u - Math.floor(u / 2) * 2;
+            return localU > 0 && localU < 1;
+          },
           undefined,
         );
       if (!result.success) assert.fail(readGeometryFailureReason(result));

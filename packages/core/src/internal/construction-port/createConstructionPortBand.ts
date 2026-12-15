@@ -10,19 +10,24 @@ import type {
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { CONSTRUCTION_PORT_BAND_REFLECTED } from "./CONSTRUCTION_PORT_BAND_REFLECTED";
 import { CREATE_CONSTRUCTION_PORT_BAND_DIRECT } from "./CREATE_CONSTRUCTION_PORT_BAND_DIRECT";
 import { CREATE_CONSTRUCTION_PORT_BAND_SIGMA_END } from "./CREATE_CONSTRUCTION_PORT_BAND_SIGMA_END";
 import type { ConstructionPortBandV2 } from "./ConstructionPortBandV2";
 import type { IConstructionPortBandCurve2 } from "./IConstructionPortBandCurve2";
+import type { IConstructionPortBandJet1 } from "./IConstructionPortBandJet1";
 import type { IConstructionPortBandJet2 } from "./IConstructionPortBandJet2";
 import type { ICreateConstructionPortBandEdge } from "./ICreateConstructionPortBandEdge";
 import type { ICreateConstructionPortBandInput } from "./ICreateConstructionPortBandInput";
 import { constructionPortBandAdd } from "./constructionPortBandAdd";
 import { constructionPortBandScale } from "./constructionPortBandScale";
 import { constructionPortBandSide } from "./constructionPortBandSide";
+import { constructionPortBandSide1 } from "./constructionPortBandSide1";
 import { constructionPortBandSigma } from "./constructionPortBandSigma";
 import { createConstructionPortBandWeigh } from "./createConstructionPortBandWeigh";
+import { createConstructionPortBandWeigh1 } from "./createConstructionPortBandWeigh1";
 import { crossConstructionPortSpeed } from "./crossConstructionPortSpeed";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
 
@@ -61,17 +66,40 @@ export function createConstructionPortBand(
 
   // Each column's cross speeds, the column strip's own ribbons: factor times the column's chord over each side's speed along its direction.
   const sense: number = Math.sign(childPhases[n - 1]! - childPhases[0]!);
+  const readHost1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(host);
+  const readChild1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(child.surface);
   const starts: number[] = [];
   const ends: number[] = [];
   for (let k: number = 0; k < n; ++k) {
     const [u, v]: ConstructionPortBandV2 = curve.addresses[k]!;
-    const near = host.jet(u, v);
+    const near: IAutoMovieResult<
+      ISolidSurfaceJet1,
+      IAutoMovieGeometryError,
+      null
+    > = readHost1 !== undefined ? readHost1(u, v) : host.jet(u, v);
     if (!near.success) return near;
-    const h = near.value;
+    const h: ISolidSurfaceJet1 = near.value;
     const station: number = child.rail.at(childPhases[k]!)[0];
-    const distant = child.surface.jet(station, childPhases[k]!);
+    const distant: IAutoMovieResult<
+      ISolidSurfaceJet1,
+      IAutoMovieGeometryError,
+      null
+    > =
+      readChild1 !== undefined
+        ? readChild1(station, childPhases[k]!)
+        : child.surface.jet(station, childPhases[k]!);
     if (!distant.success) return distant;
-    const far = distant.value;
+    const far: ISolidSurfaceJet1 = distant.value;
     const chord: number = AutoMovieCoreSolidVector.norm(
       AutoMovieCoreSolidVector.sub(
         far.p,
@@ -321,6 +349,143 @@ export function createConstructionPortBand(
       };
     },
   };
+  function creased1(
+    D: AutoMovieVector3Tuple,
+    x: IConstructionPortBandCurve2,
+    c: number,
+    t: number,
+  ): IAutoMovieResult<IConstructionPortBandJet1, IAutoMovieGeometryError, null> {
+    const onResult: ReturnType<typeof constructionPortBandSide1> =
+      constructionPortBandSide1(
+        host,
+        x,
+        { p: [0, 0], d1: [0, 0], d2: [0, 0] },
+        0,
+        CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
+      );
+    if (!onResult.success) return onResult;
+    const on: IConstructionPortBandJet1 = onResult.value;
+    const [g, g1]: [number, number, number] = ga.at(c);
+    const e: [number, number, number][] =
+      offsets === null
+        ? [
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+          ]
+        : offsets.map(
+            (o: IAutoMovieConstructionPortField.IField): [number, number, number] =>
+              o.at(c),
+          );
+    return {
+      ...onResult,
+      value: {
+        p: AutoMovieCoreSolidVector.combine([
+          [1, on.p],
+          [1, [e[0]![0], e[1]![0], e[2]![0]]],
+          [t * g, D],
+        ]),
+        s: AutoMovieCoreSolidVector.scale(D, g),
+        v: AutoMovieCoreSolidVector.combine([
+          [1, on.v],
+          [1, [e[0]![1], e[1]![1], e[2]![1]]],
+          [t * g1, D],
+        ]),
+      },
+    };
+  }
+
+  solidSurfaceJet1.set(
+    surface,
+    (
+      u: number,
+      c: number,
+    ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
+      const s: number = u / L;
+      let px: number = 0;
+      let py: number = 0;
+      let pz: number = 0;
+      let sx: number = 0;
+      let sy: number = 0;
+      let sz: number = 0;
+      let vx: number = 0;
+      let vy: number = 0;
+      let vz: number = 0;
+      if (s !== 1) {
+        const edge: ICreateConstructionPortBandEdge = curve.at(c);
+        const x: IConstructionPortBandCurve2 = {
+          p: edge.point,
+          d1: edge.first,
+          d2: edge.second,
+        };
+        const source: IAutoMovieResult<
+          IConstructionPortBandJet1,
+          IAutoMovieGeometryError,
+          null
+        > =
+          crease === undefined
+            ? constructionPortBandSide1(
+                host,
+                x,
+                inside(c),
+                constructionPortBandSigma(s)[0],
+                CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
+              )
+            : creased1(crease, x, c, constructionPortBandSigma(s)[0]);
+        if (!source.success) return source;
+        const w: IConstructionPortBandJet1 = createConstructionPortBandWeigh1(
+          source.value,
+          s,
+          1,
+        );
+        px += w.p[0];
+        py += w.p[1];
+        pz += w.p[2];
+        sx += w.s[0];
+        sy += w.s[1];
+        sz += w.s[2];
+        vx += w.v[0];
+        vy += w.v[1];
+        vz += w.v[2];
+      }
+      if (s !== 0) {
+        const source: IAutoMovieResult<
+          IConstructionPortBandJet1,
+          IAutoMovieGeometryError,
+          null
+        > = constructionPortBandSide1(
+          child.surface,
+          rail(c),
+          kept(c),
+          constructionPortBandSigma(1 - s)[0],
+          CONSTRUCTION_PORT_BAND_REFLECTED,
+        );
+        if (!source.success) return source;
+        const w: IConstructionPortBandJet1 = createConstructionPortBandWeigh1(
+          source.value,
+          1 - s,
+          -1,
+        );
+        px += w.p[0];
+        py += w.p[1];
+        pz += w.p[2];
+        sx += w.s[0];
+        sy += w.s[1];
+        sz += w.s[2];
+        vx += w.v[0];
+        vy += w.v[1];
+        vz += w.v[2];
+      }
+      return {
+        success: true,
+        value: {
+          p: [px, py, pz],
+          u: constructionPortBandScale([sx, sy, sz], 1 / L),
+          v: [vx, vy, vz],
+        },
+      };
+    },
+  );
   const value: IAutoMovieConstructionBandEdge = {
     surface,
     rail: (c: number): ReturnType<IAutoMovieConstructionBandEdge["rail"]> => {

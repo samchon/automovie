@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSolidVector as V } from "../../geometry/AutoMovieCoreSolidVector";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
 import type { IPrepareSplitForkSkinReading } from "./IPrepareSplitForkSkinReading";
 import { PREPARE_SPLIT_FORK_SKIN_TURN } from "./PREPARE_SPLIT_FORK_SKIN_TURN";
@@ -97,7 +99,13 @@ export function prepareSplitForkSkin(
         }
         return sampled;
       };
-      return {
+      const readSurface1:
+        | ((
+            u: number,
+            v: number,
+          ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+        | undefined = solidSurfaceJet1.get(surface);
+      const carriedSurface: IAutoMovieSolidSurface = {
         ...surface,
         jet,
         ...(surface.point === undefined
@@ -107,6 +115,25 @@ export function prepareSplitForkSkin(
               return sampled.success ? { ...sampled, value: sampled.value.p } : sampled;
             } }),
       };
+      solidSurfaceJet1.set(
+        carriedSurface,
+        (
+          u: number,
+          v: number,
+        ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
+          if (u < 0 || u >= limit)
+            return readSurface1 !== undefined
+              ? readSurface1(u, v)
+              : surface.jet(u, v);
+          const full: ReturnType<IAutoMovieSolidSurface["jet"]> = jet(u, v);
+          if (!full.success) return full;
+          return {
+            ...full,
+            value: { p: full.value.p, u: full.value.u, v: full.value.v },
+          };
+        },
+      );
+      return carriedSurface;
     },
   } };
 }

@@ -4,9 +4,11 @@ import type { IAutoMovieConstructionPortField, IAutoMovieSolidSurface } from "@a
 
 
 import { extendKeptSideConstructionPortBand } from "../construction-port/extendKeptSideConstructionPortBand";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ICarrySolidBlendRailAcross } from "./ICarrySolidBlendRailAcross";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import { carrySolidBlendRailRibbon } from "./carrySolidBlendRailRibbon";
+import { carrySolidBlendRailRibbon1 } from "./carrySolidBlendRailRibbon1";
 
 describe("carrySolidBlendRailRibbon", () => {
   const surface = (domain?: [number, number]): IAutoMovieSolidSurface => ({
@@ -49,5 +51,67 @@ describe("carrySolidBlendRailRibbon", () => {
   test("refuses a reach past the owner's station domain", () => {
     assert.equal(carrySolidBlendRailRibbon(surface([1.6, 5]), edge, into, 0.5), null);
     assert.equal(carrySolidBlendRailRibbon(surface([1.5, 4.9]), edge, into, 0.5), null);
+  });
+
+  test("carrySolidBlendRailRibbon1 matches D2 bitwise on (p, s, v) and caches per-clock edge/into/lambda=0 reads across shares", (): void => {
+    let d2Calls: number = 0;
+    let d1Calls: number = 0;
+    let edgeCalls: number = 0;
+    let intoCalls: number = 0;
+    const trackedSurface: IAutoMovieSolidSurface = {
+      name: "owner.tracked",
+      orientation: 1,
+      jet: (u: number, v: number): ReturnType<IAutoMovieSolidSurface["jet"]> => {
+        ++d2Calls;
+        return surface().jet(u, v);
+      },
+    };
+    solidSurfaceJet1.set(trackedSurface, (u: number, v: number) => {
+      ++d1Calls;
+      return {
+        success: true,
+        value: { p: [u, v, u * v], u: [1, 0, v], v: [0, 1, u] },
+      };
+    });
+    const trackedEdge: ICarrySolidBlendRailChart = {
+      ...edge,
+      at: (c: number) => {
+        ++edgeCalls;
+        return edge.at(c);
+      },
+    };
+    const trackedInto: ICarrySolidBlendRailAcross = {
+      ...into,
+      at: (c: number) => {
+        ++intoCalls;
+        return into.at(c);
+      },
+    };
+    const ribbon1 = carrySolidBlendRailRibbon1(
+      trackedSurface,
+      trackedEdge,
+      trackedInto,
+      0.5,
+    )!;
+    const ribbon2 = carrySolidBlendRailRibbon(surface(), edge, into, 0.5)!;
+    const shares: readonly number[] = [0.05, 0.15, 0.25, 0.35, 0.5, 0.8];
+    const clocks: readonly number[] = [0.4, 1.2];
+    for (const s of shares) {
+      for (const c of clocks) {
+        const actual = ribbon1(s, c);
+        const expected = ribbon2(s, c);
+        assert.ok(actual.success && expected.success);
+        for (let k: number = 0; k < 3; ++k) {
+          assert.ok(Object.is(actual.value.p[k], expected.value.p[k]));
+          assert.ok(Object.is(actual.value.s[k], expected.value.s[k]));
+          assert.ok(Object.is(actual.value.v[k], expected.value.v[k]));
+        }
+      }
+    }
+    assert.equal(d2Calls, 0);
+    assert.equal(edgeCalls, clocks.length);
+    assert.equal(intoCalls, clocks.length);
+    // 1 cached lambda=0 read per clock + 2 non-zero Hestenes nodes (0.5 and 1) per (share, clock).
+    assert.equal(d1Calls, clocks.length + 2 * shares.length * clocks.length);
   });
 });

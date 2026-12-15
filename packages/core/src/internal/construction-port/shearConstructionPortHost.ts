@@ -8,6 +8,8 @@ import type {
 
 import { AutoMovieCoreSolidCycle } from "../../geometry/AutoMovieCoreSolidCycle";
 import { AutoMovieCoreSolidVector } from "../../geometry/AutoMovieCoreSolidVector";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 import { bendConstructionPortLoop } from "./bendConstructionPortLoop";
 import { rangeConstructionPortBend } from "./rangeConstructionPortBend";
@@ -100,6 +102,39 @@ export function shearConstructionPortHost(
         : sampled;
     },
   };
+  const readHost1:
+    | ((
+        u: number,
+        v: number,
+      ) => IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null>)
+    | undefined = solidSurfaceJet1.get(host);
+  solidSurfaceJet1.set(
+    surface,
+    (
+      u: number,
+      v: number,
+    ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> => {
+      const [c, c1]: [number, number, number] = offset(v);
+      const sampled: IAutoMovieResult<
+        ISolidSurfaceJet1,
+        IAutoMovieGeometryError,
+        null
+      > = readHost1 !== undefined ? readHost1(u + c, v) : host.jet(u + c, v);
+      if (!sampled.success) return sampled;
+      const j: ISolidSurfaceJet1 = sampled.value;
+      return {
+        ...sampled,
+        value: {
+          p: j.p,
+          u: j.u,
+          v: AutoMovieCoreSolidVector.combine([
+            [c1, j.u],
+            [1, j.v],
+          ]),
+        },
+      };
+    },
+  );
   return {
     surface,
     toHost: (point: readonly [number, number]): [number, number] => [

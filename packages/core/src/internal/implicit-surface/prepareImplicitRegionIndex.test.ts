@@ -420,11 +420,31 @@ describe("prepareImplicitRegionIndex", (): void => {
   });
 
   test("scans the triangle index buffer once across multiple geodesicToPartner queries", (): void => {
-    const world: ReturnType<typeof fixture> = fixture(0.07);
+    const world: ReturnType<typeof fixture> = fixture(0.01);
     const rawIndices: number[] = Array.from(world.input.indices!);
-    // Connect the two capsules with one cross-region seam triangle so geodesicToPartner exercises seam extraction.
+    // Connect two nearby vertices across regions 0 and 1 within maxDist so geodesicToPartner exercises seam extraction.
     const capCount: number = world.input.restPositions.length / 6;
-    rawIndices.push(0, 1, capCount);
+    let bestA: number = 0;
+    let bestB: number = capCount;
+    let bestD2: number = Infinity;
+    for (let a: number = 0; a < capCount; ++a) {
+      const ax: number = world.input.restPositions[3 * a]!;
+      const ay: number = world.input.restPositions[3 * a + 1]!;
+      const az: number = world.input.restPositions[3 * a + 2]!;
+      for (let b: number = capCount; b < 2 * capCount; ++b) {
+        const dx: number = ax - world.input.restPositions[3 * b]!;
+        const dy: number = ay - world.input.restPositions[3 * b + 1]!;
+        const dz: number = az - world.input.restPositions[3 * b + 2]!;
+        const d2: number = dx * dx + dy * dy + dz * dz;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          bestA = a;
+          bestB = b;
+        }
+      }
+    }
+    const partnerA: number = bestA + 1 < capCount ? bestA + 1 : bestA - 1;
+    rawIndices.push(bestA, partnerA, bestB);
     let indexReads: number = 0;
     const countedIndices: ArrayLike<number> = new Proxy<number[]>(rawIndices, {
       get(target: number[], prop: string | symbol): unknown {
