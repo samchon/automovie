@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/test-run.yml"
+      - ".github/workflows/e2e.yml"
       - ".agents/skills/**"
       - "config/**"
       - "packages/*/src/**/*.ts"
@@ -18,10 +19,7 @@ on:
       - "gallery/vitest.config.ts"
       - "gallery/tsconfig.json"
       - "gallery/package.json"
-      - "test/src/**/*.ts"
-      - "test/src/**/*.tsx"
-      - "test/src/**/*.cts"
-      - "test/src/**/*.mts"
+      - "test/src/**"
       - "test/package.json"
       - "test/tsconfig.json"
       - "package.json"
@@ -37,27 +35,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Keep the integration host and the package suites on separate runners.
-  # Both feed the required test job, even when a suite fails.
-  integration:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: pwsh
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.x
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install
-      - name: Install the browser for the capture scenarios
-        run: pnpm --filter @automovie/test exec playwright install --with-deps chromium-headless-shell
-      # test-build checks every scenario with the full lint configuration.
-      # --noCheck alone still builds and runs the lint plugin before discovery.
-      - name: Run the integration scenarios
-        timeout-minutes: 30
-        run: pnpm test
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    with:
+      host_only: true
 
   unit:
     runs-on: ubuntu-latest
@@ -87,15 +68,15 @@ jobs:
           path: ${{ runner.temp }}/motion-tests.json
           if-no-files-found: error
 
-  # Preserve the check name required by branch protection.
+  # Keep the test check sensitive to failures in either suite.
   test:
-    needs: [unit, integration]
+    needs: [unit, e2e]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require both test jobs to pass
         shell: pwsh
         run: |
-          if ('${{ needs.unit.result }}' -ne 'success' -or '${{ needs.integration.result }}' -ne 'success') {
-            throw 'Unit suites reported ${{ needs.unit.result }} and integration scenarios reported ${{ needs.integration.result }}.'
+          if ('${{ needs.unit.result }}' -ne 'success' -or '${{ needs.e2e.result }}' -ne 'success') {
+            throw 'Unit suites reported ${{ needs.unit.result }} and workspace E2E scenarios reported ${{ needs.e2e.result }}.'
           }

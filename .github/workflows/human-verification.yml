@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # test-run.yml already exercises test_integration_skin_readback on ubuntu-latest.
+        # The host job in e2e.yml exercises test_e2e_skin_readback on ubuntu-latest.
         check: [digests, preparation]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
