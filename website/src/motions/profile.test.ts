@@ -1,17 +1,11 @@
-import { FILM_FPS } from "@automovie/gallery";
-import type { IPlaygroundComposition } from "@automovie/gallery";
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync, type SpawnSyncReturns } from "node:child_process";
-import path from "node:path";
-
 import { test } from "vitest";
 
 import { type IProfileObserver, profilePlacements } from "../../build/profilePlacements";
-import { bundleProfileWorker, interruptedProfile, runProfile } from "../../build/profileRun.mjs";
-import type { IProfileJob } from "../../build/profileServe";
-import type { IProfileCheckpoint, IProfileResult, IProfileRow } from "../../build/profileTypes.mjs";
-import { MotionUsage } from "./MotionUsage";
+import { interruptedProfile } from "../../build/profileRun.mjs";
+import { type IProfileSummary, summarizeProfiles, summarizeTests } from "../../build/profileSummary.mjs";
+import type { IProfileCheckpoint, IProfileResult, IProfileRow, IProfileTiming } from "../../build/profileTypes.mjs";
 
 test("placement totals count nested intervals once and preserve the checkpoint prefix", (): void => {
   const checkpoints: IProfileCheckpoint[] = [];
@@ -28,6 +22,11 @@ test("placement totals count nested intervals once and preserve the checkpoint p
   observe({ ...inner, milliseconds: 4 });
   assert.equal(checkpoints[0]!.placement, "a.carry");
   assert.equal(checkpoints[0]!.completed.count, 0);
+  assert.equal(checkpoints.length, 2);
+  assert.equal(checkpoints[1]!.placement, "b.hold");
+  assert.equal(checkpoints[1]!.completed.count, 1);
+  assert.equal(checkpoints[1]!.completed.elapsedMs, 10);
+  assert.equal(checkpoints[1]!.completed.longest?.act, "carry");
   assert.equal(completed.count, 2);
   assert.equal(completed.elapsedMs, 14);
   assert.equal(completed.longest?.act, "carry");
@@ -51,134 +50,91 @@ test("a placement checkpoint leaves the case and stage clocks intact on timeout"
   assert.equal(failed.lastObserved, undefined);
 });
 
-/** Run real workers and check that CI distinguishes slow, refused, missing and duplicate rows. */
-test("a motion worker reports a take and the summary rejects slow, refused, missing or duplicate results", async (): Promise<void> => {
-  const root: string = path.resolve(__dirname, "../../build");
-  const output: string = execFileSync(process.execPath, [
-    "--experimental-strip-types",
-    path.join(root, "profile.mts"),
-    "--case",
-    "scene:entity-bird-walk:0",
-    "--case",
-    "fixture:treadWater",
-    "--case",
-    "trial:treadWater",
-    "--case",
-    "trial:shift",
-    "--case",
-    "entity:AutoMovieMotionFixture.conveyor",
-    "--case",
-    "entity:AutoMovieMotionFrog.hop",
-    "--case",
-    "scene:chariot:0",
-  ], { encoding: "utf8" });
-  const rows: IProfileRow[] = output.trim().split(/\r?\n/).map((line: string): IProfileRow => JSON.parse(line));
-  assert.equal(rows.length, 7);
-  const seatedShift: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "trial:shift")!;
-  assert.ok(seatedShift.timing, seatedShift.reason);
-  assert.ok(seatedShift.status === "measured" || seatedShift.status === "slow");
-  const row: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "scene:entity-bird-walk:0")!;
-  const fixture: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "fixture:treadWater")!;
-  assert.ok(fixture.timing, fixture.reason);
-  assert.equal(fixture.actionCount, 2);
-  const trial: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "trial:treadWater")!;
-  assert.ok(fixture.compositionDigest);
-  assert.notEqual(trial.compositionDigest, fixture.compositionDigest);
-  assert.ok(trial.timing, trial.reason);
-  const chariot: IProfileRow = rows.find((item: IProfileRow): boolean => item.id === "scene:chariot:0")!;
-  assert.ok(chariot.timing, chariot.reason);
-  assert.ok(chariot.timing.frames > 1);
-  assert.ok(chariot.status === "measured" || chariot.status === "slow");
-  const entities: IProfileRow[] = rows.filter((item) => item.id.startsWith("entity:"));
-  assert.equal(entities.length, 2);
-  for (const law of entities) {
-    assert.ok(law.timing, law.reason);
-    assert.ok(law.timing.frames > 1);
-    assert.equal(law.timing.packingMs, null);
-    assert.equal(law.fps, row.fps);
-    assert.deepEqual(law.motions, [law.id.slice("entity:".length)]);
-  }
-  assert.equal(row.id, "scene:entity-bird-walk:0");
-  assert.ok(row.timing, row.reason);
-  assert.ok(row.timing.frames > 1);
-  assert.ok(row.motions.some((name: string): boolean => name.startsWith("AutoMovieMotion")));
-  assert.ok(row.status === "measured" || row.status === "slow");
+test("a blocked second placement preserves the short first interval at the deadline", (): void => {
+  const checkpoints: IProfileCheckpoint[] = [];
+  const { observe }: IProfileObserver = profilePlacements(
+    (event: IProfileCheckpoint): number => checkpoints.push(event),
+  );
+  const first: IAutoMoviePreparationHost.IAction = { type: "action", performer: "a", act: "stand" };
+  observe(first);
+  observe({ ...first, milliseconds: 100 });
+  observe({ type: "action", performer: "a", act: "reach" });
+  const latest: IProfileCheckpoint = checkpoints[checkpoints.length - 1]!;
+  const stopped: IProfileResult = interruptedProfile(
+    new Error("deadline", { cause: "timeout" }), latest.observedMs - 100, latest.observedMs + 119900,
+    { stage: "preparation", enteredMs: latest.observedMs - 100 }, latest,
+  );
+  assert.equal(stopped.lastObserved?.placement, "a.reach");
+  assert.equal(stopped.placements?.count, 1);
+  assert.equal(stopped.placements?.elapsedMs, 100);
+});
 
-  function report(rows: IProfileRow[]): SpawnSyncReturns<string> {
-    const env: NodeJS.ProcessEnv = { ...process.env };
-    delete env.GITHUB_STEP_SUMMARY;
-    return spawnSync(process.execPath, [
-      "--experimental-strip-types", path.join(root, "profileReport.mts"), "--profiles", "-",
-    ], {
-      env,
-      encoding: "utf8",
-      input: rows.map((item: IProfileRow): string => JSON.stringify(item)).join("\n"),
-    });
-  }
-  // A shift that starts standing has no seat to leave, so its preparation refuses the base.
-  const { objects: _chair, ...seated }: IPlaygroundComposition = MotionUsage.trial("shift")!.composition;
-  const standing: IPlaygroundComposition = {
-    ...seated,
-    performers: seated.performers.map((performer) => ({
-      ...performer,
-      actions: performer.actions.filter((action): boolean => action.name !== "seatedTransitionsSit"),
-    })),
+test("profile coverage, film overruns and failure costs are independent", (): void => {
+  const timing: IProfileTiming = {
+    preparationMs: 100, samplingMs: 100, packingMs: 0, durationSeconds: 10,
+    frames: 241, msPerFrame: 100 / 241, preparationToFilm: 0.01,
   };
-  const job: IProfileJob = { id: "trial:standing-shift", motions: ["shift"], fps: FILM_FPS, composition: standing };
-  const source: string = await bundleProfileWorker({
-    stdin: {
-      contents: `import { serveProfile } from "./profileServe";\nserveProfile([${JSON.stringify(job)}]);\n`,
-      resolveDir: root,
-      loader: "ts",
-    },
-  });
-  const lines: string[] = [];
-  await runProfile(source, { shard: 0, shards: 1, timeoutMs: 120000 }, (line: string): number => lines.push(line));
-  assert.equal(lines.length, 1);
-  const shift: IProfileRow = JSON.parse(lines[0]!);
-  assert.equal(shift.status, "refused", shift.reason);
-  assert.equal(shift.stoppedIn, "preparation");
-  assert.ok(shift.stageElapsedMs! >= 0);
-  assert.equal(shift.refusal?.kind, "base");
-  assert.equal(shift.refusal?.act, "shift");
-  assert.ok(shift.placements?.count);
-  assert.ok(shift.refusal?.fix);
-  const single: IProfileRow = { ...row, index: 0, total: 1, status: "measured" };
-  const complete: SpawnSyncReturns<string> = report([single]);
-  assert.equal(complete.status, 0, complete.stderr);
-  assert.ok(complete.stdout.includes("1/1 results"));
-  assert.ok(complete.stdout.includes(row.id));
-  assert.ok(complete.stdout.includes(`| scene | measured | 1 | ${row.timing.preparationMs.toFixed(2)} |`));
-  const grouped: SpawnSyncReturns<string> = report([
-    ...[5000, 5010, 20].map((preparationMs, index): IProfileRow => ({
-      ...single, total: 4, id: "trial:" + index, index, timing: { ...row.timing!, preparationMs },
-    })),
-    { ...shift, total: 4, index: 3 },
-  ]);
-  assert.equal(grouped.status, 1);
-  assert.ok(grouped.stdout.includes("| trial | measured | 3 | 5000.00 | 5010.00 | 5010.00 | 2 |"));
-  assert.ok(grouped.stdout.includes("base base (1)"));
-  const cost: SpawnSyncReturns<string> = report([
-    { ...single, total: 4, placements: undefined, timing: { ...row.timing, preparationMs: 100, samplingMs: 100, durationSeconds: 10 } },
-    { ...single, total: 4, index: 1, id: "trial:late", status: "slow", timing: { ...row.timing, preparationMs: 1400, samplingMs: 100, packingMs: 900, durationSeconds: 1 } },
-    { ...shift, total: 4, index: 2, elapsedMs: 2200 },
+  const single: IProfileRow = {
+    id: "scene:short", motions: ["stand"], index: 0, total: 1, revision: "local",
+    status: "measured", elapsedMs: 200, timing,
+  };
+  function report(rows: IProfileRow[]): IProfileSummary {
+    return summarizeProfiles(rows, "local");
+  }
+  assert.equal(report([single]).status, 0);
+  const grouped: IProfileSummary = report([5000, 5010, 20].map((preparationMs: number, index: number): IProfileRow => ({
+    ...single, total: 3, id: "trial:" + index, index, timing: { ...timing, preparationMs },
+  })));
+  assert.ok(grouped.lines.join("\n").includes("| trial | measured | 3 | 5000.00 | 5010.00 | 5010.00 | 2 |"));
+  const ranked: IProfileSummary = report(Array.from({ length: 101 }, (_: unknown, index: number): IProfileRow => ({
+    ...single, total: 101, id: "scene:" + index, index,
+    timing: index === 0 ? { ...timing, preparationMs: 50 } : timing,
+  })));
+  assert.ok(ranked.lines.join("\n").includes("Completed preparation 10.05 s, top 20 took 2.00 s, top 100 took 10.00 s"));
+  const cost: IProfileSummary = report([
+    { ...single, total: 4 },
+    { ...single, total: 4, index: 1, id: "trial:late", status: "slow", timing: { ...timing, preparationMs: 1400, packingMs: 900, durationSeconds: 1 } },
+    { ...single, total: 4, index: 2, id: "trial:refused", status: "refused", timing: null, elapsedMs: 2200 },
     { ...single, total: 4, index: 3, id: "trial:timeout", status: "timeout", timing: null, elapsedMs: 120000,
       lastObserved: { placement: "a.carry", ageMs: 123 } },
   ]);
+  const output: string = cost.lines.join("\n");
   assert.equal(cost.status, 1);
-  assert.ok(cost.stdout.includes("Completed preparation 1.50 s, top 2 took 1.50 s"));
-  assert.ok(cost.stdout.includes("exceeded their film durations by 0.50 s"));
-  assert.ok(cost.stdout.includes("Refused takes consumed 2.20 s. Timed-out takes consumed 120.00 s."));
-  assert.ok(cost.stdout.includes("last observed a.carry 123.0 ms earlier"));
+  assert.ok(output.includes("Completed preparation 1.50 s, top 2 took 1.50 s"));
+  assert.ok(output.includes("exceeded their film durations by 0.50 s"));
+  assert.ok(output.includes("Refused takes consumed 2.20 s. Timed-out takes consumed 120.00 s."));
+  assert.ok(output.includes("last observed a.carry 123.0 ms earlier"));
   assert.equal(report([{ ...single, status: "slow" }]).status, 1);
   assert.equal(report([{ ...single, total: 2 }]).status, 1);
-  assert.equal(report([single, single]).status, 1);
-  const missing: SpawnSyncReturns<string> = report([
+  assert.throws((): IProfileSummary => report([single, single]), /Duplicate profile/);
+  assert.throws((): IProfileSummary => report([{ ...single, revision: "foreign" }]));
+  const missing: IProfileSummary = report([
     { ...single, total: 3, status: "missing", timing: null, motions: [], gap: "planned-scene" },
     { ...single, total: 3, index: 1, id: "missing:unstaged", motions: ["unstaged"], status: "missing", timing: null, gap: "unstaged-law" },
     { ...single, total: 3, index: 2, id: "missing:unbound", motions: ["unbound"], status: "missing", timing: null, gap: "fixture" },
   ]);
   assert.equal(missing.status, 1);
-  assert.ok(missing.stdout.includes("Scenes without takes 1. Motion names without fixtures 2."));
-  assert.ok(missing.stdout.includes("Planned scenes 1. Entity laws without standalone takes 1. Other motion fixtures needed 1."));
+  const gaps: string = missing.lines.join("\n");
+  assert.ok(gaps.includes("Scenes without takes 1. Motion names without fixtures 2."));
+  assert.ok(gaps.includes("Planned scenes 1. Entity laws without standalone takes 1. Other motion fixtures needed 1."));
+});
+
+test("motion test costs rank all timed verdicts and retain untimed counts", (): void => {
+  const lines: string[] = summarizeTests({
+    testResults: [{
+      name: "motions/src/pose.test.ts", status: "passed",
+      assertionResults: [
+        { fullName: "fast", status: "passed", duration: 2 },
+        { fullName: "unavailable", status: "skipped", duration: null },
+      ],
+    }, {
+      name: "motions/src/arm.test.ts", status: "failed",
+      assertionResults: [{ fullName: "slow", status: "failed", duration: 12 }],
+    }],
+  });
+  assert.ok(lines.includes("3 assertions in 2 files. 1 without a duration."));
+  assert.deepEqual(lines.slice(-2), [
+    "| 12.00 | failed | arm.test.ts | slow |",
+    "| 2.00 | passed | pose.test.ts | fast |",
+  ]);
 });

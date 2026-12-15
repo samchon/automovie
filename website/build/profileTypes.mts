@@ -34,14 +34,14 @@ export interface IProfilePlacements {
   longest?: IProfilePlacement;
 }
 
-/** Sampled action start. The worker may have advanced since this message. */
+/** The last outer action to start and the prefix completed before it. */
 export interface IProfileCheckpoint {
   placement: string;
   observedMs: number;
   completed: IProfilePlacements;
 }
 
-/** Age of the last sampled placement at interruption. */
+/** Age of the last reported placement at interruption. */
 export interface IProfileObservation {
   placement: string;
   ageMs: number;

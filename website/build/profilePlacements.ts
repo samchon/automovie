@@ -12,17 +12,17 @@ export interface IProfileObserver {
 export function profilePlacements(send: (checkpoint: IProfileCheckpoint) => void): IProfileObserver {
   const completed: IProfilePlacements = { count: 0, elapsedMs: 0 };
   let depth: number = 0;
-  let nextMs: number = 0;
   function observe(event: IAutoMoviePreparationHost.IEvent): void {
     if (event.type !== "action") return;
     if (event.milliseconds === undefined) {
       if (depth++ !== 0) return;
-      // One checkpoint per second bounds traffic even during repeated placement.
-      const observedMs: number = performance.now();
-      if (observedMs >= nextMs) {
-        nextMs = observedMs + 1000;
-        send({ placement: event.performer + "." + event.act, observedMs, completed: { ...completed } });
-      }
+      // A synchronous placement can block this worker before its next event.
+      // Publish every outer start, never nested calls, completions or frames.
+      send({
+        placement: event.performer + "." + event.act,
+        observedMs: performance.now(),
+        completed: { ...completed },
+      });
     } else if (--depth === 0) {
       ++completed.count;
       completed.elapsedMs += event.milliseconds;
