@@ -37,11 +37,16 @@ export function projectPickUpApproach<T>(
   let wrist: IAutoMovieVector3 = ZERO;
   let flanks: Flanks = [0, 0];
   let constrained: boolean = false;
-  function active(bend: number, twist: number, at: IAutoMovieVector3, hand: IAutoMovieVector3, via: Flanks = flanks): number {
-    const local: number = score(bend, twist, at, hand);
-    return constrained ? Math.max(local, playback!(bend, twist, at, hand, via)) : local;
+  function active(bend: number, twist: number, at: IAutoMovieVector3, hand: IAutoMovieVector3): number {
+    const fit: number = score(bend, twist, at, hand);
+    return constrained ? Math.max(fit, playback!(bend, twist, at, hand, flanks)) : fit;
   }
-  let excess: number = active(turn, roll, position, wrist);
+  function evaluate([bend, twist, at, hand, via]: Parameters<Trial<number>>) {
+    const local: number = score(bend, twist, at, hand);
+    return { local, excess: constrained ? Math.max(local, playback!(bend, twist, at, hand, via)) : local };
+  }
+  let local: number = score(turn, roll, position, wrist);
+  let excess: number = local;
   for (let round: number = 0; round < HUMAN_CLEARANCE_ROUNDS; ++round) {
     if (excess === 0) {
       const result: T | undefined = admit(turn, roll, position, wrist, flanks);
@@ -73,7 +78,6 @@ export function projectPickUpApproach<T>(
     const [left, right] = flanks;
     // Via keys vanish at the obstruction. All four probes share the
     // same local IK and collision result, but each needs its own replay.
-    const local: number = constrained && coupled ? score(turn, roll, position, wrist) : 0;
     function flank(via: Flanks): number {
       return Math.max(local, playback!(turn, roll, position, wrist, via));
     }
@@ -100,17 +104,18 @@ export function projectPickUpApproach<T>(
     // The extra unit can cross a narrow gap between opposing constraints.
     // Try one Ceres-style bisection only on a non-decreasing step. Keep
     // the full step across a plateau unless the midpoint improves both.
-    let residual: number = active(...next);
-    if (residual >= excess) {
+    let residual: ReturnType<typeof evaluate> = evaluate(next);
+    if (residual.excess >= excess) {
       const middle: Parameters<Trial<number>> = advance(scale / 2);
-      const reduced: number = active(...middle);
-      if (reduced < excess) {
+      const reduced: ReturnType<typeof evaluate> = evaluate(middle);
+      if (reduced.excess < excess) {
         next = middle;
         residual = reduced;
       }
     }
     [turn, roll, position, wrist, flanks] = next;
-    excess = residual;
+    local = residual.local;
+    excess = residual.excess;
   }
   return undefined;
 }

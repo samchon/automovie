@@ -130,8 +130,9 @@ test("four independent flank probes share one obstruction fit", (): void => {
       [incoming]: readonly [number, number]): number => Math.max(0, 1 - incoming / angle),
   );
   assert.ok(moved !== undefined && nclose(moved, 2 * angle, 1e-12));
-  // Initial fit, ten central probes, one shared obstruction, next fit.
-  assert.equal(fits, 13);
+  // Initial fit, ten central probes and next fit. The four flank
+  // probes all reuse the initial fit without another obstruction query.
+  assert.equal(fits, 12);
 });
 
 test("a free hand can turn at the obstacle and brake on opposite flanks", () => {
