@@ -50,6 +50,7 @@ export function extractMetaball(
   let evaluations: number = 0;
   let bytes: number = 0;
   let unresolved: number = 0;
+  let meshComplete: boolean = true;
   // The normalized distance, cubic and subtraction can move a regular
   // endpoint a few ulps across the threshold. Use the same band for the
   // corner and its interval certificate so adjacent cells agree.
@@ -100,7 +101,7 @@ export function extractMetaball(
       abort("budget", "maxEvaluations exceeded during interval subdivision.");
     return boundMetaball(root, low, high);
   }
-  function vertex(a: IMetaballCorner, b: IMetaballCorner): number {
+  function vertex(a: IMetaballCorner, b: IMetaballCorner): number | null {
     // All simplex edges have componentwise comparable endpoints. Three
     // difference bits distinguish the seven outgoing edges from the point.
     const lo: IMetaballCorner = a.id < b.id ? a : b;
@@ -127,7 +128,7 @@ export function extractMetaball(
     const { normal } = evaluate(p);
     // evaluate rejects stationary points on the level set. A linear edge
     // crossing can also land outside every support on a coarse grid.
-    if (!normal) abort("unresolved", "An interpolated crossing has no surface normal.");
+    if (!normal) return null;
     positions.push(...p);
     normals.push(...normal);
     edges.set(key, id);
@@ -238,7 +239,12 @@ export function extractMetaball(
             if (corners[k]!.level > 0 &&
               !certifyMetaballCell(low, corners[k]!.point, true, bounds))
               ++unresolved;
-        marchMetaballCell(corners, vertex, face);
+        // A failed crossing invalidates every triangle, including earlier
+        // closed components. Later cells can still reveal hidden gaps.
+        if (meshComplete && !marchMetaballCell(corners, vertex, face)) {
+          meshComplete = false;
+          report("unresolved", "An interpolated crossing has no surface normal.");
+        }
       }
     }
     // A strong sub-cell peak can share a mixed cell with a different surface.
@@ -271,7 +277,7 @@ export function extractMetaball(
             for (let j: number = y; j < ey; ++j)
               for (let i: number = x; i < ex; ++i) cell(i, j, k);
         }
-    if (indices.length) {
+    if (meshComplete && indices.length) {
       const defect: string | null = inspectMetaballMesh(mesh);
       if (defect) abort("invalid-mesh", defect);
       output = mesh;

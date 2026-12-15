@@ -159,7 +159,7 @@ describe("AutoMovieCoreMetaball", () => {
     assert.ok(result.value && AutoMovieCoreGeometry.inspectMeshTopology(result.value).watertight);
   });
 
-  test("retains an unsampled gap when a later crossing misses both supports", () => {
+  test("detects an unsampled gap after a crossing misses both supports", () => {
     // At x=0.8 the two unit supports sum to less than one. Both adjacent
     // lattice centres x=0.6 and 1.2 lie inside the lobes.
     const gap = field(ball("a"), ball("b", [1.6, 0, 0]));
@@ -167,9 +167,35 @@ describe("AutoMovieCoreMetaball", () => {
     const result = gap.extract({ spacing: 0.6 });
     assert.ok(!result.success);
     assert.equal(result.value, null);
-    // The edge across the gap and the undefined normal on the far side
-    // of the second lobe each require a finer grid.
+    // The first lobe loses a normal below z = 0, before the gap at z = 0.
     assert.deepEqual(result.errors.map((e) => e.type), ["unresolved", "unresolved"]);
+    assert.match(result.errors[0]!.message, /no surface normal/);
+    assert.match(result.errors[1]!.message, /hidden crossing/);
+  });
+
+  test("charges coverage checks after a crossing loses its normal", () => {
+    const prepared: AutoMovieCoreMetaball.IPrepared = field(ball("a"));
+    // The first mixed cell lies in the second layer of a 6 × 6 × 6 grid.
+    // 160 queries reach its diagonal but cannot cover all 216 cells.
+    const limited = prepared.extract({ spacing: 0.6, maxEvaluations: 160 });
+    assert.ok(!limited.success);
+    assert.equal(limited.value, null);
+    assert.deepEqual(limited.errors.map((e) => e.type), ["unresolved", "budget"]);
+    assert.match(limited.errors[1]!.message, /maxEvaluations/);
+    const complete = prepared.extract({ spacing: 0.6 });
+    assert.ok(!complete.success);
+    assert.equal(complete.value, null);
+    assert.deepEqual(complete.errors.map((e) => e.type), ["unresolved"]);
+    assert.match(complete.errors[0]!.message, /no surface normal/);
+  });
+
+  test("discards a closed component when a later component loses a normal", () => {
+    const first: IAutoMovieMetaball.IBall = ball("a", [0, 0, 0], 2.4);
+    closed(field(first), 0.6, 1);
+    const result = field(first, ball("b", [0, 0, 6])).extract({ spacing: 0.6 });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.match(result.errors[0]!.message, /no surface normal/);
   });
 
   test("refuses unsafe grids and exhausted budgets without returning open surfaces", () => {

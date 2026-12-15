@@ -8,12 +8,15 @@ import type { IMetaballCorner } from "./IMetaballCorner";
  * (Doi and Koide, An Efficient Method of Triangulating Equi-Valued Surfaces
  * by Using Tetrahedral Cells, 1991). In a 2+2 split the four crossing edges
  * form a quad in alternating endpoint order.
+ *
+ * Return false at the first missing vertex so no further crossing consumes
+ * the field evaluation budget.
  */
 export function marchMetaballCell(
   corners: IMetaballCorner[],
-  vertex: (a: IMetaballCorner, b: IMetaballCorner) => number,
+  vertex: (a: IMetaballCorner, b: IMetaballCorner) => number | null,
   face: (a: number, b: number, c: number, from: IMetaballCorner, to: IMetaballCorner) => void,
-): void {
+): boolean {
   for (const i of [1, 2, 4])
     for (const j of [1, 2, 4]) {
       if (i === j) continue;
@@ -27,22 +30,27 @@ export function marchMetaballCell(
       const from: IMetaballCorner = inside[0]!;
       const to: IMetaballCorner = outside[0]!;
       if (inside.length === 2) {
-        const a: number = vertex(from, to);
-        const b: number = vertex(from, outside[1]!);
-        const c: number = vertex(inside[1]!, outside[1]!);
-        const d: number = vertex(inside[1]!, to);
+        const a: number | null = vertex(from, to);
+        if (a === null) return false;
+        const b: number | null = vertex(from, outside[1]!);
+        if (b === null) return false;
+        const c: number | null = vertex(inside[1]!, outside[1]!);
+        if (c === null) return false;
+        const d: number | null = vertex(inside[1]!, to);
+        if (d === null) return false;
         face(a, b, c, from, to);
         face(a, c, d, from, to);
       } else {
         const one: IMetaballCorner = inside.length === 1 ? from : to;
         const three: IMetaballCorner[] = inside.length === 1 ? outside : inside;
-        face(
-          vertex(one, three[0]!),
-          vertex(one, three[1]!),
-          vertex(one, three[2]!),
-          from,
-          to,
-        );
+        const a: number | null = vertex(one, three[0]!);
+        if (a === null) return false;
+        const b: number | null = vertex(one, three[1]!);
+        if (b === null) return false;
+        const c: number | null = vertex(one, three[2]!);
+        if (c === null) return false;
+        face(a, b, c, from, to);
       }
     }
+  return true;
 }
