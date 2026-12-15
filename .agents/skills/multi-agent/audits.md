@@ -12,7 +12,8 @@ Look for all violations, including these.
 
 - Work outside scope, skipped reading, hardcoded values, monkey patches, symptom fixes and departures from the [workflow](../development/workflow.md).
 - [Roster](supervisor.md#roster) errors such as excess workers, multiple writers and unnecessary splits.
-- Incomplete [briefs](supervisor.md#briefs), queued orders, unauthorized [messages](supervisor.md#messages), premature [reports](worker.md#reports) and requests for the supervisor to decide within a worker's scope.
+- [Briefs](supervisor.md#briefs) with conflicting orders, unusable references, omitted requirements or known failures assigned one symptom at a time.
+- Queued orders, unauthorized [messages](supervisor.md#messages), premature [reports](worker.md#reports) and requests for the supervisor to decide within a worker's scope.
 - Unauthorized [approvals](supervisor.md#decide-requests-to-stop), premature grants, stops without permission and agents delaying or sequencing each other's work.
 - Missed [departures](supervisor.md#check-departures), unassigned checks, inactive owners with actionable work and unjustified [retirements or replacements](supervisor.md#retire-or-replace).
 

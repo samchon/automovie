@@ -32,14 +32,17 @@ Move a task up one tier only if the worker must design logic or fails that task 
 
 ## Briefs
 
-Reuse findings from issues, dossiers and earlier threads. Send one self-contained message per recipient that explicitly replaces all earlier briefs.
+Send each owner one self-contained message that explicitly replaces all earlier briefs. Assign the full scope from the outset. Group all known failures by cause, including affected callers and unresolved cases. Distinguish suspected causes from confirmed ones.
 
-- Identify the role, supervisor and [worker duties](worker.md).
-- List the project and folder instructions and skill pages to read first.
-- Quote every user order verbatim. Include the applicable skill, audit and handoff rules.
-- Give the scope, issues, targets, deadlines, decisions reserved for the user and exit conditions. Assign deferred checks and failure handling.
-- Cite the issue, thread, commit or file behind each task.
+- Identify the recipient, role, supervisor and [worker duties](worker.md). List the project and folder instructions and skill pages to read first.
+- Quote every active user order verbatim. Remove superseded directions. Include the applicable skill, audit and handoff rules.
+- Give the deliverables, current phase, targets, deadlines, decisions reserved for the user and exit conditions.
+- Map each task to the original issue decisions, prior findings and exact references the owner can open. Cite the relevant comment, thread, wiki section, file or commit. For local open-source references, give the repository path, revision and relevant symbol.
+- For each failure group, link the log or artifact with its run, revision and failing cases.
+- Give each task's verification commands, inputs, prerequisites and pass criteria. Assign deferred checks and repairs.
 - List path owners and thread IDs for the auditor, peers and predecessors. Mark retired and replaced IDs as reference only.
+
+Check the brief against current orders, ownership and available results before sending. Identify missing facts for the owner to investigate. Leave the method and order of independent work to the owner.
 
 ### Messages
 

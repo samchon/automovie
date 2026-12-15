@@ -4,7 +4,9 @@
 
 Do the assigned work yourself. Start a subagent only if your brief authorizes it.
 
-Resolve gaps in sources, rules, goals and routing. Choose the design and method, implement the change and verify it.
+Check the cited decisions, research and failure records against the current sources. Resolve gaps in sources, rules, goals and routing. Choose the design and method. Implement related fixes together.
+
+Run each independent check as soon as its inputs and the current phase permit. Never wait for an unrelated worker or a supervisor prompt. Collect the round's findings before making repairs.
 
 Keep responsibility for deferred checks and repairs. If context runs low, compact it, recover the assignment from the brief and verified work, and continue.
 
@@ -12,7 +14,7 @@ Keep responsibility for deferred checks and repairs. If context runs low, compac
 
 Keep source and packages in committed files. Write no scratch files, logs or overlays anywhere.
 
-Limit searches to your paths and exclude dependencies.
+Limit searches to your paths and the references and consumers needed to trace the cause. Exclude dependency directories.
 
 If your changes were present during another worker's measurement and could affect the result or cost, tell that worker immediately.
 
