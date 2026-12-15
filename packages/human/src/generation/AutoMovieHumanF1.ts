@@ -33,6 +33,7 @@ import type {
 
 import type { IHumanConicLoftResolver } from "../internal/conic/conic-loft/IHumanConicLoftResolver";
 import { humanConicLoftResolver } from "../internal/conic/conic-loft/humanConicLoftResolver";
+import { humanF1NailsCreate } from "../internal/digit/f1-nails/humanF1NailsCreate";
 import { HUMAN_F1_EYE_PARAMS } from "../internal/head/HUMAN_F1_EYE_PARAMS";
 import { HUMAN_F1_MOUTH_PARAMS } from "../internal/head/HUMAN_F1_MOUTH_PARAMS";
 import { reflectHumanMeshPiece } from "../internal/head/eye-construction/reflectHumanMeshPiece";
@@ -73,6 +74,7 @@ import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
 import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import type { IHumanConstructionProfile } from "./IHumanConstructionProfile";
+import { canShareHumanConicLoftResolver } from "./canShareHumanConicLoftResolver";
 import { createHumanConstructionPhaseTimer } from "./createHumanConstructionPhaseTimer";
 import { sampleHumanConicRing } from "./sampleHumanConicRing";
 import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
@@ -1243,6 +1245,8 @@ export namespace AutoMovieHumanF1 {
       }
       return resolver;
     }
+    const digitSkins: Map<string, IAutoMovieHumanConicLoft.IFamily> =
+      new Map();
     // A digit with its nail's bed, made once from its own skin; its twin's bed is the reflection's.
     function bedded(name: string): IAutoMovieHumanConicLoft.IFamily {
       let family: IAutoMovieHumanConicLoft.IFamily | undefined =
@@ -1257,9 +1261,11 @@ export namespace AutoMovieHumanF1 {
           const skin: IAutoMovieHumanConicLoft.IFamily = placed.digits.find(
             (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
           )!.family;
+          digitSkins.set(name, skin);
+          const skinResolver: IHumanConicLoftResolver = resolverFor(skin);
           return AutoMovieHumanF1Nails.bedded(
             skin,
-            AutoMovieHumanF1Nails.create(skin, placed.frames),
+            humanF1NailsCreate(skin, placed.frames, undefined, skinResolver),
           );
         },
       );
@@ -2060,6 +2066,17 @@ export namespace AutoMovieHumanF1 {
             turn: sampling.digitTurnRad,
             pitch: sampling.digitPitchMm,
           };
+          const sourceSkin: IAutoMovieHumanConicLoft.IFamily | undefined =
+            digitSkins.get(digit);
+          if (
+            sourceSkin !== undefined &&
+            canShareHumanConicLoftResolver(sourceSkin, own)
+          ) {
+            const sharedResolver: IHumanConicLoftResolver | undefined =
+              resolvers.get(sourceSkin);
+            if (sharedResolver !== undefined)
+              resolvers.set(own, sharedResolver);
+          }
           if (profile !== undefined) {
             profile.rootRegisterCalls += 1;
             if ((places ?? []).length > 0) profile.viewLoftsBuilt += 1;
@@ -2405,9 +2422,12 @@ export namespace AutoMovieHumanF1 {
       breastFan,
     );
     if (profile !== undefined) {
-      profile.uniqueResolvers += resolvers.size;
+      const uniqueResolvers: Set<IHumanConicLoftResolver> = new Set(
+        resolvers.values(),
+      );
+      profile.uniqueResolvers += uniqueResolvers.size;
       profile.viewLoftsCached += lofts.size;
-      for (const resolver of resolvers.values()) {
+      for (const resolver of uniqueResolvers) {
         profile.resolverReads += resolver.reads;
         profile.resolverHits += resolver.hits;
       }

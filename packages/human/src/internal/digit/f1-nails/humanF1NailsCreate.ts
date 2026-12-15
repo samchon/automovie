@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_F1_NAILS_PARAMS } from "../../../generation/f1/HUMAN_F1_NAILS_PARAMS";
+import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
 import type { IHumanDigitNailsParams } from "../../limbs/nails/IHumanDigitNailsParams";
 import { buildHumanDigitNail } from "../../limbs/nails/buildHumanDigitNail";
 
@@ -17,6 +18,7 @@ export function humanF1NailsCreate(
   family: IAutoMovieHumanConicLoft.IFamily,
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   params: IHumanDigitNailsParams = HUMAN_F1_NAILS_PARAMS,
+  resolver?: IHumanConicLoftResolver,
 ): IAutoMovieHumanF1Nails.IMade {
-  return buildHumanDigitNail(family, frames, params);
+  return buildHumanDigitNail(family, frames, params, resolver);
 }
