@@ -8,12 +8,8 @@ export function admitMetaballRegistration(
 ): IAutoMovieRecoveryRegistration {
   const { units, handedness, frame, componentPolicy, sourceToRegistered,
     evaluatedPose, uncertainty } = registration;
-  if (units !== "mm" || handedness !== "right-handed" || componentPolicy !== "all-evaluated" ||
-      !source.trim() || !frame.trim() || !evaluatedPose.trim() ||
-      !ids.length || ids.some(id => !id.trim()) || new Set(ids).size !== ids.length ||
-      !Array.isArray(sourceToRegistered) || sourceToRegistered.length !== 16 ||
-      !sourceToRegistered.every(Number.isFinite) || !Array.isArray(uncertainty) ||
-      uncertainty.some(value => typeof value !== "string"))
+  if (!source.trim() || !frame.trim() || !evaluatedPose.trim() ||
+      !ids.length || ids.some((id: string): boolean => !id.trim()) || new Set(ids).size !== ids.length)
     throw new RangeError("Invalid registration or duplicate component ID.");
   return { units, handedness, frame, componentPolicy, evaluatedPose,
     sourceToRegistered: [...sourceToRegistered], uncertainty: uncertainty.slice() };

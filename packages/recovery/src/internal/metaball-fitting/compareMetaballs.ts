@@ -32,7 +32,7 @@ export function compareMetaballs(
     const expected: ReturnType<typeof admitMetaballRegistration> =
       admitMetaballRegistration(artifact.source, artifact.registration, artifact.parts.map(p => p.id));
     if (source.source !== artifact.source || JSON.stringify(registration) !== JSON.stringify(expected) ||
-        !Number.isFinite(toleranceMm) || toleranceMm <= 0 || outputs.size !== replay.parts.length)
+        toleranceMm <= 0 || outputs.size !== replay.parts.length)
       return terminateRecovery(operator, "refused", ["Registration, tolerance or output IDs disagree."]);
     const geometries: Map<Artifact.IComparison, AutoMovieCoreMeshCrossingQuery> = new Map();
     const saved: Map<string, Artifact.IPart> = new Map();

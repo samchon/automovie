@@ -18,8 +18,8 @@ export namespace AutoMovieCoreMetaball {
    *
    * @param model Editable version-one coefficients.
    * @returns A reader independent of subsequent edits.
-   * @throws RangeError for unsupported versions, invalid keys or coefficients
-   *   outside the representable field domain.
+   * @throws RangeError for blank or duplicate keys, nonpositive coefficients
+   *   or overflow in the support, density or gradient bounds.
    */
   export function prepare(model: IAutoMovieMetaball): IPrepared {
     return prepareMetaball(model);

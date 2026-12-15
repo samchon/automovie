@@ -35,8 +35,8 @@ export function extractMetaball(
     maxTriangles = 500_000,
     maxBytes = 512 * 1024 * 1024,
   } = options;
-  if (!Number.isFinite(spacing) || spacing <= 0)
-    throw new RangeError("Metaball spacing must be positive and finite.");
+  if (spacing <= 0)
+    throw new RangeError("Metaball spacing must be positive.");
   for (const count of [maxCells, maxEvaluations, maxVertices, maxTriangles, maxBytes])
     if (!Number.isSafeInteger(count) || count < 0)
       throw new RangeError("Metaball budgets require nonnegative safe integers.");

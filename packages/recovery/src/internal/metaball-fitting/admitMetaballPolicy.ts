@@ -4,11 +4,9 @@ import type { IAutoMovieRecoveryMetaball as Artifact } from "@automovie/interfac
 export function admitMetaballPolicy(policy: Artifact.IPolicy): Artifact.IPolicy {
   const { toleranceMm, maxElements, maxIterations, maxSamples,
     sourceOrientationSign, exactCoordinateAliases } = policy;
-  if (!(Number.isFinite(toleranceMm) && toleranceMm / 1000 > 0) ||
-      [maxElements, maxIterations, maxSamples].some(n => !Number.isSafeInteger(n) || n < 1) ||
-      (sourceOrientationSign !== 1 && sourceOrientationSign !== -1) ||
-      (exactCoordinateAliases !== true && exactCoordinateAliases !== false))
-    throw new RangeError("Invalid tolerance, fit limits or orientation policy.");
+  if (toleranceMm / 1000 <= 0 ||
+      [maxElements, maxIterations, maxSamples].some((n: number): boolean => !Number.isSafeInteger(n) || n < 1))
+    throw new RangeError("Invalid tolerance or fit limits.");
   return { toleranceMm, maxElements, maxIterations, maxSamples,
     sourceOrientationSign, exactCoordinateAliases };
 }

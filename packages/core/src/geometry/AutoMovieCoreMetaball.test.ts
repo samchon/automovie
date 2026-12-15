@@ -100,32 +100,22 @@ describe("AutoMovieCoreMetaball", () => {
   test("refuses duplicate keys and invalid coefficients", () => {
     assert.throws(() => field(ball("x"), ball("x")), RangeError);
     assert.throws(() => field(ball("  ")), RangeError);
-    for (const n of [0, -1, NaN, Infinity]) {
+    const prepared: AutoMovieCoreMetaball.IPrepared = field(ball("a"));
+    for (const n of [0, -1]) {
       assert.throws(() => field(ball("a", [0, 0, 0], n)), RangeError);
       assert.throws(() => field(ball("a", [0, 0, 0], 1, n)), RangeError);
-    }
-    for (const x of [NaN, Infinity, -Infinity]) {
-      assert.throws(() => field(ball("a", [x, 0, 0])), RangeError);
-      assert.throws(() => field(ball("a")).sample([0, x, 0]), RangeError);
+      assert.throws(() => prepared.extract({ spacing: n }), RangeError);
     }
   });
 
-  test("rejects malformed triples and coercible values before field arithmetic", () => {
-    const prepared = field(ball("a"));
-    for (const input of ["[0,0]", "[0,0,0,0]", "[0,null,0]", '[0,0,"0"]', "null"]) {
-      const point: AutoMovieVector3Tuple = JSON.parse(input);
-      assert.throws(() => field(ball("a", point)), RangeError);
-      assert.throws(() => prepared.sample(point), RangeError);
-    }
-    const sparse: AutoMovieVector3Tuple = [0, 0, 0];
-    Reflect.deleteProperty(sparse, "1");
-    assert.throws(() => prepared.sample(sparse), RangeError);
-    for (const input of ['"1"', "true"]) {
-      const value: number = JSON.parse(input);
-      assert.throws(() => field(ball("a", [0, 0, 0], value)), RangeError);
-      assert.throws(() => field(ball("a", [0, 0, 0], 1, value)), RangeError);
-      assert.throws(() => prepared.extract({ spacing: value }), RangeError);
-    }
+  test("rejects overflow in the support, gradient and combined density bounds", () => {
+    const limit: number = Number.MAX_VALUE;
+    assert.throws(() => field(ball("a", [limit, 0, 0], limit)), RangeError);
+    assert.throws(() => field(ball("a", [0, 0, 0], Number.MIN_VALUE)), RangeError);
+    // Each element alone has a representable peak and gradient.
+    const a: IAutoMovieMetaball.IBall = ball("a", [0, 0, 0], 16, limit);
+    assert.equal(field(a).sample([0, 0, 0]).density, limit);
+    assert.throws(() => field(a, { ...a, id: "b" }), RangeError);
   });
 
   test("shares exact lattice vertices across tiles and points normals outward", () => {

@@ -162,18 +162,45 @@ describe("reconstructMetaballs", () => {
     const [first, second] = artifact.parts;
     const field = first!.field!;
     const ball = field.balls[0]!;
+    const matrix: number[] = artifact.registration.sourceToRegistered;
     for (const bad of [
+      null,
       { ...artifact, version: 2 },
       { ...artifact, units: "mm" },
+      ...[
+        { units: "m" }, { handedness: "left-handed" }, { componentPolicy: "selected" },
+        { uncertainty: [false] }, { frame: null }, { evaluatedPose: 1 },
+        { sourceToRegistered: matrix.slice(1) },
+        { sourceToRegistered: ["1", ...matrix.slice(1)] },
+      ].map(change => ({ ...artifact, registration: { ...artifact.registration, ...change } })),
+      ...[
+        { toleranceMm: "4" }, { toleranceMm: Number.MIN_VALUE }, { sourceOrientationSign: 0 },
+        { maxElements: 1.5 }, { maxSamples: 0 }, { maxIterations: null }, { exactCoordinateAliases: 1 },
+      ].map(change => ({ ...artifact, policy: { ...artifact.policy, ...change } })),
       { ...artifact, parts: [first, first] },
       { ...artifact, parts: [{ ...first, field: { ...field, version: 9 } }] },
       { ...artifact, parts: [{ ...second, coverage: -1 }] },
-      ...[[ball, ball], [{ ...ball, center: [0, 0] }], [{ ...ball, radius: null }],
-        [{ ...ball, strength: "8" }]].map(balls => ({
-          ...artifact, parts: [{ ...first, field: { ...field, balls } }],
-        })),
+      { ...artifact, parts: [{ ...second, coverage: "1" }] },
+      { ...artifact, parts: [{ ...second, residual: false }] },
+      { ...artifact, parts: [{ ...second, diagnostics: [1] }] },
+      ...[
+        [ball, ball], [{ ...ball, id: null }],
+        ...[[0, 0], [0, 0, 0, 0], [0, null, 0], [0, 0, "0"], null].map(center => [{ ...ball, center }]),
+        ...[null, "8", true, 0, -1].flatMap(value => [
+          [{ ...ball, radius: value }], [{ ...ball, strength: value }],
+        ]),
+      ].map(balls => ({
+        ...artifact, parts: [{ ...first, field: { ...field, balls } }],
+      })),
     ])
       assert.equal(Reconstruction.reconstructMetaballs(JSON.stringify(bad), { spacing: 0.01 }).type, "refused");
+    // The entire document must be admitted before the first cancellation poll.
+    const malformed: string = JSON.stringify({
+      ...artifact, parts: [first, { ...second, residual: "0" }],
+    });
+    assert.equal(Reconstruction.reconstructMetaballs(malformed, {
+      spacing: 0.01, cancelled: () => true,
+    }).type, "refused");
   });
 
   test("recomputes millimetre sections after a concave blend and reports missing stations", () => {

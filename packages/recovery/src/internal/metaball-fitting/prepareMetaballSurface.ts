@@ -25,10 +25,9 @@ export function prepareMetaballSurface(
   scale: number,
 ): IMetaballSurface {
   if (!triangles.length ||
-      vertices.some(p => p.length !== 3 || !p.every(Number.isFinite)) ||
-      triangles.some(t => t.length !== 3 || t.some(i =>
+      triangles.some((t: Point): boolean => t.some((i: number): boolean =>
         !Number.isSafeInteger(i) || i < 0 || i >= vertices.length)))
-    throw new RangeError("Expected finite triples and indexed faces.");
+    throw new RangeError("Expected indexed faces with valid vertex indices.");
   const incidence: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
     prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases }, vertices);
   const { canon, faceEdges, vertexFaces, edgeKey } = incidence;

@@ -93,7 +93,10 @@ describe("observeMetaballs", () => {
       (): void => { part.triangles[0]!.reverse(); },
       (): void => { part.triangles.push(part.triangles[1]!); },
       (): void => { part.triangles[0]![0] = -1; },
-      (): void => { part.verticesMm[0]![0] = Infinity; },
+      (): void => {
+        const [a, b] = part.triangles[0]!;
+        part.verticesMm[a] = [...part.verticesMm[b]!];
+      },
       // Drive the north pole through a face of the opposite hemisphere.
       (): void => { part.verticesMm[4] = [4, 7, -75]; },
     ]) {
