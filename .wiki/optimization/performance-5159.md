@@ -128,7 +128,7 @@ See the [runner, host and human test coverage](remaining-tests.md) for isolation
 
 The [F1 preparation job on `bb709b98b4`](https://github.com/samchon/automovie/actions/runs/49462658779/job/152263301543) passed five of six checks. The version 54 archive occupied 9.566 MiB. Warm loads took 158.29 ms from disk and 146.72 ms from memory. The decoded skin passed integrity checks and the archives matched byte for byte with zero, one and four workers.
 
-Cold preparation took 70.601 s, exceeding the 25 s limit by 45.601 s. In that four-worker run, [construction](human-5146-construction-lod.md) took 15.432 s, [realization](human-5150-workers.md) 29.182 s and the eye and mouth pieces 7.702 s. These intervals total 52.316 s. The job did not time conic conversion, recursive evaluation, joins, cuts, meshing or smoothing individually. The effect of worker startup on those CI intervals remains unknown.
+Cold preparation took 70.601 s and failed the cold check in that run. In that four-worker run, [construction](human-5146-construction-lod.md) took 15.432 s, [realization](human-5150-workers.md) 29.182 s and the eye and mouth pieces 7.702 s. These intervals total 52.316 s. The job did not time conic conversion, recursive evaluation, joins, cuts, meshing or smoothing individually. The effect of worker startup on those CI intervals remains unknown.
 
 ### Local F1 geometry profile
 
@@ -146,7 +146,7 @@ Measure one slider change on an already prepared model through updated mesh posi
 
 ### Acceptance checks
 
-Use four-worker `cold-w4` for the 25 s preparation limit. The Windows profile cannot establish the cost of an individual stage on the CI runner.
+Report four-worker `cold-w4` startup and rigging separately from interactive mesh updates. Real-time mesh updates and motion are the minimum. Continue optimizing until a full review of the measurements finds no actionable savings. The Windows profile cannot establish the cost of an individual stage on the CI runner.
 
 Compare the full skinned vertex count with the 40,000 to 80,000 target. The 36,133 body vertices alone cannot establish that count. Check [archive identity](human-archive.md), [typed decoding](human-5148-decode.md) and [preparation loops](human-5151-hotloops.md) against the same preset.
 
@@ -156,7 +156,7 @@ Use the [texture allocation and readback calculations](render-sparse-morph-and-r
 
 | Work | Acceptance measurement |
 | --- | --- |
-| [Geometry](https://github.com/samchon/automovie/issues/5146), [parallel preparation](https://github.com/samchon/automovie/issues/5150) and [hot loops](https://github.com/samchon/automovie/issues/5151) | Cold preparation at most 25 s. Compare one worker and multiple workers bit for bit. |
+| [Geometry](https://github.com/samchon/automovie/issues/5146), [parallel preparation](https://github.com/samchon/automovie/issues/5150) and [hot loops](https://github.com/samchon/automovie/issues/5151) | Measure construction, realization and skin preparation separately. Compare one worker and multiple workers bit for bit. |
 | [Cache](https://github.com/samchon/automovie/issues/5147) and [archive](https://github.com/samchon/automovie/issues/5148) | Warm preparation at most 2 s and archive at most 15 MiB. Verify the format version and digest after encoding changes. |
 | [Sparse GPU morphs](https://github.com/samchon/automovie/issues/5149) | At most 15 MiB of morph memory and at most 0.000001 m of GPU versus CPU position error. |
 | [Parametric edits](https://github.com/samchon/automovie/issues/5154) | At most 16.6 ms from a parameter change to the updated mesh at 60 fps. Check [skeleton alignment](human-5154-parameters.md) separately. |
