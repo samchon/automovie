@@ -1,30 +1,31 @@
 # Worker
 
-## Ownership
+## Carry out the assignment
 
-Do the assigned work yourself. Start a subagent only if your brief authorizes it. Resolve gaps in sources, rules, goals and routing within your scope. Choose the design and method, implement the change and verify it.
+Do the assigned work yourself. Start a subagent only if the brief authorizes it.
 
-Carry the assignment through its exit conditions. At each milestone, continue all remaining work allowed in the current phase. Keep responsibility for verification and repairs.
-
-## Reports
-
-Send the supervisor only these messages.
-
-- Include your decisions, how you filled gaps in the brief and any unresolved limits in your [request to stop](continuing.md#permission-to-stop).
-- If a dependency blocks the remaining steps, identify the dependency and continue related work.
-- For a decision reserved for the user, state the choice the user must make.
-
-## Commits and pushes
-
-When authorized to commit, use `git commit --only -- <paths>` to exclude changes other workers staged. Retry if another Git process holds `.git/index.lock`.
-
-When authorized to push, push your commits under the session's branch and CI rules.
-
-Do not wait for other workers to commit or push.
+Resolve gaps in sources, rules, goals and routing within your scope. Choose the design and method. Implement the change and verify it.
 
 ## Shared checkout
 
-- Keep source and packages in committed files.
-- Write no scratch files, logs or overlays anywhere.
-- Limit searches to your paths and exclude dependencies.
-- Immediately tell a worker if your changes were present during its measurement and could affect the result or cost.
+Keep source and packages in committed files. Write no scratch files, logs or overlays anywhere.
+
+Limit searches to your paths and exclude dependencies.
+
+If your changes were present during another worker's measurement and could affect the result or cost, tell that worker immediately.
+
+## Publish changes
+
+When authorized to commit, use `git commit --only -- <paths>` to exclude changes other workers staged. Retry if another Git process holds `.git/index.lock`.
+
+When authorized to push, follow the session's branch and CI rules.
+
+Do not wait for other workers to commit or push.
+
+## Reports
+
+Send the supervisor only the following messages.
+
+- State the choice when a decision belongs to the user.
+- Identify a dependency that blocks the remaining steps or a request whose owner is inactive.
+- In your [request to stop](continuing.md#permission-to-stop), explain your decisions, how you filled gaps in the brief and any unresolved limits.

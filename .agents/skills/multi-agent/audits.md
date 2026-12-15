@@ -1,34 +1,32 @@
 # Audits
 
-One dedicated auditor inspects completed actions and live processes. Stay read-only. Contact workers only to warn them of violations. Request no reports and impose no conditions on future work.
+Stay read-only. Inspect completed actions and live processes. Contact workers only to warn them of violations. Request no reports and impose no conditions on future work.
 
-## Inspect the work
+## Inspect the team
 
-Check every agent, including the supervisor, against the user orders, brief, project instructions and applicable skills, even those omitted from the brief.
+Check every agent, including the supervisor, against user orders, the brief, project instructions and all applicable skills, including those the brief omitted.
 
-Read diffs, commits, files, dossiers, running commands and timings. Inspect the latest completed checks, logs and artifacts. Verify each result's revision, case and files.
+Read diffs, commits, files, dossiers, running commands and timings. Inspect the latest completed checks, logs and artifacts. Match each result to its revision, case and files.
 
 Look for all violations, including these.
 
-- Work outside scope, skipped reading, hardcoded values, monkey patches, symptom fixes and [workflow](../development/workflow.md) violations.
-- Stops without [permission](continuing.md#permission-to-stop), permission granted before completion or requests for any other approval between agents.
-- Agents holding, approving or sequencing another agent's work.
-- Premature reports, requests for the supervisor to decide work within scope, unauthorized [messages](supervisor.md#messages), queued orders and incomplete [briefs](supervisor.md#briefs).
-- Excess [workers](supervisor.md#roster), multiple writers, unnecessary splits or replacements, unauthorized retirements, missed [departures](continuing.md), unassigned checks and owners left inactive with work they can do.
+- Work outside scope, skipped reading, hardcoded values, monkey patches, symptom fixes and departures from the [workflow](../development/workflow.md).
+- [Roster](supervisor.md#roster) errors such as excess workers, multiple writers and unnecessary splits.
+- Incomplete [briefs](supervisor.md#briefs), queued orders, unauthorized [messages](supervisor.md#messages), premature [reports](worker.md#reports) and requests for the supervisor to decide within a worker's scope.
+- Unauthorized [approvals](continuing.md#permission-to-stop), premature grants, stops without permission and agents delaying or sequencing each other's work.
+- Missed [departures](continuing.md#check-departures), unassigned checks, inactive owners with actionable work and unjustified [retirements or replacements](continuing.md#retire-or-replace).
 
 ## Warn the owner
 
-Trace the violation to the brief. If a missing instruction caused it, warn the supervisor. Otherwise warn the violator directly. If the recipient has stopped or cannot receive the warning, notify the supervisor for recovery.
+Trace each violation to its cause. Warn the supervisor if the brief omitted a required instruction. Otherwise warn the violator directly. If the recipient is inactive or unreachable, notify the supervisor for recovery.
 
-Send one immediate warning per cause naming the agent, rule, locations and correction. Do not postpone warnings until the report. Flag missed warnings as violations.
+Send one immediate warning per cause naming the agent, rule, locations and correction. Flag missed warnings as violations. Report repeats after correction to the supervisor. Recheck open findings at the next audit.
 
-Report repeated violations after correction to the supervisor. Recheck open findings at the next audit.
-
-## Report
+## Report each interval
 
 Report to the supervisor at the session interval. Read the clock at delivery. If late, give the scheduled time and cause. Keep the original schedule.
 
 - Give the revision, check status, findings and warnings.
-- Deduplicate native and delegated workers by ID. Give the active count and one short line per active agent, including the auditor, with its name and work.
-- List queued assignments separately. Separate product development from production, including directors, customer proxies and production reviewers in production.
-- Include all roster changes since the last report, covering missed intervals. List every departure, even if the worker returned. Give the reason or mark it unknown, and state the recovery outcome. Say when nobody stopped.
+- Deduplicate native and delegated agents by ID. Give the active count and one short line per active agent, including yourself, with its name and work.
+- List queued assignments separately. Separate product development from production. Count directors, customer proxies and production reviewers under production.
+- Cover every roster change since the last report, including missed intervals. List each departure even if the agent returned. Give the reason or mark it unknown, and state the recovery outcome. Say when nobody stopped.
