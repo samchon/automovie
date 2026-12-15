@@ -35,7 +35,22 @@ Every candidate retains its own point, orientation, continuation, elbow ranking 
 
 ## Sparse poses and exact intermediate checks
 
-Count full swivel searches separately from analytic evaluation. On a free span with an admitted entry, one new arrival can need one search. Two distinct endpoints can need two. [Key fitting](../../packages/motions/src/internal/prepared-tracks/prepareFitHumanLimbKey.ts) already consumes supplied fits and [the key projection](../../packages/motions/src/internal/prepared-tracks/prepare-fit-human-limb-key/prepareKeyProjection.ts) shares the opening and preceding identical geometry within preparation. [Playback](../../packages/motions/src/internal/prepared-track-sampling/prepareBendPreparedLimb.ts) reconstructs the hinge from the actual parent frame, endpoint, swivel and twist. These intermediate evaluations do not require a new global search.
+Count full swivel searches separately from analytic evaluation. On a free span with an admitted entry, one new arrival can need one search. Two distinct endpoints can need two. [Key fitting](../../packages/motions/src/internal/prepared-tracks/prepareFitHumanLimbKey.ts) already consumes supplied fits. [Playback](../../packages/motions/src/internal/prepared-track-sampling/prepareBendPreparedLimb.ts) reconstructs the hinge from the actual parent frame, endpoint, swivel and twist. These intermediate evaluations do not require a new global search.
+
+### Alternating extrema in [#5198](https://github.com/samchon/automovie/issues/5198)
+
+At `7324fdd3e1`, returning to the opening placed that result in both slots and evicted the opposite endpoint. [Key projection](../../packages/motions/src/internal/prepared-tracks/prepare-fit-human-limb-key/prepareKeyProjection.ts) now holds the opening and the last distinct eligible projection. A hit never writes either slot. A third distinct problem replaces only the second slot. Compare the complete pose, goal and placed sides with the existing structural equality, including signed zero. A continuation, a rival or a goal family bypasses both lookup and insertion. The two entries retain no mutable trial workspace or playback state.
+
+| Input sequence | Calls by inspection before | Required projector calls |
+| --- | ---: | ---: |
+| A repeated 64 times | 1 | 1 |
+| ABABAB | 4 | 2 |
+| AB repeated 64 times | 65 | 2 |
+| ABBA | 2 | 2 |
+| ABCCA | 3 | 3 |
+| ABCCAB | 4 | 4 |
+
+The [regression cases](../../packages/motions/src/internal/prepared-tracks/prepareHumanLimbTrackResult.test.ts) count calls below the wrapper. All six key admissions and fit notifications remain visible. Independent single-key fits supply the reference curves for comparing coefficients, timestamps and shuffled joint samples. Changed inputs, diagnostics and refusal indices are checked separately. These are acceptance counts, pending execution. [Godot's iterative solver at 7c97c297793c](https://github.com/godotengine/godot/blob/7c97c297793ce4711679491d34693a5719a79ebe/scene/3d/iterate_ik_3d.cpp#L588-L612) illustrates why inner residual iterations have their own stopping rule. Two projections impose no iteration cap.
 
 Keep distinct keys at contact onset and release, a prescribed velocity change, a reversal, a branch change and a change of support or moving reference. Evaluate displayed forward kinematics, joint limits, clearance, contact and rates at all required intermediate observations. Two legal endpoints do not certify a curved path between them. Where a bound cannot certify the span, retain the existing refinement or refusal. A universal two-search cap would erase such guarantees. [Witkin and Kass](https://publications.ri.cmu.edu/spacetime-constraints) formulate animation constraints over time. [Ozz sampling at 744eb9d99f60](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/src/animation/runtime/sampling_job.cc#L427-L464) separates key interpolation from pose preparation. Neither supplies a reach or collision certificate for this rig.
 

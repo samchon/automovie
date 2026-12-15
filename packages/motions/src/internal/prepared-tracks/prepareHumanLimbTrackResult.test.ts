@@ -9,8 +9,10 @@ import {
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanWork,
@@ -29,8 +31,11 @@ import { prepareKeyProjection } from "./prepare-fit-human-limb-key/prepareKeyPro
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
+import { prepareWritePreparedLimb } from "../prepared-track-sampling/prepareWritePreparedLimb";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { prepareHumanLimbTrackResult } from "./prepareHumanLimbTrackResult";
@@ -183,23 +188,172 @@ test("the first biased palm turn pivots about the off-axis contact", () => {
     AutoMovieCoreFilmTolerance.REFINEMENT);
 });
 
-test("only identical projections share a hold and a return to the entry", () => {
+test("only identical projections share a hold and a return to the entry", (): void => {
   const { body, pose, goal }: IScene = scene();
-  const project = prepareProjectHumanLimb(body, "leftArm");
+  const project: ReturnType<typeof prepareProjectHumanLimb> = prepareProjectHumanLimb(body, "leftArm");
   let solves: number = 0;
-  const read = prepareKeyProjection((...input: Parameters<typeof project>): IAutoMovieSeededChainFit => {
+  const read: typeof project = prepareKeyProjection((...input: Parameters<typeof project>): IAutoMovieSeededChainFit => {
     ++solves;
     return project(...input);
   });
-  const opening = read(pose, goal(0.15, 0.2), []);
-  const hold = read(pose, goal(0.25, 0.3), []);
+  const opening: IAutoMovieSeededChainFit = read(pose, goal(0.15, 0.2), []);
+  const hold: IAutoMovieSeededChainFit = read(pose, goal(0.25, 0.3), []);
+  for (let i: number = 0; i < 2; ++i) {
+    assert.equal(read(pose, goal(0.15, 0.2), []), opening);
+    assert.equal(read(pose, goal(0.25, 0.3), []), hold);
+  }
+  assert.equal(solves, 2);
   assert.equal(read({ ...pose }, goal(0.25, 0.3), []), hold);
   assert.equal(read(pose, goal(0.15, 0.2), []), opening);
   assert.equal(solves, 2);
-  const changed = goal(0.15, 0.2);
+  const changed: IHumanLimbKey["goal"] = goal(0.15, 0.2);
   read(pose, { ...changed, bend: { ...changed.bend, z: changed.bend.z + 0.01 } }, []);
   read(pose, goal(0.15, 0.2), ["right"]);
   assert.equal(solves, 4);
+});
+
+test("a preparation retains the opening and only the latest distinct endpoint", (): void => {
+  const { pose, goal }: IScene = scene();
+  const endpoints: Record<string, IHumanLimbKey["goal"]> = {
+    A: goal(0.15, 0.2), B: goal(0.25, 0.3), C: goal(0.18, 0.24),
+  };
+  function check(sequence: string, expected: string): void {
+    const calls: number[] = [];
+    const read: ReturnType<typeof prepareKeyProjection> = prepareKeyProjection(
+      (base: IAutoMoviePose, target: IAutoMovieHumanLimbGoal): IAutoMovieSeededChainFit => {
+        calls.push(target.point.y);
+        return { pose: base, seed: null };
+      },
+    );
+    for (const name of sequence)
+      read({ ...pose, joints: [...pose.joints] }, { ...endpoints[name]! }, []);
+    assert.deepEqual(calls, Array.from(expected, (name: string): number => endpoints[name]!.point.y));
+  }
+  check("A".repeat(64), "A");
+  check("AB".repeat(64), "AB");
+  check("ABBA", "AB");
+  check("ABCCA", "ABC");
+  check("ABCCAB", "ABCB");
+});
+
+test("a different pose, pole or placed side misses and live inputs always bypass", (): void => {
+  const { body, pose, goal }: IScene = scene();
+  const project: ReturnType<typeof prepareProjectHumanLimb> = prepareProjectHumanLimb(body, "leftArm", "key");
+  type Input = Parameters<typeof project>;
+  let calls: number = 0;
+  const read: typeof project = prepareKeyProjection((...args: Input): IAutoMovieSeededChainFit => {
+    ++calls;
+    return project(...args);
+  });
+  const a: IHumanLimbKey["goal"] = goal(0.15, 0.2);
+  const first: IAutoMovieSeededChainFit = read(pose, a, []);
+  assert.ok(first.seed !== null);
+  const changed: IAutoMoviePose = {
+    ...pose,
+    joints: [
+      ...pose.joints.filter((joint: IAutoMoviePose["joints"][number]): boolean => joint.bone !== "leftHand"),
+      body.projection.values("leftHand", 1, 0, 0),
+    ],
+  };
+  const family: IHumanLimbKey["goal"] = {
+    ...a,
+    family: { key: "choice", owner: {}, axes: [], at: (): typeof a => a },
+  };
+  function compare(args: Input, expected: number): void {
+    assert.deepEqual(read(...args), project(...args));
+    assert.equal(calls, expected);
+  }
+  compare([{ ...pose }, goal(0.15, 0.2), []], 1);
+  compare([changed, a, []], 2);
+  compare([pose, { ...a, bend: { ...a.bend, z: a.bend.z + 0.01 } }, []], 3);
+  compare([pose, a, ["right"]], 4);
+  const bypass: Input[] = [
+    [pose, a, [], undefined, { ...first.seed, tolerance: 0.01 }],
+    [pose, a, [], { x: 1, y: 1, z: 0 }],
+    [pose, family, []],
+  ];
+  for (const [index, args] of bypass.entries()) {
+    const direct: IAutoMovieSeededChainFit = project(...args);
+    assert.deepEqual(read(...args), direct);
+    assert.deepEqual(read(...args), direct);
+    assert.equal(calls, 6 + index * 2);
+  }
+  compare([pose, a, []], 10);
+  compare([pose, a, ["right"]], 10);
+});
+
+test("alternating fits retain the key clock, work reports and shuffled joint samples", (): void => {
+  const { body, keys }: IScene = scene();
+  const base: IHumanLimbTrackKeys = keys({});
+  const sequence: IHumanLimbKey[] = Array.from({ length: 6 }, (_: unknown, i: number): IHumanLimbKey => ({
+    ...base.keys[i % 2]!,
+    type: i === 2 || i === 3 ? "pass" : "stop",
+    time: i,
+  }));
+  const work: IAutoMovieMotionHumanWork[] = [];
+  const props: IHumanLimbTrackKeys = keys({
+    end: 5, keys: sequence,
+    work: (item: IAutoMovieMotionHumanWork): void => { work.push(item); },
+  });
+  const result: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(props);
+  const actual: IAutoMovieMotionHumanPreparedLimb = requireMotionValue(result);
+  assert.deepEqual(work, sequence.map((): IAutoMovieMotionHumanWork =>
+    ({ kind: "fit", operation: "fitHumanLimb", command: "test" })));
+  assert.deepEqual(actual.position.times, [0, 1, 2, 3, 4, 5]);
+  // A single pending key uses the projector directly. Fit each key in
+  // isolation before assembling the independent curve reference.
+  const reference: IHumanLimbKey[] = sequence.map((key: IHumanLimbKey, i: number): IHumanLimbKey => ({
+    ...key,
+    fitted: requireMotionValue(prepareFitHumanLimbKey(base, [key])(key, i)),
+  }));
+  const isolated: ReturnType<typeof prepareHumanLimbTrackResult> =
+    prepareHumanLimbTrackResult(keys({ end: 5, keys: reference }));
+  const expected: IAutoMovieMotionHumanPreparedLimb = requireMotionValue(isolated);
+  assert.deepEqual(result.warnings, isolated.warnings);
+  assert.deepEqual(actual, expected);
+  function sample(track: IAutoMovieMotionHumanPreparedLimb): (t: number) => IAutoMovieMotionHumanPosture {
+    const write: ReturnType<typeof prepareWritePreparedLimb> = prepareWritePreparedLimb(body, track);
+    return (t: number): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = {
+        root: { x: 0, y: body.measure.hipHeight, z: 0 },
+        yaw: 0, pitch: 0, roll: 0, joints: {}, limbs: {},
+      };
+      write(t, [], posture);
+      return posture;
+    };
+  }
+  const read: ReturnType<typeof sample> = sample(actual);
+  const control: ReturnType<typeof sample> = sample(expected);
+  const ordered: IAutoMovieMotionHumanPosture[] = Array.from(
+    { length: 11 }, (_: unknown, i: number): IAutoMovieMotionHumanPosture => control(i / 2),
+  );
+  for (const i of [10, 0, 7, 1, 9, 2, 5, 8, 4, 6, 3, 7, 0])
+    assert.deepEqual(read(i / 2), ordered[i]);
+  const last: IHumanLimbKey = sequence[5]!;
+  const declined: IAutoMovieMotionError = refusal(keys({
+    end: 5,
+    keys: [...sequence.slice(0, 5), {
+      ...last,
+      goal: { ...last.goal, reach: "exact", point: { ...last.goal.point, z: 10 } },
+    }],
+  }));
+  assert.equal(declined.axis, "keys[5].leftArm.point");
+  const warnings: IAutoMovieMotionError[] = [1, 4].map((time: number): IAutoMovieMotionError => ({
+    ...toHumanMotionError({
+      kind: "reach", axis: "goal", value: time,
+      reason: "the hand is at its limit", fix: "bring the goal closer",
+    }, time),
+    severity: "warning",
+  }));
+  const observed: ReturnType<typeof prepareHumanLimbTrackResult> =
+    prepareHumanLimbTrackResult(keys({
+      end: 5, keys: sequence,
+      positionResult: (): ReturnType<NonNullable<IHumanLimbTrackKeys["positionResult"]>> =>
+        ({ success: true, value: expected.position, warnings }),
+    }));
+  assert.equal(observed.success, true);
+  assert.deepEqual(observed.warnings?.map((warning: IAutoMovieMotionError): number | undefined =>
+    warning.location?.filmTime), [1, 4]);
 });
 
 test("fits each key once and places the hand through the literal goals", () => {

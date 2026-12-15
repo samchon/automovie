@@ -9,39 +9,40 @@ import { same } from "../../arm-trajectory/clearance/human-arm-seed/same";
  * separate admission, contact and continuation checks. Only the geometric
  * projection of identical inputs can be shared.
  *
- * The keys belong to a single preparation. Keep two results regardless of
- * the number of stations and retain neither in the playback curve.
+ * The immutable keys belong to one preparation. Retain the opening and
+ * the latest distinct problem. Returning to the opening must leave the
+ * other endpoint available for the next swing. Retain no trial workspace.
  */
 export function prepareKeyProjection(
   project: ReturnType<typeof prepareProjectHumanLimb>,
 ): ReturnType<typeof prepareProjectHumanLimb> {
   type Input = Parameters<typeof project>;
   interface IProjection {
-    input: Input;
+    pose: Input[0];
+    goal: Input[1];
+    placed: Input[2];
     fit: IAutoMovieSeededChainFit;
   }
   let opening: IProjection | undefined;
-  let preceding: IProjection | undefined;
+  let other: IProjection | undefined;
   return (...input: Input): IAutoMovieSeededChainFit => {
-    const [, goal, , rival, near] = input;
+    const [pose, goal, placed, rival, near]: Input = input;
     // Continuations choose a new pole. A family can depend on a mutable
     // choice owned by another arm. Neither is a fixed endpoint.
     if (near !== undefined || rival !== undefined || goal.family !== undefined)
       return project(...input);
     function matches(prior: IProjection): boolean {
-      const { point }: typeof goal = prior.input[1];
+      const { point }: typeof goal = prior.goal;
       return point.x === goal.point.x && point.y === goal.point.y &&
-        point.z === goal.point.z && same(goal, prior.input[1]) &&
-        same(input[2], prior.input[2]) && same(input[0], prior.input[0]);
+        point.z === goal.point.z && same(goal, prior.goal) &&
+        same(placed, prior.placed) && same(pose, prior.pose);
     }
-    if (preceding !== undefined && matches(preceding)) return preceding.fit;
-    if (opening !== undefined && preceding !== opening && matches(opening)) {
-      preceding = opening;
-      return opening.fit;
-    }
+    if (other !== undefined && matches(other)) return other.fit;
+    if (opening !== undefined && matches(opening)) return opening.fit;
     const fit: IAutoMovieSeededChainFit = project(...input);
-    preceding = { input, fit };
-    opening ??= preceding;
+    const projection: IProjection = { pose, goal, placed, fit };
+    if (opening === undefined) opening = projection;
+    else other = projection;
     return fit;
   };
 }
