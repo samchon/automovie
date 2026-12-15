@@ -723,16 +723,21 @@ export function prepareRenderContact(
           start <= existingEnd + MERGE_GAP_FLOATS &&
           end >= existing.start - MERGE_GAP_FLOATS
         ) {
+          let targetIndex: number = r;
           let mergedStart: number =
             start < existing.start ? start : existing.start;
           let mergedEnd: number = end > existingEnd ? end : existingEnd;
-          // Absorb any other range now overlapping or within MERGE_GAP_FLOATS
-          // so `updateRanges` remains strictly disjoint with zero duplicate
-          // `gl.bufferSubData` uploads when an intermediate vertex bridges two sites.
+          // Three.js `WebGLAttributes` already sorts and merges overlapping or
+          // adjacent (gap <= 1) ranges before `gl.bufferSubData`; scanning all
+          // `j !== targetIndex` here keeps the pending `updateRanges` array
+          // compact (<= MAX_CONTACT_RANGES) across `MERGE_GAP_FLOATS` gaps and
+          // collapses pre-existing mixed-origin overlaps (e.g. from
+          // `writeRestShapeGeometry`) touched by the active range.
           let absorbed: boolean = true;
           while (absorbed) {
             absorbed = false;
-            for (let j: number = ranges.length - 1; j > r; --j) {
+            for (let j: number = ranges.length - 1; j >= 0; --j) {
+              if (j === targetIndex) continue;
               const other: THREE.BufferAttribute["updateRanges"][number] =
                 ranges[j]!;
               const otherEnd: number = other.start + other.count;
@@ -743,12 +748,13 @@ export function prepareRenderContact(
                 if (other.start < mergedStart) mergedStart = other.start;
                 if (otherEnd > mergedEnd) mergedEnd = otherEnd;
                 ranges.splice(j, 1);
+                if (j < targetIndex) targetIndex -= 1;
                 absorbed = true;
               }
             }
           }
-          existing.start = mergedStart;
-          existing.count = mergedEnd - mergedStart;
+          ranges[targetIndex]!.start = mergedStart;
+          ranges[targetIndex]!.count = mergedEnd - mergedStart;
           return;
         }
       }

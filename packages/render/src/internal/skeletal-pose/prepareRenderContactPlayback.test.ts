@@ -552,6 +552,69 @@ describe("skeletal-pose playback optimizations", (): void => {
         bridged !== undefined,
         `expected single transitively bridged range covering [${expectedStart}, ${expectedEnd}), got ${JSON.stringify(after)}`,
       );
+
+      // Mixed-origin precondition: `writeRestShapeGeometry` can append two
+      // overlapping ranges `r0` and `r1` where `r0` lies > 192 floats away
+      // from every contact vertex (`region 0` AND `region 1`), while `r1`
+      // overlaps `r0` and touches `region 1`. When `mark()` hits `r = 1`,
+      // scanning `j < targetIndex` must absorb `r0` into the active merged range.
+      activeAttr.clearUpdateRanges();
+      instance.applyPose(deepFold);
+      const high: { readonly start: number; readonly count: number } =
+        measured[measured.length - 1]!;
+      const highEnd: number = high.start + high.count;
+      activeAttr.clearUpdateRanges();
+      let mixedStart: number;
+      let mixedEnd: number;
+      if (high.start >= 330) {
+        const r0Start: number = high.start - 330;
+        activeAttr.addUpdateRange(r0Start, 120);
+        activeAttr.addUpdateRange(high.start - 222, 228);
+        mixedStart = r0Start;
+        mixedEnd = Math.max(high.start + 6, highEnd);
+      } else {
+        assert.ok(highEnd + 330 <= totalFloats);
+        activeAttr.addUpdateRange(highEnd + 210, 120);
+        activeAttr.addUpdateRange(highEnd - 6, 228);
+        mixedStart = Math.min(high.start, highEnd - 6);
+        mixedEnd = highEnd + 330;
+      }
+      instance.applyPose(neutral);
+      const afterMixed: readonly {
+        readonly start: number;
+        readonly count: number;
+      }[] = activeAttr.updateRanges
+        .map(
+          (
+            r: THREE.BufferAttribute["updateRanges"][number],
+          ): { readonly start: number; readonly count: number } => ({
+            start: r.start,
+            count: r.count,
+          }),
+        )
+        .sort(
+          (
+            a: { readonly start: number; readonly count: number },
+            b: { readonly start: number; readonly count: number },
+          ): number => a.start - b.start,
+        );
+      for (let i: number = 0; i + 1 < afterMixed.length; ++i) {
+        assert.ok(
+          afterMixed[i]!.start + afterMixed[i]!.count + MERGE_GAP_FLOATS <
+            afterMixed[i + 1]!.start,
+          `surviving mixed-origin overlap or uncoalesced gap: ${JSON.stringify(afterMixed)}`,
+        );
+      }
+      const absorbedMixed:
+        | { readonly start: number; readonly count: number }
+        | undefined = afterMixed.find(
+        (r: { readonly start: number; readonly count: number }): boolean =>
+          r.start <= mixedStart && r.start + r.count >= mixedEnd,
+      );
+      assert.ok(
+        absorbedMixed !== undefined,
+        `expected earlier mixed-origin overlap to be absorbed into [${mixedStart}, ${mixedEnd}), got ${JSON.stringify(afterMixed)}`,
+      );
     } finally {
       instance.dispose();
       prepared.dispose(true);
