@@ -147,6 +147,29 @@ export function checkRenderCoverage(): string[] {
     coverage("groups", grouped, [mask, equality], [false, true]);
     plane.clearGroups();
 
+    // Reverse the alpha gradient while keeping the surface and lighting fixed.
+    // Three sizes each morph layer from its position attribute.
+    const gradient = plane.clone();
+    gradient.setAttribute("color", new THREE.Float32BufferAttribute([
+      1,1,1,0, 1,1,1,1, 1,1,1,0, 1,1,1,1,
+    ], 4));
+    gradient.morphAttributes.position = [gradient.getAttribute("position").clone()];
+    gradient.morphAttributes.color = [new THREE.Float32BufferAttribute([
+      1,1,1,1, 1,1,1,0, 1,1,1,1, 1,1,1,0,
+    ], 4)];
+    const painted = AutoMovieRenderMaterial.build({ ...definition, baseColorTexture: null, opacity: 1 });
+    painted.vertexColors = true;
+    const swatch = new THREE.Mesh(gradient, painted);
+    swatch.position.x = 8;
+    try {
+      coverage("vertex alpha", swatch, [painted], [false, true]);
+      swatch.morphTargetInfluences![0] = 1;
+      coverage("morphed vertex alpha", swatch, [painted], [true, false]);
+    } finally {
+      gradient.dispose();
+      painted.dispose();
+    }
+
     const model: IAutoMovieModel = {
       id: "posed", name: null, origin: "generated", asset: null, body: null, materials: [definition],
       parts: [{
@@ -173,7 +196,8 @@ export function checkRenderCoverage(): string[] {
     const prepared = AutoMovieRenderPreparedModel.prepare(model, () => texture);
     const instance = prepared.instantiate();
     try {
-      instance.model.object.position.x = 8;
+      const placement = { ...identity, translation: { x: 8, y: 0, z: 0 } };
+      instance.model.object.position.copy(placement.translation);
       const body = instance.model.parts.get("leaf") as PosedSkinnedMesh;
       const materials = [body.material].flat();
       // Pixel centres are -0.484375 and 0.515625 relative to the card.
@@ -189,7 +213,7 @@ export function checkRenderCoverage(): string[] {
       coverage("posed sparse", instance.model.object, materials, [false, true]);
       body.morphTargetInfluences![0] = 0;
       spine.position.x = 0;
-      instance.applyPose({ skeleton: "rig", root: null, joints: [
+      instance.applyPose({ skeleton: "rig", root: placement, joints: [
         { bone: "spine", flexion: 3, twist: 0, abduction: 0 },
       ] });
       body.morphTargetInfluences![1] = 1;

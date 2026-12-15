@@ -34,6 +34,10 @@ When a material returns from revision B to cached A, [Three keeps the table inst
 
 ## Verification
 
+On [83e98ebbdf](https://github.com/samchon/automovie/actions/runs/49460209233/job/152255114646), both samples missed the rotated card in all five passes. Applying a null root reset its x coordinate from 8 m to zero. The rotation case now carries the same placement into the pose.
+
+The RGBA case reverses a vertex alpha gradient across the cutoff while leaving positions unchanged. The [Three.js physical shader](https://github.com/mrdoob/three.js/blob/7817146e973c0c02deb8f854665f920e9d36a277/src/renderers/shaders/ShaderLib/meshphysical.glsl.js#L27-L31) initializes instance weights before applying the color morph. The normal, depth and distance shaders reuse that chunk so the GPU reads the same alpha in every pass. Check both gradient directions and the rotation in the next browser run.
+
 The [coverage scenario](../../test/src/internal/coverage/checkRenderCoverage.ts) samples x = −0.484375 and 0.515625 m relative to a card whose opaque half spans [0, 1] m. The second bank of four influences carries half of a −1.5 m translation, swapping which sample is covered. A +0.75 m sparse morph restores the original coverage. A separate formation transform swaps the samples again on an instanced card. Check each state in the color and normal passes and on directional, spot and point shadow receivers.
 
 For revisions A, B and A again, use distinct uniform names and change A's value before returning. Check the last pixel and program count. Compare a borrowed palette clone with the original glass on both sides of a zero-to-positive thickness step. Model a device clamp in the light unit test and count disposals before and after a size change. The new cases have not run.

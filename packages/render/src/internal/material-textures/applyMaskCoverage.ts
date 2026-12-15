@@ -11,7 +11,11 @@ export function applyMaskCoverage(
 ): void {
   shader.vertexShader = shader.vertexShader
     .replace("#include <uv_pars_vertex>", "#include <uv_pars_vertex>\n#include <color_pars_vertex>")
-    .replace("#include <uv_vertex>", "#include <uv_vertex>\n#include <color_vertex>");
+    .replace("#include <uv_vertex>", "#include <uv_vertex>\n#include <color_vertex>")
+    .replace(
+      "#include <morphinstance_vertex>",
+      "#include <morphinstance_vertex>\n#include <morphcolor_vertex>",
+    );
   shader.fragmentShader = shader.fragmentShader.replace(
     "#include <uv_pars_fragment>",
     [
