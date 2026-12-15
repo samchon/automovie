@@ -15,6 +15,7 @@ import { AutoMovieCoreHumanoidLegChains } from "../../motion/AutoMovieCoreHumano
 import { AutoMovieCoreMotionPlanting } from "../../motion/AutoMovieCoreMotionPlanting";
 import { AutoMovieCoreSpace } from "../../space/AutoMovieCoreSpace";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import type { ContactReaderLifetime } from "./ContactReaderLifetime";
 import { DEFAULT_CONTACT_TOLERANCE } from "./DEFAULT_CONTACT_TOLERANCE";
 import type { IAutoMovieContactWindow } from "./IAutoMovieContactWindow";
 import type { IContactEffector } from "./IContactEffector";
@@ -40,6 +41,7 @@ export function retargetingPreparePreserveRetargetContacts(
     IAutoMoviePreserveRetargetContacts.IProps,
     "sourceMotion" | "retargeted"
   >,
+  lifetime: ContactReaderLifetime = "rig",
 ): (
   clip: Pick<
     IAutoMoviePreserveRetargetContacts.IProps,
@@ -117,6 +119,7 @@ export function retargetingPreparePreserveRetargetContacts(
           props.sourceRestFrames,
           requested,
         ),
+      lifetime,
     );
   const correctFrame: ReturnType<typeof prepareCorrectFrame> =
     prepareCorrectFrame({

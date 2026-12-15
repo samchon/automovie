@@ -2,6 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
+  IAutoMovieBone,
   IAutoMovieConstraintViolation,
   IAutoMovieJointPose,
   IAutoMovieKeyframe,
@@ -11,6 +12,7 @@ import type {
   IAutoMovieRetargetHandContact,
   IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import {
@@ -46,6 +48,39 @@ describe("AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts", (): v
   };
   const source: IAutoMovieSkeleton = createRetargetContactRig("source-rig", 1);
   const target: IAutoMovieSkeleton = createRetargetContactRig("target-rig", 0.75);
+  test("ordinary retargeting skips source hand bindings between authored keys", (): void => {
+    function sourceReads(hands: IAutoMovieRetargetHandContact[]): number {
+      let reads: number = 0;
+      const counted: IAutoMovieSkeleton = {
+        ...source,
+        bones: source.bones.map((bone: IAutoMovieBone): IAutoMovieBone =>
+          bone.bone !== "leftHand" ? bone : {
+            ...bone,
+            get rest(): IAutoMovieTransform {
+              ++reads;
+              return bone.rest;
+            },
+          },
+        ),
+      };
+      const result: ReturnType<typeof AutoMovieCoreMotionRetargeting.retargetHumanoidMotion> =
+        AutoMovieCoreMotionRetargeting.retargetHumanoidMotion({
+          source: counted,
+          target: createRetargetContactRig("target-rig", 1),
+          motion: motion(0, [0, 0.25, 0.5, 0.75, 1]),
+          contacts: { hands },
+        });
+      assert.ok(result.success);
+      return reads;
+    }
+    // Admission and characterization read the same rest data in every case.
+    const baseline: number = sourceReads([]);
+    assert.equal(sourceReads([{ ...left, start: 0.3, end: 0.4 }]), baseline);
+    const one: number = sourceReads([{ ...left, end: 0.5 }]);
+    assert.ok(one > baseline);
+    assert.equal(sourceReads([left, { ...left, start: 0, end: 0 }]), one);
+  });
+
   const fixed: Omit<IAutoMoviePreserveRetargetContacts.IProps, "sourceMotion" | "retargeted" | "collector" | "contacts"> = {
     source, target, sourceFloor: 0, rootScale: 1,
     sourceJointAxes: {}, sourceRestFrames: {}, targetJointAxes: {}, targetRestFrames: {},

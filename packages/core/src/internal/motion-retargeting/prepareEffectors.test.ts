@@ -64,6 +64,19 @@ describe("prepareEffectors", () => {
     assert.deepEqual(prepared, [[], ["leftHand"]]);
     const gap: IAutoMovieContactWindow = { ...left, window: { start: 0.3, end: 0.4 } };
     assert.deepEqual(present(prepareContactSources([gap], bind)(frames)), []);
+    prepared.length = 0;
+    const oneClip: ReturnType<typeof prepareContactSources> =
+      prepareContactSources([gap], bind, "clip");
+    assert.equal(prepared.length, 0);
+    assert.deepEqual(present(oneClip(frames)), []);
+    assert.deepEqual(prepared, [[]]);
+    prepared.length = 0;
+    assert.deepEqual(present(prepareContactSources([left], bind, "clip")(frames)), [2]);
+    assert.deepEqual(prepared, [[], ["leftHand"]]);
+    prepared.length = 0;
+    const whole: IAutoMovieContactWindow = { ...left, window: { start: 0, end: 1 } };
+    assert.deepEqual(present(prepareContactSources([whole], bind, "clip")(frames)), denseIndices);
+    assert.deepEqual(prepared, [["leftHand"]]);
   });
 
   test("keeps each rig and window binding independent of later edits to its inputs", (): void => {
