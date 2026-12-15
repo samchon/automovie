@@ -15,11 +15,9 @@ import { AutoMovieRenderInspectionCamera, AutoMovieRenderInspectionRequest, type
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import {
-  AutoMovieArchetypeEnvironment,
-  AutoMovieArchetypeEnvironmentFurnishing,
-  AutoMovieArchetypeStorage,
-} from "../index";
+import { AutoMovieArchetypeStorage } from "../furniture/AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 
 type Views = Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>>;
