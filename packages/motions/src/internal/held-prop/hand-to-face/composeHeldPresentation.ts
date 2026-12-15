@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
+import { mapPreparedHumanPlan } from "../../action-preparation/mapPreparedHumanPlan";
 import type { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import type { planHumanHeldSupport } from "../planHumanHeldSupport";
@@ -50,7 +51,7 @@ export function composeHeldPresentation(
   warnings.push(...(supported.warnings ?? []));
   if (!supported.success) return {
     ...supported,
-    value: { ...leading.value, events: [] },
+    value: preview(leading.value),
     ...(warnings.length === 0 ? {} : { warnings }),
   };
   if (bound !== undefined) {
@@ -60,4 +61,14 @@ export function composeHeldPresentation(
     if (retained.success || !retryablePresentation(retained.errors)) return retained;
   }
   return finish([...primitives, ...supported.value], warnings);
+}
+
+/** The deferred lead places its original plan, so strip its events again after placement. */
+function preview(plan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+  const { contact: _contact, prepare, ...lead } = plan;
+  return {
+    ...lead,
+    events: [],
+    ...(prepare === undefined ? {} : { prepare: () => mapPreparedHumanPlan(plan, preview) }),
+  };
 }

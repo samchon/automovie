@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { readPreparedHumanPlan } from "../../action-preparation/readPreparedHumanPlan";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -42,9 +43,11 @@ test.each(["fixed", "tracked", "reach", "rule", "parameter", "support"] as const
     let binds: number = 0;
     let fits: number = 0;
     let placements: number = 0;
+    let leadPlacements: number = 0;
     const lead: IAutoMovieMotionHumanPrimitive = {
       start: 0, end: 1, channels: ["leftArm"],
       write: () => assert.fail("the raw lead must never play"),
+      ready: () => assert.fail("placement must use the bound writer"),
       armPlan: {
         carry, member: 0, group: { nextMember: () => 1 },
         stage: {
@@ -59,12 +62,18 @@ test.each(["fixed", "tracked", "reach", "rule", "parameter", "support"] as const
           },
           bind: (play) => {
             ++binds;
-            return {
+            const bound: IAutoMovieMotionHumanPrimitive = {
               start: 0, end: 1, channels: ["leftArm"],
               write: (posture, t) => ({
                 ...posture, joints: { ...posture.joints, leftLowerArm: play(t).lower },
               }),
             };
+            if (mode === "support")
+              bound.ready = () => {
+                ++leadPlacements;
+                return { success: true, value: bound, warnings: [warning("leadPlaced")] };
+              };
+            return bound;
           },
         },
       },
@@ -86,6 +95,7 @@ test.each(["fixed", "tracked", "reach", "rule", "parameter", "support"] as const
       { base, clock, primitives: [lead] }, "left", [warning("entry")],
       (admitted) => {
         ++fits;
+        assert.deepEqual(admitted.events, clock.events());
         assert.equal(admitted.posture(0.5).joints.leftLowerArm?.[0], 10);
         const warnings = [warning("support")];
         return mode === "support"
@@ -113,6 +123,17 @@ test.each(["fixed", "tracked", "reach", "rule", "parameter", "support"] as const
       assert.ok(!result.success);
       assert.deepEqual(result.errors, [error]);
       assert.deepEqual(result.value?.events, []);
+      if (mode === "support") {
+        const placed = placeHumanActionResult(result, { settled: true });
+        assert.equal(leadPlacements, 1);
+        assert.ok(!placed.success && placed.value !== null);
+        assert.deepEqual(placed.errors, [error]);
+        assert.deepEqual(placed.warnings?.map(({ axis }) => axis), [
+          "entry", "solve1", "support", "leadPlaced",
+        ]);
+        assert.deepEqual(placed.value.events, []);
+        assert.equal(placed.value.posture(0.5).joints.leftLowerArm?.[0], 10);
+      }
     } else {
       assert.ok(result.success);
       for (const t of [0.75, 0.25, 0.75])

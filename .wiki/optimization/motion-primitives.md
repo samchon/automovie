@@ -6,6 +6,8 @@ Pass the selected effectors, attachment frames and digit bones into posture reso
 
 The planted refit runs after the digit fit. A hand riding a planted foot can therefore depend on the index finger carrying the foot. Collect every planted carrier across keyed postures with digit goals before selecting digits. This keeps the parent frames used in [ozz-animation LocalToModelJob at 744eb9d](https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d/src/animation/runtime/local_to_model_job.cc#L95-L98) and the extra attachment frames needed here. The union can include a carrier used at only one key. The regression counts target reads for both the required index and an independent middle finger.
 
+The carrier regression also resolves every digit and explicitly refits both plants after projection. It checks that this changes the hand frame relative to the foot and compares the selected track at both keys against that final frame. Counting digit reads alone missed an omitted refit. The comparison awaits batch execution.
+
 ## Preparation profile
 
 Start with preparation. It accounted for 92.8% of the three timed stages across 865 completed cases in the [motion profile](https://github.com/samchon/automovie/actions/runs/49431912258/artifacts/16828994555). The PR head was `70e51b568f`. The artifact records merge revision `e4559efd5d`.

@@ -6,6 +6,9 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareReadHumanGoalLimb } from "../action-preparation/prepareReadHumanGoalLimb";
+import { prepareRefitHumanPosture } from "../body-kinematics/prepareRefitHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareSelectHumanPostureGoals } from "../body-kinematics/prepareSelectHumanPostureGoals";
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
@@ -55,6 +58,23 @@ test("a planted carrier reads its own fingertip target before refitting the requ
   assert.ok(tracks[0]?.type === "limb" && tracks[0].limb === "leftArm");
   assert.equal(index, 2);
   assert.equal(middle, 0);
+
+  // Both goals are plants. Refit them on the full pose after fitting every digit.
+  const resolved = prepareResolveHumanPosture(body)(posture, { base: context.entry.pose });
+  const clamped = body.projection(resolved.pose);
+  const planted = prepareRefitHumanPosture(body)(clamped, posture.limbs, {});
+  const read = prepareReadHumanGoalLimb(context, "leftArm", "rightFoot");
+  const before = read(clamped);
+  const expected = read(planted.pose);
+  assert.ok(!vclose(before.position, expected.position, 1e-12) ||
+    !qclose(before.rotation, expected.rotation, 1e-12));
+  assert.equal(tracks[0].on, "rightFoot");
+  const sample = prepareReadPreparedLimbFrame(tracks[0]);
+  for (const time of [0, 1]) {
+    const actual = sample(time);
+    assert.ok(vclose(actual.position, expected.position, 1e-12));
+    assert.ok(qclose(actual.rotation, expected.rotation, 1e-12));
+  }
 });
 
 test("a prescribed hand skips the opposite plant in both fits", async () => {
