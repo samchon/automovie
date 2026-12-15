@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+
 /**
  * Explicit shadow-map resolution, bias and clip controls for supported punctual
  * sources.
@@ -27,4 +29,28 @@ export interface IAutoMovieLightShadow {
 
   /** Shadow-camera far distance, greater than `near`. */
   far: number;
+
+  /** Optional fixed coverage for a shadow-casting directional light. */
+  directional?: IAutoMovieLightShadow.IDirectional;
+}
+
+/** Orthographic shadow camera placement. */
+export namespace IAutoMovieLightShadow {
+  /**
+   * The camera looks along the source's local negative Z. Right is forward
+   * cross world +Y. At vertical aim the renderer uses world +X for right.
+   * The four image-plane limits are signed metres relative to the anchor.
+   */
+  export interface IDirectional {
+    /** World-space camera origin in metres, independent of the viewer. */
+    anchor: IAutoMovieVector3;
+    /** Minimum horizontal coordinate. */
+    left: number;
+    /** Maximum horizontal coordinate, strictly greater than left. */
+    right: number;
+    /** Minimum vertical coordinate. */
+    bottom: number;
+    /** Maximum vertical coordinate, strictly greater than bottom. */
+    top: number;
+  }
 }

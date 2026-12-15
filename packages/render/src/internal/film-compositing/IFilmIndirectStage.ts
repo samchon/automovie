@@ -60,8 +60,8 @@ export interface IFilmIndirectStage {
   /**
    * Cached view-space normal materials patched for formation cycles,
    * dual-quaternion or eight-slot skinning, and CSR sparse morph targets,
-   * keyed by cycle and vertex-deformation mode so the occlusion prepass avoids
-   * per-frame shader recompilation.
+   * keyed by cycle, deformation mode and mask identity. The prepass keeps
+   * only the variants used by its latest scene.
    */
   readonly normalVariants: Map<
     IAutoMovieRenderFormationCycle | null,

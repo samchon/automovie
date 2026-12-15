@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieCameraClearanceEnvelope,
   IAutoMovieLight,
+  IAutoMovieLightShadow,
   IAutoMovieStageLight,
   IAutoMovieStageLightLegacyDirectional,
 } from "@automovie/interface";
@@ -134,6 +135,36 @@ describe("AutoMovieCoreStaging.validateCameraClearanceEnvelope", (): void => {
 });
 
 describe("AutoMovieCoreStaging.validateLightPlacementShape", (): void => {
+  test("admits finite ordered orthographic bounds only for casting directional lights", (): void => {
+    const directional: IAutoMovieLightShadow.IDirectional = {
+      anchor: { x: 8, y: 0, z: 0 }, left: -2, right: 2, bottom: -1, top: 3,
+    };
+    const shadow: IAutoMovieLightShadow = {
+      mapSize: 512, near: 0.1, far: 12, bias: 0, normalBias: 0, directional,
+    };
+    const lamp: IAutoMovieStageLightLegacyDirectional = {
+      node: "sun", direction: { x: 0, y: 0, z: -1 }, intensity: 1,
+      castShadow: true, shadow,
+    };
+    function paths(input: IAutoMovieStageLight.IInput): string[] {
+      const out: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+      AutoMovieCoreStaging.validateLightPlacementShape(input, "$light", out);
+      return out.items.map(({ path }) => path);
+    }
+    assert.deepEqual(paths(lamp), []);
+    assert.deepEqual(paths({ ...lamp, type: "directional" }), []);
+    assert.ok(paths({ ...lamp, castShadow: false }).includes("$light.shadow.directional"));
+    assert.ok(paths({ ...lamp, type: "spot", position: directional.anchor }).includes("$light.shadow.directional"));
+    assert.ok(paths({ node: "bulb", type: "point", position: directional.anchor,
+      intensity: 1, castShadow: true, shadow }).includes("$light.shadow.directional"));
+    for (const patch of [
+      { left: 2 }, { right: -3 }, { top: -1 }, { bottom: 4 },
+      { right: Infinity }, { left: NaN }, { anchor: { x: 1, y: NaN, z: 0 } },
+    ])
+      assert.ok(paths({ ...lamp, shadow: { ...shadow, directional: { ...directional, ...patch } } })
+        .some((path: string): boolean => path.startsWith("$light.shadow.directional.")));
+  });
+
   /**
    * A staged light accepts geometry only for fields its kind can act on.
    *

@@ -57,6 +57,6 @@ export function buildLight(light: IAutoMovieLight): THREE.Light {
       ? new THREE.DirectionalLight()
       : new THREE.SpotLight();
   applySceneLightState(built, light);
-  applyLightShadow(built, light);
+  if (light.type === "spot") applyLightShadow(built, light);
   return aimLight(built);
 }

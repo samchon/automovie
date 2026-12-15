@@ -10,6 +10,12 @@ export interface IAutoMovieRenderMaterialShaderPatch {
   key: string;
 
   /**
+   * Change this token when the source or defines change under the same key.
+   * Keep it stable for uniform updates. Omission and an empty token differ.
+   */
+  revision?: string;
+
+  /**
    * Edits the program's source and uniforms in registration order. A thrown
    * error stops subsequent operations without rolling back prior edits.
    */

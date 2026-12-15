@@ -52,7 +52,11 @@ export namespace AutoMovieRenderMaterial {
     return buildRenderMaterial(material, resolveTexture);
   }
 
-  /** Register a material shader patch in stable key order. */
+  /**
+   * Append a patch, moving any matching key to the end. Replacing a patch
+   * rebinds its uniforms. Change its revision whenever the generated shader
+   * changes. For animation, update the existing uniform cells in place.
+   */
   export function addShaderPatch(
     material: THREE.Material,
     patch: IAutoMovieRenderMaterialShaderPatch,

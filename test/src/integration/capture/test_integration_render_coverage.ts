@@ -1,0 +1,30 @@
+import { build } from "esbuild";
+import assert from "node:assert/strict";
+import * as path from "node:path";
+import { chromium, type Browser, type Page } from "playwright";
+
+/** Compare WebGL2 fragment coverage and transmission on the same software GPU. */
+export async function test_integration_render_coverage(): Promise<void> {
+  const content: string = (await build({
+    entryPoints: [path.resolve(__dirname, "../../internal/coverage/checkRenderCoverage.ts")],
+    platform: "browser",
+    format: "iife",
+    globalName: "Coverage",
+    bundle: true,
+    write: false,
+    define: { "process.env.NODE_ENV": '"production"' },
+  })).outputFiles[0]!.text;
+  const browser: Browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+  try {
+    const page: Page = await browser.newPage();
+    const errors: string[] = [];
+    page.on("console", (message): void => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await page.addScriptTag({ content });
+    const differences: string[] = await page.evaluate("Coverage.checkRenderCoverage()");
+    assert.deepEqual([...errors, ...differences], []);
+  } finally {
+    await browser.close();
+  }
+}

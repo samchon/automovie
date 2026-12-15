@@ -58,6 +58,52 @@ function createFakeRenderer(
 }
 
 describe("occludeFilmIndirectStage", (): void => {
+  test("retains group visibility and independently restores borrowed mask maps after a failed draw", (): void => {
+    const stage = createFilmIndirectStage();
+    const a = new THREE.MeshStandardMaterial({ alphaTest: 0.5, opacity: 0.75, map: new THREE.Texture() });
+    const b = new THREE.MeshStandardMaterial({ alphaTest: 0.25, opacity: 0.25 });
+    const hidden = new THREE.MeshStandardMaterial({ visible: false });
+    const materials = [a, b, hidden];
+    const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(), materials);
+    const scene = new THREE.Scene();
+    scene.add(mesh);
+    const backdrop = new THREE.Color(0x112233);
+    scene.background = backdrop;
+    scene.overrideMaterial = a;
+    const target = new THREE.WebGLRenderTarget();
+    const renderer = createFakeRenderer((): void => {
+      assert.ok(Array.isArray(mesh.material));
+      const first = mesh.material[0]!;
+      assert.ok(first instanceof THREE.MeshNormalMaterial);
+      assert.notEqual(first, mesh.material[1]);
+      assert.equal(first.opacity, 0.75);
+      assert.equal(first.alphaTest, 0.5);
+      assert.equal(mesh.material[1]!.opacity, 0.25);
+      assert.equal(mesh.material[2]!.visible, false);
+      assert.equal(Reflect.get(first, "map"), a.map);
+      const source = compileMaterialShaderSource(first, THREE.ShaderLib.normal);
+      assert.ok(source.fragmentShader.includes("#include <alphatest_fragment>"));
+      throw new Error("interrupt");
+    });
+    renderer.setRenderTarget(target);
+    renderer.autoClear = false;
+    try {
+      assert.throws(() => occludeFilmIndirectStage(stage, renderer, scene, new THREE.PerspectiveCamera(),
+        OCCLUSION, { width: 16, height: 16, sample: 0 }), /interrupt/);
+      assert.equal(scene.background, backdrop);
+      assert.equal(renderer.getRenderTarget(), target);
+      assert.equal(renderer.autoClear, false);
+      assert.equal(scene.overrideMaterial, a);
+      assert.equal(mesh.material, materials);
+    } finally {
+      disposeFilmIndirectStage(stage);
+      target.dispose();
+      mesh.geometry.dispose();
+      a.map?.dispose();
+      for (const material of materials) material.dispose();
+    }
+  });
+
   test("uses stage.normal overrideMaterial on plain scenes and swaps cached vertex-matched normal variants for sparse-morphed 8-slot DQ skins", (): void => {
     const stage: IFilmIndirectStage = createFilmIndirectStage();
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 10);
@@ -162,7 +208,7 @@ describe("occludeFilmIndirectStage", (): void => {
       });
 
       assert.equal(observedOverride, null);
-      assert.strictEqual(observedPlainMaterial, stage.normal);
+      assert.deepStrictEqual(observedPlainMaterial, [stage.normal, stage.normal]);
       assert.equal(observedBodyMaterials.length, 2);
       // Cached variant is reused across consecutive frames without reallocating.
       assert.strictEqual(observedBodyMaterials[0], observedBodyMaterials[1]);

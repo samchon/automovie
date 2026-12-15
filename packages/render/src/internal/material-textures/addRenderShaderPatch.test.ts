@@ -11,6 +11,45 @@ function patch(key: string): IAutoMovieRenderMaterialShaderPatch {
 }
 
 describe("addRenderShaderPatch", (): void => {
+  test("encodes ordered keys and revisions without aliasing Three parameters", (): void => {
+    const seen: Set<string> = new Set();
+    for (const sequence of [
+      [patch("a+b")], [patch("a"), patch("b")], [patch("b"), patch("a")],
+      [patch("")], [patch("%")], [patch("%002b")], [patch("+")],
+      [patch("a,b")], [patch("💧")], [patch("\uD800")], [patch("a:b")],
+      [{ ...patch("a"), revision: "b" }], [{ ...patch("a"), revision: "" }], [patch("a")],
+    ]) {
+      const material = new THREE.MeshBasicMaterial();
+      for (const one of sequence) addRenderShaderPatch(material, one);
+      const key: string = material.customProgramCacheKey();
+      assert.ok(key.length > 0 && !key.includes(",") && !seen.has(key), key);
+      seen.add(key);
+      material.dispose();
+    }
+  });
+
+  test("rebinds cached uniforms and invalidates changed sources", (): void => {
+    const material = new THREE.MeshBasicMaterial();
+    function register(value: number, revision: string): void {
+      addRenderShaderPatch(material, {
+        key: "amount", revision,
+        apply(shader): void { shader.uniforms.amount = { value }; },
+      });
+    }
+    register(1, "one");
+    const first: string = material.customProgramCacheKey();
+    const shader = { uniforms: {}, vertexShader: "", fragmentShader: "" } as THREE.WebGLProgramParametersWithUniforms;
+    material.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+    const version: number = material.version;
+    register(2, "one");
+    assert.equal(material.customProgramCacheKey(), first);
+    assert.equal(shader.uniforms.amount!.value, 2);
+    register(3, "two");
+    assert.notEqual(material.customProgramCacheKey(), first);
+    assert.ok(material.version > version);
+    material.dispose();
+  });
+
   test("appends patches in order and keys the program by their keys", (): void => {
     const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial();
     const wear: IAutoMovieRenderMaterialShaderPatch = patch("wear");

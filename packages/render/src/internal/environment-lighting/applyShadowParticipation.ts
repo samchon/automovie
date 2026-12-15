@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { SPACE_GROUP_NAME } from "../scene-assembly/SPACE_GROUP_NAME";
 import { isMesh } from "../three-kinds/isMesh";
+import { bindShadowMask } from "./bindShadowMask";
 
 /**
  * Say which objects cast a shadow and which receive one.
@@ -69,6 +70,9 @@ export function applyShadowParticipation(root: THREE.Object3D): void {
       .flat()
       .some((entry: THREE.Material): boolean => entry.transparent);
     object.castShadow = !patch && !blended;
+    if (object.castShadow && [material].flat().some(
+      (entry: THREE.Material): boolean => entry.alphaTest > 0,
+    )) bindShadowMask(object);
     object.receiveShadow = !patch;
   });
 }

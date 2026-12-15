@@ -43,6 +43,8 @@ export function occludeFilmIndirectStage(
   );
   const background: THREE.Scene["background"] = scene.background;
   const override: THREE.Material | null = scene.overrideMaterial;
+  const priorTarget: THREE.WebGLRenderTarget | null = renderer.getRenderTarget();
+  const priorClear: boolean = renderer.autoClear;
 
   // Display overlays state no scene light and are drawn after the response,
   // so they occlude nothing.
@@ -53,9 +55,8 @@ export function occludeFilmIndirectStage(
     for (const object of overlays.keys()) object.layers.mask = 0;
     scene.background = null;
     const meshes: THREE.Mesh[] = collectSceneMeshes(scene);
-    const patched: (THREE.MeshNormalMaterial | null)[] = new Array<
-      THREE.MeshNormalMaterial | null
-    >(meshes.length);
+    const patched: (THREE.Material | THREE.Material[])[] = [];
+    const live: Set<THREE.MeshNormalMaterial> = new Set();
     let needsPerMeshOverride: boolean = false;
     for (let i: number = 0; i < meshes.length; ++i) {
       const mesh: THREE.Mesh = meshes[i]!;
@@ -64,25 +65,38 @@ export function occludeFilmIndirectStage(
       const dual: boolean = readDualQuaternionSkinning(mesh);
       const eight: boolean = readEightSlotSkinning(mesh);
       const sparse: boolean = readSparseMorphMesh(mesh);
-      if (cycle !== null || dual || eight || sparse) {
-        needsPerMeshOverride = true;
-        patched[i] = resolveFilmOcclusionMaterial(
-          stage,
-          cycle,
-          dual,
-          eight,
-          sparse,
+      function project(source: THREE.Material): THREE.Material {
+        if (!source.visible) return source;
+        const normal: THREE.MeshNormalMaterial = resolveFilmOcclusionMaterial(
+          stage, cycle, dual, eight, sparse, source,
         );
-      } else {
-        patched[i] = null;
+        if (normal !== stage.normal) {
+          live.add(normal);
+          needsPerMeshOverride = true;
+        }
+        return normal;
       }
+      const source: THREE.Material | THREE.Material[] = mesh.material;
+      if (Array.isArray(source)) {
+        patched.push(source.map(project));
+      } else patched.push(project(source));
+    }
+    // A stage can outlive its scenes. Drop the maps and cycle references of
+    // retired variants without disposing borrowed source textures.
+    for (const [cycle, modes] of stage.normalVariants) {
+      for (const [key, variant] of modes)
+        if (!live.has(variant)) {
+          modes.delete(key);
+          variant.dispose();
+        }
+      if (modes.size === 0) stage.normalVariants.delete(cycle);
     }
     if (needsPerMeshOverride) {
       scene.overrideMaterial = null;
       for (let i: number = 0; i < meshes.length; ++i) {
         const mesh: THREE.Mesh = meshes[i]!;
         swaps.push({ mesh, material: mesh.material });
-        mesh.material = patched[i] ?? stage.normal;
+        mesh.material = patched[i]!;
       }
     } else {
       scene.overrideMaterial = stage.normal;
@@ -121,5 +135,7 @@ export function occludeFilmIndirectStage(
     for (const [object, mask] of overlays) object.layers.mask = mask;
     scene.overrideMaterial = override;
     scene.background = background;
+    renderer.setRenderTarget(priorTarget);
+    renderer.autoClear = priorClear;
   }
 }

@@ -14,6 +14,7 @@ import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalSh
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
 import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";
 import { AUTHORED_BLEND } from "./AUTHORED_BLEND";
+import { applyVolumeAttenuation } from "./applyVolumeAttenuation";
 import { resolveMaterialTexture } from "./resolveMaterialTexture";
 
 /** Build one owned Three physical material for a canonical material record. */
@@ -39,7 +40,7 @@ export function buildRenderMaterial(
           transparent: alphaMode === "blend",
           depthWrite: alphaMode !== "blend",
           opacity: material.opacity,
-          // Three's shadow materials copy alpha tests and maps, but do not copy opacity.
+          // A fully transparent blend contributes no coverage to guide passes.
           visible: !(
             alphaMode === "blend" &&
             material.opacity === 0 &&
@@ -63,6 +64,8 @@ export function buildRenderMaterial(
         }),
       );
       if (alphaMode === "blend") std.userData[AUTHORED_BLEND] = true;
+      if (material.volumeAttenuation !== undefined)
+        applyVolumeAttenuation(std, material.volumeAttenuation);
       if (material.sheen !== undefined)
         std.sheenColor.setRGB(
           material.sheen.color.r,

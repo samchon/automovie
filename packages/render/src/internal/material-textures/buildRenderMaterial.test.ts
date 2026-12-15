@@ -58,6 +58,33 @@ describe("buildRenderMaterial", (): void => {
     }
   });
 
+  test("keeps linear volume tint independent of the base color and geometry maps", (): void => {
+    const plain = buildRenderMaterial(material);
+    const glass = buildRenderMaterial({
+      ...material, transmission: 1, thickness: 0.04, thicknessTexture: "depth",
+      volumeAttenuation: { color: { r: 0, g: 0.25, b: 1, a: null, hex: null }, distance: 0.02 },
+    }, (entry: IAutoMovieTextureReference) => entry.asset === "depth" ? new THREE.Texture() : undefined);
+    const clone = glass.clone();
+    try {
+      assert.equal(plain.attenuationDistance, Infinity);
+      assert.deepEqual(plain.attenuationColor.toArray(), [1, 1, 1]);
+      assert.deepEqual(glass.attenuationColor.toArray(), [0, 0.25, 1]);
+      assert.equal(glass.attenuationDistance, 0.02);
+      assert.equal(glass.thicknessMap?.colorSpace, THREE.NoColorSpace);
+      assert.ok(glass.color.equals(plain.color));
+      clone.attenuationColor.setRGB(1, 1, 1);
+      assert.equal(glass.attenuationColor.r, 0);
+      const compiled = compileMaterialShaderSource(glass);
+      assert.ok(compiled.fragmentShader.includes("transmissionDistance == 0.0"));
+      assert.ok(compiled.fragmentShader.includes("return mix( transmittance, vec3( 0.0 ), blocked )"));
+    } finally {
+      clone.dispose();
+      glass.thicknessMap?.dispose();
+      glass.dispose();
+      plain.dispose();
+    }
+  });
+
   test("binds no texture map without a resolver", (): void => {
     const rendered: THREE.MeshPhysicalMaterial = buildRenderMaterial(material);
     try {
