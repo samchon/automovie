@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -371,8 +372,21 @@ export function prepareHumanGraspSearch(
           admits === undefined || orderedAdmission !== undefined
             ? pairs
             : pairs.filter(({ turn, tilt }) => admits(goal(turn, tilt)));
-        for (const { turn, tilt } of taken.length === 0 ? pairs : taken)
-          yield graspPlacement(turn, tilt, goal(turn, tilt));
+        for (const { turn, tilt } of taken.length === 0 ? pairs : taken) {
+          const wrist: IAutoMovieMotionHumanHand.IWrist = goal(turn, tilt);
+          if (fixedPosture) {
+            yield graspPlacement(turn, tilt, wrist);
+            continue;
+          }
+          // A general callback may overwrite both nested objects on its
+          // next call. Later strokes and the winner need this exact goal.
+          const point: IAutoMovieVector3 = wrist.point;
+          const rotation: IAutoMovieQuaternion = wrist.rotation;
+          yield graspPlacement(turn, tilt, {
+            point: { x: point.x, y: point.y, z: point.z },
+            rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
+          });
+        }
       }
     };
   };

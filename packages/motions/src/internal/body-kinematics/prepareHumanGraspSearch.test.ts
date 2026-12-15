@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
+import { qclose, vclose } from "@automovie/config";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
@@ -154,30 +155,86 @@ test("resumes a failed carry at the next key in stable fallback order", async ()
   assert.equal(screened, 0);
   assert.equal(wristReads, 0);
 
+  // All 108 placements fail admission. Their unreachable wrists put every
+  // exact floor above every preference. Repeat three material placements
+  // so the stress case needs only three independent initial arm fits.
+  const positive: IHumanGraspPlacement = graspPlacement(30, 0, { ...beyond.wrist });
+  const neutral: IHumanGraspPlacement = graspPlacement(0, 0, { ...beyond.wrist });
+  const negative: IHumanGraspPlacement = graspPlacement(-30, 0, { ...beyond.wrist });
+  const repeated: IHumanGraspPlacement[] = [];
+  for (let group: number = 0; group < 36; ++group)
+    repeated.push(positive, neutral, negative);
+  const visited: number[] = [];
+  let admissions: number = 0;
+  const allRefused: GraspReach = search(
+    repeated, [],
+    (goal: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrasp.IKey[] => {
+      visited.push(goal === positive.wrist ? 30 : goal === neutral.wrist ? 0 : -30);
+      return [];
+    },
+    [],
+    { bound: 1, measure: (): number => 2 },
+    (): boolean => {
+      ++admissions;
+      return false;
+    },
+  );
+  assert.equal(admissions, 108);
+  assert.equal(allRefused.turn, 0);
+  assert.equal(visited.length, 108);
+  for (let group: number = 0; group < 36; ++group) {
+    assert.equal(visited[group], 0);
+    assert.equal(visited[36 + 2 * group], 30);
+    assert.equal(visited[37 + 2 * group], -30);
+  }
+
   // The general callback can repurpose a wrist when it builds the next
   // goal. Its first pose must have been solved before the second request.
   const immediate: IQuery = prepareHumanGraspSearch(body, "right")(posture, bend);
-  let location: IAutoMovieVector3 = wrist.point;
+  const location: IAutoMovieVector3 = { ...wrist.point };
   let read: boolean = false;
   const mutable: IAutoMovieMotionHumanHand.IWrist = {
     get point(): IAutoMovieVector3 {
       read = true;
       return location;
     },
-    rotation: wrist.rotation,
+    rotation: { ...wrist.rotation },
   };
+  const downstream: IAutoMovieMotionHumanHand.IWrist[] = [];
   const publicChoice: GraspReach = immediate(
     (turn: number): IAutoMovieMotionHumanHand.IWrist => {
       if (turn === 30) {
         assert.ok(read);
-        location = beyond.wrist.point;
+        location.x = beyond.wrist.point.x;
+        // Half a turn about world X, mutating the original quaternion.
+        mutable.rotation.x = wrist.rotation.w;
+        mutable.rotation.y = -wrist.rotation.z;
+        mutable.rotation.z = wrist.rotation.y;
+        mutable.rotation.w = -wrist.rotation.x;
       }
       return mutable;
     },
-    [0], undefined, [0, 30],
+    [0],
+    (goal: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrasp.IKey[] => {
+      downstream.push(goal);
+      return [{ posture, bend, wrist: goal }];
+    },
+    [0, 30],
   );
   assert.equal(publicChoice.turn, 0);
+  assert.ok(vclose(publicChoice.wrist.point, wrist.point, 0));
+  // The absolute quaternion dot product rounds at machine precision.
+  assert.ok(qclose(publicChoice.wrist.rotation, wrist.rotation, 1e-12));
+  assert.equal(downstream.length, 1);
+  assert.ok(vclose(downstream[0]!.point, wrist.point, 0));
+  assert.ok(qclose(downstream[0]!.rotation, wrist.rotation, 1e-12));
+  assert.equal(publicChoice.keys.length, 2);
+  assert.ok(publicChoice.keys[1]!.miss <= tolerance);
   assert.ok(publicChoice.miss <= tolerance);
+  const displayed: IAutoMovieResolvedBone =
+    body.poseResolution.resolveMap(publicChoice.pose)[AutoMovieCoreBoneIndex.rightHand]!;
+  assert.ok(vclose(displayed.worldPosition, publicChoice.shown.point, 1e-12));
+  assert.ok(qclose(displayed.worldRotation, publicChoice.shown.rotation, 1e-12));
 });
 
 /** A losing judgement can skip the tail only under a worst-key contract. */

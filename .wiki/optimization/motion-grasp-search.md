@@ -40,11 +40,26 @@ orders unresolved and exact items together. Here the preference in
 millimetres is a lower bound because the initial wrist error is nonnegative.
 `rankFixedGrasps` starts each material wrist under its preference. When it
 leads, the planner checks admission if needed and fits it once. The exact
-floor is preference plus initial miss. Reinsert it at that floor with its
+floor is preference plus initial miss. Raise its key to that floor with its
 original ordinal. An exact minimum can now be consumed in precisely the
-stable floor order of the eager search. A sorted array keeps the small
-families local. Each insertion can shift a linear number of indices. A
-fully explored family can pay quadratic index movement and save no solves.
+stable floor order of the eager search.
+
+The sorted array in `bf85f6f1d0` could shift a linear number of indices for
+each refined goal. The replacement uses [Floyd's bottom-up heap, Algorithm
+245](https://bitsavers.trailing-edge.com/pdf/acm/collected_algorithms_from_acm/Collected_Algorithms_from_ACM_Volume_2_Algorithms_221-492_1980.pdf#page=37).
+The local [OMPL binary heap](https://github.com/ompl/ompl/blob/8aac764d8497befd46c85908a9708999807b2926/src/ompl/datastructures/BinaryHeap.h#L248-L299)
+illustrates heap construction and removal. Here only the minimum can change
+and its cost can only rise, so each repair descends a single path. The
+ordering key is the pair of current cost and original ordinal, including
+when a lower bound ties an exact floor.
+
+For n placements the bottom-up build costs O(n). Each index can receive
+one exact key and leave the heap once. This bounds the work after building
+by 2n downward repairs of at most floor(log2 n) levels each. If every
+admission fails, the first pass only removes n rejected indices. Its
+unrestricted retry builds once and performs at most 2n repairs. Even when
+every requirement also fails, the combined ordering work is O(n log n)
+with O(n) storage. The planner can still need every arm fit and stroke.
 
 The final cost adds preference to the largest miss across the grasp and its
 keys. Once an incumbent holds every requirement, a lower bound equal to its
@@ -87,7 +102,10 @@ one continuation until the query returns. No continuation crosses a new
 stroke or posture. Pickup closure reuses a boolean per immutable wrist for
 one hand and set of colliders. Shoulder reach and fingertip height still
 belong to stance admission. General goal callbacks still run immediately
-before fitting and can reuse a mutable wrist.
+before fitting. The search copies both the point and quaternion components
+before the callback can overwrite its scratch wrist. A later key and the
+returned goal therefore describe the same frame as the winning pose. Fixed
+material goals keep their identities for fit reuse.
 
 The local [MoveIt Cartesian interpolator](https://github.com/moveit/moveit2/blob/5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b/moveit_core/robot_state/src/cartesian_interpolator.cpp#L63-L108)
 checks interpolated midpoints against forward kinematics. Here a blended
@@ -101,7 +119,10 @@ every surviving key. Neighbouring turns never seed each other.
 closure attempts and wrist reads. Cases cover equal floors with a reversed
 probe order, distinct placements sharing a wrist, a failed prefix winning
 the fallback, no admitted placement, a changed stroke, an unread expensive
-wrist, nearest refusal and an arbitrary last-key measure. Run this suite
+wrist, nearest refusal and an arbitrary last-key measure. A 108-entry
+all-refused case checks the admission count and complete stable order
+with three shared fits. A mutable callback overwrites both nested objects
+and checks the returned frame, downstream key and displayed hand. Run this suite
 with pickup and grip selection checks after the implementation batch.
 Compare the sled and workshop stacks and take outcomes on the next CI
 run. Check grip choice, all winner readings and digit completion before

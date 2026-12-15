@@ -4,9 +4,11 @@ import type { ICandidate } from "./ICandidate";
 /**
  * Stream the stable grasp-floor order of material wrist goals.
  *
- * A placement's preference bounds its floor until the arm is fitted. Refine only
- * the current minimum and put it back under its exact floor, breaking ties
- * by the original position at both stages (Hjaltason and Samet, 1999).
+ * A placement's preference bounds its floor until the arm is fitted. Refine
+ * only the current minimum and raise its key to the exact floor, breaking
+ * ties by the original position at both stages (Hjaltason and Samet, 1999).
+ * Floyd's bottom-up heap (Algorithm 245, 1964) needs only downward repairs
+ * here. Each placement raises the root at most once and leaves once.
  */
 export function* rankFixedGrasps(
   choices: readonly IHumanGraspPlacement[],
@@ -17,37 +19,47 @@ export function* rankFixedGrasps(
     (choice: IHumanGraspPlacement): number => choice.preference,
   );
   const fitted: (ICandidate | undefined)[] = new Array(choices.length);
-  // The least item is last. Each placement moves at most once.
-  const order: number[] = choices
-    .map((_: IHumanGraspPlacement, index: number): number => index)
-    .sort((a: number, b: number): number => costs[b]! - costs[a]! || b - a);
+  const order: number[] = choices.map(
+    (_: IHumanGraspPlacement, index: number): number => index,
+  );
+  function before(left: number, right: number): boolean {
+    return costs[left]! < costs[right]! ||
+      (costs[left] === costs[right] && left < right);
+  }
+  function sink(parent: number): void {
+    const index: number = order[parent]!;
+    for (;;) {
+      let child: number = 2 * parent + 1;
+      if (child >= order.length) break;
+      if (child + 1 < order.length && before(order[child + 1]!, order[child]!))
+        ++child;
+      if (!before(order[child]!, index)) break;
+      order[parent] = order[child]!;
+      parent = child;
+    }
+    order[parent] = index;
+  }
+  for (let parent: number = Math.floor(order.length / 2) - 1; parent >= 0; --parent)
+    sink(parent);
   while (order.length > 0) {
-    const index: number = order.pop()!;
+    const index: number = order[0]!;
     const limit: number | undefined = cutoff();
     if (limit !== undefined && costs[index]! >= limit) return;
     const exact: ICandidate | undefined = fitted[index];
-    if (exact !== undefined) {
-      yield exact;
-      continue;
-    }
-    const value: ICandidate | undefined = fit(choices[index]!);
-    if (value === undefined) continue;
-    costs[index] = value.floor;
-    if (limit !== undefined && value.floor >= limit) continue;
-    let low: number = 0;
-    let high: number = order.length;
-    while (low < high) {
-      const middle: number = (low + high) >>> 1;
-      const other: number = order[middle]!;
-      const cost: number = costs[other]!;
-      if (cost > value.floor || (cost === value.floor && other > index))
-        low = middle + 1;
-      else high = middle;
-    }
-    if (low === order.length) yield value;
+    if (exact !== undefined) yield exact;
     else {
-      fitted[index] = value;
-      order.splice(low, 0, index);
+      const value: ICandidate | undefined = fit(choices[index]!);
+      if (value !== undefined && (limit === undefined || value.floor < limit)) {
+        costs[index] = value.floor;
+        fitted[index] = value;
+        sink(0);
+        continue;
+      }
+    }
+    const last: number = order.pop()!;
+    if (order.length > 0) {
+      order[0] = last;
+      sink(0);
     }
   }
 }
