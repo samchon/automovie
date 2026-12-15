@@ -1,4 +1,4 @@
-import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
+import { AutoMovieCoreKeyframeSearch, AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -8,8 +8,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanSettle } from "../../posture-settle/IHumanSettle";
+import { IDENTITY } from "../../reference-frames/IDENTITY";
+import { ZERO } from "../../reference-frames/ZERO";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import type { IHumanMinimumJerkSplineDerivatives } from "../IHumanMinimumJerkSplineDerivatives";
@@ -20,6 +24,7 @@ import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
 import { prepareHumanSettleCoordinates as coordinates } from "./prepareHumanSettleCoordinates";
 import { prepareHumanSettleExpressed as prepareExpressed } from "./prepareHumanSettleExpressed";
+import { prepareSettleArms } from "./prepareSettleArms";
 
 /**
  * A body settling from a moving posture into one held in a frame that may move.
@@ -38,7 +43,8 @@ export function prepareHumanSettle(
   props: IHumanSettle,
 ): IAutoMovieResult<(t: number) => IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
   const { before, ratio, start, end }: IHumanSettle = props;
-  const left: IAutoMovieVector3 = before(start).root;
+  const first = world(before(start));
+  const left: IAutoMovieVector3 = first.root;
   const frame: ReturnType<ReturnType<typeof prepareHumanFrame>> = prepareHumanFrame(
     context,
     props.frame,
@@ -50,6 +56,7 @@ export function prepareHumanSettle(
   if (!landing.success) return landing;
   const warnings: IAutoMovieMotionError[] = [...(landing.warnings ?? [])];
   const terminal: IAutoMovieMotionHumanPosture = expressed(landing.value);
+  const arms = prepareSettleArms(context.body, first, terminal);
   const landed: IAutoMovieVector3 = terminal.root;
   const stops: IStop[] = [{ time: start, at: coordinates(left) }];
   for (const [i, point] of props.via.entries()) {
@@ -103,25 +110,40 @@ export function prepareHumanSettle(
     const weight: number = ratio(t);
     const piece: IPiece = pieces[after(t) - 1]!;
     const along: number[] = piece.along(t - piece.time);
-    const leaving: IAutoMovieMotionHumanPosture = before(t);
+    const leaving: IAutoMovieMotionHumanPosture = world(before(t));
     const fade: number = 1 - weight;
+    const root: IAutoMovieVector3 = {
+      x:
+        along[0]! +
+        fade * (leaving.root.x - left.x) +
+        weight * (now.root.x - landed.x),
+      y:
+        along[1]! +
+        fade * (leaving.root.y - left.y) +
+        weight * (now.root.y - landed.y),
+      z:
+        along[2]! +
+        fade * (leaving.root.z - left.z) +
+        weight * (now.root.z - landed.z),
+    };
+    const heading = AutoMovieCoreQuaternion.prepareSlerp(
+      humanPostureHeading(leaving), humanPostureHeading(now),
+    )(weight);
+    const mixed = prepareMixHumanPosture(leaving, now)(weight);
     return {
-      ...prepareMixHumanPosture(leaving, now)(weight),
-      root: {
-        x:
-          along[0]! +
-          fade * (leaving.root.x - left.x) +
-          weight * (now.root.x - landed.x),
-        y:
-          along[1]! +
-          fade * (leaving.root.y - left.y) +
-          weight * (now.root.y - landed.y),
-        z:
-          along[2]! +
-          fade * (leaving.root.z - left.z) +
-          weight * (now.root.z - landed.z),
+      ...mixed,
+      root,
+      ...humanPostureHeadingAngles(heading),
+      limbs: arms === undefined ? mixed.limbs : {
+        ...mixed.limbs, ...arms(root, heading, weight),
       },
     };
+  }
+  function world(value: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
+    return value.rotation === undefined ? value : prepareExpressed(value)({
+      position: ZERO,
+      rotation: IDENTITY,
+    });
   }
   return withContactWarnings({ success: true, value: posture }, { warnings });
 }

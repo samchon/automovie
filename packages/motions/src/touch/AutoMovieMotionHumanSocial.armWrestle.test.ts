@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieArchetypeTable } from "@automovie/archetypes";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreMotionSampling, AutoMovieCoreVector3 } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -106,10 +106,16 @@ describe("AutoMovieMotionHumanSocial.armWrestleRole", () => {
     });
     const [start, pin] = [expected.set, expected.pin].map((time) => reads.map((read) => read(time)));
     const mid = reads.map((read) => read((expected.turn + expected.pin) / 2));
-    for (const key of [start!, mid, pin!]) {
+    const inverse = AutoMovieCoreMotionSampling.prepareMinimumJerkTime();
+    const sway = [0.75, 0.25].map((phase) => reads.map((read) =>
+      read(expected.go + (expected.turn - expected.go) * inverse(phase)),
+    ));
+    for (const key of [start!, mid, pin!, ...sway]) {
       const first = palms[0]!(key[0]!);
       const second = palms[1]!(key[1]!);
       assert.ok(vclose(first.point, second.point, 2 * AutoMovieCoreFilmTolerance.SITE));
+      assert.ok(AutoMovieCoreVector3.dot(first.normal, second.normal) <=
+        -Math.cos(2 * AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180));
     }
     for (const [index, bones] of pin!.entries()) {
       const palm = palms[index]!;

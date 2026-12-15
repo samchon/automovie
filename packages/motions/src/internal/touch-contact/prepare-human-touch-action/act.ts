@@ -286,7 +286,8 @@ export function act(
   const backhand: boolean = partner !== undefined && p.prop === undefined &&
     p.other === undefined && p.effector === "handBack" &&
     (p.tangent === "across" || p.clear !== undefined);
-  const normalApproach: boolean = restingPalm || chestPress || crownGrip;
+  const armSqueeze: boolean = armPalm && kind === "squeeze";
+  const normalApproach: boolean = restingPalm || chestPress || crownGrip || armSqueeze;
   const liftedPalm: boolean = shoulderPalm && form.lift > 0;
   const clearance: number = AutoMovieMotionHumanFrame.distance(
     context,
@@ -317,7 +318,7 @@ export function act(
     // Keep the partner's surface normal, but orient the fingers from
     // the reaching body. Following a facing partner's tangent can put
     // the wrist across the shoulder or the palm through the upper arm.
-    if (restingPalm || liftedPalm || (armPalm && kind === "squeeze")) {
+    if (restingPalm || liftedPalm || armSqueeze) {
       goal.target = {
         type: "aimed",
         at: on,
@@ -328,7 +329,16 @@ export function act(
         },
         roll: { type: "root" },
       };
-      goal.track = "live";
+    }
+    if (restingPalm || chestPress || armSqueeze) {
+      // A resting palm can spin in the local tangent plane. Keep the
+      // material point and opposing normal while fitting the fingers clear.
+      goal.freedom = {
+        type: "slab",
+        normal: AutoMovieCoreVector3.normalize(
+          humanHandPrepareOffset(context.body, side, "palm", "flat")().normal,
+        ),
+      };
     }
     // A bare back-of-hand strike on a facing partner's lateral region follows
     // the performer's forward direction so the wrist stays on the performer's
@@ -356,7 +366,6 @@ export function act(
           },
         },
       };
-      goal.track = "live";
       goal.freedom = {
         type: "cone",
         axis: AutoMovieCoreVector3.normalize(
@@ -392,7 +401,6 @@ export function act(
           },
         },
       };
-      goal.track = "live";
       if (pointing) goal.freedom = {
         type: "cone",
         axis: AutoMovieCoreVector3.normalize(
@@ -403,9 +411,10 @@ export function act(
         to: 65,
       };
     }
-    // The offset of a staged miss belongs to the partner's displayed frame.
-    // A delayed frame up to the pass would jump to the live frame at the cue.
-    if (p.tracking === "observed" || (partner !== undefined && p.clear !== undefined)) {
+    // The approach, stroke and retreat share the displayed surface clock.
+    // A delayed setback against current colliders jumps at first contact.
+    if (p.tracking === "observed" || partnerContact ||
+        (partner !== undefined && p.clear !== undefined)) {
       goal.track = "live";
       goal.delay = 0;
     }
@@ -645,6 +654,7 @@ export function act(
                       ...(lateralPartner && lift > 0 ? { retreat: approachHeight } : {}),
                     },
                     start: "relax" as const,
+                    ...(partnerContact ? { touch: true as const } : {}),
                   }]
                 : []),
             ],
@@ -660,7 +670,7 @@ export function act(
           ? { type: "strain" }
           : crownGrip
             ? { type: "preset", preset: "raised" }
-            : folded || pointing || backhand || (partnerContact && p.tangent === "across")
+            : folded || pointing
               ? { type: "preset", preset: "forward" }
               : { type: "strain" },
     };

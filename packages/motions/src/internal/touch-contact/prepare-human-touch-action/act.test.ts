@@ -20,6 +20,9 @@ import type {
 import { AutoMovieMotionHumanHandFrame } from "../../../authoring/AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
 import { preparePaceHumanMotion } from "../../action-placement/preparePaceHumanMotion";
+import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
+import { IDENTITY } from "../../reference-frames/IDENTITY";
+import { ZERO } from "../../reference-frames/ZERO";
 import {
   AutoMovieMotionHumanChain,
 } from "../../../chain/AutoMovieMotionHumanChain";
@@ -83,21 +86,26 @@ test("an absent handhold cannot publish a grip or a contact", async (): Promise<
 describe("act", async () => {
   const body = await humanFixtureBody("m-average");
 
-  for (const [kind, region, x, z, yaw] of [
-    ["hold", "shoulderLeft", 0, 0.6, 180],
-    ["press", "shoulderLeft", -0.05, 0.55, 90],
-    ["hold", "upperArmLeft", 0.22, 0.55, 180],
+  for (const [kind, region, x, z, yaw, moving] of [
+    ["hold", "shoulderLeft", 0, 0.6, 180, false],
+    ["press", "shoulderLeft", -0.05, 0.55, 90, false],
+    ["hold", "upperArmLeft", 0.22, 0.55, 180, false],
+    ["hold", "shoulderLeft", 0, 0.6, 180, true],
   ] as const)
-    test(`a palm stays on the partner's ${region} through a ${kind}`, (): void => {
+    test(`a palm stays on the partner's ${moving ? "moving " : ""}${region} through a ${kind}`, (): void => {
       const partner: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
         at: { x, y: 0, z },
         yaw,
       }).entry.posture;
+      const carry = prepareCarryHumanPosture({ position: ZERO, rotation: IDENTITY })(partner);
+      const posture = (t: number): IAutoMovieMotionHumanPosture => moving
+        ? carry({ position: { x: 0.04 * Math.sin(t), y: 0, z: 0 }, rotation: IDENTITY })
+        : partner;
       const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams> =
         motionActionContext<IAutoMovieMotionHumanTouch.IParams>(
           body,
           { kind, hand: "right", effector: "palm", target: { kind: "person", subject: "b", region } },
-          { partners: [{ subject: "b", body, plan: { end: 6, events: [], contacts: [], posture: () => partner } }] },
+          { partners: [{ subject: "b", body, plan: { end: 6, events: [], contacts: [], posture } }] },
         );
       const paced = preparePaceHumanMotion(
         (input: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanTouch.touch> =>
@@ -108,14 +116,12 @@ describe("act", async () => {
       const display = motionActionContext.prepareDisplay(body);
       const palm = AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm", "flat");
       const surface = body.surfaces.regions[region];
-      const site: IAutoMovieVector3 =
-        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(
-          display(partner).bones[AutoMovieCoreBoneIndex[surface.bone]]!,
-        );
+      const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
       const start: number = plan.events.find((event) => event.name === "ready")!.time;
       const end: number = plan.events.find((event) => event.name === "relax")!.time;
       assert.ok(start > 0 && end > start && plan.end > end);
-      for (const t of [start, (start + end) / 2, end]) {
+      for (const t of [start, (start + end) / 2, end, start]) {
+        const site = point(display(posture(t)).bones[AutoMovieCoreBoneIndex[surface.bone]]!);
         const hand: IAutoMovieVector3 =
           palm(display(read(t, [], undefined, context.entry.posture)).bones).point;
         const gap: number = AutoMovieCoreVector3.distance(hand, site);

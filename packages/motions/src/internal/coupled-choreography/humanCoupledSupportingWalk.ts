@@ -11,8 +11,9 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import type { SupportWalkInstant } from "./SupportWalkInstant";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareSupportWalk } from "./prepareSupportWalk";
 
 /**
@@ -57,11 +58,17 @@ export function humanCoupledSupportingWalk(
   };
   // Only the arrival belongs to the approach. The link takes over at
   // that instant and follows both material sites on the shared gait keys.
+  const drape: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"drape">> =
+    AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [{ name: "drape", length: phases.time("walk"), fixed: true, event: false }],
+    });
+  if (!drape.success) return withContactWarnings(drape, support);
+  type Approach = IAutoMovieMotionHumanReach.IArm<"start" | "drape" | "end">;
   const approach = (
     hand: AutoMovieHumanSide,
     hold: IAutoMovieMotionHumanMeeting.ILinkHold,
-  ): IAutoMovieMotionHumanReach.IArm<SupportWalkInstant> => ({
-    phases,
+  ): Approach => ({
+    phases: drape.value,
     side: hand,
     stages: [
       {
@@ -71,16 +78,14 @@ export function humanCoupledSupportingWalk(
           target: { ...hold.on, entity: helped },
           track: "frozen",
         },
-        start: "walk",
+        start: "end",
         touch: true,
       },
     ],
     beneath: walk,
     recourse: [],
   });
-  const arms: Readonly<
-    Record<AutoMovieHumanSide, IAutoMovieMotionHumanReach.IArm<SupportWalkInstant>>
-  > =
+  const arms: Readonly<Record<AutoMovieHumanSide, Approach>> =
     side === "left"
       ? { left: approach(side, far), right: approach(near, close) }
       : { left: approach(near, close), right: approach(side, far) };
@@ -110,10 +115,5 @@ export function humanCoupledSupportingWalk(
       interrupts: {},
     },
   );
-  return support.warnings === undefined
-    ? composed
-    : {
-        ...composed,
-        warnings: [...support.warnings, ...(composed.warnings ?? [])],
-      };
+  return withContactWarnings(composed, support, drape);
 }

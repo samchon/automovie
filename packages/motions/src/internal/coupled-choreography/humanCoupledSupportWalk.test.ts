@@ -173,7 +173,8 @@ describe("coupled support walk", () => {
       assert.ok(arrival);
       const first: number = walk.offset + arrival.time;
       const last: number = walk.offset + walk.motion.end;
-      for (const time of [first, (first + last) / 2, last]) {
+      // Seek backwards across the join after reading a moving hand.
+      for (const time of [first, (first + last) / 2, last, (first + 3 * last) / 4, first]) {
         const helped = take.bones(CAST.helped)(time);
         for (const [role, palm, held] of holds) {
           const helper = take.bones(CAST[role])(time);
